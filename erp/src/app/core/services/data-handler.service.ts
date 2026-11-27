@@ -23,6 +23,7 @@ import { HttpClient, HttpHeaders, HttpErrorResponse, HttpParams } from '@angular
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { AlertDialogService } from './alert-dialog.service';
+import { isPasswordConfirmationCancelled } from './password-confirmation.service';
 import { AdminLocalizationService } from './admin-localization.service';
 import { environment } from '../../../environments/environment';
 import { ApiEnvelope, ApiPage } from '../../shared/interfaces/api-envelope';
@@ -115,6 +116,10 @@ export class DataHandler {
    * @returns {Observable<never>} An observable that throws the original error.
    */
   private handleError = (error: HttpErrorResponse): Observable<never> => {
+    // The user cancelled the step-up password prompt - their choice, no error dialog (2026-11-27).
+    if (isPasswordConfirmationCancelled(error)) {
+      return throwError(() => error);
+    }
     let errorMessage = this.t('unknown_error');
     if (error.error instanceof ErrorEvent) {
       errorMessage = this.t('client_side_error', { message: error.error.message });
@@ -129,7 +134,7 @@ export class DataHandler {
         if (error.error && error.error.error_code === 'CANNOT_DELETE_OWN_ACCOUNT') {
           errorMessage = this.t('cannot_delete_own_account');
         } else if (error.error?.error_code === 'PASSWORD_CONFIRMATION_REQUIRED') {
-          // Step-up confirmation cancelled in the password dialog (2026-10-26).
+          // Step-up refused again after a confirmation (a cancelled prompt returned above).
           errorMessage = this.t('password_confirmation_required');
         } else if (error.error && error.error.message) {
             errorMessage = error.error.message;

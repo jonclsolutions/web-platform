@@ -1,6 +1,30 @@
 {
     "unreleased": [
         {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Role a oprávnění: změna povinného 2FA u role vyžaduje potvrzení heslem a zapíše se do logu."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Role a oprávnění: vytvoření nové role už nezahodí neuložené změny jiné role, seznam rolí jde ovládat klávesnicí a na mobilu nad přilepenou lištou neprosvítá obsah. Zrušení zadání hesla v celé administraci už neukazuje chybové hlášení."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Role a oprávnění: neuložené změny hlídá i odchod ze stránky a zavření panelu, počítají se jen skutečné změny. Akce stránky zaškrtnou její zobrazení, zaškrtávátka skupin platí i při hledání, stránky mají přeložené názvy, citlivá oprávnění značku. Před uložením se hlídají změny jiného správce."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Role a oprávnění: seznam rolí a oprávnění čte jen sysadmin a správci účtů. Vytvoření a smazání role i změna jejích oprávnění vyžaduje potvrzení heslem a log uvádí přidaná a odebraná oprávnění. Odstraněn nepoužívaný koš rolí, omezena velikost stránky a ošetřeno hledání."
+        },
+        {
             "type": "added",
             "area": "shop",
             "part": "public",

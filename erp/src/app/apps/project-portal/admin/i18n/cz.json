@@ -647,7 +647,11 @@
     "reminder_orders_without_project": "Objednávky bez projektu"
   },
   "edit-roles": {
-    "module_project-portal": "Projektový portál"
+    "module_project-portal": "Projektový portál",
+    "resource_project-portal_projects": "Projekty",
+    "resource_project-portal_sales-leads": "Obchodní leady",
+    "resource_project-portal_sales-orders": "Objednávky",
+    "resource_project-portal_settings": "Nastavení portálu"
   },
   "knowledge-base": {
     "nav_group_project-portal": "Projektový portál"

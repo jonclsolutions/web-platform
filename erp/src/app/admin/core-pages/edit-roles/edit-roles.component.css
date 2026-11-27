@@ -151,6 +151,54 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /**
+ * @module Load error
+ * @description Message of a failed first load with "Try again".
+ * @usage .load-error-box
+ */
+.load-error-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 32px 16px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/**
+ * @module Status mark
+ * @description Short "saved / created / deleted" pill at the bottom of the screen (instead of a
+ * dialog to click away). The region stays in the DOM for aria-live and takes no room.
+ * @usage .status-mark-region, .status-mark
+ */
+.status-mark-region {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+.status-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background: var(--color-emerald-50, #ecfdf5);
+  border: 1px solid var(--color-emerald-200, #a7f3d0);
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(24, 24, 27, 0.12);
+  color: var(--color-emerald-700, #047857);
+  font-size: 0.85rem;
+  font-weight: 600;
+  animation: statusIn 0.2s ease;
+}
+@keyframes statusIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/**
  * @module Master-detail layout
  * @description Two-column grid: fixed-width role list, flexible role detail.
  * @usage .roles-layout
@@ -213,6 +261,10 @@
   transition: background 0.15s ease;
 }
 .role-list-item:hover { background: var(--surface-2); }
+.role-list-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 .role-list-item--active {
   background: var(--accent-dim);
   border-left: 3px solid var(--accent);
@@ -447,18 +499,25 @@
   align-items: center;
   gap: 10px;
   min-height: 54px;
-  margin-top: 18px;
+  /* height of the strip above the stuck bar: the top padding of the admin scroll area + the
+     sticky distance; the margin is at least as tall, so the cover never hides the content above
+     the bar while it is not stuck */
+  --savebar-cover: calc(var(--content-pad-top, 12px) + var(--savebar-sticky-top) + 1px);
+  margin-top: calc(var(--savebar-cover) + 1px);
   padding: 10px 12px 10px 16px;
   background: var(--surface-2);
   border: 1px solid var(--border-mid);
   border-radius: var(--radius-md);
+  /* The first shadow paints the panel background over the strip above the stuck bar, so no
+     scrolled checklist shows between it and the top of the scroll area. */
+  box-shadow: 0 calc(-1 * var(--savebar-cover)) 0 1px var(--surface);
   transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .permissions-savebar--dirty {
   background: var(--accent-dim);
   border-color: var(--accent-dim-2);
-  box-shadow: 0 6px 16px rgba(24, 24, 27, 0.08);
+  box-shadow: 0 calc(-1 * var(--savebar-cover)) 0 1px var(--surface), 0 6px 16px rgba(24, 24, 27, 0.08);
 }
 
 .savebar-text {
@@ -626,7 +685,8 @@
 /**
  * @module Permission checklist, level 3: single permission
  * @description One selectable row with the permission key (monospace) and its description.
- * @usage .permission-row (+ --protected), .permission-row-text, .perm-key, .perm-desc
+ * @usage .permission-row (+ --protected), .permission-row-text, .perm-key-line, .perm-key,
+ *        .perm-sensitive, .perm-required, .perm-desc
  */
 .permission-row {
   display: flex;
@@ -663,6 +723,50 @@
   font-size: 0.78rem;
   color: var(--text-muted);
   margin-top: 1px;
+}
+
+/* Key with its marks: sensitive permission (personal data, accounts, logs, deleting) and a view
+   needed by ticked actions. The marks wrap under a long key on phones. */
+.perm-key-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+}
+.perm-sensitive,
+.perm-required {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.perm-sensitive {
+  color: var(--color-amber-800, #92400e);
+  background: var(--color-amber-50, #fffbeb);
+  border: 1px solid var(--color-amber-200, #fde68a);
+}
+.perm-required {
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border-mid);
+}
+.perm-key { overflow-wrap: anywhere; }
+
+/* Under the search: the group boxes act on the whole group. */
+.permission-search-hint {
+  margin: 6px 2px 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* Save bar: sensitive permissions being added. */
+.sensitive-note {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-amber-800, #92400e);
 }
 
 /**

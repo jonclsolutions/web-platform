@@ -177,4 +177,14 @@ final class ProjectPortalApp extends AppManifest
                 'sales_order_email_intro_i18n', 'sales_order_email_outro_i18n', 'sales_order_email_labels_i18n'], $code);
         }
     }
+
+    /**
+     * @description See AppManifest::sensitivePermissions() - logs (IP addresses) and records with
+     *   personal data of visitors / customers.
+     * @return array<int, string>
+     */
+    public function sensitivePermissions(): array
+    {
+        return ['project-portal-view-logs', 'project-portal-sales-leads-view', 'project-portal-sales-orders-view'];
+    }
 }

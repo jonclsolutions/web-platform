@@ -11,7 +11,7 @@
  * - RouterModule: Core Angular routing service.
  * - AuthGuard: Authentication middleware ensuring restricted access to administrative routes.
  * - AdminLayoutComponent: Main wrapper layout for the admin section.
- * - unsavedTextsGuard: pages with unsaved edits ask before they are left (company profile).
+ * - unsavedTextsGuard: pages with unsaved edits ask before they are left (company profile, roles).
  */
 
 import { NgModule } from '@angular/core';
@@ -105,8 +105,9 @@ export const ADMIN_ROUTES: Routes = [
           // unsavedTextsGuard: leaving the company profile with unsaved edits of a tab asks first
           { path: 'settings', component: SettingsComponent, canDeactivate: [unsavedTextsGuard], data: { help: 'settings', permission: 'core-legal-config-view' } },
           { path: 'external-links', component: ExternalLinksComponent, data: { help: 'external-links', permission: 'core-external-links-view' } },
-          // Restricted to the 'sysadmin' role regardless of the permission system (see sysadminGuard).
-          { path: 'edit-roles', component: EditRolesComponent, data: { help: 'edit-roles' }, canActivate: [sysadminGuard] },
+          // Restricted to the 'sysadmin' role regardless of the permission system (see sysadminGuard);
+          // leaving with unsaved changes of a role asks first (unsavedTextsGuard).
+          { path: 'edit-roles', component: EditRolesComponent, data: { help: 'edit-roles' }, canActivate: [sysadminGuard], canDeactivate: [unsavedTextsGuard] },
           { path: 'administrators', component: AdministratorsComponent, data: { help: 'administrators', permission: 'core-administrators-view' } },
           // System audit log (core/logs).
           { path: 'logs', component: AuditLogPageComponent, data: { help: 'core-logs', permission: 'core-logs-view', auditLog: CORE_AUDIT_LOG } },

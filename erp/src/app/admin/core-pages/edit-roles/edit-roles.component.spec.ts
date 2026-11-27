@@ -5,18 +5,22 @@
  * @author JS
  * @created 2026
  * @description Unit tests of EditRolesComponent – role and permission management: grouping of
- *   permission keys (module → resource → CRUD order), role list search, permission checklist
- *   with group toggles, protected (system) roles read-only, saving permissions / details,
- *   creating and deleting roles, Czech plural forms and export values.
+ *   permission keys (module → resource → CRUD order) with translated page names, role list
+ *   search, permission checklist with group toggles acting on the whole group (also with a
+ *   search), the view dependency of the page actions, real unsaved changes (leave guard,
+ *   beforeunload, role switch), protected (system) roles read-only, saving permissions / details
+ *   with the conflict check, the status mark instead of success dialogs, "Refresh all" merging
+ *   without losing edits, sensitive marks, creating and deleting roles, Czech plural forms and
+ *   export values.
  * @dependencies
- * - src/testing/admin-test-helpers.ts (DataHandler spy, alert spy, i18n stub),
+ * - src/testing/admin-test-helpers.ts (DataHandler spy, alert / confirm spies, i18n stub, refresh bus),
  *   ResourceCacheService (real), RoleOptionsService (stub)
  */
 
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
-import { EditRolesComponent } from './edit-roles.component';
+import { EditRolesComponent, STATUS_MARK_MS, permissionDiff } from './edit-roles.component';
 import { RoleOptionsService } from '../../../core/services/role-options.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 
@@ -27,23 +31,25 @@ describe('EditRolesComponent', () => {
   let roleOptions: { invalidate: jasmine.Spy };
 
   const permissions = [
-    { id: 1, permission_key: 'web-news-delete', description: 'Delete news', module: 'web' },
-    { id: 2, permission_key: 'web-news-view', description: 'View news', module: 'web' },
-    { id: 3, permission_key: 'web-news-create', description: null, module: 'web' },
-    { id: 4, permission_key: 'web-about-view', description: null, module: 'web' },
-    { id: 5, permission_key: 'view-web', description: 'Web section', module: 'web' },
-    { id: 6, permission_key: 'core-administrators-view', description: null, module: 'core' }
+    { id: 1, permission_key: 'web-news-delete', description: 'Delete news', module: 'web', sensitive: true },
+    { id: 2, permission_key: 'web-news-view', description: 'View news', module: 'web', sensitive: false },
+    { id: 3, permission_key: 'web-news-create', description: null, module: 'web', sensitive: false },
+    { id: 4, permission_key: 'web-about-view', description: null, module: 'web', sensitive: false },
+    { id: 5, permission_key: 'view-web', description: 'Web section', module: 'web', sensitive: false },
+    { id: 6, permission_key: 'core-administrators-view', description: null, module: 'core', sensitive: true }
   ];
   const makeRoles = () => [
-    { id: 1, role_name: 'sysadmin', description: 'System', is_protected: true, forces_2fa: true, users_count: 1, permissions: [] },
+    { id: 1, role_name: 'sysadmin', description: 'System', is_protected: true, forces_2fa: true, users_count: 1, permissions: [] as string[] },
     { id: 2, role_name: 'editor', description: 'Content editor', is_protected: false, forces_2fa: false, users_count: 0, permissions: ['web-news-view'] },
-    { id: 3, role_name: 'manager', description: null, is_protected: false, forces_2fa: false, users_count: 3, permissions: [] }
+    { id: 3, role_name: 'manager', description: null, is_protected: false, forces_2fa: false, users_count: 3, permissions: [] as string[] }
   ];
 
   beforeEach(async () => {
     ctx = createAdminTestContext();
     (ctx.dataHandler as any).get.and.returnValue(of(permissions));
     (ctx.dataHandler as any).getCollection.and.callFake(() => of(makeRoles()));
+    // the conflict check reads the stored role - by default unchanged
+    (ctx.dataHandler as any).getQuietly.and.callFake((url: string) => of(makeRoles().find(r => url === `core/roles/${r.id}`)));
     roleOptions = { invalidate: jasmine.createSpy('invalidate') };
     await TestBed.configureTestingModule({
       imports: [EditRolesComponent],
@@ -56,9 +62,15 @@ describe('EditRolesComponent', () => {
   afterEach(() => fixture.destroy());
 
   const role = (id: number) => component.roles.find(r => r.id === id)!;
+  /** Lets started promises (dialogs, selectRole) finish - whenStable would wait for the background refresh timer. */
+  const settle = () => new Promise(resolve => setTimeout(resolve));
+  const render = () => {
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+  };
 
   /**
-   * @description Init loads permissions and the full role list, then selects the first role.
+   * @description Init (after the login check) loads permissions and the full role list, then selects the first role.
    * @input  ngOnInit()
    * @output get('core/permissions'); getCollection('core/roles?no_pagination=true'); 3 roles; selectedRole sysadmin; isLoading false
    */
@@ -72,32 +84,58 @@ describe('EditRolesComponent', () => {
   });
 
   /**
-   * @description Permission keys are grouped by module and resource; actions go view → create → update → delete; "general" last.
-   * @input  6 permissions (web news ×3, web about, view-web, core administrators)
-   * @output modules ['web', 'core']; web resources ['About', 'News', general]; News items view, create, delete;
-   *   the name of any module is its key module_<module>
+   * @description Permission keys are grouped by module and resource; actions go view → create →
+   *   update → delete; "general" last; the page name is `resource_<module>_<resource>` of the
+   *   section, derived from the key when there is no translation.
+   * @input  6 permissions; translations with resource_web_news only.
+   * @output modules ['web', 'core']; web resources ['About', 'Novinky', general]; News items view,
+   *   create, delete; module names module_<module>.
    */
-  it('groups permissions by module and resource', () => {
+  it('groups permissions by module and resource with translated page names', () => {
+    ctx.i18n.getMergedSection.and.callFake((section: string) =>
+      section === 'edit-roles' ? { resource_web_news: 'Novinky' } : {});
     component.ngOnInit();
     const web = component.permissionGroups.find(g => g.module === 'web')!;
     expect(component.permissionGroups.map(g => g.module)).toEqual(['web', 'core']);
     expect(web.moduleLabel).toBe('edit-roles.module_web');
-    expect(web.resources.map(r => r.resourceLabel)).toEqual(['About', 'News', 'edit-roles.general_resource_label']);
+    expect(web.resources.map(r => r.resourceLabel)).toEqual(['About', 'Novinky', 'edit-roles.general_resource_label']);
     expect(web.resources[1].items.map(p => p.permission_key)).toEqual(['web-news-view', 'web-news-create', 'web-news-delete']);
     expect(component.moduleLabel('project-portal')).toBe('edit-roles.module_project-portal');
+    expect(component.resourceLabel('shop', 'payment-methods')).toBe('Payment Methods');
   });
 
   /**
-   * @description A failure while loading permissions shows an error and stops loading.
-   * @input  get('core/permissions') fails
-   * @output alert ('edit-roles.error_title', 'edit-roles.load_permissions_error', 'danger'); isLoading false; roles not requested
+   * @description A failed first load shows the message in the page with "Try again" (the error
+   *   dialog itself comes from DataHandler); a retry loads past the caches.
+   * @input  get('core/permissions') fails; render; get works again; click "Try again".
+   * @output loadError load_permissions_error; .load-error-box; no own alert; roles not requested;
+   *   after the retry roles loaded, no error; a failed role list → load_roles_error; a failed
+   *   refresh of a loaded page keeps it (no loadError).
    */
-  it('reports a failed permission load', () => {
+  it('reports a failed first load in the page and retries', () => {
     (ctx.dataHandler as any).get.and.returnValue(throwError(() => new Error('x')));
-    component.ngOnInit();
-    expect(ctx.alert.open).toHaveBeenCalledWith('edit-roles.error_title', 'edit-roles.load_permissions_error', 'danger');
+    fixture.detectChanges();
+    expect(component.loadError).toBe('edit-roles.load_permissions_error');
     expect(component.isLoading).toBeFalse();
+    expect(ctx.alert.open).not.toHaveBeenCalled();
     expect((ctx.dataHandler as any).getCollection).not.toHaveBeenCalled();
+    const box = fixture.nativeElement.querySelector('.load-error-box') as HTMLElement;
+    expect(box.textContent).toContain('edit-roles.load_permissions_error');
+
+    (ctx.dataHandler as any).get.and.returnValue(of(permissions));
+    (box.querySelector('button') as HTMLButtonElement).click();
+    render();
+    expect(component.loadError).toBeNull();
+    expect(component.roles.length).toBe(3);
+    expect(fixture.nativeElement.querySelector('.load-error-box')).toBeNull();
+
+    (ctx.dataHandler as any).getCollection.and.returnValue(throwError(() => new Error('x')));
+    ctx.refreshAll$.next();
+    expect(component.loadError).toBeNull();
+    expect(component.roles.length).toBe(3);
+    (component as any).loaded = false;
+    component.retryLoad();
+    expect(component.loadError).toBe('edit-roles.load_roles_error');
   });
 
   /**
@@ -142,12 +180,12 @@ describe('EditRolesComponent', () => {
    * @input  selected sysadmin (is_protected); togglePermission, toggleModuleGroup, startEditingDetails, savePermissions
    * @output currentPermissions stays empty; not dirty; not editing; put not called
    */
-  it('keeps protected roles read-only', () => {
+  it('keeps protected roles read-only', async () => {
     component.ngOnInit();
-    component.togglePermission('web-news-view');
+    await component.togglePermission('web-news-view');
     component.toggleModuleGroup(component.permissionGroups[0]);
     component.startEditingDetails();
-    component.savePermissions();
+    await component.savePermissions();
     expect(component.currentPermissions.size).toBe(0);
     expect(component.isPermissionsDirty).toBeFalse();
     expect(component.isEditingDetails).toBeFalse();
@@ -155,15 +193,23 @@ describe('EditRolesComponent', () => {
   });
 
   /**
-   * @description Single and group toggles change the checklist; full / partial states follow.
-   * @input  editor (has web-news-view); toggleResourceGroup(News) twice; toggleModuleGroup(web)
-   * @output News partial before; full after first toggle; empty after second; module fully checked after module toggle; dirty
+   * @description Unsaved changes are a real difference: ticking and unticking the same box is
+   *   no change; group toggles and discard follow.
+   * @input  editor (has web-news-view); tick + untick web-about-view; toggleResourceGroup(News)
+   *   twice; toggleModuleGroup(web); discard.
+   * @output not dirty after tick + untick; News partial → full → empty; module full; dirty;
+   *   discard → ['web-news-view'], not dirty.
    */
-  it('toggles single permissions and whole groups', () => {
+  it('counts only real changes as unsaved', async () => {
     component.ngOnInit();
-    component.selectRole(role(2));
+    await component.selectRole(role(2));
+    await component.togglePermission('web-about-view');
+    expect(component.isPermissionsDirty).toBeTrue();
+    await component.togglePermission('web-about-view');
+    expect(component.isPermissionsDirty).toBeFalse();
+
     const web = component.permissionGroups.find(g => g.module === 'web')!;
-    const news = web.resources.find(r => r.resourceLabel === 'News')!;
+    const news = web.resources.find(r => r.resourceKey === 'web:news')!;
     expect(component.isResourcePartiallyChecked(news)).toBeTrue();
     component.toggleResourceGroup(news);
     expect(component.isResourceFullyChecked(news)).toBeTrue();
@@ -176,19 +222,114 @@ describe('EditRolesComponent', () => {
     component.discardPermissionChanges();
     expect(Array.from(component.currentPermissions)).toEqual(['web-news-view']);
     expect(component.isPermissionsDirty).toBeFalse();
+    expect(permissionDiff(['a', 'b'], ['b', 'c'])).toEqual({ added: ['c'], removed: ['a'] });
+  });
+
+  /**
+   * @description With a search the module / page boxes act on the WHOLE group (also hidden
+   *   permissions) and show its whole state; a hint says so.
+   * @input  editor; permissionSearch 'delete'; toggle the visible (filtered) News and web groups; render.
+   * @output News all three ticked (also the hidden view / create); then module web fully ticked;
+   *   unticking the module clears all of it; hint search_groups_hint rendered.
+   */
+  it('toggles whole groups also while searching', async () => {
+    fixture.detectChanges();
+    await component.selectRole(role(2));
+    component.permissionSearch = 'delete';
+    const web = component.visiblePermissionGroups.find(g => g.module === 'web')!;
+    const news = web.resources[0];
+    expect(news.items.length).toBe(1);
+    expect(component.isResourcePartiallyChecked(news)).toBeTrue();
+    component.toggleResourceGroup(news);
+    expect(['web-news-view', 'web-news-create', 'web-news-delete'].every(k => component.isChecked(k))).toBeTrue();
+    expect(component.isModulePartiallyChecked(web)).toBeTrue();
+    component.toggleModuleGroup(web);
+    expect(component.isChecked('web-about-view')).toBeTrue();
+    expect(component.isChecked('view-web')).toBeTrue();
+    component.toggleModuleGroup(web);
+    expect(['web-news-view', 'web-about-view', 'view-web'].some(k => component.isChecked(k))).toBeFalse();
+    render();
+    expect(fixture.nativeElement.querySelector('.permission-search-hint')?.textContent.trim()).toBe('edit-roles.search_groups_hint');
+  });
+
+  /**
+   * @description View dependency: ticking an action ticks the view of its page; unticking the
+   *   view with ticked actions asks - "keep" leaves everything (the box is put back), "remove
+   *   all" unticks the actions too; a view without actions goes at once; the view row shows the
+   *   "required" mark.
+   * @input  manager (no permissions): tick web-news-delete; render; untick web-news-view → keep;
+   *   → remove all; tick + untick web-about-view.
+   * @output web-news-view ticked with .perm-required; dialog confirm_remove_view_title with the
+   *   action keys; after keep both ticked and the box checked again; after remove all none;
+   *   web-about-view without a question.
+   */
+  it('keeps the view of a page with its actions', async () => {
+    fixture.detectChanges();
+    await component.selectRole(role(3));
+    await component.togglePermission('web-news-delete');
+    expect(component.isChecked('web-news-view')).toBeTrue();
+    expect(component.viewKeyOf('web-news-delete')).toBe('web-news-view');
+    expect(component.viewKeyOf('view-web')).toBeNull();
+    render();
+    const rows = Array.from(fixture.nativeElement.querySelectorAll('.permission-row')) as HTMLElement[];
+    const viewRow = rows.find(r => r.textContent!.includes('web-news-view'))!;
+    expect(viewRow.querySelector('.perm-required')?.textContent?.trim()).toBe('edit-roles.view_required_badge');
+
+    const box = viewRow.querySelector('input') as HTMLInputElement;
+    box.checked = false;
+    ctx.confirm.open.and.resolveTo(false);
+    await component.togglePermission('web-news-view', { target: box } as any);
+    expect(ctx.confirm.open).toHaveBeenCalledWith('edit-roles.confirm_remove_view_title', 'edit-roles.confirm_remove_view',
+      { confirm: 'edit-roles.btn_remove_view_all', cancel: 'edit-roles.btn_keep_view' });
+    expect(box.checked).toBeTrue();
+    expect(component.isChecked('web-news-view') && component.isChecked('web-news-delete')).toBeTrue();
+
+    ctx.confirm.open.and.resolveTo(true);
+    await component.togglePermission('web-news-view');
+    expect(component.isChecked('web-news-view') || component.isChecked('web-news-delete')).toBeFalse();
+
+    ctx.confirm.open.calls.reset();
+    await component.togglePermission('web-about-view');
+    await component.togglePermission('web-about-view');
+    expect(ctx.confirm.open).not.toHaveBeenCalled();
+    expect(component.isChecked('web-about-view')).toBeFalse();
+  });
+
+  /**
+   * @description Sensitive permissions carry a mark; adding them is noted in the save bar.
+   * @input  manager; render; tick web-news-delete (sensitive) and web-about-view; render.
+   * @output .perm-sensitive on web-news-delete and core-administrators-view only; addedSensitiveKeys
+   *   ['web-news-delete']; .sensitive-note rendered.
+   */
+  it('marks sensitive permissions', async () => {
+    fixture.detectChanges();
+    await component.selectRole(role(3));
+    render();
+    const marked = (Array.from(fixture.nativeElement.querySelectorAll('.permission-row')) as HTMLElement[])
+      .filter(r => r.querySelector('.perm-sensitive')).map(r => r.querySelector('.perm-key')!.textContent!.trim());
+    expect(marked).toEqual(['web-news-delete', 'core-administrators-view']);
+    expect(component.isSensitive('web-news-delete')).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.sensitive-note')).toBeNull();
+
+    await component.togglePermission('web-news-delete');
+    await component.togglePermission('web-about-view');
+    expect(component.addedSensitiveKeys).toEqual(['web-news-delete']);
+    render();
+    expect(fixture.nativeElement.querySelector('.sensitive-note')?.textContent.trim()).toBe('edit-roles.sensitive_added_note');
   });
 
   /**
    * @description Switching roles with unsaved changes asks first in the app dialog (not the native
-   *   window.confirm, finding #48); "cancel" keeps the current role.
-   * @input  editor with a toggled permission; dialog → false, then → true; selectRole(manager)
+   *   window.confirm, finding #48); "cancel" keeps the current role; no question without a real change.
+   * @input  editor with a toggled permission; dialog → false, then → true; selectRole(manager);
+   *   tick + untick and switch.
    * @output dialog ('…confirm_unsaved_switch_title', '…confirm_unsaved_switch'); still editor after cancel;
-   *   manager after confirm; dirty reset; window.confirm never used
+   *   manager after confirm; dirty reset; no dialog for tick + untick; window.confirm never used
    */
-  it('asks before leaving unsaved changes', async () => {
+  it('asks before switching with unsaved changes', async () => {
     component.ngOnInit();
     await component.selectRole(role(2));
-    component.togglePermission('web-about-view');
+    await component.togglePermission('web-about-view');
     const nativeConfirm = spyOn(window, 'confirm');
     ctx.confirm.open.and.returnValue(Promise.resolve(false));
     await component.selectRole(role(3));
@@ -199,59 +340,226 @@ describe('EditRolesComponent', () => {
     expect(nativeConfirm).not.toHaveBeenCalled();
     expect(component.selectedRole?.id).toBe(3);
     expect(component.isPermissionsDirty).toBeFalse();
+
+    ctx.confirm.open.calls.reset();
+    await component.togglePermission('web-about-view');
+    await component.togglePermission('web-about-view');
+    await component.selectRole(role(2));
+    expect(ctx.confirm.open).not.toHaveBeenCalled();
+    expect(component.selectedRole?.id).toBe(2);
   });
 
   /**
-   * @description Saving permissions sends the checked keys and updates the role locally (API returns no body).
-   * @input  editor; toggle web-about-view; savePermissions(); put returns undefined
-   * @output put('core/roles/2/permissions', { permission_keys: ['web-news-view', 'web-about-view'] }); role permissions updated; success alert
+   * @description Leaving the page (unsavedTextsGuard) and closing the tab: free without changes;
+   *   with unsaved permissions, details or a typed new role the dialog asks / the browser asks.
+   * @input  confirmLeave() clean; with a toggled permission; with a changed name; with a new role
+   *   name; beforeunload events.
+   * @output true; dialog leave_confirm_title / leave_confirm_message {confirm leave_confirm_button,
+   *   cancel leave_stay_button} → its answer; beforeunload prevented only with changes.
    */
-  it('saves the permissions of a role', () => {
+  it('asks before leaving the page with unsaved changes', async () => {
     component.ngOnInit();
+    await component.selectRole(role(2));
+    const unload = () => { const e = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent; component.onBeforeUnload(e); return e.defaultPrevented; };
+    expect(component.confirmLeave()).toBeTrue();
+    expect(unload()).toBeFalse();
+
+    await component.togglePermission('web-about-view');
+    ctx.confirm.open.and.resolveTo(false);
+    expect(await component.confirmLeave()).toBeFalse();
+    expect(ctx.confirm.open).toHaveBeenCalledWith('edit-roles.leave_confirm_title', 'edit-roles.leave_confirm_message',
+      { confirm: 'edit-roles.leave_confirm_button', cancel: 'edit-roles.leave_stay_button' });
+    expect(unload()).toBeTrue();
+    component.discardPermissionChanges();
+
+    component.startEditingDetails();
+    expect(component.confirmLeave()).toBeTrue();
+    component.draftName = 'writer';
+    expect(component.hasUnsavedChanges).toBeTrue();
+    component.cancelEditingDetails();
+
+    component.openNewRoleForm();
+    expect(component.hasUnsavedChanges).toBeFalse();
+    component.newRoleName = 'auditor';
+    expect(component.isNewRoleDirty).toBeTrue();
+    expect(unload()).toBeTrue();
+  });
+
+  /**
+   * @description Saving permissions reads the role first, sends the checked keys, updates the
+   *   role locally and shows the short status mark (no success dialog), which disappears.
+   * @input  editor; toggle web-about-view; savePermissions(); put returns undefined; time passes.
+   * @output getQuietly('core/roles/2'); put('core/roles/2/permissions', { permission_keys: [view
+   *   news, view about] }); role permissions updated; not dirty; statusMessage
+   *   save_permissions_success, rendered .status-mark; no alert; mark gone after STATUS_MARK_MS.
+   */
+  it('saves the permissions of a role with a status mark', fakeAsync(() => {
+    fixture.detectChanges();
     component.selectRole(role(2));
+    tick();
     component.togglePermission('web-about-view');
     (ctx.dataHandler as any).put.and.returnValue(of(undefined));
     component.savePermissions();
+    tick();
+    expect((ctx.dataHandler as any).getQuietly).toHaveBeenCalledWith('core/roles/2');
     expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('core/roles/2/permissions', { permission_keys: ['web-news-view', 'web-about-view'] });
     expect(role(2).permissions).toEqual(['web-news-view', 'web-about-view']);
     expect(component.isPermissionsDirty).toBeFalse();
-    expect(ctx.alert.open).toHaveBeenCalledWith('edit-roles.success_title', 'edit-roles.save_permissions_success', 'success');
-  });
+    expect(component.statusMessage).toBe('edit-roles.save_permissions_success');
+    expect(ctx.alert.open).not.toHaveBeenCalled();
+    render();
+    expect(fixture.nativeElement.querySelector('.status-mark')?.textContent.trim()).toBe('edit-roles.save_permissions_success');
+    tick(STATUS_MARK_MS);
+    expect(component.statusMessage).toBeNull();
+    discardPeriodicTasks();   // the background refresh timer of initWithAuthCheck
+  }));
 
   /**
-   * @description A failed permission save shows the server message.
-   * @input  put fails with { error: { message: 'Forbidden' } }
-   * @output alert ('edit-roles.error_title', 'Forbidden', 'danger'); still dirty; isSavingPermissions false
+   * @description Permissions changed meanwhile elsewhere: the save lists them and overwrites only
+   *   after "overwrite"; a deleted role is reported and the list reloaded.
+   * @input  editor; the stored role has web-about-view added and web-news-view removed; dialog
+   *   cancel, then overwrite; then the role is gone (404).
+   * @output dialog conflict_title / conflict_permissions {confirm btn_overwrite}; no put after
+   *   cancel (edits kept); put after overwrite; 404 → alert role_gone_error, roles reloaded.
    */
-  it('shows the server message when saving permissions fails', () => {
+  it('checks for changes made meanwhile before saving permissions', async () => {
     component.ngOnInit();
-    component.selectRole(role(2));
-    component.togglePermission('web-about-view');
-    (ctx.dataHandler as any).put.and.returnValue(throwError(() => ({ error: { message: 'Forbidden' } })));
-    component.savePermissions();
-    expect(ctx.alert.open).toHaveBeenCalledWith('edit-roles.error_title', 'Forbidden', 'danger');
+    await component.selectRole(role(2));
+    await component.togglePermission('web-news-create');
+    (ctx.dataHandler as any).getQuietly.and.returnValue(of({ ...makeRoles()[1], permissions: ['web-about-view'] }));
+    (ctx.dataHandler as any).put.and.returnValue(of(undefined));
+    ctx.confirm.open.and.resolveTo(false);
+    await component.savePermissions();
+    expect(ctx.confirm.open).toHaveBeenCalledWith('edit-roles.conflict_title', 'edit-roles.conflict_permissions',
+      { confirm: 'edit-roles.btn_overwrite', cancel: 'edit-roles.btn_cancel' });
+    expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
     expect(component.isPermissionsDirty).toBeTrue();
     expect(component.isSavingPermissions).toBeFalse();
+
+    ctx.confirm.open.and.resolveTo(true);
+    await component.savePermissions();
+    expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('core/roles/2/permissions',
+      { permission_keys: ['web-news-view', 'web-news-create'] });
+
+    await component.togglePermission('web-about-view');
+    (ctx.dataHandler as any).getQuietly.and.returnValue(throwError(() => ({ status: 404 })));
+    const loads = (ctx.dataHandler as any).getCollection.calls.count();
+    await component.savePermissions();
+    expect(ctx.alert.open).toHaveBeenCalledWith('edit-roles.error_title', 'edit-roles.role_gone_error', 'danger');
+    expect((ctx.dataHandler as any).getCollection.calls.count()).toBe(loads + 1);
+    expect((ctx.dataHandler as any).put).toHaveBeenCalledTimes(1);
   });
 
   /**
-   * @description Saving name / description / forced 2FA trims values and refreshes the shared role options.
-   * @input  editor; startEditingDetails(); draftName '  writer ', description '  ', forces 2FA true; saveDetails()
-   * @output put('core/roles/2', { role_name: 'writer', description: null, forces_2fa: true, … }); role renamed; roleOptions.invalidate()
+   * @description A failed permission save (also a cancelled password) keeps the edits; the error
+   *   dialog is DataHandler's (no second one); a role that cannot be read is saved anyway.
+   * @input  put fails with { error: { error_code: 'PASSWORD_CONFIRMATION_REQUIRED' } }; getQuietly fails with 500.
+   * @output no own alert; still dirty; isSavingPermissions false; put called twice.
    */
-  it('saves role details', () => {
+  it('keeps the edits when saving permissions fails', async () => {
     component.ngOnInit();
-    component.selectRole(role(2));
+    await component.selectRole(role(2));
+    await component.togglePermission('web-about-view');
+    (ctx.dataHandler as any).put.and.returnValue(throwError(() => ({ status: 403, error: { error_code: 'PASSWORD_CONFIRMATION_REQUIRED' } })));
+    await component.savePermissions();
+    expect(ctx.alert.open).not.toHaveBeenCalled();
+    expect(component.isPermissionsDirty).toBeTrue();
+    expect(component.isSavingPermissions).toBeFalse();
+    (ctx.dataHandler as any).getQuietly.and.returnValue(throwError(() => ({ status: 500 })));
+    await component.savePermissions();
+    expect((ctx.dataHandler as any).put).toHaveBeenCalledTimes(2);
+  });
+
+  /**
+   * @description "Refresh all" merges fresh data: the stored state of the selected role is
+   *   replaced, its unsaved checklist kept (compared with the newest state); without edits the
+   *   checklist follows; a role deleted elsewhere is replaced by the first one with a mark.
+   * @input  editor with web-about-view ticked; refresh (editor now also has web-news-create);
+   *   discard + refresh; refresh with editor gone.
+   * @output fresh requests past the cache; selectedRole has the new permissions; checklist keeps
+   *   web-about-view (still dirty); after discard the checklist = the stored one; gone → sysadmin
+   *   selected, statusMessage role_removed_elsewhere.
+   */
+  it('merges a refresh without losing unsaved edits', async () => {
+    component.ngOnInit();
+    await component.selectRole(role(2));
+    await component.togglePermission('web-about-view');
+    (ctx.dataHandler as any).getCollection.and.callFake(() => of(makeRoles().map(r => r.id === 2 ? { ...r, permissions: ['web-news-view', 'web-news-create'] } : r)));
+    const calls = (ctx.dataHandler as any).get.calls.count();
+    ctx.refreshAll$.next();
+    expect((ctx.dataHandler as any).get.calls.count()).toBe(calls + 1);
+    expect(component.selectedRole?.permissions).toEqual(['web-news-view', 'web-news-create']);
+    expect(component.isChecked('web-about-view')).toBeTrue();
+    expect(component.isChecked('web-news-create')).toBeFalse();
+    expect(component.isPermissionsDirty).toBeTrue();
+
+    component.discardPermissionChanges();
+    ctx.refreshAll$.next();
+    expect(Array.from(component.currentPermissions)).toEqual(['web-news-view', 'web-news-create']);
+
+    (ctx.dataHandler as any).getCollection.and.callFake(() => of(makeRoles().filter(r => r.id !== 2)));
+    ctx.refreshAll$.next();
+    expect(component.selectedRole?.id).toBe(1);
+    expect(component.statusMessage).toBe('edit-roles.role_removed_elsewhere');
+  });
+
+  /**
+   * @description Saving name / description / forced 2FA trims values, refreshes the shared role
+   *   options and shows the status mark; an unchanged form just closes.
+   * @input  editor; startEditingDetails() + saveDetails() unchanged; then draftName '  writer ',
+   *   description '  ', forces 2FA true; saveDetails()
+   * @output no put for the unchanged form; put('core/roles/2', { role_name: 'writer', description:
+   *   null, forces_2fa: true, … }); role renamed; roleOptions.invalidate(); statusMessage save_details_success
+   */
+  it('saves role details', async () => {
+    component.ngOnInit();
+    await component.selectRole(role(2));
+    component.startEditingDetails();
+    await component.saveDetails();
+    expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
+    expect(component.isEditingDetails).toBeFalse();
+
     component.startEditingDetails();
     component.draftName = '  writer ';
     component.draftDescription = '  ';
     component.draftForcesTwoFa = true;
-    component.saveDetails();
+    await component.saveDetails();
     expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('core/roles/2',
       jasmine.objectContaining({ role_name: 'writer', description: null, forces_2fa: true }));
     expect(role(2).role_name).toBe('writer');
     expect(component.isEditingDetails).toBeFalse();
     expect(roleOptions.invalidate).toHaveBeenCalled();
+    expect(component.statusMessage).toBe('edit-roles.save_details_success');
+    expect(ctx.alert.open).not.toHaveBeenCalled();
+  });
+
+  /**
+   * @description Details changed meanwhile elsewhere are overwritten only after "overwrite"; a
+   *   failed save keeps the form (DataHandler shows the error).
+   * @input  editor renamed; stored role named 'author'; cancel; overwrite with put failing.
+   * @output dialog conflict_title / conflict_details; no put after cancel; put after overwrite;
+   *   still editing, no own alert.
+   */
+  it('checks for detail changes made meanwhile', async () => {
+    component.ngOnInit();
+    await component.selectRole(role(2));
+    component.startEditingDetails();
+    component.draftName = 'writer';
+    (ctx.dataHandler as any).getQuietly.and.returnValue(of({ ...makeRoles()[1], role_name: 'author' }));
+    ctx.confirm.open.and.resolveTo(false);
+    await component.saveDetails();
+    expect(ctx.confirm.open).toHaveBeenCalledWith('edit-roles.conflict_title', 'edit-roles.conflict_details',
+      { confirm: 'edit-roles.btn_overwrite', cancel: 'edit-roles.btn_cancel' });
+    expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
+    expect(component.isSavingDetails).toBeFalse();
+
+    ctx.confirm.open.and.resolveTo(true);
+    (ctx.dataHandler as any).put.and.returnValue(throwError(() => ({ error: { message: 'Name taken' } })));
+    await component.saveDetails();
+    expect((ctx.dataHandler as any).put).toHaveBeenCalled();
+    expect(component.isEditingDetails).toBeTrue();
+    expect(component.isSavingDetails).toBeFalse();
+    expect(ctx.alert.open).not.toHaveBeenCalled();
   });
 
   /**
@@ -259,12 +567,12 @@ describe('EditRolesComponent', () => {
    * @input  draftName '   '; saveDetails(); cancelEditingDetails()
    * @output alert ('edit-roles.validation_title', 'edit-roles.role_name_required', 'danger'); no put; draftName 'editor'
    */
-  it('requires a role name and can cancel editing', () => {
+  it('requires a role name and can cancel editing', async () => {
     component.ngOnInit();
-    component.selectRole(role(2));
+    await component.selectRole(role(2));
     component.startEditingDetails();
     component.draftName = '   ';
-    component.saveDetails();
+    await component.saveDetails();
     expect(ctx.alert.open).toHaveBeenCalledWith('edit-roles.validation_title', 'edit-roles.role_name_required', 'danger');
     expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
     component.cancelEditingDetails();
@@ -273,15 +581,18 @@ describe('EditRolesComponent', () => {
   });
 
   /**
-   * @description A new role is created without permissions and then selected after a forced reload.
+   * @description A new role is created without permissions and then selected after a forced
+   *   reload, with a status mark.
    * @input  openNewRoleForm(); name 'auditor', forces 2FA; createRole(); reloaded list contains 'auditor'
-   * @output post('core/roles', { role_name: 'auditor', permissions: [], is_protected: false, forces_2fa: true, … }); selectedRole 'auditor'; form closed
+   * @output post('core/roles', { role_name: 'auditor', permissions: [], is_protected: false, forces_2fa: true, … });
+   *   selectedRole 'auditor'; form closed; statusMessage role_created_success; no alert
    */
   it('creates a new role', () => {
     component.ngOnInit();
     component.openNewRoleForm();
     component.newRoleName = ' auditor ';
     component.newRoleForcesTwoFa = true;
+    (ctx.dataHandler as any).post.and.returnValue(of({ id: 4 }));
     (ctx.dataHandler as any).getCollection.and.callFake(() => of([...makeRoles(),
       { id: 4, role_name: 'auditor', description: null, is_protected: false, forces_2fa: true, users_count: 0, permissions: [] }]));
     component.createRole();
@@ -290,12 +601,74 @@ describe('EditRolesComponent', () => {
     expect(component.showNewRoleForm).toBeFalse();
     expect(component.selectedRole?.role_name).toBe('auditor');
     expect(roleOptions.invalidate).toHaveBeenCalled();
+    expect(component.statusMessage).toBe('edit-roles.role_created_success');
+    expect(ctx.alert.open).not.toHaveBeenCalled();
   });
 
   /**
-   * @description Creating a role without a name or with a server validation error shows the error in the form.
-   * @input  name ''; then name 'x' with post error { errors: { role_name: ['Taken'] } }
-   * @output newRoleError 'edit-roles.new_role_name_required'; then 'Taken'
+   * @description A role created while the shown role has unsaved permissions does not throw them
+   *   away: the switch question comes first - "stay" keeps the edits (the new role is in the
+   *   list), "switch" shows the new role.
+   * @input  editor with web-about-view ticked; create 'auditor' (dialog cancelled); again with
+   *   the dialog confirmed.
+   * @output confirm_unsaved_switch asked; still editor with web-about-view, auditor in the list;
+   *   after confirming auditor selected.
+   */
+  it('asks before showing a created role over unsaved edits', async () => {
+    component.ngOnInit();
+    await component.selectRole(role(2));
+    await component.togglePermission('web-about-view');
+    (ctx.dataHandler as any).post.and.returnValue(of({ id: 4 }));
+    (ctx.dataHandler as any).getCollection.and.callFake(() => of([...makeRoles(),
+      { id: 4, role_name: 'auditor', description: null, is_protected: false, forces_2fa: false, users_count: 0, permissions: [] }]));
+    ctx.confirm.open.and.resolveTo(false);
+    component.openNewRoleForm();
+    component.newRoleName = 'auditor';
+    component.createRole();
+    await settle();
+    expect(ctx.confirm.open).toHaveBeenCalledWith('edit-roles.confirm_unsaved_switch_title', 'edit-roles.confirm_unsaved_switch');
+    expect(component.selectedRole?.role_name).toBe('editor');
+    expect(component.isChecked('web-about-view')).toBeTrue();
+    expect(component.roles.map(r => r.role_name)).toContain('auditor');
+
+    ctx.confirm.open.and.resolveTo(true);
+    component.openNewRoleForm();
+    component.newRoleName = 'auditor2';
+    (ctx.dataHandler as any).post.and.returnValue(of({ id: 4 }));
+    component.createRole();
+    await settle();
+    expect(component.selectedRole?.role_name).toBe('auditor');
+  });
+
+  /**
+   * @description The role list works from the keyboard: the items are in the tab order, Enter /
+   *   Space choose a role (Space does not scroll), the selected item is aria-current.
+   * @input  render; keydown Enter on the 2nd item; keydown Space on the 3rd item.
+   * @output tabindex 0 and role button on the items; editor, then manager selected; Space
+   *   default prevented; aria-current on the selected item only.
+   */
+  it('selects roles from the keyboard', async () => {
+    fixture.detectChanges();
+    const items = () => Array.from(fixture.nativeElement.querySelectorAll('.role-list-item')) as HTMLElement[];
+    expect(items().every(li => li.getAttribute('tabindex') === '0' && li.getAttribute('role') === 'button')).toBeTrue();
+    items()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await settle();
+    expect(component.selectedRole?.id).toBe(2);
+    const space = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    items()[2].dispatchEvent(space);
+    await settle();
+    expect(component.selectedRole?.id).toBe(3);
+    expect(space.defaultPrevented).toBeTrue();
+    render();
+    expect(items().map(li => li.getAttribute('aria-current'))).toEqual([null, null, 'true']);
+  });
+
+  /**
+   * @description Creating a role without a name or with a server validation error shows the
+   *   error in the form; a cancelled password is no error of the form.
+   * @input  name ''; then name 'x' with post error { errors: { role_name: ['Taken'] } }; then
+   *   PASSWORD_CONFIRMATION_REQUIRED.
+   * @output newRoleError 'edit-roles.new_role_name_required'; then 'Taken'; then '' (form open).
    */
   it('shows role creation errors in the form', () => {
     component.ngOnInit();
@@ -303,10 +676,14 @@ describe('EditRolesComponent', () => {
     component.createRole();
     expect(component.newRoleError).toBe('edit-roles.new_role_name_required');
     component.newRoleName = 'x';
-    (ctx.dataHandler as any).post.and.returnValue(throwError(() => ({ error: { errors: { role_name: ['Taken'] } } })));
+    (ctx.dataHandler as any).post.and.returnValue(throwError(() => ({ error: { message: 'The given data was invalid.', errors: { role_name: ['Taken'] } } })));
     component.createRole();
     expect(component.newRoleError).toBe('Taken');
     expect(component.isCreatingRole).toBeFalse();
+    (ctx.dataHandler as any).post.and.returnValue(throwError(() => ({ status: 403, error: { error_code: 'PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm' } })));
+    component.createRole();
+    expect(component.newRoleError).toBe('');
+    expect(component.showNewRoleForm).toBeTrue();
   });
 
   /**
@@ -329,9 +706,8 @@ describe('EditRolesComponent', () => {
     expect((ctx.dataHandler as any).delete).not.toHaveBeenCalled();
 
     fixture.detectChanges();
-    component.selectRole(role(3));
-    fixture.componentRef.changeDetectorRef.markForCheck();
-    fixture.detectChanges();
+    await component.selectRole(role(3));
+    render();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#role-delete-blocked')!.textContent!.trim()).toBe('edit-roles.delete_blocked_users');
     const deleteButton = el.querySelector('.detail-header-actions .btn-danger') as HTMLButtonElement;
@@ -341,15 +717,16 @@ describe('EditRolesComponent', () => {
 
   /**
    * @description Deleting asks with the standard confirm dialog (2026-10-27 - no own modal);
-   *   confirmed: the selected role is removed and the first remaining role selected.
+   *   confirmed: the selected role is removed, the first remaining role selected and a status
+   *   mark shown (no success dialog).
    * @input  select editor; openDeleteConfirm(editor) with the dialog confirmed.
    * @output confirm.open(delete_modal_title, confirm text + warning, {confirm: btn_confirm_delete,
    *   cancel: btn_cancel}); delete('core/roles/2'); roles without editor; selectedRole sysadmin;
-   *   success alert; no own modal in the page.
+   *   statusMessage role_deleted_success; no alert; no own modal in the page.
    */
   it('deletes a role after confirmation', async () => {
     component.ngOnInit();
-    component.selectRole(role(2));
+    await component.selectRole(role(2));
     await component.openDeleteConfirm(role(2));
     expect(ctx.confirm.open).toHaveBeenCalledWith('edit-roles.delete_modal_title', 'edit-roles.delete_modal_confirm_text edit-roles.delete_modal_warning', {
       confirm: 'edit-roles.btn_confirm_delete',
@@ -359,7 +736,8 @@ describe('EditRolesComponent', () => {
     expect(component.roles.map(r => r.id)).toEqual([1, 3]);
     expect(component.selectedRole?.id).toBe(1);
     expect(component.isDeletingRole).toBeFalse();
-    expect(ctx.alert.open).toHaveBeenCalledWith('edit-roles.deleted_title', 'edit-roles.role_deleted_success', 'success');
+    expect(component.statusMessage).toBe('edit-roles.role_deleted_success');
+    expect(ctx.alert.open).not.toHaveBeenCalled();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.delete-modal-overlay')).toBeNull();
   });
@@ -389,7 +767,7 @@ describe('EditRolesComponent', () => {
    *   description, require 2FA - each label tied to its control); the save bar has a heading and
    *   a hint, the hint becomes the "unsaved changes" note once a permission changes; a second
    *   delete while one runs is ignored.
-   * @input  select editor; render; startEditingDetails; render; mark permissions dirty; render;
+   * @input  select editor; render; startEditingDetails; render; tick a permission; render;
    *   isDeletingRole true + openDeleteConfirm(editor).
    * @output savebar title permissions_heading + hint permissions_hint; labels new_role_name_label /
    *   new_role_desc_label / force_2fa_checkbox for #role-detail-name / -desc / -2fa; dirty note
@@ -397,17 +775,15 @@ describe('EditRolesComponent', () => {
    */
   it('labels the detail fields and explains the save bar', async () => {
     fixture.detectChanges();
-    component.selectRole(role(2));
-    fixture.componentRef.changeDetectorRef.markForCheck();
-    fixture.detectChanges();
+    await component.selectRole(role(2));
+    render();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.savebar-title')!.textContent!.trim()).toBe('edit-roles.permissions_heading');
     expect(el.querySelector('.unsaved-note')!.textContent!.trim()).toBe('edit-roles.permissions_hint');
     expect(el.querySelector('#role-delete-blocked')).toBeNull();
 
     component.startEditingDetails();
-    fixture.componentRef.changeDetectorRef.markForCheck();
-    fixture.detectChanges();
+    render();
     const label = (id: string) => el.querySelector(`label[for="${id}"]`)?.textContent?.trim();
     expect(label('role-detail-name')).toBe('edit-roles.new_role_name_label');
     expect(label('role-detail-desc')).toBe('edit-roles.new_role_desc_label');
@@ -415,9 +791,8 @@ describe('EditRolesComponent', () => {
     expect(el.querySelector('#role-detail-name')!.tagName).toBe('INPUT');
     expect((el.querySelector('#role-detail-2fa') as HTMLInputElement).type).toBe('checkbox');
 
-    component.isPermissionsDirty = true;
-    fixture.componentRef.changeDetectorRef.markForCheck();
-    fixture.detectChanges();
+    await component.togglePermission('web-about-view');
+    render();
     expect(el.querySelector('.unsaved-note')!.textContent!.trim()).toBe('edit-roles.unsaved_permissions_note');
 
     component.isDeletingRole = true;
@@ -494,66 +869,6 @@ describe('EditRolesComponent', () => {
     expect(text).toContain('sysadmin');
     expect(text).toContain('editor');
   });
-  /**
-   * @description Failed role load → error alert; whole module toggle on / off; edits are
-   *   ignored without a role or for protected roles; single permission unticked again.
-   * @input roles request error; editor role: toggleModuleGroup(web) ×2; togglePermission ×2; protected role edits.
-   * @output alert load_roles_error; module full → empty; permission back to the original; protected unchanged.
-   */
-  it('handles load errors and module toggles', async () => {
-    (ctx.dataHandler as any).getCollection.and.returnValue(throwError(() => new Error('x')));
-    component.ngOnInit();
-    expect(component.isLoading).toBeFalse();
-    expect(ctx.alert.open).toHaveBeenCalledWith('edit-roles.error_title', 'edit-roles.load_roles_error', 'danger');
-
-    component.togglePermission('web-news-view');
-    (ctx.dataHandler as any).getCollection.and.callFake(() => of(makeRoles()));
-    (component as any).resourceCache.invalidate((component as any).ROLES_CACHE_KEY);
-    component.ngOnInit();
-    component.selectRole(role(2));
-    const web = component.permissionGroups.find(g => g.module === 'web')!;
-    component.toggleModuleGroup(web);
-    expect(component.isModuleFullyChecked(web)).toBeTrue();
-    expect(component.isModulePartiallyChecked(web)).toBeFalse();
-    component.toggleModuleGroup(web);
-    expect(component.isModulePartiallyChecked(web)).toBeFalse();
-    expect(component.isChecked('web-news-view')).toBeFalse();
-    component.togglePermission('web-news-view');
-    component.togglePermission('web-news-view');
-    expect(component.isChecked('web-news-view')).toBeFalse();
-
-    ctx.confirm.open.and.returnValue(Promise.resolve(true));  // unsaved changes → app dialog before switching (finding #48)
-    await component.selectRole(role(1));
-    expect(ctx.confirm.open).toHaveBeenCalledWith('edit-roles.confirm_unsaved_switch_title', 'edit-roles.confirm_unsaved_switch');
-    component.toggleModuleGroup(web);
-    component.toggleResourceGroup(web.resources[0]);
-    expect(component.isModuleFullyChecked(web)).toBeFalse();
-  });
-
-  /**
-   * @description Saving details fails: API message or the translated fallback; the new role form
-   *   closes; texts of the page section.
-   * @input put error with / without message; open + close new role form.
-   * @output alerts 'Name taken' / save_details_error; form closed.
-   */
-  it('reports failed detail saves and cancels forms', () => {
-    component.ngOnInit();
-    component.selectRole(role(2));
-    component.startEditingDetails();
-    (ctx.dataHandler as any).put.and.returnValue(throwError(() => ({ error: { message: 'Name taken' } })));
-    component.saveDetails();
-    expect(ctx.alert.open).toHaveBeenCalledWith('edit-roles.error_title', 'Name taken', 'danger');
-    expect(component.isSavingDetails).toBeFalse();
-    (ctx.dataHandler as any).put.and.returnValue(throwError(() => ({})));
-    component.saveDetails();
-    expect(ctx.alert.open).toHaveBeenCalledWith('edit-roles.error_title', 'edit-roles.save_details_error', 'danger');
-
-    component.openNewRoleForm();
-    component.closeNewRoleForm();
-    expect(component.showNewRoleForm).toBeFalse();
-    expect(component.t('x')).toBe('edit-roles.x');
-  });
-
   /**
    * @description Export formats: TXT (tab separated), JSON (keys as property names), XLSX download,
    *   CSV escaping of separators / quotes; all columns when none chosen; an error during the

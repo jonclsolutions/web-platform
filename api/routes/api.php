@@ -319,21 +319,23 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
                 ->middleware('permission:core-administrators-delete');
         });
 
-        Route::get('/permissions', [CorePermissionController::class, 'index']);
+        // Roles and permissions are READ by the sysadmin and the account managers (the role and
+        // the extra permissions of an account - core/administrators); nobody else sees who may do
+        // what (2026-11). The sysadmin passes every permission check.
+        $roleReaders = 'permission:core-administrators-view|core-administrators-create|core-administrators-update';
+        Route::get('/permissions', [CorePermissionController::class, 'index'])->middleware($roleReaders);
 
-        // core/roles - NO permission middleware on purpose: protected only by the
-        // role_name === 'sysadmin' check in CoreRoleController.
-        // No bulk delete of roles on purpose - it could leave users without a role.
-        Route::prefix('roles')->group(function () {
-            Route::post('/',                   [CoreRoleController::class, 'store']);
-            Route::post('/{id}/restore',       [CoreRoleController::class, 'restore']);
-            Route::delete('/force-delete-all', [CoreRoleController::class, 'forceDeleteAllTrashed']);
-            Route::get('/{id}',                [CoreRoleController::class, 'show']);
-            Route::put('/{id}/permissions',    [CoreRoleController::class, 'syncPermissions']);
+        // core/roles - changes are sysadmin-only (the role_name === 'sysadmin' check in
+        // CoreRoleController) and creating, deleting and changing permissions need the password
+        // confirmed (step-up). No bulk delete and no trash: a deleted role is gone (it has no users).
+        Route::prefix('roles')->group(function () use ($roleReaders) {
+            Route::get('/',                 [CoreRoleController::class, 'index'])->middleware($roleReaders);
+            Route::post('/',                [CoreRoleController::class, 'store']);
+            Route::get('/{id}',             [CoreRoleController::class, 'show'])->middleware($roleReaders);
+            Route::put('/{id}',             [CoreRoleController::class, 'update']);
+            Route::put('/{id}/permissions', [CoreRoleController::class, 'syncPermissions']);
+            Route::delete('/{id}',          [CoreRoleController::class, 'destroy']);
         });
-        Route::apiResource('roles', CoreRoleController::class)
-            ->except(['store', 'create', 'edit'])
-            ->parameters(['roles' => 'id']);
 
         // ── core/external_links ──────────────────────────────────────────
         // No bulk delete on purpose - destroy() is scoped to the owner

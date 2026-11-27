@@ -1130,7 +1130,17 @@
     "reminder_products_low_stock": "Products with low stock"
   },
   "edit-roles": {
-    "module_shop": "E-shop"
+    "module_shop": "E-shop",
+    "resource_shop_categories": "Categories",
+    "resource_shop_coupons": "Discount coupons",
+    "resource_shop_customers": "Customers",
+    "resource_shop_edit-eshop": "E-shop texts",
+    "resource_shop_orders": "E-shop orders",
+    "resource_shop_payment-methods": "Payment methods",
+    "resource_shop_products": "Products",
+    "resource_shop_shipping-methods": "Shipping methods",
+    "resource_shop_suppliers": "Suppliers",
+    "resource_shop_welcome-page": "Welcome"
   },
   "knowledge-base": {
     "nav_group_shop": "Shop"

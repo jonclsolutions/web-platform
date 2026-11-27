@@ -647,7 +647,11 @@
     "reminder_orders_without_project": "Orders without a project"
   },
   "edit-roles": {
-    "module_project-portal": "Project portal"
+    "module_project-portal": "Project portal",
+    "resource_project-portal_projects": "Projects",
+    "resource_project-portal_sales-leads": "Sales leads",
+    "resource_project-portal_sales-orders": "Orders",
+    "resource_project-portal_settings": "Portal settings"
   },
   "knowledge-base": {
     "nav_group_project-portal": "Project portal"

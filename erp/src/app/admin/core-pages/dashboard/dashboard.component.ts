@@ -54,7 +54,8 @@ export class CoreDashboardComponent extends BaseDashboardComponent {
       isAllowed: () => this.permissionService.hasPermission('core-administrators-view'),
     },
     {
-      // core/roles is NOT gated by a permission key - only by the sysadmin check in the controller.
+      // core/roles is read by the sysadmin and the account managers; the card belongs to the
+      // role page, which only the sysadmin opens.
       key: 'roles', labelKey: 'stat_roles_label', icon: 'shield',
       endpoint: 'core/roles?per_page=1',
       isAllowed: () => this.isSysadmin(),
@@ -151,8 +152,8 @@ export class CoreDashboardComponent extends BaseDashboardComponent {
   };
 
   /**
-   * @description Whether the signed-in user has the 'sysadmin' role - `core/roles` (and the
-   *   `/admin/core/edit-roles` route) are not gated by a permission key, only by the role name.
+   * @description Whether the signed-in user has the 'sysadmin' role - the role page
+   *   (`/admin/core/edit-roles`) and every change of a role are the sysadmin's only.
    * @returns True when the current user's role is 'sysadmin'.
    */
   private isSysadmin(): boolean {

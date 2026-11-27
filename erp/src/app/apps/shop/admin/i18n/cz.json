@@ -1130,7 +1130,17 @@
     "reminder_products_low_stock": "Produkty s nízkou zásobou"
   },
   "edit-roles": {
-    "module_shop": "E-shop"
+    "module_shop": "E-shop",
+    "resource_shop_categories": "Kategorie",
+    "resource_shop_coupons": "Slevové kupóny",
+    "resource_shop_customers": "Zákazníci",
+    "resource_shop_edit-eshop": "Texty e-shopu",
+    "resource_shop_orders": "Objednávky e-shopu",
+    "resource_shop_payment-methods": "Způsoby platby",
+    "resource_shop_products": "Produkty",
+    "resource_shop_shipping-methods": "Způsoby dopravy",
+    "resource_shop_suppliers": "Dodavatelé",
+    "resource_shop_welcome-page": "Vítejte"
   },
   "knowledge-base": {
     "nav_group_shop": "Shop"

@@ -2085,7 +2085,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "The page is available only to the system administrator (the sysadmin role). A change of a role applies at once to all accounts that have it - make it with care."
+              "content": "The page is available only to the system administrator (the sysadmin role). Apart from them, only account managers see the list of roles and permissions (to pick a role for an account); only the sysadmin may change them. A change of a role applies at once to all accounts that have it - make it with care."
             }
           ]
         },
@@ -2150,8 +2150,21 @@
               ]
             },
             {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View is required by the actions",
+                  "text": "Ticking create, update or delete ticks the view of that page as well (it gets the mark required). Unticking the view asks whether to remove the actions of the page too - without the view they could not be used."
+                },
+                {
+                  "title": "The sensitive mark",
+                  "text": "Permissions to personal data, accounts, logs, security and deleting. When you add a sensitive permission to a role, the bar with the Save button reminds you."
+                }
+              ]
+            },
+            {
               "type": "text",
-              "content": "The field Search permissions by name or key… narrows the list to the matching permissions."
+              "content": "The field Search permissions by name or key… narrows the list to the matching permissions. Pages are named as in the menu. The box of a module or a page always applies to all their permissions, also those the search hides at the moment."
             }
           ]
         },
@@ -2183,7 +2196,7 @@
                 },
                 {
                   "label": "Create role",
-                  "text": "The role appears in the list - without permissions so far.",
+                  "text": "The system asks for your password (security confirmation). The role then appears in the list - without permissions so far.",
                   "active": false
                 },
                 {
@@ -2204,17 +2217,25 @@
               "items": [
                 "Select the role in the list on the left.",
                 "Tick or untick permissions in the detail. The notice You have unsaved permission changes appears at the top.",
-                "Save permissions saves the changes; Discard returns to the saved state."
+                "Save permissions saves the changes - the system first asks for your password (security confirmation). Discard returns to the saved state."
               ]
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "When you switch to another role with unsaved changes, the system asks whether you want to lose them."
+              "content": "The page watches unsaved changes itself: switching to another role, leaving the page and closing or reloading the browser tab ask whether you want to lose them. Ticking and unticking the same permission is no change."
             },
             {
               "type": "text",
               "content": "Saved changes apply to all users with this role - at the latest within 20 minutes, at once after the page is reloaded in their browser. Permissions a user has on top of the role are set at the account on the Accounts page."
+            },
+            {
+              "type": "text",
+              "content": "Every change of permissions is written to the system logs, including which permissions were added and which removed."
+            },
+            {
+              "type": "text",
+              "content": "Before saving, the system reads the role again. If someone else changed it meanwhile, it shows what changed and saves only after you choose Overwrite. The Refresh all button in the header loads fresh data and keeps your unsaved changes. A successful save, creation or deletion is confirmed by a short green message at the bottom of the screen."
             }
           ]
         },
@@ -2232,7 +2253,7 @@
             },
             {
               "type": "text",
-              "content": "Turning 2FA on for a role means everyone with the role enters a code from their e-mail when signing in and cannot turn it off."
+              "content": "Turning 2FA on for a role means that everyone with this role enters a code from e-mail when signing in and cannot turn it off. A change of Require 2FA for this role (on or off) is confirmed with your password; renaming and the description need no password."
             }
           ]
         },
@@ -2241,7 +2262,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Delete role and the confirmation Yes, delete remove the role permanently together with its permissions. The action cannot be undone."
+              "content": "Delete role, the confirmation Yes, delete and your password remove the role permanently together with its permissions. Roles do not go to the trash - the action cannot be undone."
             },
             {
               "type": "list",

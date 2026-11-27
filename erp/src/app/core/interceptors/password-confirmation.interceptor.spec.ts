@@ -60,9 +60,11 @@ describe('PasswordConfirmationInterceptor', () => {
   });
 
   /**
-   * @description Cancelled → the original 403 reaches the caller; nothing is sent again.
+   * @description Cancelled → the 403 reaches the caller marked as cancelled (no error dialog in
+   *   DataHandler); nothing is sent again.
    * @input PUT /api/users/7 → 403 required; confirm resolves false.
-   * @output HttpErrorResponse 403 with error_code PASSWORD_CONFIRMATION_REQUIRED; no repeat.
+   * @output HttpErrorResponse 403 with error_code PASSWORD_CONFIRMATION_REQUIRED, scope kept,
+   *   confirmation_cancelled true; no repeat.
    */
   it('passes the refusal on when cancelled', async () => {
     confirmation.confirm.and.resolveTo(false);
@@ -72,6 +74,8 @@ describe('PasswordConfirmationInterceptor', () => {
     const error = await result.catch(e => e) as HttpErrorResponse;
     expect(error.status).toBe(403);
     expect(error.error.error_code).toBe('PASSWORD_CONFIRMATION_REQUIRED');
+    expect(error.error.scope).toBe('user:7');
+    expect(error.error.confirmation_cancelled).toBeTrue();
     httpMock.expectNone('/api/users/7');
   });
 

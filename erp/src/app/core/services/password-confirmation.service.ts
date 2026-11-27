@@ -38,6 +38,22 @@ export const PASSWORD_CONFIRMATION_PATH = '/confirm-password';
 export const PASSWORD_CONFIRMATION_REQUIRED = 'PASSWORD_CONFIRMATION_REQUIRED';
 
 /**
+ * Flag the interceptor adds to the body of a refusal whose password prompt the user cancelled -
+ * a choice of the user, not an error: DataHandler shows no error dialog for it (2026-11-27).
+ */
+export const PASSWORD_CONFIRMATION_CANCELLED = 'confirmation_cancelled';
+
+/**
+ * @description Whether an error is a step-up refusal whose password prompt the user cancelled.
+ * @param error Error of a request.
+ * @returns True for the marked refusal of the interceptor.
+ */
+export function isPasswordConfirmationCancelled(error: unknown): boolean {
+  const body = (error as { error?: Record<string, unknown> } | null)?.error;
+  return !!body && body['error_code'] === PASSWORD_CONFIRMATION_REQUIRED && body[PASSWORD_CONFIRMATION_CANCELLED] === true;
+}
+
+/**
  * @description Opens the password prompt and confirms the operation scope at the API.
  * @usage `if (await passwordConfirmation.confirm('user:' + id)) { … }` - or let
  *   PasswordConfirmationInterceptor ask automatically on a refused request.

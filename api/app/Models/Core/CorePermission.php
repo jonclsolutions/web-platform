@@ -24,6 +24,35 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class CorePermission extends Model
 {
     /**
+     * @var array<int, string> Core permissions reaching personal data, accounts or security
+     *   (marked on the role page; the applications add theirs - AppManifest::sensitivePermissions()).
+     */
+    public const SENSITIVE_KEYS = [
+        'view-deleted',
+        'core-logs-view',
+        'core-administrators-view',
+        'core-administrators-create',
+        'core-administrators-update',
+        'core-security-view',
+        'core-security-update',
+    ];
+
+    /**
+     * @description Whether a permission reaches personal data, accounts, security or deletes
+     *   records - the role page marks it so it is not granted by mistake.
+     * @param string $key Permission key.
+     * @param array<int, string> $appSensitive Sensitive keys of the applications.
+     * @return bool
+     */
+    public static function isSensitive(string $key, array $appSensitive = []): bool
+    {
+        return str_ends_with($key, '-delete')
+            || str_ends_with($key, '-set-maintenance-mode')
+            || in_array($key, self::SENSITIVE_KEYS, true)
+            || in_array($key, $appSensitive, true);
+    }
+
+    /**
      * @var bool Indicates if the model should be timestamped.
      */
     public $timestamps = false;

@@ -7,9 +7,13 @@
  * @created 2025
  * @description Manages CRUD operations for user roles, including pagination for administrative tables,
  *              permission-matrix synchronization, and audit logging of all data changes.
- * @note System roles (see CoreRole::PROTECTED_ROLE_NAMES - sysadmin/admin) cannot be
- *       edited, deleted, or have their permissions changed via this controller. A role that has at least
- *       one user assigned cannot be deleted.
+ * @note The system role (CoreRole::PROTECTED_ROLE_NAMES - sysadmin) cannot be edited, deleted,
+ *       or have its permissions changed via this controller. A role that has at least one user
+ *       assigned cannot be deleted; a deleted role is gone (no trash).
+ * @note Reading (index / show) is for the sysadmin and the account managers (routes/api.php);
+ *       creating, deleting and changing the permissions of a role need the password confirmed
+ *       (RequiresPasswordConfirmation, scopes `role:new` / `role:{id}`); a change of the
+ *       permissions is logged with the added and removed keys.
  */
 
 namespace App\Http\Controllers\Api\Core;
@@ -23,12 +27,20 @@ use App\Models\Core\CorePermission;
 use App\Models\Core\CoreRole;
 use App\Models\Core\CoreLog;
 use App\Traits\LogsActivity;
+use App\Traits\RequiresPasswordConfirmation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CoreRoleController extends Controller
 {
     use LogsActivity;
+    use RequiresPasswordConfirmation;
+
+    /** @description Largest page of the role list. */
+    private const MAX_PER_PAGE = 100;
+
+    /** @description Most permission keys named per direction in the audit log (the rest is counted). */
+    private const LOG_KEYS_LIMIT = 40;
 
     /**
      * @description Role name required of the ACTOR (not the role being edited) for every
@@ -40,23 +52,22 @@ class CoreRoleController extends Controller
     /**
      * Retrieves a list of roles for the administrative interface.
      * Supports `no_pagination=true` for the permission-matrix UI, which needs all roles at once.
+     * @note `per_page` 1-100; the search is a plain text (`%` / `_` match themselves, max 100 chars).
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->input('per_page', 15);
-        $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN);
+        $perPage = max(1, min(self::MAX_PER_PAGE, (int) $request->input('per_page', 15)));
         $noPagination = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN);
 
         $query = CoreRole::query()->withCount('users')->with('permissions');
 
-        if ($onlyTrashed) {
-            $query->onlyTrashed();
-        }
-
-        if ($s = $request->input('search')) {
-            $query->where(function ($q) use ($s) {
-                $q->where('role_name', 'like', "%$s%")
-                  ->orWhere('description', 'like', "%$s%");
+        $search = $request->input('search');
+        if (is_string($search) && trim($search) !== '') {
+            // `!` escapes the wildcards - the same in MySQL / MariaDB and SQLite (tests)
+            $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_substr(trim($search), 0, 100)) . '%';
+            $query->where(function ($q) use ($like) {
+                $q->whereRaw("role_name LIKE ? ESCAPE '!'", [$like])
+                  ->orWhereRaw("description LIKE ? ESCAPE '!'", [$like]);
             });
         }
 
@@ -81,6 +92,10 @@ class CoreRoleController extends Controller
             return response()->json(['message' => 'Roles can only be managed by sysadmin.'], 403);
         }
 
+        if ($denied = $this->requirePasswordConfirmation($request, 'role:new')) {
+            return $denied;
+        }
+
         $role = CoreRole::create($request->validated());
 
         $this->logAction($request, CoreLog::class, 'create', 'CoreRole', "Created role: {$role->role_name}", $role->id, 'CoreRole');
@@ -99,7 +114,8 @@ class CoreRoleController extends Controller
     }
 
     /**
-     * Updates an existing role entity (name/description only - permissions go through syncPermissions()).
+     * Updates an existing role entity (name/description/forced 2FA - permissions go through syncPermissions()).
+     * Switching the forced 2FA needs the password confirmed (step-up, scope `role:{id}`).
      * @note CRITICAL PROTECTION: only sysadmin is allowed to edit roles.
      */
     public function update(UpdateCoreRoleRequest $request, $id): JsonResponse
@@ -115,9 +131,18 @@ class CoreRoleController extends Controller
             return response()->json(['message' => 'System role cannot be modified.'], 403);
         }
 
-        $role->update($request->validated());
+        $validated = $request->validated();
+        // Switching the forced 2FA changes the sign-in security of every account with the role -
+        // confirmed with the password like the permissions (a rename / description does not ask).
+        $twoFaChange = array_key_exists('forces_2fa', $validated) && (bool) $validated['forces_2fa'] !== (bool) $role->forces_2fa;
+        if ($twoFaChange && ($refusal = $this->requirePasswordConfirmation($request, "role:{$role->id}"))) {
+            return $refusal;
+        }
 
-        $this->logAction($request, CoreLog::class, 'update', 'CoreRole', "Updated role: {$role->role_name}", $role->id, 'CoreRole');
+        $role->update($validated);
+
+        $twoFaNote = $twoFaChange ? ' (forced 2FA ' . ($role->forces_2fa ? 'on' : 'off') . ')' : '';
+        $this->logAction($request, CoreLog::class, 'update', 'CoreRole', "Updated role: {$role->role_name}{$twoFaNote}", $role->id, 'CoreRole');
 
         return $this->respond(new CoreRoleResource($role->loadCount('users')->load('permissions')));
     }
@@ -140,17 +165,29 @@ class CoreRoleController extends Controller
             return response()->json(['message' => 'Permissions of a system role cannot be modified.'], 403);
         }
 
-        $permissionIds = CorePermission::whereIn('permission_key', $request->validated()['permission_keys'])
-            ->pluck('id');
+        if ($denied = $this->requirePasswordConfirmation($request, "role:{$role->id}")) {
+            return $denied;
+        }
 
-        $role->permissions()->sync($permissionIds);
+        $before = $role->permissions()->pluck('permission_key')->all();
+        $permissions = CorePermission::whereIn('permission_key', $request->validated()['permission_keys'])
+            ->get(['id', 'permission_key']);
+
+        $role->permissions()->sync($permissions->pluck('id'));
+
+        $after = $permissions->pluck('permission_key')->all();
+        $added = array_values(array_diff($after, $before));
+        $removed = array_values(array_diff($before, $after));
+        sort($added);
+        sort($removed);
 
         $this->logAction(
             $request,
             CoreLog::class,
             'sync_permissions',
             'CoreRole',
-            "Updated role permissions: {$role->role_name} (" . $permissionIds->count() . " permissions)",
+            "Updated role permissions: {$role->role_name} (" . count($after) . ' permissions; added: '
+                . $this->keysForLog($added) . '; removed: ' . $this->keysForLog($removed) . ')',
             $role->id,
             'CoreRole'
         );
@@ -159,7 +196,7 @@ class CoreRoleController extends Controller
     }
 
     /**
-     * Deletes a role entity, supporting both soft and hard (force) deletion.
+     * Deletes a role entity (permanently - a role without users has nothing to restore).
      * Blocked for protected (system) roles and for any role currently assigned to a user.
      * @note CRITICAL PROTECTION: only sysadmin is allowed to delete roles.
      */
@@ -184,6 +221,10 @@ class CoreRoleController extends Controller
             ], 403);
         }
 
+        if ($denied = $this->requirePasswordConfirmation($request, "role:{$role->id}")) {
+            return $denied;
+        }
+
         $role->forceDelete();
 
         $this->logAction($request, CoreLog::class, 'hard_delete', 'CoreRole', "Deleted role ID: $id", (int) $id, 'CoreRole');
@@ -192,56 +233,26 @@ class CoreRoleController extends Controller
     }
 
     /**
-     * Restores a previously soft-deleted role entity.
-     * @note CRITICAL PROTECTION: only sysadmin is allowed to restore roles.
+     * @description Permission keys for the audit log: all of them up to LOG_KEYS_LIMIT, then the
+     *   count of the rest.
+     * @param array<int, string> $keys Keys.
+     * @return string `a, b, c (+12 more)` or `none`.
      */
-    public function restore(Request $request, int $id): JsonResponse
+    private function keysForLog(array $keys): string
     {
-        if (!$this->actorIsSysadmin($request)) {
-            $this->logAction($request, CoreLog::class, 'restore_denied', 'CoreRole', "Denied attempt to restore role ID {$id} - actor is not sysadmin.", $id, 'CoreRole');
-            return response()->json(['message' => 'Roles can only be managed by sysadmin.'], 403);
+        if ($keys === []) {
+            return 'none';
         }
+        $shown = implode(', ', array_slice($keys, 0, self::LOG_KEYS_LIMIT));
+        $rest = count($keys) - self::LOG_KEYS_LIMIT;
 
-        $role = CoreRole::withTrashed()->findOrFail($id);
-        $role->restore();
-
-        $this->logAction($request, CoreLog::class, 'restore', 'CoreRole', "Restored role: {$role->role_name}", $role->id, 'CoreRole');
-
-        return $this->respond(new CoreRoleResource($role->loadCount('users')->load('permissions')));
-    }
-
-    /**
-     * Permanently deletes all soft-deleted roles.
-     * @note CRITICAL PROTECTION: sysadmin only.
-     */
-    public function forceDeleteAllTrashed(): JsonResponse
-    {
-        $request = request();
-
-        if (!$this->actorIsSysadmin($request)) {
-            $this->logAction($request, CoreLog::class, 'force_delete_all_denied', 'CoreRole', 'Denied attempt to empty the roles trash - actor is not sysadmin.');
-            return response()->json(['message' => 'Roles can only be managed by sysadmin.'], 403);
-        }
-
-        try {
-            $query = CoreRole::onlyTrashed();
-            $count = $query->count();
-            $query->forceDelete();
-
-            $this->logAction($request, CoreLog::class, 'force_delete_all', 'CoreRole', "Emptied roles trash. Deleted: $count");
-            return response()->json(null, 204);
-        } catch (\Exception $e) {
-            report($e); // full detail (class, file, trace) to the core log
-            $this->logAction($request, CoreLog::class, 'error', 'CoreRole', "Error emptying roles trash: " . $e->getMessage());
-            return response()->json(['message' => 'Emptying trash failed.'], 500);
-        }
+        return $rest > 0 ? "{$shown} (+{$rest} more)" : $shown;
     }
 
     /**
      * @description Determines whether the authenticated user from the given request has the
-     * sysadmin role. Shared helper method for store()/update()/syncPermissions()/destroy()/
-     * restore()/forceDeleteAllTrashed() - same principle and same name as in
-     * `UserController`.
+     * sysadmin role. Shared helper method for store()/update()/syncPermissions()/destroy() -
+     * same principle and same name as in `UserController`.
      */
     private function actorIsSysadmin(Request $request): bool
     {

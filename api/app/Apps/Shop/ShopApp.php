@@ -155,4 +155,14 @@ final class ShopApp extends AppManifest
 
         return new AppAvailability((bool) ($settings->is_shop_active ?? true), $settings?->maintenance_message);
     }
+
+    /**
+     * @description See AppManifest::sensitivePermissions() - logs (IP addresses) and records with
+     *   personal data of visitors / customers.
+     * @return array<int, string>
+     */
+    public function sensitivePermissions(): array
+    {
+        return ['shop-view-logs', 'shop-customers-view', 'shop-orders-view'];
+    }
 }

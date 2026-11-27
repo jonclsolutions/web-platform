@@ -86,4 +86,14 @@ final class JsCreatorApp extends AppManifest
             self::UPLOAD_IMPORT => ['extensions' => ['json'], 'max_files' => 1, 'max_file_kb' => 20480, 'max_total_bytes' => null],
         ];
     }
+
+    /**
+     * @description See AppManifest::sensitivePermissions() - logs (IP addresses) and records with
+     *   personal data of visitors / customers.
+     * @return array<int, string>
+     */
+    public function sensitivePermissions(): array
+    {
+        return ['js-creator-view-logs'];
+    }
 }

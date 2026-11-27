@@ -205,4 +205,14 @@ final class WebApp extends AppManifest
 
         return new AppAvailability((bool) ($settings->is_web_active ?? true), $settings?->web_maintenance_message);
     }
+
+    /**
+     * @description See AppManifest::sensitivePermissions() - logs (IP addresses) and records with
+     *   personal data of visitors / customers.
+     * @return array<int, string>
+     */
+    public function sensitivePermissions(): array
+    {
+        return ['web-view-web-logs', 'web-job-applications-view', 'web-user-requests-view'];
+    }
 }

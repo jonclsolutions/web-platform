@@ -284,14 +284,19 @@ describe('DataHandler', () => {
   });
 
   /**
-   * @description 403 PASSWORD_CONFIRMATION_REQUIRED (the step-up password dialog was cancelled,
-   *   2026-10-26) shows the translated text, not the English API message.
-   * @input 403 {message: 'Confirm this operation with your password.', error_code: 'PASSWORD_CONFIRMATION_REQUIRED', scope: 'user:1'}.
-   * @output dialog text = data-handler.password_confirmation_required.
+   * @description 403 PASSWORD_CONFIRMATION_REQUIRED refused again after a confirmation shows the
+   *   translated text, not the English API message; a prompt the user cancelled (marked by the
+   *   interceptor, 2026-11-27) shows no dialog at all.
+   * @input 403 {message: 'Confirm this operation with your password.', error_code: 'PASSWORD_CONFIRMATION_REQUIRED', scope: 'user:1'};
+   *   the same with confirmation_cancelled true.
+   * @output dialog text = data-handler.password_confirmation_required; no further dialog for the cancelled one.
    */
-  it('translates a cancelled password confirmation', () => {
+  it('translates a refused password confirmation and stays silent on a cancelled one', () => {
     failWith({ status: 403, error: { message: 'Confirm this operation with your password.', error_code: 'PASSWORD_CONFIRMATION_REQUIRED', scope: 'user:1' } });
     expect(alert.open.calls.mostRecent().args[1]).toBe('data-handler.password_confirmation_required');
+    const shown = alert.open.calls.count();
+    failWith({ status: 403, error: { message: 'Confirm', error_code: 'PASSWORD_CONFIRMATION_REQUIRED', scope: 'user:1', confirmation_cancelled: true } });
+    expect(alert.open.calls.count()).toBe(shown);
   });
 
   /**

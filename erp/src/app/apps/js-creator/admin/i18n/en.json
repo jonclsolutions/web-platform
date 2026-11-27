@@ -16,7 +16,9 @@
     "module_js-creator": "JS Creator"
   },
   "edit-roles": {
-    "module_js-creator": "JS Creator"
+    "module_js-creator": "JS Creator",
+    "resource_js-creator_images": "Images (templates, sets, blocks, outputs, library)",
+    "resource_js-creator_settings": "Settings"
   },
   "knowledge-base": {
     "nav_group_js-creator": "JS Creator"

@@ -442,7 +442,11 @@
     "reminder_inquiries_new": "New inquiries"
   },
   "edit-roles": {
-    "module_web": "Web"
+    "module_web": "Web",
+    "resource_web_edit-website": "Website texts",
+    "resource_web_job-applications": "Job applicants",
+    "resource_web_user-requests": "Inquiries",
+    "resource_web_welcome-page": "Welcome"
   },
   "knowledge-base": {
     "nav_group_web": "Web"

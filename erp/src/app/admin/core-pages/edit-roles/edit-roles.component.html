@@ -12,6 +12,8 @@
         - ExportPopupBuilderComponent (app-export-popup-builder): format / column picker of the export.
         - CommonModule, FormsModule: structural directives and ngModel.
         - AdminLocalizationService: every visible text comes from `strings.*` (section 'edit-roles').
+    @note: Saved / created / deleted is a short status mark (no dialog to click away); errors come
+        as dialogs from DataHandler.
 -->
 
 <div class="roles-page">
@@ -84,17 +86,30 @@
   </div>
 
   <!--
+      @component: Load error
+      @description: The first load failed - the message and "Try again" (a later failed refresh
+          keeps the loaded page).
+      @usage: Controlled by loadError; retryLoad() loads past the caches.
+  -->
+  <div class="load-error-box" *ngIf="!isLoading && loadError" role="alert">
+    <span>{{ loadError }}</span>
+    <button type="button" class="btn-secondary btn-small" (click)="retryLoad()">{{ strings.btn_retry }}</button>
+  </div>
+
+  <!--
       @component: Master-detail layout
       @description: Two-column grid with the role list and the detail of the selected role.
       @usage: Rendered once loading has finished.
   -->
-  <div class="roles-layout" *ngIf="!isLoading">
+  <div class="roles-layout" *ngIf="!isLoading && !loadError">
 
     <!--
         @component: Role list (left panel)
         @description: Scrollable list of roles with a search box, a lock icon for system roles,
             a 2FA icon for roles that force two-factor authentication and the user count badge.
-        @usage: Iterates filteredRoles; a click calls selectRole(role).
+        @usage: Iterates filteredRoles; a click, Enter or Space on the focused item calls
+            selectRole(role). The items are in the tab order (keyboard use), the selected one is
+            marked aria-current.
     -->
     <aside class="roles-list-panel">
       <div class="roles-search">
@@ -110,7 +125,12 @@
           class="role-list-item"
           [class.role-list-item--active]="selectedRole?.id === role?.id"
           [class.role-list-item--protected]="role?.is_protected"
-          (click)="role && selectRole(role)">
+          tabindex="0"
+          role="button"
+          [attr.aria-current]="selectedRole?.id === role?.id ? 'true' : null"
+          (click)="role && selectRole(role)"
+          (keydown.enter)="role && onRoleKey($event, role)"
+          (keydown.space)="role && onRoleKey($event, role)">
 
           <div class="role-list-item-main" *ngIf="role">
             <span class="role-list-name">
@@ -261,6 +281,10 @@
             </ng-container>
             <ng-template #savebarHint>{{ strings.permissions_hint }}</ng-template>
           </span>
+          <!-- Sensitive permissions about to be added - worth a second look before saving. -->
+          <span class="sensitive-note" *ngIf="addedSensitiveKeys.length > 0">
+            {{ strings.sensitive_added_note.replace('{count}', '' + addedSensitiveKeys.length) }}
+          </span>
         </div>
         <button
           class="btn-secondary btn-small"
@@ -287,6 +311,10 @@
         </svg>
         <input type="text" [(ngModel)]="permissionSearch" [placeholder]="strings.permission_search_placeholder" />
       </div>
+      <!-- The module / page boxes act on the whole group, also on permissions the search hides. -->
+      <p class="permission-search-hint" *ngIf="permissionSearch.trim() && !selectedRole.is_protected">
+        {{ strings.search_groups_hint }}
+      </p>
 
       <!--
           @component: Permission checklist
@@ -336,10 +364,15 @@
                   type="checkbox"
                   [checked]="isChecked(perm.permission_key)"
                   [disabled]="selectedRole.is_protected"
-                  (change)="togglePermission(perm.permission_key)"
+                  (change)="togglePermission(perm.permission_key, $event)"
                 />
                 <span class="permission-row-text">
-                  <span class="perm-key">{{ perm.permission_key }}</span>
+                  <span class="perm-key-line">
+                    <span class="perm-key">{{ perm.permission_key }}</span>
+                    <span class="perm-sensitive" *ngIf="perm.sensitive" [attr.title]="strings.sensitive_title">{{ strings.sensitive_badge }}</span>
+                    <span class="perm-required" *ngIf="!selectedRole.is_protected && checkedDependentsOf(perm.permission_key).length > 0"
+                          [attr.title]="strings.view_required_title">{{ strings.view_required_badge }}</span>
+                  </span>
                   <span class="perm-desc" *ngIf="permissionDescription(perm) as desc">{{ desc }}</span>
                 </span>
               </label>
@@ -362,6 +395,23 @@
     </ng-template>
   </div>
 
+</div>
+
+<!--
+    @component: Status mark
+    @description: Short "saved / created / deleted" message (STATUS_MARK_MS), announced by screen
+        readers; the container stays in the DOM for aria-live.
+    @usage: statusMessage, set by showStatus().
+-->
+<div class="status-mark-region" role="status" aria-live="polite">
+  @if (statusMessage) {
+    <span class="status-mark">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+      {{ statusMessage }}
+    </span>
+  }
 </div>
 
 <!--

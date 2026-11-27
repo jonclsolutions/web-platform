@@ -2085,7 +2085,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Stránka je dostupná jen správci systému (role sysadmin). Změna role se okamžitě týká všech účtů, které ji mají - dělejte ji uvážlivě."
+              "content": "Stránka je dostupná jen správci systému (role sysadmin). Seznam rolí a oprávnění vidí kromě něj jen správci účtů (pro výběr role u účtu), měnit je smí jen sysadmin. Změna role se okamžitě týká všech účtů, které ji mají - dělejte ji uvážlivě."
             }
           ]
         },
@@ -2150,8 +2150,21 @@
               ]
             },
             {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazit je podmínkou akcí",
+                  "text": "Zaškrtnutím vytvoření, úpravy nebo mazání se samo zaškrtne i zobrazení dané stránky (u něj se objeví značka nutné). Odškrtnutí zobrazení se zeptá, zda odebrat i akce stránky - bez zobrazení by nešly použít."
+                },
+                {
+                  "title": "Značka citlivé",
+                  "text": "Oprávnění k osobním údajům, účtům, logům, bezpečnosti a k mazání. Když roli citlivé oprávnění přidáváte, lišta s tlačítkem Uložit to připomene."
+                }
+              ]
+            },
+            {
               "type": "text",
-              "content": "Pole Hledat oprávnění podle názvu nebo klíče… zúží seznam na odpovídající oprávnění."
+              "content": "Pole Hledat oprávnění podle názvu nebo klíče… zúží seznam na odpovídající oprávnění. Stránky jsou pojmenované jako v menu. Zaškrtávátko modulu nebo stránky platí vždy pro všechna jejich oprávnění, i pro ta, která hledání právě skrývá."
             }
           ]
         },
@@ -2183,7 +2196,7 @@
                 },
                 {
                   "label": "Vytvořit roli",
-                  "text": "Role se objeví v seznamu - zatím bez oprávnění.",
+                  "text": "Systém vás požádá o heslo (bezpečnostní potvrzení). Role se pak objeví v seznamu - zatím bez oprávnění.",
                   "active": false
                 },
                 {
@@ -2204,17 +2217,25 @@
               "items": [
                 "Vyberte roli v seznamu vlevo.",
                 "Zaškrtněte nebo odškrtněte oprávnění v detailu. Nahoře se objeví upozornění Máte neuložené změny oprávnění.",
-                "Tlačítkem Uložit oprávnění změny uložíte; tlačítkem Zahodit se vrátíte k uloženému stavu."
+                "Tlačítkem Uložit oprávnění změny uložíte - systém vás nejdřív požádá o heslo (bezpečnostní potvrzení). Tlačítkem Zahodit se vrátíte k uloženému stavu."
               ]
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Když přepnete na jinou roli s neuloženými změnami, systém se zeptá, zda o ně chcete přijít."
+              "content": "Neuložené změny hlídá stránka sama: při přepnutí na jinou roli, odchodu ze stránky i zavření nebo obnovení panelu prohlížeče se systém zeptá, zda o ně chcete přijít. Zaškrtnutí a zpětné odškrtnutí téhož oprávnění změnou není."
             },
             {
               "type": "text",
               "content": "Uložené změny se projeví všem uživatelům s touto rolí - nejpozději do 20 minut, ihned po obnovení stránky v jejich prohlížeči. Oprávnění, která má uživatel navíc nad rámec role, se nastavují u účtu na stránce Účty."
+            },
+            {
+              "type": "text",
+              "content": "Každá změna oprávnění se zapíše do logů systému včetně toho, která oprávnění byla přidána a která odebrána."
+            },
+            {
+              "type": "text",
+              "content": "Před uložením systém roli znovu načte. Pokud ji mezitím změnil někdo jiný, ukáže, co se změnilo, a uloží až po volbě Přepsat. Tlačítko Obnovit vše v hlavičce načte čerstvá data a vaše rozpracované změny ponechá. Úspěšné uložení, vytvoření i smazání potvrdí krátká zelená zpráva dole na obrazovce."
             }
           ]
         },
@@ -2232,7 +2253,7 @@
             },
             {
               "type": "text",
-              "content": "Zapnutí 2FA u role znamená, že všichni s touto rolí budou při přihlášení zadávat kód z e-mailu a nebudou ho moci vypnout."
+              "content": "Zapnutí 2FA u role znamená, že všichni s touto rolí budou při přihlášení zadávat kód z e-mailu a nebudou ho moci vypnout. Změnu volby Vyžadovat 2FA (zapnutí i vypnutí) potvrdíte heslem; přejmenování a popis heslo nevyžadují."
             }
           ]
         },
@@ -2241,7 +2262,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Tlačítkem Smazat roli a potvrzením Ano, smazat roli trvale odstraníte i s přiřazenými oprávněními. Akce je nevratná."
+              "content": "Tlačítkem Smazat roli, potvrzením Ano, smazat a zadáním hesla roli trvale odstraníte i s přiřazenými oprávněními. Role se nepřesouvají do koše - akce je nevratná."
             },
             {
               "type": "list",

@@ -442,7 +442,11 @@
     "reminder_inquiries_new": "Nové poptávky"
   },
   "edit-roles": {
-    "module_web": "Web"
+    "module_web": "Web",
+    "resource_web_edit-website": "Texty webu",
+    "resource_web_job-applications": "Uchazeči",
+    "resource_web_user-requests": "Poptávky",
+    "resource_web_welcome-page": "Vítejte"
   },
   "knowledge-base": {
     "nav_group_web": "Web"

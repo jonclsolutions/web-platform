@@ -279,6 +279,17 @@ abstract class AppManifest
     }
 
     /**
+     * @description Permissions of the application that reach personal data or security (shown
+     *   marked on the role page - CorePermission::isSensitive()). Every `*-delete` and
+     *   `*-set-maintenance-mode` is marked anyway.
+     * @return array<int, string> Permission keys.
+     */
+    public function sensitivePermissions(): array
+    {
+        return [];
+    }
+
+    /**
      * @description Keys of the texts of the application's own translation module (dot paths,
      *   e.g. `footer.copyright_text`) switched off on its public pages - not counted as missing in
      *   any language (MissingTranslations; the text editor gets them with the completeness).
