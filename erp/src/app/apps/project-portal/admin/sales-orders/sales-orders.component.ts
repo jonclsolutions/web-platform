@@ -25,7 +25,7 @@ import { BaseDataComponent } from '../../../../admin/components/base-data/base-d
 import * as Config from './sales-orders.config';
 import { ActionMenuBuilderComponent } from '../../../../admin/components/builders/action-menu-builder/action-menu-builder.component';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { EmailTemplateEditorComponent, EmailTemplateRow } from '../../../../admin/components/email-template-editor/email-template-editor.component';
 import { EMAIL_TEMPLATE_QUERY, EmailTemplateStatusService, EmailTemplateTitles, EmailTemplateTone, withEmailTemplateAttention } from '../../../../admin/components/email-template-editor/email-template-status';
 import { ActivatedRoute } from '@angular/router';
@@ -77,14 +77,7 @@ export class SalesOrdersComponent extends BaseDataComponent<any> implements Core
       this.trashColumns = Config.createSalesOrderTrashColumns(this.i18n);
       this.filterColumns = Config.createSalesOrderFilterColumns(this.i18n);
       this.detailsColumns = Config.createSalesOrderDetailsColumns(this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
+      this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
   }

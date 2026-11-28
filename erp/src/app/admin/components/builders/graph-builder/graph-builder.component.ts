@@ -16,8 +16,15 @@
  *   (bar or line - there is no "distribution" for a continuous metric).
  * An optional baseline "Total records over time" chart can be toggled on/off
  * (`showOverallTrend`) independently of column selection.
- * All aggregation happens CLIENT-SIDE - the backend only needs `no_pagination=true` +
- * optional `date_from`/`date_to` on `index()`.
+ * All aggregation happens CLIENT-SIDE. Opening the window generates the report at once for the
+ * whole period (every column, no date limit); after the user changes the period or adds a
+ * column, "Generate report" loads the new data (2026-11-28). Loaded with `export=report`: the
+ * API answers only the chosen columns + the date field of the chosen period (or of all records
+ * without a period) - see api RespondsWithReport.
+ * The time axis has every day / week / month of the period - one without records is a 0, so the
+ * lines never skip an empty stretch; count lines are straight (no curve inventing values).
+ * Stored values are shown with their translated labels (`valueLabels` / yes-no of the column).
+ * Settings that need new data (period, a column not loaded) mark the report as out of date.
  *
  * @dependencies
  * - DataHandler: read-only GET against `apiEndpoint` (no_pagination + optional date range).
@@ -117,6 +124,22 @@ type ChartSectionDescriptor =
 const MAX_DISTRIBUTION_CATEGORIES = 12;
 /** Max colored lines drawn in a trend chart before the rest is folded into "Other". */
 const MAX_TREND_SERIES = 8;
+
+/** Internal value of an empty field (shown as the "unfilled" label of the report). */
+export const UNFILLED_VALUE = '\u0000unfilled';
+/** Internal value of the folded rest (shown as the "other" label of the report). */
+const OTHER_VALUE = '\u0000other';
+
+/**
+ * @description Parses `YYYY-MM-DD` as a LOCAL date (`new Date('2026-07-01')` would be UTC
+ *   midnight - the previous day west of Greenwich).
+ * @param value Date of a date input.
+ * @returns The local midnight of that day.
+ */
+function localDay(value: string): Date {
+  const [y, m, d] = value.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
 
 /**
  * @description Custom Chart.js plugin drawing "leader line" callout labels OUTSIDE
@@ -257,6 +280,10 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
   /** Snapshot of the APPLIED period, taken when generateReport() really runs. `periodLabel` reads THIS, not the live dateFrom/dateTo. */
   private generatedDateFrom: string = '';
   private generatedDateTo: string = '';
+  /** Columns whose data the last report loaded (the API sends only the chosen ones). */
+  private fetchedColumnKeys = new Set<string>();
+  /** Values the user left out of a chart (per column) - kept when the report is generated again. */
+  private excludedValues = new Map<string, Set<string>>();
 
   selectedColumnKeys = new Set<string>();
   /** Chosen chart type PER categorical column (default 'bar'). */
@@ -307,6 +334,12 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     this.i18n.translations$.pipe(takeUntil(this.destroy$)).subscribe(() => {
       this.columnChartModeOptions = createColumnChartModeOptions(this.i18n);
       this.metricChartModeOptions = createMetricChartModeOptions(this.i18n);
+      // texts drawn into the charts (axis, labels of values, buckets) follow the admin language
+      if (this.reportGenerated) {
+        this.trendGranularityLabel = this.granularityLabel(this.currentGranularity);
+        this.canonicalBuckets = this.computeCanonicalBuckets(this.rawRows, this.currentGranularity);
+        this.rebuildAllSections();
+      }
       this.cd.markForCheck();
     });
   }
@@ -341,7 +374,11 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     return b.every(c => aKeys.has(c.key));
   }
 
-  /** @description Auto-generates the report immediately on open (all columns, no date restriction). */
+  /**
+   * @description Sets the default label of the date field and generates the report at once for
+   *   the whole period (all columns, no date limit) - a period chosen later is applied by
+   *   "Generate report".
+   */
   ngOnInit(): void {
     if (!this.dateFieldLabel) {
       this.dateFieldLabel = this.t('default_date_field_label');
@@ -403,7 +440,24 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
   /** @description Reads the period SNAPSHOT (`generatedDateFrom` / `generatedDateTo`), not the live date inputs. */
   get periodLabel(): string {
     if (!this.generatedDateFrom && !this.generatedDateTo) return this.t('period_all');
-    return `${this.generatedDateFrom || this.t('period_start_fallback')} – ${this.generatedDateTo || this.t('period_end_fallback')}`;
+    const format = (value: string) => new DatePipe(this.i18n.getDateLocale()).transform(localDay(value), adminDateFormat(this.i18n, 'date')) ?? value;
+    return `${this.generatedDateFrom ? format(this.generatedDateFrom) : this.t('period_start_fallback')} – ${this.generatedDateTo ? format(this.generatedDateTo) : this.t('period_end_fallback')}`;
+  }
+
+  /**
+   * @description The shown report no longer matches the settings: another period, or a chosen
+   *   column whose data were not loaded - "Generate report" loads them (chart types, value
+   *   filters and removing a column apply at once).
+   */
+  get isStale(): boolean {
+    if (!this.reportGenerated) return false;
+    return this.dateFrom !== this.generatedDateFrom || this.dateTo !== this.generatedDateTo
+      || this.columns.some(c => this.selectedColumnKeys.has(c.key) && !this.fetchedColumnKeys.has(c.key));
+  }
+
+  /** @returns The report has records to chart (the PDF too). */
+  get hasData(): boolean {
+    return this.reportGenerated && this.lastRowCount > 0;
   }
 
   /** @description Human summary of every included column + its chosen chart type, used in the meta block and PDF header. */
@@ -434,9 +488,11 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     this.cd.markForCheck();
 
     try {
+      const fieldKeys = this.columns.filter(c => this.selectedColumnKeys.has(c.key)).map(c => c.key);
       const params: Record<string, string> = {
         no_pagination: 'true',
         export: 'report',
+        fields: fieldKeys.join(','),
         sort_by: this.dateField,
         sort_direction: 'asc',
       };
@@ -450,10 +506,11 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
       this.generatedDateTo = this.dateTo;
 
       const rows = await firstValueFrom(this.dataHandler.getCollection<any>(this.apiEndpoint, params));
+      this.fetchedColumnKeys = new Set(fieldKeys);
       this.buildReportFromRows(Array.isArray(rows) ? rows : []);
       this.reportGenerated = true;
       this.reportGeneratedAt = new Date();
-       } catch {
+    } catch {
       // DataHandler.handleError() already showed a toast for this HTTP error.
     } finally {
       this.isLoading = false;
@@ -469,7 +526,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     this.computeValueCatalog(rows);
 
     this.currentGranularity = this.resolveBucketGranularity(rows);
-    this.trendGranularityLabel = this.currentGranularity === 'day' ? this.t('granularity_day') : this.currentGranularity === 'week' ? this.t('granularity_week') : this.t('granularity_month');
+    this.trendGranularityLabel = this.granularityLabel(this.currentGranularity);
     this.canonicalBuckets = this.computeCanonicalBuckets(rows, this.currentGranularity);
 
     this.rebuildAllSections();
@@ -486,7 +543,8 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     const sections: ChartSectionDescriptor[] = [];
 
     for (const col of this.columns) {
-      if (!this.selectedColumnKeys.has(col.key)) continue;
+      // a column chosen after the last load has no data yet (the report shows "out of date")
+      if (!this.selectedColumnKeys.has(col.key) || !this.fetchedColumnKeys.has(col.key)) continue;
 
       if (col.aggregation === 'count') {
         const mode = this.columnChartModes.get(col.key) ?? 'bar';
@@ -532,21 +590,54 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
       }
 
       for (const row of rows) {
-        const raw = row?.[col.key];
-        const label = (raw === null || raw === undefined || raw === '') ? this.t('unfilled_value_label') : String(raw);
-        counts.set(label, (counts.get(label) ?? 0) + 1);
+        const value = this.valueOf(row, col.key);
+        counts.set(value, (counts.get(value) ?? 0) + 1);
       }
 
       const entries = Array.from(counts.entries())
         .map(([value, count]) => ({ value, count }))
         .sort((a, b) => b.count - a.count);
 
+      // values the user left out stay out after generating again
+      const excluded = this.excludedValues.get(col.key) ?? new Set<string>();
       catalog.set(col.key, entries);
-      selection.set(col.key, new Set(entries.map(e => e.value)));
+      selection.set(col.key, new Set(entries.map(e => e.value).filter(v => !excluded.has(v))));
     }
 
     this.columnValueCatalog = catalog;
     this.selectedColumnValues = selection;
+  }
+
+  /**
+   * @description Stored value of a row as the report counts it: empty → UNFILLED_VALUE, a
+   *   boolean → '1' / '0' (the same as the 1 / 0 of the API and of the filters).
+   * @param row Row of the API.
+   * @param key Column key.
+   * @returns The internal value.
+   */
+  private valueOf(row: any, key: string): string {
+    const raw = row?.[key];
+    if (raw === null || raw === undefined || raw === '') return UNFILLED_VALUE;
+    if (raw === true) return '1';
+    if (raw === false) return '0';
+    return String(raw);
+  }
+
+  /**
+   * @description Text of a value in the charts, the legend, the value filter and the PDF: the
+   *   translated label of the page, "Ano" / "Ne" of a yes-no column, "Nevyplněno" / "Ostatní".
+   * @param columnKey Column key.
+   * @param value Internal value.
+   * @returns The text to show.
+   */
+  displayValue(columnKey: string, value: string): string {
+    if (value === UNFILLED_VALUE) return this.t('unfilled_value_label');
+    if (value === OTHER_VALUE) return this.t('other_category_label');
+    const col = this.columns.find(c => c.key === columnKey);
+    const label = col?.valueLabels?.[value];
+    if (label) return label;
+    if (col?.boolean && (value === '1' || value === '0')) return this.t(value === '1' ? 'value_yes' : 'value_no');
+    return value;
   }
 
   isValueFilterExpanded(columnKey: string): boolean {
@@ -572,7 +663,27 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
       this.selectedColumnValues.set(columnKey, set);
     }
     checked ? set.add(value) : set.delete(value);
+    this.rememberExcluded(columnKey);
     this.rebuildAllSections();
+  }
+
+  /** @description Remembers the values left out of a column (kept by the next generation). */
+  private rememberExcluded(columnKey: string): void {
+    const catalog = this.columnValueCatalog.get(columnKey) ?? [];
+    const set = this.selectedColumnValues.get(columnKey) ?? new Set<string>();
+    this.excludedValues.set(columnKey, new Set(catalog.map(e => e.value).filter(v => !set.has(v))));
+  }
+
+  /**
+   * @description Some values of the column are left out of its chart (the "filter active"
+   *   badge) - never before the report has values to choose from.
+   * @param columnKey Column key.
+   * @returns True when a loaded value is left out.
+   */
+  isValueFilterActive(columnKey: string): boolean {
+    const catalog = this.columnValueCatalog.get(columnKey) ?? [];
+    const set = this.selectedColumnValues.get(columnKey);
+    return catalog.length > 0 && !!set && set.size < catalog.length;
   }
 
   isAllColumnValuesSelected(columnKey: string): boolean {
@@ -587,6 +698,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
       columnKey,
       this.isAllColumnValuesSelected(columnKey) ? new Set() : new Set(catalog.map(e => e.value))
     );
+    this.rememberExcluded(columnKey);
     this.rebuildAllSections();
   }
 
@@ -603,14 +715,14 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     if (entries.length > MAX_DISTRIBUTION_CATEGORIES) {
       const top = entries.slice(0, MAX_DISTRIBUTION_CATEGORIES - 1);
       const restCount = entries.slice(MAX_DISTRIBUTION_CATEGORIES - 1).reduce((sum, [, c]) => sum + c, 0);
-      entries = [...top, [this.t('other_category_label'), restCount]];
+      entries = [...top, [OTHER_VALUE, restCount]];
     }
 
     return {
       columnKey: col.key,
       columnLabel: col.label,
       chartType,
-      labels: entries.map(([label, count]) => `${label} (${count}×)`),
+      labels: entries.map(([value, count]) => `${this.displayValue(col.key, value)} (${count}×)`),
       values: entries.map(([, count]) => count),
       colors: this.categoryPalette(entries.length),
     };
@@ -629,13 +741,10 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     const topSet = new Set(categoryValues);
     const colors = this.categoryPalette(categoryValues.length + (foldRest ? 1 : 0));
 
-    const valueOfRow = (row: any): string => {
-      const raw = row?.[col.key];
-      return (raw === null || raw === undefined || raw === '') ? this.t('unfilled_value_label') : String(raw);
-    };
+    const valueOfRow = (row: any): string => this.valueOf(row, col.key);
 
     const series: CategoryTrendSeries[] = categoryValues.map((category, idx) => ({
-      label: category,
+      label: this.displayValue(col.key, category),
       color: colors[idx],
       values: this.canonicalBuckets.map(bucket =>
         (bucketsMap.get(bucket.key) ?? []).filter(row => valueOfRow(row) === category).length
@@ -644,7 +753,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
 
     if (foldRest) {
       series.push({
-        label: this.t('other_category_label'),
+        label: this.displayValue(col.key, OTHER_VALUE),
         color: colors[colors.length - 1],
         values: this.canonicalBuckets.map(bucket =>
           (bucketsMap.get(bucket.key) ?? []).filter(row => {
@@ -699,44 +808,77 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
   // ── Time bucketing (shared across all trend-like sections) ──────────────
 
   private resolveBucketGranularity(rows: any[]): BucketGranularity {
-    const { from, to } = this.resolveEffectiveRange(rows);
+    const range = this.resolveEffectiveRange(rows);
+    if (!range) return 'day';
+    const { from, to } = range;
     const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86400000));
     if (days <= 62) return 'day';
     if (days <= 180) return 'week';
     return 'month';
   }
 
-  private resolveEffectiveRange(rows: any[]): { from: Date; to: Date } {
-    if (this.dateFrom && this.dateTo) {
-      return { from: new Date(this.dateFrom), to: new Date(this.dateTo) };
-    }
-    const observedDates = rows.map(r => new Date(r?.[this.dateField])).filter(d => !isNaN(d.getTime()));
-    if (observedDates.length === 0) {
-      const today = new Date();
-      return { from: today, to: today };
-    }
-    const from = this.dateFrom ? new Date(this.dateFrom) : new Date(Math.min(...observedDates.map(d => d.getTime())));
-    const to = this.dateTo ? new Date(this.dateTo) : new Date(Math.max(...observedDates.map(d => d.getTime())));
-    return { from, to };
+  /**
+   * @description Range of the time axis: the chosen period, an open end taken from the data.
+   * @param rows Rows of the report.
+   * @returns From / to, null when there is neither a period nor a dated row.
+   */
+  private resolveEffectiveRange(rows: any[]): { from: Date; to: Date } | null {
+    const observed = rows.map(r => new Date(r?.[this.dateField]).getTime()).filter(t => !isNaN(t));
+    const from = this.generatedDateFrom ? localDay(this.generatedDateFrom) : observed.length ? new Date(Math.min(...observed)) : null;
+    const to = this.generatedDateTo ? localDay(this.generatedDateTo) : observed.length ? new Date(Math.max(...observed)) : null;
+    if (!from || !to) return from || to ? { from: (from ?? to)!, to: (to ?? from)! } : null;
+    return from <= to ? { from, to } : { from: to, to: from };
   }
 
+  /**
+   * @description Every day / week / month of the range - also those without records (a 0 on
+   *   the axis, never a skipped stretch).
+   * @param rows Rows of the report.
+   * @param granularity Step of the axis.
+   * @returns Ordered buckets with their axis labels.
+   */
   private computeCanonicalBuckets(rows: any[], granularity: BucketGranularity): BucketDescriptor[] {
-    const map = new Map<string, Date>();
-    for (const row of rows) {
-      const raw = row?.[this.dateField];
-      if (!raw) continue;
-      const d = new Date(raw);
-      if (isNaN(d.getTime())) continue;
-      const bucketDate = this.bucketDateFor(d, granularity);
-      map.set(this.bucketKey(bucketDate), bucketDate);
+    const range = this.resolveEffectiveRange(rows);
+    if (!range) return [];
+    const buckets: BucketDescriptor[] = [];
+    const last = this.bucketDateFor(range.to, granularity);
+    for (let d = this.bucketDateFor(range.from, granularity); d <= last; d = this.nextBucket(d, granularity)) {
+      const date = new Date(d);
+      const label = granularity === 'month'
+        ? this.formatBucketDate(date, 'bucket_month_format', 'M/yyyy')
+        : granularity === 'week'
+          ? this.t('bucket_week_label').replace('{date}', this.formatBucketDate(date, 'bucket_day_format', 'd.M.'))
+          : this.formatBucketDate(date, 'bucket_day_format', 'd.M.');
+      buckets.push({ key: this.bucketKey(date), label, date });
     }
-    const sortedKeys = Array.from(map.keys()).sort();
-    const dateFormat = granularity === 'month' ? 'MM/yyyy' : 'd.M.';
-    return sortedKeys.map(k => ({
-      key: k,
-      label: new DatePipe(this.i18n.getDateLocale()).transform(map.get(k)!, dateFormat) ?? k,
-      date: map.get(k)!,
-    }));
+    return buckets;
+  }
+
+  /**
+   * @description Date of an axis label in the format of the admin language.
+   * @param date Start of the bucket.
+   * @param formatKey i18n key of the Angular date format.
+   * @param fallback Format used when the translation is not a valid format (not loaded yet).
+   * @returns The label.
+   */
+  private formatBucketDate(date: Date, formatKey: string, fallback: string): string {
+    const pipe = new DatePipe(this.i18n.getDateLocale());
+    try {
+      return pipe.transform(date, this.t(formatKey)) ?? '';
+    } catch {
+      return pipe.transform(date, fallback) ?? '';
+    }
+  }
+
+  /** @description Start of the next bucket. */
+  private nextBucket(date: Date, granularity: BucketGranularity): Date {
+    if (granularity === 'month') return new Date(date.getFullYear(), date.getMonth() + 1, 1);
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + (granularity === 'week' ? 7 : 1));
+  }
+
+  /** @description Translated name of the step of the axis (descriptions of the charts). */
+  private granularityLabel(granularity: BucketGranularity): string {
+    return granularity === 'day' ? this.t('granularity_day') : granularity === 'week' ? this.t('granularity_week') : this.t('granularity_month');
   }
 
   private groupRowsByBucket(rows: any[], granularity: BucketGranularity): Map<string, any[]> {
@@ -823,6 +965,33 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     return null;
   }
 
+  /**
+   * @description Text alternative of a chart (screen readers): its title and the values, e.g.
+   *   "Stav — rozložení hodnot: Nové 5, Hotovo 4".
+   * @param descriptor Chart of the report.
+   * @returns The text for aria-label of the canvas.
+   */
+  chartAriaLabel(descriptor: ChartSectionDescriptor): string {
+    const title = this.sectionTitle(descriptor);
+    let values: string[];
+    switch (descriptor.kind) {
+      case 'distribution':
+        values = descriptor.section.labels;
+        break;
+      case 'categoryTrend':
+        values = descriptor.section.legendItems.map(i => i.label);
+        break;
+      default:
+        values = descriptor.section.labels.map((label, i) => `${label} ${this.formatNumber(descriptor.section.values[i])}`);
+    }
+    return `${title}: ${values.join(', ')}`;
+  }
+
+  /** @description A value of a metric in the admin language (at most 2 decimals). */
+  private formatNumber(value: number): string {
+    return new Intl.NumberFormat(this.i18n.getDateLocale(), { maximumFractionDigits: 2 }).format(value);
+  }
+
   private async renderCharts(): Promise<void> {
     if (!this.chartCanvases || this.chartCanvases.length === 0) return;
     if (!this.ChartJS) {
@@ -895,7 +1064,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
               borderColor: s.color,
               backgroundColor: s.color,
               fill: false,
-              tension: 0.25,
+              tension: 0,
               borderWidth: 2,
               pointRadius: 2,
             })),
@@ -917,10 +1086,10 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
               borderColor: '#4338ca',
               borderWidth: 2,
               fill: section.chartType === 'line' ? false : true,
-              tension: 0.25,
+              tension: 0,
             }],
           },
-          options: this.baseChartOptions('linear'),
+          options: this.baseChartOptions('linear', false, `${section.columnLabel} (${section.aggregation === 'sum' ? this.t('agg_sum_lower') : this.t('agg_avg_lower')})`),
         };
       }
 
@@ -937,7 +1106,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
               borderColor: '#18181b',
               borderWidth: 2,
               fill: false,
-              tension: 0.2,
+              tension: 0,
               pointRadius: 2,
             }],
           },
@@ -953,8 +1122,11 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
    * `legendItemsFor()`/`OUTSIDE_SLICE_LABELS_PLUGIN`.
    * @param scaleKind 'linear' = cartesian x/y (bar/line trends), 'radial' = `r` scale
    * (radar/polarArea), 'none' = no scale at all (pie/doughnut).
+   * @param categoryTooltip Tooltip shows only the label of the value (distribution charts).
+   * @param metricTitle Title of the y axis of a metric (sum / average); none = a count of
+   *   records - whole numbers only, titled "number of records".
    */
-  private baseChartOptions(scaleKind: 'linear' | 'radial' | 'none', categoryTooltip: boolean = false): any {
+  private baseChartOptions(scaleKind: 'linear' | 'radial' | 'none', categoryTooltip: boolean = false, metricTitle?: string): any {
     const base: any = {
       responsive: true,
       maintainAspectRatio: false,
@@ -975,7 +1147,11 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     if (scaleKind === 'linear') {
       base.scales = {
         x: { ticks: { autoSkip: true, maxRotation: 55, minRotation: 0, font: { size: 10 } } },
-        y: { beginAtZero: true, title: { display: true, text: this.t('agg_count') } },
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: metricTitle ?? this.t('axis_count') },
+          ticks: metricTitle ? {} : { precision: 0 },
+        },
       };
     } else if (scaleKind === 'radial') {
       base.scales = {
@@ -985,7 +1161,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
           pointLabels: { font: { size: 10 }, color: '#18181b' },
           ticks: {
             z: 1,
-            stepSize: 1,
+            precision: 0,
             color: '#000000',
             showLabelBackdrop: false,
           },
@@ -1021,9 +1197,12 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
 
   private get reportFilename(): string {
     const range = (this.generatedDateFrom || this.generatedDateTo)
-      ? `${this.generatedDateFrom || this.t('filename_start_fallback')}_az_${this.generatedDateTo || this.t('filename_end_fallback')}`
+      ? `${this.generatedDateFrom || this.t('filename_start_fallback')}_${this.generatedDateTo || this.t('filename_end_fallback')}`
       : this.t('filename_no_date_range');
-    const slug = (this.tableCaption || this.apiEndpoint).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    // letters with diacritics become plain letters ("Poptávky" → "poptavky"), not a gap
+    const slug = (this.tableCaption || this.apiEndpoint)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     return `report-${slug}-${range}`;
   }
 
@@ -1043,7 +1222,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
       const catalog = this.columnValueCatalog.get(columnKey) ?? [];
       const selected = this.selectedColumnValues.get(columnKey);
       if (selected && selected.size < catalog.length) {
-        const excluded = catalog.filter(e => !selected.has(e.value)).map(e => e.value);
+        const excluded = catalog.filter(e => !selected.has(e.value)).map(e => this.displayValue(columnKey, e.value));
         lines.push(this.t('meta_excluded_values').replace('{label}', columnLabel).replace('{values}', excluded.join(', ')));
       }
     }
@@ -1058,7 +1237,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
    * actually draws using that layout.
    */
   async exportToPdf(): Promise<void> {
-    if (!this.reportGenerated || this.isExportingPdf) return;
+    if (!this.hasData || this.isStale || this.isExportingPdf) return;
     if (!this.pdfHeaderRef || !this.pdfFooterTitleRef || !this.pdfCardRefs || this.pdfCardRefs.length === 0) return;
 
     this.isExportingPdf = true;

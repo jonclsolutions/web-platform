@@ -55,19 +55,27 @@ class CoreSecurityEventController extends Controller
         if ($request->filled('ip_address')) {
             $query->where('ip_address', 'like', '%' . $request->input('ip_address') . '%');
         }
-        if ($request->filled('date_from')) {
-            $query->where('last_seen_at', '>=', $request->input('date_from'));
-        }
-        if ($request->filled('date_to')) {
-            $query->where('last_seen_at', '<=', $request->input('date_to'));
+        // the list filter takes a date-time; the report period (whole days) is applied by respondReport()
+        if (!$this->isReportRequest($request)) {
+            if ($request->filled('date_from')) {
+                $query->where('last_seen_at', '>=', $request->input('date_from'));
+            }
+            if ($request->filled('date_to')) {
+                $query->where('last_seen_at', '<=', $request->input('date_to'));
+            }
         }
 
         $this->applySorting($query, $request, 'last_seen_at', 'desc');
-$noPagination = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN);
 
-    if ($noPagination) {
-        return $this->respond(CoreSecurityEventResource::collection($query->get()));
-    }
+        // admin charts and reports: only the chart columns and the date of the chosen period
+        if ($this->isReportRequest($request)) {
+            return $this->respondReport($request, $query, CoreSecurityEventResource::class, ['event_type', 'severity', 'status'], 'last_seen_at');
+        }
+
+        $noPagination = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN);
+        if ($noPagination) {
+            return $this->respond(CoreSecurityEventResource::collection($query->get()));
+        }
         $data = $query->paginate($perPage);
 
         return $this->respondPaginated($data, CoreSecurityEventResource::class);

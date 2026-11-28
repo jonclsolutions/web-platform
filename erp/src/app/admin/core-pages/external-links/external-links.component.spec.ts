@@ -62,13 +62,14 @@ describe('ExternalLinksComponent', () => {
   /**
    * @description Toolbar buttons without the matching permission are hidden.
    * @input  granted [] (none)
-   * @output create, report and trash buttons have showIf false; filter and export stay visible
+   * @output create and trash buttons have showIf false; filter and export stay visible; no charts
+   *   button (an external link has nothing to chart, 2026-11-27)
    */
   it('hides toolbar buttons without permission', () => {
     ctx.permissions.granted = new Set();
     const t = toolbar();
     expect(t['handleCreateFormOpened'].showIf).toBeFalse();
-    expect(t['openGraphBuilder'].showIf).toBeFalse();
+    expect(t['openGraphBuilder']).toBeUndefined();
     expect(t['toggleTable'].showIf).toBeFalse();
     expect(t['toggleFilters'].showIf).not.toBeFalse();
     expect(t['exportActiveTable'].showIf).toBeTrue();

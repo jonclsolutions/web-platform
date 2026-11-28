@@ -25,7 +25,7 @@ import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builder
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
 import * as Config from './projects.config';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 
 @Component({
@@ -76,14 +76,7 @@ export class ProjectsComponent extends BaseDataComponent<any> implements Core.On
       this.trashProjectColumns = Config.createProjectTrashColumns(this.i18n);
       this.filterColumns = Config.createProjectFilterColumns(this.i18n);
       this.detailsColumns = Config.createProjectDetailsColumns(this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
+      this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
   }

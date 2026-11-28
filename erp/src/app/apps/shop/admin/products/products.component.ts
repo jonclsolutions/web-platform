@@ -31,7 +31,7 @@ import { ResourceCacheService } from '../../../../core/services/resource-cache.s
 import { Variant, ProductImage, Category, Supplier, Product } from './';
 import { ActionMenuBuilderComponent } from '../../../../admin/components/builders/action-menu-builder/action-menu-builder.component';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import * as Config from './products.config';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { AdminModalComponent } from '../../../../admin/components/admin-modal/admin-modal.component';
@@ -131,14 +131,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       this.filterColumns = Config.createFilterColumns(this.i18n);
       this.formFields = Config.createProductFormFields(this.i18n);
       this.detailsColumns = Config.createProductDetailsColumns(this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
+      this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       // category_id / supplier_id options are dynamic data (not i18n text) -
       // they must be filled in again after every rebuild of formFields / filterColumns.
       this.updateFormFieldsOptions();

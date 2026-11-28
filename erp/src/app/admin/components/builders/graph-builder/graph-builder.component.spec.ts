@@ -6,8 +6,10 @@
  * @created 2026
  * @description Unit tests of GraphBuilderComponent – the report / chart popup of the admin tables.
  *   The chart rendering itself (Chart.js on canvas) is not tested; the tests cover the data the
- *   charts are built from: request parameters, distribution counts and "other" folding, value
- *   filters, metric sum/avg trends, time granularity, column selection, texts and audit log.
+ *   charts are built from: request parameters (only the chosen columns; generated at once on
+ *   opening for the whole period, later on request), distribution counts and "other" folding, translated values, value filters kept
+ *   over a new generation, metric sum/avg trends with every bucket of the period (empty = 0),
+ *   time granularity, column selection, out-of-date report, empty period, texts, PDF and audit.
  * @dependencies
  * - src/testing/admin-test-helpers.ts (DataHandler spy, auth stub, i18n stub), ScrollLockService (spy)
  */
@@ -90,31 +92,68 @@ describe('GraphBuilderComponent', () => {
 
   /**
    * @description Opening the window (its frame) locks scroll, sets the default date label and
-   *   generates the report.
+   *   generates the report at once for the whole period with every column.
    * @input  render with dateFieldLabel ''
-   * @output scrollLock.lock(); dateFieldLabel 'graph-builder.default_date_field_label'; getCollection called
+   * @output scrollLock.lock(); dateFieldLabel 'graph-builder.default_date_field_label';
+   *   getCollection('core/orders', { fields 'status,price,score', no date_from / date_to });
+   *   report generated for "all", not out of date.
    */
-  it('opening locks scroll and generates the report', async () => {
+  it('opening generates the report for the whole period', async () => {
     setColumns();
-    (ctx.dataHandler as any).getCollection.and.returnValue(of([]));
+    (ctx.dataHandler as any).getCollection.and.returnValue(of(rows));
     fixture.detectChanges();
+    await fixture.whenStable();
     expect(scrollLock.lock).toHaveBeenCalled();
     expect(component.dateFieldLabel).toBe('graph-builder.default_date_field_label');
-    expect((ctx.dataHandler as any).getCollection).toHaveBeenCalled();
+    const [url, params] = (ctx.dataHandler as any).getCollection.calls.mostRecent().args;
+    expect(url).toBe('core/orders');
+    expect(params.fields).toBe('status,price,score');
+    expect(params.date_from).toBeUndefined();
+    expect(params.date_to).toBeUndefined();
+    expect(component.reportGenerated).toBeTrue();
+    expect(component.periodLabel).toBe('graph-builder.period_all');
+    expect(component.isStale).toBeFalse();
   });
 
   /**
-   * @description The report loads all rows sorted by the date field and passes the date range.
-   * @input  dateFrom '2026-01-01', dateTo '2026-01-31'; generateReport()
-   * @output getCollection('core/orders', { no_pagination: 'true', sort_by: 'created_at', sort_direction: 'asc', date_from, date_to })
+   * @description A report that could not be loaded leaves the empty state; the settings panel
+   *   has its generate button; no "filter active" badge before values exist, the value panel
+   *   explains it.
+   * @input  render with getCollection failing; open the value panel of 'status'.
+   * @output empty state text; .graph-sidebar-generate; no badge; values_after_generate text.
    */
-  it('requests all rows with the date range', async () => {
+  it('shows the empty state before a report exists', async () => {
     setColumns();
+    (ctx.dataHandler as any).getCollection.and.returnValue(throwError(() => new Error('x')));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(component.reportGenerated).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.graph-empty-state')?.textContent.trim()).toBe('graph-builder.empty_state_text');
+    expect(fixture.nativeElement.querySelector('.graph-sidebar-footer .graph-sidebar-generate')).not.toBeNull();
+    // no values yet: no "filter active" badge, the value panel says when they come
+    expect(fixture.nativeElement.querySelector('.graph-value-filter-active-badge')).toBeNull();
+    expect(component.isValueFilterActive('status')).toBeFalse();
+    component.toggleValueFilterPanel('status');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.graph-value-filter-empty')?.textContent.trim()).toBe('graph-builder.values_after_generate');
+  });
+
+  /**
+   * @description The report loads the rows of the chosen columns only, sorted by the date field,
+   *   with the date range.
+   * @input  dateFrom '2026-01-01', dateTo '2026-01-31'; 'score' deselected; generateReport()
+   * @output getCollection('core/orders', { no_pagination: 'true', export: 'report', fields:
+   *   'status,price', sort_by: 'created_at', sort_direction: 'asc', date_from, date_to })
+   */
+  it('requests the chosen columns with the date range', async () => {
+    setColumns();
+    component.toggleColumn('score', { target: { checked: false } } as any);
     component.dateFrom = '2026-01-01';
     component.dateTo = '2026-01-31';
     await generate();
     expect((ctx.dataHandler as any).getCollection).toHaveBeenCalledWith('core/orders', {
-      no_pagination: 'true', export: 'report', sort_by: 'created_at', sort_direction: 'asc', date_from: '2026-01-01', date_to: '2026-01-31'
+      no_pagination: 'true', export: 'report', fields: 'status,price', sort_by: 'created_at', sort_direction: 'asc', date_from: '2026-01-01', date_to: '2026-01-31'
     });
     expect(component.reportGenerated).toBeTrue();
     expect(component.lastRowCount).toBe(4);
@@ -163,17 +202,41 @@ describe('GraphBuilderComponent', () => {
   });
 
   /**
-   * @description Metric trends sum or average per time bucket; non-numbers are ignored.
-   * @input  rows above (range 15 days → daily buckets 5.1. and 20.1.)
-   * @output price sum [15, 1]; score avg [3, 7]; overall trend [2, 2]
+   * @description Metric trends sum or average per time bucket; non-numbers are ignored; EVERY
+   *   day of the range is on the axis - the days without records are 0, never skipped.
+   * @input  rows above (5. 1. and 20. 1. → 16 daily buckets)
+   * @output 16 buckets; price sum 15 … 0 … 1; score avg 3 … 7; overall trend 2, fourteen 0, 2
    */
-  it('sums and averages metrics per bucket', async () => {
+  it('sums and averages metrics per bucket, empty days as 0', async () => {
     setColumns();
     await generate();
-    expect(section('metricTrend', 'price').values).toEqual([15, 1]);
-    expect(section('metricTrend', 'score').values).toEqual([3, 7]);
-    expect(section('overallTrend').values).toEqual([2, 2]);
+    const zeros = Array(14).fill(0);
+    expect(section('metricTrend', 'price').values).toEqual([15, ...zeros, 1]);
+    expect(section('metricTrend', 'score').values).toEqual([3, ...zeros, 7]);
+    expect(section('overallTrend').values).toEqual([2, ...zeros, 2]);
+    expect(section('overallTrend').labels.length).toBe(16);
     expect(component.trendGranularityLabel).toBe('graph-builder.granularity_day');
+  });
+
+  /**
+   * @description The chosen period decides the axis even where it has no data; weeks are
+   *   labelled "from <date>" (not like a day).
+   * @input  dateFrom 2026-01-01, dateTo 2026-03-31 (90 days → weekly), rows of 5. 1. only.
+   * @output 14 weekly buckets from Monday 29. 12. 2025 to 30. 3. 2026; labels from bucket_week_label;
+   *   overall trend 1 in the second week, 0 elsewhere.
+   */
+  it('covers the whole chosen period', async () => {
+    ctx.i18n.getValue.and.callFake((path: string) => path === 'graph-builder.bucket_week_label' ? 'od {date}' : path);
+    setColumns([columns[0]]);
+    component.dateFrom = '2026-01-01';
+    component.dateTo = '2026-03-31';
+    await generate([{ created_at: '2026-01-05T10:00:00', status: 'open' }]);
+    const overall = section('overallTrend');
+    expect(component.trendGranularityLabel).toBe('graph-builder.granularity_week');
+    expect(overall.labels.length).toBe(14);
+    expect(overall.labels[0]).toMatch(/^od 29/);
+    expect(overall.values.reduce((a: number, b: number) => a + b, 0)).toBe(1);
+    expect(overall.values[1]).toBe(1);
   });
 
   /**
@@ -192,15 +255,18 @@ describe('GraphBuilderComponent', () => {
   /**
    * @description Count columns in "trend" mode become one series per value over time.
    * @input  setColumnChartMode('status', 'trend')
-   * @output categoryTrend section with series 'open' [2, 0] and 'closed' [0, 1]
+   * @output categoryTrend section with series 'open' 2 on the first day, 'closed' 1 on the
+   *   last, 0 between
    */
   it('builds a category trend in trend mode', async () => {
     setColumns();
     await generate();
     component.setColumnChartMode('status', 'trend');
     const s = section('categoryTrend', 'status');
-    expect(s.series.find((x: any) => x.label === 'open').values).toEqual([2, 0]);
-    expect(s.series.find((x: any) => x.label === 'closed').values).toEqual([0, 1]);
+    const open = s.series.find((x: any) => x.label === 'open').values;
+    const closed = s.series.find((x: any) => x.label === 'closed').values;
+    expect([open[0], open[15], closed[0], closed[15]]).toEqual([2, 0, 0, 1]);
+    expect(open.slice(1, 15).every((v: number) => v === 0)).toBeTrue();
   });
 
   /**
@@ -248,7 +314,7 @@ describe('GraphBuilderComponent', () => {
   /**
    * @description The period label shows the generated range or "all".
    * @input  no dates; then dateFrom only
-   * @output 'graph-builder.period_all'; '2026-01-01 – graph-builder.period_end_fallback'
+   * @output 'graph-builder.period_all'; '1. 1. 2026 – graph-builder.period_end_fallback' (date of the admin language)
    */
   it('periodLabel describes the generated range', async () => {
     setColumns();
@@ -256,7 +322,7 @@ describe('GraphBuilderComponent', () => {
     expect(component.periodLabel).toBe('graph-builder.period_all');
     component.dateFrom = '2026-01-01';
     await generate();
-    expect(component.periodLabel).toBe('2026-01-01 – graph-builder.period_end_fallback');
+    expect(component.periodLabel).toBe('1. 1. 2026 – graph-builder.period_end_fallback');
   });
 
   /**
@@ -428,7 +494,8 @@ describe('GraphBuilderComponent', () => {
    * @description Load errors leave no report; a non-array answer counts as no rows; no rows
    *   without dates → one-day range; both dates given → their range decides the granularity.
    * @input getCollection error; {} answer; rows without dates; dateFrom/dateTo 2026-01-01..2026-12-31.
-   * @output reportGenerated false + loading false; 0 rows; granularity 'day'; 'month'.
+   * @output reportGenerated false + loading false; 0 rows (no data, no charts); granularity
+   *   'day'; 'month'.
    */
   it('handles load errors and unusual data', async () => {
     setColumns();
@@ -439,20 +506,21 @@ describe('GraphBuilderComponent', () => {
 
     await generate({} as any);
     expect(component.lastRowCount).toBe(0);
+    expect(component.hasData).toBeFalse();
     await generate([{ status: 'a' }, { status: 'b', created_at: 'not a date' }]);
     expect(component.trendGranularityLabel).toBe('graph-builder.granularity_day');
     component.dateFrom = '2026-01-01';
     component.dateTo = '2026-12-31';
     await generate();
     expect(component.trendGranularityLabel).toBe('graph-builder.granularity_month');
-    expect(component.periodLabel).toBe('2026-01-01 – 2026-12-31');
+    expect(component.periodLabel).toBe('1. 1. 2026 – 31. 12. 2026');
   });
 
   /**
    * @description PDF export: nothing before a report; rendered report → html2canvas + jsPDF,
    *   file name with the range; a failure shows the error alert.
    * @input exportToPdf() before generation; after render (save spied); addImage throwing.
-   * @output no save; save('report-orders-2026-01-01_az_….pdf'); alert export_error_*.
+   * @output no save; save('report-orders-2026-01-01_….pdf'); alert export_error_*.
    */
   it('exports the report as PDF', async () => {
     setColumns();
@@ -469,7 +537,7 @@ describe('GraphBuilderComponent', () => {
     await renderAll();
     await component.exportToPdf();
     await new Promise(resolve => setTimeout(resolve, 20));  // FileSaver clicks the link in a timeout
-    expect(downloads).toEqual(['report-orders-2026-01-01_az_graph-builder.filename_end_fallback.pdf']);
+    expect(downloads).toEqual(['report-orders-2026-01-01_graph-builder.filename_end_fallback.pdf']);
     expect(component.isExportingPdf).toBeFalse();
 
     spyOn(jsPDF.API as any, 'addImage').and.throwError('canvas');
@@ -493,5 +561,123 @@ describe('GraphBuilderComponent', () => {
     expect(trend.series.length).toBe(8);
     expect(trend.series[7].label).toBe('graph-builder.other_category_label');
     expect(trend.series[7].values).toEqual([2]);
+  });
+
+  /**
+   * @description Stored values are shown with the labels of the page (`valueLabels`) and yes /
+   *   no columns as Ano / Ne - in the charts, the trend legend, the value filter and the PDF
+   *   meta; a boolean true / false counts as 1 / 0.
+   * @input  status with valueLabels {open: 'Otevřeno'}; active (boolean) rows true, 1, 0.
+   * @output labels 'Otevřeno (2×)', 'closed (1×)'; active 'graph-builder.value_yes (2×)',
+   *   'graph-builder.value_no (1×)'; excluded meta line uses the label.
+   */
+  it('shows the translated values', async () => {
+    setColumns([
+      { key: 'status', label: 'Status', aggregation: 'count', valueLabels: { open: 'Otevřeno' } },
+      { key: 'active', label: 'Active', aggregation: 'count', boolean: true, possibleValues: ['1', '0'] },
+    ] as any);
+    await generate([
+      { created_at: '2026-01-05', status: 'open', active: true },
+      { created_at: '2026-01-05', status: 'open', active: 1 },
+      { created_at: '2026-01-06', status: 'closed', active: false },
+    ]);
+    expect(section('distribution', 'status').labels).toEqual(['Otevřeno (2×)', 'closed (1×)']);
+    expect(section('distribution', 'active').labels).toEqual(['graph-builder.value_yes (2×)', 'graph-builder.value_no (1×)']);
+    expect(component.displayValue('status', 'open')).toBe('Otevřeno');
+    component.setColumnChartMode('status', 'trend');
+    expect(component.legendItemsFor(component.reportSections[0])!.map(i => i.label)).toEqual(['Otevřeno (2×)', 'closed (1×)']);
+    component.toggleColumnValue('status', 'open', { target: { checked: false } } as any);
+    expect(component.reportMetaLines.some(l => l === 'graph-builder.meta_excluded_values')).toBeTrue();
+  });
+
+  /**
+   * @description A report that no longer matches the settings is marked out of date (another
+   *   period, a newly chosen column not loaded yet - its chart waits for "Generate report") and
+   *   cannot be exported; values left out of a chart stay out after generating again.
+   * @input  generate with 'price' deselected; leave out status 'open'; change dateFrom; choose
+   *   'price'; render; generate again.
+   * @output isStale false → true (date) → true (column); no price chart while stale; notice
+   *   rendered; PDF button disabled; after generating: not stale, price chart, 'open' still out.
+   */
+  it('marks an out-of-date report and keeps left-out values', async () => {
+    setColumns();
+    component.toggleColumn('price', { target: { checked: false } } as any);
+    (ctx.dataHandler as any).getCollection.and.returnValue(of(rows));
+    fixture.detectChanges();   // opening generates the report
+    await fixture.whenStable();
+    expect(component.isStale).toBeFalse();
+    component.toggleColumnValue('status', 'open', { target: { checked: false } } as any);
+    component.dateFrom = '2026-01-10';
+    expect(component.isStale).toBeTrue();
+    component.dateFrom = '';
+    component.toggleColumn('price', { target: { checked: true } } as any);
+    expect(component.isStale).toBeTrue();
+    expect(section('metricTrend', 'price')).toBeUndefined();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.graph-stale-notice')?.textContent.trim()).toBe('graph-builder.stale_notice');
+    const pdfButton = fixture.nativeElement.querySelectorAll('.am-header-actions .am-btn')[1] as HTMLButtonElement;
+    expect(pdfButton.disabled).toBeTrue();
+
+    await generate();
+    expect(component.isStale).toBeFalse();
+    expect(section('metricTrend', 'price')).toBeDefined();
+    expect(component.isColumnValueSelected('status', 'open')).toBeFalse();
+    expect(component.isValueFilterActive('status')).toBeTrue();
+    expect(section('distribution', 'status').values).toEqual([1, 1]);
+  });
+
+  /**
+   * @description An empty period shows the "no records" message instead of empty charts; the
+   *   PDF cannot be exported.
+   * @input  generate with [] rows; render.
+   * @output hasData false; .graph-empty-state--inline with no_data_text; no chart cards; PDF disabled.
+   */
+  it('says when the period has no records', async () => {
+    setColumns();
+    (ctx.dataHandler as any).getCollection.and.returnValue(of([]));
+    fixture.detectChanges();   // opening generates the report
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(component.hasData).toBeFalse();
+    expect(el.querySelector('.graph-empty-state--inline')?.textContent?.trim()).toBe('graph-builder.no_data_text');
+    expect(el.querySelectorAll('.graph-chart-card').length).toBe(0);
+    expect((el.querySelectorAll('.am-header-actions .am-btn')[1] as HTMLButtonElement).disabled).toBeTrue();
+  });
+
+  /**
+   * @description Count charts have straight lines and whole-number axes titled "number of
+   *   records"; a metric axis carries its own title; every canvas has a text alternative.
+   * @input  rendered report of the default columns, status as trend.
+   * @output category / overall trend tension 0; y precision 0 + axis_count; metric y title
+   *   'Price (agg_sum_lower)'; canvas role img with an aria-label starting with the section title.
+   */
+  it('draws honest axes and text alternatives', async () => {
+    setColumns();
+    component.setColumnChartMode('status', 'trend');
+    await generate();
+    await renderAll();
+    const charts = (component as any).chartInstances as any[];
+    expect(charts[0].config.data.datasets.every((d: any) => d.tension === 0)).toBeTrue();
+    expect(charts[0].config.options.scales.y.ticks.precision).toBe(0);
+    expect(charts[0].config.options.scales.y.title.text).toBe('graph-builder.axis_count');
+    expect(charts[1].config.options.scales.y.title.text).toBe('Price (graph-builder.agg_sum_lower)');
+    expect(charts[3].config.data.datasets[0].tension).toBe(0);
+    const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
+    expect(canvas.getAttribute('role')).toBe('img');
+    expect(canvas.getAttribute('aria-label')).toMatch(/^graph-builder\.title_category_trend: open \(2×\)/);
+    component.ngOnDestroy();
+  });
+
+  /**
+   * @description The PDF file name keeps the letters of a caption with diacritics.
+   * @input  tableCaption 'Poptávky – Žádosti'; generated report without a period.
+   * @output reportFilename 'report-poptavky-zadosti-graph-builder.filename_no_date_range'.
+   */
+  it('names the PDF without losing letters', async () => {
+    setColumns();
+    component.tableCaption = 'Poptávky – Žádosti';
+    await generate();
+    expect((component as any).reportFilename).toBe('report-poptavky-zadosti-graph-builder.filename_no_date_range');
   });
 });

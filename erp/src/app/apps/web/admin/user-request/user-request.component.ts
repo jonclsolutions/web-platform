@@ -27,7 +27,7 @@ import { GraphBuilderComponent } from '../../../../admin/components/builders/gra
 import { EmailTemplateEditorComponent, EmailTemplateRow } from '../../../../admin/components/email-template-editor/email-template-editor.component';
 import { EMAIL_TEMPLATE_QUERY, EmailTemplateStatusService, EmailTemplateTitles, EmailTemplateTone, withEmailTemplateAttention } from '../../../../admin/components/email-template-editor/email-template-status';
 import { ActivatedRoute } from '@angular/router';
-import { GraphColumnOption } from '../../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
 import * as Config from './user-request.config';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
@@ -78,14 +78,7 @@ export class UserRequestComponent extends BaseDataComponent<any> implements Core
    * needless re-render.
    */
   get graphColumns(): GraphColumnOption[] {
-    return this.detailsColumns
-      .filter(col => col.chartable === true)
-      .map(col => ({
-        key: col.key,
-        label: col.displayName,
-        aggregation: col.chartAggregation ?? 'count',
-        possibleValues: col.chartPossibleValues
-      }));
+    return graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
   }
 
   constructor(

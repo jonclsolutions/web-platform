@@ -53,6 +53,11 @@ class ShopCouponController extends Controller
 
         $this->applySorting($query, $request, 'id', 'desc');
 
+        // admin charts and reports: only the chart columns and the date of the chosen period
+        if ($this->isReportRequest($request)) {
+            return $this->respondReport($request, $query, ShopCouponResource::class, ['discount_type', 'applies_to', 'is_active']);
+        }
+
         $data = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN)
             ? $query->get()
             : $query->paginate($perPage);

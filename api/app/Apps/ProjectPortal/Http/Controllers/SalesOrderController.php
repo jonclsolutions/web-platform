@@ -85,6 +85,11 @@ class SalesOrderController extends Controller
 
         $this->applySorting($query, $request, 'id', 'desc');
 
+        // admin charts and reports: only the chart columns and the date of the chosen period
+        if ($this->isReportRequest($request)) {
+            return $this->respondReport($request, $query, SalesOrderResource::class, ['salesman_name', 'data_processing_agreement', 'tos_agreement']);
+        }
+
         $noPagination = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN);
 
         if ($noPagination) {

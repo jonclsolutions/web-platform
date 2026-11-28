@@ -73,15 +73,16 @@ describe('SalesOrdersComponent', () => {
   });
 
   /**
-   * @description Salesman and both consents (GDPR, terms) can be charted; consents as '1'/'0'.
+   * @description Salesman and both consents (GDPR, terms) can be charted; consents as '1'/'0'
+   *   yes / no columns (shown as Ano / Ne).
    * @input  detailsColumns
-   * @output graphColumns salesman_name, data_processing_agreement ['1','0'], tos_agreement ['1','0']
+   * @output graphColumns salesman_name, data_processing_agreement ['1','0'] boolean, tos_agreement ['1','0'] boolean
    */
   it('offers chartable columns', () => {
     expect(component.graphColumns).toEqual([
       { key: 'salesman_name', label: 'sales-orders.details_salesman', aggregation: 'count', possibleValues: undefined },
-      { key: 'data_processing_agreement', label: 'sales-orders.details_gdpr_agreement', aggregation: 'count', possibleValues: ['1', '0'] },
-      { key: 'tos_agreement', label: 'sales-orders.details_tos_agreement', aggregation: 'count', possibleValues: ['1', '0'] }
+      { key: 'data_processing_agreement', label: 'sales-orders.details_gdpr_agreement', aggregation: 'count', possibleValues: ['1', '0'], boolean: true },
+      { key: 'tos_agreement', label: 'sales-orders.details_tos_agreement', aggregation: 'count', possibleValues: ['1', '0'], boolean: true }
     ]);
   });
 

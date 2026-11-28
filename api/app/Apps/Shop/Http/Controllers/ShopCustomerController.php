@@ -56,6 +56,11 @@ class ShopCustomerController extends Controller
 
         $this->applySorting($query, $request, 'created_at', 'desc');
 
+        // admin charts and reports: only the chart columns and the date of the chosen period
+        if ($this->isReportRequest($request)) {
+            return $this->respondReport($request, $query, ShopCustomerResource::class, ['country', 'is_active']);
+        }
+
         $noPagination = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN);
         $data = $noPagination ? $query->get() : $query->paginate($perPage);
 

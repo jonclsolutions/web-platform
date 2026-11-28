@@ -81,6 +81,11 @@ class SalesLeadController extends Controller
 
         $this->applySorting($query, $request, 'created_at', 'desc');
 
+        // admin charts and reports: only the chart columns and the date of the chosen period
+        if ($this->isReportRequest($request)) {
+            return $this->respondReport($request, $query, SalesLeadResource::class, ['salesman_name', 'source_channel', 'status', 'priority']);
+        }
+
         $noPagination = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN);
 
         if ($noPagination) {

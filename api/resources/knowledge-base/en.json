@@ -462,12 +462,12 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "In the Actions menu choose to generate charts and reports. A window with the report settings panel opens.",
-                "In Period fill in the From and To dates. An empty field means no limit.",
+                "In the Actions menu choose Charts & reports. A window with the report settings panel opens and the report for the whole period with every column is generated at once.",
+                "In Period fill in the From and To dates (both days count as whole days). An empty field means no limit - without a period all records are evaluated.",
                 "In Columns and chart type tick the columns to evaluate and choose a chart type for each - bar, pie, doughnut, radar, polar or trend over time. For numeric values you choose a line or bar chart and the sum or average.",
-                "The Values button of a column lets you choose which values the chart includes (the others are left out and the report says so).",
+                "The Values button of a column lets you choose which values the chart includes (the others are left out and the report says so). Left-out values stay left out when the report is generated again.",
                 "The option Overall trend over time adds a chart of the total number of records over time.",
-                "Press Generate report. The step of the chart (day, week, month) follows the length of the period.",
+                "After changing the period or ticking another column press Generate report (on a phone the button is also at the bottom of the settings panel). Only the chosen columns and the date of the records are loaded - no other data. The step of the chart (day, week, month) follows the length of the period, and the axis has every day, week or month of the period, also those without records (with 0).",
                 "Export to PDF saves the report as a document with its date, period and number of records."
               ]
             },
@@ -475,6 +475,11 @@
               "type": "note",
               "highlight": "Why a chart does not show zero values",
               "content": "Pie and doughnut charts cannot show values with a zero count. When you need to see them, choose radar, polar or trend over time."
+            },
+            {
+              "type": "note",
+              "highlight": "When the report changes",
+              "content": "The chart type, the chosen values and removing a column apply at once. Another period or a newly ticked column needs new data - the report shows a notice that it does not match the settings and the PDF export is unavailable until it is generated again. Values in the charts are translated as in the table, yes/no columns as Yes and No."
             }
           ]
         },
@@ -1990,7 +1995,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The table has the columns ID, Name and URL. It works like the other tables of the administration (Actions menu, filters, pagination, export, charts and the trash - see the introductory chapter). Copy the address of a link from the table or from the window of the link (click its row) and open it in a new browser tab."
+              "content": "The table has the columns ID, Name and URL. It works like the other tables of the administration (Actions menu, filters, pagination, export and the trash - see the introductory chapter). There are no charts here - links have nothing to evaluate. Copy the address of a link from the table or from the window of the link (click its row) and open it in a new browser tab."
             }
           ]
         },
@@ -3399,7 +3404,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "You can export the log (Actions → export data) and evaluate it in charts (Actions → generate charts and reports) - for example the number of sign-ins over time or the breakdown of action types. The procedure is in the introductory chapter."
+              "content": "You can export the log (Actions → export data) and evaluate it in charts (Actions → Charts & reports) - for example the number of sign-ins over time or the breakdown of action types. The procedure is in the introductory chapter."
             },
             {
               "type": "alert",

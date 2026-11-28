@@ -18,7 +18,7 @@ import { BaseDataComponent } from '../../../../admin/components/base-data/base-d
 import * as Config from './coupons.config';
 import { ActionMenuBuilderComponent } from '../../../../admin/components/builders/action-menu-builder/action-menu-builder.component';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 
 @Component({
@@ -65,14 +65,7 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
       this.trashCouponColumns = Config.createCouponTrashColumns(this.i18n);
       this.filterColumns = Config.createCouponFilterColumns(this.i18n);
       this.detailsColumns = Config.createCouponDetailsColumns(this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
+      this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
   }

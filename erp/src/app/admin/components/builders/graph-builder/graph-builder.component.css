@@ -220,6 +220,23 @@
    MOBILE (<=900px) - sidebar becomes a slide-in drawer with backdrop
    ══════════════════════════════════════════════════════════════════════ */
 
+/* Report out of date (settings changed after it was generated). */
+.graph-stale-notice {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-amber-200, #fde68a);
+  border-radius: 12px;
+  background: var(--color-amber-50, #fffbeb);
+  color: var(--color-amber-800, #92400e);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.graph-empty-state--inline { min-height: 160px; }
+.graph-value-filter-empty { margin: 4px 0; font-size: 0.75rem; color: var(--color-zinc-500); }
+
+/* Generate button inside the settings panel - phone only (the header button is behind the panel). */
+.graph-sidebar-footer { display: none; }
+
 @media (max-width: 900px) {
   .graph-sidebar-backdrop {
     display: block; position: fixed; inset: 0; background: rgba(24, 24, 27, 0.4);
@@ -242,6 +259,12 @@
   }
 
   .graph-mobile-settings-btn { display: inline-flex; }
+  .graph-sidebar-footer {
+    display: block;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--color-zinc-200, #e4e4e7);
+  }
+  .graph-sidebar-generate { width: 100%; justify-content: center; }
 
   .graph-chart-canvas-wrap { height: 300px; }
 }

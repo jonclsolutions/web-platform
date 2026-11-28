@@ -20,7 +20,7 @@ import { BaseDataComponent } from '../../../../admin/components/base-data/base-d
 import * as Config from './payment-methods.config';
 import { ActionMenuBuilderComponent } from '../../../../admin/components/builders/action-menu-builder/action-menu-builder.component';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 
 /**
@@ -72,14 +72,7 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
       this.columns = Config.createPaymentColumns(this.i18n);
       this.filterColumns = Config.createPaymentFilterColumns(this.i18n);
       this.detailsColumns = Config.createPaymentDetailsColumns(this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
+      this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
   }

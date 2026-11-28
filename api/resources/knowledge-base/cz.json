@@ -462,12 +462,12 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "V nabídce Akce zvolte Generovat grafy a reporty. Otevře se okno s panelem Nastavení reportu.",
-                "V části Období vyplňte data Od a Do. Prázdné pole znamená bez omezení.",
+                "V nabídce Akce zvolte Grafy a reporty. Otevře se okno s panelem Nastavení reportu a hned se vygeneruje report za celé období se všemi sloupci.",
+                "V části Období vyplňte data Od a Do (oba dny se počítají celé). Prázdné pole znamená bez omezení - bez období se vyhodnotí všechny záznamy.",
                 "V části Sloupce a typ grafu zaškrtněte sloupce, které chcete vyhodnotit, a u každého zvolte typ grafu - sloupcový, koláčový, prstencový, radar, polární nebo vývoj v čase. U číselných hodnot volíte spojnicový nebo sloupcový graf a součet či průměr.",
-                "Tlačítkem Hodnoty u sloupce můžete vybrat, které hodnoty se do grafu zahrnou (ostatní se vynechají a report to uvede).",
+                "Tlačítkem Hodnoty u sloupce můžete vybrat, které hodnoty se do grafu zahrnou (ostatní se vynechají a report to uvede). Vynechané hodnoty zůstanou vynechané i po novém vygenerování.",
                 "Volba Celkový vývoj v čase přidá graf celkového počtu záznamů v čase.",
-                "Stiskněte Generovat report. Krok grafu (den, týden, měsíc) se zvolí podle délky období.",
+                "Po změně období nebo po zaškrtnutí dalšího sloupce stiskněte Generovat report (na mobilu je tlačítko i dole v panelu nastavení). Načtou se jen vybrané sloupce a datum záznamů - žádné další údaje. Krok grafu (den, týden, měsíc) se zvolí podle délky období a na ose je každý den, týden či měsíc období, i ten bez záznamů (s hodnotou 0).",
                 "Tlačítkem Exportovat do PDF report uložíte jako dokument s datem vytvoření, obdobím a počtem záznamů."
               ]
             },
@@ -475,6 +475,11 @@
               "type": "note",
               "highlight": "Proč graf neukazuje nulové hodnoty",
               "content": "Koláčový a prstencový graf nemohou zobrazit hodnoty s nulovým počtem. Když je potřebujete vidět, zvolte radar, polární graf nebo vývoj v čase."
+            },
+            {
+              "type": "note",
+              "highlight": "Když se report změní",
+              "content": "Typ grafu, výběr hodnot a odebrání sloupce se projeví hned. Změna období nebo nově zaškrtnutý sloupec potřebuje nová data - report ukáže upozornění, že neodpovídá nastavení, a export do PDF je do dalšího vygenerování nedostupný. Hodnoty jsou v grafech přeložené stejně jako v tabulce, ano/ne sloupce jako Ano a Ne."
             }
           ]
         },
@@ -1990,7 +1995,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Tabulka má sloupce ID, Název a URL. Ovládá se jako ostatní tabulky administrace (nabídka Akce, filtry, stránkování, export, grafy a koš - viz úvodní kapitola). Adresu odkazu zkopírujte z tabulky nebo z okna odkazu (klik na řádek) a otevřete ji v nové kartě prohlížeče."
+              "content": "Tabulka má sloupce ID, Název a URL. Ovládá se jako ostatní tabulky administrace (nabídka Akce, filtry, stránkování, export a koš - viz úvodní kapitola). Grafy tu nejsou - u odkazů není co vyhodnocovat. Adresu odkazu zkopírujte z tabulky nebo z okna odkazu (klik na řádek) a otevřete ji v nové kartě prohlížeče."
             }
           ]
         },
@@ -3399,7 +3404,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Log můžete exportovat (Akce → Exportovat data) a vyhodnotit v grafech (Akce → Generovat grafy a reporty) - například počet přihlášení v čase nebo rozložení typů akcí. Postup je v úvodní kapitole."
+              "content": "Log můžete exportovat (Akce → Exportovat data) a vyhodnotit v grafech (Akce → Grafy a reporty) - například počet přihlášení v čase nebo rozložení typů akcí. Postup je v úvodní kapitole."
             },
             {
               "type": "alert",

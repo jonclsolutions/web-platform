@@ -112,6 +112,11 @@ class UserController extends Controller
             $query->orderBy("users.$sortBy", $dir);
         }
 
+        // admin charts and reports: only the chart columns and the date of the chosen period
+        if ($this->isReportRequest($request)) {
+            return $this->respondReport($request, $query, UserResource::class, ['is_blocked', 'enable_2fa', 'two_fa_forced_by_admin']);
+        }
+
         $noPagination = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN);
 
         if ($noPagination) {

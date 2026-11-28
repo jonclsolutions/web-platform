@@ -4,6 +4,18 @@
             "type": "security",
             "area": "core",
             "part": "admin",
+            "text": "Grafy a reporty: API posílá jen vybrané sloupce a datum záznamů zvoleného období, žádné další osobní údaje. Období teď funguje na všech stránkách s grafy (dřív ho většina ignorovala)."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Grafy a reporty: po otevření se vygenerují za celé období, jiné období načte Generovat report. Hodnoty jsou přeložené, osa času má i období bez záznamů, čáry jsou rovné, osa má celá čísla. Report upozorní na změněné nastavení i prázdné období, název PDF zachová písmena. Externí odkazy grafy nemají."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
             "text": "Role a oprávnění: změna povinného 2FA u role vyžaduje potvrzení heslem a zapíše se do logu."
         },
         {

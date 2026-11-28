@@ -34,7 +34,7 @@ import * as Config from './orders.config';
 import { RowButton, RowButtonItems } from '../../../../admin/components/builders/row-button-builder/row-button';
 import { Order, OrderItem, Product, ProductVariant, PaymentMethod, ShippingMethod, Coupon } from './';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { EmailTemplateEditorComponent, EmailTemplateRow } from '../../../../admin/components/email-template-editor/email-template-editor.component';
 import { EMAIL_TEMPLATE_QUERY, EmailTemplateStatusService, EmailTemplateTitles, EmailTemplateTone, withEmailTemplateAttention } from '../../../../admin/components/email-template-editor/email-template-status';
@@ -162,14 +162,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       this.orderTabButtons = Config.createOrderTabButtons(this.i18n);
       this.statusOptions = Config.createStatusOptions(this.i18n);
       this.paymentStatusOptions = Config.createPaymentStatusOptions(this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
+      this.graphColumns = graphColumnsOf(this.detailsColumns, this.filterColumns);
       this.updateFilterOptions();
       this.cd.markForCheck();
     });

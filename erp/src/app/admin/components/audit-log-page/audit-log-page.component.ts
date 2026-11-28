@@ -22,7 +22,7 @@ import * as Core from '../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../base-data/base-data.component';
 import { GraphBuilderComponent } from '../builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import {
   AUDIT_LOG_ROUTE_DATA, AUDIT_LOG_SECTION, AuditLogPageConfig, createAuditLogButtons, createAuditLogDetailsColumns,
@@ -69,14 +69,7 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
       this.tableColumns = createAuditLogTableColumns(this.i18n);
       this.filterColumns = createAuditLogFilterColumns(this.config, this.i18n);
       this.detailsColumns = createAuditLogDetailsColumns(this.config, this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
+      this.graphColumns = graphColumnsOf(this.detailsColumns, this.filterColumns);
       this.cd.markForCheck();
     });
   }

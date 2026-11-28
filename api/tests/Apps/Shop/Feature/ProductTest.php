@@ -422,4 +422,21 @@ class ProductTest extends TestCase
         $this->failOn('shop_products', 'UPDATE');
         $this->postJson("/api/shop/products/{$b->id}/restore")->assertStatus(500)->assertJson(['message' => 'Product restore failed.']);
     }
+
+    /**
+     * @description The product report gives the names of the category and the supplier (the
+     *   Resource only nests them) and the active / featured flags as 1 / 0 - nothing else.
+     * @input Product in category 'Boty' from supplier 'Dodavatel', inactive; GET
+     *   shop/products?export=report as the shop admin.
+     * @output One row {created_at, category_name 'Boty', supplier_name 'Dodavatel', is_active 0, is_featured 0}.
+     */
+    public function test_report_names_category_and_supplier(): void
+    {
+        $this->signIn($this->userWith(['shop-products-view']));
+        $this->product(['category_id' => $this->category(['name' => 'Boty'])->id, 'supplier_id' => $this->supplier(['name' => 'Dodavatel'])->id, 'is_active' => false]);
+
+        $row = $this->getJson('/api/shop/products?no_pagination=true&export=report')->assertOk()->json('data.0');
+        $this->assertSame(['created_at', 'category_name', 'supplier_name', 'is_active', 'is_featured'], array_keys($row));
+        $this->assertSame(['Boty', 'Dodavatel', 0, 0], [$row['category_name'], $row['supplier_name'], $row['is_active'], $row['is_featured']]);
+    }
 }

@@ -34,7 +34,7 @@ import { ResourceCacheService } from '../../../core/services/resource-cache.serv
 export const SECURITY_SETTINGS_CACHE_KEY = 'core:security_settings';
 import * as Config from './security-events.config';
 import { GraphBuilderComponent } from '../../components/builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../components/page-header/page-header.component';
 import { AdminModalComponent } from '../../components/admin-modal/admin-modal.component';
 import { RowButton, RowButtonItems } from '../../components/builders/row-button-builder/row-button';
@@ -148,14 +148,7 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
       this.detailsColumns = Config.createDetailsColumns(this.i18n);
       this.formFields = Config.createFormFields(this.i18n);
       this.statusOptions = Config.createStatusOptions(this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
+      this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
   }

@@ -7,7 +7,8 @@
     @description: Template of the graph builder component - a full-screen working window in the
         shared popup frame (AdminModalComponent, size full, flush body): the title and the actions
         (settings on a phone, generate, PDF) in the frame's header, the settings panel and the
-        report below.
+        report below. Nothing is loaded until "Generate report"; a report that no longer matches
+        the settings says so (and cannot be exported); an empty period shows a message.
 -->
 
 <app-admin-modal size="full" [flush]="true" [heading]="windowTitle" [closeDisabled]="isExportingPdf" (dismissed)="onClose()">
@@ -24,7 +25,7 @@
       <button type="button" class="am-btn am-btn--primary" [disabled]="!canGenerate" (click)="generateReport()">
         {{ isLoading ? strings.generating_button : strings.generate_button }}
       </button>
-      <button type="button" class="am-btn am-btn--secondary" [disabled]="!reportGenerated || isExportingPdf" (click)="exportToPdf()">
+      <button type="button" class="am-btn am-btn--secondary" [disabled]="!hasData || isStale || isExportingPdf" (click)="exportToPdf()">
         {{ isExportingPdf ? strings.exporting_pdf_button : strings.export_pdf_button }}
       </button>
     </ng-container>
@@ -98,7 +99,7 @@
 
                       <button type="button" class="graph-value-filter-toggle" (click)="toggleValueFilterPanel(col.key)">
                         {{ isValueFilterExpanded(col.key) ? strings.hide_values_button : strings.show_values_button }}
-                        @if (!isAllColumnValuesSelected(col.key)) {
+                        @if (isValueFilterActive(col.key)) {
                           <span class="graph-value-filter-active-badge">{{ strings.filter_active_badge }}</span>
                         }
                       </button>
@@ -112,12 +113,15 @@
                             </button>
                           </div>
                           <div class="graph-value-filter-list">
+                            @if (!columnValueCatalog.get(col.key)?.length) {
+                              <p class="graph-value-filter-empty">{{ strings.values_after_generate }}</p>
+                            }
                             @for (entry of columnValueCatalog.get(col.key); track entry.value) {
                               <label class="graph-value-filter-item">
                                 <input type="checkbox"
                                        [checked]="isColumnValueSelected(col.key, entry.value)"
                                        (change)="toggleColumnValue(col.key, entry.value, $event)">
-                                <span class="graph-value-filter-label">{{ entry.value }}</span>
+                                <span class="graph-value-filter-label">{{ displayValue(col.key, entry.value) }}</span>
                                 <span class="graph-value-filter-count">{{ entry.count }}×</span>
                               </label>
                             }
@@ -143,6 +147,13 @@
             }
           </div>
 
+        </div>
+
+        <!-- Phone: generate right from the settings (the header button is behind the panel). -->
+        <div class="graph-sidebar-footer">
+          <button type="button" class="am-btn am-btn--primary graph-sidebar-generate" [disabled]="!canGenerate" (click)="generateReport()">
+            {{ isLoading ? strings.generating_button : strings.generate_button }}
+          </button>
         </div>
       </aside>
 
@@ -174,19 +185,29 @@
 
             <div class="graph-report-content">
 
+              @if (isStale) {
+                <div class="graph-stale-notice" role="status">{{ strings.stale_notice }}</div>
+              }
+
               <div class="graph-report-meta">
                 @for (line of reportMetaLines; track $index) {
                   <div class="graph-report-meta-row">{{ line }}</div>
                 }
               </div>
 
+              @if (!hasData) {
+                <div class="graph-empty-state graph-empty-state--inline">
+                  <span>{{ strings.no_data_text }}</span>
+                </div>
+              }
+
               <div class="graph-charts-stack">
-                @for (descriptor of chartSectionDescriptors; track $index) {
+                @for (descriptor of (hasData ? chartSectionDescriptors : []); track $index) {
                   <div class="graph-chart-card" #pdfCard>
                     <h3 class="graph-chart-title">{{ sectionTitle(descriptor) }}</h3>
 
                     <div class="graph-chart-canvas-wrap">
-                      <canvas #chartCanvas></canvas>
+                      <canvas #chartCanvas role="img" [attr.aria-label]="chartAriaLabel(descriptor)"></canvas>
                     </div>
 
                     @if (legendItemsFor(descriptor); as legendItems) {

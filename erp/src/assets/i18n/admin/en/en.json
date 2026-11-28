@@ -729,13 +729,13 @@
   "included_values_label": "Included values",
   "columns_warning": "Select at least one column to generate the report.",
   "default_date_field_label": "Date created",
-  "report_title_prefix": "Charts and analytics",
+  "report_title_prefix": "Charts and reports",
   "generate_button": "Generate report",
   "generating_button": "Loading…",
   "export_pdf_button": "Export to PDF",
   "exporting_pdf_button": "Exporting…",
   "preparing_report": "Preparing report…",
-  "empty_state_text": "Set the period and columns in the side panel and click \"Generate\".",
+  "empty_state_text": "Set the period and the columns in the side panel and click “Generate report”.",
 
   "agg_count": "Category",
   "agg_sum": "Sum",
@@ -776,7 +776,16 @@
   "pdf_page_label": "Page {current} / {total}",
   "filename_no_date_range": "all-data",
   "filename_start_fallback": "start",
-  "filename_end_fallback": "today"
+  "filename_end_fallback": "today",
+  "axis_count": "Number of records",
+  "stale_notice": "The settings changed since the report was generated (period or newly chosen columns). Update the report with “Generate report”.",
+  "no_data_text": "There are no records in the chosen period.",
+  "values_after_generate": "The values appear once the report is generated.",
+  "bucket_week_label": "from {date}",
+  "bucket_day_format": "MMM d",
+  "bucket_month_format": "MMM yyyy",
+  "value_yes": "Yes",
+  "value_no": "No"
 },
 "import-popup": {
   "enum_hints_title": "Allowed values for these columns",
@@ -918,7 +927,6 @@
     "toolbar_hide_filters": "Hide filters",
     "toolbar_create_record": "Add record",
     "toolbar_export_data": "Export data",
-    "toolbar_generate_reports": "Generate charts & reports",
     "toolbar_show_trash": "Show trash",
     "toolbar_show_active": "Show active",
 
@@ -949,8 +957,7 @@
     "details_updated": "Last modified",
 
     "crud_updated_message": "Record has been updated.",
-    "crud_created_message": "Record has been created.",
-    "graph_date_field_label": "Date created"
+    "crud_created_message": "Record has been created."
   },
   "avatar-editor": {
     "change": "Change photo",
@@ -1125,7 +1132,7 @@
     "toolbar_action_trigger": "Actions",
     "toolbar_filters": "Filters",
     "toolbar_hide_filters": "Hide filters",
-    "toolbar_generate_reports": "Generate charts & reports",
+    "toolbar_generate_reports": "Charts & reports",
     "toolbar_export_data": "Export data",
     "btn_details": "Details",
     "col_id": "ID",
@@ -1162,7 +1169,7 @@
     "toolbar_action_trigger": "Actions",
     "toolbar_filters": "Open filters",
     "toolbar_hide_filters": "Hide",
-    "toolbar_generate_reports": "Generate charts & reports",
+    "toolbar_generate_reports": "Charts & reports",
     "toolbar_export_data": "Export data",
 
     "btn_details": "Details",

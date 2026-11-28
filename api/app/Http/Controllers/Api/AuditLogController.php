@@ -92,6 +92,11 @@ abstract class AuditLogController extends Controller
 
         $this->applySorting($query, $request, 'created_at', 'desc');
 
+        // admin charts and reports: only the chart columns and the date of the chosen period
+        if ($this->isReportRequest($request)) {
+            return $this->respondReport($request, $query, $this->resource(), ['event_type', 'module']);
+        }
+
         if (filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN)) {
             return $this->respond($this->resource()::collection($query->get()));
         }

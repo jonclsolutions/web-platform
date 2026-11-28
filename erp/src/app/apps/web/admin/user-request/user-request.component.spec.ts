@@ -100,16 +100,18 @@ describe('UserRequestComponent', () => {
   });
 
   /**
-   * @description Theme, status and priority can be charted (count).
+   * @description Theme, status and priority can be charted (count), with the translated labels
+   *   of their values for the charts.
    * @input  graphColumns getter
-   * @output thema, status, priority with their value lists
+   * @output thema, status, priority with their value lists; status label of 'new' = user-request.status_new
    */
   it('offers chartable columns', () => {
     expect(component.graphColumns).toEqual([
-      { key: 'thema', label: 'user-request.details_thema', aggregation: 'count', possibleValues: USER_REQUEST_THEMA_VALUES },
-      { key: 'status', label: 'user-request.details_status', aggregation: 'count', possibleValues: USER_REQUEST_STATUS_VALUES },
-      { key: 'priority', label: 'user-request.details_priority', aggregation: 'count', possibleValues: USER_REQUEST_PRIORITY_VALUES }
+      jasmine.objectContaining({ key: 'thema', label: 'user-request.details_thema', aggregation: 'count', possibleValues: USER_REQUEST_THEMA_VALUES }),
+      jasmine.objectContaining({ key: 'status', label: 'user-request.details_status', aggregation: 'count', possibleValues: USER_REQUEST_STATUS_VALUES }),
+      jasmine.objectContaining({ key: 'priority', label: 'user-request.details_priority', aggregation: 'count', possibleValues: USER_REQUEST_PRIORITY_VALUES })
     ]);
+    expect(component.graphColumns[1].valueLabels!['new']).toBe('user-request.status_new');
   });
 
   /**

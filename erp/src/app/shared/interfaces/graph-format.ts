@@ -9,9 +9,11 @@
  * @dependencies
  * - AdminLocalizationService: i18n lookup for chart-mode labels/descriptions
  *   (section `graph-builder`), passed into the factory functions below.
+ * - ItemDetailsColumns: the `chartable` detail columns of a page (graphColumnsOf()).
  */
 
 import type { AdminLocalizationService } from '../../core/services/admin-localization.service';
+import type { ItemDetailsColumns } from './item-details-columns';
 
 /** i18n section holding all chart-mode texts (shared with GraphBuilderComponent). */
 const SECTION = 'graph-builder';
@@ -137,4 +139,54 @@ export interface GraphColumnOption {
   label: string;
   aggregation: 'count' | 'sum' | 'avg';
   possibleValues?: string[];
+  /** Translated label of a stored value (`in_progress` → "Rozpracováno") - the charts never show technical values. */
+  valueLabels?: Record<string, string>;
+  /** A yes / no column (values 1 / 0) - shown as "Ano" / "Ne" of the report. */
+  boolean?: boolean;
+}
+
+/** Any page definition that may carry translated `{ value, label }` options of a field. */
+interface OptionSource {
+  key?: string;
+  column_name?: string;
+  options?: unknown[];
+}
+
+/**
+ * @description The chart columns of a page - its detail columns marked `chartable`, with the
+ *   translated labels of their values taken from the page's own select options (form fields,
+ *   filters, table columns - the first definition of the same field with `{ value, label }`
+ *   options wins). The one mapping shared by every page with charts (was copied into each).
+ * @param details Detail columns of the page.
+ * @param optionSources Definitions that may carry the options (form fields, filter columns, …).
+ * @returns The columns for GraphBuilderComponent.
+ * @usage `this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);`
+ */
+export function graphColumnsOf(details: ItemDetailsColumns[], ...optionSources: OptionSource[][]): GraphColumnOption[] {
+  return details
+    .filter(col => col.chartable === true)
+    .map(col => {
+      const labels: Record<string, string> = {};
+      for (const source of optionSources) {
+        const def = (source ?? []).find(d => (d.key ?? d.column_name) === col.key && Array.isArray(d.options) && d.options.length > 0);
+        for (const option of (def?.options ?? []) as unknown[]) {
+          if (option && typeof option === 'object' && 'value' in option && 'label' in option) {
+            const { value, label } = option as { value: unknown; label: unknown };
+            if (labels[String(value)] === undefined) labels[String(value)] = String(label);
+          }
+        }
+        if (def) break;
+      }
+      const possible = col.chartPossibleValues;
+      const isBoolean = col.type === 'boolean' || (!!possible && possible.length === 2 && possible.includes('1') && possible.includes('0'));
+      const option: GraphColumnOption = {
+        key: col.key,
+        label: col.displayName,
+        aggregation: col.chartAggregation ?? 'count',
+        possibleValues: possible,
+      };
+      if (Object.keys(labels).length) option.valueLabels = labels;
+      if (isBoolean) option.boolean = true;
+      return option;
+    });
 }

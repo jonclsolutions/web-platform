@@ -27,7 +27,7 @@ import { PermissionOptionsService, CorePermissionOption } from '../../../core/se
 import { InputDefinition } from '../../../shared/interfaces/input-definiton';
 import * as Config from './administrators.config';
 import { GraphBuilderComponent } from '../../components/builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../shared/interfaces/graph-format';
+import { GraphColumnOption, graphColumnsOf } from '../../../shared/interfaces/graph-format';
 import { PasswordConfirmationService } from '../../../core/services/password-confirmation.service';
 import { PageHeaderComponent } from '../../components/page-header/page-header.component';
 import { AdminModalComponent } from '../../components/admin-modal/admin-modal.component';
@@ -143,14 +143,7 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
       this.tableColumns = Config.createTableColumns(this.i18n);
       this.trashTableColumns = Config.createTrashTableColumns(this.i18n);
       this.detailsColumns = Config.createDetailsColumns(this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
+      this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.rebuildFormFields();
       this.cd.markForCheck();
     });

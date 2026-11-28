@@ -23,8 +23,6 @@ import { SHARED_UI_BUILDERS } from '../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../components/base-data/base-data.component';
 import * as Config from './external-links.config';
 import { ActionMenuBuilderComponent } from '../../components/builders/action-menu-builder/action-menu-builder.component';
-import { GraphBuilderComponent } from '../../components/builders/graph-builder/graph-builder.component';
-import { GraphColumnOption } from '../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../components/page-header/page-header.component';
 
 /**
@@ -35,7 +33,7 @@ import { PageHeaderComponent } from '../../components/page-header/page-header.co
 @Component({
   selector: 'app-external-links',
   standalone: true,
-  imports: [SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent],
+  imports: [SHARED_UI_BUILDERS, ActionMenuBuilderComponent, PageHeaderComponent],
   templateUrl: './external-links.component.html',
   styleUrls: ['../../shared-styles/page.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -60,8 +58,6 @@ export class ExternalLinksComponent extends BaseDataComponent<any> implements Co
     sort_direction: 'asc'
   };
 
-  graphColumns: GraphColumnOption[] = [];
-
   constructor(
     protected override dataHandler: Core.DataHandler,
     protected override cd: Core.ChangeDetectorRef,
@@ -78,14 +74,6 @@ export class ExternalLinksComponent extends BaseDataComponent<any> implements Co
       this.trashLinkColumns = Config.createExternalLinkTrashColumns(this.i18n);
       this.filterColumns = Config.createExternalLinkFilterColumns(this.i18n);
       this.detailsColumns = Config.createExternalLinkDetailsColumns(this.i18n);
-      this.graphColumns = this.detailsColumns
-        .filter(col => col.chartable === true)
-        .map(col => ({
-          key: col.key,
-          label: col.displayName,
-          aggregation: col.chartAggregation ?? 'count',
-          possibleValues: col.chartPossibleValues,
-        }));
       this.cd.markForCheck();
     });
   }

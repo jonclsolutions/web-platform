@@ -729,13 +729,13 @@
   "included_values_label": "Zahrnuté hodnoty",
   "columns_warning": "Vyberte alespoň jeden sloupec pro vygenerování reportu.",
   "default_date_field_label": "Datum vytvoření",
-  "report_title_prefix": "Grafy a analýzy",
+  "report_title_prefix": "Grafy a reporty",
   "generate_button": "Generovat report",
   "generating_button": "Načítám…",
   "export_pdf_button": "Exportovat do PDF",
   "exporting_pdf_button": "Exportuji…",
   "preparing_report": "Připravuji report…",
-  "empty_state_text": "Nastavte období a sloupce v postranním panelu a klikněte na „Generovat“.",
+  "empty_state_text": "Nastavte období a sloupce v postranním panelu a klikněte na „Generovat report“.",
 
   "agg_count": "Kategorie",
   "agg_sum": "Součet",
@@ -776,7 +776,16 @@
   "pdf_page_label": "Strana {current} / {total}",
   "filename_no_date_range": "vsechna-data",
   "filename_start_fallback": "zacatek",
-  "filename_end_fallback": "dnes"
+  "filename_end_fallback": "dnes",
+  "axis_count": "Počet záznamů",
+  "stale_notice": "Nastavení se od vygenerování změnilo (období nebo nově vybrané sloupce). Report aktualizujete tlačítkem „Generovat report“.",
+  "no_data_text": "Ve zvoleném období nejsou žádné záznamy.",
+  "values_after_generate": "Hodnoty se ukážou po vygenerování reportu.",
+  "bucket_week_label": "od {date}",
+  "bucket_day_format": "d. M.",
+  "bucket_month_format": "LLL yyyy",
+  "value_yes": "Ano",
+  "value_no": "Ne"
 },
 "import-popup": {
   "enum_hints_title": "Povolené hodnoty pro tyto sloupce",
@@ -918,7 +927,6 @@
     "toolbar_hide_filters": "Skrýt filtry",
     "toolbar_create_record": "Přidat záznam",
     "toolbar_export_data": "Exportovat data",
-    "toolbar_generate_reports": "Generovat grafy a reporty",
     "toolbar_show_trash": "Zobrazit koš",
     "toolbar_show_active": "Zobrazit aktivní",
 
@@ -949,8 +957,7 @@
     "details_updated": "Naposledy změněno",
 
     "crud_updated_message": "Požadavek byl upraven.",
-    "crud_created_message": "Požadavek byl vytvořen.",
-    "graph_date_field_label": "Datum vytvoření"
+    "crud_created_message": "Požadavek byl vytvořen."
   },
   "avatar-editor": {
     "change": "Změnit fotku",
@@ -1125,7 +1132,7 @@
     "toolbar_action_trigger": "Akce",
     "toolbar_filters": "Filtry",
     "toolbar_hide_filters": "Skrýt filtry",
-    "toolbar_generate_reports": "Generovat grafy a reporty",
+    "toolbar_generate_reports": "Grafy a reporty",
     "toolbar_export_data": "Exportovat data",
     "btn_details": "Detaily",
     "col_id": "ID",
@@ -1162,7 +1169,7 @@
     "toolbar_action_trigger": "Akce",
     "toolbar_filters": "Otevřít filtry",
     "toolbar_hide_filters": "Skrýt",
-    "toolbar_generate_reports": "Generovat grafy a reporty",
+    "toolbar_generate_reports": "Grafy a reporty",
     "toolbar_export_data": "Exportovat data",
 
     "btn_details": "Detaily",

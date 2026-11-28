@@ -66,15 +66,18 @@ describe('JobApplicationsComponent', () => {
   });
 
   /**
-   * @description Position and state can be charted (count).
+   * @description Position and state can be charted (count); the states carry their translated
+   *   labels (the options of the form field) for the charts.
    * @input  detailsColumns
-   * @output graphColumns position_name (no fixed values) and state (JOB_APPLICATION_STATE_VALUES)
+   * @output graphColumns position_name (no fixed values) and state (JOB_APPLICATION_STATE_VALUES,
+   *   valueLabels new → job-applications.state_new …)
    */
   it('offers chartable columns', () => {
     expect(component.graphColumns).toEqual([
       { key: 'position_name', label: 'job-applications.details_position', aggregation: 'count', possibleValues: undefined },
-      { key: 'state', label: 'job-applications.details_state', aggregation: 'count', possibleValues: JOB_APPLICATION_STATE_VALUES }
+      jasmine.objectContaining({ key: 'state', label: 'job-applications.details_state', aggregation: 'count', possibleValues: JOB_APPLICATION_STATE_VALUES })
     ]);
+    expect(component.graphColumns[1].valueLabels!['new']).toBe('job-applications.state_new');
   });
 
   /**

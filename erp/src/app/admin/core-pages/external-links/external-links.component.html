@@ -105,13 +105,3 @@
 (closeDetails)="handleCloseDetails()">
 </app-details-builder>
 }
-@if (showGraphBuilder) {
-<app-graph-builder
-[apiEndpoint]="apiEndpoint"
-[tableCaption]="tableCaption"
-[columns]="graphColumns"
-[dateField]="'created_at'"
-[dateFieldLabel]="t('graph_date_field_label')"
-(closed)="closeGraphBuilder()">
-</app-graph-builder>
-}
