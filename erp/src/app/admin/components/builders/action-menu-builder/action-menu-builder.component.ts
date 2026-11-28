@@ -179,7 +179,12 @@ export class ActionMenuBuilderComponent {
    */
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (this.isOpen && !this.host.nativeElement.contains(event.target as Node)) {
+    // composedPath() still lists the clicked element when it has been re-rendered meanwhile
+    // (contains() of a detached node is false - the menu would close on its own item)
+    const inside = typeof event.composedPath === 'function'
+      ? event.composedPath().includes(this.host.nativeElement)
+      : this.host.nativeElement.contains(event.target as Node);
+    if (this.isOpen && !inside) {
       this.isOpen = false;
       this.menuPosition = null;
       this.cd.markForCheck();

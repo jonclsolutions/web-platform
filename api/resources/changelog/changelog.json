@@ -1,6 +1,12 @@
 {
     "unreleased": [
         {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Nabídka Akce: položky občas nereagovaly na kliknutí (nejvíc na Bezpečnostním monitoringu). Při každém pohybu myši se nabídka překreslila a klik se ztratil, nyní položky zůstávají stejné a klik vždy projde."
+        },
+        {
             "type": "security",
             "area": "core",
             "part": "admin",

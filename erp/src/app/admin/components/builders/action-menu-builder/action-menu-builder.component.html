@@ -52,7 +52,10 @@
          [style.top.px]="menuPosition?.top ?? 0"
          [style.left.px]="menuPosition?.left ?? 0"
          [style.visibility]="menuPosition ? 'visible' : 'hidden'">
-      @for (btn of menuConfigs; track btn) {
+      <!-- track by the action: pages build their buttons in a getter (new objects on every change
+           detection) - tracked by the object the items were re-created on each mouse move, so a
+           press and its release hit two different elements and the click never came (2026-11-28) -->
+      @for (btn of menuConfigs; track btn.action) {
         @if (btn.showIf !== false) {
           <button
             type="button"

@@ -112,6 +112,37 @@ describe('ActionMenuBuilderComponent', () => {
   }));
 
   /**
+   * @description Pages build their buttons in a getter (new objects on every change detection):
+   *   the items stay the same elements (tracked by the action), so a press and its release hit
+   *   one button and the action comes; a click whose element was re-rendered meanwhile still
+   *   counts as inside (composedPath) - regression of 2026-11-28 (security monitoring).
+   * @input  open menu; the same configs as new objects + detectChanges; click item 'import';
+   *   document click whose composedPath holds the host but whose target is detached.
+   * @output the same DOM element before / after; 'import' emitted; the menu stays open for the
+   *   detached target.
+   */
+  it('keeps its items when the configs are rebuilt', fakeAsync(() => {
+    const actions: string[] = [];
+    component.actionTriggered.subscribe(a => actions.push(a));
+    const configs = () => [{ action: 'export', label: 'Export' }, { action: 'import', label: 'Import' }];
+    fixture.componentRef.setInput('configs', configs());
+    component.toggleMenu();
+    fixture.detectChanges();
+    tick();
+    const before = items()[1];
+    fixture.componentRef.setInput('configs', configs());
+    fixture.detectChanges();
+    expect(items()[1]).toBe(before);
+
+    const detached = document.createElement('button');
+    component.onDocumentClick({ target: detached, composedPath: () => [detached, fixture.nativeElement] } as any);
+    expect(component.isOpen).toBeTrue();
+
+    before.click();
+    expect(actions).toEqual(['import']);
+  }));
+
+  /**
    * @description Toggling twice closes the menu again.
    * @input  toggleMenu() twice
    * @output isOpen false, menuPosition null
