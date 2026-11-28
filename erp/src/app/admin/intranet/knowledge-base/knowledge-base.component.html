@@ -71,7 +71,7 @@
                 <li>
                   <div class="nav-page">
                     <a [routerLink]="page.id" (click)="closeMenu()" routerLinkActive="active-kb">
-                      <span class="num">{{ page.order }}.</span> {{ page.label }}
+                      <span class="num">{{ group.start + $index }}.</span> <span class="nav-label">{{ page.label }}</span>
                     </a>
                     @if (page.sections?.length) {
                       <button type="button" class="chapter-toggle" [class.open]="isExpanded(page.id)"

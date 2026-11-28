@@ -60,7 +60,8 @@ describe('KnowledgeBaseComponent (intranet)', () => {
    *   loads the menu of that language.
    * @input menu of cz = [shop-orders, contacts]; setLanguage('en') (4 pages).
    * @output cz: groups general, shop; en: general [introductions, contacts], core, shop; labels
-   *   'knowledge-base.nav_group_<key>'; links rendered.
+   *   'knowledge-base.nav_group_<key>'; links numbered 1, 2, 3, 4 in the shown order through the
+   *   groups (not by `order`, e.g. 40).
    */
   it('builds the menu of the allowed pages per language', () => {
     expect(service.menu).toHaveBeenCalledWith('cz');
@@ -73,8 +74,11 @@ describe('KnowledgeBaseComponent (intranet)', () => {
     expect(kb.navGroups[0].pages.map(p => p.id)).toEqual(['introductions', 'contacts']);
     expect(kb.navGroups[0].label).toBe('knowledge-base.nav_group_general');
     const links = Array.from(fixture.nativeElement.querySelectorAll('.kb-nav a')).map((a: any) => a.textContent.trim());
-    expect(links).toContain('1. Intro');
-    expect(links).toContain('40. Orders');
+    expect(kb.navGroups.map(g => g.start)).toEqual([1, 3, 4]);
+    const nums = Array.from(fixture.nativeElement.querySelectorAll('.kb-nav a .num')).map((e: any) => e.textContent.trim());
+    expect(nums).toEqual(['1.', '2.', '3.', '4.']);
+    expect(links).toContain('1.Intro');
+    expect(links).toContain('4.Orders');
   });
 
   /**

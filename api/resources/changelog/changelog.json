@@ -4,6 +4,12 @@
             "type": "fixed",
             "area": "core",
             "part": "admin",
+            "text": "Nápověda (wiki): stránky v menu jsou číslované průběžně 1, 2, 3… v pořadí zobrazení. Dřív se ukazovalo interní řadicí číslo (10, 80, 900) a v jiných skupinách se čísla opakovala. Čísla mají stejnou šířku, názvy jsou zarovnané."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
             "text": "Nabídka Akce: položky občas nereagovaly na kliknutí (nejvíc na Bezpečnostním monitoringu). Při každém pohybu myši se nabídka překreslila a klik se ztratil, nyní položky zůstávají stejné a klik vždy projde."
         },
         {

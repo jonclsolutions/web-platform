@@ -35,6 +35,9 @@ interface NavGroup {
   /** Translated display name of the group. */
   label: string;
   pages: KBMenuItem[];
+  /** Shown number of the first page of the group - the menu is numbered 1, 2, 3 … through all
+   *   groups (the `order` of a page only sorts, its gaps such as 10, 80 or 900 are not shown). */
+  start: number;
 }
 
 /**
@@ -194,6 +197,7 @@ export class KnowledgeBaseComponent implements OnDestroy {
   /**
    * @description Groups the menu by `group`, sorts inside a group by `order` and the groups by
    *   the lowest `order` they contain. The group name is translated (key `nav_group_{group}`).
+   *   The pages are numbered in the order shown, continuously through the groups (`start`).
    */
   private buildNavGroups(): NavGroup[] {
     const groups = new Map<string, KBMenuItem[]>();
@@ -206,9 +210,14 @@ export class KnowledgeBaseComponent implements OnDestroy {
       .map(([key, pages]) => ({
         key,
         label: this.t(`nav_group_${key}`),
-        pages: pages.slice().sort((a, b) => a.order - b.order)
+        pages: pages.slice().sort((a, b) => a.order - b.order),
+        start: 1,
       }))
-      .sort((a, b) => Math.min(...a.pages.map(p => p.order)) - Math.min(...b.pages.map(p => p.order)));
+      .sort((a, b) => Math.min(...a.pages.map(p => p.order)) - Math.min(...b.pages.map(p => p.order)))
+      .map((group, index, all) => ({
+        ...group,
+        start: 1 + all.slice(0, index).reduce((count, g) => count + g.pages.length, 0),
+      }));
   }
 
   toggleMenu(): void {

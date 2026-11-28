@@ -251,6 +251,12 @@
   margin-right: 10px;
   font-size: 0.7rem;
   color: var(--text-dim);
+  /* the same width for 1. and 12. - the names stay in one column */
+  display: inline-block;
+  min-width: 3ch;
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .kb-nav a.active-kb .num { color: var(--accent); }
