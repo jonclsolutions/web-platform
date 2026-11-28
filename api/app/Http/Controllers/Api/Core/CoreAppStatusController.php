@@ -9,10 +9,15 @@
  *   registered application the user may open (its tab permission; the sysadmin sees all):
  *   - availability: online / maintenance and the maintenance text (AppManifest::availability(),
  *     read fresh from the database, null = the application has no switch);
- *   - a light diagnosis from the application's own data: response time of its database reads,
- *     entries of its audit log in the last 24 hours (load), errors among them and the last one;
- *   - health: `error` (its data cannot be read), `offline` (maintenance), `warning` (errors in
- *     the last 24 hours or a slow database), else `ok`.
+ *   - a light diagnosis from the application's own audit log: entries in the last 24 hours,
+ *     errors in the last hour and in the last 24 hours, the last entry and the last error;
+ *   - health: `error` (its data cannot be read), `offline` (maintenance), `warning` (an error
+ *     in the last hour - an older one is only a number, so a fixed problem does not stay amber
+ *     for a day), else `ok`.
+ *   The state says what the application reports about itself (switch + log); it does not call
+ *   the public pages (no request of the server to itself).
+ * @note The log tables are indexed by the date and the event type (AuditLogSchema), the page
+ *   polls this endpoint every 10 s.
  * @note Switching an application on / off stays with the application (web/settings,
  *   shop/settings, project-portal/maintenance - each with its own permission and password check).
  * @dependencies AppRegistry / AppManifest (availability, logModel, tabPermission), App\Models\User.
@@ -21,6 +26,7 @@
 namespace App\Http\Controllers\Api\Core;
 
 use App\Http\Controllers\Controller;
+use App\Models\Core\AuditLog;
 use App\Support\Apps\AppManifest;
 use App\Support\Apps\AppRegistry;
 use Illuminate\Http\JsonResponse;
@@ -31,17 +37,14 @@ use Throwable;
 
 class CoreAppStatusController extends Controller
 {
-    /** @description Database reads slower than this (ms) mark the application `warning`. */
-    public const SLOW_MS = 1000;
-
-    /** @description Event type of an error in the audit logs of the applications. */
-    private const ERROR_EVENT = 'error';
+    /** @description Window of the errors that make an application `warning` (minutes). */
+    public const RECENT_ERROR_MINUTES = 60;
 
     /**
      * @description Status of the applications the user may open.
      * @param Request $request Signed-in user.
      * @return JsonResponse { data: [{ id, health, active, maintenance_message,
-     *   diagnostics: { response_ms, activity_24h, errors_24h, last_activity_at, last_error_at } | null,
+     *   diagnostics: { activity_24h, errors_1h, errors_24h, last_activity_at, last_error_at } | null,
      *   checked_at }] }
      */
     public function index(Request $request): JsonResponse
@@ -62,16 +65,16 @@ class CoreAppStatusController extends Controller
      */
     private function status(AppManifest $app): array
     {
-        $started = hrtime(true);
         try {
             $availability = $app->availability();
             $log = $app->logModel();
             $since = now()->subDay();
             $activity = $log::query()->where('created_at', '>=', $since)->count();
-            $errors = $log::query()->where('created_at', '>=', $since)->where('event_type', self::ERROR_EVENT)->count();
+            $errors = $log::query()->where('event_type', AuditLog::EVENT_ERROR)->where('created_at', '>=', $since)->count();
+            $recentErrors = $errors === 0 ? 0 : $log::query()->where('event_type', AuditLog::EVENT_ERROR)
+                ->where('created_at', '>=', now()->subMinutes(self::RECENT_ERROR_MINUTES))->count();
             $lastActivity = $log::query()->max('created_at');
-            $lastError = $log::query()->where('event_type', self::ERROR_EVENT)->max('created_at');
-            $ms = (int) round((hrtime(true) - $started) / 1e6);
+            $lastError = $log::query()->where('event_type', AuditLog::EVENT_ERROR)->max('created_at');
         } catch (Throwable $e) {
             Log::warning('Application status check failed', ['app' => $app->id(), 'error' => $e->getMessage()]);
 
@@ -81,7 +84,7 @@ class CoreAppStatusController extends Controller
         $active = $availability?->active;
         $health = match (true) {
             $active === false => 'offline',
-            $errors > 0 || $ms > self::SLOW_MS => 'warning',
+            $recentErrors > 0 => 'warning',
             default => 'ok',
         };
 
@@ -91,8 +94,8 @@ class CoreAppStatusController extends Controller
             'active'              => $active,
             'maintenance_message' => $availability?->message,
             'diagnostics'         => [
-                'response_ms'      => $ms,
                 'activity_24h'     => $activity,
+                'errors_1h'        => $recentErrors,
                 'errors_24h'       => $errors,
                 'last_activity_at' => $this->iso($lastActivity),
                 'last_error_at'    => $this->iso($lastError),

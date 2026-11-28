@@ -29,11 +29,11 @@
               "cards": [
                 {
                   "title": "Core (systém)",
-                  "text": "Společný základ pro všechny aplikace: uživatelské účty, role a oprávnění, právní dokumenty, firemní údaje, kalendář, logy a bezpečnostní monitoring. Do Core se přepnete záložkou Core v hlavičce."
+                  "text": "Společný základ pro všechny aplikace: uživatelské účty, role a oprávnění, právní dokumenty, firemní údaje, kalendář, logy a bezpečnostní monitoring. Do Core se přepnete přepínačem modulů uprostřed hlavičky."
                 },
                 {
                   "title": "Aplikace",
-                  "text": "Samostatné části systému, například Web, E-shop nebo Projektový portál. Každá má vlastní menu, vlastní nástěnku, vlastní logy a vlastní stránky. Mezi aplikacemi přepínáte tlačítkem Aplikace v hlavičce."
+                  "text": "Samostatné části systému, například Web, E-shop nebo Projektový portál. Každá má vlastní menu, vlastní nástěnku, vlastní logy a vlastní stránky. Mezi aplikacemi přepínáte přepínačem modulů uprostřed hlavičky - ukazuje název právě otevřeného modulu (např. Core)."
                 },
                 {
                   "title": "Veřejná část",
@@ -145,14 +145,14 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "Klikněte v hlavičce na záložku Core, pokud chcete pracovat se systémovými stránkami (účty, nastavení, právní dokumenty, logy).",
-                "Klikněte na tlačítko Aplikace a vyberte aplikaci, pokud chcete pracovat s webem, e-shopem nebo projektovým portálem.",
+                "Klikněte uprostřed hlavičky na přepínač modulů - ukazuje název právě otevřeného modulu (např. Core nebo Web).",
+                "V nabídce zvolte Core pro systémové stránky (účty, nastavení, právní dokumenty, logy), nebo aplikaci, pokud chcete pracovat s webem, e-shopem nebo projektovým portálem.",
                 "Levé menu se přepne na stránky zvoleného modulu a otevře se jeho první stránka, kterou smíte otevřít (obvykle uvítací stránka nebo nástěnka)."
               ]
             },
             {
               "type": "text",
-              "content": "Aplikace, ke které nemáte oprávnění, se v nabídce vůbec nezobrazí. Přehled všech aplikací s jejich stavem (online, údržba, problém) je na stránce Aplikace."
+              "content": "Aplikace, ke které nemáte oprávnění, se v nabídce vůbec nezobrazí. Přehled všech aplikací s jejich stavem (zapnuto, chyby, údržba) je na stránce Aplikace."
             }
           ]
         },
@@ -1062,7 +1062,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Kalendář shromažďuje na jednom místě důležité termíny ze všech modulů (začátek a konec slevových kupónů, termíny projektů, připomenutí leadů, vypršení odkazů) a nevyřízenou práci (nové poptávky, nové přihlášky, objednávky k vyřízení …). Navíc si do něj můžete zapisovat vlastní osobní připomínky."
+              "content": "Kalendář shromažďuje na jednom místě důležité termíny a nevyřízenou práci ze všech modulů, ke kterým máte oprávnění, a vaše osobní připomínky. Které termíny a úkoly do kalendáře posílá konkrétní modul, popisuje jeho nápověda v kapitole „V kalendáři“."
             },
             {
               "type": "alert",
@@ -1089,27 +1089,14 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Nad kalendářem je panel s prací, která na někoho čeká. Každá položka ukazuje počet a stáří nejstaršího čekajícího záznamu (například „nejstarší před 3 dny“). Kliknutím na položku otevřete stránku, kde práci vyřídíte. Když nic nečeká, panel ukáže Vše vyřízeno."
+              "content": "Vpravo vedle kalendáře (na mobilu pod ním) je panel s prací, která na vás čeká. Každá položka ukazuje počet, modul a stáří nejstaršího čekajícího záznamu (například „nejstarší před 3 dny“). Když nic nečeká, panel ukáže Vše vyřízeno."
             },
             {
-              "type": "grid",
-              "cards": [
-                {
-                  "title": "Systém",
-                  "text": "Nové bezpečnostní události, které ještě nikdo nevyhodnotil."
-                },
-                {
-                  "title": "Web",
-                  "text": "Nové poptávky z webu a nové přihlášky uchazečů o práci."
-                },
-                {
-                  "title": "E-shop",
-                  "text": "Objednávky e-shopu k vyřízení a produkty s nízkou zásobou."
-                },
-                {
-                  "title": "Projektový portál",
-                  "text": "Leady bez kontaktu 14 a více dní a objednávky, ke kterým ještě nebyl založen projekt."
-                }
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Kliknutím na položku otevřete seznam, který je rovnou vyfiltrovaný jen na čekající záznamy. Nad tabulkou je to napsané i s tlačítkem, které filtr zruší.",
+                "Vaše osobní připomínky po termínu, které ještě nejsou hotové, jsou v panelu vypsané jednotlivě - i z dřívějších měsíců. Můžete je rovnou označit jako hotové nebo otevřít."
               ]
             }
           ]
@@ -1118,37 +1105,29 @@
           "heading": "03. Termíny v kalendáři",
           "blocks": [
             {
+              "type": "text",
+              "content": "Moduly doplňují své termíny automaticky z dat administrace - v kalendáři je nevytváříte ani neupravujete. Každý termín má barvu svého modulu a ikonu podle druhu. Kliknutím na termín otevřete přímo záznam, ke kterému patří."
+            },
+            {
               "type": "grid",
               "cards": [
                 {
+                  "title": "Po termínu",
+                  "text": "Termín, který proběhl a nebyl vyřízený, má výstražnou ikonu a štítek Po termínu - barva modulu zůstává."
+                },
+                {
                   "title": "Vyprší aktivace",
-                  "text": "Den, kdy přestane platit aktivační odkaz nového účtu (Systém)."
-                },
-                {
-                  "title": "Začíná / končí kupón",
-                  "text": "První a poslední den platnosti slevového kupónu (E-shop)."
-                },
-                {
-                  "title": "Termín projektu",
-                  "text": "Plánované dokončení projektu (Projektový portál)."
-                },
-                {
-                  "title": "Ozvat se",
-                  "text": "Od posledního kontaktu s leadem uplynulo 14 dní (Projektový portál)."
-                },
-                {
-                  "title": "Vyprší formulář",
-                  "text": "Odkaz na objednávkový formulář pro klienta přestane platit (Projektový portál)."
+                  "text": "Den, kdy přestane platit aktivační odkaz nového účtu (Systém); kliknutím otevřete účet."
                 },
                 {
                   "title": "Osobní události",
-                  "text": "Vaše vlastní připomínky (kapitola 05)."
+                  "text": "Vaše vlastní připomínky a poznámky - viz kapitola Osobní události."
+                },
+                {
+                  "title": "Termíny modulů",
+                  "text": "Ostatní druhy termínů popisuje nápověda modulu, ze kterého pocházejí."
                 }
               ]
-            },
-            {
-              "type": "text",
-              "content": "Termíny modulů se doplňují automaticky z dat administrace - v kalendáři je nevytváříte ani neupravujete. Kliknutím na termín otevřete stránku, ke které patří. Termín, který už proběhl a nebyl vyřízený, je označený Po termínu."
             }
           ]
         },
@@ -1159,20 +1138,20 @@
               "type": "grid",
               "cards": [
                 {
+                  "title": "Šipky",
+                  "text": "Přechod na předchozí nebo následující měsíc. Když nejste v aktuálním měsíci, objeví se vedle názvu měsíce tlačítko Dnes, které vás vrátí na dnešek."
+                },
+                {
+                  "title": "Filtr",
+                  "text": "Tlačítko Filtr otevře nabídku modulů. Vypnutím modulu jeho termíny skryjete; číslo na tlačítku ukazuje, kolik modulů je skrytých. Barvy modulů jsou vysvětlené v této nabídce."
+                },
+                {
                   "title": "Měsíc / Seznam",
-                  "text": "Přepínač zobrazení: mřížka měsíce, nebo přehledný seznam termínů měsíce pod sebou."
-                },
-                {
-                  "title": "Šipky a Dnes",
-                  "text": "Šipkami přejdete na předchozí nebo následující měsíc, tlačítko Dnes vás vrátí na aktuální měsíc."
-                },
-                {
-                  "title": "Zobrazené moduly",
-                  "text": "Barevné přepínače modulů (Systém, Osobní, Web, E-shop, Projektový portál). Vypnutím modulu jeho termíny skryjete. Každý modul má v kalendáři vlastní barvu."
+                  "text": "Mřížka měsíce, nebo přehledný seznam termínů měsíce pod sebou."
                 },
                 {
                   "title": "Plný den",
-                  "text": "Když se do dne nevejdou všechny termíny, zobrazí se „+N další“. Všechny termíny dne uvidíte v zobrazení Seznam."
+                  "text": "Když se do dne nevejdou všechny termíny, zobrazí se „+N další“ - kliknutím zobrazíte všechny termíny dne v panelu dne (na mobilu se k němu stránka posune)."
                 }
               ]
             }
@@ -1222,7 +1201,8 @@
               "items": [
                 "Kliknutím na vlastní událost ji upravíte (formulář Upravit osobní událost).",
                 "Tlačítky Označit jako hotové / Označit jako nehotové měníte stav bez otevření formuláře.",
-                "Tlačítko Smazat událost po potvrzení trvale odstraní - nejde to vrátit."
+                "Tlačítko Smazat událost po potvrzení trvale odstraní - nejde to vrátit.",
+                "Rozepsanou událost nelze zavřít omylem - systém se před zavřením zeptá."
               ]
             },
             {
@@ -1244,11 +1224,11 @@
                 },
                 {
                   "title": "Chybí termíny modulu",
-                  "text": "Nemáte oprávnění ke stránce, ze které termíny pocházejí, nebo je modul vypnutý v přepínači Zobrazené moduly."
+                  "text": "Nemáte oprávnění ke stránce, ze které termíny pocházejí, nebo je modul skrytý ve Filtru."
                 },
                 {
                   "title": "Termín je špatně",
-                  "text": "Opravte údaj na stránce, ze které termín pochází (kupón, projekt, lead) - kalendář se upraví sám."
+                  "text": "Opravte údaj na stránce, ze které termín pochází - kalendář se upraví sám."
                 }
               ]
             }
@@ -3645,6 +3625,18 @@
               ]
             }
           ]
+        },
+        {
+          "heading": "08. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Čeká na vyřízení: Nové bezpečnostní události - události ve stavu Nová. Kliknutím otevřete seznam vyfiltrovaný jen na ně."
+              ]
+            }
+          ]
         }
       ]
     },
@@ -3656,7 +3648,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Stránka Aplikace ukazuje všechny aplikace, které můžete spravovat (web, e-shop, projektový portál …), jejich aktuální stav a jednoduchou diagnostiku. S oprávněním odsud aplikaci vypnete do režimu údržby a zase zapnete."
+              "content": "Stránka Aplikace ukazuje všechny aplikace, které můžete spravovat (web, e-shop, projektový portál …), jejich stav a jednoduchou diagnostiku z logu aplikace. S oprávněním odsud zapnete a ukončíte režim údržby veřejné části."
             },
             {
               "type": "text",
@@ -3671,22 +3663,31 @@
               "type": "grid",
               "cards": [
                 {
-                  "title": "Online (zelená)",
-                  "text": "Veřejná část běží a vše je v pořádku."
+                  "title": "Zapnuto (zelená)",
+                  "text": "Veřejná část je zapnutá a za poslední hodinu aplikace nehlásí žádnou chybu."
                 },
                 {
-                  "title": "Online · problém (oranžová)",
-                  "text": "Běží, ale za posledních 24 hodin hlásí chyby nebo pomalou odezvu - zkontrolujte logy aplikace."
+                  "title": "Zapnuto · chyby (oranžová)",
+                  "text": "Za poslední hodinu se v logu aplikace objevila chyba (např. neodeslaný e-mail). Odkaz Zobrazit chyby v logu otevře log aplikace jen s chybami."
                 },
                 {
-                  "title": "Offline · údržba (červená)",
-                  "text": "Veřejná část je vypnutá - návštěvníci vidí stránku údržby."
+                  "title": "Údržba (červená)",
+                  "text": "Veřejná část je vypnutá a návštěvníci vidí stránku údržby s textem zadaným při zapnutí údržby (pod stavem v uvozovkách). Bez vlastního textu stránka ukáže svůj výchozí text v jazyce návštěvníka."
                 },
                 {
-                  "title": "Nedostupné",
+                  "title": "Jen administrace (šedá)",
+                  "text": "Aplikace nemá veřejnou část a běží jen v administraci; s chybou za poslední hodinu je oranžová."
+                },
+                {
+                  "title": "Stav nelze zjistit",
                   "text": "Data aplikace se nepodařilo přečíst - problém na serveru; kontaktujte technickou podporu."
                 }
               ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Stav vychází z přepínače údržby a z logu aplikace. Neověřuje, že se veřejné stránky skutečně načítají (např. při výpadku hostingu) - proto stav zní „Zapnuto“, ne „Online“."
             }
           ]
         },
@@ -3697,26 +3698,22 @@
               "type": "grid",
               "cards": [
                 {
-                  "title": "Odezva dat",
-                  "text": "Jak rychle server odpověděl (v milisekundách). Jednotky až stovky ms jsou běžné."
-                },
-                {
-                  "title": "Záznamy za 24 h",
-                  "text": "Počet záznamů v logu aplikace za posledních 24 hodin - ukazuje vytížení."
+                  "title": "Záznamy v logu za 24 h",
+                  "text": "Počet záznamů v logu aplikace za posledních 24 hodin - počítají se i úpravy administrátorů."
                 },
                 {
                   "title": "Chyby za 24 h",
-                  "text": "Počet chyb za posledních 24 hodin."
+                  "text": "Počet chyb za posledních 24 hodin. Pokud je větší než nula a smíte otevřít log aplikace, číslo vede rovnou na chyby v logu."
                 },
                 {
-                  "title": "Poslední aktivita / Poslední chyba",
-                  "text": "Kdy se v aplikaci naposledy něco dělo a kdy nastala poslední chyba."
+                  "title": "Poslední záznam / Poslední chyba",
+                  "text": "Kdy se do logu naposledy něco zapsalo a kdy nastala poslední chyba (s rokem)."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Stav a diagnostika se samy obnovují každých 10 sekund, dokud je stránka otevřená a karta prohlížeče aktivní. Tlačítko Aktualizovat stav je načte hned; čas posledního ověření je u tlačítka."
+              "content": "Oranžový stav drží jen chyba z poslední hodiny; starší chyba zůstává jen v počtu za 24 h, takže vyřešený problém nesvítí celý den. Stav a diagnostika se samy obnovují každých 10 sekund, dokud je stránka otevřená a karta prohlížeče aktivní; čas posledního ověření je v záhlaví u tlačítka Obnovit. Na telefonu je diagnostika sbalená pod odkazem Zobrazit diagnostiku."
             }
           ]
         },
@@ -3725,34 +3722,34 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Tlačítko Spravovat u aplikace otevře první stránku aplikace, kterou smíte otevřít. Mezi aplikacemi přepínáte i tlačítkem Aplikace v hlavičce."
+              "content": "Tlačítko Spravovat u aplikace otevře první stránku aplikace, kterou smíte otevřít. Mezi aplikacemi přepínáte i přepínačem v hlavičce (ukazuje název právě otevřené aplikace)."
             }
           ]
         },
         {
-          "heading": "04. Vypnutí a zapnutí aplikace (režim údržby)",
+          "heading": "04. Režim údržby",
           "blocks": [
             {
               "type": "flow",
               "steps": [
                 {
-                  "label": "Vypnout aplikaci",
-                  "text": "U aplikace stiskněte Vypnout aplikaci (tlačítko je i v záhlaví nástěnky aplikace).",
+                  "label": "Zapnout údržbu",
+                  "text": "U aplikace stiskněte Zapnout údržbu (tlačítko je i v záhlaví nástěnky aplikace).",
                   "active": true
                 },
                 {
-                  "label": "Ověření administrátora",
-                  "text": "Okno ukáže nový stav OFFLINE – REŽIM ÚDRŽBY a co se stane. Zadejte své aktuální heslo.",
+                  "label": "Text a heslo",
+                  "text": "Okno ukáže nový stav REŽIM ÚDRŽBY a pole Text na stránce údržby, předvyplněné posledním vlastním textem. Prázdné pole = výchozí text stránky v jazyce návštěvníka; vlastní text se zobrazí ve všech jazycích místo hlavního textu stránky. Zadejte své aktuální heslo.",
                   "active": false
                 },
                 {
-                  "label": "Potvrdit a uložit",
-                  "text": "Veřejná část se vypne a návštěvníci uvidí stránku údržby s logem, krátkým oznámením, kontakty a přepínačem jazyka. Administrace běží dál.",
+                  "label": "Uložit",
+                  "text": "Veřejná část se vypne a návštěvníci uvidí stránku údržby s logem, textem údržby, kontakty a přepínačem jazyka. Administrace běží dál; u tlačítka se krátce ukáže potvrzení.",
                   "active": false
                 },
                 {
-                  "label": "Zapnout aplikaci",
-                  "text": "Stejným postupem aplikaci zapnete - stav ONLINE – STANDARDNÍ PROVOZ. Návštěvník na stránce údržby se po jejím otevření nebo obnovení vrátí na web.",
+                  "label": "Ukončit údržbu",
+                  "text": "Tlačítkem Ukončit údržbu a heslem aplikaci znovu zapnete - stav ZAPNUTO – STANDARDNÍ PROVOZ. Návštěvník na stránce údržby se po jejím otevření nebo obnovení vrátí na web.",
                   "active": false
                 }
               ]
@@ -3760,11 +3757,11 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Vypnutí aplikace okamžitě odstaví její veřejnou část pro všechny návštěvníky (například e-shop nepřijímá objednávky, klienti se nedostanou do portálu). Používejte ho jen na nezbytně nutnou dobu a nezapomeňte aplikaci zase zapnout."
+              "content": "Údržba okamžitě odstaví veřejnou část aplikace pro všechny návštěvníky (například e-shop nepřijímá objednávky, klienti se nedostanou do portálu). Používejte ji jen na nezbytně nutnou dobu a nezapomeňte ji ukončit."
             },
             {
               "type": "text",
-              "content": "Tlačítko vidí jen účty s oprávněním k režimu údržby dané aplikace. Každá změna stavu se zapisuje do logu aplikace."
+              "content": "Tlačítko vidí jen účty s oprávněním k režimu údržby dané aplikace, a jen když je stav aplikace známý. Každá změna stavu se zapisuje do logu aplikace."
             }
           ]
         }

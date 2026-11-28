@@ -140,9 +140,10 @@ class ShopPublicController extends Controller
     }
 
     /**
-     * Checks global shop activity status from shop-owned site settings.
-     *
-     * @return JsonResponse Shop active status boolean.
+     * @description Global shop activity status from shop-owned site settings, with the text of the
+     *   maintenance page written by the admin when switching the shop off (only while switched
+     *   off; null = the page shows its own translated text).
+     * @return JsonResponse { is_shop_active, maintenance_message, show_footer_copyright }
      */
     public function getStatus(): JsonResponse
     {
@@ -150,6 +151,7 @@ class ShopPublicController extends Controller
 
         return $this->respond([
             'is_shop_active' => (bool) ($settings->is_shop_active ?? true),
+            'maintenance_message' => ($settings->is_shop_active ?? true) ? null : ($settings->maintenance_message ?: null),
             // the footer shows the copyright line (texts page of the admin)
             'show_footer_copyright' => (bool) ($settings->show_footer_copyright ?? true),
         ]);

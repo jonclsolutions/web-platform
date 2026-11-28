@@ -415,7 +415,8 @@
     "validation_category_invalid": "The selected category is invalid.",
     "validation_active_needs_category": "An active product must have an assigned category.",
     "product_saved_message": "Product has been saved successfully.",
-    "graph_date_field_label": "Date created"
+    "graph_date_field_label": "Date created",
+    "preset_low_stock": "Products with low stock"
   },
   "shop-categories": {
     "page_title": "Categories",
@@ -809,7 +810,8 @@
     "validation_shipping_method_required": "Select a shipping method.",
     "validation_items_required": "The order must contain at least one item.",
     "validation_address_required": "Fill in the complete delivery address.",
-    "graph_date_field_label": "Date created"
+    "graph_date_field_label": "Date created",
+    "preset_open": "Orders to process"
   },
   "shop-customers": {
     "table_header": "Customers",
@@ -1102,7 +1104,7 @@
   },
   "admin-layout": {
     "module_shop": "E-shop",
-    "app_description_shop": "E-shop: catalogue, orders, customers, coupons, shipping and payment.",
+    "app_description_shop": "Catalogue, orders, customers, coupons, shipping and payment.",
     "nav_group_catalog": "Catalog",
     "nav_group_transactions": "Transactions",
     "nav_group_customers": "Customers",

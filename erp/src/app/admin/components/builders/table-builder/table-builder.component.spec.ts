@@ -131,6 +131,29 @@ describe('TableBuilderComponent', () => {
     });
   });
 
+  describe('link filter bar', () => {
+    /**
+     * @description A list opened from a link preset (e.g. the calendar) names what it shows and
+     *   offers the whole list; without a preset there is no bar.
+     * @input  render without linkFilterLabel; with 'New inquiries'; click the button.
+     * @output no .link-filter-bar; bar text with the label; linkFilterCleared emitted once.
+     */
+    it('shows the link filter and offers the whole list', () => {
+      ctx.i18n.getMergedSection.and.returnValue({ select_row_aria: 'Select {id}', bulk_count_label: '{count} selected', link_filter_shown: 'Showing:', link_filter_clear: 'Show all' });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.link-filter-bar')).toBeNull();
+      let cleared = 0;
+      component.linkFilterCleared.subscribe(() => cleared++);
+      fixture.componentRef.setInput('linkFilterLabel', 'New inquiries');
+      fixture.detectChanges();
+      const bar = fixture.nativeElement.querySelector('.link-filter-bar') as HTMLElement;
+      expect(bar.querySelector('.link-filter-text')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Showing: New inquiries');
+      expect(bar.querySelector('.link-filter-clear')!.textContent!.trim()).toBe('Show all');
+      (bar.querySelector('.link-filter-clear') as HTMLButtonElement).click();
+      expect(cleared).toBe(1);
+    });
+  });
+
   describe('buttons', () => {
     /**
      * @description Buttons with a permission are visible only when it (or one of "a|b") is granted.

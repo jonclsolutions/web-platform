@@ -94,6 +94,12 @@ class ProjectController extends Controller
 
         $this->applySorting($query, $request, 'id', 'desc');
 
+        // list preset of a calendar link ("waiting for you" - the same records as its counter)
+        match ($request->input('preset')) {
+            'overdue' => $query->overdue(),
+            default => null,
+        };
+
         // admin charts and reports: only the chart columns and the date of the chosen period
         if ($this->isReportRequest($request)) {
             return $this->respondReport($request, $query, ProjectResource::class, ['platform', 'visibility', 'status']);

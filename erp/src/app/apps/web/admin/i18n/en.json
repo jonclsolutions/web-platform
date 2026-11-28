@@ -108,7 +108,8 @@
     "crud_updated_message": "The request was updated.",
     "crud_created_message": "The request was created.",
     "email_tpl_saved_title": "Saved",
-    "email_tpl_saved_message": "The confirmation e-mail template was saved."
+    "email_tpl_saved_message": "The confirmation e-mail template was saved.",
+    "preset_new": "New inquiries"
   },
   "web-welcome-page": {
     "header": "Web",
@@ -190,7 +191,8 @@
     "details_attachments": "Resume",
     "details_created": "Date received",
     "crud_updated_message": "Application has been updated.",
-    "graph_date_field_label": "Date created"
+    "graph_date_field_label": "Date created",
+    "preset_new": "New applications"
   },
   "web-logs": {
     "table_header": "Web logs",

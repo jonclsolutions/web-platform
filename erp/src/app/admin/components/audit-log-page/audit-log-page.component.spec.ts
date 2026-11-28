@@ -13,7 +13,7 @@
  */
 
 import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@angular/core/testing';
-import { ActivatedRoute, Route } from '@angular/router';
+import { ActivatedRoute, Route, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 
 import { AuditLogPageComponent } from './audit-log-page.component';
@@ -63,6 +63,26 @@ describe('AuditLogPageComponent', () => {
     expect(component.buttons.map(b => [b.action, b.header_name])).toEqual([['details', 'audit-log.btn_details']]);
     expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'user_plain', 'event_type', 'module', 'origin']);
     expect(component.detailsColumns.length).toBe(11);
+  });
+
+  /**
+   * @description `?preset=errors` (the link of the page Applications) filters the log to the
+   *   errors and labels the link filter bar from the shared section; an unknown preset is ignored.
+   * @input recordRoute query preset=errors; then preset=nonsense.
+   * @output filters.preset 'errors'; linkFilterLabel 'audit-log.preset_errors'; unknown: no
+   *   preset, label null.
+   */
+  it('applies the errors preset of a link', () => {
+    (component as any).recordRoute = { snapshot: { queryParamMap: convertToParamMap({ preset: 'errors' }) } };
+    (component as any).applyLinkPreset();
+    expect(component.filters['preset']).toBe('errors');
+    expect(component.linkFilterLabel).toBe('audit-log.preset_errors');
+
+    component.filters = { sort_by: 'created_at', sort_direction: 'desc' };
+    (component as any).recordRoute = { snapshot: { queryParamMap: convertToParamMap({ preset: 'nonsense' }) } };
+    (component as any).applyLinkPreset();
+    expect(component.filters['preset']).toBeUndefined();
+    expect(component.linkFilterLabel).toBeNull();
   });
 
   /**

@@ -4,6 +4,36 @@
             "type": "fixed",
             "area": "core",
             "part": "admin",
+            "text": "Údržba: vlastní text zadaný při zapnutí údržby se teď opravdu zobrazí na stránce údržby webu i e-shopu (dřív jen u projektového portálu). Bez vlastního textu stránka ukáže výchozí text v jazyce návštěvníka; dřívější výchozí věty z instalace se vyčistí."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Aplikace: srozumitelné stavy (Zapnuto, Údržba, Jen administrace), tlačítka Zapnout / Ukončit údržbu, text stránky údržby se upraví přímo v dialogu, odkaz na chyby v logu, zarovnané karty, datum s rokem a sbalená diagnostika na mobilu."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Aplikace: stav už nehlásí falešné varování – oranžová znamená chybu v logu za poslední hodinu (nepočítá se rychlost čtení logu). Logy všech aplikací mají indexy, takže obnovování stavu každých 10 s nezatěžuje server. Logy umí odkaz jen na chyby."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Kalendář: jednodušší lišta – filtr modulů je ve skrytém menu Filtr, návrat na dnešek klikem na název měsíce, „+N další“ otevře den. Rozepsaná událost se nezavře bez dotazu. Seznamy otevřené z kalendáře ukazují lištu „Zobrazeno: …“ s tlačítkem Zobrazit vše."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Kalendář: události odkazují přímo na záznam a připomínky na předfiltrovaný seznam (nové poptávky, otevřené objednávky, projekty po termínu…). Nesplněné osobní události z minulosti se ukazují v panelu Čeká na vyřízení. Moduly samy určují ikonu události."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
             "text": "Nápověda (wiki): stránky v menu jsou číslované průběžně 1, 2, 3… v pořadí zobrazení. Dřív se ukazovalo interní řadicí číslo (10, 80, 900) a v jiných skupinách se čísla opakovala. Čísla mají stejnou šířku, názvy jsou zarovnané."
         },
         {

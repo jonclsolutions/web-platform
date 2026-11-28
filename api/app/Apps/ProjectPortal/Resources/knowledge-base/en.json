@@ -21,11 +21,11 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The header Project portal overview shows the time of the last update and the Refresh button (it also reloads the state of the portal). On the right is the state of the public part: Online (green), Online · problem (orange - errors in the log in 24 hours or a slow response), Offline · maintenance (red) or Unavailable."
+              "content": "The header Project portal overview shows the time of the last update and the Refresh button (it also reloads the state of the portal). On the right is the state of the public part: On (green), On · errors (orange - an error in the log in the last hour), Maintenance (red) or State unavailable."
             },
             {
               "type": "text",
-              "content": "With the permission to switch the public portal and the order form off / on (project-portal-set-maintenance-mode) there is the button Switch application off / Switch application on next to it; confirm the change with your password (procedure in the chapter Applications)."
+              "content": "With the permission to switch the public portal and the order form off / on (project-portal-set-maintenance-mode) there is the button Start maintenance / End maintenance next to it; when starting it you edit the text of the maintenance page, and you confirm the change with your password (procedure in the chapter Applications)."
             },
             {
               "type": "alert",
@@ -254,6 +254,21 @@
               ]
             }
           ]
+        },
+        {
+          "heading": "07. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Follow up - 14 days since the last contact with an open lead (phone icon).",
+                "Form expires - the day the link to the order form for the client stops working (link icon).",
+                "A click on the date opens that lead.",
+                "Waiting for you: Leads without contact 14+ days - a click opens the lead list filtered to them."
+              ]
+            }
+          ]
         }
       ]
     },
@@ -379,6 +394,18 @@
                   "title": "Creating a project from an order",
                   "text": "project-portal-projects-create"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "07. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Waiting for you: Orders without a project - orders no project was created from yet. A click opens the list filtered to them (only for those who may view both projects and orders)."
               ]
             }
           ]
@@ -821,6 +848,19 @@
                   "title": "A file does not download",
                   "text": "Download links expire after a while. The client opens Files again or clicks refresh at the top right - new links load."
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "12. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Project deadline - the planned completion of an unfinished project (flag icon); a click opens the project.",
+                "Waiting for you: Overdue projects - unfinished projects whose planned completion has passed. A click opens the list filtered to them."
               ]
             }
           ]

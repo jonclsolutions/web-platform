@@ -6,8 +6,9 @@
  * @created 2026
  * @description Unit tests of AppStatusService: one shared load of `core/apps/status` (reused for
  *   30 s, forced on demand), the failed state, the switch permission from the manifest and the
- *   switch request to the endpoint of the application with the saved or default maintenance text,
- *   the quiet poll (no loading, no dialog, stale answers ignored).
+ *   switch request to the endpoint of the application with the written, saved or default
+ *   maintenance text, the quiet poll (no loading, no dialog, stale answers ignored), the colour
+ *   and text of a state.
  * @dependencies src/testing/admin-test-helpers.ts (DataHandler spy, permission stub).
  */
 
@@ -132,5 +133,46 @@ describe('AppStatusService', () => {
 
     service.setActive(appById('web')!, true, 'pw', 'Default').subscribe();
     expect((ctx.dataHandler as any).put.calls.mostRecent().args[1].web_maintenance_message).toBe('Default');
+  });
+  /**
+   * @description A text written in the dialog (an application whose page shows it) is saved
+   *   trimmed, a blank one as none (the page shows its translated default); the local state
+   *   carries it at once. Without a written text the saved one is kept.
+   * @input setActive(web, false, 'pw', 'Default', '  Inventory  '); with '   '; without a text.
+   * @output 'Inventory' (also in statusOf before the reload); null; the saved 'Saved text'.
+   */
+  it('saves the maintenance text written in the dialog', () => {
+    requiresApps('web');
+    (ctx.dataHandler as any).put.and.returnValue(of({}));
+    service.load();
+    get().and.returnValue(new Subject());
+    const sent = () => (ctx.dataHandler as any).put.calls.mostRecent().args[1].web_maintenance_message;
+
+    service.setActive(appById('web')!, false, 'pw', 'Default', '  Inventory  ').subscribe();
+    expect(sent()).toBe('Inventory');
+    expect(service.statusOf('web')!.maintenance_message).toBe('Inventory');
+
+    service.setActive(appById('web')!, false, 'pw', 'Default', '   ').subscribe();
+    expect(sent()).toBeNull();
+
+    service.statuses.set([web]);
+    service.setActive(appById('web')!, false, 'pw', 'Default').subscribe();
+    expect(sent()).toBe('Saved text');
+  });
+
+  /**
+   * @description Colour and text of a state: switched on (with / without errors), admin only (no
+   *   public part: grey when quiet, amber with errors), maintenance, unreadable, loading.
+   * @input ok+true, warning+true, ok+null, warning+null, offline+false, error+null, undefined.
+   * @output tones ok, warning, neutral, warning, offline, error, unknown; keys state_on,
+   *   state_on_errors, state_admin, state_admin_errors, state_maintenance, state_error, state_unknown.
+   */
+  it('names the colour and the text of a state', () => {
+    const st = (health: AppStatus['health'], active: boolean | null): AppStatus => ({ ...web, health, active });
+    const cases = [st('ok', true), st('warning', true), st('ok', null), st('warning', null), st('offline', false), st('error', null), undefined];
+    expect(cases.map(c => service.toneOf(c))).toEqual(['ok', 'warning', 'neutral', 'warning', 'offline', 'error', 'unknown']);
+    expect(cases.map(c => service.labelKeyOf(c))).toEqual([
+      'state_on', 'state_on_errors', 'state_admin', 'state_admin_errors', 'state_maintenance', 'state_error', 'state_unknown',
+    ]);
   });
 });

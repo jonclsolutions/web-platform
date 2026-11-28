@@ -86,19 +86,45 @@ class ShopSettingTest extends TestCase
     }
 
     /**
-     * @description Public status and settings: active by default without a row, then the saved values.
-     * @input No row: GET status / settings; row inactive with message: GET both.
-     * @output {is_shop_active true} / {true, null}; {false} / {false, 'Inventory'}.
+     * @description Public status and settings: active by default without a row, then the saved
+     *   values; the status carries the maintenance text only while the shop is off (null = the
+     *   page shows its translated text).
+     * @input No row: GET status / settings; row inactive with message: GET both; active again.
+     * @output {is_shop_active true, maintenance_message null} / {true, null}; {false, 'Inventory'}
+     *   both; active: the status has no text.
      */
     public function test_public_status_and_settings(): void
     {
-        $this->getJson('/api/shop/public/status')->assertExactJson(['data' => ['is_shop_active' => true, 'show_footer_copyright' => true]]);
+        $this->getJson('/api/shop/public/status')->assertExactJson(['data' => ['is_shop_active' => true, 'maintenance_message' => null, 'show_footer_copyright' => true]]);
         $this->getJson('/api/shop/public/settings')->assertExactJson(['data' => ['is_shop_active' => true, 'maintenance_message' => null]]);
 
-        ShopSiteSetting::create(['is_shop_active' => false, 'maintenance_message' => 'Inventory']);
+        $settings = ShopSiteSetting::create(['is_shop_active' => false, 'maintenance_message' => 'Inventory']);
 
-        $this->getJson('/api/shop/public/status')->assertExactJson(['data' => ['is_shop_active' => false, 'show_footer_copyright' => true]]);
+        $this->getJson('/api/shop/public/status')->assertExactJson(['data' => ['is_shop_active' => false, 'maintenance_message' => 'Inventory', 'show_footer_copyright' => true]]);
         $this->getJson('/api/shop/public/settings')->assertExactJson(['data' => ['is_shop_active' => false, 'maintenance_message' => 'Inventory']]);
+
+        $settings->update(['is_shop_active' => true]);
+        $this->getJson('/api/shop/public/status')->assertJsonPath('data.maintenance_message', null);
+    }
+
+    /**
+     * @description The migration clears the default maintenance texts saved so far (seed, first
+     *   read, the switch of the admin) so the page shows its translated text; a text of the admin
+     *   stays; down() changes nothing.
+     * @input rows with the seed text, the admin default and 'Back at 6'; up(); down().
+     * @output null, null, 'Back at 6'; the same after down().
+     */
+    public function test_default_maintenance_texts_are_cleared(): void
+    {
+        $texts = ['Omlouváme se, na systému momentálně probíhá údržba. Zkuste to prosím později.', 'Omlouváme se, probíhá údržba. Zkuste to prosím později.', 'Back at 6'];
+        foreach ($texts as $text) {
+            ShopSiteSetting::create(['is_shop_active' => false, 'maintenance_message' => $text]);
+        }
+        $migration = require app_path('Apps/Shop/Database/Migrations/2026_11_30_000003_shop_maintenance_default_text.php');
+        $migration->up();
+        $this->assertSame([null, null, 'Back at 6'], ShopSiteSetting::query()->orderBy('id')->pluck('maintenance_message')->all());
+        $migration->down();
+        $this->assertSame([null, null, 'Back at 6'], ShopSiteSetting::query()->orderBy('id')->pluck('maintenance_message')->all());
     }
 
     /**

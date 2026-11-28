@@ -4,25 +4,26 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Admin calendar: header with month navigation and view switch, module filter,
-        month grid (or list) of the important dates, panel "Waiting for you" with the open work
-        and the detail of the selected day. Every module item opens its admin page; personal
-        events (visible only to their owner) open the form to edit them.
+    @description: Admin calendar: header (title, add event), a slim toolbar (month arrows and
+        name - a click on it returns to today from another month -, the Filter button with the
+        module menu, the view switch), month grid (or list) of the important dates, panel
+        "Waiting for you" (open work + own overdue events) and the detail of the selected day.
+        Every module item opens its record / filtered list; personal events (visible only to
+        their owner) open the form to edit them.
     @dependencies: CalendarComponent
 -->
 <div class="cal-page">
 
-  <app-page-header [title]="t('title')" [subtitle]="t('subtitle')">
+  <app-page-header [title]="t('title')">
     <button type="button" class="cal-add-btn" (click)="openNewEvent()">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       {{ t('add_event') }}
     </button>
   </app-page-header>
 
-  <!-- Toolbar: month navigation, view, module filter -->
+  <!-- Toolbar: month navigation, Filter (module menu), view -->
   <div class="cal-toolbar">
     <div class="cal-nav">
-      <button type="button" class="cal-btn" (click)="goToday()">{{ t('today') }}</button>
       <div class="cal-arrows">
         <button type="button" class="cal-icon-btn" (click)="shiftMonth(-1)" [title]="t('previous_month')" [attr.aria-label]="t('previous_month')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
@@ -31,18 +32,41 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
         </button>
       </div>
-      <h2 class="cal-month" aria-live="polite">{{ monthLabel }}</h2>
+      <!-- Month name; from another month a click returns to today (the separate "Today" button is gone) -->
+      <h2 class="cal-month" aria-live="polite">
+        @if (isCurrentMonth) {
+          {{ monthLabel }}
+        } @else {
+          <button type="button" class="cal-month-btn" (click)="monthNameClick()" [title]="t('back_to_today')">
+            {{ monthLabel }}
+            <span class="cal-month-today">{{ t('today') }}</span>
+          </button>
+        }
+      </h2>
     </div>
 
     <div class="cal-toolbar-right">
-      <div class="cal-filters" role="group" [attr.aria-label]="t('filter_label')">
-        @for (module of modules; track module) {
-          <button type="button" class="cal-filter" [class.cal-filter--off]="hidden.has(module)" [attr.data-module]="module" [style]="moduleStyle(module)"
-                  [attr.aria-pressed]="!hidden.has(module)" (click)="toggleModule(module)">
-            <span class="cal-dot" aria-hidden="true"></span>
-            {{ moduleLabel(module) }}
-            <span class="cal-filter-count">{{ moduleCount(module) }}</span>
-          </button>
+      <div class="cal-filter-wrap">
+        <button type="button" class="cal-filter-btn" [class.cal-filter-btn--active]="hiddenCount > 0"
+                [attr.aria-expanded]="filterOpen" aria-haspopup="true" (click)="toggleFilterMenu()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+          {{ t('filter') }}
+          @if (hiddenCount > 0) { <span class="cal-filter-badge" [title]="t('filter_hidden')">{{ hiddenCount }}</span> }
+        </button>
+        @if (filterOpen) {
+          <div class="cal-filter-menu" role="group" [attr.aria-label]="t('filter_label')">
+            <p class="cal-filter-menu-title">{{ t('filter_label') }}</p>
+            @for (module of modules; track module) {
+              <label class="cal-filter-item" [attr.data-module]="module" [style]="moduleStyle(module)">
+                <input type="checkbox" [checked]="!hidden.has(module)" (change)="toggleModule(module)">
+                <span class="cal-dot" aria-hidden="true"></span>
+                {{ moduleLabel(module) }}
+              </label>
+            }
+            @if (hiddenCount > 0) {
+              <button type="button" class="cal-filter-all" (click)="showAllModules()">{{ t('filter_show_all') }}</button>
+            }
+          </div>
         }
       </div>
       <app-row-button-builder size="sm" [items]="viewItems" [active]="view" [ariaLabel]="t('view_label')" (selected)="setView($any($event))" />
@@ -74,9 +98,6 @@
                      (click)="selectDay(day)" (keydown.enter)="selectDay(day)" (keydown.space)="$event.preventDefault(); selectDay(day)">
                   <div class="cal-day-head">
                     <span class="cal-day-num">{{ day.day }}</span>
-                    @if (day.isToday && reminderTotal) {
-                      <span class="cal-today-badge" [title]="t('reminders_title')">{{ reminderTotal }}</span>
-                    }
                   </div>
                   <div class="cal-day-events">
                     @for (event of day.events.slice(0, dayLimit); track event.id) {
@@ -85,7 +106,7 @@
                         <button type="button" class="cal-chip" [attr.data-module]="event.module" [style]="moduleStyle(event.module)" [class.cal-chip--overdue]="event.severity === 'danger'"
                                 [class.cal-chip--done]="event.personal!.done" [title]="eventTitle(event)" [attr.aria-label]="eventTitle(event)"
                                 (click)="$event.stopPropagation(); openEditEvent(event)">
-                          <ng-container *ngTemplateOutlet="typeIcon; context: { $implicit: event.type }"></ng-container>
+                          <ng-container *ngTemplateOutlet="eventIcon; context: { $implicit: event }"></ng-container>
                           @if (event.personal!.time) { <span class="cal-chip-time">{{ event.personal!.time }}</span> }
                           <span class="cal-chip-text">{{ event.subject }}</span>
                         </button>
@@ -93,13 +114,13 @@
                         <a class="cal-chip" [attr.data-module]="event.module" [style]="moduleStyle(event.module)" [class.cal-chip--overdue]="event.severity === 'danger'"
                            [routerLink]="linkPath(event.link!)" [queryParams]="linkQuery(event.link!)" [title]="eventTitle(event)"
                            [attr.aria-label]="eventTitle(event)" (click)="$event.stopPropagation()">
-                          <ng-container *ngTemplateOutlet="typeIcon; context: { $implicit: event.type }"></ng-container>
+                          <ng-container *ngTemplateOutlet="eventIcon; context: { $implicit: event }"></ng-container>
                           <span class="cal-chip-text">{{ event.subject }}</span>
                         </a>
                       }
                     }
                     @if (day.events.length > dayLimit) {
-                      <span class="cal-more">{{ t('more').replace('{count}', '' + (day.events.length - dayLimit)) }}</span>
+                      <button type="button" class="cal-more" (click)="$event.stopPropagation(); showDay(day)">{{ t('more').replace('{count}', '' + (day.events.length - dayLimit)) }}</button>
                     }
                   </div>
                   <!-- Narrow screens: one dot per event instead of the chips -->
@@ -143,6 +164,10 @@
           {{ t('reminders_title') }}
           @if (reminderTotal) { <span class="cal-panel-count">{{ reminderTotal }}</span> }
         </h3>
+        <!-- Own reminders past their date (any month) - one by one, done / edit right here -->
+        @for (event of visibleOverdue; track event.id) {
+          <ng-container *ngTemplateOutlet="eventRow; context: { $implicit: event, showDate: true }"></ng-container>
+        }
         @for (reminder of visibleReminders; track reminder.type) {
           <a class="cal-reminder" [attr.data-module]="reminder.module" [style]="moduleStyle(reminder.module)" [routerLink]="linkPath(reminder.link)" [queryParams]="linkQuery(reminder.link)">
             <span class="cal-reminder-count">{{ reminder.count }}</span>
@@ -156,7 +181,7 @@
             <svg class="cal-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
           </a>
         } @empty {
-          @if (!loading) {
+          @if (!loading && !visibleOverdue.length) {
             <p class="cal-all-done">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
               {{ t('reminders_empty') }}
@@ -182,7 +207,6 @@
         </section>
       }
 
-      <p class="cal-note">{{ t('note') }}</p>
     </aside>
   </div>
 </div>
@@ -240,7 +264,7 @@
 }
 
 <!-- One event as a row (list view and day detail); a personal event: done toggle + edit -->
-<ng-template #eventRow let-event>
+<ng-template #eventRow let-event let-showDate="showDate">
   @if (isPersonal(event)) {
     <div class="cal-row cal-row--personal" [attr.data-module]="event.module" [style]="moduleStyle(event.module)" [class.cal-row--overdue]="event.severity === 'danger'" [class.cal-row--done]="event.personal.done">
       <button type="button" class="cal-row-icon cal-done-toggle" [attr.aria-pressed]="event.personal.done"
@@ -249,17 +273,18 @@
         @if (event.personal.done) {
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
         } @else {
-          <ng-container *ngTemplateOutlet="typeIcon; context: { $implicit: event.type }"></ng-container>
+          <ng-container *ngTemplateOutlet="eventIcon; context: { $implicit: event }"></ng-container>
         }
       </button>
       <button type="button" class="cal-row-main" (click)="openEditEvent(event)">
         <span class="cal-row-body">
           <span class="cal-row-title">{{ eventTitle(event) }}</span>
-          <span class="cal-row-hint">{{ eventHint(event) }}</span>
-        </span>
-        <span class="cal-row-tags">
-          @if (event.severity === 'danger') { <span class="cal-tag cal-tag--overdue">{{ t('overdue') }}</span> }
-          <span class="cal-tag">{{ moduleLabel(event.module) }}</span>
+          <span class="cal-row-hint">@if (showDate) { <span class="cal-row-date">{{ shortDate(event.date) }} · </span> }{{ eventHint(event) }}</span>
+          <!-- Tags sit under the text so a narrow side panel never squeezes the title -->
+          <span class="cal-row-tags">
+            @if (event.severity === 'danger') { <span class="cal-tag cal-tag--overdue">{{ t('overdue') }}</span> }
+            <span class="cal-tag">{{ moduleLabel(event.module) }}</span>
+          </span>
         </span>
         <svg class="cal-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
       </button>
@@ -267,32 +292,40 @@
   } @else {
   <a class="cal-row" [attr.data-module]="event.module" [style]="moduleStyle(event.module)" [class.cal-row--overdue]="event.severity === 'danger'"
      [routerLink]="linkPath(event.link)" [queryParams]="linkQuery(event.link)">
-    <span class="cal-row-icon" aria-hidden="true"><ng-container *ngTemplateOutlet="typeIcon; context: { $implicit: event.type }"></ng-container></span>
+    <span class="cal-row-icon" aria-hidden="true"><ng-container *ngTemplateOutlet="eventIcon; context: { $implicit: event }"></ng-container></span>
     <span class="cal-row-body">
       <span class="cal-row-title">{{ eventTitle(event) }}</span>
       <span class="cal-row-hint">{{ eventHint(event) }}</span>
-    </span>
-    <span class="cal-row-tags">
-      @if (event.severity === 'danger') { <span class="cal-tag cal-tag--overdue">{{ t('overdue') }}</span> }
-      <span class="cal-tag">{{ moduleLabel(event.module) }}</span>
+      <span class="cal-row-tags">
+        @if (event.severity === 'danger') { <span class="cal-tag cal-tag--overdue">{{ t('overdue') }}</span> }
+        <span class="cal-tag">{{ moduleLabel(event.module) }}</span>
+      </span>
     </span>
     <svg class="cal-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
   </a>
   }
 </ng-template>
 
-<!-- Icon of an event type (chips and rows) -->
-<ng-template #typeIcon let-type>
-  <svg class="cal-type-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    @switch (type) {
-      @case ('coupon_start') { <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/> }
-      @case ('coupon_end') { <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/> }
-      @case ('project_deadline') { <path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/> }
-      @case ('lead_follow_up') { <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/> }
-      @case ('lead_form_expiry') { <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/> }
-      @case ('personal') { <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/> }
-      @case ('activation_expiry') { <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/> }
-      @default { <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/> }
+<!-- Icon of an event: overdue = the warning icon (the module colour stays), otherwise the neutral
+     icon key the source sent (the page knows no kinds of the applications) -->
+<ng-template #eventIcon let-event>
+  <svg class="cal-type-icon" [class.cal-type-icon--overdue]="event.severity === 'danger' && !event.personal?.done" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    @if (event.severity === 'danger' && !event.personal?.done) {
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+    } @else {
+      @switch (iconOf(event)) {
+        @case ('tag') { <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/> }
+        @case ('flag') { <path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/> }
+        @case ('phone') { <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/> }
+        @case ('link') { <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/> }
+        @case ('bell') { <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/> }
+        @case ('user') { <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/> }
+        @case ('cart') { <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/> }
+        @case ('box') { <path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/> }
+        @case ('mail') { <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/> }
+        @case ('shield') { <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/> }
+        @default { <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/> }
+      }
     }
   </svg>
 </ng-template>

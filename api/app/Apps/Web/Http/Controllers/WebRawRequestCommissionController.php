@@ -101,6 +101,12 @@ class WebRawRequestCommissionController extends Controller
 
         $this->applySorting($query, $request, 'id', 'desc');
 
+        // list preset of a calendar link ("waiting for you" - the same records as its counter)
+        match ($request->input('preset')) {
+            'new' => $query->where('status', 'new'),
+            default => null,
+        };
+
         // admin charts and reports: only the chart columns and the date of the chosen period
         if ($this->isReportRequest($request)) {
             return $this->respondReport($request, $query, WebRawRequestCommissionResource::class, ['thema', 'status', 'priority']);

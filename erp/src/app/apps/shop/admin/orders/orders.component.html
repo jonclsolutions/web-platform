@@ -43,6 +43,8 @@
               [data]="data"
               [columns]="orderColumns"
               [currentFilters]="filters"
+              [linkFilterLabel]="linkFilterLabel"
+              (linkFilterCleared)="clearLinkPreset()"
               [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
 (refreshRequested)="forceFullRefresh(filters)"
               [isFullWidth]="true"

@@ -73,4 +73,14 @@ class SalesOrder extends Model
     {
         return $this->morphMany(CoreAttachment::class, 'attachable');
     }
+
+    /**
+     * @description Orders no project was created from yet (the usual next step after an order).
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeWithoutProject($query)
+    {
+        return $query->whereNotIn('id', Project::withTrashed()->whereNotNull('order_id')->select('order_id'));
+    }
 }

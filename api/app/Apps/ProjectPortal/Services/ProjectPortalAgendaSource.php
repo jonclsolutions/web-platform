@@ -7,8 +7,9 @@
  * @created 2026
  * @description Calendar entries of the project portal: project deadlines, follow-ups of sales
  *   leads (LEAD_FOLLOW_UP_DAYS after the last contact) and expiry of their order-form links
- *   (events); leads without contact and orders without a project (reminders - the order is the
- *   usual start of a project). Registered in ProjectPortalApp::agendaSources().
+ *   (events, with the icon and the record to open); overdue projects, leads without contact and
+ *   orders without a project (reminders, linking the list preset with the same query scope - the
+ *   order is the usual start of a project). Registered in ProjectPortalApp::agendaSources().
  * @dependencies AgendaContext, Project, SalesLead, SalesOrder.
  */
 
@@ -23,11 +24,11 @@ use Illuminate\Support\Carbon;
 
 final class ProjectPortalAgendaSource implements AgendaSource
 {
-    /** @description A lead without contact for this many days needs a follow-up. */
-    public const LEAD_FOLLOW_UP_DAYS = 14;
+    /** @description A lead without contact for this many days needs a follow-up (SalesLead::FOLLOW_UP_DAYS). */
+    public const LEAD_FOLLOW_UP_DAYS = SalesLead::FOLLOW_UP_DAYS;
 
-    /** @description Lead states that need no follow-up (won, lost, handed over, paid). */
-    public const LEAD_CLOSED_STATES = ['closed_won', 'closed_lost', 'handed_to_dev_team', 'paid_project_started'];
+    /** @description Lead states that need no follow-up (SalesLead::CLOSED_STATES). */
+    public const LEAD_CLOSED_STATES = SalesLead::CLOSED_STATES;
 
     /** @description Admin page of the sales leads (target of their entries). */
     private const LEADS_ROUTE = '/admin/project-portal/sales-leads';
@@ -49,7 +50,7 @@ final class ProjectPortalAgendaSource implements AgendaSource
                 ->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'name', 'estimated_completion_to']);
             foreach ($projects as $project) {
                 $date = Carbon::parse($project->estimated_completion_to);
-                $events[] = $agenda->event('project_deadline', (string) $project->id, $date, $project->name, "/admin/project-portal/projects/{$project->id}", $date->lt($today) ? 'danger' : 'warning');
+                $events[] = $agenda->event('project_deadline', (string) $project->id, $date, $project->name, "/admin/project-portal/projects/{$project->id}", $date->lt($today) ? 'danger' : 'warning', 'flag');
             }
         }
 
@@ -60,12 +61,12 @@ final class ProjectPortalAgendaSource implements AgendaSource
                 ->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'subject_name', 'last_contact_date']);
             foreach ($leads as $lead) {
                 $date = Carbon::parse($lead->last_contact_date)->addDays(self::LEAD_FOLLOW_UP_DAYS);
-                $events[] = $agenda->event('lead_follow_up', (string) $lead->id, $date, $lead->subject_name, self::LEADS_ROUTE, $date->lt($today) ? 'danger' : 'info');
+                $events[] = $agenda->event('lead_follow_up', (string) $lead->id, $date, $lead->subject_name, self::LEADS_ROUTE, $date->lt($today) ? 'danger' : 'info', 'phone', $lead->id);
             }
             $links = SalesLead::whereNotNull('public_token')->whereNull('public_token_used_at')->whereBetween('public_token_expires_at', [$from, $to])
                 ->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'subject_name', 'public_token_expires_at']);
             foreach ($links as $lead) {
-                $events[] = $agenda->event('lead_form_expiry', (string) $lead->id, Carbon::parse($lead->public_token_expires_at), $lead->subject_name, self::LEADS_ROUTE, 'warning');
+                $events[] = $agenda->event('lead_form_expiry', (string) $lead->id, Carbon::parse($lead->public_token_expires_at), $lead->subject_name, self::LEADS_ROUTE, 'warning', 'link', $lead->id);
             }
         }
 
@@ -76,15 +77,14 @@ final class ProjectPortalAgendaSource implements AgendaSource
     public function reminders(AgendaContext $agenda): array
     {
         $reminders = [];
+        if ($agenda->can('project-portal-projects-view')) {
+            $reminders[] = $agenda->reminder('projects_overdue', '/admin/project-portal/projects?preset=overdue', Project::overdue(), 'estimated_completion_to');
+        }
         if ($agenda->can('project-portal-sales-leads-view')) {
-            $limit = now()->subDays(self::LEAD_FOLLOW_UP_DAYS);
-            $reminders[] = $agenda->reminder('leads_without_contact', self::LEADS_ROUTE, SalesLead::whereNotIn('status', self::LEAD_CLOSED_STATES)
-                ->where(fn ($q) => $q->where('last_contact_date', '<', $limit->toDateString())
-                    ->orWhere(fn ($q) => $q->whereNull('last_contact_date')->where('created_at', '<', $limit))));
+            $reminders[] = $agenda->reminder('leads_without_contact', self::LEADS_ROUTE . '?preset=follow_up', SalesLead::needsFollowUp());
         }
         if ($agenda->can('project-portal-projects-view') && $agenda->can('project-portal-sales-orders-view')) {
-            $reminders[] = $agenda->reminder('orders_without_project', '/admin/project-portal/sales-orders',
-                SalesOrder::whereNotIn('id', Project::withTrashed()->whereNotNull('order_id')->select('order_id')));
+            $reminders[] = $agenda->reminder('orders_without_project', '/admin/project-portal/sales-orders?preset=without_project', SalesOrder::withoutProject());
         }
 
         return array_values(array_filter($reminders));

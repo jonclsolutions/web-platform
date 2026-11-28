@@ -38,6 +38,8 @@ import { PageHeaderComponent } from '../../../../admin/components/page-header/pa
 })
 export class ProjectsComponent extends BaseDataComponent<any> implements Core.OnInit {
   protected override translationSection: string = 'projects';
+  /** List preset of the calendar link ("waiting for you"): `?preset=overdue` - see BaseDataComponent.linkPresets. */
+  protected override readonly linkPresets = ['overdue'];
 
   public override t(key: string): string {
     return this.i18n.getValue(`projects.${key}`);

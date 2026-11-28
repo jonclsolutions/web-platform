@@ -12,15 +12,17 @@
  * language is the one chosen there, and a choice made here is kept for the next visit
  * (localStorage `selectedLanguage`, shared by the web and the e-shop). While the page is shown
  * it polls nothing - one status check on load sends the visitor back as soon as the section is
- * active again.
+ * active again, and brings the text the admin wrote when switching the section off: it replaces
+ * the translated main text of the page (in every language); without one the translated text stays.
  * @usage `class WebMaintenanceComponent extends BaseMaintenanceComponent` with
  *   `templateUrl` = public/shared/maintenance/maintenance-page.component.html, the translation
- *   key / module and `isSectionActive()` + `activeUrl`.
+ *   key / module and `sectionStatus()` + `activeUrl`.
  * @dependencies
  * - BasePublicComponent: translations, site settings, social links.
  * - LocalizationService: languages of the module, current language, setLanguage().
  * - MaintenanceShellComponent: the look (imported by the page components).
- * @note In the visual text editor of the admin the page never redirects (its texts are edited).
+ * @note In the visual text editor of the admin the page never redirects and shows its
+ *   translated texts (they are edited there; the text of the admin is not asked for).
  */
 
 import { Directive, inject } from '@angular/core';
@@ -33,6 +35,14 @@ import { LangMeta } from '../../../shared/services/localization.service';
 import { AuthLanguage } from '../../../shared/components/auth-language-switcher/auth-language-switcher.component';
 import { MaintenanceSocialLink } from '../../../shared/components/maintenance-shell/maintenance-shell.component';
 import { LanguageRoutingService } from '../../../shared/services/language-routing.service';
+
+/** @description State of a section for its maintenance page. */
+export interface MaintenanceStatus {
+  /** The section is switched on (the page sends the visitor back). */
+  active: boolean;
+  /** Text written by the admin (null = the translated text of the page). */
+  message: string | null;
+}
 
 @Directive()
 export abstract class BaseMaintenanceComponent extends BasePublicComponent {
@@ -48,11 +58,14 @@ export abstract class BaseMaintenanceComponent extends BasePublicComponent {
   /** Active languages of the module (the same list as the header of the main pages). */
   languages: LangMeta[] = [];
 
+  /** Text the admin wrote when switching the section off (null = the translated text of the page). */
+  message: string | null = null;
+
   /**
-   * @description Is the section (web / e-shop) active again?
-   * @returns Observable of the status answer's flag.
+   * @description State of the section (web / e-shop) from its public status endpoint.
+   * @returns Observable of { active, message } - the text only while the section is off.
    */
-  protected abstract isSectionActive(): Observable<boolean>;
+  protected abstract sectionStatus(): Observable<MaintenanceStatus>;
 
   /** @description Loads the languages and checks the status once. */
   protected override onInit(): void {
@@ -74,11 +87,16 @@ export abstract class BaseMaintenanceComponent extends BasePublicComponent {
     if (this.textEditor.active) {
       return;
     }
-    this.isSectionActive()
+    this.sectionStatus()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (active) => {
-          if (active) this.router.navigate([this.activeUrl]);
+        next: (status) => {
+          if (status.active) {
+            this.router.navigate([this.activeUrl]);
+            return;
+          }
+          this.message = status.message?.trim() || null;
+          this.cdr.markForCheck();
         },
         error: (err) => console.error('Error checking the status during maintenance:', err)
       });

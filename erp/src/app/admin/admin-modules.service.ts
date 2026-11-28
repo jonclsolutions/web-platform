@@ -88,6 +88,17 @@ export class AdminModulesService {
     return page ? `/admin/${module}/${page.path}` : null;
   }
 
+  /**
+   * @description Address of one page of a module when the user may open it.
+   * @param module 'core' or an application id.
+   * @param path Path of the page below `/admin/<module>/` (as in its navigation).
+   * @returns `/admin/<module>/<path>`, or null for an unknown page or without the permission.
+   */
+  pageUrl(module: AdminModule, path: string): string | null {
+    const page = pagesOf(module).find(item => item.path === path);
+    return page && this.isAvailable(module) && this.canOpen(page) ? `/admin/${module}/${page.path}` : null;
+  }
+
   /** @description Installed applications the user may open (registry order). */
   availableApps(): AppManifest[] {
     return APPS.filter(app => this.isAvailable(app.id));

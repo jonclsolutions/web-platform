@@ -70,7 +70,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The header shows the title Website overview, the time of the last update and the Refresh button. Next to it is the state of the public website (Online, Online · problem, Offline · maintenance, Unavailable) and, for accounts with the permission to switch the website to maintenance mode (web-set-maintenance-mode), the button Switch application off / Switch application on. Switching off and on is described in the chapter Applications."
+              "content": "The header shows the title Website overview, the time of the last update and the Refresh button. Next to it is the state of the public website (On, On · errors, Maintenance, State unavailable) and, for accounts with the permission to switch the website to maintenance mode (web-set-maintenance-mode), the button Start maintenance / End maintenance; when starting it you can write a text of your own for the maintenance page. The procedure is described in the chapter Applications."
             },
             {
               "type": "alert",
@@ -371,6 +371,18 @@
                   "title": "Deleting and restoring from the trash",
                   "text": "web-user-requests-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "09. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Waiting for you: New inquiries - inquiries in the state New. A click opens the inquiry list filtered to them."
               ]
             }
           ]
@@ -1120,6 +1132,18 @@
                   "title": "Deleting and restoring from the trash",
                   "text": "web-job-applications-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "06. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Waiting for you: New job applications - applications in the state New. A click opens the list filtered to them."
               ]
             }
           ]

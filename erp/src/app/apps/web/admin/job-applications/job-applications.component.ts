@@ -40,6 +40,10 @@ export class JobApplicationsComponent extends BaseDataComponent<any> implements 
 
   protected override translationSection: string = 'job-applications';
 
+  /** List preset of the calendar link ("waiting for you"): `?preset=new` - see BaseDataComponent.linkPresets. */
+
+  protected override readonly linkPresets = ['new'];
+
   public override t(key: string): string {
     return this.i18n.getValue(`job-applications.${key}`);
   }

@@ -44,6 +44,8 @@
 [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
 (refreshRequested)="forceFullRefresh(filters)"
 [currentFilters]="filters"
+[linkFilterLabel]="linkFilterLabel"
+(linkFilterCleared)="clearLinkPreset()"
 [inputDefinitions]="formFields"
 [detailsColumns]="detailsColumns"
 [columns]="columns"

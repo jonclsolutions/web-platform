@@ -8,20 +8,28 @@
  *   admin already holds (coupon start / end, project deadlines, follow-ups of sales leads, expiring
  *   order-form and activation links) in a month view or as a list, and the open work of the
  *   modules (new job applicants, new inquiries, e-shop orders to process …) in the panel
- *   "Waiting for you". Every item opens its admin page. The API (GET core/agenda) returns only
- *   what the user's permissions allow; the page itself needs no permission.
+ *   "Waiting for you". Every item opens its record (events: `?record=ID`) or its list filtered
+ *   to the waiting records (reminders: `?preset=…`). The API (GET core/agenda) returns only what
+ *   the user's permissions allow; the page itself needs no permission.
+ *   The page knows no kinds of the applications: an event brings its text keys (translated by
+ *   its application) and a neutral icon key (ICON_KEYS); the modules come from the registry.
+ *   Layout (2026-11-28): a slim toolbar - month arrows and name (a click on the name returns to
+ *   today when another month is shown), one "Filter" button with the module menu (most users
+ *   look at everything together), the view switch. Overdue keeps the module colour and gets a
+ *   warning icon. Own overdue events of any month are listed in "Waiting for you".
  *   Personal events: every admin adds own reminders / notes (date, optional time, title, note,
  *   done) - visible only to the owner, like the personal external links (API core/calendar-events).
  * @note The dates of the modules are read only; no external calendar is connected.
  * @dependencies
  * - DataHandler (GET core/agenda, POST / PUT / DELETE core/calendar-events), AdminLocalizationService
- *   (section `calendar`, date locale), ConfirmDialogService (delete), Router (opening an item).
+ *   (section `calendar`, date locale), ConfirmDialogService (delete, closing an edited form),
+ *   Router (opening an item).
  * - APPS (apps.registry): the applications - order of the filter and colour (manifest `color`).
  * - RowButtonBuilderComponent: the month / list view switch.
  * - AdminModalComponent: the frame of the personal event form.
  */
 
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -72,6 +80,8 @@ export interface AgendaEvent {
   link: string | null;
   /** danger = overdue. */
   severity: 'info' | 'warning' | 'danger';
+  /** Neutral icon of the kind (ICON_KEYS, sent by its source); unknown = clock. */
+  icon?: string;
   /** Personal event: its data (editable in the calendar). */
   personal?: PersonalEventData;
 }
@@ -115,6 +125,12 @@ export const AGENDA_MODULE_STYLES: Record<string, Record<string, string>> = Obje
 /** Chips shown in one day cell before "+N more". */
 export const DAY_CELL_LIMIT = 3;
 
+/** Icons the page draws (the same list as AgendaContext::ICONS of the API). */
+export const ICON_KEYS = ['clock', 'tag', 'flag', 'phone', 'link', 'user', 'bell', 'cart', 'box', 'mail', 'shield'] as const;
+
+/** Narrow layout - the day panel is under the grid, a chosen day scrolls to it. */
+const NARROW_QUERY = '(max-width: 1100px)';
+
 /**
  * @description Date as YYYY-MM-DD in local time (no UTC shift).
  * @param date The date.
@@ -148,6 +164,7 @@ export class CalendarComponent implements OnInit {
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly host = inject(ElementRef<HTMLElement>);
 
   /**
    * Modules of the filter: only those the user may see (API `modules` - tab + page permissions);
@@ -166,11 +183,15 @@ export class CalendarComponent implements OnInit {
   selectedDate = this.today;
   /** Modules switched off in the filter. */
   hidden = new Set<AgendaModule>();
+  /** The module menu of the Filter button is open. */
+  filterOpen = false;
 
   loading = true;
   loadError = false;
   events: AgendaEvent[] = [];
   reminders: AgendaReminder[] = [];
+  /** Own unfinished events of past days (any month) - listed in "Waiting for you". */
+  overdue: AgendaEvent[] = [];
 
   /** Month grid (6 weeks) and the list of the shown month. */
   weeks: CalendarDay[][] = [];
@@ -183,6 +204,8 @@ export class CalendarComponent implements OnInit {
   form: PersonalEventForm | null = null;
   /** The form was sent once (shows the missing fields). */
   formSubmitted = false;
+  /** Values of the form when it was opened (closing an edited form asks first). */
+  private formOrigin = '';
   saving = false;
 
   ngOnInit(): void {
@@ -229,7 +252,7 @@ export class CalendarComponent implements OnInit {
     this.loadError = false;
     this.cd.markForCheck();
 
-    this.dataHandler.get<{ today: string; modules?: AgendaModule[]; events: AgendaEvent[]; reminders: AgendaReminder[] }>(`core/agenda?from=${isoDate(from)}&to=${isoDate(to)}`).subscribe({
+    this.dataHandler.get<{ today: string; modules?: AgendaModule[]; events: AgendaEvent[]; reminders: AgendaReminder[]; overdue?: AgendaEvent[] }>(`core/agenda?from=${isoDate(from)}&to=${isoDate(to)}`).subscribe({
       next: res => {
         if (request !== this.request) return;
         if (res?.today && /^\d{4}-\d{2}-\d{2}$/.test(res.today)) this.today = res.today;
@@ -240,6 +263,7 @@ export class CalendarComponent implements OnInit {
           ? res.events.filter(e => this.modules.includes(e.module) && (this.isPersonal(e) || this.isSafeLink(e.link))) : [];
         this.reminders = Array.isArray(res?.reminders)
           ? res.reminders.filter(r => this.modules.includes(r.module) && this.isSafeLink(r.link)) : [];
+        this.overdue = Array.isArray(res?.overdue) ? res.overdue.filter(e => this.isPersonal(e)) : [];
         this.loading = false;
         this.build();
       },
@@ -300,9 +324,33 @@ export class CalendarComponent implements OnInit {
     return this.reminders.filter(r => !this.hidden.has(r.module));
   }
 
-  /** @description Open items in total (badge of today). */
+  /** @description Open items in total (count of the "Waiting for you" panel). */
   get reminderTotal(): number {
-    return this.visibleReminders.reduce((sum, r) => sum + r.count, 0);
+    return this.visibleReminders.reduce((sum, r) => sum + r.count, 0) + this.visibleOverdue.length;
+  }
+
+  /** @description Own overdue events, unless the personal module is switched off. */
+  get visibleOverdue(): AgendaEvent[] {
+    return this.hidden.has('personal') ? [] : this.overdue;
+  }
+
+  /** @description Number of modules switched off (badge of the Filter button). */
+  get hiddenCount(): number {
+    return this.modules.filter(m => this.hidden.has(m)).length;
+  }
+
+  /** @description The shown month is the month of today (otherwise the month name returns to today). */
+  get isCurrentMonth(): boolean {
+    const today = parseIsoDate(this.today);
+    return today.getFullYear() === this.month.getFullYear() && today.getMonth() === this.month.getMonth();
+  }
+
+  /**
+   * @description Icon key of an event to draw (a key the page knows, else the clock).
+   * @param event The event.
+   */
+  iconOf(event: AgendaEvent): string {
+    return (ICON_KEYS as readonly string[]).includes(event.icon ?? '') ? event.icon! : 'clock';
   }
 
   /** @description Events of the selected day. */
@@ -310,16 +358,48 @@ export class CalendarComponent implements OnInit {
     return this.visibleEvents.filter(e => e.date === this.selectedDate);
   }
 
-  /** @description Number of events of a module in the shown range (filter chip). */
-  moduleCount(module: AgendaModule): number {
-    return this.events.filter(e => e.module === module).length + this.reminders.filter(r => r.module === module).length;
-  }
-
   /** @description Switches a module of the filter on / off. */
   toggleModule(module: AgendaModule): void {
     if (this.hidden.has(module)) this.hidden.delete(module);
     else this.hidden.add(module);
     this.build();
+  }
+
+  /** @description Shows every module again (Filter menu). */
+  showAllModules(): void {
+    this.hidden.clear();
+    this.build();
+  }
+
+  /** @description Opens / closes the module menu of the Filter button. */
+  toggleFilterMenu(): void {
+    this.filterOpen = !this.filterOpen;
+    this.cd.markForCheck();
+  }
+
+  /**
+   * @description Closes the Filter menu on a click outside it (composedPath - the clicked
+   *   element may have been re-rendered meanwhile).
+   * @param event Click of the document.
+   */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.filterOpen) return;
+    const wrap = this.host.nativeElement.querySelector('.cal-filter-wrap');
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    if (wrap && !path.includes(wrap) && !wrap.contains(event.target as Node)) {
+      this.filterOpen = false;
+      this.cd.markForCheck();
+    }
+  }
+
+  /** @description Esc closes the Filter menu. */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.filterOpen) {
+      this.filterOpen = false;
+      this.cd.markForCheck();
+    }
   }
 
   /** @description Previous / next month. */
@@ -357,10 +437,32 @@ export class CalendarComponent implements OnInit {
     this.cd.markForCheck();
   }
 
-  /** @description Selects a day (detail panel). */
+  /**
+   * @description Selects a day (detail panel). In the narrow layout the panel is under the grid -
+   *   the page scrolls to it, so the tap shows its result.
+   * @param day Day of the grid.
+   */
   selectDay(day: CalendarDay): void {
     this.selectedDate = day.date;
     this.cd.markForCheck();
+    if (typeof window !== 'undefined' && window.matchMedia?.(NARROW_QUERY).matches) {
+      setTimeout(() => this.host.nativeElement.querySelector('.cal-panel--day')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+  }
+
+  /**
+   * @description "+N more" of a day: selects the day and shows its panel (scrolls to it when it is
+   *   out of view).
+   * @param day Day of the grid.
+   */
+  showDay(day: CalendarDay): void {
+    this.selectedDate = day.date;
+    this.cd.markForCheck();
+    setTimeout(() => {
+      const panel = this.host.nativeElement.querySelector('.cal-panel--day') as HTMLElement | null;
+      const rect = panel?.getBoundingClientRect();
+      if (panel && rect && (rect.top < 0 || rect.bottom > window.innerHeight)) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   /** @description Text of an event: e.g. "Coupon XMAS ends"; a personal event = its title. */
@@ -381,6 +483,7 @@ export class CalendarComponent implements OnInit {
   /** @description Opens the form of a new personal event on a day (default: the selected day). */
   openNewEvent(date: string = this.selectedDate): void {
     this.form = { id: null, date, time: '', title: '', note: '', is_done: false };
+    this.formOrigin = JSON.stringify(this.form);
     this.formSubmitted = false;
     this.cd.markForCheck();
   }
@@ -390,13 +493,27 @@ export class CalendarComponent implements OnInit {
     if (!this.isPersonal(event)) return;
     const p = event.personal!;
     this.form = { id: p.id, date: event.date, time: p.time ?? '', title: event.subject, note: p.note ?? '', is_done: p.done };
+    this.formOrigin = JSON.stringify(this.form);
     this.formSubmitted = false;
     this.cd.markForCheck();
   }
 
-  /** @description Closes the form (not while saving). */
-  closeForm(): void {
-    if (this.saving) return;
+  /** @description The open form differs from its values when it was opened. */
+  get formDirty(): boolean {
+    return !!this.form && JSON.stringify(this.form) !== this.formOrigin;
+  }
+
+  /**
+   * @description Closes the form (not while saving); with unsaved changes (Esc, a click beside the
+   *   window, Cancel) asks first.
+   * @returns Promise settled after the (optional) question.
+   */
+  async closeForm(): Promise<void> {
+    if (this.saving || !this.form) return;
+    if (this.formDirty) {
+      const leave = await this.confirmDialog.open(this.t('discard_title'), this.t('discard_message'), { confirm: this.t('discard'), cancel: this.t('keep_editing') });
+      if (!leave) return;
+    }
     this.form = null;
     this.cd.markForCheck();
   }
@@ -435,12 +552,31 @@ export class CalendarComponent implements OnInit {
     });
   }
 
-  /** @description Marks an own event done / not done straight from the list. */
+  /**
+   * @description Marks an own event done / not done straight from the list - at once in the page
+   *   (no reload of the month); a failed save puts it back (DataHandler shows the reason).
+   * @param event Own event.
+   */
   toggleDone(event: AgendaEvent): void {
     if (!this.isPersonal(event)) return;
     const done = !event.personal!.done;
+    const apply = (value: boolean) => {
+      const update = (e: AgendaEvent): AgendaEvent => e.id !== event.id ? e : {
+        ...e,
+        personal: { ...e.personal!, done: value },
+        severity: !value && e.date < this.today ? 'danger' : 'info',
+      };
+      this.events = this.events.map(update);
+      // done → leaves "waiting for you"; reopened in the past → comes back
+      const updated = update(event);
+      this.overdue = value ? this.overdue.filter(e => e.id !== event.id)
+        : this.overdue.some(e => e.id === event.id) ? this.overdue.map(update)
+          : updated.date < this.today ? [...this.overdue, updated].sort((a, b) => a.date.localeCompare(b.date)) : this.overdue;
+      this.build();
+    };
+    apply(done);
     this.dataHandler.put<AgendaEvent>(`core/calendar-events/${event.personal!.id}`, { is_done: done }).subscribe({
-      next: () => this.load(),
+      error: () => apply(!done),
     });
   }
 
@@ -522,6 +658,11 @@ export class CalendarComponent implements OnInit {
   linkQuery(link: string): Record<string, string> | null {
     const query = link.split('?')[1];
     return query ? Object.fromEntries(new URLSearchParams(query).entries()) : null;
+  }
+
+  /** @description Back to the month of today when another month is shown (click on the month name). */
+  monthNameClick(): void {
+    if (!this.isCurrentMonth) this.goToday();
   }
 
   /** @description Opens the admin page of an item. */

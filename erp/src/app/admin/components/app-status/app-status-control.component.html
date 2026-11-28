@@ -4,22 +4,22 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: State of an application (dot + text) and its maintenance switch (the
-        confirmation is the shared password dialog).
+    @description: State of an application (dot + text), its maintenance switch (the
+        confirmation is the shared password dialog) and the short note of a successful switch.
 -->
 @if (visible) {
   <div class="as-control">
     @if (showState) {
-      <span class="as-state as-state--{{ health }}" role="status">
+      <span class="as-state as-state--{{ tone }}" role="status">
         <span class="as-dot" aria-hidden="true"></span>
-        {{ t('health_' + health) }}
+        {{ stateText }}
       </span>
     }
-    @if (status.canSwitch(appId)) {
-      <button type="button" class="as-switch-btn" [class.as-switch-btn--on]="!active" (click)="open()">
+    @if (canSwitch) {
+      <button type="button" class="as-switch-btn" [class.as-switch-btn--end]="!active" (click)="open()">
         {{ active ? t('switch_off') : t('switch_on') }}
       </button>
     }
+    <span class="as-notice" role="status" aria-live="polite">{{ notice() }}</span>
   </div>
 }
-

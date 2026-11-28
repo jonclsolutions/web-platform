@@ -60,6 +60,10 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
   protected override translationSection: string = 'shop-products';
 
+  /** List preset of the calendar link ("waiting for you"): `?preset=low_stock` - see BaseDataComponent.linkPresets. */
+
+  protected override readonly linkPresets = ['low_stock'];
+
   public override t(key: string): string {
     return this.i18n.getValue(`shop-products.${key}`);
   }

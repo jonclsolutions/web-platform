@@ -145,7 +145,8 @@
     "link_copy_failed_message": "Failed to copy the link.",
     "crud_updated_message": "Lead has been updated.",
     "crud_created_message": "Lead has been created.",
-    "graph_date_field_label": "Date created"
+    "graph_date_field_label": "Date created",
+    "preset_follow_up": "Leads without contact 14+ days"
   },
   "sales-orders": {
     "table_header": "Orders",
@@ -250,7 +251,8 @@
     "details_created": "Date created",
     "details_updated": "Last modified",
     "crud_updated_message": "Order has been updated.",
-    "graph_date_field_label": "Date created"
+    "graph_date_field_label": "Date created",
+    "preset_without_project": "Orders without a project"
   },
   "project-portal-settings": {
     "header": "Portal settings",
@@ -622,7 +624,8 @@
     "update_body_label": "Text",
     "update_body_placeholder": "What we did, what comes next, what we need from you…",
     "updates_empty": "No updates yet.",
-    "updates_lead": "Short news for the client about what was done on the project. The client sees them in the portal under Updates."
+    "updates_lead": "Short news for the client about what was done on the project. The client sees them in the portal under Updates.",
+    "preset_overdue": "Overdue projects"
   },
   "admin-layout": {
     "module_project-portal": "Project portal",
@@ -644,7 +647,8 @@
     "hint_lead_follow_up": "14 days have passed since the last contact with the lead.",
     "hint_lead_form_expiry": "The link to the order form for the client stops working.",
     "reminder_leads_without_contact": "Leads without contact for 14+ days",
-    "reminder_orders_without_project": "Orders without a project"
+    "reminder_orders_without_project": "Orders without a project",
+    "reminder_projects_overdue": "Overdue projects"
   },
   "edit-roles": {
     "module_project-portal": "Project portal",

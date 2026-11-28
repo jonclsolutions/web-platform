@@ -13,7 +13,7 @@
 
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { BaseMaintenanceComponent } from '../../../../public/shared/maintenance/base-maintenance.component';
+import { BaseMaintenanceComponent, MaintenanceStatus } from '../../../../public/shared/maintenance/base-maintenance.component';
 import { MaintenanceShellComponent } from '../../../../shared/components/maintenance-shell/maintenance-shell.component';
 
 @Component({
@@ -29,8 +29,9 @@ export class WebMaintenanceComponent extends BaseMaintenanceComponent {
   protected override readonly translationModule = 'web';
   protected readonly activeUrl = '/home';
 
-  /** @description Web status of the API. */
-  protected isSectionActive(): Observable<boolean> {
-    return this.publicDataService.getFresh<{ is_web_active: boolean }>('web/public/status').pipe(map(res => !!res?.is_web_active));
+  /** @description Web status of the API: active, and the text of the admin while it is off. */
+  protected sectionStatus(): Observable<MaintenanceStatus> {
+    return this.publicDataService.getFresh<{ is_web_active: boolean; maintenance_message?: string | null }>('web/public/status')
+      .pipe(map(res => ({ active: !!res?.is_web_active, message: res?.maintenance_message ?? null })));
   }
 }

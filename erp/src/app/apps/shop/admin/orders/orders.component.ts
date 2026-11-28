@@ -80,6 +80,10 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
 
   protected override translationSection: string = 'shop-orders';
 
+  /** List preset of the calendar link ("waiting for you"): `?preset=open` - see BaseDataComponent.linkPresets. */
+
+  protected override readonly linkPresets = ['open'];
+
   public override t(key: string): string {
     return this.i18n.getValue(`shop-orders.${key}`);
   }

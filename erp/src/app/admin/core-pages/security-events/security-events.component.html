@@ -189,6 +189,8 @@
             [buttons]="buttons"
             [data]="data"
             [currentFilters]="filters"
+            [linkFilterLabel]="linkFilterLabel"
+            (linkFilterCleared)="clearLinkPreset()"
             [columns]="tableColumns"
             [inputDefinitions]="formFields"
             [detailsColumns]="detailsColumns"

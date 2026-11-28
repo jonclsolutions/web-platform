@@ -198,4 +198,15 @@ class Project extends Model
 
         return $token;
     }
+
+    /**
+     * @description Unfinished projects whose planned completion has passed.
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeOverdue($query)
+    {
+        return $query->where('status', '!=', 'finished')->whereNotNull('estimated_completion_to')
+            ->where('estimated_completion_to', '<', now()->toDateString());
+    }
 }

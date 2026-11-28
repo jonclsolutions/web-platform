@@ -5,7 +5,8 @@
     @author: JS
     @created: 2026
     @description: Shared template of the web and e-shop maintenance pages - the texts and data of
-        the module passed to the one maintenance look (MaintenanceShellComponent): the notice, the
+        the module passed to the one maintenance look (MaintenanceShellComponent): the notice (its
+        main text replaced by the text of the admin when one was written), the
         language switcher, contacts, social links and the admin sign-in link. No action button (the
         shell still offers an optional one - actionLabel / actionLink / action).
     @dependencies: BaseMaintenanceComponent (WebMaintenanceComponent, ShopMaintenanceComponent),
@@ -13,7 +14,7 @@
 -->
 <app-maintenance-shell
   [heading]="t?.heading ?? ''"
-  [text]="t?.text ?? ''"
+  [text]="message || (t?.text ?? '')"
   [note]="t?.sub_text ?? ''"
   [languages]="switcherLanguages"
   [currentLanguage]="currentLang"

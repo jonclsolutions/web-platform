@@ -35,7 +35,7 @@ final class CoreAgendaSource implements AgendaSource
             $users = User::whereIn('id', $tokens->pluck('user_id'))->whereNull('activated_at')->pluck('user_email', 'id');
             foreach ($tokens as $token) {
                 if (isset($users[$token->user_id])) {
-                    $events[] = $agenda->event('activation_expiry', (string) $token->id, $token->expires_at, (string) $users[$token->user_id], '/admin/core/administrators', 'warning');
+                    $events[] = $agenda->event('activation_expiry', (string) $token->id, $token->expires_at, (string) $users[$token->user_id], '/admin/core/administrators', 'warning', 'user', $token->user_id);
                 }
             }
         }
@@ -47,7 +47,7 @@ final class CoreAgendaSource implements AgendaSource
     public function reminders(AgendaContext $agenda): array
     {
         return array_values(array_filter([
-            $agenda->can('core-security-view') ? $agenda->reminder('security_events_new', '/admin/core/security-events', CoreSecurityEvent::where('status', 'new')) : null,
+            $agenda->can('core-security-view') ? $agenda->reminder('security_events_new', '/admin/core/security-events?preset=new', CoreSecurityEvent::where('status', 'new')) : null,
         ]));
     }
 }

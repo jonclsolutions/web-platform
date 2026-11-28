@@ -55,6 +55,25 @@ describe('WebMaintenanceComponent', () => {
   });
 
   /**
+   * @description The text the admin wrote when switching the web off replaces the translated main
+   *   text (in every language); without one (null / blank) the translated text stays.
+   * @input is_web_active false with maintenance_message ' Back at 6 '; then with '  '.
+   * @output .mnt-text 'Back at 6'; then 'Translated'.
+   */
+  it('shows the maintenance text of the admin', () => {
+    ctx.setTranslations({ web_maintenance: { heading: 'Údržba', text: 'Translated' } });
+    ctx.publicData.getFresh.and.returnValue(of({ is_web_active: false, maintenance_message: ' Back at 6 ' }));
+    const fixture = TestBed.createComponent(WebMaintenanceComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.mnt-text').textContent.trim()).toBe('Back at 6');
+
+    ctx.publicData.getFresh.and.returnValue(of({ is_web_active: false, maintenance_message: '  ' }));
+    fixture.componentInstance.checkStatusAndRedirect();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.mnt-text').textContent.trim()).toBe('Translated');
+  });
+
+  /**
    * @description Translated page in the one maintenance look: heading, the language switcher of
    *   the main pages (current language, choice calls setLanguage - stored in the browser), no
    *   action button, the contacts with the social links, the translated admin link; one language

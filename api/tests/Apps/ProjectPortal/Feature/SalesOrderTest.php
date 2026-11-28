@@ -251,7 +251,7 @@ class SalesOrderTest extends TestCase
      *   orders; a project of an order removes the order from it.
      * @input Orders A, B; project of A; account with the projects only; account with the projects
      *   and the orders.
-     * @output Projects only: no reminder; with the orders: count 1, link of the orders.
+     * @output Projects only: no reminder; with the orders: count 1, link of the orders (preset without_project).
      */
     public function test_orders_without_a_project(): void
     {
@@ -265,7 +265,7 @@ class SalesOrderTest extends TestCase
 
         $this->signIn($this->userWith(['view-project-portal', 'project-portal-projects-view', 'project-portal-sales-orders-view']));
         $reminder = collect($this->getJson($range)->assertOk()->json('data.reminders'))->firstWhere('type', 'orders_without_project');
-        $this->assertSame([1, 'project-portal', '/admin/project-portal/sales-orders'], [$reminder['count'], $reminder['module'], $reminder['link']]);
+        $this->assertSame([1, 'project-portal', '/admin/project-portal/sales-orders?preset=without_project'], [$reminder['count'], $reminder['module'], $reminder['link']]);
     }
 
     /**

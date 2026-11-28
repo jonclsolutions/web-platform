@@ -33,8 +33,14 @@ export interface AppMaintenance {
   permission: string;
   /** Field of the on / off state. */
   activeField: string;
-  /** Field of the text of the maintenance page. */
+  /** Field of the text of the maintenance page (also the message of the API answer 503). */
   messageField: string;
+  /**
+   * The public maintenance page shows the saved text (`messageField`; empty = its own translated
+   * default text in the language of the visitor) - the switch then lets the admin write it. Without
+   * it the page has only its own translated texts and the saved one is never shown to visitors.
+   */
+  showsMessage?: boolean;
 }
 
 /** Ids of the applications (the same as the API registry, config/apps.php). */
@@ -69,6 +75,11 @@ export interface AppManifest {
   adminI18n?: boolean;
   /** Maintenance switch of its public part (none = the application cannot be switched off). */
   maintenance?: AppMaintenance;
+  /**
+   * Path of its audit log page below `/admin/<id>/` (a page of `nav`) - the page Applications
+   * links its errors there (`?preset=errors`); none = no link.
+   */
+  logsPage?: string;
   /**
    * Admin pages of the parts of what a language lacks that live outside the texts page
    * (`AppManifest::contentMissing()` of the API, e.g. the confirmation e-mail): part → address,

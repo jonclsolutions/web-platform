@@ -18,6 +18,7 @@
 namespace Tests\Integration;
 
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
+use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
 use App\Models\Core\CorePermission;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -198,5 +199,26 @@ class ProjectPortalApplicationTest extends TestCase
             ['project-portal-set-maintenance-mode', 'project-portal-settings-update', 'project-portal-view-dashboard', 'view-project-portal'],
             $pm->permissions()->orderBy('permission_key')->pluck('permission_key')->all()
         );
+    }
+
+    /**
+     * @description The migration clears the default maintenance texts the switch of the admin
+     *   saved so far (the portal then shows its translated default text); a text written by the
+     *   admin stays.
+     * @input settings text = the Czech admin default; up(); text 'Back at 6'; up().
+     * @output null; 'Back at 6'.
+     */
+    public function test_default_maintenance_text_is_cleared(): void
+    {
+        $migration = require app_path('Apps/ProjectPortal/Database/Migrations/2026_11_30_000003_project_portal_maintenance_default_text.php');
+        $settings = ProjectPortalSetting::current();
+
+        $settings->update(['portal_maintenance_message' => 'Omlouváme se, probíhá údržba. Zkuste to prosím později.']);
+        $migration->up();
+        $this->assertNull($settings->fresh()->portal_maintenance_message);
+
+        $settings->update(['portal_maintenance_message' => 'Back at 6']);
+        $migration->up();
+        $this->assertSame('Back at 6', $settings->fresh()->portal_maintenance_message);
     }
 }

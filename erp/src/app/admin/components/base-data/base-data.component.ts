@@ -230,6 +230,7 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
    * refresh.
    */
   protected initWithAuthCheck(router: Core.Router): void {
+    this.applyLinkPreset();
     this.authService.isLoggedIn$
       .pipe(Core.takeUntil(this.destroy$))
       .subscribe(loggedIn => {
@@ -476,6 +477,52 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
 
   /** Name of the query parameter of the open record. */
   static readonly RECORD_PARAM = 'record';
+
+  /** Query parameter of a list preset of a link (`?preset=open`, e.g. from the calendar). */
+  static readonly PRESET_PARAM = 'preset';
+
+  /**
+   * List presets the page accepts from a link - the API list filters by the same name
+   * (`preset=…`, the same query scope as the counter that linked it). The label is the key
+   * `preset_<name>` of the page section. An unknown preset of the address is ignored.
+   */
+  protected readonly linkPresets: string[] = [];
+
+  /**
+   * @description Takes the list preset of the address into the filters (before the first load).
+   *   Called by `initWithAuthCheck()`.
+   */
+  protected applyLinkPreset(): void {
+    const name = this.recordRoute?.snapshot?.queryParamMap?.get(BaseDataComponent.PRESET_PARAM);
+    if (name && this.linkPresets.includes(name)) {
+      this.filters = { ...this.filters, [BaseDataComponent.PRESET_PARAM]: name };
+    }
+  }
+
+  /** @returns Name of the active link preset (the bar above the table), null without one. */
+  get linkFilterLabel(): string | null {
+    const name = this.filters?.[BaseDataComponent.PRESET_PARAM];
+    if (typeof name !== 'string' || !this.linkPresets.includes(name)) return null;
+    const label = this.strings?.[`preset_${name}`];
+    return typeof label === 'string' && label ? label : name;
+  }
+
+  /**
+   * @description "Show all" of the link filter bar: drops the preset (filters and address) and
+   *   reloads the whole list from page 1.
+   */
+  clearLinkPreset(): void {
+    const { [BaseDataComponent.PRESET_PARAM]: _dropped, ...rest } = this.filters ?? {};
+    this.filters = rest;
+    this.currentPage = 1;
+    this.recordRouter.navigate([], {
+      relativeTo: this.recordRoute,
+      queryParams: { [BaseDataComponent.PRESET_PARAM]: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    this.refreshData();
+  }
 
   /** No record actions (one shared empty array - stable for change detection). */
   private static readonly NO_RECORD_ACTIONS: Core.TableButtons[] = [];

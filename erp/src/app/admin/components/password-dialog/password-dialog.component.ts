@@ -7,7 +7,8 @@
  * @description Shared modal asking for the password of the signed-in user before a sensitive
  *   operation (maintenance switch of an application, operations on sysadmin accounts, e-mail
  *   access policy …): title with a close button, optional description with a highlighted value,
- *   optional amber warning, the password field, cancel / confirm. Rendered and driven by
+ *   optional amber warning, an optional text field (e.g. the text of the maintenance page), the
+ *   password field, cancel / confirm. Rendered and driven by
  *   PasswordDialogService - the component only collects the password and shows the state
  *   (checking, error); it never stores or sends it itself.
  * @dependencies
@@ -33,6 +34,12 @@ export interface PasswordDialogTexts {
   label: string;
   confirm: string;
   cancel: string;
+  /** Label of the optional text field ('' = no field). */
+  noteLabel: string;
+  /** Explanation under the text field ('' = none). */
+  noteHint: string;
+  /** Maximum length of the text field. */
+  noteMaxLength: number;
 }
 
 /** Counter of the ids of the form and its field (unique on the page). */
@@ -61,6 +68,9 @@ export class PasswordDialogComponent implements OnDestroy {
     label: 'Current password',
     confirm: 'Confirm',
     cancel: 'Cancel',
+    noteLabel: '',
+    noteHint: '',
+    noteMaxLength: 500,
   };
 
   /** Id of the form - the confirm button in the footer of the frame submits it (`form` attribute). */
@@ -68,6 +78,11 @@ export class PasswordDialogComponent implements OnDestroy {
   /** Ids of the field and its error (label / aria-describedby). */
   readonly inputId = `${this.formId}-password`;
   readonly errorId = `${this.formId}-error`;
+  readonly noteId = `${this.formId}-note`;
+  readonly noteHintId = `${this.formId}-note-hint`;
+
+  /** Value of the optional text field (read by PasswordDialogService on submit). */
+  note = '';
 
   /** The typed password - cleared after every submit and on close. */
   password = '';

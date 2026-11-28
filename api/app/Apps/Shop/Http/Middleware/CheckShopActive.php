@@ -38,7 +38,7 @@ class CheckShopActive
         $settings = Cache::remember('site_setting_active_shop', 300, function () {
             return ShopSiteSetting::firstOrCreate(
                 ['id' => 1],
-                ['is_shop_active' => true, 'maintenance_message' => 'We apologize, system maintenance is in progress..']
+                ['is_shop_active' => true, 'maintenance_message' => null]
             );
         });
 

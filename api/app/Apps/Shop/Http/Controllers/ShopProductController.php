@@ -93,6 +93,12 @@ class ShopProductController extends Controller
 
         $this->applySorting($query, $request, 'created_at', 'desc');
 
+        // list preset of a calendar link ("waiting for you" - the same records as its counter)
+        match ($request->input('preset')) {
+            'low_stock' => $query->where('is_active', true)->lowStock(),
+            default => null,
+        };
+
         // admin charts and reports: only the chart columns and the date of the chosen period
         if ($this->isReportRequest($request)) {
             return $this->respondReport($request, $query, ShopProductResource::class, ['category_name' => 'category.name', 'supplier_name' => 'supplier.name', 'is_active', 'is_featured']);

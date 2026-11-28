@@ -153,6 +153,10 @@ export class TableBuilderComponent implements OnDestroy, OnChanges {
    */
   @Input() autoColumnWidths: boolean = true;
 
+  /** Name of a list preset opened from a link (`?preset=…`) - the bar above the table says what the list shows. */
+  @Input() linkFilterLabel: string | null = null;
+  /** "Show all" of the link filter bar. */
+  @Output() linkFilterCleared = new EventEmitter<void>();
   @Output() itemDeleted = new EventEmitter<any>();
   @Output() createFormOpened = new EventEmitter<void>();
   @Output() editFormOpened = new EventEmitter<any>();

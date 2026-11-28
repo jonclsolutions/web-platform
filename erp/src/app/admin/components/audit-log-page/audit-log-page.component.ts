@@ -48,6 +48,9 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
   override apiEndpoint: string = this.config.endpoint;
   protected override translationSection: string = this.config.section;
 
+  /** `?preset=errors` (the link of the page Applications): only the errors of the log. */
+  protected override readonly linkPresets = ['errors'];
+
   /** Newest rows first. */
   override filters: Core.FilterParams = { sort_by: 'created_at', sort_direction: 'desc' };
 
@@ -72,6 +75,17 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.filterColumns);
       this.cd.markForCheck();
     });
+  }
+
+  /**
+   * @description Label of the link filter bar - the preset texts are shared by every log
+   *   (section `audit-log`, e.g. `preset_errors`), not of the page's own section.
+   * @returns The label, null without a preset.
+   */
+  override get linkFilterLabel(): string | null {
+    const name = this.filters?.[BaseDataComponent.PRESET_PARAM];
+    if (typeof name !== 'string' || !this.linkPresets.includes(name)) return null;
+    return this.text(`preset_${name}`) || name;
   }
 
   /**

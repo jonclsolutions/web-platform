@@ -30,6 +30,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 abstract class AuditLog extends Model
 {
+    /** @description Event type of an error (a failed e-mail, payment, import…) - counted by the status of the applications. */
+    public const EVENT_ERROR = 'error';
+
     /** @description Rows carry only `created_at` (database default). */
     public $timestamps = false;
 

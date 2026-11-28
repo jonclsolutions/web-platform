@@ -145,7 +145,8 @@
     "link_copy_failed_message": "Nepodařilo se zkopírovat odkaz.",
     "crud_updated_message": "Požadavek byl upraven.",
     "crud_created_message": "Požadavek byl vytvořen.",
-    "graph_date_field_label": "Datum vytvoření"
+    "graph_date_field_label": "Datum vytvoření",
+    "preset_follow_up": "Leady bez kontaktu 14+ dní"
   },
   "sales-orders": {
     "table_header": "Objednávky",
@@ -250,7 +251,8 @@
     "details_created": "Datum vytvoření",
     "details_updated": "Poslední změna",
     "crud_updated_message": "Požadavek byl upraven.",
-    "graph_date_field_label": "Datum vytvoření"
+    "graph_date_field_label": "Datum vytvoření",
+    "preset_without_project": "Objednávky bez projektu"
   },
   "project-portal-settings": {
     "header": "Nastavení portálu",
@@ -622,7 +624,8 @@
     "update_body_label": "Text",
     "update_body_placeholder": "Co jsme udělali, co bude dál, co potřebujeme od vás…",
     "updates_empty": "Zatím žádné aktuality.",
-    "updates_lead": "Krátké zprávy pro klienta o tom, co se na projektu udělalo. Klient je vidí v portálu v části Aktuality."
+    "updates_lead": "Krátké zprávy pro klienta o tom, co se na projektu udělalo. Klient je vidí v portálu v části Aktuality.",
+    "preset_overdue": "Projekty po termínu"
   },
   "admin-layout": {
     "module_project-portal": "Projektový portál",
@@ -644,7 +647,8 @@
     "hint_lead_follow_up": "Od posledního kontaktu s leadem uplynulo 14 dní.",
     "hint_lead_form_expiry": "Odkaz na objednávkový formulář pro klienta přestane platit.",
     "reminder_leads_without_contact": "Leady bez kontaktu 14+ dní",
-    "reminder_orders_without_project": "Objednávky bez projektu"
+    "reminder_orders_without_project": "Objednávky bez projektu",
+    "reminder_projects_overdue": "Projekty po termínu"
   },
   "edit-roles": {
     "module_project-portal": "Projektový portál",

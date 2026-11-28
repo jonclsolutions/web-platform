@@ -42,6 +42,8 @@
 [detailsColumns]="detailsColumns"
 [columns]="projectColumns"
 [currentFilters]="filters"
+[linkFilterLabel]="linkFilterLabel"
+(linkFilterCleared)="clearLinkPreset()"
 [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
 (refreshRequested)="forceFullRefresh(filters)"
 [inputDefinitions]="formFields"

@@ -48,6 +48,10 @@ export class SalesOrdersComponent extends BaseDataComponent<any> implements Core
 
   protected override translationSection: string = 'sales-orders';
 
+  /** List preset of the calendar link ("waiting for you"): `?preset=without_project` - see BaseDataComponent.linkPresets. */
+
+  protected override readonly linkPresets = ['without_project'];
+
   public override t(key: string): string {
     return this.i18n.getValue(`sales-orders.${key}`);
   }

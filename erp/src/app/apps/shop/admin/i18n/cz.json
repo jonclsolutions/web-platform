@@ -415,7 +415,8 @@
     "validation_category_invalid": "Zvolená kategorie je neplatná.",
     "validation_active_needs_category": "Aktivní produkt musí mít přiřazenou kategorii.",
     "product_saved_message": "Produkt byl úspěšně uložen.",
-    "graph_date_field_label": "Datum vytvoření"
+    "graph_date_field_label": "Datum vytvoření",
+    "preset_low_stock": "Produkty s nízkou zásobou"
   },
   "shop-categories": {
     "page_title": "Kategorie",
@@ -809,7 +810,8 @@
     "validation_shipping_method_required": "Vyberte způsob dopravy.",
     "validation_items_required": "Objednávka musí obsahovat alespoň jednu položku.",
     "validation_address_required": "Kompletně vyplňte adresu doručení.",
-    "graph_date_field_label": "Datum vytvoření"
+    "graph_date_field_label": "Datum vytvoření",
+    "preset_open": "Objednávky k vyřízení"
   },
   "shop-customers": {
     "table_header": "Zákazníci",
@@ -1102,7 +1104,7 @@
   },
   "admin-layout": {
     "module_shop": "E-shop",
-    "app_description_shop": "E-shop: katalog, objednávky, zákazníci, kupóny, doprava a platby.",
+    "app_description_shop": "Katalog, objednávky, zákazníci, kupóny, doprava a platby.",
     "nav_group_catalog": "Katalog",
     "nav_group_transactions": "Transakce",
     "nav_group_customers": "Zákazníci",

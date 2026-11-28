@@ -140,4 +140,24 @@ $this->save();
 
 return $this->public_token;
     }
+
+    /** @description A lead without contact for this many days needs a follow-up. */
+    public const FOLLOW_UP_DAYS = 14;
+
+    /** @description Lead states that need no follow-up (won, lost, handed over, paid). */
+    public const CLOSED_STATES = ['closed_won', 'closed_lost', 'handed_to_dev_team', 'paid_project_started'];
+
+    /**
+     * @description Open leads without contact for FOLLOW_UP_DAYS (never contacted: created that long ago).
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeNeedsFollowUp($query)
+    {
+        $limit = now()->subDays(self::FOLLOW_UP_DAYS);
+
+        return $query->whereNotIn('status', self::CLOSED_STATES)
+            ->where(fn ($q) => $q->where('last_contact_date', '<', $limit->toDateString())
+                ->orWhere(fn ($q) => $q->whereNull('last_contact_date')->where('created_at', '<', $limit)));
+    }
 }

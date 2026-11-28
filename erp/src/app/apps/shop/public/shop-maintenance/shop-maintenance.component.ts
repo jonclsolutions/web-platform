@@ -14,7 +14,7 @@
 
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { BaseMaintenanceComponent } from '../../../../public/shared/maintenance/base-maintenance.component';
+import { BaseMaintenanceComponent, MaintenanceStatus } from '../../../../public/shared/maintenance/base-maintenance.component';
 import { MaintenanceShellComponent } from '../../../../shared/components/maintenance-shell/maintenance-shell.component';
 
 @Component({
@@ -29,8 +29,9 @@ export class ShopMaintenanceComponent extends BaseMaintenanceComponent {
   protected override readonly translationModule = 'shop';
   protected readonly activeUrl = '/shop/catalog';
 
-  /** @description E-shop status of the API. */
-  protected isSectionActive(): Observable<boolean> {
-    return this.publicDataService.getFresh<{ is_shop_active: boolean }>('shop/public/status').pipe(map(res => !!res?.is_shop_active));
+  /** @description E-shop status of the API: active, and the text of the admin while it is off. */
+  protected sectionStatus(): Observable<MaintenanceStatus> {
+    return this.publicDataService.getFresh<{ is_shop_active: boolean; maintenance_message?: string | null }>('shop/public/status')
+      .pipe(map(res => ({ active: !!res?.is_shop_active, message: res?.maintenance_message ?? null })));
   }
 }

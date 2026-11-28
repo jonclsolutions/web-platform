@@ -51,7 +51,8 @@ describe('AdminModulesService', () => {
    * @input view-project-portal + project-portal-view-logs; then + project-portal-projects-view; then
    *   view-web without a web page; sysadmin.
    * @output project portal available, landing /admin/project-portal/logs, then …/projects; web
-   *   not available; availableApps ['project-portal']; sysadmin: every installed application,
+   *   not available; pageUrl of the portal log only with its permission (null without it, for an
+   *   unknown page and for an unavailable module); availableApps ['project-portal']; sysadmin: every installed application,
    *   unknown module false. Needs the web and the project portal (requiresApps).
    */
   it('decides which modules and applications the user may open', () => {
@@ -67,6 +68,13 @@ describe('AdminModulesService', () => {
     expect(service.landingUrl('project-portal')).toBe('/admin/project-portal/projects');
     expect(service.isGroupVisible(navOf('project-portal').find(group => group.key === 'project-portal-projects')!)).toBeTrue();
     expect(service.isGroupVisible(navOf('project-portal').find(group => group.key === 'project-portal-business')!)).toBeFalse();
+
+    // One page of a module (e.g. the log the page Applications links to): only with its permission.
+    expect(service.pageUrl('project-portal', 'logs')).toBe('/admin/project-portal/logs');
+    ctx.permissions.granted = new Set(['view-project-portal', 'project-portal-projects-view']);
+    expect(service.pageUrl('project-portal', 'logs')).toBeNull();
+    expect(service.pageUrl('project-portal', 'nope')).toBeNull();
+    expect(service.pageUrl('web', 'logs')).toBeNull();
 
     ctx.permissions.granted = new Set();
     ctx.auth.session.role = 'sysadmin';

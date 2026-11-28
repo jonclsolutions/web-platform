@@ -66,6 +66,7 @@ describe('PasswordConfirmationService', () => {
     expect(current()!.texts).toEqual({
       title: 'password-confirm.title', message: 'password-confirm.message', highlight: '', highlightTone: 'success', warning: '',
       label: 'password-dialog.label', confirm: 'password-dialog.confirm', cancel: 'password-dialog.cancel',
+      noteLabel: '', noteHint: '', noteMaxLength: 500,
     });
 
     submit('S3cret!');

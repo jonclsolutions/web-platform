@@ -4,13 +4,15 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description State of the applications for the admin (online / maintenance, health and a light
- *   diagnosis) - one request `core/apps/status` for every application the user may open, shared
+ * @description State of the applications for the admin (switched on / maintenance / admin only,
+ *   errors and a light diagnosis from the audit log) - one request `core/apps/status` for every application the user may open, shared
  *   by the status in the dashboard headers and the page Applications, so a switch made in one
  *   place shows everywhere. Switching goes to the endpoint of the application from its manifest
  *   (`AppManifest.maintenance`) with the password of the signed-in user. A page can refresh the
  *   states quietly in the background (poll(): no loading state, no error dialog); an answer
- *   older than the newest request or switch is ignored.
+ *   older than the newest request or switch is ignored. toneOf() / labelKeyOf() turn a state
+ *   into the colour and the text shown everywhere (the state reports the switch and the log, it
+ *   does not test the public pages - so the texts say "on", not "online").
  * @dependencies DataHandler, apps.registry (manifests), PermissionService.
  */
 
@@ -20,13 +22,24 @@ import { DataHandler } from '../../../core/services/data-handler.service';
 import { PermissionService } from '../../../core/auth/services/permission.service';
 import { AppManifest, appById } from '../../../apps/apps.registry';
 
-/** Health of an application: online and fine, online with problems, in maintenance, unreadable. */
+/** Maximum length of the text of a maintenance page (the API validation of every application). */
+export const MAINTENANCE_MESSAGE_MAX = 500;
+
+/** Health of an application: fine, errors in the last hour, in maintenance, unreadable. */
 export type AppHealth = 'ok' | 'warning' | 'offline' | 'error';
 
-/** Light diagnosis of an application (from its audit log and the timing of its reads). */
+/**
+ * Colour of a state: ok (green), warning (amber), offline / error (red), neutral (grey: an
+ * application without a public part and without errors), unknown (grey: loading).
+ */
+export type AppTone = AppHealth | 'neutral' | 'unknown';
+
+/** Light diagnosis of an application (from its audit log). */
 export interface AppDiagnostics {
-  response_ms: number;
+  /** Entries of its audit log in the last 24 hours (also the work of the administrators). */
   activity_24h: number;
+  /** Errors in the last hour (they make the state amber). */
+  errors_1h: number;
   errors_24h: number;
   last_activity_at: string | null;
   last_error_at: string | null;
@@ -123,6 +136,30 @@ export class AppStatusService {
    * @description The user may switch the application (it has a switch and he has its permission).
    * @param id Application id.
    */
+  /**
+   * @description Colour of a state (unknown while loading).
+   * @param status State of the application.
+   */
+  toneOf(status: AppStatus | undefined): AppTone {
+    if (!status) return 'unknown';
+    if (status.active === null && status.health === 'ok') return 'neutral';
+    return status.health;
+  }
+
+  /**
+   * @description Key of the state text in the section `app-status`: state_on / state_on_errors
+   *   (public part switched on), state_admin / state_admin_errors (no public part),
+   *   state_maintenance, state_error, state_unknown.
+   * @param status State of the application.
+   */
+  labelKeyOf(status: AppStatus | undefined): string {
+    if (!status) return 'state_unknown';
+    if (status.health === 'error') return 'state_error';
+    if (status.health === 'offline') return 'state_maintenance';
+    const base = status.active === null ? 'state_admin' : 'state_on';
+    return status.health === 'warning' ? `${base}_errors` : base;
+  }
+
   canSwitch(id: string): boolean {
     const maintenance = appById(id)?.maintenance;
     return !!maintenance && this.permissions.hasPermission(maintenance.permission);
@@ -130,25 +167,30 @@ export class AppStatusService {
 
   /**
    * @description Switches the public part of an application on / off; on success the states are
-   *   reloaded. The maintenance text stays the one saved, or the given default when none is.
+   *   reloaded. Maintenance text: given (`message` - written in the dialog of an application whose
+   *   page shows it) = that text, a blank one = none (the page then shows its own translated
+   *   default); not given = the saved text, else `defaultMessage` (the page does not show it -
+   *   it is only the message of the API answer 503).
    * @param app Manifest of the application (with `maintenance`).
    * @param active Target state.
    * @param password Password of the signed-in user (checked by the API).
    * @param defaultMessage Maintenance text when the application has none saved.
+   * @param message Maintenance text written by the user (undefined = not offered).
    * @returns The answer of the application endpoint (errors keep the API message).
    */
-  setActive(app: AppManifest, active: boolean, password: string, defaultMessage: string): Observable<unknown> {
+  setActive(app: AppManifest, active: boolean, password: string, defaultMessage: string, message?: string): Observable<unknown> {
     const maintenance = app.maintenance!;
     const saved = this.statusOf(app.id)?.maintenance_message;
+    const text = message !== undefined ? (message.trim() || null) : (saved || defaultMessage);
     return this.dataHandler.put<unknown>(maintenance.endpoint, {
       [maintenance.activeField]: active,
-      [maintenance.messageField]: saved || defaultMessage,
+      [maintenance.messageField]: text,
       confirm_password: password,
     }).pipe(tap(() => {
       // Shown at once; the reload brings the fresh diagnosis (a poll still running is outdated).
       this.sequence++;
       this.statuses.update(list => (list ?? []).map(s => s.id !== app.id ? s : {
-        ...s, active, health: !active ? 'offline' : s.health === 'offline' ? 'ok' : s.health,
+        ...s, active, maintenance_message: text, health: !active ? 'offline' : s.health === 'offline' ? 'ok' : s.health,
       }));
       this.loadedAt = 0;
       this.load(true);

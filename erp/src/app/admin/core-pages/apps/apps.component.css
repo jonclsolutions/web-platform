@@ -4,17 +4,18 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Page "Applications": the applications one below the other - each row with its
-        name, the state of the public part (coloured dot), the light diagnosis, the maintenance
-        switch and the "Manage" button; header actions, error and empty state.
+    @description: Page "Applications": the applications one below the other - each card with its
+        name, the state (coloured dot, explanation, maintenance text, link to the errors), the
+        light diagnosis (folded on a phone), the maintenance switch and the "Manage" button in
+        fixed columns; header actions (time of the check, refresh), error and empty state.
     @dependencies: admin/shared-styles/welcome-links.css
         (icon, title and description of an application)
 */
 
 /*
     @module: Page header
-    @description: Intro text and the refresh button beside the help.
-    @usage: .apps-refresh-btn (in app-page-header), .apps-error, .apps-checked
+    @description: Time of the last check and the refresh button beside the help.
+    @usage: .apps-checked + .apps-refresh-btn (in app-page-header), .apps-error
 */
 
 .apps-refresh-btn {
@@ -46,31 +47,37 @@
 }
 
 .apps-checked {
-  margin: 12px 2px 0;
   font-size: 0.75rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /*
     @module: Application row
-    @description: One application per row: identity | state | actions, the diagnosis under them
-        across the card; the left edge takes the colour of the health. Stacks on small screens.
-    @usage: .apps-list, .apps-card(--ok|--warning|--offline|--error|--unknown), .apps-card-main,
-        .apps-card-text, .apps-card-status, .apps-card-actions, .apps-card-manage
+    @description: One application per card: identity | state | actions in FIXED columns (the
+        states line up whether a card has the switch or not), the diagnosis under them across
+        the card; the left edge takes the colour of the state. Stacks when the list is narrow
+        (container queries - the width of the list, not of the window).
+    @usage: .apps-list, .apps-card(--ok|--warning|--offline|--error|--neutral|--unknown)(.apps-card--open),
+        .apps-card-main, .apps-card-text, .apps-card-title, .apps-card-status, .apps-card-actions,
+        .apps-card-manage
 */
+/* The layout follows the width of the list (not of the window - the sidebar takes a part). */
 .apps-list {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  container-type: inline-size;
 }
 
 .apps-card {
   display: grid;
-  grid-template-columns: minmax(220px, 1.4fr) minmax(180px, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 260px 300px;
   grid-template-areas:
     "main status actions"
     "diag diag diag";
-  align-items: center;
+  align-items: start;
   gap: 14px 20px;
   padding: 18px 20px;
   background: var(--color-white);
@@ -84,6 +91,7 @@
 .apps-card--warning { border-left-color: var(--color-amber-500, #f59e0b); }
 .apps-card--offline,
 .apps-card--error { border-left-color: var(--color-rose-600, #e11d48); }
+.apps-card--neutral { border-left-color: var(--color-zinc-400, #a1a1aa); }
 
 .apps-card-main {
   grid-area: main;
@@ -99,6 +107,8 @@
   gap: 3px;
   min-width: 0;
 }
+
+.apps-card-title { margin: 0; }
 
 .apps-card-status {
   grid-area: status;
@@ -116,6 +126,7 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
+  align-self: center;
 }
 
 .apps-card-manage {
@@ -137,9 +148,11 @@
 
 /*
     @module: Health
-    @description: State pill with the coloured dot (green ok, amber warning, red offline / error,
-        grey unknown) and the hint under it.
-    @usage: .apps-health(--ok|--warning|--offline|--error|--unknown), .apps-dot, .apps-health-hint
+    @description: State pill with the coloured dot (green on, amber errors, red maintenance /
+        unreadable, grey admin only / unknown), the explanation, the quoted maintenance text and
+        the link to the errors in the log.
+    @usage: .apps-health(--ok|--warning|--offline|--error|--neutral|--unknown), .apps-dot,
+        .apps-health-hint, .apps-maintenance-text, .apps-errors-link
 */
 .apps-health {
   display: inline-flex;
@@ -176,16 +189,41 @@
   line-height: 1.35;
 }
 
+.apps-maintenance-text {
+  font-size: 0.74rem;
+  font-style: italic;
+  color: var(--color-zinc-700, #3f3f46);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.apps-errors-link,
+.apps-diag dd a {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-rose-700, #be123c);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.apps-diag dd a { font-size: inherit; }
+
+.apps-errors-link:hover,
+.apps-errors-link:focus-visible,
+.apps-diag dd a:hover,
+.apps-diag dd a:focus-visible { color: var(--color-rose-900, #881337); }
+
 /*
     @module: Diagnosis
-    @description: Small figures of an application (data response, entries / errors in 24 h,
-        last activity / error); an error count above zero is red.
-    @usage: dl.apps-diag > div > dt + dd, .apps-diag--bad
+    @description: Small figures of an application from its audit log (entries / errors in 24 h,
+        last entry / error); an error count above zero is red and links to the log. On a phone
+        the figures are folded under a button (.apps-diag-toggle).
+    @usage: dl.apps-diag > div > dt + dd, .apps-diag--bad, .apps-diag-toggle
 */
 .apps-diag {
   grid-area: diag;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px 16px;
   margin: 0;
   padding-top: 14px;
@@ -218,6 +256,22 @@
 
 .apps-diag--bad dd { color: var(--color-rose-700, #be123c); }
 
+.apps-diag-toggle {
+  grid-area: toggle;
+  display: none;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-zinc-600, #52525b);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 /*
     @module: Empty state
     @description: Shown when the user may open no application.
@@ -231,23 +285,25 @@
   font-size: 0.85rem;
 }
 
-@media (max-width: 900px) {
+@container (max-width: 880px) {
   .apps-card {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "main actions"
       "status status"
       "diag diag";
   }
-  .apps-diag { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .apps-diag { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 640px) {
+@container (max-width: 560px) {
   .apps-card {
-    grid-template-columns: 1fr;
-    grid-template-areas: "main" "status" "diag" "actions";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "main" "status" "toggle" "diag" "actions";
     padding: 16px;
   }
-  .apps-diag { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .apps-diag-toggle { display: inline; }
+  .apps-diag { display: none; }
+  .apps-card--open .apps-diag { display: grid; }
   .apps-card-actions { justify-content: space-between; }
 }

@@ -108,7 +108,8 @@
     "crud_updated_message": "Požadavek byl upraven.",
     "crud_created_message": "Požadavek byl vytvořen.",
     "email_tpl_saved_title": "Uloženo",
-    "email_tpl_saved_message": "Šablona potvrzovacího e-mailu byla uložena."
+    "email_tpl_saved_message": "Šablona potvrzovacího e-mailu byla uložena.",
+    "preset_new": "Nové poptávky"
   },
   "web-welcome-page": {
     "header": "Web",
@@ -190,7 +191,8 @@
     "details_attachments": "Životopis",
     "details_created": "Datum doručení",
     "crud_updated_message": "Požadavek byl upraven.",
-    "graph_date_field_label": "Datum vytvoření"
+    "graph_date_field_label": "Datum vytvoření",
+    "preset_new": "Nové přihlášky"
   },
   "web-logs": {
     "table_header": "Logy webu",

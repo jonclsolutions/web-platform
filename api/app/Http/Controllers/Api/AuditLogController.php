@@ -48,7 +48,8 @@ abstract class AuditLogController extends Controller
     /**
      * @description Paginated list of audit events with optional filters.
      * @param Request $request Filters (id, event_type, module, user_plain, origin), `search`,
-     *   sorting, `per_page` and `no_pagination`.
+     *   `preset=errors` (only errors - the link of the page Applications), sorting, `per_page`
+     *   and `no_pagination`.
      * @return JsonResponse
      * @note `search` is wrapped in its own `where(function ($q) { ... })`, so a future scope
      * condition cannot be bypassed by the OR; it narrows together with the column filters (AND).
@@ -61,6 +62,11 @@ abstract class AuditLogController extends Controller
         // Exact match - the ID is numeric.
         if ($request->filled('id')) {
             $query->where('id', $request->input('id'));
+        }
+
+        // Link preset of the page Applications ("errors" of an application -> its log, errors only).
+        if ($request->input('preset') === 'errors') {
+            $query->where('event_type', AuditLog::EVENT_ERROR);
         }
 
         if ($request->filled('event_type')) {

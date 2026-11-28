@@ -41,11 +41,25 @@ export interface PasswordDialogOptions {
   confirmLabel?: string;
   /** Text of the cancel button (default "Cancel"). */
   cancelLabel?: string;
+  /** Optional text field above the password (e.g. the text of the maintenance page). */
+  note?: PasswordDialogNote;
   /**
-   * Performs the operation with the password.
+   * Performs the operation with the password (and the text of the note field, '' without one).
    * @returns null = done; a text = failed, shown under the field ('' = stay open without a text).
    */
-  submit: (password: string) => Promise<string | null>;
+  submit: (password: string, note: string) => Promise<string | null>;
+}
+
+/** @description Optional text field of the password dialog. */
+export interface PasswordDialogNote {
+  /** Label of the field. */
+  label: string;
+  /** Initial value. */
+  value: string;
+  /** Short explanation under the field. */
+  hint?: string;
+  /** Maximum length (default 500). */
+  maxLength?: number;
 }
 
 /**
@@ -97,7 +111,11 @@ export class PasswordDialogService {
       label: options.label || this.t('label'),
       confirm: options.confirmLabel || this.t('confirm'),
       cancel: options.cancelLabel || this.t('cancel'),
+      noteLabel: options.note?.label ?? '',
+      noteHint: options.note?.hint ?? '',
+      noteMaxLength: options.note?.maxLength ?? 500,
     });
+    ref.instance.note = options.note?.value ?? '';
 
     const cancelSub = ref.instance.cancelled.subscribe(() => {
       this.close(ref);
@@ -106,7 +124,7 @@ export class PasswordDialogService {
     const submitSub = ref.instance.submitted.subscribe(async (password: string) => {
       let error: string | null;
       try {
-        error = await options.submit(password);
+        error = await options.submit(password, ref.instance.note);
       } catch {
         error = this.t('failed');
       }

@@ -44,6 +44,15 @@
     </div>
 </ng-template>
 
+<!-- Filter of a link (e.g. "waiting for you" of the calendar): what the list shows and the way back. -->
+@if (linkFilterLabel) {
+  <div class="link-filter-bar" role="status">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+    <span class="link-filter-text">{{ strings.link_filter_shown }} <strong>{{ linkFilterLabel }}</strong></span>
+    <button type="button" class="link-filter-clear" (click)="linkFilterCleared.emit()">{{ strings.link_filter_clear }}</button>
+  </div>
+}
+
 @if (selectedIds.size > 0 && !showCards) {
   <div class="bulk-actions-bar">
     <span class="bulk-actions-count">{{ bulkCountLabel }}</span>

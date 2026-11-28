@@ -70,7 +70,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "V záhlaví je název Přehled webu, čas poslední aktualizace a tlačítko Aktualizovat. Vedle je stav veřejného webu (Online, Online · problém, Offline · údržba, Nedostupné) a pro účty s oprávněním Přepnout web do režimu údržby (web-set-maintenance-mode) tlačítko Vypnout aplikaci / Zapnout aplikaci. Postup vypnutí a zapnutí je popsaný v kapitole Aplikace."
+              "content": "V záhlaví je název Přehled webu, čas poslední aktualizace a tlačítko Aktualizovat. Vedle je stav veřejného webu (Zapnuto, Zapnuto · chyby, Údržba, Stav nelze zjistit) a pro účty s oprávněním Přepnout web do režimu údržby (web-set-maintenance-mode) tlačítko Zapnout údržbu / Ukončit údržbu; při zapnutí můžete napsat vlastní text stránky údržby. Postup je popsaný v kapitole Aplikace."
             },
             {
               "type": "alert",
@@ -371,6 +371,18 @@
                   "title": "Smazání a obnova z koše",
                   "text": "web-user-requests-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "09. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Čeká na vyřízení: Nové poptávky - poptávky ve stavu Nová. Kliknutím otevřete seznam poptávek vyfiltrovaný jen na ně."
               ]
             }
           ]
@@ -1120,6 +1132,18 @@
                   "title": "Smazání a obnova z koše",
                   "text": "web-job-applications-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "06. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Čeká na vyřízení: Nové přihlášky uchazečů - přihlášky ve stavu Nová. Kliknutím otevřete seznam vyfiltrovaný jen na ně."
               ]
             }
           ]

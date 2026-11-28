@@ -108,7 +108,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The header Shop overview shows the time of the last update and the Refresh button. Next to it is the state of the public e-shop and, for accounts with the permission to switch the e-shop to maintenance mode (shop-set-maintenance-mode), the button Switch application off / Switch application on (procedure in the chapter Applications)."
+              "content": "The header Shop overview shows the time of the last update and the Refresh button. Next to it is the state of the public e-shop and, for accounts with the permission to switch the e-shop to maintenance mode (shop-set-maintenance-mode), the button Start maintenance / End maintenance; when starting it you can write a text of your own for the maintenance page (procedure in the chapter Applications)."
             },
             {
               "type": "alert",
@@ -416,6 +416,18 @@
                   "title": "Deleting and restoring",
                   "text": "shop-products-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "08. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Waiting for you: Products with low stock - active products at or below their warning level. A click opens the product list filtered to them."
               ]
             }
           ]
@@ -871,6 +883,18 @@
                   "title": "Deleting and restoring",
                   "text": "shop-orders-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "11. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Waiting for you: E-shop orders to process - orders pending, confirmed or being processed. A click opens the order list filtered to them."
               ]
             }
           ]
@@ -1379,6 +1403,18 @@
                   "title": "Deleting and restoring",
                   "text": "shop-coupons-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "05. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Coupon starts / Coupon ends - the first and the last day of an active coupon (tag icon). A click opens that coupon."
               ]
             }
           ]

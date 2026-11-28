@@ -771,3 +771,35 @@ color: var(--color-zinc-900);
     text-align: center;
   }
 }
+
+/**
+ * @module Link filter bar
+ * @description The list shows only the records of a link preset (e.g. from the calendar) - the
+ *   bar names it and offers the whole list.
+ * @usage .link-filter-bar > svg + .link-filter-text + button.link-filter-clear
+ */
+.link-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-indigo-200, #c7d2fe);
+  border-radius: 12px;
+  background: var(--color-indigo-50, #eef2ff);
+  color: var(--color-indigo-800, #3730a3);
+  font-size: 0.85rem;
+}
+.link-filter-text { flex: 1 1 auto; min-width: 0; }
+.link-filter-clear {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.link-filter-clear:hover { background: var(--color-indigo-100, #e0e7ff); }

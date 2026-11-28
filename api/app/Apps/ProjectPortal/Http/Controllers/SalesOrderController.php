@@ -85,6 +85,12 @@ class SalesOrderController extends Controller
 
         $this->applySorting($query, $request, 'id', 'desc');
 
+        // list preset of a calendar link ("waiting for you" - the same records as its counter)
+        match ($request->input('preset')) {
+            'without_project' => $query->withoutProject(),
+            default => null,
+        };
+
         // admin charts and reports: only the chart columns and the date of the chosen period
         if ($this->isReportRequest($request)) {
             return $this->respondReport($request, $query, SalesOrderResource::class, ['salesman_name', 'data_processing_agreement', 'tos_agreement']);

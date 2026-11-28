@@ -9,7 +9,9 @@
  * open work of one module. The core has its own source (CoreAgendaSource); every application
  * registers its sources in its manifest (AppManifest::agendaSources()).
  * @usage Build the entries with the AgendaContext passed in - it checks the permissions of the
- *   signed-in user and gives every entry the module of the source.
+ *   signed-in user and gives every entry the module of the source. An event brings its neutral
+ *   icon and the id of its record (the link opens the record); a reminder links the list preset
+ *   of its page (`?preset=…`, the same query scope as the counter).
  * @dependencies AgendaContext
  */
 

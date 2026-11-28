@@ -322,4 +322,17 @@ class ShopOrder extends Model
             'dic'        => $hasSnapshot ? $this->customer_dic : $source?->dic,
         ];
     }
+
+    /** @description States of an order that still waits for the shop (calendar "waiting for you", list preset `open`). */
+    public const AWAITING_STATES = ['pending', 'confirmed', 'processing'];
+
+    /**
+     * @description Orders the shop still has to process (AWAITING_STATES).
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeAwaitingProcessing($query)
+    {
+        return $query->whereIn('status', self::AWAITING_STATES);
+    }
 }

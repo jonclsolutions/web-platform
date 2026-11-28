@@ -37,7 +37,7 @@ class CheckWebActive
         $settings = Cache::remember('site_setting_active_web', 300, function () {
             return WebSiteSetting::firstOrCreate(
                 ['id' => 1],
-                ['is_web_active' => true, 'web_maintenance_message' => 'We apologize, the website is currently undergoing maintenance.']
+                ['is_web_active' => true, 'web_maintenance_message' => null]
             );
         });
 

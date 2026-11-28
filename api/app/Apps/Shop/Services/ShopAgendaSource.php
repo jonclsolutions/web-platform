@@ -24,7 +24,8 @@ use Illuminate\Support\Carbon;
 final class ShopAgendaSource implements AgendaSource
 {
     /** @description E-shop order states that still need work. */
-    public const ORDER_OPEN_STATES = ['pending', 'confirmed', 'processing'];
+    /** @deprecated Use ShopOrder::AWAITING_STATES (kept for callers of the constant). */
+    public const ORDER_OPEN_STATES = ShopOrder::AWAITING_STATES;
 
     /** @description See AgendaSource::permissions(). */
     public function permissions(): array
@@ -38,10 +39,10 @@ final class ShopAgendaSource implements AgendaSource
         $events = [];
         if ($agenda->can('shop-coupons-view')) {
             foreach (ShopCoupon::where('is_active', true)->whereBetween('valid_from', [$from, $to])->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'code', 'valid_from']) as $coupon) {
-                $events[] = $agenda->event('coupon_start', (string) $coupon->id, $coupon->valid_from, $coupon->code, '/admin/shop/coupons');
+                $events[] = $agenda->event('coupon_start', (string) $coupon->id, $coupon->valid_from, $coupon->code, '/admin/shop/coupons', 'info', 'tag', $coupon->id);
             }
             foreach (ShopCoupon::where('is_active', true)->whereBetween('valid_until', [$from, $to])->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'code', 'valid_until']) as $coupon) {
-                $events[] = $agenda->event('coupon_end', (string) $coupon->id, $coupon->valid_until, $coupon->code, '/admin/shop/coupons', 'warning');
+                $events[] = $agenda->event('coupon_end', (string) $coupon->id, $coupon->valid_until, $coupon->code, '/admin/shop/coupons', 'warning', 'tag', $coupon->id);
             }
         }
 
@@ -53,11 +54,10 @@ final class ShopAgendaSource implements AgendaSource
     {
         $reminders = [];
         if ($agenda->can('shop-orders-view')) {
-            $reminders[] = $agenda->reminder('shop_orders_open', '/admin/shop/orders', ShopOrder::whereIn('status', self::ORDER_OPEN_STATES));
+            $reminders[] = $agenda->reminder('shop_orders_open', '/admin/shop/orders?preset=open', ShopOrder::awaitingProcessing());
         }
         if ($agenda->can('shop-products-view')) {
-            $reminders[] = $agenda->reminder('products_low_stock', '/admin/shop/products', ShopProduct::where('is_active', true)
-                ->whereColumn('stock_quantity', '<=', 'stock_warning_level'), null);
+            $reminders[] = $agenda->reminder('products_low_stock', '/admin/shop/products?preset=low_stock', ShopProduct::where('is_active', true)->lowStock(), null);
         }
 
         return array_values(array_filter($reminders));

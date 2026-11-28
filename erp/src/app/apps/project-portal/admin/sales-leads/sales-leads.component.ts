@@ -42,6 +42,10 @@ export class SalesLeadsComponent extends BaseDataComponent<any> implements Core.
 
   protected override translationSection: string = 'sales-leads';
 
+  /** List preset of the calendar link ("waiting for you"): `?preset=follow_up` - see BaseDataComponent.linkPresets. */
+
+  protected override readonly linkPresets = ['follow_up'];
+
   public override t(key: string): string {
     return this.i18n.getValue(`sales-leads.${key}`);
   }

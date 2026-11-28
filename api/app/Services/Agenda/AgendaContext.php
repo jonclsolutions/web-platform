@@ -23,6 +23,9 @@ final class AgendaContext
     /** @description Most events of one kind in one answer (protection against huge answers). */
     public const MAX_EVENTS_PER_SOURCE = 300;
 
+    /** @description Neutral icons of the calendar entries (the admin page draws these, nothing app-specific). */
+    public const ICONS = ['clock', 'tag', 'flag', 'phone', 'link', 'user', 'bell', 'cart', 'box', 'mail', 'shield'];
+
     /**
      * @param string $module Module of the entries ('core' or an application id).
      * @param string $tabPermission Tab permission of the module.
@@ -63,20 +66,30 @@ final class AgendaContext
      * @param string $subject Short name shown in the calendar.
      * @param string $link Admin page of the record.
      * @param string $severity info | warning | danger.
-     * @return array{id: string, type: string, module: string, date: string, subject: string, link: string, severity: string}
+     * @param string $icon Neutral icon key drawn by the calendar (ICONS) - the core page knows no
+     *   kinds of the applications, the kind brings its icon.
+     * @param int|string|null $recordId Record to open: `?record=ID` is added to the link (the admin
+     *   page opens the record itself, not only its list).
+     * @return array{id: string, type: string, module: string, date: string, subject: string, link: string, severity: string, icon: string}
      */
-    public function event(string $type, string $id, Carbon $date, string $subject, string $link, string $severity = 'info'): array
+    public function event(string $type, string $id, Carbon $date, string $subject, string $link, string $severity = 'info', string $icon = 'clock', int|string|null $recordId = null): array
     {
+        if ($recordId !== null && $recordId !== '') {
+            $link .= (str_contains($link, '?') ? '&' : '?') . 'record=' . rawurlencode((string) $recordId);
+        }
+
         return [
             'id' => "{$type}-{$id}", 'type' => $type, 'module' => $this->module, 'date' => $date->toDateString(),
             'subject' => $subject, 'link' => $link, 'severity' => $severity,
+            'icon' => in_array($icon, self::ICONS, true) ? $icon : 'clock',
         ];
     }
 
     /**
      * @description One kind of open work - counted; null when there is none.
      * @param string $type Kind of the reminder (translated by the admin page).
-     * @param string $link Admin page of the work.
+     * @param string $link Admin page of the work - preferably with its list preset (`?preset=…`), so
+     *   the page shows exactly the counted records.
      * @param Builder|QueryBuilder $query Records of the work (Eloquent or a plain table query).
      * @param string|null $dateColumn Column of the start of an item (`since` = the oldest); null
      *   for a state without a start (e.g. low stock).

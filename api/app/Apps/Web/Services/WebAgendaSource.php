@@ -37,10 +37,10 @@ final class WebAgendaSource implements AgendaSource
     {
         $reminders = [];
         if ($agenda->can('web-job-applications-view')) {
-            $reminders[] = $agenda->reminder('job_applications_new', '/admin/web/job-applications', WebJobApplication::where('state', 'new'));
+            $reminders[] = $agenda->reminder('job_applications_new', '/admin/web/job-applications?preset=new', WebJobApplication::where('state', 'new'));
         }
         if ($agenda->can('web-user-requests-view')) {
-            $reminders[] = $agenda->reminder('inquiries_new', '/admin/web/user-request', WebRawRequestCommission::where('status', 'new'));
+            $reminders[] = $agenda->reminder('inquiries_new', '/admin/web/user-request?preset=new', WebRawRequestCommission::where('status', 'new'));
         }
 
         return array_values(array_filter($reminders));

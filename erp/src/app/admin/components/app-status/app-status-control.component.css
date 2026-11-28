@@ -11,9 +11,11 @@
 
 /*
     @module: State and switch
-    @description: Pill with the dot of the health (green online, amber problem, red maintenance,
-        grey unknown) and the round switch button beside it.
-    @usage: .as-control, .as-state--{ok|warning|offline|error|unknown}, .as-dot, .as-switch-btn(--on)
+    @description: Pill with the dot of the state (green on, amber errors, red maintenance /
+        unreadable, grey admin only / unknown), the round outlined switch button beside it (amber
+        text while in maintenance - "End maintenance") and the note of a successful switch.
+    @usage: .as-control, .as-state--{ok|warning|offline|error|neutral|unknown}, .as-dot,
+        .as-switch-btn(--end), .as-notice
 */
 :host { display: inline-block; }
 
@@ -73,11 +75,18 @@
 .as-switch-btn:hover,
 .as-switch-btn:focus-visible { background: var(--color-zinc-100, #f4f4f5); }
 
-.as-switch-btn--on {
-  background: var(--color-zinc-900, #18181b);
-  border-color: var(--color-zinc-900, #18181b);
-  color: var(--color-white, #fff);
+.as-switch-btn--end {
+  border-color: var(--color-amber-300, #fcd34d);
+  color: var(--color-amber-800, #92400e);
 }
 
-.as-switch-btn--on:hover,
-.as-switch-btn--on:focus-visible { background: var(--color-zinc-700, #3f3f46); }
+.as-switch-btn--end:hover,
+.as-switch-btn--end:focus-visible { background: var(--color-amber-50, #fffbeb); }
+
+.as-notice {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-emerald-700, #047857);
+}
+
+.as-notice:empty { display: none; }

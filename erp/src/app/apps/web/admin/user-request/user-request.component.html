@@ -42,6 +42,8 @@
 [detailsColumns]="detailsColumns"
 [columns]="userRequestColumns"
 [currentFilters]="filters"
+[linkFilterLabel]="linkFilterLabel"
+(linkFilterCleared)="clearLinkPreset()"
 [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
 (refreshRequested)="forceFullRefresh(filters)"
 (importCompleted)="forceFullRefresh(filters)"

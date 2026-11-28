@@ -41,6 +41,8 @@
   [data]="data"
   [columns]="productColumns"
   [currentFilters]="filters"
+  [linkFilterLabel]="linkFilterLabel"
+  (linkFilterCleared)="clearLinkPreset()"
   [isFullWidth]="true"
   [tableCaption]="tableCaption"
   [apiEndpoint]="apiEndpoint"

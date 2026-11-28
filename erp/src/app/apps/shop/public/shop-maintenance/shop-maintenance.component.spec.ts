@@ -60,6 +60,20 @@ describe('ShopMaintenanceComponent', () => {
   });
 
   /**
+   * @description The text the admin wrote when switching the shop off replaces the translated
+   *   main text of the page.
+   * @input is_shop_active false with maintenance_message 'Inventory today'.
+   * @output .mnt-text 'Inventory today'; no redirect.
+   */
+  it('shows the maintenance text of the admin', () => {
+    ctx.publicData.getFresh.and.returnValue(of({ is_shop_active: false, maintenance_message: 'Inventory today' }));
+    const fixture = TestBed.createComponent(ShopMaintenanceComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.mnt-text').textContent.trim()).toBe('Inventory today');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  /**
    * @description Guard: maintenance URL passes; shop off → UrlTree '/shop/maintenance'; on →
    *   true; status error → true.
    * @input router.url '/shop/maintenance' and '/cs/shop/maintenance'; '/shop' with off / on / error.

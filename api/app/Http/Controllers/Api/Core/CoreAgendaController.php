@@ -16,7 +16,9 @@
  * permission of its module (AgendaContext; the sysadmin role sees all) - the page itself needs no
  * permission. `modules` lists the modules the user may see (the page shows the filter only for
  * them). Only what the calendar shows is returned (ids, short names, dates), never personal
- * details such as e-mails of applicants.
+ * details such as e-mails of applicants. Every event brings a neutral icon key and a link that
+ * opens its record; `overdue` lists the own unfinished events of past days (also of earlier
+ * months - MAX_OVERDUE, the oldest first).
  * @note The texts are composed by the admin page (type + subject) in the admin language.
  * @dependencies AgendaSource / AgendaContext, AppRegistry, CoreCalendarEvent, App\Models\User.
  */
@@ -37,6 +39,9 @@ class CoreAgendaController extends Controller
 {
     /** @description Longest range of one request (6 weeks of a month view + margin). */
     private const MAX_RANGE_DAYS = 62;
+
+    /** @description Most own overdue events in one answer (the oldest first). */
+    public const MAX_OVERDUE = 50;
 
     /** @description Tab permission of the core module (frontend CORE_TAB_PERMISSION). */
     private const CORE_TAB_PERMISSION = 'view-core';
@@ -84,9 +89,12 @@ class CoreAgendaController extends Controller
             'modules'   => $modules,
             'events'    => $events
                 ->merge(CoreCalendarEvent::where('user_id', $user->id)->whereBetween('date', [$from->toDateString(), $to->toDateString()])
-                    ->orderBy('time')->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get()->map(fn ($event) => self::personalEvent($event)))
+                    ->orderBy('date')->orderBy('time')->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get()->map(fn ($event) => self::personalEvent($event)))
                 ->sortBy([['date', 'asc'], ['type', 'asc']])->values()->all(),
             'reminders' => $reminders,
+            // own unfinished events of past days - also of earlier months, so none is forgotten
+            'overdue'   => CoreCalendarEvent::where('user_id', $user->id)->where('is_done', false)->where('date', '<', now()->toDateString())
+                ->orderBy('date')->orderBy('time')->limit(self::MAX_OVERDUE)->get()->map(fn ($event) => self::personalEvent($event))->all(),
         ]);
     }
 
@@ -125,6 +133,7 @@ class CoreAgendaController extends Controller
             'subject'  => $event->title,
             'link'     => null,
             'severity' => !$event->is_done && $date < now()->toDateString() ? 'danger' : 'info',
+            'icon'     => 'bell',
             'personal' => [
                 'id'   => $event->id,
                 'time' => $event->time ? substr((string) $event->time, 0, 5) : null,

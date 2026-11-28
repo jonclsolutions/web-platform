@@ -58,8 +58,8 @@ class ShopSiteSettingController extends Controller
     {
         $settings = ShopSiteSetting::first() ?? ShopSiteSetting::create([
             'is_shop_active'      => true,
-            // English default like the web one (open finding #29) - the admin sets the real text.
-            'maintenance_message' => 'We apologize, the shop is currently undergoing maintenance. Please try again later.',
+            // null = the maintenance page shows its own translated text (the admin writes one when switching off)
+            'maintenance_message' => null,
         ]);
 
         return $this->respond($settings);
@@ -301,7 +301,7 @@ class ShopSiteSettingController extends Controller
     {
         $validated = $request->validate(['show_footer_copyright' => 'required|boolean']);
 
-        $settings = ShopSiteSetting::first() ?? new ShopSiteSetting(['is_shop_active' => true, 'maintenance_message' => 'We apologize, the shop is currently undergoing maintenance. Please try again later.']);
+        $settings = ShopSiteSetting::first() ?? new ShopSiteSetting(['is_shop_active' => true, 'maintenance_message' => null]);
         $settings->show_footer_copyright = (bool) $validated['show_footer_copyright'];
         $settings->save();
         Cache::forget(self::CACHE_KEY);

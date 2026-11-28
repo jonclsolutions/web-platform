@@ -53,9 +53,10 @@ export const WEB_APP: AppManifest = {
       ],
     },
   ],
-  maintenance: { endpoint: 'web/settings', permission: 'web-set-maintenance-mode', activeField: 'is_web_active', messageField: 'web_maintenance_message' },
+  maintenance: { endpoint: 'web/settings', permission: 'web-set-maintenance-mode', activeField: 'is_web_active', messageField: 'web_maintenance_message', showsMessage: true },
   // the inquiry confirmation e-mail opened in the language (UserRequestComponent, ?email-template=)
   missingPartLinks: { inquiry_email: '/admin/web/user-request?email-template={lang}' },
+  logsPage: 'logs',
   adminRoutes: WEB_ADMIN_ROUTES,
   publicArea: WEB_PUBLIC_AREA,
   publicRoutes: WEB_PUBLIC_ROUTES,

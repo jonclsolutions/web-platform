@@ -155,19 +155,39 @@ class SiteSettingTest extends TestCase
     }
 
     /**
-     * @description The public status is open to everybody and cached.
-     * @input No settings row: GET /api/web/public/status; then the row switched off (cache still on).
-     * @output {is_web_active: true, show_footer_copyright: true} both times (cached for 5
-     *   minutes); row created.
+     * @description The public status is open to everybody and cached; it carries the maintenance
+     *   text only while the web is off (null = the page shows its translated text).
+     * @input No settings row: GET /api/web/public/status; then the row switched off with a text
+     *   (cache still on); cache cleared.
+     * @output {is_web_active: true, maintenance_message: null, show_footer_copyright: true} both
+     *   times (cached for 5 minutes); row created without a text; then {false, 'Back at 6'}.
      */
     public function test_public_status(): void
     {
-        $this->getJson('/api/web/public/status')->assertOk()->assertExactJson(['data' => ['is_web_active' => true, 'show_footer_copyright' => true]]);
-        WebSiteSetting::query()->update(['is_web_active' => false]);
+        $this->getJson('/api/web/public/status')->assertOk()->assertExactJson(['data' => ['is_web_active' => true, 'maintenance_message' => null, 'show_footer_copyright' => true]]);
+        $this->assertNull(WebSiteSetting::query()->value('web_maintenance_message'));
+        WebSiteSetting::query()->update(['is_web_active' => false, 'web_maintenance_message' => 'Back at 6']);
 
-        $this->getJson('/api/web/public/status')->assertExactJson(['data' => ['is_web_active' => true, 'show_footer_copyright' => true]]);
+        $this->getJson('/api/web/public/status')->assertExactJson(['data' => ['is_web_active' => true, 'maintenance_message' => null, 'show_footer_copyright' => true]]);
         Cache::flush();
-        $this->getJson('/api/web/public/status')->assertExactJson(['data' => ['is_web_active' => false, 'show_footer_copyright' => true]]);
+        $this->getJson('/api/web/public/status')->assertExactJson(['data' => ['is_web_active' => false, 'maintenance_message' => 'Back at 6', 'show_footer_copyright' => true]]);
+    }
+
+    /**
+     * @description The migration clears the default maintenance texts saved so far (seed, first
+     *   read, the switch of the admin) so the page shows its translated text; a text of the admin
+     *   stays.
+     * @input rows with the seed text, the English first-read text and 'Back at 6'; up().
+     * @output null, null, 'Back at 6'.
+     */
+    public function test_default_maintenance_texts_are_cleared(): void
+    {
+        foreach (['Omlouváme se, web je momentálně v údržbě.', 'We apologize, the website is currently undergoing maintenance.', 'Back at 6'] as $text) {
+            WebSiteSetting::create(['is_web_active' => false, 'web_maintenance_message' => $text]);
+        }
+        $migration = require app_path('Apps/Web/Database/Migrations/2026_11_30_000003_web_maintenance_default_text.php');
+        $migration->up();
+        $this->assertSame([null, null, 'Back at 6'], WebSiteSetting::query()->orderBy('id')->pluck('web_maintenance_message')->all());
     }
 
     /**

@@ -47,6 +47,8 @@ import { PageHeaderComponent } from '../../../../admin/components/page-header/pa
 })
 export class UserRequestComponent extends BaseDataComponent<any> implements Core.OnInit {
   protected override translationSection: string = 'user-request';
+  /** List preset of the calendar link ("waiting for you"): `?preset=new` - see BaseDataComponent.linkPresets. */
+  protected override readonly linkPresets = ['new'];
 
   public override t(key: string): string {
     return this.i18n.getValue(`user-request.${key}`);

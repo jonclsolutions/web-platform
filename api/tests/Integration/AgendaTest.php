@@ -108,9 +108,11 @@ class AgendaTest extends TestCase
      * @output today 2026-11-11; events project Portal (11-05, overdue = danger, deep link),
      *   activation (11-13), lead follow-up Lead A (11-15), coupon start (11-20), Lead Link
      *   follow-up (11-24) + form expiry (11-25), coupon end (11-30); no inactive coupon, finished
-     *   or later project, closed lead; modules personal, web, shop, project-portal, core;
-     *   reminders job applicants 3, inquiries 1, e-shop orders 1, low stock 1, leads without
-     *   contact 1 (Lead Old), order without project 1 (Beta), security events 1.
+     *   or later project, closed lead; each with its neutral icon and a link opening its record
+     *   (`?record=ID`); modules personal, web, shop, project-portal, core; reminders job
+     *   applicants 3, inquiries 1, e-shop orders 1, low stock 1, overdue projects 1 (Portal),
+     *   leads without contact 1 (Lead Old), order without project 1 (Beta), security events 1 -
+     *   each linking the list preset of its page.
      */
     public function test_sysadmin_gets_all_events_and_reminders(): void
     {
@@ -129,17 +131,71 @@ class AgendaTest extends TestCase
             ['coupon_end', '2026-11-30', 'XMAS', 'warning'],
         ], array_map(fn ($e) => [$e['type'], $e['date'], $e['subject'], $e['severity']], $data['events']));
         $this->assertMatchesRegularExpression('#^/admin/project-portal/projects/\d+$#', $data['events'][0]['link']);
-        $this->assertSame('/admin/project-portal/sales-leads', $data['events'][2]['link']);
-        $this->assertSame('/admin/shop/coupons', $data['events'][6]['link']);
+        $this->assertMatchesRegularExpression('#^/admin/core/administrators\?record=\d+$#', $data['events'][1]['link']);
+        $this->assertMatchesRegularExpression('#^/admin/project-portal/sales-leads\?record=\d+$#', $data['events'][2]['link']);
+        $this->assertMatchesRegularExpression('#^/admin/shop/coupons\?record=\d+$#', $data['events'][6]['link']);
+        $this->assertSame(['flag', 'user', 'phone', 'tag', 'phone', 'link', 'tag'], array_column($data['events'], 'icon'));
 
         $reminders = array_column($data['reminders'], 'count', 'type');
         $this->assertSame([
             'job_applications_new' => 3, 'inquiries_new' => 1, 'shop_orders_open' => 1, 'products_low_stock' => 1,
-            'leads_without_contact' => 1, 'orders_without_project' => 1, 'security_events_new' => 1,
+            'projects_overdue' => 1, 'leads_without_contact' => 1, 'orders_without_project' => 1, 'security_events_new' => 1,
         ], $reminders);
+        $this->assertSame([
+            'job_applications_new' => '/admin/web/job-applications?preset=new', 'inquiries_new' => '/admin/web/user-request?preset=new',
+            'shop_orders_open' => '/admin/shop/orders?preset=open', 'products_low_stock' => '/admin/shop/products?preset=low_stock',
+            'projects_overdue' => '/admin/project-portal/projects?preset=overdue', 'leads_without_contact' => '/admin/project-portal/sales-leads?preset=follow_up',
+            'orders_without_project' => '/admin/project-portal/sales-orders?preset=without_project', 'security_events_new' => '/admin/core/security-events?preset=new',
+        ], array_column($data['reminders'], 'link', 'type'));
+        $this->assertSame('2026-11-05', collect($data['reminders'])->firstWhere('type', 'projects_overdue')['since']);
         $this->assertSame('2026-11-11', $data['reminders'][0]['since']);
         $this->assertNull(collect($data['reminders'])->firstWhere('type', 'products_low_stock')['since']);
-        $this->assertSame('/admin/web/job-applications', $data['reminders'][0]['link']);
+    }
+
+    /**
+     * @description The list preset of every reminder link shows exactly the counted records (the
+     *   same query scope on the list endpoint of the page).
+     * @input Sysadmin; GET each list with its preset.
+     * @output orders 1 (pending), products 1 (Mug), projects 1 (Portal), leads 1 (Lead Old),
+     *   sales orders 1 (Beta), applicants 3, inquiries 1, security events 1; an unknown preset
+     *   changes nothing.
+     */
+    public function test_list_presets_match_the_reminders(): void
+    {
+        $this->signIn($this->sysadmin());
+        $total = fn (string $url) => $this->getJson($url)->assertOk()->json('meta.total');
+
+        $this->assertSame(1, $total('/api/shop/orders?preset=open'));
+        $this->assertSame(['Mug'], array_column($this->getJson('/api/shop/products?no_pagination=true&preset=low_stock')->json('data'), 'name'));
+        $this->assertSame(['Portal'], array_column($this->getJson('/api/project-portal/projects?no_pagination=true&preset=overdue')->json('data'), 'name'));
+        $this->assertSame(['Lead Old'], array_column($this->getJson('/api/project-portal/sales_leads?no_pagination=true&preset=follow_up')->json('data'), 'subject_name'));
+        $this->assertSame(['Beta'], array_column($this->getJson('/api/project-portal/sales_orders?no_pagination=true&preset=without_project')->json('data'), 'client_name'));
+        $this->assertSame(3, $total('/api/web/job_applications?preset=new'));
+        $this->assertSame(1, $total('/api/web/raw_request_commissions?preset=new'));
+        $this->assertSame(1, $total('/api/core/security_events?preset=new'));
+        $this->assertSame(2, $total('/api/shop/orders?preset=nope'));
+    }
+
+    /**
+     * @description Own unfinished events of past days are listed as overdue (also of an earlier
+     *   month, the oldest first); done, future and other admins' events are not.
+     * @input Sysadmin with events 2026-09-01 (open), 2026-11-10 (open), 2026-11-09 (done),
+     *   2026-11-20 (open); another admin's 2026-11-01 (open).
+     * @output overdue 09-01, 11-10 with severity danger and icon bell.
+     */
+    public function test_overdue_personal_events(): void
+    {
+        $admin = $this->sysadmin();
+        $other = $this->user();
+        foreach ([['2026-09-01', false, $admin], ['2026-11-10', false, $admin], ['2026-11-09', true, $admin], ['2026-11-20', false, $admin], ['2026-11-01', false, $other]] as [$date, $done, $owner]) {
+            \App\Models\Core\CoreCalendarEvent::forceCreate(['user_id' => $owner->id, 'date' => $date, 'title' => "E {$date}", 'is_done' => $done]);
+        }
+        $this->signIn($admin);
+
+        $overdue = $this->getJson(self::RANGE)->assertOk()->json('data.overdue');
+        $this->assertSame(['2026-09-01', '2026-11-10'], array_column($overdue, 'date'));
+        $this->assertSame(['danger', 'danger'], array_column($overdue, 'severity'));
+        $this->assertSame(['bell', 'bell'], array_column($overdue, 'icon'));
     }
 
     /**

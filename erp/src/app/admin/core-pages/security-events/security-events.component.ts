@@ -73,6 +73,10 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
 
   protected override translationSection: string = 'security-events';
 
+  /** List preset of the calendar link ("waiting for you"): `?preset=new` - see BaseDataComponent.linkPresets. */
+
+  protected override readonly linkPresets = ['new'];
+
   public override t(key: string): string {
     return this.i18n.getValue(`security-events.${key}`);
   }

@@ -41,6 +41,7 @@
             [buttons]="buttons"
             [data]="data"
             [currentFilters]="filters"
+            [linkFilterLabel]="linkFilterLabel" (linkFilterCleared)="clearLinkPreset()"
             [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
             (refreshRequested)="forceFullRefresh(filters)"
             [columns]="tableColumns"

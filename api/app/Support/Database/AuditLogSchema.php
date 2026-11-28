@@ -9,6 +9,7 @@
  *   every application) - one definition for the migration of a new application and the test
  *   schema, so a new log never drifts from the shared controller / resource / LogsActivity.
  * @usage `Schema::create('blog_logs', fn (Blueprint $t) => AuditLogSchema::columns($t, 'blog_logs'));`
+ *   (columns() adds the indexes too; indexes() alone serves a migration of an existing table)
  * @dependencies users (foreign key of the author).
  */
 
@@ -39,5 +40,40 @@ final class AuditLogSchema
         $table->string('user_id_plain')->nullable();
         $table->string('user_plain')->nullable();
         $table->foreign('user_id', "fk_{$name}_user_id")->references('id')->on('users')->nullOnDelete();
+        self::indexes($table, $name);
+    }
+
+    /**
+     * @description Indexes of an audit log: the date (lists sorted by it, "entries in the last 24
+     *   hours", last activity) and the event type with the date (errors and the last error). The
+     *   status of the applications reads them every few seconds, so a large log must not be scanned.
+     * @param Blueprint $table Table being created or changed.
+     * @param string $name Table name (names of the indexes).
+     * @return void
+     */
+    public static function indexes(Blueprint $table, string $name): void
+    {
+        $table->index('created_at', self::dateIndex($name));
+        $table->index(['event_type', 'created_at'], self::eventIndex($name));
+    }
+
+    /**
+     * @description Name of the date index of a log table.
+     * @param string $name Table name.
+     * @return string
+     */
+    public static function dateIndex(string $name): string
+    {
+        return "{$name}_created_at_index";
+    }
+
+    /**
+     * @description Name of the event type + date index of a log table.
+     * @param string $name Table name.
+     * @return string
+     */
+    public static function eventIndex(string $name): string
+    {
+        return "{$name}_event_type_created_at_index";
     }
 }

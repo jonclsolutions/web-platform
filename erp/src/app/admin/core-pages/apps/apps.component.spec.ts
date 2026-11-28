@@ -4,9 +4,10 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of AppsComponent (page "Applications"): one row per application the
- *   user may open with the link to its landing page, its state (health, diagnosis) from
- *   `core/apps/status` and its maintenance switch; refresh; the quiet refresh every 10 s;
+ * @description Unit tests of AppsComponent (page "Applications"): one card per application the
+ *   user may open with the link to its landing page, its state (texts, explanation, maintenance
+ *   text, diagnosis) from `core/apps/status` and its maintenance switch; the errors linked to the
+ *   log; an admin-only application; the folded diagnosis; refresh; the quiet refresh every 10 s;
  *   failed status; the empty state.
  * @dependencies src/testing/admin-test-helpers.ts (auth, permission, i18n stubs).
  */
@@ -24,10 +25,10 @@ import { requiresApps } from '../../../../testing/requires-apps';
 describe('AppsComponent', () => {
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<AppsComponent>;
-  const diag = (errors: number) => ({ response_ms: 12, activity_24h: 40, errors_24h: errors, last_activity_at: '2026-11-14T10:00:00+01:00', last_error_at: null });
+  const diag = (errors: number, recent = errors) => ({ activity_24h: 40, errors_1h: recent, errors_24h: errors, last_activity_at: '2026-11-14T10:00:00+01:00', last_error_at: errors ? '2025-12-01T08:00:00+01:00' : null });
   const statuses = [
     { id: 'shop', health: 'offline', active: false, maintenance_message: 'Inventura', diagnostics: diag(0), checked_at: '2026-11-14T11:00:00+01:00' },
-    { id: 'project-portal', health: 'warning', active: true, maintenance_message: null, diagnostics: diag(2), checked_at: '2026-11-14T11:00:00+01:00' },
+    { id: 'project-portal', health: 'warning', active: true, maintenance_message: null, diagnostics: diag(2), checked_at: '2026-11-14T11:00:05+01:00' },
   ];
 
   beforeEach(async () => {
@@ -61,12 +62,16 @@ describe('AppsComponent', () => {
   });
 
   /**
-   * @description Each row shows the state of the application from `core/apps/status` (forced
-   *   load), the diagnosis and the maintenance switch of the application; refresh asks again.
-   * @input Same permissions; shop offline, portal warning with 2 errors; refresh().
-   * @output GET core/apps/status; rows `apps-card--offline` / `--warning` with the health texts;
-   *   offline note at the shop; 5 figures per row, errors of the portal marked; switch controls
-   *   for shop and project-portal without their own state; a second request on refresh.
+   * @description Each card shows the state from `core/apps/status` (forced load) with the texts of
+   *   AppStatusService, its explanation, the diagnosis and the maintenance switch; refresh asks
+   *   again; the header shows the newest check.
+   * @input Same permissions; shop offline with 'Inventura', portal warning with 2 errors in the
+   *   last hour; refresh().
+   * @output GET core/apps/status; cards --offline / --warning; texts state_maintenance /
+   *   state_on_errors; shop hint_maintenance + the quoted 'Inventura' its page shows; portal
+   *   hint 'apps.hint_errors';
+   *   4 figures per card, no response time, errors of the portal marked; the last error with its
+   *   year (2025); switch controls without their own state; checked 11:00:05; a second request.
    */
   it('shows the state and diagnosis of each application', () => {
     requiresApps('web', 'shop', 'project-portal');
@@ -76,17 +81,98 @@ describe('AppsComponent', () => {
     expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('core/apps/status');
     const cards = Array.from(el.querySelectorAll('.apps-card'));
     expect(cards.map(c => c.className.includes('apps-card--offline') ? 'offline' : c.className.includes('apps-card--warning') ? 'warning' : '?')).toEqual(['offline', 'warning']);
-    expect(cards[0].querySelector('.apps-health')!.textContent!.trim()).toBe('app-status.health_offline');
-    expect(cards[0].textContent).toContain('apps.public_offline_note');
-    expect(cards[1].querySelector('.apps-health')!.textContent!.trim()).toBe('app-status.health_warning');
-    expect(cards[1].textContent).toContain('apps.health_hint_warning');
-    expect(cards[0].querySelectorAll('.apps-diag > div').length).toBe(5);
+    expect(cards[0].querySelector('.apps-health')!.textContent!.trim()).toBe('app-status.state_maintenance');
+    expect(cards[0].querySelector('.apps-health-hint')!.textContent!.trim()).toBe('apps.hint_maintenance');
+    expect(cards[0].querySelector('q.apps-maintenance-text')!.textContent!.trim()).toBe('Inventura');
+    expect(cards[1].querySelector('.apps-health')!.textContent!.trim()).toBe('app-status.state_on_errors');
+    expect(cards[1].querySelector('.apps-health-hint')!.textContent!.trim()).toBe('apps.hint_errors');
+    expect(cards[0].querySelectorAll('.apps-diag > div').length).toBe(4);
+    expect(el.textContent).not.toContain('diag_response');
     expect(cards[1].querySelector('.apps-diag--bad dd')!.textContent!.trim()).toBe('2');
+    expect(cards[1].querySelectorAll('.apps-diag dd')[3].textContent).toContain('2025');
     const controls = fixture.debugElement.queryAll(By.directive(AppStatusControlComponent)).map(d => d.componentInstance as AppStatusControlComponent);
     expect(controls.map(c => [c.appId, c.showState])).toEqual([['shop', false], ['project-portal', false]]);
+    expect(el.querySelector('.apps-checked')!.textContent).toContain(new Date('2026-11-14T11:00:05+01:00').toTimeString().slice(0, 8));
 
     fixture.componentInstance.refresh();
     expect((ctx.dataHandler as any).get).toHaveBeenCalledTimes(2);
+  });
+
+  /**
+   * @description The errors link to the log of the application filtered to errors - only when the
+   *   user may open that log page; an application without a public part is "admin only" (grey
+   *   when quiet). In maintenance the card shows what visitors see: the quoted text of the admin,
+   *   or - without one - that the page shows its translated default text.
+   * @input portal warning (2 errors) with project-portal-view-logs; js-creator ok + active null;
+   *   then the portal offline with 'Back at 6', then without a text; then without the log
+   *   permission.
+   * @output error links to /admin/project-portal/logs?preset=errors; js-creator --neutral,
+   *   state_admin, hint_admin; portal quote 'Back at 6' + hint_maintenance; without a text no
+   *   quote + hint_maintenance_default; without the permission no error link.
+   */
+  it('links the errors, quotes the maintenance text and names an admin-only application', () => {
+    requiresApps('shop', 'project-portal', 'js-creator');
+    const portal = statuses[1];
+    const answer = (portalState: object) => of([statuses[0], { ...portal, ...portalState },
+      { id: 'js-creator', health: 'ok', active: null, maintenance_message: null, diagnostics: diag(0), checked_at: statuses[0].checked_at }]);
+    (ctx.dataHandler as any).get.and.returnValue(answer({}));
+    ctx.permissions.granted = new Set(['view-eshop', 'shop-orders-view', 'view-project-portal', 'project-portal-projects-view',
+      'project-portal-view-logs', 'view-js-creator', 'js-creator-images-view']);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const card = (id: string) => el.querySelector(`#apps-title-${id}`)!.closest('.apps-card') as HTMLElement;
+
+    const links = Array.from(card('project-portal').querySelectorAll('a.apps-errors-link, .apps-diag dd a')) as HTMLAnchorElement[];
+    expect(links.map(a => a.getAttribute('href'))).toEqual(['/admin/project-portal/logs?preset=errors', '/admin/project-portal/logs?preset=errors']);
+    expect(links[0].textContent!.trim()).toBe('apps.show_errors');
+    const creator = card('js-creator');
+    expect(creator.className).toContain('apps-card--neutral');
+    expect(creator.querySelector('.apps-health')!.textContent!.trim()).toBe('app-status.state_admin');
+    expect(creator.querySelector('.apps-health-hint')!.textContent!.trim()).toBe('apps.hint_admin');
+
+    (ctx.dataHandler as any).get.and.returnValue(answer({ health: 'offline', active: false, maintenance_message: 'Back at 6' }));
+    fixture.componentInstance.refresh();
+    fixture.detectChanges();
+    expect(card('project-portal').querySelector('q.apps-maintenance-text')!.textContent!.trim()).toBe('Back at 6');
+    expect(card('project-portal').querySelector('.apps-health-hint')!.textContent!.trim()).toBe('apps.hint_maintenance');
+
+    (ctx.dataHandler as any).get.and.returnValue(answer({ health: 'offline', active: false, maintenance_message: null }));
+    fixture.componentInstance.refresh();
+    fixture.detectChanges();
+    expect(card('project-portal').querySelector('q.apps-maintenance-text')).toBeNull();
+    expect(card('project-portal').querySelector('.apps-health-hint')!.textContent!.trim()).toBe('apps.hint_maintenance_default');
+
+    ctx.permissions.granted.delete('project-portal-view-logs');
+    (ctx.dataHandler as any).get.and.returnValue(answer({}));
+    fixture.componentInstance.refresh();
+    fixture.detectChanges();
+    expect(card('project-portal').querySelector('a.apps-errors-link')).toBeNull();
+  });
+
+  /**
+   * @description The diagnosis of a card can be folded / unfolded (the button is shown on a
+   *   phone only); the button names the state for assistive technologies.
+   * @input shop card; click the toggle twice.
+   * @output aria-expanded false → true (class apps-card--open, text diag_hide) → false (diag_show);
+   *   aria-controls = id of the figures.
+   */
+  it('folds the diagnosis on a phone', () => {
+    requiresApps('shop');
+    ctx.permissions.granted = new Set(['view-eshop', 'shop-orders-view']);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const toggle = el.querySelector('.apps-diag-toggle') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe(el.querySelector('.apps-diag')!.id);
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('.apps-card')!.classList).toContain('apps-card--open');
+    expect(toggle.textContent!.trim()).toBe('apps.diag_hide');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent!.trim()).toBe('apps.diag_show');
   });
 
   /**

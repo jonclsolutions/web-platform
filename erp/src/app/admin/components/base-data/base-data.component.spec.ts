@@ -14,7 +14,7 @@
 
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick, discardPeriodicTasks } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, convertToParamMap } from '@angular/router';
 import { Subject, of, throwError, config as rxjsConfig } from 'rxjs';
 
 import { BaseDataComponent } from './base-data.component';
@@ -199,6 +199,43 @@ describe('BaseDataComponent', () => {
       component.init(TestBed.inject(Router));
       tick(15 * 60 * 1000);
       expect(ctx.genericTable.invalidateEndpoint).toHaveBeenCalledTimes(1);
+      discardPeriodicTasks();
+    }));
+  });
+
+  describe('link presets', () => {
+    /**
+     * @description A list preset of the address (`?preset=open`, e.g. from the calendar) is taken
+     *   into the filters before the first load when the page accepts it; an unknown one is
+     *   ignored; the bar label comes from `preset_<name>` of the page section; "show all" drops
+     *   it from the filters and the address and reloads.
+     * @input  linkPresets ['open']; address ?preset=open; then ?preset=nope; clearLinkPreset().
+     * @output first load filters contain preset 'open'; linkFilterLabel 'things.preset_open';
+     *   unknown: no preset, label null; clear: no preset, page 1, navigate preset null (replaceUrl),
+     *   refreshData called.
+     */
+    it('applies and clears the list preset of a link', fakeAsync(() => {
+      const route = (preset: string) => ({ snapshot: { queryParamMap: convertToParamMap({ preset }) } });
+      (component as any).linkPresets = ['open'];
+      (component as any).recordRoute = route('open');
+      const router = TestBed.inject(Router);
+      component.init(router);
+      expect(ctx.genericTable.getPaginatedData.calls.argsFor(0)[3]).toEqual(jasmine.objectContaining({ preset: 'open' }));
+      expect(component.linkFilterLabel).toBe('things.preset_open');
+
+      const navigate = spyOn((component as any).recordRouter, 'navigate').and.resolveTo(true);
+      component.currentPage = 3;
+      const refreshes = component.refreshCalls;
+      component.clearLinkPreset();
+      expect(component.filters['preset']).toBeUndefined();
+      expect(component.currentPage).toBe(1);
+      expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { preset: null }, queryParamsHandling: 'merge', replaceUrl: true }));
+      expect(component.refreshCalls).toBe(refreshes + 1);
+      expect(component.linkFilterLabel).toBeNull();
+
+      (component as any).recordRoute = route('nope');
+      (component as any).applyLinkPreset();
+      expect(component.filters['preset']).toBeUndefined();
       discardPeriodicTasks();
     }));
   });

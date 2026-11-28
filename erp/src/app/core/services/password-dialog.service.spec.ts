@@ -8,7 +8,8 @@
  *   dialog): optional parts rendered from the options / defaults, submit null → closes and
  *   resolves true, a text → stays open with the error, '' → stays open without a text, a thrown
  *   error → the default failure text, cancel / close / overlay → false, a new dialog replaces the
- *   open one, the password is cleared and the scroll lock released.
+ *   open one, the password is cleared and the scroll lock released; the optional text field
+ *   (prefilled, limited, its value passed to submit).
  * @dependencies AdminLocalizationService stub (returns the key path); ScrollLockService spy.
  */
 
@@ -71,7 +72,7 @@ describe('PasswordDialogService', () => {
     submit('pw');
     expect(current()!.password).toBe('');
     expect(await result).toBeTrue();
-    expect(submitFn).toHaveBeenCalledWith('pw');
+    expect(submitFn).toHaveBeenCalledWith('pw', '');
     expect(dialogs().length).toBe(0);
     expect(scrollLock.unlock).toHaveBeenCalledTimes(1);
   });
@@ -80,7 +81,7 @@ describe('PasswordDialogService', () => {
    * @description Without the optional parts only the title, the default label and buttons; an
    *   empty password is not submitted.
    * @input title only; submit with an empty password; password 'z' + click on confirm.
-   * @output no message / warning; label password-dialog.label; confirm disabled; submit not called;
+   * @output no message / warning / text field; label password-dialog.label; confirm disabled; submit not called;
    *   with a password the confirm button of the footer submits the form ('z').
    */
   it('uses the defaults and needs a password', () => {
@@ -89,6 +90,7 @@ describe('PasswordDialogService', () => {
     render();
     expect(dialogEl().querySelector('.pwd-message')).toBeNull();
     expect(dialogEl().querySelector('.pwd-warning')).toBeNull();
+    expect(dialogEl().querySelector('textarea')).toBeNull();
     expect(dialogEl().querySelector('label')!.textContent).toBe('password-dialog.label');
     expect((dialogEl().querySelector('.am-btn--primary') as HTMLButtonElement).disabled).toBeTrue();
     current()!.submit();
@@ -101,7 +103,7 @@ describe('PasswordDialogService', () => {
     const confirm = dialogEl().querySelector('.am-btn--primary') as HTMLButtonElement;
     expect(confirm.getAttribute('form')).toBe(dialogEl().querySelector('form')!.id);
     confirm.click();
-    expect(submitFn).toHaveBeenCalledOnceWith('z');
+    expect(submitFn).toHaveBeenCalledOnceWith('z', '');
   });
 
   /**
@@ -131,6 +133,33 @@ describe('PasswordDialogService', () => {
     (dialogEl().querySelector('.am-close') as HTMLButtonElement).click();
     expect(await result).toBeFalse();
     expect(dialogs().length).toBe(0);
+  });
+
+  /**
+   * @description The optional text field: rendered above the password with its label, hint,
+   *   counter and maximum length, prefilled; the edited text goes to submit with the password.
+   *   Without the option there is no field and submit gets ''.
+   * @input note {label 'Text', value 'Old', hint 'Seen by visitors', maxLength 20}; text changed
+   *   to 'New text'; submit 'pw'.
+   * @output textarea with value 'Old', maxlength 20, label 'Text', hint 'Seen by visitors (3 / 20)';
+   *   submit('pw', 'New text').
+   */
+  it('offers an optional text field', async () => {
+    const submitFn = jasmine.createSpy('submit').and.resolveTo(null);
+    service.open({ title: 'T', note: { label: 'Text', value: 'Old', hint: 'Seen by visitors', maxLength: 20 }, submit: submitFn });
+    render();
+    await flushAsync();
+    render();
+    const area = dialogEl().querySelector('textarea.pwd-note') as HTMLTextAreaElement;
+    expect(area.value).toBe('Old');
+    expect(area.getAttribute('maxlength')).toBe('20');
+    expect(dialogEl().querySelector(`label[for="${area.id}"]`)!.textContent!.trim()).toBe('Text');
+    expect(dialogEl().querySelector('.pwd-note-hint')!.textContent!.trim()).toBe('Seen by visitors (3 / 20)');
+
+    current()!.note = 'New text';
+    submit('pw');
+    await flushAsync();
+    expect(submitFn).toHaveBeenCalledOnceWith('pw', 'New text');
   });
 
   /**

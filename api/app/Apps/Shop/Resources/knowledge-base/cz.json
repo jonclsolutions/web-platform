@@ -108,7 +108,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Záhlaví Přehled e-shopu ukazuje čas poslední aktualizace a tlačítko Obnovit. Vedle je stav veřejného e-shopu a pro účty s oprávněním Přepnout e-shop do režimu údržby (shop-set-maintenance-mode) tlačítko Vypnout aplikaci / Zapnout aplikaci (postup v kapitole Aplikace)."
+              "content": "Záhlaví Přehled e-shopu ukazuje čas poslední aktualizace a tlačítko Obnovit. Vedle je stav veřejného e-shopu a pro účty s oprávněním Přepnout e-shop do režimu údržby (shop-set-maintenance-mode) tlačítko Zapnout údržbu / Ukončit údržbu; při zapnutí můžete napsat vlastní text stránky údržby (postup v kapitole Aplikace)."
             },
             {
               "type": "alert",
@@ -416,6 +416,18 @@
                   "title": "Smazání a obnova",
                   "text": "shop-products-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "08. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Čeká na vyřízení: Produkty s nízkou zásobou - aktivní produkty se zásobou na úrovni upozornění nebo pod ní. Kliknutím otevřete seznam produktů vyfiltrovaný jen na ně."
               ]
             }
           ]
@@ -871,6 +883,18 @@
                   "title": "Smazání a obnova",
                   "text": "shop-orders-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "11. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Čeká na vyřízení: Objednávky e-shopu k vyřízení - objednávky ve stavu čeká, potvrzená nebo zpracovává se. Kliknutím otevřete seznam objednávek vyfiltrovaný jen na ně."
               ]
             }
           ]
@@ -1379,6 +1403,18 @@
                   "title": "Smazání a obnova",
                   "text": "shop-coupons-delete"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "05. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Začíná kupón / Končí kupón - první a poslední den platnosti aktivního kupónu (ikona štítku). Kliknutím otevřete přímo daný kupón."
               ]
             }
           ]

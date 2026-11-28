@@ -47,5 +47,6 @@ export const JS_CREATOR_APP: AppManifest = {
       ],
     },
   ],
+  logsPage: 'logs',
   adminRoutes: JS_CREATOR_ADMIN_ROUTES,
 };

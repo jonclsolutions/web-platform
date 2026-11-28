@@ -4,24 +4,27 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Status of an application with its maintenance switch: a coloured dot with
- *   online / maintenance / problem and, for a user with the switch permission, the button that
- *   opens the shared password dialog (target state, warning, password of the signed-in user). The
- *   same control in the header of every application dashboard and on the page Applications.
+ * @description Status of an application with its maintenance switch: a coloured dot with the state
+ *   (switched on / errors / maintenance / admin only - AppStatusService.labelKeyOf) and, for a user
+ *   with the switch permission and a known state, the button "Start maintenance" / "End
+ *   maintenance" that opens the shared password dialog (target state, warning, password of the
+ *   signed-in user; when starting it also the text of the maintenance page - only for an
+ *   application whose page shows the saved text, `maintenance.showsMessage`). A success is confirmed
+ *   by a short note beside the button (no extra dialog - the state changes in place). The same
+ *   control in the header of every application dashboard and on the page Applications.
  * @usage `<app-status-control appId="web" />`; `[showState]="false"` = only the button (the
  *   page Applications shows the state itself).
- * @dependencies AppStatusService (state, switch), AdminLocalizationService (section `app-status`,
- *   names of the applications in `admin-layout`), PasswordDialogService (the confirmation),
- *   AlertDialogService (success; a refusal of the API is announced by DataHandler).
+ * @dependencies AppStatusService (state, texts, switch), AdminLocalizationService (section
+ *   `app-status`, names of the applications in `admin-layout`), PasswordDialogService (the
+ *   confirmation; a refusal of the API is announced by DataHandler).
  */
 
-import { ChangeDetectionStrategy, Component, Input, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
-import { AlertDialogService } from '../../../core/services/alert-dialog.service';
 import { PasswordDialogService } from '../../../core/services/password-dialog.service';
 import { AppManifest, appById } from '../../../apps/apps.registry';
-import { AppHealth, AppStatusService } from './app-status.service';
+import { AppStatusService, AppTone, MAINTENANCE_MESSAGE_MAX } from './app-status.service';
 
 @Component({
   selector: 'app-status-control',
@@ -31,6 +34,9 @@ import { AppHealth, AppStatusService } from './app-status.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppStatusControlComponent implements OnInit {
+  /** How long the note of a successful switch stays beside the button (ms). */
+  static readonly NOTICE_MS = 6000;
+
   /** Id of the application. */
   @Input({ required: true }) appId!: string;
   /** Show the dot and the state text (false = only the switch button). */
@@ -38,11 +44,16 @@ export class AppStatusControlComponent implements OnInit {
 
   readonly status = inject(AppStatusService);
   private readonly i18n = inject(AdminLocalizationService);
-  private readonly alerts = inject(AlertDialogService);
   private readonly passwordDialog = inject(PasswordDialogService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Note of the last successful switch (announced by the live region, hidden after NOTICE_MS). */
+  readonly notice = signal<string | null>(null);
+  private noticeTimer?: ReturnType<typeof setTimeout>;
 
   ngOnInit(): void {
     this.status.load();
+    this.destroyRef.onDestroy(() => clearTimeout(this.noticeTimer));
   }
 
   /** Manifest of the application. */
@@ -50,14 +61,28 @@ export class AppStatusControlComponent implements OnInit {
     return appById(this.appId);
   }
 
-  /** Health shown (unknown while loading). */
-  get health(): AppHealth | 'unknown' {
-    return this.status.statusOf(this.appId)?.health ?? 'unknown';
+  /** Colour of the state (unknown while loading). */
+  get tone(): AppTone {
+    return this.status.toneOf(this.status.statusOf(this.appId));
   }
 
-  /** The public part is online (unknown = true, the switch then offers maintenance). */
+  /** Text of the state. */
+  get stateText(): string {
+    return this.t(this.status.labelKeyOf(this.status.statusOf(this.appId)));
+  }
+
+  /** The public part is switched on (only meaningful when the state is known). */
   get active(): boolean {
     return this.status.statusOf(this.appId)?.active !== false;
+  }
+
+  /**
+   * The switch is offered: the user has its permission and the state is known (not loading, not
+   * unreadable) - an unknown state must not offer "Start maintenance" by guess.
+   */
+  get canSwitch(): boolean {
+    const st = this.status.statusOf(this.appId);
+    return !!st && typeof st.active === 'boolean' && this.status.canSwitch(this.appId);
   }
 
   /** The control has something to show: a known state, or a switch. */
@@ -75,29 +100,51 @@ export class AppStatusControlComponent implements OnInit {
   }
 
   /**
-   * @description Asks for the password to switch to the opposite state (shared password dialog)
-   *   and saves the change; the API checks the password. A refusal (e.g. a wrong password) is
-   *   announced by the API error dialog of DataHandler and the dialog stays open for another try.
+   * @description Asks for the password to switch to the opposite state (shared password dialog;
+   *   when starting the maintenance of an application whose page shows the saved text also for
+   *   that text, prefilled with the saved one - empty = the translated default of the page) and
+   *   saves the change; the API checks the password. A refusal (e.g. a wrong
+   *   password) is announced by the API error dialog of DataHandler and the dialog stays open for
+   *   another try. A success shows a short note beside the button.
    * @returns Promise - true = switched, false = cancelled.
    */
   async open(): Promise<boolean> {
     const app = this.app;
-    if (!app) return false;
+    if (!app || !this.canSwitch) return false;
     const targetActive = !this.active;
+    const defaultMessage = this.t('default_message');
+    const saved = this.status.statusOf(app.id)?.maintenance_message;
+    const withText = !targetActive && !!app.maintenance?.showsMessage;
     const done = await this.passwordDialog.open({
-      title: this.t('modal_title'),
+      title: targetActive ? this.t('modal_title_on') : this.t('modal_title_off'),
       message: this.t('modal_intro'),
       highlight: targetActive ? this.t('modal_state_active') : this.t('modal_state_maintenance'),
       highlightTone: targetActive ? 'success' : 'warning',
       warning: targetActive ? this.t('modal_warning_on') : this.t('modal_warning_off'),
+      note: withText ? {
+        label: this.t('modal_message_label'),
+        hint: this.t('modal_message_hint'),
+        value: saved ?? '',
+        maxLength: MAINTENANCE_MESSAGE_MAX,
+      } : undefined,
       label: this.t('modal_password_label'),
-      confirmLabel: this.t('modal_confirm'),
-      submit: password => firstValueFrom(this.status.setActive(app, targetActive, password, this.t('default_message')))
+      confirmLabel: targetActive ? this.t('switch_on') : this.t('switch_off'),
+      submit: (password, note) => firstValueFrom(this.status.setActive(app, targetActive, password, defaultMessage, withText ? note : undefined))
         .then(() => null, () => ''),
     });
     if (done) {
-      this.alerts.open(this.t('success_title'), targetActive ? this.t('success_active') : this.t('success_maintenance'), 'success');
+      this.showNotice(targetActive ? this.t('success_active') : this.t('success_maintenance'));
     }
     return done;
+  }
+
+  /**
+   * @description Shows the note of a successful switch for NOTICE_MS.
+   * @param text Note.
+   */
+  private showNotice(text: string): void {
+    clearTimeout(this.noticeTimer);
+    this.notice.set(text);
+    this.noticeTimer = setTimeout(() => this.notice.set(null), AppStatusControlComponent.NOTICE_MS);
   }
 }

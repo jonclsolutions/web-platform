@@ -29,11 +29,11 @@
               "cards": [
                 {
                   "title": "Core (system)",
-                  "text": "The common base of all applications: user accounts, roles and permissions, legal documents, company details, the calendar, logs and security monitoring. Switch to Core with the Core tab in the header."
+                  "text": "The common base of all applications: user accounts, roles and permissions, legal documents, company details, the calendar, logs and security monitoring. Switch to Core with the module switcher in the middle of the header."
                 },
                 {
                   "title": "Applications",
-                  "text": "Separate parts of the system, for example Web, E-shop or Project portal. Each has its own menu, dashboard, logs and pages. Switch between applications with the Applications button in the header."
+                  "text": "Separate parts of the system, for example Web, E-shop or Project portal. Each has its own menu, dashboard, logs and pages. Switch between applications with the module switcher in the middle of the header - it shows the name of the open module (e.g. Core)."
                 },
                 {
                   "title": "Public part",
@@ -145,14 +145,14 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "Click the Core tab in the header to work with the system pages (accounts, settings, legal documents, logs).",
-                "Click the Applications button and choose an application to work with the website, the e-shop or the project portal.",
+                "Click the module switcher in the middle of the header - it shows the name of the open module (e.g. Core or Web).",
+                "In its menu choose Core for the system pages (accounts, settings, legal documents, logs), or an application to work with the website, the e-shop or the project portal.",
                 "The left menu switches to the pages of the chosen module and its first page you may open is shown (usually the welcome page or the dashboard)."
               ]
             },
             {
               "type": "text",
-              "content": "An application you have no permission for is not offered at all. The overview of all applications with their state (online, maintenance, problem) is on the Applications page."
+              "content": "An application you have no permission for is not offered at all. The overview of all applications with their state (on, errors, maintenance) is on the Applications page."
             }
           ]
         },
@@ -1062,7 +1062,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The calendar gathers in one place the important dates of all modules (start and end of discount coupons, project deadlines, lead follow-ups, expiring links) and the open work (new inquiries, new applications, orders to process …). You can also add your own personal reminders."
+              "content": "The calendar collects in one place the important dates and the open work of all modules you have permissions for, and your personal reminders. Which dates and tasks a module sends to the calendar is described in its help, in the chapter “In the calendar”."
             },
             {
               "type": "alert",
@@ -1089,27 +1089,14 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Above the calendar is a panel with work that is waiting for someone. Each item shows the count and the age of the oldest waiting record (for example “oldest 3 days ago”). Click an item to open the page where you handle the work. When nothing waits, the panel shows All done."
+              "content": "To the right of the calendar (below it on a phone) is the panel with the work waiting for you. Each item shows the count, the module and the age of the oldest waiting record (for example “oldest 3 days ago”). When nothing waits, the panel shows All done."
             },
             {
-              "type": "grid",
-              "cards": [
-                {
-                  "title": "System",
-                  "text": "New security events nobody has evaluated yet."
-                },
-                {
-                  "title": "Web",
-                  "text": "New inquiries from the website and new job applications."
-                },
-                {
-                  "title": "E-shop",
-                  "text": "E-shop orders to process and products with low stock."
-                },
-                {
-                  "title": "Project portal",
-                  "text": "Leads without contact for 14 days or more and orders without a project yet."
-                }
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "A click on an item opens the list already filtered to the waiting records. Above the table this is stated together with a button that removes the filter.",
+                "Your personal reminders past their date that are not done yet are listed one by one in the panel - also from earlier months. You can mark them done or open them right there."
               ]
             }
           ]
@@ -1118,37 +1105,29 @@
           "heading": "03. Dates in the calendar",
           "blocks": [
             {
+              "type": "text",
+              "content": "The modules add their dates automatically from the data of the administration - you do not create or edit them in the calendar. Every date has the colour of its module and an icon of its kind. A click on a date opens the very record it belongs to."
+            },
+            {
               "type": "grid",
               "cards": [
                 {
+                  "title": "Overdue",
+                  "text": "A date that has passed and was not handled has a warning icon and the label Overdue - the module colour stays."
+                },
+                {
                   "title": "Activation expires",
-                  "text": "The day the activation link of a new account stops working (System)."
-                },
-                {
-                  "title": "Coupon starts / ends",
-                  "text": "The first and the last day a discount coupon is valid (E-shop)."
-                },
-                {
-                  "title": "Project deadline",
-                  "text": "The planned completion of a project (Project portal)."
-                },
-                {
-                  "title": "Follow up",
-                  "text": "14 days have passed since the last contact with a lead (Project portal)."
-                },
-                {
-                  "title": "Form expires",
-                  "text": "The link to the order form for a client stops working (Project portal)."
+                  "text": "The day the activation link of a new account stops working (System); a click opens the account."
                 },
                 {
                   "title": "Personal events",
-                  "text": "Your own reminders (chapter 05)."
+                  "text": "Your own reminders and notes - see the chapter Personal events."
+                },
+                {
+                  "title": "Dates of the modules",
+                  "text": "The other kinds of dates are described in the help of the module they come from."
                 }
               ]
-            },
-            {
-              "type": "text",
-              "content": "The dates of the modules come automatically from the data of the administration - you do not create or edit them in the calendar. Click a date to open the page it belongs to. A date that has passed without being handled is marked Overdue."
             }
           ]
         },
@@ -1159,20 +1138,20 @@
               "type": "grid",
               "cards": [
                 {
+                  "title": "Arrows",
+                  "text": "Previous or next month. When you are not in the current month, a Today button appears next to the month name and takes you back to today."
+                },
+                {
+                  "title": "Filter",
+                  "text": "The Filter button opens the list of modules. Switching a module off hides its dates; the number on the button shows how many modules are hidden. The module colours are explained there."
+                },
+                {
                   "title": "Month / List",
-                  "text": "View switch: a month grid, or a clear list of the dates of the month."
+                  "text": "The month grid, or a clear list of the dates of the month."
                 },
                 {
-                  "title": "Arrows and Today",
-                  "text": "The arrows go to the previous or next month, Today returns to the current month."
-                },
-                {
-                  "title": "Shown modules",
-                  "text": "Coloured switches of the modules (System, Personal, Web, E-shop, Project portal). Switching a module off hides its dates. Every module has its own colour in the calendar."
-                },
-                {
-                  "title": "A full day",
-                  "text": "When not all dates fit into a day, “+N more” is shown. All dates of the day are in the List view."
+                  "title": "Full day",
+                  "text": "When not all dates fit into a day, “+N more” is shown - a click shows all dates of the day in the day panel (on a phone the page scrolls to it)."
                 }
               ]
             }
@@ -1222,7 +1201,8 @@
               "items": [
                 "Click your event to edit it (form Edit personal event).",
                 "Mark as done / Mark as not done change the state without opening the form.",
-                "Delete removes the event permanently after confirmation - it cannot be undone."
+                "Delete removes the event permanently after confirmation - it cannot be undone.",
+                "An event being written cannot be closed by mistake - the system asks before closing."
               ]
             },
             {
@@ -1244,11 +1224,11 @@
                 },
                 {
                   "title": "Dates of a module are missing",
-                  "text": "You have no permission for the page the dates come from, or the module is switched off in Shown modules."
+                  "text": "You have no permission for the page the dates come from, or the module is hidden in the Filter."
                 },
                 {
                   "title": "A date is wrong",
-                  "text": "Correct the data on the page the date comes from (coupon, project, lead) - the calendar follows by itself."
+                  "text": "Correct the data on the page the date comes from - the calendar updates itself."
                 }
               ]
             }
@@ -3645,6 +3625,18 @@
               ]
             }
           ]
+        },
+        {
+          "heading": "08. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Waiting for you: New security events - events in the state New. A click opens the list filtered to them."
+              ]
+            }
+          ]
         }
       ]
     },
@@ -3656,7 +3648,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The Applications page shows all applications you can manage (website, e-shop, project portal …), their current status and a simple diagnosis. With the permission you switch an application off into maintenance mode and on again from here."
+              "content": "The Applications page shows all applications you can manage (website, e-shop, project portal …), their state and a simple diagnosis from the log of the application. With the permission you start and end the maintenance mode of the public part from here."
             },
             {
               "type": "text",
@@ -3665,28 +3657,37 @@
           ]
         },
         {
-          "heading": "01. Status of an application",
+          "heading": "01. State of an application",
           "blocks": [
             {
               "type": "grid",
               "cards": [
                 {
-                  "title": "Online (green)",
-                  "text": "The public part runs and all is well."
+                  "title": "On (green)",
+                  "text": "The public part is switched on and the application reported no error in the last hour."
                 },
                 {
-                  "title": "Online · problem (orange)",
-                  "text": "It runs, but reported errors or a slow response in the last 24 hours - check the logs of the application."
+                  "title": "On · errors (orange)",
+                  "text": "An error appeared in the log of the application in the last hour (e.g. an e-mail not sent). The link Show the errors in the log opens its log with the errors only."
                 },
                 {
-                  "title": "Offline · maintenance (red)",
-                  "text": "The public part is switched off - visitors see the maintenance page."
+                  "title": "Maintenance (red)",
+                  "text": "The public part is switched off and visitors see the maintenance page with the text entered when starting the maintenance (quoted under the state). Without a text of your own the page shows its default text in the language of the visitor."
                 },
                 {
-                  "title": "Unavailable",
+                  "title": "Admin only (grey)",
+                  "text": "The application has no public part and runs in the administration only; with an error in the last hour it is orange."
+                },
+                {
+                  "title": "State unavailable",
                   "text": "The data of the application could not be read - a server problem; contact technical support."
                 }
               ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The state comes from the maintenance switch and the log of the application. It does not check that the public pages really load (e.g. during a hosting outage) - that is why it says “On”, not “Online”."
             }
           ]
         },
@@ -3697,26 +3698,22 @@
               "type": "grid",
               "cards": [
                 {
-                  "title": "Data response",
-                  "text": "How fast the server answered (in milliseconds). Units to hundreds of ms are normal."
-                },
-                {
-                  "title": "Entries in 24 h",
-                  "text": "The number of entries in the log of the application in the last 24 hours - shows the load."
+                  "title": "Log entries in 24 h",
+                  "text": "The number of entries in the log of the application in the last 24 hours - edits of the administrators count too."
                 },
                 {
                   "title": "Errors in 24 h",
-                  "text": "The number of errors in the last 24 hours."
+                  "text": "The number of errors in the last 24 hours. Above zero, and when you may open the log of the application, the number leads straight to the errors in the log."
                 },
                 {
-                  "title": "Last activity / Last error",
-                  "text": "When something last happened in the application and when the last error occurred."
+                  "title": "Last log entry / Last error",
+                  "text": "When something was last written to the log and when the last error occurred (with the year)."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "The status and diagnosis refresh by themselves every 10 seconds while the page is open and the browser tab is active. Refresh status loads them at once; the time of the last check is next to the button."
+              "content": "Only an error of the last hour keeps the state orange; an older one stays only in the 24-hour count, so a fixed problem does not glow all day. The state and diagnosis refresh by themselves every 10 seconds while the page is open and the browser tab is active; the time of the last check is in the header next to the Refresh button. On a phone the diagnosis is folded under Show diagnostics."
             }
           ]
         },
@@ -3725,34 +3722,34 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The Manage button of an application opens its first page you may open. You can also switch between applications with the Applications button in the header."
+              "content": "The Manage button of an application opens its first page you may open. You can also switch between applications with the switcher in the header (it shows the name of the open application)."
             }
           ]
         },
         {
-          "heading": "04. Switching an application off and on (maintenance mode)",
+          "heading": "04. Maintenance mode",
           "blocks": [
             {
               "type": "flow",
               "steps": [
                 {
-                  "label": "Switch application off",
-                  "text": "At the application press Switch application off (the button is also in the header of the application dashboard).",
+                  "label": "Start maintenance",
+                  "text": "At the application press Start maintenance (the button is also in the header of the application dashboard).",
                   "active": true
                 },
                 {
-                  "label": "Administrator verification",
-                  "text": "The window shows the new state OFFLINE – MAINTENANCE MODE and what will happen. Enter your current password.",
+                  "label": "Text and password",
+                  "text": "The window shows the new state MAINTENANCE MODE and the field Text of the maintenance page, prefilled with your last text. Empty = the default text of the page in the language of the visitor; a text of your own is shown in every language instead of the main text of the page. Enter your current password.",
                   "active": false
                 },
                 {
-                  "label": "Confirm and save",
-                  "text": "The public part switches off and visitors see the maintenance page with the logo, a short notice, contacts and a language switch. The administration keeps running.",
+                  "label": "Save",
+                  "text": "The public part switches off and visitors see the maintenance page with the logo, the maintenance text, contacts and a language switch. The administration keeps running; a short confirmation appears next to the button.",
                   "active": false
                 },
                 {
-                  "label": "Switch application on",
-                  "text": "The same steps switch the application on - state ONLINE – NORMAL OPERATION. A visitor on the maintenance page returns to the website once they open or reload it.",
+                  "label": "End maintenance",
+                  "text": "End maintenance and your password switch the application on again - state ON – NORMAL OPERATION. A visitor on the maintenance page returns to the website once they open or reload it.",
                   "active": false
                 }
               ]
@@ -3760,11 +3757,11 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Switching an application off immediately takes its public part offline for all visitors (for example the e-shop takes no orders, clients cannot get into the portal). Use it only for the time strictly necessary and do not forget to switch the application on again."
+              "content": "Maintenance immediately takes the public part of the application offline for all visitors (for example the e-shop takes no orders, clients cannot get into the portal). Use it only for the time strictly necessary and do not forget to end it."
             },
             {
               "type": "text",
-              "content": "Only accounts with the maintenance permission of the application see the button. Every change of the state is written to the log of the application."
+              "content": "Only accounts with the maintenance permission of the application see the button, and only when the state of the application is known. Every change of the state is written to the log of the application."
             }
           ]
         }

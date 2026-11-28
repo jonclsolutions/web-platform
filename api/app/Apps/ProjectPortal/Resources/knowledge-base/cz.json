@@ -21,11 +21,11 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Záhlaví Přehled projektového portálu ukazuje čas poslední aktualizace a tlačítko Aktualizovat (načte znovu i stav portálu). Vpravo je stav veřejné části: Online (zelená), Online · problém (oranžová - chyby v logu za 24 hodin nebo pomalá odezva), Offline · údržba (červená) nebo Nedostupné."
+              "content": "Záhlaví Přehled projektového portálu ukazuje čas poslední aktualizace a tlačítko Aktualizovat (načte znovu i stav portálu). Vpravo je stav veřejné části: Zapnuto (zelená), Zapnuto · chyby (oranžová - chyba v logu za poslední hodinu), Údržba (červená) nebo Stav nelze zjistit."
             },
             {
               "type": "text",
-              "content": "S oprávněním Vypnout / zapnout veřejný portál a objednávkový formulář (project-portal-set-maintenance-mode) je vedle tlačítko Vypnout aplikaci / Zapnout aplikaci; změnu potvrdíte svým heslem (postup v kapitole Aplikace)."
+              "content": "S oprávněním Vypnout / zapnout veřejný portál a objednávkový formulář (project-portal-set-maintenance-mode) je vedle tlačítko Zapnout údržbu / Ukončit údržbu; při zapnutí upravíte text stránky údržby a změnu potvrdíte svým heslem (postup v kapitole Aplikace)."
             },
             {
               "type": "alert",
@@ -254,6 +254,21 @@
               ]
             }
           ]
+        },
+        {
+          "heading": "07. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Ozvat se - 14 dní od posledního kontaktu s otevřeným leadem (ikona telefonu).",
+                "Vyprší formulář - den, kdy přestane platit odkaz na objednávkový formulář pro klienta (ikona odkazu).",
+                "Kliknutím na termín otevřete přímo daný lead.",
+                "Čeká na vyřízení: Leady bez kontaktu 14+ dní - kliknutím otevřete seznam leadů vyfiltrovaný jen na ně."
+              ]
+            }
+          ]
         }
       ]
     },
@@ -379,6 +394,18 @@
                   "title": "Založení projektu z objednávky",
                   "text": "project-portal-projects-create"
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "07. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Čeká na vyřízení: Objednávky bez projektu - objednávky, ze kterých ještě nebyl založen projekt. Kliknutím otevřete seznam vyfiltrovaný jen na ně (vidí jen ten, kdo smí zobrazit projekty i objednávky)."
               ]
             }
           ]
@@ -821,6 +848,19 @@
                   "title": "Nefunguje stažení souboru",
                   "text": "Odkazy ke stažení jsou časově omezené. Klient otevře Soubory znovu nebo klikne na obnovení vpravo nahoře – načtou se nové odkazy."
                 }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "12. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Termín projektu - plánované dokončení nedokončeného projektu (ikona vlajky); kliknutím otevřete projekt.",
+                "Čeká na vyřízení: Projekty po termínu - nedokončené projekty, jejichž plánované dokončení už minulo. Kliknutím otevřete seznam vyfiltrovaný jen na ně."
               ]
             }
           ]

@@ -54,7 +54,7 @@ class WebSiteSettingController extends Controller
     {
         $settings = WebSiteSetting::first() ?? WebSiteSetting::create([
             'is_web_active'           => true,
-            'web_maintenance_message' => 'We apologize, but the website is currently undergoing maintenance.',
+            'web_maintenance_message' => null,
         ]);
 
         return $this->respond($settings);
@@ -131,7 +131,7 @@ class WebSiteSettingController extends Controller
     {
         $settings = WebSiteSetting::first() ?? WebSiteSetting::create([
             'is_web_active'           => true,
-            'web_maintenance_message' => 'We apologize, but the website is currently undergoing maintenance.',
+            'web_maintenance_message' => null,
         ]);
 
         return $this->respond([
@@ -203,7 +203,7 @@ class WebSiteSettingController extends Controller
     {
         $validated = $request->validate(['show_footer_copyright' => 'required|boolean']);
 
-        $settings = WebSiteSetting::first() ?? new WebSiteSetting(['is_web_active' => true, 'web_maintenance_message' => 'We apologize, but the website is currently undergoing maintenance.']);
+        $settings = WebSiteSetting::first() ?? new WebSiteSetting(['is_web_active' => true, 'web_maintenance_message' => null]);
         $settings->show_footer_copyright = (bool) $validated['show_footer_copyright'];
         $settings->save();
         Cache::forget(self::CACHE_KEY);

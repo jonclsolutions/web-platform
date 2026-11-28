@@ -13,5 +13,6 @@
 
 return [
     'is_shop_active' => 1,
-    'maintenance_message' => 'Omlouváme se, na systému momentálně probíhá údržba. Zkuste to prosím později.',
+    // null = the maintenance page shows its own translated text (the admin writes one when switching off)
+    'maintenance_message' => null,
 ] + require __DIR__ . '/shop_order_email.php';
