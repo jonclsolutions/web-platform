@@ -42,7 +42,7 @@
 #   ./dev.sh npm <args>              npm … in erp/        ./dev.sh npx <args>   npx … in erp/
 #   ./dev.sh shell [service]         bash in a container (default: a new dev container)
 #   ./dev.sh test [args]             all unit tests (tests/unit_tests/run_all.sh) in the container
-#   ./dev.sh release <tag>           release a version: changelog → commit → tag → push (deploy/release.sh)
+#   ./dev.sh release [tag]           release a version: CI green → changelog → commit → tag → push (deploy/release.sh; no tag = the next vYYYY.MM.N)
 #   ./dev.sh deps-audit              known vulnerabilities of the production npm / Composer packages
 #   ./dev.sh deps-fix                update ONLY the vulnerable packages within the allowed versions
 #                                    (no new major version), run all tests, list what still needs a

@@ -7,8 +7,8 @@
  * @author JS
  * @created 2026
  * @description Release notes of the running installation (App\Support\Changelog\Changelog):
- *   - index (admin, every signed-in user - page Core → Releases, the version in the sidebar and
- *     the notice after an update): the releases up to the running version with the changes of
+ *   - index (admin, every signed-in user - page Core → Releases with the running version in its
+ *     header, and the notice after an update): the releases up to the running version with the changes of
  *     the core and of the applications the user may open (tab permission; the sysadmin all);
  *   - publicIndex (no sign-in): the public changes of ONE application - only when its manifest
  *     enables publicChangelog() (off for the web, the e-shop and the project portal), else 404.

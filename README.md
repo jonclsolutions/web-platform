@@ -404,19 +404,23 @@ admin - not a commit message):
 
 `type` security / added / changed / fixed / removed; `area` `core` or an application id; `part`
 admin / public; `ref` optional ticket. `php artisan changelog:check` validates it (also a unit
-test). The admin shows it on Core → Releases (the running version is at the bottom of the
-sidebar; after an update a notice appears only in the module whose part changed). The public part
+test) and refuses a text that reads as Czech. The admin shows it on Core → Releases (the running
+version is in the header of that page; after an update a notice appears only in the module whose part changed). The public part
 of an application shows nothing unless its API manifest enables `publicChangelog()`
 (`GET /api/public/releases/{app}`).
 
-**A release** (after the tests and the manual regression of `tests/regression_tests/`):
+**A release** (after the manual regression of `tests/regression_tests/`):
 
 ```bash
-./dev.sh release v2026.11.2          # = deploy/release.sh: changelog → commit → tag → push
+./dev.sh release                     # = deploy/release.sh: CI green → changelog → commit → tag → push
+./dev.sh release v2026.11.2          # the same with the tag given (it must be the next one)
 ```
 
-It moves `unreleased` under the tag (refuses an empty one), shows the notes, commits, tags and
-pushes. A tag without its section in the changelog (e.g. created on the GitHub web) is refused by
+The tag is `vYYYY.MM.N` - the N-th release of the month from 1; without it the next one of the
+changelog (`php artisan changelog:next`). The script first checks with the GitHub CLI that the CI
+of exactly this commit on `main` finished green (a red build never gets a tag), then moves
+`unreleased` under the tag (refuses an empty one, a Czech text, a skipped or repeated N), shows
+the notes, commits, tags and pushes. A tag without its section in the changelog (e.g. created on the GitHub web) is refused by
 the workflow. GitHub Actions (`.github/workflows/release.yml`) then checks the notes, runs all unit tests, builds and pushes the
 images `ghcr.io/<owner>/<repo>-api|web:<tag>` and runs `/srv/app/deploy.sh release <tag>` on the
 VPS: check of `.env`, backup (database + `storage/app`), stop of the API, `migrate --force` +

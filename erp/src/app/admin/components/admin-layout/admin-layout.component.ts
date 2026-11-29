@@ -21,6 +21,8 @@
  * - UserAvatarComponent: own profile photo in the header.
  * - AdminModulesService: which modules and pages the user may open; admin-navigation.config +
  *   apps.registry: the sidebars and the applications; AdminIconComponent: icons of the menus.
+ * - NewVersionBarComponent: the bar "a new version is available - reload" when a new release
+ *   was deployed while the tab is open.
  * - ReleaseNoticeComponent: the notice after an update of the current module (the running
  *   version and the release notes are on the page Core → Releases).
  * - AdminNotificationsService + NavBadgeComponent: unread records - red numbers at the menu
@@ -52,6 +54,7 @@ import { AdminIconComponent, AdminIconName } from '../admin-icon/admin-icon.comp
 import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 import { KNOWLEDGE_BASE_URL } from '../page-help/page-help.component';
 import { ReleaseNoticeComponent } from '../releases/release-notice.component';
+import { NewVersionBarComponent } from '../releases/new-version-bar.component';
 import { AdminNotificationsService, NavBadge } from '../../../core/services/admin-notifications.service';
 import { NavBadgeComponent } from '../nav-badge/nav-badge.component';
 
@@ -71,7 +74,7 @@ export const NAV_COLLAPSED_STORAGE_KEY = 'jsw_admin_nav_collapsed';
   templateUrl: './admin-layout.component.html',
   styleUrls: ['../../shared-styles/theme.css', '../../../shared/styles/base.css', './admin-layout.component.css'],
   standalone: true,
-  imports: [CommonModule, RouterModule, DatePipe, UserAvatarComponent, AdminIconComponent, ReleaseNoticeComponent, NavBadgeComponent],
+  imports: [CommonModule, RouterModule, DatePipe, UserAvatarComponent, AdminIconComponent, ReleaseNoticeComponent, NewVersionBarComponent, NavBadgeComponent],
   providers: [
     { provide: LOCALE_ID, useValue: 'cs-CZ' }
   ]

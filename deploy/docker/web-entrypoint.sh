@@ -9,8 +9,9 @@
 #   - the PUBLIC settings of this installation read by the Angular app before its bundle
 #   (erp/public/runtime-config.js, environment.prod.ts) - from the environment, checks the
 #   settings of the Caddyfile, then runs the given command (Caddy).
-# @note Environment: TURNSTILE_SITE_KEY (public site key of Cloudflare Turnstile), SITE_DOMAIN,
-#   ACME_EMAIL (Caddyfile).
+# @note Environment: TURNSTILE_SITE_KEY (public site key of Cloudflare Turnstile), APP_VERSION
+#   (the release tag of the image, web.Dockerfile - the admin compares it with /api/version and
+#   offers a reload after a release), SITE_DOMAIN, ACME_EMAIL (Caddyfile).
 # @security Only public values go to the browser. Every value is checked against a strict pattern
 #   before it is written into JavaScript (no injection through the .env).
 # =============================================================================
@@ -28,10 +29,14 @@ if [ -n "$key" ] && ! printf '%s' "$key" | grep -Eq '^[A-Za-z0-9_-]{1,100}$'; th
 fi
 [ -n "$key" ] || echo "[web-entrypoint] WARNING: TURNSTILE_SITE_KEY is empty - the captcha of the forms will not work" >&2
 
+# Release of this image (empty for a local build or an unexpected value - the admin then skips the check).
+version="${APP_VERSION:-}"
+printf '%s' "$version" | grep -Eq '^v[0-9A-Za-z._-]{1,63}$' || version=""
+
 mkdir -p /srv/runtime
 cat > /srv/runtime/runtime-config.js <<JS
 /* Settings of this installation - written by web-entrypoint.sh at the container start. */
-window.__RUNTIME_CONFIG__ = { turnstileSiteKey: "${key}" };
+window.__RUNTIME_CONFIG__ = { turnstileSiteKey: "${key}", appVersion: "${version}" };
 JS
 
 exec "$@"

@@ -877,6 +877,9 @@
   --content-pad-top:    12px;
   --content-pad-x:      16px;
   --content-pad-bottom: 16px;
+  /* Base font of the pages - elements that inherit it (buttons with font: inherit, plain text
+     outside p / span) used the browser default serif before. */
+  font-family: 'Source Sans Pro', sans-serif;
   flex-grow: 1;
   overflow-y: auto;
   background: var(--bg);

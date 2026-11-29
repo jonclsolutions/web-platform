@@ -32,7 +32,8 @@ Obsah:
 ## 1. Jak to funguje
 
 ```
- ty:  ./dev.sh release v2026.11.2   (changelog → commit → tag → push)
+ ty:  ./dev.sh release              (CI main zelené → changelog → commit → tag → push;
+                                     tag = další vRRRR.MM.N, nebo ho zadej: release v2026.11.2)
                       │
  GitHub Actions (.github/workflows/release.yml)
    0. Changelog – tag má své poznámky v changelogu (jinak stop)
@@ -174,7 +175,7 @@ Repozitář → **Settings → Environments → New environment** → název `pr
 2. Vydání (changelog → commit → tag → push; u nové instalace bez záznamů v changelogu
    s poznámkou):
    ```bash
-   ./dev.sh release v2026.11.1 --note "First release of <doména>"
+   ./dev.sh release --note "First release of <doména>"
    ```
 3. GitHub → **Actions → Release** – sleduj *Tests* → *Images* → *Deploy* (schválení, pokud jsi
    nastavil reviewers).
@@ -291,7 +292,8 @@ přihlášeni jen tehdy, když zůstane stejný **`APP_KEY`**.
 
 **Changelog – píše se průběžně, ne při vydání.** Každá změna, která zajímá administrátora,
 přidá **ve stejném commitu** záznam do `"unreleased"` v `api/resources/changelog/changelog.json`
-(anglicky, krátce, pro uživatele adminu – ne commit message):
+(**anglicky**, krátce, pro uživatele adminu – ne commit message; text, který vypadá jako česká
+věta, `changelog:check` i vydání odmítnou – citovat český název z UI v uvozovkách je v pořádku):
 
 ```json
 { "type": "fixed", "area": "web", "part": "public", "text": "Inquiry form: sending works when the name contains an apostrophe.", "ref": "#57" }
@@ -304,19 +306,24 @@ přidá **ve stejném commitu** záznam do `"unreleased"` v `api/resources/chang
 | `part` | `admin` (administrace) nebo `public` (co vidí návštěvníci) |
 | `ref` | nepovinné číslo tiketu (`#57`) – nahlášená chyba → GitHub issue → oprava → záznam |
 
-Admin to ukáže v **Core → Verze** (běžící verze je dole v levém menu; po aktualizaci se objeví
+Admin to ukáže v **Core → Verze** (běžící verze je v záhlaví té stránky; po aktualizaci se objeví
 upozornění jen v části, kterou vydání změnilo – oprava jádra neruší v e-shopu). Veřejné části
 aplikací changelog neukazují, pokud ho aplikace v manifestu API nezapne (`publicChangelog()`).
 
 **Vydání:**
 
-1. Změny na `main`, CI zelené, ruční regrese (`tests/regression_tests/`), vše pushnuté.
-2. Tag `vRRRR.MM.N` (např. `v2026.12.1`, `v2026.12.2` …):
+1. Změny na `main`, ruční regrese (`tests/regression_tests/`), vše pushnuté a **CI toho commitu
+   na `main` doběhlo zeleně** – skript to ověří přes GitHub CLI (`gh auth login` jednou na počítači);
+   když CI ještě běží nebo spadlo, vydání odmítne (tag se tak nikdy „nespálí“ na červeném buildu).
+2. Tag `vRRRR.MM.N` – N-té vydání měsíce od 1 (např. `v2026.12.1`, `v2026.12.2` …):
    ```bash
-   ./dev.sh release v2026.12.1
+   ./dev.sh release              # další verze podle changelogu (php artisan changelog:next)
+   ./dev.sh release v2026.12.1   # nebo ji zadej – musí to být právě ta další
    ```
-   Přesune `"unreleased"` pod tag (prázdný odmítne), ukáže poznámky, po potvrzení commitne,
-   otaguje a pushne. Tag bez poznámek (např. vytvořený na webu GitHubu) workflow odmítne.
+   Přesune `"unreleased"` pod tag (prázdný, česky psaný text, přeskočené / opakované N, jiný měsíc
+   než dnešní datum odmítne), ukáže poznámky, po potvrzení commitne, otaguje a pushne. Datum je
+   podle času aplikace (Europe/Prague). Tag bez poznámek (např. vytvořený na webu GitHubu) workflow
+   odmítne.
 3. Actions → Release → (schválit) → `Release v2026.12.1 is live`; po úspěchu vznikne GitHub
    Release se stejnými poznámkami.
 4. Krátká kontrola webu; `/api/version` vrací nový tag; v adminu Core → Verze.

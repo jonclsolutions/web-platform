@@ -1,0 +1,15 @@
+<!--
+    @file: new-version-bar.component.html
+    @path: /src/app/admin/components/releases/new-version-bar.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Light red bar "a new version is available" with the reload button (only once
+        NewVersionService.outdated is true).
+-->
+@if (version.outdated()) {
+  <div class="nv-bar" role="alert">
+    <span class="nv-text">{{ t('new_version_text') }}</span>
+    <button type="button" class="nv-reload" (click)="version.reload()">{{ t('new_version_reload') }}</button>
+  </div>
+}

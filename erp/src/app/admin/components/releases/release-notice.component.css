@@ -10,14 +10,17 @@
 
 /*
     @module: Release notice
-    @description: One line: dot, text, "What's new", close; wraps on small screens.
+    @description: One line: dot, text, "What's new", close (a grid - on a narrow screen the close
+        button stays top right and "What's new" goes under the text). The buttons take the font
+        of the admin (font: inherit).
     @usage: .release-notice > .release-notice-dot + .release-notice-text + .release-notice-open + .release-notice-close
 */
 .release-notice {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "dot text open close";
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px 10px;
   margin: 0 0 16px;
   padding: 10px 14px;
   border: 1px solid var(--color-indigo-200, #c7d2fe);
@@ -28,19 +31,18 @@
 }
 
 .release-notice-dot {
-  flex: none;
+  grid-area: dot;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--color-indigo-600, #4f46e5);
 }
 
-.release-notice-text {
-  flex: 1 1 220px;
-  min-width: 0;
-}
+.release-notice-text { grid-area: text; }
 
 .release-notice-open {
+  grid-area: open;
+  justify-self: start;
   padding: 5px 12px;
   border: none;
   border-radius: 999px;
@@ -56,10 +58,12 @@
 .release-notice-open:focus-visible { background: var(--color-zinc-700, #3f3f46); }
 
 .release-notice-close {
+  grid-area: close;
   padding: 2px 6px;
   border: none;
   background: transparent;
   color: var(--color-zinc-500);
+  font: inherit;
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
@@ -67,3 +71,13 @@
 
 .release-notice-close:hover,
 .release-notice-close:focus-visible { color: var(--color-zinc-900); }
+
+/* Narrow screens: text with the close button on the first row, "What's new" under the text. */
+@media (max-width: 560px) {
+  .release-notice {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "dot text close"
+      ".   open open";
+  }
+}

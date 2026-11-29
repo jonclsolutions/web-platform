@@ -117,7 +117,7 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          [[ "$TAG" =~ ^v[0-9A-Za-z][0-9A-Za-z._-]{0,62}$ ]] || { echo "::error::invalid release tag '$TAG'"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]{4}\.(0[1-9]|1[0-2])\.[1-9][0-9]{0,3}$ ]] || { echo "::error::invalid release tag '$TAG'"; exit 1; }
           prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "api=$prefix-api:$TAG" >> "$GITHUB_OUTPUT"
           echo "web=$prefix-web:$TAG" >> "$GITHUB_OUTPUT"
@@ -183,7 +183,7 @@ jobs:
           if [[ "$EVENT" == "push" ]]; then ACTION=deploy; TAG="$TAG_PUSHED"; else TAG="$TAG_INPUT"; fi
           case "$ACTION" in
             deploy)
-              [[ "$TAG" =~ ^v[0-9A-Za-z][0-9A-Za-z._-]{0,62}$ ]] || { echo "::error::invalid or missing release tag '$TAG'"; exit 1; }
+              [[ "$TAG" =~ ^v[0-9]{4}\.(0[1-9]|1[0-2])\.[1-9][0-9]{0,3}$ ]] || { echo "::error::invalid or missing release tag '$TAG'"; exit 1; }
               echo "command=release $TAG" >> "$GITHUB_OUTPUT"; echo "login=yes" >> "$GITHUB_OUTPUT" ;;
             rollback)         echo "command=rollback" >> "$GITHUB_OUTPUT" ;;
             rollback-with-db) echo "command=rollback --with-db" >> "$GITHUB_OUTPUT" ;;

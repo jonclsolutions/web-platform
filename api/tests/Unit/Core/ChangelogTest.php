@@ -105,33 +105,99 @@ class ChangelogTest extends TestCase
      * @description A release moves `unreleased` under the version at the top; the same version,
      *   an empty `unreleased` or a bad version is refused. changelog:check --release requires
      *   the section and an empty `unreleased`.
-     * @input unreleased with 2 changes; changelog:release v2 --date=2026-02-01; v2 again; v3; "bad".
-     * @output check v2 fails before, passes after; releases [v2, v1], unreleased []; exit 1 for the
-     *   refusals; check v9 fails; v3 with --note contains just the note.
+     * @input unreleased with 2 changes, released v2026.01.1; changelog:release v2026.02.1
+     *   --date=2026-02-01; the same again; v2026.02.2 with nothing; "bad"; a note.
+     * @output check fails before, passes after; releases [v2026.02.1, v2026.01.1], unreleased [];
+     *   exit 1 for the refusals; check v2026.09.9 fails; v2026.02.2 with --note contains just the note.
      */
     public function test_release(): void
     {
         $this->write(['unreleased' => [$this->change(), $this->change('web', 'public')], 'releases' => [
-            ['version' => 'v1', 'date' => '2026-01-01', 'changes' => [$this->change()]],
+            ['version' => 'v2026.01.1', 'date' => '2026-01-01', 'changes' => [$this->change()]],
         ]]);
 
-        $this->artisan('changelog:check', ['--release' => 'v2'])->assertExitCode(1);
-        $this->artisan('changelog:release', ['version' => 'v2', '--date' => '2026-02-01'])->expectsOutputToContain('2 change(s) released as v2')->assertExitCode(0);
+        $this->artisan('changelog:check', ['--release' => 'v2026.02.1'])->assertExitCode(1);
+        $this->artisan('changelog:release', ['version' => 'v2026.02.1', '--date' => '2026-02-01'])->expectsOutputToContain('2 change(s) released as v2026.02.1')->assertExitCode(0);
         $data = json_decode((string) file_get_contents($this->file), true);
-        $this->assertSame(['v2', 'v1'], array_column($data['releases'], 'version'));
+        $this->assertSame(['v2026.02.1', 'v2026.01.1'], array_column($data['releases'], 'version'));
         $this->assertSame('2026-02-01', $data['releases'][0]['date']);
         $this->assertSame([], $data['unreleased']);
 
-        $this->artisan('changelog:release', ['version' => 'v2'])->expectsOutputToContain('released already')->assertExitCode(1);
-        $this->artisan('changelog:release', ['version' => 'v3'])->expectsOutputToContain('Nothing to release')->assertExitCode(1);
+        $this->artisan('changelog:release', ['version' => 'v2026.02.1', '--date' => '2026-02-03'])->expectsOutputToContain('released already')->assertExitCode(1);
+        $this->artisan('changelog:release', ['version' => 'v2026.02.2', '--date' => '2026-02-03'])->expectsOutputToContain('Nothing to release')->assertExitCode(1);
         $this->artisan('changelog:release', ['version' => 'bad'])->assertExitCode(1);
-        $this->artisan('changelog:check', ['--release' => 'v2'])->assertExitCode(0);
-        $this->artisan('changelog:check', ['--release' => 'v9'])->expectsOutputToContain('has no section')->assertExitCode(1);
+        $this->artisan('changelog:check', ['--release' => 'v2026.02.1'])->assertExitCode(0);
+        $this->artisan('changelog:check', ['--release' => 'v2026.09.9'])->expectsOutputToContain('has no section')->assertExitCode(1);
 
         // A note makes a release possible without unreleased changes (first release of an installation).
-        $this->artisan('changelog:release', ['version' => 'v3', '--date' => '2026-03-01', '--note' => 'First release of acme.cz'])->assertExitCode(0);
+        $this->artisan('changelog:release', ['version' => 'v2026.02.2', '--date' => '2026-02-03', '--note' => 'First release of acme.cz'])->assertExitCode(0);
         $data = json_decode((string) file_get_contents($this->file), true);
         $this->assertSame([['type' => 'added', 'area' => 'core', 'part' => 'admin', 'text' => 'First release of acme.cz']], $data['releases'][0]['changes']);
+    }
+
+    /**
+     * @description The version of a release must be the next one of the month of its date: N from
+     *   1 in a new month, last N + 1 in the same month; a skipped / repeated N, another month than
+     *   the date or a date older than the newest release is refused and nothing is written.
+     * @input releases v2026.11.6 (2026-11-21), v2026.11.5; release attempts with 1 unreleased change.
+     * @output nextVersion 2026-11-29 = v2026.11.7, 2026-12-01 = v2026.12.1; v2026.11.8, v2026.12.1
+     *   dated 2026-11-29, v2026.11.7 dated 2026-11-20 and a bad date refused (file unchanged);
+     *   changelog:next prints v2026.11.7 (a bad date exits 1); v2026.11.7 released, then next
+     *   v2026.11.8.
+     */
+    public function test_release_version_is_the_next_of_the_month(): void
+    {
+        $log = $this->write(['unreleased' => [$this->change()], 'releases' => [
+            ['version' => 'v2026.11.6', 'date' => '2026-11-21', 'changes' => [$this->change()]],
+            ['version' => 'v2026.11.5', 'date' => '2026-11-21', 'changes' => [$this->change()]],
+        ]]);
+        $this->assertSame('v2026.11.7', $log->nextVersion('2026-11-29'));
+        $this->assertSame('v2026.12.1', $log->nextVersion('2026-12-01'));
+        $before = (string) file_get_contents($this->file);
+
+        foreach ([['v2026.11.8', '2026-11-29', 'is v2026.11.7'], ['v2026.12.1', '2026-11-29', 'is v2026.11.7'],
+                  ['v2026.11.7', '2026-11-20', 'older than the newest'], ['v2026.11.7', '29.11.2026', 'must be YYYY-MM-DD']] as [$version, $date, $message]) {
+            try {
+                $log->release($version, $date);
+                $this->fail("{$version} {$date} was released");
+            } catch (\RuntimeException $e) {
+                $this->assertStringContainsString($message, $e->getMessage());
+            }
+        }
+        $this->assertSame($before, (string) file_get_contents($this->file));
+        $this->artisan('changelog:next', ['--date' => '2026-11-29'])->expectsOutput('v2026.11.7')->assertExitCode(0);
+        $this->artisan('changelog:next', ['--date' => 'today'])->assertExitCode(1);
+        $this->assertSame(1, $log->release('v2026.11.7', '2026-11-29'));
+        $this->artisan('changelog:next', ['--date' => '2026-11-30'])->expectsOutput('v2026.11.8')->assertExitCode(0);
+    }
+
+    /**
+     * @description Texts must be English: a Czech sentence is a problem (in `unreleased` and in a
+     *   release); an English text quoting a Czech label passes; versions out of order or in another
+     *   format are problems.
+     * @input unreleased: a Czech sentence, an English one quoting "Nástěnka"; releases v2026.11.1
+     *   above v2026.11.2, then "v2026.13.1".
+     * @output "unreleased[0]: text must be in English" only; "versions must be newest first";
+     *   "version must look like".
+     */
+    public function test_texts_are_english_and_versions_ordered(): void
+    {
+        $problems = $this->write([
+            'unreleased' => [
+                ['type' => 'fixed', 'area' => 'core', 'part' => 'admin', 'text' => 'Kalendář: události odkazují přímo na záznam a připomínky na seznam.'],
+                ['type' => 'changed', 'area' => 'core', 'part' => 'admin', 'text' => 'Czech labels: Dashboard is now "Nástěnka" and Edit is "Upravit".'],
+            ],
+            'releases' => [
+                ['version' => 'v2026.11.1', 'date' => '2026-11-21', 'changes' => [$this->change()]],
+                ['version' => 'v2026.11.2', 'date' => '2026-11-20', 'changes' => [$this->change()]],
+                ['version' => 'v2026.13.1', 'date' => '2026-11-19', 'changes' => [$this->change()]],
+            ],
+        ])->problems();
+
+        $this->assertContains('unreleased[0]: text must be in English', $problems);
+        $this->assertEmpty(array_filter($problems, fn ($p) => str_starts_with($p, 'unreleased[1]')));
+        $this->assertNotEmpty(array_filter($problems, fn ($p) => str_contains($p, 'v2026.11.2: versions must be newest first')));
+        $this->assertNotEmpty(array_filter($problems, fn ($p) => str_contains($p, 'v2026.13.1: version must look like')));
     }
 
     /**

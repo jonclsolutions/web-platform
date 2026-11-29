@@ -3803,8 +3803,8 @@
               "type": "grid",
               "cards": [
                 {
-                  "title": "Typ",
-                  "text": "Bezpečnost, Nové, Změna, Oprava nebo Odebráno."
+                  "title": "Skupiny podle typu",
+                  "text": "Změny vydání jsou rozdělené do skupin Bezpečnost, Nové, Změny, Opravy a Odebráno; u každé skupiny je počet změn."
                 },
                 {
                   "title": "Část",
@@ -3823,7 +3823,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Tlačítka nad seznamem (Vše, jádro, jednotlivé aplikace) zobrazí jen změny vybrané části. Vidíte jen jádro a aplikace, ke kterým máte přístup."
+              "content": "Tlačítka nad seznamem (Vše, jádro, jednotlivé aplikace) zobrazí jen změny vybrané části. Vidíte jen jádro a aplikace, ke kterým máte přístup. Na telefonu (a když se tlačítka nevejdou) je filtr rozbalovací nabídka."
             }
           ]
         },
@@ -3832,7 +3832,12 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Po aktualizaci se nad stránkami administrace objeví pruh „Aktualizováno na … - N změn(y) zde“ - jen v části, ve které pracujete, a jen když ji aktualizace změnila (aktualizace e-shopu vás na webu neruší). Tlačítko Co je nového otevře tuto stránku s filtrem na danou část, Zavřít pruh skryje do další aktualizace."
+              "content": "Po aktualizaci se nad stránkami administrace objeví pruh „Aktualizováno na … – N změn v této části“ – jen v části, ve které pracujete, a jen když ji aktualizace změnila (aktualizace e-shopu vás na webu neruší); na stránce Verze se neukazuje. Tlačítko Co je nového otevře tuto stránku s filtrem na danou část, Zavřít pruh skryje do další aktualizace. Co jste už viděli, si prohlížeč pamatuje pro každého uživatele zvlášť; po návratu na starší verzi (rollback) se pruh neukáže."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Když se nová verze nasadí ve chvíli, kdy máte administraci otevřenou, objeví se nahoře světle červený pruh „Je k dispozici nová verze administrace“ s tlačítkem Obnovit. Rozpracovanou práci nejdřív uložte a pak stránku obnovte – stará verze v prohlížeči už nemusí umět otevřít další stránky. Stránka se sama neobnovuje."
             },
             {
               "type": "note",

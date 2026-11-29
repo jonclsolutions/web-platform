@@ -5,12 +5,15 @@
  * @author JS
  * @created 2026
  * @description Page "Releases" of the core (/admin/core/releases): the running version and the
- *   releases up to it, newest first, each with its changes (type, area, admin / public part,
- *   text, ticket). Filter by area: all, the core or one of the user's applications (`?area=` -
- *   opened that way from the notice after an update). The newest release is expanded.
+ *   releases up to it, newest first, each with its changes grouped by type (security, added,
+ *   changed, fixed, removed - a coloured heading with the count, then one compact row per change:
+ *   area with the public part | text with its ticket). Filter by area: all, the core or one of the user's applications (`?area=` -
+ *   opened that way from the notice after an update). The newest release is expanded at first;
+ *   the expanded releases are kept by version, so a change of the filter keeps them as they are.
+ *   The number of changes uses the right form of the word (1 change, 2 changes …).
  * @dependencies ReleaseNotesService (`core/releases`), AdminModulesService (applications of the
  *   user), AdminLocalizationService (section `releases`, names in `admin-layout`), PageHeaderComponent,
- *   RowButtonBuilderComponent (area filter).
+ *   RowButtonBuilderComponent (area filter), AdminIconComponent (chevron).
  * @note No permission - every administrator sees the core and the applications he may open.
  */
 
@@ -22,9 +25,18 @@ import { AdminModulesService } from '../../admin-modules.service';
 import { PageHeaderComponent } from '../../components/page-header/page-header.component';
 import { RowButtonBuilderComponent } from '../../components/builders/row-button-builder/row-button-builder.component';
 import { RowButton, RowButtonItems } from '../../components/builders/row-button-builder/row-button';
-import { AdminIconName } from '../../components/admin-icon/admin-icon.component';
+import { AdminIconComponent, AdminIconName } from '../../components/admin-icon/admin-icon.component';
 import { appById } from '../../../apps/apps.registry';
-import { Release, ReleaseChange, ReleaseNotesService } from '../../components/releases/release-notes.service';
+import { Release, ReleaseChange, ReleaseChangeType, ReleaseNotesService, changeCountKey } from '../../components/releases/release-notes.service';
+
+/** Order of the groups of a release (as the API sorts the changes). */
+export const RELEASE_GROUP_ORDER: readonly ReleaseChangeType[] = ['security', 'added', 'changed', 'fixed', 'removed'];
+
+/** Changes of one type inside a release. */
+export interface ReleaseGroup {
+  type: ReleaseChangeType;
+  changes: ReleaseChange[];
+}
 import { AdminDatePipe } from '../../shared-date/admin-date.pipe';
 
 /** One filter button. */
@@ -39,7 +51,7 @@ export interface ReleaseArea {
 @Component({
   selector: 'app-releases',
   standalone: true,
-  imports: [AdminDatePipe, DatePipe, PageHeaderComponent, RowButtonBuilderComponent],
+  imports: [AdminDatePipe, AdminIconComponent, DatePipe, PageHeaderComponent, RowButtonBuilderComponent],
   templateUrl: './releases.component.html',
   styleUrls: ['./releases.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,8 +66,8 @@ export class ReleasesComponent implements OnInit {
 
   /** Selected area (`all` = everything). */
   area = 'all';
-  /** Versions opened by the user (the newest is open until he closes it). */
-  private readonly toggled = new Set<string>();
+  /** Expanded versions (null until the notes arrive - then the newest release). */
+  private opened: Set<string> | null = null;
 
   ngOnInit(): void {
     this.notes.load();
@@ -106,12 +118,23 @@ export class ReleasesComponent implements OnInit {
   }
 
   /**
-   * @description The release is expanded: the newest one unless toggled, the others when toggled.
-   * @param release Release.
-   * @param index Position in the list.
+   * @description Expanded versions - at first the newest release of all (not of the filter).
    */
-  isOpen(release: Release, index: number): boolean {
-    return (index === 0) !== this.toggled.has(release.version);
+  private get openVersions(): Set<string> {
+    if (this.opened === null) {
+      const newest = this.notes.notes()?.releases[0]?.version;
+      if (!newest) return new Set();
+      this.opened = new Set([newest]);
+    }
+    return this.opened;
+  }
+
+  /**
+   * @description The release is expanded (by its version, whatever the filter).
+   * @param release Release.
+   */
+  isOpen(release: Release): boolean {
+    return this.openVersions.has(release.version);
   }
 
   /**
@@ -119,8 +142,27 @@ export class ReleasesComponent implements OnInit {
    * @param release Release.
    */
   toggle(release: Release): void {
-    if (this.toggled.has(release.version)) this.toggled.delete(release.version);
-    else this.toggled.add(release.version);
+    const open = this.openVersions;
+    if (open.has(release.version)) open.delete(release.version);
+    else open.add(release.version);
+  }
+
+  /**
+   * @description Changes of a release grouped by type, in RELEASE_GROUP_ORDER (empty groups left out).
+   * @param release Release.
+   */
+  groupsOf(release: Release): ReleaseGroup[] {
+    return RELEASE_GROUP_ORDER
+      .map(type => ({ type, changes: release.changes.filter(change => change.type === type) }))
+      .filter(group => group.changes.length > 0);
+  }
+
+  /**
+   * @description "N changes" with the right form of the word.
+   * @param count Number of changes.
+   */
+  changesLabel(count: number): string {
+    return `${count} ${this.strings[changeCountKey(count)]}`;
   }
 
   /**

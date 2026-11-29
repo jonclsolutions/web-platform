@@ -1,382 +1,394 @@
 {
     "unreleased": [
         {
-            "type": "fixed",
+            "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Údržba: vlastní text zadaný při zapnutí údržby se teď opravdu zobrazí na stránce údržby webu i e-shopu (dřív jen u projektového portálu). Bez vlastního textu stránka ukáže výchozí text v jazyce návštěvníka; dřívější výchozí věty z instalace se vyčistí."
+            "text": "Releases: a light red bar offers a reload when a new version was deployed while the admin is open. The notice after an update is per user and safe after a rollback. The page groups the changes of a release by type, compactly, and its filter is a drop-down on a phone."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Aplikace: srozumitelné stavy (Zapnuto, Údržba, Jen administrace), tlačítka Zapnout / Ukončit údržbu, text stránky údržby se upraví přímo v dialogu, odkaz na chyby v logu, zarovnané karty, datum s rokem a sbalená diagnostika na mobilu."
+            "text": "Releases: a version is released only from a commit whose CI on main is green, the tag must be the next vYYYY.MM.N of the month (without a tag the next one is used) and the texts of the changelog must be English. The release notes waiting for the next version were translated to English."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Aplikace: stav už nehlásí falešné varování – oranžová znamená chybu v logu za poslední hodinu (nepočítá se rychlost čtení logu). Logy všech aplikací mají indexy, takže obnovování stavu každých 10 s nezatěžuje server. Logy umí odkaz jen na chyby."
+            "text": "Maintenance: the custom text entered when starting the maintenance is now shown on the maintenance page of the website and the e-shop too (before only in the project portal). Without one the page shows its default text in the visitor's language; old default sentences of the installation are cleared."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Kalendář: jednodušší lišta – filtr modulů je ve skrytém menu Filtr, návrat na dnešek klikem na název měsíce, „+N další“ otevře den. Rozepsaná událost se nezavře bez dotazu. Seznamy otevřené z kalendáře ukazují lištu „Zobrazeno: …“ s tlačítkem Zobrazit vše."
+            "text": "Applications: clear states (On, Maintenance, Admin only), buttons Start / End maintenance, the text of the maintenance page is edited right in the dialog, a link to the errors in the log, aligned cards, dates with the year and folded diagnostics on a phone."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Applications: the state no longer reports a false warning - orange means an error in the log in the last hour (the speed of reading the log no longer counts). The logs of all applications are indexed, so refreshing the state every 10 s does not load the server. Logs can link to errors only."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Kalendář: události odkazují přímo na záznam a připomínky na předfiltrovaný seznam (nové poptávky, otevřené objednávky, projekty po termínu…). Nesplněné osobní události z minulosti se ukazují v panelu Čeká na vyřízení. Moduly samy určují ikonu události."
+            "text": "Calendar: a simpler toolbar - the module filter is in a folded Filter menu, back to today by clicking the month name, \"+N more\" opens the day. An event being written is not closed without asking. Lists opened from the calendar show a \"Showing: …\" bar with Show all."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Calendar: events link straight to their record and reminders to a pre-filtered list (new inquiries, open orders, overdue projects…). Undone personal events from the past are shown in the Waiting panel. Each module sets the icon of its events."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Nápověda (wiki): stránky v menu jsou číslované průběžně 1, 2, 3… v pořadí zobrazení. Dřív se ukazovalo interní řadicí číslo (10, 80, 900) a v jiných skupinách se čísla opakovala. Čísla mají stejnou šířku, názvy jsou zarovnané."
+            "text": "Help (wiki): pages in the menu are numbered 1, 2, 3… in the order shown. Before, the internal sort number (10, 80, 900) was shown and numbers repeated in other groups. The numbers have the same width, so the names are aligned."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Nabídka Akce: položky občas nereagovaly na kliknutí (nejvíc na Bezpečnostním monitoringu). Při každém pohybu myši se nabídka překreslila a klik se ztratil, nyní položky zůstávají stejné a klik vždy projde."
+            "text": "Actions menu: items sometimes did not react to a click (mostly in Security monitoring). The menu was redrawn on every mouse move and the click got lost; now the items stay the same and every click goes through."
         },
         {
             "type": "security",
             "area": "core",
             "part": "admin",
-            "text": "Grafy a reporty: API posílá jen vybrané sloupce a datum záznamů zvoleného období, žádné další osobní údaje. Období teď funguje na všech stránkách s grafy (dřív ho většina ignorovala)."
+            "text": "Charts and reports: the API sends only the selected columns and the date of the records of the chosen period, no other personal data. The period now works on every page with charts (most of them ignored it before)."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Grafy a reporty: po otevření se vygenerují za celé období, jiné období načte Generovat report. Hodnoty jsou přeložené, osa času má i období bez záznamů, čáry jsou rovné, osa má celá čísla. Report upozorní na změněné nastavení i prázdné období, název PDF zachová písmena. Externí odkazy grafy nemají."
+            "text": "Charts and reports: on opening they are generated for the whole period, another period via Generate report. Values are translated, the time axis includes empty periods, lines are straight, the axis has whole numbers. Warnings for changed settings and an empty period; the PDF name keeps letters."
         },
         {
             "type": "security",
             "area": "core",
             "part": "admin",
-            "text": "Role a oprávnění: změna povinného 2FA u role vyžaduje potvrzení heslem a zapíše se do logu."
+            "text": "Roles and permissions: changing the required 2FA of a role needs confirmation with the password and is written to the log."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Role a oprávnění: vytvoření nové role už nezahodí neuložené změny jiné role, seznam rolí jde ovládat klávesnicí a na mobilu nad přilepenou lištou neprosvítá obsah. Zrušení zadání hesla v celé administraci už neukazuje chybové hlášení."
+            "text": "Roles and permissions: creating a new role no longer discards unsaved changes of another role, the list of roles works with the keyboard and on a phone the content no longer shows through above the sticky bar. Cancelling a password prompt anywhere in the admin no longer shows an error."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Role a oprávnění: neuložené změny hlídá i odchod ze stránky a zavření panelu, počítají se jen skutečné změny. Akce stránky zaškrtnou její zobrazení, zaškrtávátka skupin platí i při hledání, stránky mají přeložené názvy, citlivá oprávnění značku. Před uložením se hlídají změny jiného správce."
+            "text": "Roles and permissions: unsaved changes are guarded when leaving the page or closing the panel; only real changes count. Page actions tick its view permission, group checkboxes work while searching, translated page names, a badge for sensitive permissions. Changes of another admin are caught on save."
         },
         {
             "type": "security",
             "area": "core",
             "part": "admin",
-            "text": "Role a oprávnění: seznam rolí a oprávnění čte jen sysadmin a správci účtů. Vytvoření a smazání role i změna jejích oprávnění vyžaduje potvrzení heslem a log uvádí přidaná a odebraná oprávnění. Odstraněn nepoužívaný koš rolí, omezena velikost stránky a ošetřeno hledání."
+            "text": "Roles and permissions: roles and permissions are read only by the sysadmin and account managers. Creating, deleting and changing a role need the password and the log lists added and removed permissions. The unused role trash was removed, the page size limited and the search sanitized."
         },
         {
             "type": "added",
             "area": "shop",
             "part": "public",
-            "text": "Lišta cookies webu i e-shopu odkazuje na zásady cookies. E-shop má vlastní stránku Zásady cookies (/shop/cookies-policy) s odkazem v patičce a s vlastním titulkem stránky."
+            "text": "The cookie bar of the website and the e-shop links to the cookie policy. The e-shop has its own Cookie policy page (/shop/cookies-policy) with a link in the footer and its own page title."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Copyright skrytý v Textech webu nebo e-shopu se už nepočítá jako chybějící text – nebrání zapnutí jazyka a nezobrazuje oranžovou tečku."
+            "text": "A copyright hidden in the website or e-shop texts no longer counts as a missing text - it does not block switching a language on and shows no orange dot."
         },
         {
             "type": "added",
             "area": "shop",
             "part": "public",
-            "text": "E-shop má lištu cookies a měří Google Analytics se stejným ID jako web (jedno ID pro celou doménu ve Firemním profilu). Měření se spustí jen po souhlasu s analytickými cookies; souhlas daný na webu platí i v e-shopu."
+            "text": "The e-shop has a cookie bar and measures Google Analytics with the same ID as the website (one ID for the whole domain in the Company profile). Measuring starts only after consent to analytics cookies; consent given on the website also applies in the e-shop."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Copyright v patičce už není ve Firemním profilu: je to text webu a e-shopu (Texty webu, Texty e-shopu, ve všech jazycích) a volbou Zobrazovat copyright v patičce ho lze v každé aplikaci skrýt. Text patičky e-shopu z Firemního profilu odpadl – e-shop má vlastní."
+            "text": "The footer copyright is no longer in the Company profile: it is a text of the website and the e-shop (website texts, e-shop texts, in every language) and the option Show copyright in the footer hides it per application. The e-shop footer text of the Company profile is gone - the e-shop has its own."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Slogan ve Firemním profilu je zvlášť pro každý jazyk. Chybějící slogan se už nenahrazuje češtinou (návštěvník uvidí „Cannot load text“), počítá se do kontroly před zapnutím jazyka webu i e-shopu a ukazuje se číslem u jazyka a tečkou v menu."
+            "text": "The slogan in the Company profile is per language. A missing slogan is no longer replaced by Czech (visitors see \"Cannot load text\"); it counts in the check before switching a language of the website or the e-shop on and shows as a number at the language and a dot in the menu."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Firemní profil je rozdělený do tří záložek: Firemní údaje, Značka (logo a slogan) a Sociální sítě a měření (pořadí šipkami, kontrola adresy, Google Analytics). Každá záložka má jedno Uložit a funguje i na mobilu."
+            "text": "The Company profile has three tabs: Company details, Brand (logo and slogan) and Social networks and measuring (order with arrows, address check, Google Analytics). Each tab has one Save and works on a phone too."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Firemní profil už neztrácí rozepsané změny: uložení nebo smazání sociální sítě, uložení jiné záložky ani obnovení stránky je nepřepíše. Záložka s neuloženými změnami má tečku a při odchodu ze stránky se administrace zeptá."
+            "text": "The Company profile no longer loses unsaved changes: saving or deleting a social network, saving another tab or reloading the page does not overwrite them. A tab with unsaved changes has a dot and leaving the page asks first."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Tečky a čísla chybějících textů se obnoví hned po zapnutí, vypnutí, přidání nebo smazání jazyka a po uložení FAQ, pozic, referencí a nápovědy – dřív až při další kontrole (do minuty)."
+            "text": "Dots and numbers of missing texts refresh right after switching a language on or off, adding or deleting one, and after saving FAQ, positions, references and help - before only at the next check (within a minute)."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Jazyky a e-maily sjednocené: tečka v Akce u Poptávek a Objednávek odpovídá menu (oranžová / šedá), upozornění ve vypnutém jazyce píší „doplňte, než jazyk zapnete“ místo „návštěvníci vidí Cannot load text“ a ve vizuálním editoru jsou chybějící položky odkazy."
+            "text": "Languages and e-mails unified: the dot in Actions of Inquiries and Orders matches the menu (orange / grey), notices of a switched-off language say \"fill in before switching the language on\" instead of \"visitors see Cannot load text\", and missing items in the visual editor are links."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Záložky jazyků v Překladech a ve vizuálním editoru: vypnutý jazyk už nemá oranžovou tečku (vypadala jako chyba), je čárkovaný a šedší. Číslo u jazyka ukazuje chybějící texty – šedě u vypnutého, oranžově u zapnutého."
+            "text": "Language tabs in Translations and in the visual editor: a switched-off language no longer has an orange dot (it looked like an error); it is dashed and greyer. The number at a language shows missing texts - grey when off, orange when on."
         },
         {
             "type": "added",
             "area": "core",
             "part": "admin",
-            "text": "Šedá tečka (menu, výběr aplikací, záložky) ukazuje, co ještě chybí vypnutým jazykům, které připravujete; oranžová zůstává pro chybějící texty v zapnutých jazycích. V okně Jazyky je každá chybějící položka odkaz přímo na místo, kde se doplní."
+            "text": "A grey dot (menu, application switcher, tabs) shows what is still missing in switched-off languages being prepared; orange stays for missing texts of switched-on languages. In the Languages window each missing item links straight to where it is filled in."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Jazyk jde zapnout, jen když má kompletní i potvrzovací e-maily (poptávky, objednávky webu i e-shopu). Chybějící texty e-mailů ukazuje i oranžová tečka u Poptávek a Objednávek v menu."
+            "text": "A language can be switched on only when its confirmation e-mails (inquiries, website and e-shop orders) are complete too. Missing e-mail texts also show as an orange dot at Inquiries and Orders in the menu."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Potvrzovací e-maily (poptávky, objednávky webu i e-shopu): čeština je výchozí jazyk a musí být vyplněná celá – jinak e-mail nejde uložit. Chybějící text jiného jazyka použije češtinu, nikdy anglické náhradní znění. Prázdná česká pole se při aktualizaci doplní výchozím textem."
+            "text": "Confirmation e-mails (inquiries, website and e-shop orders): Czech is the default language and must be complete, otherwise the e-mail cannot be saved. A missing text of another language uses Czech, never the built-in English wording. Empty Czech fields get the default text on update."
         },
         {
             "type": "added",
             "area": "core",
             "part": "admin",
-            "text": "Nabídka Akce u poptávek a objednávek ukazuje oranžovou tečku (i u položky „Editovat potvrzovací e-mail“), dokud e-mailu v některém zapnutém jazyce chybí texty."
+            "text": "The Actions menu of inquiries and orders shows an orange dot (also at \"Edit confirmation e-mail\") while the e-mail lacks texts in a switched-on language."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Potvrzovací e-mail: prázdný (ne chybějící) text jazyka zákazníka teď správně použije český text místo vestavěného znění."
+            "text": "Confirmation e-mail: an empty (not missing) text in the customer's language now correctly uses the Czech text instead of the built-in wording."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Firemní profil: záložka Názvy stránek zmizela – název administrace v záložce prohlížeče se needituje, je to „Administrace | název firmy“ v jazyce administrace (CZ/EN). Dosavadní upravené názvy administrace se smažou."
+            "text": "Company profile: the Page titles tab is gone - the admin's browser tab title is not editable; it is \"Administrace | company name\" in the admin language (CZ/EN). Edited admin titles are deleted."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Název záložky prohlížeče v administraci se řídí jazykem administrace, ne jazykem zvoleným na veřejném webu – po prohlížení webu např. polsky už administrace neukazuje „Cannot load text“."
+            "text": "The browser tab title of the admin follows the admin language, not the language chosen on the public website - after browsing the website e.g. in Polish the admin no longer shows \"Cannot load text\"."
         },
         {
             "type": "fixed",
             "area": "web",
             "part": "public",
-            "text": "Stránka O nás: druhý nadpis a odstavec příběhu jsou doplněné i v angličtině, polštině, francouzštině a němčině – na čerstvé instalaci se tam už neukáže „Cannot load text“ a nástěnka nehlásí chybějící texty."
+            "text": "About us page: the second heading and the story paragraph are filled in in English, Polish, French and German too - a fresh installation no longer shows \"Cannot load text\" there and the dashboard reports no missing texts."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Editory jazyků (FAQ, pozice, reference, nápověda, názvy stránek, právní dokumenty, e-maily, nastavení) nabízejí i vypnutý jazyk – čárkovaná šedší záložka s vysvětlivkou, takže ho doplníte celý dřív, než ho zapnete. Nápověda u názvů stránek už neslibuje český název."
+            "text": "Language editors (FAQ, positions, references, help, page titles, legal documents, e-mails, settings) also offer a switched-off language - a dashed greyer tab with an explanation, so it can be completed before switching it on. The help of page titles no longer promises a Czech title."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Texty a jazyky: chybějící text se na webu i v e-shopu zobrazí jako „Cannot load text“ – nikdy text jiného jazyka (ani když se jazyk nenačte, ani u názvů stránek). Náhled editoru ukazuje totéž co návštěvník; česká předloha je jen v panelu."
+            "text": "Texts and languages: a missing text shows as \"Cannot load text\" on the website and in the e-shop - never a text of another language (not even when a language fails to load, nor for page titles). The editor preview shows the same as visitors; the Czech source is only in the panel."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Jazyky: zapnout jde jen kompletní jazyk (texty, názvy stránek, obsah webu). Okno Jazyky u vypnutého jazyka napíše, co chybí, a nabídne chybějící texty; server neúplný jazyk odmítne. Nový jazyk se vytváří vypnutý. Přepínač „Jako CZ“ byl odebrán."
+            "text": "Languages: only a complete language (texts, page titles, website content) can be switched on. The Languages window says what a switched-off language lacks and offers the missing texts; the server refuses an incomplete one. A new language is created switched off. The \"Like CZ\" switch was removed."
         },
         {
             "type": "changed",
             "area": "shop",
             "part": "admin",
-            "text": "Texty e-shopu: stránka je stejná jako Texty webu – tlačítko Jazyky v hlavičce, řádek se statistikou, přepínač Chybí, čitelné názvy textů (Pokladna › Popisky polí › Jméno), ukládací lišta na telefonu a dotaz před odchodem s neuloženými úpravami. Editor na stránkách zatím jen pro web."
+            "text": "E-shop texts: the page is the same as Website texts - Languages button in the header, a statistics row, the Missing switch, readable text names (Checkout › Field labels › Name), a save bar on a phone and a question before leaving with unsaved edits. The on-page editor is for the website only so far."
         },
         {
             "type": "added",
             "area": "core",
             "part": "admin",
-            "text": "Texty a jazyky: když stejný text mezitím uložil někdo jiný (nebo jiná záložka), uložení se zeptá – Přepsat, nebo Neukládat (jeho verze se ukáže jako uložená, vaše úpravy zůstanou). Chyba uložení ukáže jen jedno hlášení."
+            "text": "Texts and languages: when someone else (or another tab) saved the same text meanwhile, saving asks - Overwrite or Don't save (their version is shown as saved, your edits stay). A failed save shows one message only."
         },
         {
             "type": "fixed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů na stránkách: hlavní stránka pod adresou /home (logo, menu) se v seznamu stránek jmenuje Hlavní stránka, ne „Jiná stránka“."
+            "text": "On-page text editor: the home page at /home (logo, menu) is named Home page in the list of pages, not \"Other page\"."
         },
         {
             "type": "changed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů na stránkách: rychlejší náhled – texty se měří jen po změně stránky (ne při každém pohybu myši), rámečky se překreslí jen když se změní, na skryté záložce se nepracuje; náhled psaní se pošle po krátké pauze a chybějící texty jen když se změní."
+            "text": "On-page text editor: a faster preview - texts are measured only after the page changes (not on every mouse move), frames are redrawn only when they change, a hidden tab does no work; the typing preview is sent after a short pause and missing texts only when they change."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Jazyky: seznam jazyků už neukládá adresu vlajky poslanou z prohlížeče (obsahovala adresu lokálního serveru) – adresa se skládá při čtení. Výchozí data: názvy jazyků Polski a Français."
+            "text": "Languages: the list of languages no longer stores the flag address sent by the browser (it contained the address of a local server) - the address is built on reading. Default data: language names Polski and Français."
         },
         {
             "type": "fixed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů na stránkách: tlačítko Zpět prohlížeče vždy zavře editor (s dotazem na neuložené úpravy) – náhled už nepřidává stránky ani jazyky do historie prohlížeče, takže Zpět neukáže v náhledu jiný jazyk, než se upravuje."
+            "text": "On-page text editor: the browser Back button always closes the editor (asking about unsaved edits) - the preview no longer adds pages or languages to the browser history, so Back never shows another language in the preview than the one being edited."
         },
         {
             "type": "fixed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů na stránkách: přepínač jazyka v patičce náhledu přepne jazyk celého editoru (při neuložených úpravách se zeptá) a neukládá volbu jazyka do prohlížeče. Zapnutí či vypnutí jazyka už náhled znovu nenačítá – přepínač se aktualizuje sám."
+            "text": "On-page text editor: the language switcher in the preview footer switches the language of the whole editor (asking about unsaved edits) and does not store the choice in the browser. Switching a language on or off no longer reloads the preview - the switcher updates itself."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Texty a jazyky: přidání jazyka ani nahrání JSON otevřeného jazyka už nezahodí neuložené úpravy – otevřený jazyk zůstane otevřený, resp. úpravy zůstanou jako neuložené nad nahranými texty. Souhlas „Odejít“ platí jen pro jednu navigaci."
+            "text": "Texts and languages: adding a language or uploading the JSON of the open language no longer discards unsaved edits - the open language stays open, the edits stay unsaved on top of the uploaded texts. Agreeing to \"Leave\" applies to one navigation only."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Texty a jazyky: uložení posílá jen změněné texty a server je sloučí s uloženými – texty uložené mezitím v jiné záložce nebo jiným adminem se nepřepíšou. Soubor se zapisuje najednou a pod zámkem. Co napíšete během ukládání, zůstane neuloženou změnou."
+            "text": "Texts and languages: saving sends only the changed texts and the server merges them with the saved ones - texts saved meanwhile in another tab or by another admin are not overwritten. The file is written at once and under a lock. What you type while saving stays an unsaved change."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Texty a jazyky: když se texty jazyka nepodaří načíst (chyba serveru nebo připojení), editor je neukáže jako prázdné a nedovolí je upravit ani uložit; nestáhne ani prázdný JSON. Pozdější odpověď dříve otevřeného jazyka už nepřepíše právě otevřený jazyk."
+            "text": "Texts and languages: when the texts of a language cannot be loaded (server or connection error), the editor does not show them as empty and does not allow editing or saving them, nor downloading an empty JSON. A late answer of a previously opened language no longer overwrites the open one."
         },
         {
             "type": "fixed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů na stránkách: produkční hlavička CSP povoluje rámec vlastního webu (frame-src 'self') – bez toho prohlížeč na serveru náhled v editoru zablokoval."
+            "text": "On-page text editor: the production CSP header allows a frame of the own website (frame-src 'self') - without it the browser blocked the editor preview on the server."
         },
         {
             "type": "changed",
             "area": "core",
             "part": "admin",
-            "text": "Bezpečnost: ikony přehledů (core, web, e-shop) a okna exportu se kreslí přes komponentu ikon, ne vložením HTML – v aplikaci už není žádné [innerHTML] ani vypnutá kontrola Angularu (bypassSecurityTrustHtml). Vzhled beze změny."
+            "text": "Security: the icons of the overviews (core, website, e-shop) and of the export window are drawn by the icon component instead of inserted HTML - the application has no [innerHTML] and no disabled Angular check (bypassSecurityTrustHtml) anymore. The look is unchanged."
         },
         {
             "type": "added",
             "area": "core",
             "part": "admin",
-            "text": "Texty a jazyky: po uložení textů, nahrání JSON nebo změně jazyků se veřejný web otevřený v jiné záložce téhož prohlížeče hned aktualizuje – bez obnovení stránky. Zpráva zůstává v prohlížeči, nic se neposílá ven."
+            "text": "Texts and languages: after saving texts, uploading JSON or changing languages, the public website open in another tab of the same browser updates at once, without a reload. The message stays in the browser, nothing is sent out."
         },
         {
             "type": "fixed",
             "area": "web",
             "part": "admin",
-            "text": "Texty webu a editor textů: druhé stisknutí Zpět při otevřeném dotazu „Odejít bez uložení?“ už neopustí administraci – adresa zůstane na stránce, dotaz trvá a odejde se až po potvrzení (Zpět i zavření editoru)."
+            "text": "Website texts and the text editor: pressing Back again while the question \"Leave without saving?\" is open no longer leaves the admin - the address stays on the page, the question stays and leaving happens only after confirming (Back and closing the editor)."
         },
         {
             "type": "changed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: přepnutí stránky v seznamu už nenačítá celý web znovu – stránka se změní uvnitř běžícího náhledu (rychleji, bez probliknutí, neuložené úpravy zůstávají). Znovu se načítá jen při změně jazyka nebo jazyků."
+            "text": "On-page text editor: switching a page in the list no longer reloads the whole website - the page changes inside the running preview (faster, no flicker, unsaved edits stay). It reloads only when the language or the languages change."
         },
         {
             "type": "added",
             "area": "web",
             "part": "admin",
-            "text": "Texty webu: seznam překladů ukazuje u každého řádku čitelnou cestu textu (např. Hlavní stránka › Úvod › Nadpis) nad přesným klíčem a hledání ji bere v úvahu – „nadpis“ najde nadpisy."
+            "text": "Website texts: the list of translations shows a readable path of each text (e.g. Home page › Intro › Heading) above the exact key, and the search uses it - \"heading\" finds headings."
         },
         {
             "type": "added",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: panel ukazuje nad klíčem čitelnou cestu textu (např. Hlavní stránka › Úvod › Nadpis) z názvů skupin a běžných slov; přesný klíč zůstává pod ní pro ladění a hledání v seznamu."
+            "text": "On-page text editor: the panel shows a readable path of the text (e.g. Home page › Intro › Heading) above the key, built from group names and common words; the exact key stays below it for debugging and searching the list."
         },
         {
             "type": "added",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: u textů menu, patičky, lišty cookies a nabídky jazyka panel upozorní, že jde o společný text – je na všech stránkách webu a změna se projeví všude."
+            "text": "On-page text editor: for texts of the menu, footer, cookie bar and language menu the panel warns that the text is shared - it is on every page of the website and a change shows everywhere."
         },
         {
             "type": "fixed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: pole formulářů v náhledu nejdou použít – nejde do nich psát, zaškrtávat, vybírat ani přikládat soubory, takže se neukazují chybové hlášky formuláře a nic nejde odeslat; kliknutí do pole jen vybere jeho text."
+            "text": "On-page text editor: form fields in the preview cannot be used - no typing, ticking, choosing or attaching files, so no form errors show and nothing can be sent; a click into a field only selects its text."
         },
         {
             "type": "added",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: texty v prázdných polích formulářů (kontakt, přihláška na pozici) jdou vybrat kliknutím do pole a upravit s náhledem; po prokliku na detail pozice ukáže seznam stránek „Kariéra – detail pozice“ místo „Jiná stránka“."
+            "text": "On-page text editor: texts in empty form fields (contact, job application) can be selected by clicking into the field and edited with a preview; after opening a position detail the list of pages shows \"Careers - position detail\" instead of \"Other page\"."
         },
         {
             "type": "changed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: ochrana formulářů (Cloudflare Turnstile) se v náhledu nenačítá – formuláře se v editoru neodesílají, takže se nevolá služba třetí strany a nemůže se ukázat její chyba ani výzva."
+            "text": "On-page text editor: form protection (Cloudflare Turnstile) is not loaded in the preview - forms are not sent in the editor, so the third-party service is not called and its error or challenge cannot show."
         },
         {
             "type": "changed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: zkratky Ctrl/Cmd+S a Esc, tiché „Uloženo“ místo okna přes lištu, pole roste s textem, poznámka při oprávnění jen ke čtení, titulek stránky „Načítá se“ / „nemá vlastní titulek“, další texty seskupené a zkrácené a štítky se nepřekrývají."
+            "text": "On-page text editor: Ctrl/Cmd+S and Esc shortcuts, a quiet \"Saved\" instead of a window over the bar, the field grows with the text, a note for read-only permission, page title \"Loading\" / \"has no own title\", further texts grouped and shortened, and labels no longer overlap."
         },
         {
             "type": "added",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: přepínač náhledu Počítač / Mobil ukáže stránku v šířce telefonu (mobilní menu, uspořádání) a texty jde upravovat stejně; volba se pamatuje. Texty pod otevřeným mobilním menu se už neorámují přes něj."
+            "text": "On-page text editor: a Desktop / Mobile preview switch shows the page at phone width (mobile menu, layout) and texts can be edited the same way; the choice is remembered. Texts under the open mobile menu are no longer framed over it."
         },
         {
             "type": "added",
             "area": "web",
             "part": "admin",
-            "text": "Texty webu: jeden upravený text jde vrátit na uloženou verzi bez potvrzení (odkaz v editoru, ikona ↺ v seznamu) a editor vypisuje Upravené texty – naposledy upravený nahoře, text z jiné stránky označený. Text přepsaný zpět na uložený se už nepočítá jako změna."
+            "text": "Website texts: one edited text can be reverted to its saved version without confirmation (a link in the editor, the ↺ icon in the list) and the editor lists Edited texts - newest on top, a text from another page marked. A text typed back to the saved one no longer counts as a change."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Texty webu, právní dokumenty a popisy produktů jsou čistý text: nový řádek místo <br>, odstavce prázdným řádkem. Web je vypisuje jako text, nikdy jako HTML; značky se při uložení odstraní a stávající texty převede migrace."
+            "text": "Website texts, legal documents and product descriptions are plain text: a new line instead of <br>, paragraphs with an empty line. The website prints them as text, never as HTML; tags are removed on saving and a migration converts the existing texts."
         },
         {
             "type": "fixed",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: klíč textu u pravého okraje stránky (např. tlačítko FAQ) se už neschová za okraj – jeho štítek se posune doleva, aby byl vidět celý."
+            "text": "On-page text editor: the key label of a text at the right edge of the page (e.g. the FAQ button) is no longer hidden behind the edge - its label moves left to be fully visible."
         },
         {
             "type": "added",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: nová položka seznamu stránek „Lišta cookies a nabídka jazyka“ ukáže lištu cookies (i panel nastavení) a nabídku jazyka, takže jejich texty jde upravit kliknutím; tlačítka v editoru nic neukládají."
+            "text": "On-page text editor: a new item of the page list \"Cookie bar and language menu\" shows the cookie bar (also its settings panel) and the language menu, so their texts can be edited by clicking; the buttons save nothing in the editor."
         },
         {
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Přidání jazyka: kód jazyka má nově přesně 2 malá písmena (např. sk, de, fr) jako na serveru – jiné znaky do pole nejdou napsat. Dřív formulář povolil 2–5 písmen a server kód odmítl; chyba se navíc ukazovala dvakrát a s technickým textem."
+            "text": "Adding a language: the language code has exactly 2 lowercase letters (e.g. sk, de, fr) like on the server - other characters cannot be typed. Before, the form allowed 2-5 letters and the server refused the code; the error also showed twice with a technical text."
         },
         {
             "type": "added",
             "area": "web",
             "part": "admin",
-            "text": "Editor textů přímo na stránkách: chybějící texty jazyka se ukazují oranžově s českou předlohou a seznamem v panelu, chybějící obsah (Cannot load text) také oranžově; nabízí i vypnuté jazyky s tlačítkem Zapnout jazyk a celé okno Spravovat jazyky."
+            "text": "On-page text editor: missing texts of a language show orange with the Czech source and a list in the panel, missing content (Cannot load text) orange too; switched-off languages are offered with a Switch language on button and the whole Manage languages window."
         },
         {
             "type": "changed",

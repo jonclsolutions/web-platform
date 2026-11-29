@@ -17,7 +17,10 @@
  * Read by: the admin (GET core/releases - every admin, the areas of the user's applications),
  * optionally the public part of an application (GET public/releases/{app} when its manifest
  * enables publicChangelog()), the GitHub Release notes (changelog:notes).
- * @note English only - the readers are administrators, the texts are short and technical.
+ * Versions are `vYYYY.MM.N` (the N-th release of the month, from 1), newest first, and a release
+ * gets the next N of the month of its date.
+ * @note English only - the readers are administrators, the texts are short and technical;
+ *   problems() refuses a text that reads as Czech (looksCzech()), quoting a Czech label is fine.
  * @dependencies AppRegistry (valid areas = core + the registered applications).
  */
 
@@ -39,8 +42,14 @@ class Changelog
     /** @description Allowed parts of an area. */
     public const PARTS = ['admin', 'public'];
 
-    /** @description Format of a release version (= the git tag). */
-    public const VERSION_PATTERN = '/^v[0-9A-Za-z][0-9A-Za-z._-]{0,62}$/';
+    /** @description Format of a release version (= the git tag): vYYYY.MM.N, N from 1. */
+    public const VERSION_PATTERN = '/^v(\d{4})\.(0[1-9]|1[0-2])\.([1-9]\d{0,3})$/';
+
+    /** @description Letters with a caron / ring - Czech prose has many, an English text at most a quoted label. */
+    private const CZECH_LETTERS = '/[ěščřžůťďňĚŠČŘŽŮŤĎŇ]/u';
+
+    /** @description Common Czech words that do not occur in English texts. */
+    private const CZECH_WORDS = '/(?<!\pL)(se|je|ve|ze|jsou|už|jen|nebo|při|které|který|která|když|také|bez|aby|dřív)(?!\pL)/iu';
 
     /**
      * @param string|null $path File of the changelog (default api/resources/changelog/changelog.json).
@@ -96,6 +105,8 @@ class Changelog
             $text = $change['text'] ?? null;
             if (!is_string($text) || trim($text) === '' || mb_strlen($text) > 300) {
                 $problems[] = "{$where}: text must be 1-300 characters";
+            } elseif (self::looksCzech($text)) {
+                $problems[] = "{$where}: text must be in English";
             }
             if (isset($change['ref']) && !preg_match('/^#\d{1,6}$/', (string) $change['ref'])) {
                 $problems[] = "{$where}: ref must look like #57";
@@ -107,13 +118,18 @@ class Changelog
         }
         $seen = [];
         $previousDate = null;
+        $previousKey = null;
         foreach ($data['releases'] as $i => $release) {
             $release = is_array($release) ? $release : [];
             $version = (string) ($release['version'] ?? '');
             $where = "releases[{$i}] {$version}";
-            if (!preg_match(self::VERSION_PATTERN, $version)) {
+            $key = self::versionKey($version);
+            if ($key === null) {
                 $problems[] = "{$where}: version must look like v2026.11.2";
+            } elseif ($previousKey !== null && $key >= $previousKey) {
+                $problems[] = "{$where}: versions must be newest first";
             }
+            $previousKey = $key ?? $previousKey;
             if (isset($seen[$version])) {
                 $problems[] = "{$where}: version listed twice";
             }
@@ -146,12 +162,17 @@ class Changelog
      * @param string|null $note Optional change added first (type added, area core, part admin) -
      *   e.g. "First release of example.com" of provision.sh, when nothing else is unreleased.
      * @return int Number of moved changes.
-     * @throws RuntimeException Invalid version or file, version released already, nothing to release.
+     * @throws RuntimeException Invalid version, date or file, version released already, not the next
+     *   version of the month of the date (nextVersion()), a date older than the newest release,
+     *   nothing to release.
      */
     public function release(string $version, string $date, ?string $note = null): int
     {
         if (!preg_match(self::VERSION_PATTERN, $version)) {
             throw new RuntimeException("Version {$version} must look like v2026.11.2.");
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            throw new RuntimeException("Date {$date} must be YYYY-MM-DD.");
         }
         if ($problems = $this->problems()) {
             throw new RuntimeException("The changelog is not valid:\n- " . implode("\n- ", $problems));
@@ -162,6 +183,14 @@ class Changelog
         }
         if (in_array($version, array_column($data['releases'], 'version'), true)) {
             throw new RuntimeException("{$version} is released already.");
+        }
+        $expected = $this->nextVersion($date);
+        if ($version !== $expected) {
+            throw new RuntimeException("The next release of " . substr($date, 0, 7) . " is {$expected}, not {$version}.");
+        }
+        $newestDate = (string) ($data['releases'][0]['date'] ?? '');
+        if ($newestDate !== '' && $date < $newestDate) {
+            throw new RuntimeException("The date {$date} is older than the newest release ({$newestDate}).");
         }
         if ($data['unreleased'] === []) {
             throw new RuntimeException('Nothing to release - add the changes to "unreleased" first.');
@@ -237,6 +266,47 @@ class Changelog
         }
 
         return trim(implode("\n", $lines)) . "\n";
+    }
+
+    /**
+     * @description Version of the next release of the month of a date: vYYYY.MM.(last N + 1), N = 1
+     *   for the first release of the month.
+     * @param string $date Release date YYYY-MM-DD.
+     * @return string E.g. v2026.11.7.
+     */
+    public function nextVersion(string $date): string
+    {
+        $month = str_replace('-', '.', substr($date, 0, 7));
+        $last = 0;
+        foreach ($this->read()['releases'] as $release) {
+            $key = self::versionKey((string) ($release['version'] ?? ''));
+            if ($key !== null && sprintf('%04d.%02d', $key[0], $key[1]) === $month) {
+                $last = max($last, $key[2]);
+            }
+        }
+
+        return "v{$month}." . ($last + 1);
+    }
+
+    /**
+     * @description Parts of a version for comparing.
+     * @param string $version E.g. v2026.11.7.
+     * @return array{0: int, 1: int, 2: int}|null [year, month, N]; null for another format.
+     */
+    public static function versionKey(string $version): ?array
+    {
+        return preg_match(self::VERSION_PATTERN, $version, $m) ? [(int) $m[1], (int) $m[2], (int) $m[3]] : null;
+    }
+
+    /**
+     * @description A text reads as Czech: at least 3 letters with a caron / ring or 2 common Czech
+     *   words (a quoted Czech label such as "Nástěnka" in an English sentence passes).
+     * @param string $text Text of a change.
+     * @return bool
+     */
+    public static function looksCzech(string $text): bool
+    {
+        return preg_match_all(self::CZECH_LETTERS, $text) >= 3 || preg_match_all(self::CZECH_WORDS, $text) >= 2;
     }
 
     /**

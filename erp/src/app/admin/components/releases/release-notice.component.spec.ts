@@ -29,8 +29,12 @@ describe('ReleaseNoticeComponent', () => {
     ],
   };
 
+  /** localStorage key of the seen core version of the signed-in user of the stub. */
+  const key = () => `${RELEASE_SEEN_KEY}${ctx.auth.getUserId()}.core`;
+  const clearSeen = () => Object.keys(localStorage).filter(k => k.startsWith(RELEASE_SEEN_KEY)).forEach(k => localStorage.removeItem(k));
+
   beforeEach(async () => {
-    localStorage.removeItem(RELEASE_SEEN_KEY + 'core');
+    clearSeen();
     ctx = createAdminTestContext({ granted: [] });
     (ctx.dataHandler as any).get.and.returnValue(of(notes));
     await TestBed.configureTestingModule({ imports: [ReleaseNoticeComponent], providers: ctx.providers }).compileComponents();
@@ -40,7 +44,7 @@ describe('ReleaseNoticeComponent', () => {
 
   afterEach(() => {
     fixture.destroy();
-    localStorage.removeItem(RELEASE_SEEN_KEY + 'core');
+    clearSeen();
   });
 
   /**
@@ -52,7 +56,7 @@ describe('ReleaseNoticeComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.release-notice')).toBeNull();
 
-    localStorage.setItem(RELEASE_SEEN_KEY + 'core', 'v1');
+    localStorage.setItem(key(), 'v1');
     const fresh = TestBed.createComponent(ReleaseNoticeComponent);
     fresh.componentRef.setInput('module', 'core');
     fresh.detectChanges();
@@ -60,6 +64,26 @@ describe('ReleaseNoticeComponent', () => {
     expect(notice).not.toBeNull();
     expect(fresh.componentInstance.text(fresh.componentInstance.releases)).toBe('releases.notice_text');
     fresh.destroy();
+  });
+
+  /**
+   * @description The text fills the version, the count and the right form of the word; the
+   *   notice is not shown on the page Core → Releases itself.
+   * @input Seen v1 (2 changes since); texts "{version}: {count} {changes}"; then the router at
+   *   /admin/core/releases?area=core.
+   * @output 'v2: 2 releases.change_few'; on the releases page no notice.
+   */
+  it('names the count and hides on the releases page', async () => {
+    localStorage.setItem(key(), 'v1');
+    ctx.i18n.getValue.and.callFake((path: string) => (path === 'releases.notice_text' ? '{version}: {count} {changes}' : path));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.text(fixture.componentInstance.releases)).toBe('v2: 2 releases.change_few');
+
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
+    await router.navigateByUrl('/admin/core/releases?area=core');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.release-notice')).toBeNull();
   });
 
   /**
@@ -72,15 +96,15 @@ describe('ReleaseNoticeComponent', () => {
   it('opens the release notes or closes', () => {
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
-    localStorage.setItem(RELEASE_SEEN_KEY + 'core', 'v1');
+    localStorage.setItem(key(), 'v1');
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('.release-notice-open') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(router.navigate).toHaveBeenCalledWith(['/admin/core/releases'], { queryParams: { area: 'core' } });
     expect(fixture.nativeElement.querySelector('.release-notice')).toBeNull();
-    expect(localStorage.getItem(RELEASE_SEEN_KEY + 'core')).toBe('v2');
+    expect(localStorage.getItem(key())).toBe('v2');
 
-    localStorage.setItem(RELEASE_SEEN_KEY + 'core', 'v1');
+    localStorage.setItem(key(), 'v1');
     fixture.componentInstance.close();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.release-notice')).toBeNull();

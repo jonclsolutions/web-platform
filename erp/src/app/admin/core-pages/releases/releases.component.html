@@ -4,19 +4,21 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Template of the page "Releases" - running version, filter by area, the releases
-        with their changes (newest expanded).
+    @description: Template of the page "Releases" - running version, filter by area (a drop-down
+        on a phone), the releases with their changes grouped by type (newest expanded).
 -->
 
 <div class="wp-page">
 
-  <app-page-header [title]="strings['header']" [subtitle]="strings['intro']">
+  <app-page-header [title]="strings['header']">
     @if (notes.current()) {
       <span class="rl-current">{{ strings['current_version'] }} <strong>{{ notes.current() }}</strong></span>
     }
   </app-page-header>
 
-  <app-row-button-builder class="rl-filter" [items]="areaItems" [active]="area" [ariaLabel]="strings['filter_label']" (selected)="select($event)" />
+  <!-- Area filter: a row of buttons, a drop-down on a phone or whenever the row does not fit. -->
+  <app-row-button-builder class="rl-filter" kind="tabs" [phoneSelect]="true" [items]="areaItems" [active]="area"
+                          [ariaLabel]="strings['filter_label']" (selected)="select($event)" />
 
   @if (notes.failed()) {
     <div class="rl-error" role="alert">{{ strings['failed'] }}</div>
@@ -26,8 +28,8 @@
     <div class="rl-empty">{{ strings['empty'] }}</div>
   } @else {
     <div class="rl-list">
-      @for (release of releases; track release.version; let i = $index) {
-        @let open = isOpen(release, i);
+      @for (release of releases; track release.version) {
+        @let open = isOpen(release);
         <section class="rl-release" [class.rl-release--open]="open">
           <button type="button" class="rl-release-head" [attr.aria-expanded]="open" [attr.aria-controls]="'rl-' + release.version" (click)="toggle(release)">
             <span class="rl-version">{{ release.version }}</span>
@@ -35,19 +37,29 @@
               <span class="rl-badge">{{ strings['running'] }}</span>
             }
             <span class="rl-date">{{ release.date | adminDate }}</span>
-            <span class="rl-count">{{ release.changes.length }} {{ strings['changes'] }}</span>
-            <span class="rl-chevron" aria-hidden="true">▾</span>
+            <span class="rl-count">{{ changesLabel(release.changes.length) }}</span>
+            <span class="rl-chevron" aria-hidden="true"><app-admin-icon name="chevron-down" [size]="16" /></span>
           </button>
           @if (open) {
-            <ul class="rl-changes" [id]="'rl-' + release.version">
-              @for (change of release.changes; track $index) {
-                <li class="rl-change">
-                  <span class="rl-type rl-type--{{ change.type }}">{{ strings['type_' + change.type] }}</span>
-                  <span class="rl-area">{{ areaLabel(change) }}@if (change.part === 'public') { · {{ strings['part_public'] }} }</span>
-                  <span class="rl-text" lang="en">{{ change.text }}@if (change.ref) { <span class="rl-ref">{{ change.ref }}</span> }</span>
-                </li>
+            <div class="rl-groups" [id]="'rl-' + release.version">
+              @for (group of groupsOf(release); track group.type) {
+                <section class="rl-group rl-group--{{ group.type }}">
+                  <h3 class="rl-group-title">
+                    <span class="rl-group-dot" aria-hidden="true"></span>
+                    {{ strings['group_' + group.type] }}
+                    <span class="rl-group-count">{{ group.changes.length }}</span>
+                  </h3>
+                  <ul class="rl-changes">
+                    @for (change of group.changes; track $index) {
+                      <li class="rl-change">
+                        <span class="rl-area">{{ areaLabel(change) }}@if (change.part === 'public') { · {{ strings['part_public'] }} }</span>
+                        <span class="rl-text" lang="en">{{ change.text }}@if (change.ref) { <span class="rl-ref">{{ change.ref }}</span> }</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
               }
-            </ul>
+            </div>
           }
         </section>
       }

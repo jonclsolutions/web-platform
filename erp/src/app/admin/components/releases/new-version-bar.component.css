@@ -1,0 +1,40 @@
+/*
+    @file: new-version-bar.component.css
+    @path: /src/app/admin/components/releases/new-version-bar.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Minimal light red bar with the text and a small reload button.
+    @usage: .nv-bar > .nv-text + .nv-reload
+*/
+
+.nv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 14px;
+  padding: 9px 14px;
+  border: 1px solid var(--color-rose-200, #fecdd3);
+  border-radius: 12px;
+  background: var(--color-rose-50, #fff1f2);
+  color: var(--color-rose-900, #881337);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.nv-reload {
+  padding: 4px 12px;
+  border: 1px solid var(--color-rose-300, #fda4af);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-rose-800, #9f1239);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nv-reload:hover,
+.nv-reload:focus-visible { background: var(--color-rose-100, #ffe4e6); }

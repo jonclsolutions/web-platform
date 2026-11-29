@@ -13,7 +13,8 @@
 /*
     @module: Header and filter
     @description: Running version beside the help, area buttons (shared row button builder).
-    @usage: .rl-current (in app-page-header), .rl-filter (row button builder)
+    @usage: .rl-current (in app-page-header), .rl-filter (row button builder - a drop-down on a
+        phone or when the row does not fit)
 */
 
 .rl-current {
@@ -110,6 +111,7 @@
 .rl-count { margin-left: auto; }
 
 .rl-chevron {
+  display: inline-flex;
   color: var(--color-zinc-400);
   transition: transform 0.15s ease;
 }
@@ -117,56 +119,82 @@
 .rl-release--open .rl-chevron { transform: rotate(180deg); }
 
 /*
-    @module: Change
-    @description: Type badge (security red, added green, changed blue, fixed amber, removed grey),
-        area (+ public part) and the text with its ticket.
-    @usage: ul.rl-changes > li.rl-change > .rl-type.rl-type--{type} + .rl-area + .rl-text > .rl-ref
+    @module: Change groups
+    @description: The changes of an open release grouped by type - a small coloured heading with
+        the count (security red, added green, changed blue, fixed amber, removed grey), then one
+        compact row per change: area (+ public part) | text with its ticket; on a phone the area
+        is a small line above the text.
+    @usage: .rl-groups > section.rl-group.rl-group--{type} > h3.rl-group-title (.rl-group-dot,
+        .rl-group-count) + ul.rl-changes > li.rl-change > .rl-area + .rl-text > .rl-ref
 */
+.rl-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 18px 16px;
+  border-top: 1px solid var(--color-sand-200);
+}
+
+.rl-group { --rl-tone: var(--color-zinc-500); }
+.rl-group--security { --rl-tone: var(--color-rose-600, #e11d48); }
+.rl-group--added { --rl-tone: var(--color-emerald-600, #059669); }
+.rl-group--changed { --rl-tone: var(--color-indigo-600, #4f46e5); }
+.rl-group--fixed { --rl-tone: var(--color-amber-600, #d97706); }
+
+.rl-group-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 4px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--rl-tone);
+}
+
+.rl-group-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rl-tone);
+}
+
+.rl-group-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-zinc-100);
+  color: var(--color-zinc-600);
+  font-size: 0.68rem;
+  letter-spacing: 0;
+}
+
 .rl-changes {
   margin: 0;
-  padding: 4px 18px 16px;
+  padding: 0 0 0 14px;
   list-style: none;
-  border-top: 1px solid var(--color-sand-200);
+  border-left: 2px solid var(--color-zinc-100);
 }
 
 .rl-change {
   display: grid;
-  grid-template-columns: 92px 150px 1fr;
+  grid-template-columns: 140px minmax(0, 1fr);
   align-items: baseline;
-  gap: 4px 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--color-zinc-100);
+  gap: 2px 14px;
+  padding: 5px 0;
   font-size: 0.84rem;
 }
 
-.rl-change:last-child { border-bottom: none; }
-
-.rl-type {
-  justify-self: start;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: var(--color-zinc-100);
-  color: var(--color-zinc-600);
-}
-
-.rl-type--security { background: var(--color-rose-50, #fff1f2); color: var(--color-rose-700, #be123c); }
-.rl-type--added { background: var(--color-emerald-50, #ecfdf5); color: var(--color-emerald-700, #047857); }
-.rl-type--changed { background: var(--color-indigo-50, #eef2ff); color: var(--color-indigo-700, #4338ca); }
-.rl-type--fixed { background: var(--color-amber-50, #fffbeb); color: var(--color-amber-700, #b45309); }
-
 .rl-area {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--color-zinc-500);
 }
 
 .rl-text {
   color: var(--color-zinc-900);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .rl-ref {
@@ -176,7 +204,9 @@
 }
 
 @media (max-width: 640px) {
-  .rl-change { grid-template-columns: auto 1fr; }
-  .rl-text { grid-column: 1 / -1; }
+  .rl-groups { padding: 12px 14px 14px; }
+  .rl-changes { padding-left: 10px; }
+  .rl-change { grid-template-columns: minmax(0, 1fr); padding: 6px 0; }
+  .rl-area { font-size: 0.72rem; }
   .rl-count { margin-left: 0; }
 }

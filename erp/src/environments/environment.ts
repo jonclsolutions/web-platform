@@ -15,5 +15,7 @@ export const environment = {
   base_api_url: '/api',
   public_storage_url: '/storage',
   // Cloudflare Turnstile test key (always passes) - local development only.
-  turnstileSiteKey: '1x00000000000000000000AA'
+  turnstileSiteKey: '1x00000000000000000000AA',
+  // Release of the served bundle - unknown in development (no "new version" check).
+  appVersion: ''
 };

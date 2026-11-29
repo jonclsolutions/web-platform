@@ -258,6 +258,8 @@
   </aside>
 
   <main class="admin-content" #content>
+    <!-- A new release runs on the server - this tab should reload (NewVersionService). -->
+    <app-new-version-bar />
     <!-- Notice after an update - only when the release changed the module the user is in. -->
     <app-release-notice [module]="currentModule" />
     <router-outlet></router-outlet>

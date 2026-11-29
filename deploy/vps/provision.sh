@@ -442,11 +442,13 @@ first_release() {
         warn "the working tree is not the pushed main (uncommitted or unpushed changes) - commit and push, then run provision.sh again"
         return 1
     fi
-    local tag n=1
-    while git -C "$ROOT_DIR" rev-parse -q --verify "refs/tags/v$(date +%Y.%m).$n" >/dev/null || git -C "$ROOT_DIR" ls-remote --exit-code --tags origin "v$(date +%Y.%m).$n" >/dev/null 2>&1; do
-        n=$((n + 1))
-    done
-    tag="v$(date +%Y.%m).$n"
+    # The next version of the changelog (vYYYY.MM.N) - the one changelog:release accepts.
+    local tag
+    tag="$("$ROOT_DIR/dev.sh" artisan changelog:next | tail -n1 | tr -d '\r')" || die "the next version could not be read from the changelog"
+    [[ "$tag" =~ ^v[0-9]{4}\.(0[1-9]|1[0-2])\.[1-9][0-9]{0,3}$ ]] || die "unexpected next version '$tag'"
+    if git -C "$ROOT_DIR" rev-parse -q --verify "refs/tags/$tag" >/dev/null || git -C "$ROOT_DIR" ls-remote --exit-code --tags origin "$tag" >/dev/null 2>&1; then
+        die "tag $tag exists but the changelog has no such release - add its section or delete the tag"
+    fi
     ask_yes "release $tag (changelog → commit → tag → push) and deploy it now?" y || { warn "skipped - release later (deploy/release.sh) and run provision.sh again"; return 1; }
     "$ROOT_DIR/deploy/release.sh" "$tag" --note "First release of $DOMAIN" --yes || die "the release $tag was not created (see above)"
     info "tag pushed - GitHub Actions: tests → images → deploy (first run 15-25 min)"

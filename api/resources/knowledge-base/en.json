@@ -3803,8 +3803,8 @@
               "type": "grid",
               "cards": [
                 {
-                  "title": "Type",
-                  "text": "Security, Added, Changed, Fixed or Removed."
+                  "title": "Groups by type",
+                  "text": "The changes of a release are grouped into Security, Added, Changed, Fixed and Removed; each group shows its number of changes."
                 },
                 {
                   "title": "Part",
@@ -3823,7 +3823,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The buttons above the list (All, the core, the individual applications) show only the changes of the chosen part. You see only the core and the applications you have access to."
+              "content": "The buttons above the list (All, the core, the individual applications) show only the changes of the chosen part. You see only the core and the applications you have access to. On a phone (and whenever the buttons do not fit) the filter is a drop-down."
             }
           ]
         },
@@ -3832,7 +3832,12 @@
           "blocks": [
             {
               "type": "text",
-              "content": "After an update the bar “Updated to … - N change(s) here” appears above the admin pages - only in the part you work in and only when the update changed it (an update of the e-shop does not disturb you on the website). What's new opens this page filtered to that part, Close hides the bar until the next update."
+              "content": "After an update a bar „Updated to … – N changes in this part“ appears above the pages of the admin - only in the part you work in, and only when the update changed it (an update of the e-shop does not disturb you on the website); it is not shown on the Releases page. What's new opens this page filtered to the part, Close hides the bar until the next update. The browser remembers what you saw per user; after a return to an older version (rollback) the bar is not shown."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "When a new version is deployed while the admin is open, a light red bar „A new version of the administration is available“ with a Reload button appears at the top. Save your work first, then reload the page - the old version in the browser may not be able to open further pages. The page never reloads by itself."
             },
             {
               "type": "note",

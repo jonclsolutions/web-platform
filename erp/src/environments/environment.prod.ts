@@ -15,11 +15,13 @@
 
 /** Settings of this installation loaded before the bundle (public/runtime-config.js). */
 const runtimeConfig =
-  (globalThis as { __RUNTIME_CONFIG__?: { turnstileSiteKey?: string } }).__RUNTIME_CONFIG__ ?? {};
+  (globalThis as { __RUNTIME_CONFIG__?: { turnstileSiteKey?: string; appVersion?: string } }).__RUNTIME_CONFIG__ ?? {};
 
 export const environment = {
   production: true,
   base_api_url: '/api',
   public_storage_url: '/storage',
-  turnstileSiteKey: runtimeConfig.turnstileSiteKey ?? ''
+  turnstileSiteKey: runtimeConfig.turnstileSiteKey ?? '',
+  // Release of the served bundle (the proxy image tag); '' = unknown (no "new version" check).
+  appVersion: runtimeConfig.appVersion ?? ''
 };
