@@ -61,7 +61,9 @@ body {
     min-height: 100vh;
     margin: 0;
     padding: 0;
-    width: 100vw;
+    /* No `width: 100vw` - 100vw counts the scrollbar too, and the custom scrollbar of the page
+       (above) takes room: the body was wider than the page and a phone zoomed the page out (the
+       administration stayed ~5px wider than the display). A block is as wide as the page anyway. */
     overflow-x: hidden; 
     background-color: #0d0d1b;
     cursor: crosshair;

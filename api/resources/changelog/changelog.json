@@ -1,6 +1,12 @@
 {
     "unreleased": [
         {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "The administration no longer loads zoomed out on phones (it was about 5 px wider than the display): the page body was as wide as the window including the scrollbar."
+        },
+        {
             "type": "added",
             "area": "core",
             "part": "admin",
