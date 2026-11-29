@@ -1,0 +1,89 @@
+<!--
+    @file: admin-search.component.html
+    @path: /src/app/admin/components/admin-search/admin-search.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The button of the admin search (desktop: field-like with the shortcut; phone: a
+        magnifier) and its window: the field, the found pages (label, module), the found chapters
+        of the manual (page › chapter, snippet, "Otevřít stránku") and "Zobrazit vše v nápovědě".
+    @dependencies: AdminSearchComponent, AdminIconComponent, RouterLink.
+-->
+
+<button type="button" class="as-trigger" (click)="open()" [attr.aria-label]="t('open_label')" [title]="t('open_label') + ' (' + shortcut + ')'"
+        aria-haspopup="dialog" [attr.aria-expanded]="isOpen">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  </svg>
+  <span class="as-trigger-text">{{ t('open_button') }}</span>
+  <kbd class="as-trigger-kbd">{{ shortcut }}</kbd>
+</button>
+
+@if (isOpen) {
+  <div class="as-backdrop" (click)="close()"></div>
+  <div class="as-dialog" role="dialog" aria-modal="true" [attr.aria-label]="t('dialog_label')">
+    <div class="as-field">
+      <svg class="as-field-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input #searchInput type="search" class="as-input" [value]="query" (input)="onInput($event)" (keydown)="onKey($event)"
+             [placeholder]="t('placeholder')" [attr.aria-label]="t('dialog_label')" autocomplete="off" spellcheck="false"
+             role="combobox" aria-controls="admin-search-results" aria-expanded="true" aria-autocomplete="list"
+             [attr.aria-activedescendant]="items.length ? 'admin-search-item-' + active : null">
+      <button type="button" class="as-close" (click)="close()" [attr.aria-label]="t('close')">
+        <span class="as-close-text">Esc</span>
+        <svg class="as-close-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="as-results" id="admin-search-results" role="listbox" [attr.aria-label]="t('dialog_label')">
+      @if (!hasQuery) {
+        <p class="as-note">{{ t('hint') }}</p>
+      } @else {
+        @if (pages.length) {
+          <div class="as-group" role="presentation">{{ t('group_pages') }}</div>
+          @for (page of pages; track page.url; let i = $index) {
+            <a class="as-item" [id]="'admin-search-item-' + itemIndex('page', i)" role="option" [attr.aria-selected]="active === itemIndex('page', i)"
+               [class.active]="active === itemIndex('page', i)" [routerLink]="page.url" (click)="close(false)" (mouseenter)="active = itemIndex('page', i)">
+              <span class="as-item-icon" aria-hidden="true"><app-admin-icon [name]="page.icon" [size]="15" /></span>
+              <span class="as-item-title">{{ page.title }}</span>
+              <span class="as-item-module">{{ page.moduleName }}</span>
+            </a>
+          }
+        }
+
+        <div class="as-group" role="presentation">{{ t('group_help') }}</div>
+        @if (searchingHelp && !help.length) {
+          <p class="as-note">{{ t('searching') }}</p>
+        } @else if (!help.length) {
+          <p class="as-note">{{ pages.length ? t('no_help') : t('no_results') }}</p>
+        } @else {
+          @for (result of help; track $index; let i = $index) {
+            <div class="as-help" [class.active]="active === itemIndex('help', i)" (mouseenter)="active = itemIndex('help', i)">
+              <a class="as-help-main" [id]="'admin-search-item-' + itemIndex('help', i)" role="option" [attr.aria-selected]="active === itemIndex('help', i)"
+                 [routerLink]="helpUrl(result)" [fragment]="helpFragment(result)" (click)="close(false)">
+                <span class="as-item-icon" aria-hidden="true"><app-admin-icon name="book" [size]="15" /></span>
+                <span class="as-help-text">
+                  <span class="as-item-title">{{ result.page_label }}@if (result.heading) {<span class="as-help-chapter"> › {{ result.heading }}</span>}</span>
+                  <span class="as-help-snippet">{{ result.snippet }}</span>
+                </span>
+              </a>
+              @if (helpPage(result); as url) {
+                <a class="as-help-page" [routerLink]="url" (click)="close(false)" [attr.aria-label]="t('open_page') + ': ' + result.page_label">{{ t('open_page') }}</a>
+              }
+            </div>
+          }
+          <button type="button" class="as-all" (click)="showAllHelp()">{{ t('show_all_help') }}</button>
+        }
+      }
+    </div>
+
+    <div class="as-footer" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd> {{ t('footer_choose') }}</span>
+      <span><kbd>Enter</kbd> {{ t('footer_open') }}</span>
+      <span><kbd>Esc</kbd> {{ t('footer_close') }}</span>
+    </div>
+  </div>
+}

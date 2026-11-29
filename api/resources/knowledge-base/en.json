@@ -163,6 +163,7 @@
               "type": "list",
               "ordered": false,
               "items": [
+                "The magnifier at the top right of the administration (Ctrl+K or /) finds a page by its name and by everyday words - e.g. “languages”, “invoices”, “password” - and the chapters of the manual about the topic; a chapter also has the Open the page button. Look for records (orders, customers…) with the filter of their table.",
                 "The question mark in the header of every page opens the chapter of the manual about that page.",
                 "On a page with tabs (e.g. Website texts, Company profile, Data retention) the question mark opens the chapter of the open tab directly.",
                 "Help at the bottom of the left menu opens the start of the manual.",

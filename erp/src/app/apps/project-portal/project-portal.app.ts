@@ -24,27 +24,27 @@ export const PROJECT_PORTAL_APP: AppManifest = {
     {
       key: 'project-portal-overview', labelKey: 'nav_group_overview',
       items: [
-        { path: 'dashboard', permission: 'project-portal-view-dashboard', labelKey: 'nav_dashboard', icon: 'bar-chart' },
+        { path: 'dashboard', permission: 'project-portal-view-dashboard', labelKey: 'nav_dashboard', keywords: ['nástěnka', 'přehled', 'dashboard', 'overview'], icon: 'bar-chart' },
       ],
     },
     {
       key: 'project-portal-business', labelKey: 'nav_group_business',
       items: [
-        { path: 'sales-leads', permission: 'project-portal-sales-leads-view', labelKey: 'nav_sales_leads', icon: 'user-check' },
-        { path: 'sales-orders', permission: 'project-portal-sales-orders-view', labelKey: 'nav_sales_orders', icon: 'box' },
+        { path: 'sales-leads', permission: 'project-portal-sales-leads-view', labelKey: 'nav_sales_leads', keywords: ['leady', 'obchodní případy', 'příležitosti', 'zájemci', 'sales leads', 'opportunities', 'prospects'], icon: 'user-check' },
+        { path: 'sales-orders', permission: 'project-portal-sales-orders-view', labelKey: 'nav_sales_orders', keywords: ['objednávky', 'zakázky', 'smlouvy', 'e-mail objednávky', 'orders', 'contracts'], icon: 'box' },
       ],
     },
     {
       key: 'project-portal-projects', labelKey: 'nav_group_projects',
       items: [
-        { path: 'projects', permission: 'project-portal-projects-view', labelKey: 'nav_projects', icon: 'folder' },
+        { path: 'projects', permission: 'project-portal-projects-view', labelKey: 'nav_projects', keywords: ['projekty', 'klientský portál', 'vlákna', 'zprávy', 'projects', 'client portal', 'threads'], icon: 'folder' },
       ],
     },
     {
       key: 'project-portal-system', labelKey: 'nav_group_system',
       items: [
-        { path: 'settings', permission: 'project-portal-settings-view', labelKey: 'nav_project_portal_settings', icon: 'globe-settings' },
-        { path: 'logs', permission: 'project-portal-view-logs', labelKey: 'nav_project_portal_logs', icon: 'file-lines' },
+        { path: 'settings', permission: 'project-portal-settings-view', labelKey: 'nav_project_portal_settings', keywords: ['nastavení portálu', 'klientský portál', 'portal settings'], icon: 'globe-settings' },
+        { path: 'logs', permission: 'project-portal-view-logs', labelKey: 'nav_project_portal_logs', keywords: ['logy portálu', 'záznamy', 'audit', 'portal logs'], icon: 'file-lines' },
       ],
     },
   ],

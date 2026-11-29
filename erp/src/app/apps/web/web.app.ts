@@ -24,32 +24,32 @@ export const WEB_APP: AppManifest = {
     {
       key: 'web-overview', labelKey: 'nav_group_overview',
       items: [
-        { path: 'welcome-page', permission: 'web-welcome-page-view', labelKey: 'nav_welcome', icon: 'home' },
-        { path: 'dashboard', permission: 'web-view-dashboard', labelKey: 'nav_dashboard', icon: 'bar-chart' },
+        { path: 'welcome-page', permission: 'web-welcome-page-view', labelKey: 'nav_welcome', keywords: ['vítejte', 'úvod', 'welcome'], icon: 'home' },
+        { path: 'dashboard', permission: 'web-view-dashboard', labelKey: 'nav_dashboard', keywords: ['nástěnka', 'přehled', 'návštěvnost', 'statistiky', 'dashboard', 'traffic', 'analytics'], icon: 'bar-chart' },
       ],
     },
     {
       key: 'web-business', labelKey: 'nav_group_business',
       items: [
-        { path: 'user-request', permission: 'web-user-requests-view', labelKey: 'nav_user_request', icon: 'file-text' },
+        { path: 'user-request', permission: 'web-user-requests-view', labelKey: 'nav_user_request', keywords: ['poptávky', 'dotazy', 'kontaktní formulář', 'zprávy', 'inquiries', 'requests', 'contact form', 'messages'], icon: 'file-text' },
       ],
     },
     {
       key: 'web-content', labelKey: 'nav_group_content',
       items: [
-        { path: 'edit-website', permission: 'web-edit-website-view', labelKey: 'nav_edit_website', icon: 'code' },
+        { path: 'edit-website', permission: 'web-edit-website-view', labelKey: 'nav_edit_website', keywords: ['texty webu', 'obsah webu', 'překlady', 'faq', 'časté dotazy', 'pracovní pozice', 'kariéra', 'reference', 'názvy stránek', 'seo', 'znalostní báze', 'website texts', 'content', 'translations', 'jobs', 'page titles'], icon: 'code' },
       ],
     },
     {
       key: 'web-people', labelKey: 'nav_group_people',
       items: [
-        { path: 'job-applications', permission: 'web-job-applications-view', labelKey: 'nav_job_applications', icon: 'users' },
+        { path: 'job-applications', permission: 'web-job-applications-view', labelKey: 'nav_job_applications', keywords: ['uchazeči', 'životopisy', 'cv', 'přihlášky', 'nábor', 'kariéra', 'applicants', 'job applications', 'resumes', 'recruitment'], icon: 'users' },
       ],
     },
     {
       key: 'web-system', labelKey: 'nav_group_system',
       items: [
-        { path: 'logs', permission: 'web-view-web-logs', labelKey: 'nav_web_logs', icon: 'file-lines' },
+        { path: 'logs', permission: 'web-view-web-logs', labelKey: 'nav_web_logs', keywords: ['logy webu', 'záznamy', 'audit', 'web logs'], icon: 'file-lines' },
       ],
     },
   ],

@@ -2056,5 +2056,23 @@
     "added_message": "The language {name} was added.",
     "saved_message": "The language {name} was saved.",
     "deleted_message": "The language {name} was deleted."
+  },
+  "admin-search": {
+    "open_button": "Search…",
+    "open_label": "Search the administration",
+    "dialog_label": "Search of the administration",
+    "placeholder": "A page or a topic – e.g. languages, orders, password…",
+    "hint": "Finds the pages of the administration by name and keywords, and chapters of the manual. Look for records (orders, customers…) with the filter of their table.",
+    "group_pages": "Pages",
+    "group_help": "Manual",
+    "searching": "Searching the manual…",
+    "no_results": "Nothing found – try another word.",
+    "no_help": "Nothing more in the manual.",
+    "open_page": "Open the page",
+    "show_all_help": "Show everything in the manual",
+    "close": "Close the search",
+    "footer_choose": "choose",
+    "footer_open": "open",
+    "footer_close": "close"
   }
 }

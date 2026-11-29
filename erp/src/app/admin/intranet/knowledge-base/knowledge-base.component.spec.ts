@@ -260,4 +260,25 @@ describe('KnowledgeBaseComponent (intranet)', () => {
     el.remove();
     tick(300);
   }));
+
+  /**
+   * @description `?q=` (the admin search: "Zobrazit vše v nápovědě") opens the manual with that search.
+   * @input navigation to /admin/intranet/knowledge-base/introductions?q=heslo; a new component; 300 ms
+   * @output query 'heslo' in the field, search('heslo', 'cz'), the results shown
+   */
+  it('starts with the search of ?q=', fakeAsync(() => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: 'admin/intranet/knowledge-base/:pageId', children: [] }]);
+    void router.navigateByUrl('/admin/intranet/knowledge-base/introductions?q=heslo');
+    tick();
+    const second = TestBed.createComponent(KnowledgeBaseComponent);
+    second.detectChanges();
+    tick(300);
+    second.detectChanges();
+    expect(second.componentInstance.query).toBe('heslo');
+    expect(service.search).toHaveBeenCalledWith('heslo', 'cz');
+    expect((second.nativeElement.querySelector('.kb-search-input') as HTMLInputElement).value).toBe('heslo');
+    expect(second.nativeElement.querySelectorAll('.kb-search-result').length).toBe(2);
+    second.destroy();
+  }));
 });

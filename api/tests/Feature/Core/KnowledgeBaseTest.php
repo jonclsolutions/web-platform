@@ -298,7 +298,38 @@ class KnowledgeBaseTest extends TestCase
         $this->assertSame([], $this->getJson('/api/knowledge-base/search?q=a')->json('data'));
         $this->getJson('/api/knowledge-base/search?q=' . str_repeat('x', 501))->assertStatus(422);
         $this->assertSame(['jazyku', 'kod'], KnowledgeBase::queryWords('  Jazyků, KÓD! a  '));
+        $this->assertSame(['jazyk', 'kod'], KnowledgeBase::queryStems('  Jazyků, KÓD! a  '));
         $this->assertSame(mb_strlen('Čeština Ů'), mb_strlen(KnowledgeBase::normalize('Čeština Ů')));
+    }
+
+    /**
+     * @description Word forms: the endings of Czech (and the English plural) are left out, a word
+     *   must begin with the stem ("log" is not found in "catalog"), the page about the words comes
+     *   first, at most 3 sections of one page.
+     * @input stems of typical words; hasWordStart; sysadmin searching 'jazyků', 'zákazníci',
+     *   'roli', 'Logy', 'objednávek', 'smazat jazyk'.
+     * @output jazyky / jazyků / jazykem → jazyk, zákazníci → zakazni, orders → order, role → rol;
+     *   'catalog' without 'log'; first results languages, shop-customers, edit-roles, a log page,
+     *   an order page, languages; no page more than 3 times.
+     */
+    public function test_search_finds_the_forms_of_the_words(): void
+    {
+        foreach (['jazyky' => 'jazyk', 'jazyku' => 'jazyk', 'jazykem' => 'jazyk', 'zakaznici' => 'zakazni', 'orders' => 'order', 'role' => 'rol', 'kod' => 'kod'] as $word => $stem) {
+            $this->assertSame($stem, KnowledgeBase::stem($word), $word);
+        }
+        $this->assertFalse(KnowledgeBase::hasWordStart('catalog', 'log'));
+        $this->assertTrue(KnowledgeBase::hasWordStart('catalog, logy', 'log'));
+
+        $this->signIn($this->sysadmin());
+        $first = fn (string $query) => $this->getJson('/api/knowledge-base/search?q=' . urlencode($query))->assertOk()->json('data');
+        foreach (['jazyků' => ['languages'], 'zákazníci' => ['shop-customers'], 'roli' => ['edit-roles'],
+            'Logy' => ['core-logs', 'web-logs', 'shop-logs', 'project-portal-logs'], 'objednávek' => ['shop-orders', 'sales-orders'],
+            'smazat jazyk' => ['languages']] as $query => $pages) {
+            $results = $first($query);
+            $this->assertNotEmpty($results, $query);
+            $this->assertContains($results[0]['page'], $pages, $query);
+            $this->assertLessThanOrEqual(3, max(array_count_values(array_column($results, 'page'))), $query);
+        }
     }
 
     /**

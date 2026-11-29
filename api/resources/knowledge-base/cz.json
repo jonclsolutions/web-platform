@@ -163,6 +163,7 @@
               "type": "list",
               "ordered": false,
               "items": [
+                "Lupa vpravo nahoře v administraci (Ctrl+K nebo /) najde stránku podle názvu i běžných slov - např. „jazyky“, „faktury“, „heslo“ - a kapitoly nápovědy k tématu; u kapitoly je i tlačítko Otevřít stránku. Záznamy (objednávky, zákazníky…) hledejte filtrem v jejich tabulce.",
                 "Otazník v záhlaví každé stránky otevře kapitolu manuálu k této stránce.",
                 "Otazník na stránce se záložkami (např. Texty webu, Firemní profil, Retence dat) otevře rovnou kapitolu k otevřené záložce.",
                 "Nápověda dole v levém menu otevře úvod manuálu.",

@@ -2056,5 +2056,23 @@
     "added_message": "Jazyk {name} byl přidán.",
     "saved_message": "Jazyk {name} byl uložen.",
     "deleted_message": "Jazyk {name} byl smazán."
+  },
+  "admin-search": {
+    "open_button": "Hledat…",
+    "open_label": "Hledat v administraci",
+    "dialog_label": "Hledání v administraci",
+    "placeholder": "Stránka nebo téma – např. jazyky, objednávky, heslo…",
+    "hint": "Najde stránky administrace podle názvu a klíčových slov a kapitoly nápovědy. Záznamy (objednávky, zákazníky…) hledejte filtrem v jejich tabulce.",
+    "group_pages": "Stránky",
+    "group_help": "Nápověda",
+    "searching": "Hledám v nápovědě…",
+    "no_results": "Nic nenalezeno – zkuste jiné slovo.",
+    "no_help": "V nápovědě nic dalšího.",
+    "open_page": "Otevřít stránku",
+    "show_all_help": "Zobrazit vše v nápovědě",
+    "close": "Zavřít hledání",
+    "footer_choose": "výběr",
+    "footer_open": "otevřít",
+    "footer_close": "zavřít"
   }
 }

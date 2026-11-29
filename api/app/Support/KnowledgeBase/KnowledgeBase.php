@@ -124,22 +124,25 @@ class KnowledgeBase
     /**
      * @description Full-text search over the pages and sections the user may see, in the requested
      *   language (with the same fallback as page()): every word of the query (at least 2
-     *   characters) must occur in the section - case and diacritics do not matter ("jazyk" finds
-     *   "Jazyků"). A match in the page title or the heading of a section ranks first.
+     *   characters) must begin a word of the section in some form - case and diacritics do not
+     *   matter and the endings of the words are left out (stem(): "jazyků" finds "jazyky",
+     *   "zákazníci" finds "zákazník", "log" does not find "catalog"). A page whose title holds the words ranks first, then a section whose heading
+     *   does; at most MAX_PER_PAGE sections of one page.
      * @param string $query What the user typed (at most MAX_QUERY characters are used).
      * @param string $lang Requested language code.
      * @param int $limit Most results.
      * @return array<int, array{page: string, page_label: string, anchor: int|null, heading: string,
      *   snippet: string, highlights: array<int, array{0: int, 1: int}>}> `anchor` = index of the
-     *   section (kb-s-N), null = the top of the page; `highlights` = [start, length] of the words
-     *   in `snippet` (characters).
+     *   section (kb-s-N), null = the top of the page; `highlights` = [start, length] of the found
+     *   words in `snippet` (characters).
      */
     public function search(string $query, string $lang, int $limit = 20): array
     {
-        $words = self::queryWords($query);
-        if ($words === []) {
+        $stems = self::queryStems($query);
+        if ($stems === []) {
             return [];
         }
+        $has = fn (string $text) => array_filter($stems, fn (string $stem) => !self::hasWordStart($text, $stem)) === [];
         $results = [];
         foreach ($this->structure()['pages'] as $page) {
             $texts = $this->texts($page['id'], $lang);
@@ -147,26 +150,30 @@ class KnowledgeBase
                 continue;
             }
             $label = (string) ($texts['navLabel'] ?? $page['id']);
-            $pageTitle = $label . ' ' . (string) ($texts['header'] ?? '');
+            $header = (string) ($texts['header'] ?? '');
+            // the page itself is about the words (its menu label / title)
+            $pageRank = $has(self::normalize($label)) ? 1000 : ($has(self::normalize($header)) ? 300 : 0);
+            $found = [];
             foreach ($this->visibleSections($page, $texts) as $anchor => $section) {
                 $heading = (string) ($section['heading'] ?? '');
                 $body = self::sectionText($section);
-                $haystack = self::normalize($pageTitle . ' ' . $heading . ' ' . $body);
-                if (array_filter($words, fn (string $word) => !str_contains($haystack, $word)) !== []) {
+                if (!$has(self::normalize($label . ' ' . $header . ' ' . $heading . ' ' . $body))) {
                     continue;
                 }
-                $inTitle = count(array_filter($words, fn (string $word) => str_contains(self::normalize($heading . ' ' . $pageTitle), $word)));
-                [$snippet, $highlights] = self::snippet($body !== '' ? $body : $heading, $words);
-                $results[] = [
+                [$snippet, $highlights] = self::snippet($body !== '' ? $body : $heading, $stems);
+                $headingHits = count(array_filter($stems, fn (string $stem) => self::hasWordStart(self::normalize($heading), $stem)));
+                $found[] = [
                     'page'       => $page['id'],
                     'page_label' => $label,
                     'anchor'     => $anchor === 0 && $heading === '' ? null : $anchor,
                     'heading'    => $heading,
                     'snippet'    => $snippet,
                     'highlights' => $highlights,
-                    'rank'       => $inTitle * 10 + min(count($highlights), 9),
+                    'rank'       => $pageRank + $headingHits * 10 + min(count($highlights), 9),
                 ];
             }
+            usort($found, fn (array $a, array $b) => $b['rank'] <=> $a['rank']);
+            array_push($results, ...array_slice($found, 0, self::MAX_PER_PAGE));
         }
         usort($results, fn (array $a, array $b) => $b['rank'] <=> $a['rank']);
 
@@ -174,6 +181,80 @@ class KnowledgeBase
             unset($result['rank']);
             return $result;
         }, array_slice($results, 0, $limit));
+    }
+
+    /** @description Most sections of one page among the results (the others stay on the page). */
+    private const MAX_PER_PAGE = 3;
+
+    /** @description Shortest stem (characters) - a shorter word is searched as typed. */
+    private const MIN_STEM = 3;
+
+    /**
+     * @description Endings left out of a word (normalized, longest first): Czech case and number
+     *   endings and the English plural - "jazyky", "jazyků", "jazykem" → "jazyk".
+     */
+    private const ENDINGS = ['atech', 'atum', 'etem', 'ovi', 'ove', 'ich', 'ych', 'ymi', 'ami', 'emi', 'ech', 'ach',
+        'imi', 'ies', 'um', 'em', 'om', 'ou', 'am', 'ym', 'im', 'ek', 'es', 'a', 'e', 'i', 'o', 'u', 'y', 's'];
+
+    /**
+     * @description Stem of a normalized word: the ending left out (ENDINGS) when MIN_STEM
+     *   characters stay; a consonant that changes before -i / -e (c/k, z/h, r/ř, s/ch …) is left
+     *   out too, so both forms match ("zakaznici" → "zakazni" finds "zakaznik").
+     * @param string $word Normalized word.
+     * @return string
+     */
+    public static function stem(string $word): string
+    {
+        if (mb_strlen($word) <= self::MIN_STEM) {
+            return $word;
+        }
+        foreach (self::ENDINGS as $ending) {
+            if (str_ends_with($word, $ending) && mb_strlen($word) - strlen($ending) >= self::MIN_STEM) {
+                $stem = substr($word, 0, -strlen($ending));
+                if (in_array($ending, ['i', 'e', 'ich', 'ech', 'imi', 'em'], true) && preg_match('/[czrs]$/', $stem) && mb_strlen($stem) > self::MIN_STEM) {
+                    $stem = substr($stem, 0, -1);
+                }
+                return $stem;
+            }
+        }
+
+        return $word;
+    }
+
+    /**
+     * @description Whether a stem begins a word of a normalized text.
+     * @param string $text Normalized text.
+     * @param string $stem Stem.
+     * @return bool
+     */
+    public static function hasWordStart(string $text, string $stem): bool
+    {
+        return self::wordStarts($text, $stem) !== [];
+    }
+
+    /**
+     * @description Positions (characters) where a stem begins a word of a normalized text.
+     * @param string $text Normalized text.
+     * @param string $stem Stem.
+     * @return array<int, int>
+     */
+    private static function wordStarts(string $text, string $stem): array
+    {
+        if ($stem === '' || !preg_match_all('/(?<![\p{L}\p{N}])' . preg_quote($stem, '/') . '/u', $text, $matches, PREG_OFFSET_CAPTURE)) {
+            return [];
+        }
+
+        return array_map(fn (array $match) => mb_strlen(substr($text, 0, $match[1])), $matches[0]);
+    }
+
+    /**
+     * @description Stems of the words of a query (queryWords() → stem()), each once.
+     * @param string $query Query.
+     * @return array<int, string>
+     */
+    public static function queryStems(string $query): array
+    {
+        return array_values(array_unique(array_map(fn (string $word) => self::stem($word), self::queryWords($query))));
     }
 
     /** @description Longest query used (characters). */
@@ -249,9 +330,9 @@ class KnowledgeBase
 
     /**
      * @description A part of a text around the first match of the words, with the positions of
-     *   every match in it.
+     *   every match in it (to the end of the matched word).
      * @param string $text Plain text.
-     * @param array<int, string> $words Normalized words.
+     * @param array<int, string> $words Normalized words / stems.
      * @return array{0: string, 1: array<int, array{0: int, 1: int}>}
      */
     private static function snippet(string $text, array $words): array
@@ -259,8 +340,8 @@ class KnowledgeBase
         $normalized = self::normalize($text);
         $first = null;
         foreach ($words as $word) {
-            $at = mb_strpos($normalized, $word);
-            if ($at !== false && ($first === null || $at < $first)) {
+            $at = self::wordStarts($normalized, $word)[0] ?? null;
+            if ($at !== null && ($first === null || $at < $first)) {
                 $first = $at;
             }
         }
@@ -276,11 +357,15 @@ class KnowledgeBase
 
         $normalizedSnippet = self::normalize($snippet);
         $highlights = [];
+        $chars = mb_str_split($normalizedSnippet);
         foreach ($words as $word) {
-            $offset = 0;
-            while (($at = mb_strpos($normalizedSnippet, $word, $offset)) !== false) {
-                $highlights[] = [$at, mb_strlen($word)];
-                $offset = $at + mb_strlen($word);
+            foreach (self::wordStarts($normalizedSnippet, $word) as $at) {
+                // a stem marks its whole word ("jazyk" → "jazyků")
+                $end = $at + mb_strlen($word);
+                while ($end < count($chars) && preg_match('/[\p{L}\p{N}]/u', $chars[$end])) {
+                    $end++;
+                }
+                $highlights[] = [$at, $end - $at];
             }
         }
         usort($highlights, fn (array $a, array $b) => $a[0] <=> $b[0]);

@@ -6,7 +6,7 @@
     @created: 2025
     @description: Template of the admin layout component: header (sidebar toggle, own account
       button - photo and name, the e-mail when there is no name; clock without seconds; ONE module
-      switcher), the account panel (my account, calendar, language of
+      switcher; search of the administration), the account panel (my account, calendar, language of
       the administration, sign-out), sidebar of the module with my account, the manual and
       sign-out at its bottom, page area.
 -->
@@ -104,6 +104,8 @@
   </div>
 
   <div class="header-right">
+    <!-- Search of the administration: pages by name / keywords and the manual (Ctrl+K, /). -->
+    <app-admin-search />
 
     <!-- Mobile only (see the CSS media query): the own avatar opens the account panel. The module
          switcher sits in the middle of the header and the menu button on the left, so every

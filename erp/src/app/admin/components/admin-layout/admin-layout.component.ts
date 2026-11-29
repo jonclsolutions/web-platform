@@ -56,6 +56,7 @@ import { KNOWLEDGE_BASE_URL } from '../page-help/page-help.component';
 import { ReleaseNoticeComponent } from '../releases/release-notice.component';
 import { NewVersionBarComponent } from '../releases/new-version-bar.component';
 import { AdminNotificationsService, NavBadge } from '../../../core/services/admin-notifications.service';
+import { AdminSearchComponent } from '../admin-search/admin-search.component';
 import { NavBadgeComponent } from '../nav-badge/nav-badge.component';
 
 /**
@@ -74,7 +75,7 @@ export const NAV_COLLAPSED_STORAGE_KEY = 'jsw_admin_nav_collapsed';
   templateUrl: './admin-layout.component.html',
   styleUrls: ['../../shared-styles/theme.css', '../../../shared/styles/base.css', './admin-layout.component.css'],
   standalone: true,
-  imports: [CommonModule, RouterModule, DatePipe, UserAvatarComponent, AdminIconComponent, ReleaseNoticeComponent, NewVersionBarComponent, NavBadgeComponent],
+  imports: [CommonModule, RouterModule, DatePipe, UserAvatarComponent, AdminIconComponent, ReleaseNoticeComponent, NewVersionBarComponent, NavBadgeComponent, AdminSearchComponent],
   providers: [
     { provide: LOCALE_ID, useValue: 'cs-CZ' }
   ]

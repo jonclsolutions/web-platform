@@ -4,6 +4,18 @@
             "type": "added",
             "area": "core",
             "part": "admin",
+            "text": "Admin search in the top bar (Ctrl+K or /): finds the pages you may open by their name and everyday words in Czech and English (any form, no diacritics needed) and the chapters of the manual with an Open the page button."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Manual search understands word forms (jazyky / jazyků / jazykem, zákazníci / zákazník), matches words from their start, puts the page about the words first and shows at most three chapters of one page."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
             "text": "Manual: search over every chapter you may see (press / to search, diacritics ignored), links in the texts to other chapters, pages of the manual and admin pages, an \"Open the page in the administration\" button and the ? button opening the chapter of the open tab."
         },
         {

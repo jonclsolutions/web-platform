@@ -39,6 +39,12 @@ export interface AdminNavItem {
   titleKey?: string;
   /** Icon of the item. */
   icon: AdminIconName;
+  /**
+   * Words people type when they look for the page in the admin search (top bar) - Czech and
+   * English, any form (matched from the start of the word, without diacritics and endings);
+   * the label of the page is searched anyway.
+   */
+  keywords?: readonly string[];
 }
 
 /** One section of the sidebar. */
@@ -62,34 +68,34 @@ export const CORE_NAV: AdminNavGroup[] = [
   {
     key: 'core-overview', labelKey: 'nav_group_overview',
     items: [
-      { path: 'welcome-page', permission: 'core-view-welcome-page', labelKey: 'nav_welcome', icon: 'home' },
-      { path: 'dashboard', permission: 'view-core', labelKey: 'nav_dashboard', titleKey: 'nav_core_dashboard', icon: 'bar-chart' },
-      { path: 'calendar', permission: null, labelKey: 'nav_calendar', icon: 'calendar' },
-      { path: 'apps', permission: null, labelKey: 'nav_apps', icon: 'layers' },
-      { path: 'releases', permission: null, labelKey: 'nav_releases', icon: 'tag' },
+      { path: 'welcome-page', permission: 'core-view-welcome-page', labelKey: 'nav_welcome', keywords: ['vítejte', 'úvod', 'domů', 'start', 'welcome', 'home'], icon: 'home' },
+      { path: 'dashboard', permission: 'view-core', labelKey: 'nav_dashboard', titleKey: 'nav_core_dashboard', keywords: ['nástěnka', 'přehled', 'statistiky', 'grafy', 'stav systému', 'dashboard', 'overview', 'statistics'], icon: 'bar-chart' },
+      { path: 'calendar', permission: null, labelKey: 'nav_calendar', keywords: ['kalendář', 'události', 'termíny', 'připomínky', 'úkoly', 'agenda', 'calendar', 'events', 'reminders', 'tasks'], icon: 'calendar' },
+      { path: 'apps', permission: null, labelKey: 'nav_apps', keywords: ['aplikace', 'moduly', 'údržba', 'zapnutí', 'vypnutí', 'stav aplikací', 'applications', 'apps', 'modules', 'maintenance'], icon: 'layers' },
+      { path: 'releases', permission: null, labelKey: 'nav_releases', keywords: ['verze', 'novinky', 'změny', 'changelog', 'aktualizace', 'release', 'releases', 'version', 'updates'], icon: 'tag' },
     ],
   },
   {
     key: 'core-legal', labelKey: 'nav_group_legal',
     items: [
-      { path: 'edit-legal', permission: 'core-legal-documents-view|core-legal-config-view', labelKey: 'nav_gdpr', icon: 'shield' },
-      { path: 'settings', permission: 'core-legal-config-view', labelKey: 'nav_company_info', icon: 'building' },
-      { path: 'external-links', permission: 'core-external-links-view', labelKey: 'nav_external_links', icon: 'external-link' },
+      { path: 'edit-legal', permission: 'core-legal-documents-view|core-legal-config-view', labelKey: 'nav_gdpr', keywords: ['právní dokumenty', 'obchodní podmínky', 'vop', 'gdpr', 'ochrana osobních údajů', 'cookies', 'zásady', 'retence', 'uchovávání dat', 'legal', 'terms', 'privacy policy', 'retention'], icon: 'shield' },
+      { path: 'settings', permission: 'core-legal-config-view', labelKey: 'nav_company_info', keywords: ['firemní profil', 'firma', 'společnost', 'ičo', 'dič', 'adresa', 'kontakt', 'logo', 'slogan', 'sociální sítě', 'company', 'profile', 'branding', 'social networks'], icon: 'building' },
+      { path: 'external-links', permission: 'core-external-links-view', labelKey: 'nav_external_links', keywords: ['externí odkazy', 'odkazy', 'záložky', 'nástroje', 'links', 'external links', 'bookmarks', 'tools'], icon: 'external-link' },
     ],
   },
   {
     key: 'core-users', labelKey: 'nav_group_users',
     items: [
-      { path: 'administrators', permission: 'core-administrators-view', labelKey: 'nav_administrators', icon: 'lock' },
-      { path: 'edit-roles', permission: null, sysadminOnly: true, labelKey: 'nav_edit_roles_text', titleKey: 'nav_edit_roles_title', icon: 'shield-check' },
+      { path: 'administrators', permission: 'core-administrators-view', labelKey: 'nav_administrators', keywords: ['účty', 'uživatelé', 'administrátoři', 'zaměstnanci', 'pozvánka', 'aktivace', 'accounts', 'users', 'administrators', 'invitation'], icon: 'lock' },
+      { path: 'edit-roles', permission: null, sysadminOnly: true, labelKey: 'nav_edit_roles_text', titleKey: 'nav_edit_roles_title', keywords: ['role', 'oprávnění', 'práva', 'přístup', 'roles', 'permissions', 'access rights'], icon: 'shield-check' },
     ],
   },
   {
     key: 'core-system', labelKey: 'nav_group_system',
     items: [
-      { path: 'languages', permission: 'core-languages-view', labelKey: 'nav_languages', icon: 'languages' },
-      { path: 'logs', permission: 'core-logs-view', labelKey: 'nav_core_logs', icon: 'file-lines' },
-      { path: 'security-events', permission: 'core-security-view', labelKey: 'nav_security_events', icon: 'shield' },
+      { path: 'languages', permission: 'core-languages-view', labelKey: 'nav_languages', keywords: ['jazyky', 'překlady', 'lokalizace', 'vlajky', 'jazykové mutace', 'languages', 'translations', 'localization', 'flags'], icon: 'languages' },
+      { path: 'logs', permission: 'core-logs-view', labelKey: 'nav_core_logs', keywords: ['logy', 'záznamy', 'audit', 'historie změn', 'chyby', 'logs', 'audit log', 'history', 'errors'], icon: 'file-lines' },
+      { path: 'security-events', permission: 'core-security-view', labelKey: 'nav_security_events', keywords: ['bezpečnost', 'přihlášení', 'útoky', 'blokace', 'podezřelé pokusy', 'security', 'login attempts', 'events', 'monitoring'], icon: 'shield' },
     ],
   },
 ];
@@ -100,7 +106,7 @@ export const CORE_NAV: AdminNavGroup[] = [
  *   section; every signed-in user may open them (no permission).
  */
 export const ACCOUNT_PAGES: readonly AdminNavItem[] = [
-  { path: 'personal-info', permission: null, labelKey: 'nav_my_account', icon: 'user' },
+  { path: 'personal-info', permission: null, labelKey: 'nav_my_account', keywords: ['můj účet', 'profil', 'heslo', 'dvoufázové ověření', '2fa', 'fotka', 'jazyk administrace', 'předvolby', 'my account', 'password', 'two-factor', 'preferences'], icon: 'user' },
 ];
 
 /**

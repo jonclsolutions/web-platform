@@ -74,9 +74,12 @@ placeholders `[Company name]` - stays text.
 ## Search
 
 `GET /api/knowledge-base/search?q=&lang=` searches the pages and sections the user may see:
-every word of at least 2 characters must occur, case and diacritics do not matter; a match in a
-title ranks first. Each result has the page, the section index (`kb-s-N`), a snippet and the
-positions of the matched words.
+every word of at least 2 characters must begin a word of the section, case and diacritics do not
+matter and the endings are left out (`KnowledgeBase::stem()`: "jazyků" finds "jazyky",
+"zákazníci" finds "zákazník"). A page whose menu label holds the words ranks first, then its
+title, then the heading of a section; at most 3 sections of one page. Each result has the page,
+the section index (`kb-s-N`), a snippet and the positions of the found words. The admin search
+(top bar) uses the same rules for the names and keywords of the pages.
 
 ## Chapter of a tab
 

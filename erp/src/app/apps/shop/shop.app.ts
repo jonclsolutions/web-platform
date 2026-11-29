@@ -24,48 +24,48 @@ export const SHOP_APP: AppManifest = {
     {
       key: 'shop-overview', labelKey: 'nav_group_overview',
       items: [
-        { path: 'welcome-page', permission: 'shop-welcome-page-view', labelKey: 'nav_welcome', icon: 'home' },
-        { path: 'dashboard', permission: 'shop-view-dashboard', labelKey: 'nav_shop_dashboard', icon: 'bar-chart' },
+        { path: 'welcome-page', permission: 'shop-welcome-page-view', labelKey: 'nav_welcome', keywords: ['vítejte', 'úvod', 'welcome'], icon: 'home' },
+        { path: 'dashboard', permission: 'shop-view-dashboard', labelKey: 'nav_shop_dashboard', keywords: ['nástěnka', 'tržby', 'prodeje', 'statistiky', 'dashboard', 'revenue', 'sales'], icon: 'bar-chart' },
       ],
     },
     {
       key: 'shop-catalog', labelKey: 'nav_group_catalog',
       items: [
-        { path: 'products', permission: 'shop-products-view', labelKey: 'nav_products', icon: 'shopping-bag' },
-        { path: 'categories', permission: 'shop-categories-view', labelKey: 'nav_categories', icon: 'folder' },
-        { path: 'suppliers', permission: 'shop-suppliers-view', labelKey: 'nav_suppliers', icon: 'briefcase' },
+        { path: 'products', permission: 'shop-products-view', labelKey: 'nav_products', keywords: ['produkty', 'zboží', 'sklad', 'ceny', 'varianty', 'products', 'goods', 'stock', 'prices'], icon: 'shopping-bag' },
+        { path: 'categories', permission: 'shop-categories-view', labelKey: 'nav_categories', keywords: ['kategorie', 'třídění', 'categories'], icon: 'folder' },
+        { path: 'suppliers', permission: 'shop-suppliers-view', labelKey: 'nav_suppliers', keywords: ['dodavatelé', 'výrobci', 'značky', 'suppliers', 'vendors', 'brands'], icon: 'briefcase' },
       ],
     },
     {
       key: 'shop-transactions', labelKey: 'nav_group_transactions',
       items: [
-        { path: 'orders', permission: 'shop-orders-view', labelKey: 'nav_orders', icon: 'credit-card' },
-        { path: 'coupons', permission: 'shop-coupons-view', labelKey: 'nav_coupons', icon: 'check-square' },
+        { path: 'orders', permission: 'shop-orders-view', labelKey: 'nav_orders', keywords: ['objednávky', 'nákupy', 'faktury', 'stav objednávky', 'orders', 'purchases', 'invoices'], icon: 'credit-card' },
+        { path: 'coupons', permission: 'shop-coupons-view', labelKey: 'nav_coupons', keywords: ['slevy', 'kupóny', 'slevové kódy', 'akce', 'coupons', 'discounts', 'vouchers'], icon: 'check-square' },
       ],
     },
     {
       key: 'shop-customers', labelKey: 'nav_group_customers',
       items: [
-        { path: 'customers', permission: 'shop-customers-view', labelKey: 'nav_customers', icon: 'users' },
+        { path: 'customers', permission: 'shop-customers-view', labelKey: 'nav_customers', keywords: ['zákazníci', 'kupující', 'klienti', 'customers', 'buyers'], icon: 'users' },
       ],
     },
     {
       key: 'shop-logistics', labelKey: 'nav_group_logistics',
       items: [
-        { path: 'shipping-methods', permission: 'shop-shipping-methods-view', labelKey: 'nav_shipping_methods', icon: 'truck' },
-        { path: 'payment-methods', permission: 'shop-payment-methods-view', labelKey: 'nav_payment_methods', icon: 'dollar' },
+        { path: 'shipping-methods', permission: 'shop-shipping-methods-view', labelKey: 'nav_shipping_methods', keywords: ['doprava', 'doručení', 'dopravci', 'poštovné', 'shipping', 'delivery', 'carriers'], icon: 'truck' },
+        { path: 'payment-methods', permission: 'shop-payment-methods-view', labelKey: 'nav_payment_methods', keywords: ['platby', 'platební metody', 'převod', 'karta', 'dobírka', 'payments', 'payment methods'], icon: 'dollar' },
       ],
     },
     {
       key: 'shop-content', labelKey: 'nav_group_content',
       items: [
-        { path: 'edit-eshop', permission: 'shop-edit-eshop-view', labelKey: 'nav_edit_eshop_text', titleKey: 'nav_edit_eshop_title', icon: 'code' },
+        { path: 'edit-eshop', permission: 'shop-edit-eshop-view', labelKey: 'nav_edit_eshop_text', titleKey: 'nav_edit_eshop_title', keywords: ['texty e-shopu', 'obsah e-shopu', 'překlady', 'názvy stránek', 'e-maily', 'e-shop texts', 'translations', 'content'], icon: 'code' },
       ],
     },
     {
       key: 'shop-system', labelKey: 'nav_group_system',
       items: [
-        { path: 'logs', permission: 'shop-view-logs', labelKey: 'nav_shop_logs', icon: 'file-lines' },
+        { path: 'logs', permission: 'shop-view-logs', labelKey: 'nav_shop_logs', keywords: ['logy e-shopu', 'záznamy', 'audit', 'shop logs'], icon: 'file-lines' },
       ],
     },
   ],

@@ -12,7 +12,8 @@
  * collapses again when another page opens, unless the user expanded it - and a
  * chapter link opens the page right at that chapter (fragment `kb-s-N`, see KbArticleComponent).
  * Search above the menu (`/` focuses it, arrows + Enter open a result, Escape clears): the pages
- * and chapters the user may see with a snippet and the matched words (API knowledge-base/search).
+ * and chapters the user may see with a snippet and the matched words (API knowledge-base/search);
+ * `?q=` (the admin search) opens the manual with that search.
  * @dependencies
  * - KnowledgeBaseService: menu of the allowed pages.
  * - RouterModule: Nested routing (`:pageId` -> KbArticleComponent).
@@ -133,6 +134,14 @@ export class KnowledgeBaseComponent implements OnDestroy {
       this.activeResult = results.length ? 0 : -1;
       this.cd.markForCheck();
     }));
+    // `?q=` (the admin search: "Zobrazit vše v nápovědě") starts with that search
+    const initial = this.router.parseUrl(this.router.url).queryParams['q'];
+    if (typeof initial === 'string' && initial.trim()) {
+      this.query = initial.slice(0, 100);
+      this.searching = searchable(this.query);
+      this.isMenuOpen = true;
+      this.search$.next(this.query);
+    }
     this.syncWithUrl();
     this.subscriptions.add(this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
