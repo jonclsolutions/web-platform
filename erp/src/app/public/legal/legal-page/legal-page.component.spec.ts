@@ -7,7 +7,8 @@
  * @description Unit tests of LegalPageComponent and legalPageRoute: the document of the route is
  *   loaded in the current language through LegalDocsService, reloaded on a language switch and
  *   rendered with its sections; the notes of the document (cookie settings, more information);
- *   the translated footer; a failed load is logged; the route builder.
+ *   the translated footer; a failed load is logged; the note of another language, numbering and
+ *   "being prepared" (404); the route builder.
  * @dependencies
  * - createPublicPageContext (translations / language), LegalDocsService spy, ActivatedRoute with
  *   the route data of the document.
@@ -119,6 +120,30 @@ describe('LegalPageComponent', () => {
     ctx.localization.currentLanguage$.next('de');
     expect(console.error).toHaveBeenCalled();
     expect(fixture.componentInstance.data.footer_effective).toBe('Effective cz');
+  });
+
+  /**
+   * @description Another language shown (fallback_lang) carries the note with the language name;
+   *   numbered versions number the headings; nothing published (404 → null) says "being prepared".
+   * @input document {fallback_lang 'cz', auto_numbering true} in en; then getDocument null on de.
+   * @output note 'Shown in Čeština'; heading '1. Section en'; then 'Being prepared', no sections.
+   */
+  it('notes another language and an unpublished document', () => {
+    create('tos');
+    ctx.setTranslations({ tos: { ...texts, fallback_text: 'Shown in {lang}', unpublished_text: 'Being prepared' } });
+    ctx.localization.getLanguages.and.returnValue([{ code: 'cz', label: 'Čeština', flag: '', active: true }]);
+    legal.getDocument.and.returnValue(of({ ...doc('en'), fallback_lang: 'cz', auto_numbering: true }) as any);
+    ctx.localization.currentLanguage$.next('en');
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.legal-fallback').textContent).toContain('Shown in Čeština');
+    expect(fixture.nativeElement.querySelector('h2').textContent).toBe('1. Section en');
+
+    legal.getDocument.and.returnValue(of(null));
+    ctx.localization.currentLanguage$.next('de');
+    fixture.detectChanges();
+    expect(text()).toContain('Being prepared');
+    expect(fixture.debugElement.query(By.directive(LegalDocumentSectionsComponent))).toBeNull();
   });
 
   /**

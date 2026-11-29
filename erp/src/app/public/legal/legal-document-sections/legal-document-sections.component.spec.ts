@@ -17,7 +17,8 @@ describe('LegalDocumentSectionsComponent', () => {
    * @description Every section shows its heading and its content as text (never HTML - a tag stays
    *   text); a subsection its heading, text and bullets (also as text).
    * @input  [{ heading 'A', content 'x\n\ny <img onerror>', subsection 'A1' text + bullets 'one', '<b>two</b>' }, { heading 'B' }]
-   * @output h2 A, B; the content text with its new lines, no img / b element; h3 'A1'; 2 li;
+   * @output h2 A, B; the content as paragraphs 'x' / 'y <img…>' (text), no img / b element;
+   *   numbered: h2 '1. A', '2. B'; h3 'A1'; 2 li;
    *   empty input → no section
    */
   it('renders the sections of a document', () => {
@@ -29,11 +30,17 @@ describe('LegalDocumentSectionsComponent', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(Array.from(el.querySelectorAll('h2')).map(h => h.textContent)).toEqual(['A', 'B']);
-    expect(el.querySelector('.legal-section-text')!.textContent).toBe('x\n\ny <img src=x onerror=alert(1)>');
+    // paragraphs of the formatted text; markup stays text
+    expect(Array.from(el.querySelectorAll('.legal-section-text p')).map(p => p.textContent)).toEqual(['x', 'y <img src=x onerror=alert(1)>']);
     expect(el.querySelector('img, b')).toBeNull();
     expect(el.querySelectorAll('li')[1].textContent).toBe('<b>two</b>');
     expect(el.querySelector('h3')!.textContent).toBe('A1');
     expect(el.querySelectorAll('li').length).toBe(2);
+
+    // numbered headings (published versions with auto_numbering)
+    fixture.componentRef.setInput('numbered', true);
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('h2')).map(h => h.textContent)).toEqual(['1. A', '2. B']);
 
     fixture.componentRef.setInput('sections', []);
     fixture.detectChanges();

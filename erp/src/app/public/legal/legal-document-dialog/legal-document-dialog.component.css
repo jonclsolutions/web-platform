@@ -73,3 +73,12 @@
   .ldd-window { max-height: 100%; height: 100%; border-radius: 0; }
   .ldd-body { padding: 4px 16px 20px; }
 }
+
+/* Note of a document shown in another language. */
+.ldd-fallback {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--legal-line, #e5e5e5);
+  font-size: 0.85rem;
+  color: var(--legal-muted, #6b6b6b);
+}

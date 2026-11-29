@@ -1,6 +1,24 @@
 {
     "unreleased": [
         {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Legal documents: a publishing panel (Publish a new version from a day, preview, version history), automatic numbering, moving sections, one edit at a time with a conflict question, unsaved-edit guard and formatting with paragraphs, bullets and links."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "public",
+            "text": "Legal pages number their sections, show bullets and links, note when a document is shown in another language and say it is being prepared while nothing is published."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Legal documents: the sections are a draft and visitors see a published version. Publishing (from a chosen day) fills the company profile into the placeholders, refuses unfilled ones and archives every version, so the wording an e-shop customer accepted can be shown."
+        },
+        {
             "type": "changed",
             "area": "core",
             "part": "admin",

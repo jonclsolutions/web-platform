@@ -1,0 +1,27 @@
+<!--
+    @file: legal-text.component.html
+    @path: src/app/shared/components/legal-text/legal-text.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Paragraphs (lines with a break), bullet lists and links of a legal text - only
+        text interpolation and safe [href] bindings, no HTML.
+    @dependencies: LegalTextComponent (blocks of parseLegalText), NgTemplateOutlet.
+-->
+@for (block of blocks; track $index) {
+  @if (block.kind === 'ul') {
+    <ul>
+      @for (item of block.items; track $index) {
+        <li><ng-container [ngTemplateOutlet]="inline" [ngTemplateOutletContext]="{ $implicit: item }"></ng-container></li>
+      }
+    </ul>
+  } @else {
+    <p>
+      @for (line of block.lines; track $index; let last = $last) {
+        <ng-container [ngTemplateOutlet]="inline" [ngTemplateOutletContext]="{ $implicit: line }"></ng-container>@if (!last) {<br>}
+      }
+    </p>
+  }
+}
+
+<ng-template #inline let-parts>@for (part of parts; track $index) {@if (part.href) {<a [href]="part.href" [attr.target]="part.external ? '_blank' : null" [attr.rel]="part.external ? 'noopener noreferrer' : null">{{ part.text }}</a>} @else {<ng-container>{{ part.text }}</ng-container>}}</ng-template>

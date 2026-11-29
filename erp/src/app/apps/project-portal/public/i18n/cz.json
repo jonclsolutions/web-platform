@@ -265,6 +265,7 @@
   "order_doc_updated": "Poslední aktualizace:",
   "order_doc_close": "Zavřít",
   "order_doc_error": "Dokument se nepodařilo načíst. Zkuste to prosím později.",
+  "order_doc_fallback": "Dokument zatím není k dispozici ve vašem jazyce – zobrazujeme verzi v jazyce {lang}.",
   "order_contact": "Dotazy:",
 
   "maintenance_title": "Probíhá údržba",

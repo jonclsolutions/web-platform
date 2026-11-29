@@ -622,14 +622,18 @@
     "privacy_policy": {
         "header_main": "Datenschutzerklärung",
         "last_update_text": "Letzte Aktualisierung:",
-        "effective_from_text": "Diese Erklärung gilt ab dem {date}."
+        "effective_from_text": "Diese Erklärung gilt ab dem {date}.",
+        "fallback_text": "Dieses Dokument ist in Ihrer Sprache noch nicht verfügbar. Es wird auf {lang} angezeigt.",
+        "unpublished_text": "Das Dokument wird vorbereitet. Bitte versuchen Sie es später erneut."
     },
     "tos": {
         "header_main": "Allgemeine Geschäftsbedingungen",
         "last_update_text": "Letzte Aktualisierung:",
         "more_info_text": "Weitere Informationen finden Sie in der",
         "more_info_link_text": "Datenschutzerklärung",
-        "effective_from_text": "Diese Bedingungen gelten ab dem {date}."
+        "effective_from_text": "Diese Bedingungen gelten ab dem {date}.",
+        "fallback_text": "Dieses Dokument ist in Ihrer Sprache noch nicht verfügbar. Es wird auf {lang} angezeigt.",
+        "unpublished_text": "Das Dokument wird vorbereitet. Bitte versuchen Sie es später erneut."
     },
     "cookie_consent": {
         "aria_label": "Cookie-Einwilligungseinstellungen",
@@ -667,7 +671,9 @@
         "change_settings_link_text": "Cookie-Einstellungen",
         "more_info_text": "Einzelheiten zur Verarbeitung personenbezogener Daten finden Sie in unserer",
         "more_info_link_text": "Datenschutzerklärung",
-        "effective_from_text": "Diese Richtlinie gilt ab dem {date}."
+        "effective_from_text": "Diese Richtlinie gilt ab dem {date}.",
+        "fallback_text": "Dieses Dokument ist in Ihrer Sprache noch nicht verfügbar. Es wird auf {lang} angezeigt.",
+        "unpublished_text": "Das Dokument wird vorbereitet. Bitte versuchen Sie es später erneut."
     },
     "knowledge-base": {
         "knowledge-base_footer": "Hilfecenter",

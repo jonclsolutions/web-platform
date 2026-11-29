@@ -42,12 +42,11 @@
   color: var(--legal-body, #4a4a4a);
 }
 .legal-sections p { margin: 0 0 12px; }
-/* Content of a section: plain text, its new lines and empty lines are the paragraphs. */
+/* Content of a section: paragraphs, lists and links drawn by LegalTextComponent. */
 .legal-section-text {
   margin: 0 0 12px;
   font-size: 0.95rem;
   color: var(--legal-body, #4a4a4a);
-  white-space: pre-line;
 }
 .legal-sections ul,
 .legal-sections ol { margin: 0 0 12px 20px; padding-left: 4px; }
@@ -58,6 +57,8 @@
 .legal-sections em { font-style: italic; color: var(--legal-em, #555555); }
 .legal-sections a { color: var(--legal-link, #18181b); text-decoration: none; transition: color 0.2s ease; }
 .legal-sections a:hover { color: var(--legal-link-hover, #555555); text-decoration: underline; }
+/* links written in a section text are underlined so they read as links in running text */
+.legal-sections .legal-section-text a { text-decoration: underline; text-underline-offset: 2px; }
 .legal-section { margin-bottom: 8px; }
 .legal-subsection { margin-top: 4px; padding-left: 16px; border-left: 2px solid var(--legal-line, #e5e5e5); }
 

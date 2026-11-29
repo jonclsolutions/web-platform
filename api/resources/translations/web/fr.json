@@ -622,14 +622,18 @@
     "privacy_policy": {
         "header_main": "Politique de confidentialité",
         "last_update_text": "Dernière mise à jour :",
-        "effective_from_text": "Cette politique est en vigueur à compter du {date}."
+        "effective_from_text": "Cette politique est en vigueur à compter du {date}.",
+        "fallback_text": "Ce document n'est pas encore disponible dans votre langue. Il est affiché en {lang}.",
+        "unpublished_text": "Le document est en cours de préparation. Veuillez réessayer plus tard."
     },
     "tos": {
         "header_main": "Conditions générales",
         "last_update_text": "Dernière mise à jour :",
         "more_info_text": "Pour plus d'informations, consultez la",
         "more_info_link_text": "Politique de confidentialité",
-        "effective_from_text": "Ces conditions sont en vigueur à compter du {date}."
+        "effective_from_text": "Ces conditions sont en vigueur à compter du {date}.",
+        "fallback_text": "Ce document n'est pas encore disponible dans votre langue. Il est affiché en {lang}.",
+        "unpublished_text": "Le document est en cours de préparation. Veuillez réessayer plus tard."
     },
     "cookie_consent": {
         "aria_label": "Paramètres de consentement aux cookies",
@@ -667,7 +671,9 @@
         "change_settings_link_text": "paramètres des cookies",
         "more_info_text": "Vous trouverez les détails sur le traitement des données personnelles dans notre",
         "more_info_link_text": "politique de confidentialité",
-        "effective_from_text": "Cette politique est en vigueur à compter du {date}."
+        "effective_from_text": "Cette politique est en vigueur à compter du {date}.",
+        "fallback_text": "Ce document n'est pas encore disponible dans votre langue. Il est affiché en {lang}.",
+        "unpublished_text": "Le document est en cours de préparation. Veuillez réessayer plus tard."
     },
     "knowledge-base": {
         "knowledge-base_footer": "Centre d'aide",

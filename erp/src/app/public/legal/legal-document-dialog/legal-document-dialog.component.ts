@@ -26,6 +26,10 @@ import { LegalDocumentSectionsComponent, LegalSection } from '../legal-document-
 /** @description Legal document as GET public/legal/{slug} returns it. */
 interface LegalDocument {
   last_update_date?: string;
+  /** Language shown when the requested one has no published version (null = the requested one). */
+  fallback_lang?: string | null;
+  /** The page numbers the headings (versions published since 2026-11). */
+  auto_numbering?: boolean;
   sections?: LegalSection[];
 }
 
@@ -50,6 +54,8 @@ export class LegalDocumentDialogComponent implements OnInit, OnChanges, OnDestro
   @Input() closeLabel = '';
   /** Text shown when the document cannot be loaded. */
   @Input() errorText = '';
+  /** Note of a document shown in another language ({lang} = its code); '' = no note. */
+  @Input() fallbackText = '';
   /** The user closed the window. */
   @Output() closed = new EventEmitter<void>();
 

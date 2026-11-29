@@ -622,14 +622,18 @@
     "privacy_policy": {
         "header_main": "Polityka prywatności",
         "last_update_text": "Ostatnia aktualizacja:",
-        "effective_from_text": "Niniejsza polityka obowiązuje od {date}."
+        "effective_from_text": "Niniejsza polityka obowiązuje od {date}.",
+        "fallback_text": "Ten dokument nie jest jeszcze dostępny w Twoim języku. Jest wyświetlany w języku {lang}.",
+        "unpublished_text": "Dokument jest w przygotowaniu. Spróbuj ponownie później."
     },
     "tos": {
         "header_main": "Regulamin",
         "last_update_text": "Ostatnia aktualizacja:",
         "more_info_text": "Więcej informacji znajdziesz w",
         "more_info_link_text": "Polityce prywatności",
-        "effective_from_text": "Niniejszy regulamin obowiązuje od {date}."
+        "effective_from_text": "Niniejszy regulamin obowiązuje od {date}.",
+        "fallback_text": "Ten dokument nie jest jeszcze dostępny w Twoim języku. Jest wyświetlany w języku {lang}.",
+        "unpublished_text": "Dokument jest w przygotowaniu. Spróbuj ponownie później."
     },
     "cookie_consent": {
         "aria_label": "Ustawienia zgody na pliki cookie",
@@ -667,7 +671,9 @@
         "change_settings_link_text": "ustawieniach plików cookie",
         "more_info_text": "Szczegóły dotyczące przetwarzania danych osobowych znajdziesz w naszej",
         "more_info_link_text": "polityce prywatności",
-        "effective_from_text": "Niniejsza polityka obowiązuje od {date}."
+        "effective_from_text": "Niniejsza polityka obowiązuje od {date}.",
+        "fallback_text": "Ten dokument nie jest jeszcze dostępny w Twoim języku. Jest wyświetlany w języku {lang}.",
+        "unpublished_text": "Dokument jest w przygotowaniu. Spróbuj ponownie później."
     },
     "knowledge-base": {
         "knowledge-base_footer": "Centrum pomocy",

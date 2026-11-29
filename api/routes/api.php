@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\Core\CoreSecuritySettingController;
 use App\Http\Controllers\Api\Core\CoreRetentionSettingController;
 use App\Http\Controllers\Api\Legal\CookieConsentController;
 use App\Http\Controllers\Api\Legal\DocumentSectionController;
+use App\Http\Controllers\Api\Legal\LegalDocumentController;
 use App\Http\Controllers\Api\Legal\SiteConfigurationController;
 use App\Http\Controllers\Api\Legal\DocumentTypeController;
 use App\Http\Controllers\Api\Core\CoreExternalLinkController;
@@ -385,7 +386,20 @@ Route::prefix('legal')->group(function () {
             ->middleware('permission:core-legal-documents-update');
         Route::delete('/{id}', [DocumentSectionController::class, 'destroy'])
             ->middleware('permission:core-legal-documents-delete');
+        // order of the sections - in every language
+        Route::post('/{id}/move', [DocumentSectionController::class, 'move'])
+            ->middleware('permission:core-legal-documents-update');
     });
+
+    // Published versions: state of a document + language, publishing, the archive.
+    Route::prefix('documents/{typeId}')->whereNumber('typeId')->group(function () {
+        Route::get('/status',   [LegalDocumentController::class, 'status'])
+            ->middleware('permission:core-legal-documents-view');
+        Route::post('/publish', [LegalDocumentController::class, 'publish'])
+            ->middleware('permission:core-legal-documents-update');
+    });
+    Route::get('document-versions/{id}', [LegalDocumentController::class, 'version'])
+        ->whereNumber('id')->middleware('permission:core-legal-documents-view');
  
     Route::prefix('config')->group(function () {
         Route::get('/',              [SiteConfigurationController::class, 'index'])

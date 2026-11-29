@@ -622,14 +622,18 @@
     "privacy_policy": {
         "header_main": "Privacy Policy",
         "last_update_text": "Last updated:",
-        "effective_from_text": "This policy is effective from {date}."
+        "effective_from_text": "This policy is effective from {date}.",
+        "fallback_text": "This document is not available in your language yet. It is shown in {lang}.",
+        "unpublished_text": "The document is being prepared. Please try again later."
     },
     "tos": {
         "header_main": "Terms and Conditions",
         "last_update_text": "Last updated:",
         "more_info_text": "For more information, see the",
         "more_info_link_text": "Privacy Policy",
-        "effective_from_text": "These terms are effective from {date}."
+        "effective_from_text": "These terms are effective from {date}.",
+        "fallback_text": "This document is not available in your language yet. It is shown in {lang}.",
+        "unpublished_text": "The document is being prepared. Please try again later."
     },
     "cookie_consent": {
         "aria_label": "Cookie consent settings",
@@ -667,7 +671,9 @@
         "change_settings_link_text": "cookie settings",
         "more_info_text": "Details on the processing of personal data can be found in our",
         "more_info_link_text": "privacy policy",
-        "effective_from_text": "This policy is effective from {date}."
+        "effective_from_text": "This policy is effective from {date}.",
+        "fallback_text": "This document is not available in your language yet. It is shown in {lang}.",
+        "unpublished_text": "The document is being prepared. Please try again later."
     },
     "knowledge-base": {
         "knowledge-base_footer": "Help centre",

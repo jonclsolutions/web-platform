@@ -4,13 +4,15 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Styles of the edit legal component.
+    @description: Styles of the legal documents page: header badge, missing banner, publishing
+        panel (state, unfilled company data, date + publish, preview, version archive), the
+        numbered section cards (formatted text preview, move / edit / delete), the edit and add
+        forms with the formatting hint; phones stack the actions under the heading.
 */
 
 .legal-container {
   width: 100%;
   max-width: 860px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   color: var(--color-zinc-900);
   display: flex;
   flex-direction: column;
@@ -143,11 +145,13 @@
 }
 
 .section-position {
-  width: 26px;
+  min-width: 26px;
   height: 26px;
+  padding: 0 6px;
+  box-sizing: border-box;
   background: var(--color-zinc-100);
   color: var(--color-zinc-900);
-  border-radius: 50%;
+  border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
   display: flex;
@@ -163,6 +167,7 @@
 
 .section-heading {
   flex: 1;
+  margin: 0;
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--color-zinc-900);
@@ -191,12 +196,21 @@
   font-size: 0.82rem;
   color: var(--color-zinc-600);
   line-height: 1.65;
-  white-space: pre-wrap;
   word-break: break-word;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
+  /* formatted text (paragraphs, lists, links) cut to a few lines, fading out */
+  max-height: 9.2em;
   overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+
+/* the paragraphs / lists are drawn by app-legal-text (its own view - reached with ::ng-deep) */
+.section-content-preview ::ng-deep :is(p, ul) {
+  margin: 0 0 0.5em;
+}
+
+.section-content-preview ::ng-deep ul {
+  padding-left: 1.2em;
 }
 
 .section-edit-header {
@@ -301,6 +315,10 @@
 }
 
 .action-btn {
+  /* neutral by default (preview, history, move, retry); the variants below colour it */
+  background: var(--color-white);
+  border: 1px solid var(--color-zinc-200);
+  color: var(--color-zinc-700);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -311,7 +329,6 @@
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
-  border: 1px solid transparent;
 }
 
 .action-btn:disabled {
@@ -448,5 +465,209 @@
 
   .missing-banner {
     flex-direction: column;
+  }
+}
+
+/* Arrow / icon buttons (move up / down, delete). */
+.icon-btn {
+  min-width: 30px;
+  justify-content: center;
+  padding: 6px 8px;
+}
+
+.section-missing-tag--muted {
+  color: var(--color-zinc-600);
+  background: var(--color-zinc-50);
+  border-color: var(--color-zinc-200);
+}
+
+.section-edit-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.format-hint {
+  margin: 4px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--color-zinc-500);
+}
+
+.legal-empty--error {
+  color: var(--color-red-700, #b91c1c);
+  align-items: center;
+  gap: 10px;
+}
+
+/* ── Publishing panel ─────────────────────────────────────────── */
+
+.publish-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--color-white);
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 14px;
+}
+
+.publish-state {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  font-size: 0.82rem;
+}
+
+.publish-line {
+  display: contents;
+}
+
+.publish-key {
+  color: var(--color-zinc-500);
+  font-weight: 600;
+}
+
+.publish-value {
+  color: var(--color-zinc-900);
+}
+
+.publish-value--warn {
+  color: var(--color-amber-700);
+  font-weight: 600;
+}
+
+.publish-placeholders {
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--color-amber-800);
+  background: var(--color-amber-50);
+  border: 1px solid var(--color-amber-200);
+  border-radius: 10px;
+}
+
+.publish-link {
+  margin-left: 4px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.publish-date {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-zinc-500);
+}
+
+.publish-date .edit-input {
+  padding: 5px 10px;
+  width: auto;
+}
+
+.publish-hint {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--color-zinc-500);
+}
+
+.version-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.version-btn {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  color: var(--color-zinc-800);
+  background: var(--color-zinc-50);
+  border: 1px solid var(--color-zinc-100);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.version-btn:hover {
+  border-color: var(--color-zinc-300);
+}
+
+.version-meta {
+  color: var(--color-zinc-500);
+}
+
+.version-tag {
+  padding: 1px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-emerald-700, #047857);
+  background: var(--color-emerald-50, #ecfdf5);
+  border-radius: 999px;
+}
+
+.version-tag--planned {
+  color: var(--color-sky-700, #0369a1);
+  background: var(--color-sky-50, #f0f9ff);
+}
+
+/* Preview / archived wording: the public look in a bordered box. */
+.legal-preview {
+  margin-top: 6px;
+  padding: 14px 18px;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  background: var(--color-white);
+  border: 1px dashed var(--color-zinc-300);
+  border-radius: 12px;
+}
+
+.legal-preview-title {
+  margin-bottom: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-zinc-500);
+}
+
+.legal-preview ::ng-deep :is(h2, h3) {
+  font-size: 0.95rem;
+  margin: 14px 0 6px;
+}
+
+/* Phones: the actions go under the heading, the state rows stack. */
+@media (max-width: 600px) {
+  .section-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .publish-state {
+    grid-template-columns: 1fr;
+  }
+
+  .publish-key {
+    margin-top: 4px;
   }
 }

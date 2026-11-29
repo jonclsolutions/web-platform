@@ -4,10 +4,11 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of EditLegalComponent – editing the legal documents (terms, privacy …)
- *   section by section per language: tabs, languages, missing translations per position,
- *   inline edit, add and delete of sections; the Data retention tab (moved from the company
- *   profile, 2026-11).
+ * @description Unit tests of EditLegalComponent - the draft of the legal documents per language
+ *   and their published versions: tabs, languages (switched-off ones grey), missing sections,
+ *   one edit at a time with the conflict question (409), the unsaved-edit guard, moving, adding,
+ *   deleting in every language, publishing from a day (422 codes), the preview, the version
+ *   archive, the load error and the Data retention tab.
  * @dependencies
  * - src/testing/admin-test-helpers.ts (DataHandler spy, confirm/alert spies, i18n stub),
  *   ResourceCacheService (real)
@@ -16,7 +17,7 @@
 import { ComponentFixture, TestBed, fakeAsync, flush, discardPeriodicTasks } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
-import { EditLegalComponent } from './edit-legal.component';
+import { EditLegalComponent, PublishStatus } from './edit-legal.component';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 
@@ -29,28 +30,49 @@ describe('EditLegalComponent', () => {
   const languages = [{ code: 'cz', name: 'Čeština', active: true }, { code: 'en', name: 'English', active: true }, { code: 'de', name: 'Deutsch', active: false }];
   /** sections[typeId][lang] */
   let sections: Record<number, Record<string, any[]>>;
+  let status: PublishStatus;
+
+  const version = (id: number, n: number, day: string) => ({
+    id, version: n, lang: 'cz', effective_from: day, published_at: '2026-11-01T10:00:00Z', published_by: 'Admin', hash: 'h' + id, auto_numbering: true,
+  });
 
   beforeEach(async () => {
     sections = {
       1: {
-        cz: [{ id: 11, document_type_id: 1, position: 1, heading: 'Úvod', content: 'a' }, { id: 12, document_type_id: 1, position: 2, heading: 'Platby', content: 'b' }],
+        cz: [
+          { id: 11, document_type_id: 1, position: 1, heading: 'Úvod', content: 'a', updated_at: '2026-11-01T10:00:00Z' },
+          { id: 12, document_type_id: 1, position: 2, heading: 'Platby', content: 'b', updated_at: '2026-11-01T10:00:00Z' },
+        ],
         en: [{ id: 21, document_type_id: 1, position: 1, heading: 'Intro', content: 'a' }]
       },
       2: { cz: [], en: [] }
     };
+    status = {
+      lang: 'cz', current: version(5, 1, '2026-10-01'), upcoming: null, draft_changed: true, sections_count: 2,
+      preview: [{ heading: 'Úvod', content: 'ACME s.r.o.' }], unresolved: [], versions: [version(5, 1, '2026-10-01')],
+    };
     ctx = createAdminTestContext();
-    ctx.i18n.getMergedSection.and.returnValue({
-      warning_count_singular: 'warning', warning_count_plural: 'warnings', empty_no_sections: 'No sections in {lang}',
-      missing_tag_title: 'Missing in {langs}', missing_tag_text: '{count} missing', new_section_title: 'New in {tab} ({lang})',
-      position_fill_tag: 'Position {pos}', add_section_to: 'Add to {tab} ({lang})', add_position_button: 'Add {pos}',
-      subtitle_prefix: 'Sections of', tab_retention: 'Retention', retention_subtitle: 'How long data are kept'
-    });
+    // texts the test does not name read as their key (the template replaces {…} in them)
+    const named: Record<string, string> = {
+      warning_badge: '{count} {word} missing', section_one: 'section', section_few: 'sections', section_many: 'sections!',
+      missing_banner: '{lang}: {count} {word}', empty_no_sections: 'No sections in {lang}',
+      missing_tag_title: 'Missing in {langs}', tab_retention: 'Retention', retention_subtitle: 'How long data are kept',
+      delete_confirm_title: 'Delete', delete_confirm_message: '{heading} in {langs}', add_required_error: 'required',
+      save_success: 'saved', add_success: 'added', delete_success: 'deleted', save_error: 'save failed',
+      conflict_title: 'Conflict', conflict_message: 'Overwrite?', conflict_overwrite: 'Overwrite', conflict_discard: 'Keep',
+      discard_title: 'Unsaved', discard_message: 'Discard?', discard_confirm: 'Discard', discard_cancel: 'Back',
+      publish_confirm_title: 'Publish', publish_confirm_message: '{doc} {lang} {date}', publish_button: 'Publish', cancel_button: 'Cancel',
+      publish_success: 'v{version} from {date}', publish_error: 'failed', publish_error_placeholders: 'fill profile',
+      load_error: 'Load failed', retry_button: 'Retry',
+    };
+    ctx.i18n.getMergedSection.and.returnValue(new Proxy(named, { get: (target, key) => target[String(key)] ?? String(key) }));
     (ctx.dataHandler as any).getCollection.and.callFake((url: string) => {
       if (url === 'legal/document-types') return of(types);
       if (url === 'languages') return of(languages);
       const m = /document_type_id=(\d+)&lang=(\w+)/.exec(url);
       return of(m ? (sections[+m[1]]?.[m[2]] ?? []) : []);
     });
+    (ctx.dataHandler as any).getQuietly.and.callFake(() => of(status));
     await TestBed.configureTestingModule({ imports: [EditLegalComponent], providers: ctx.providers }).compileComponents();
     fixture = TestBed.createComponent(EditLegalComponent);
     component = fixture.componentInstance;
@@ -61,240 +83,333 @@ describe('EditLegalComponent', () => {
   const init = () => { component.ngOnInit(); };
 
   /**
-   * @description Init loads the document types (first tab active), the active web languages and the sections.
+   * @description Init loads the document types, all languages (switched-off too), the sections and
+   *   the publishing state of the open document + language.
    * @input  ngOnInit()
-   * @output activeTabId 1; languages cz, en (inactive de left out); data = 2 cz sections of type 1
+   * @output activeTabId 1; languages cz, en, de (de muted); data 11, 12; status url with ?lang=cz
    */
-  it('loads types, languages and sections', fakeAsync(() => {
+  it('loads types, languages, sections and the publishing state', fakeAsync(() => {
     init();
     expect(component.activeTabId).toBe(1);
-    // a switched off language (de) is offered too - its documents are prepared before it is switched on
     expect(component.languages.map(l => l.code)).toEqual(['cz', 'en', 'de']);
     expect(component.langItems.map(item => !!item.muted)).toEqual([false, false, true]);
     expect(component.data.map(s => s.id)).toEqual([11, 12]);
-    expect((ctx.dataHandler as any).getCollection).toHaveBeenCalledWith('legal/document-sections?no_pagination=true&document_type_id=1&lang=cz');
+    expect((ctx.dataHandler as any).getQuietly).toHaveBeenCalledWith('legal/documents/1/status?lang=cz');
+    expect(component.status?.current?.version).toBe(1);
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Positions missing in a language are reported (here position 2 missing in EN, both
-   *   in the switched off DE - prepared before it is switched on).
-   * @input  cz positions [1, 2], en positions [1], de none
-   * @output missingSummary { 1: ['de'], 2: ['en', 'de'] }; langHasWarning('en'), ('de') true;
-   *   totalWarningsLabel '3 warnings'; missingPositionsForCurrentLang [] in cz, [2] in en
+   * @description `?lang=` opens that language (the link of the Languages window).
+   * @input  query lang=en
+   * @output activeLang 'en'; data [21]
    */
-  it('reports positions missing in other languages', fakeAsync(() => {
+  it('opens the language of ?lang=', fakeAsync(() => {
+    (component as any).route = { snapshot: { queryParamMap: convertToParamMap({ lang: 'en' }) } } as ActivatedRoute;
+    init();
+    expect(component.activeLang).toBe('en');
+    expect(component.data.map(s => s.id)).toEqual([21]);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Missing sections: the badge counts the switched-on languages only; a switched-off
+   *   language has a grey (neutral) count; the banner uses the right word form.
+   * @input  cz [1, 2], en [1], de (off) none
+   * @output missingSummary {1: [de], 2: [en, de]}; totalWarnings 1 ('1 section missing'); counts
+   *   en 1 attention, de 2 neutral; in en: missing [2], banner 'English: 1 section'
+   */
+  it('counts missing sections of switched-on languages', fakeAsync(async () => {
     init();
     expect(component.missingSummary).toEqual({ 1: ['de'], 2: ['en', 'de'] });
-    expect(component.langHasWarning('en')).toBeTrue();
-    expect(component.langHasWarning('de')).toBeTrue();
-    expect(component.langHasWarning('cz')).toBeFalse();
-    expect(component.totalWarningsLabel).toBe('3 warnings');
-    expect(component.missingPositionsForCurrentLang).toEqual([]);
-    component.switchLang('en');
+    expect(component.totalWarnings).toBe(1);
+    expect(component.totalWarningsLabel).toBe('1 section missing');
+    const [, en, de] = component.langItems;
+    expect([en.count, en.countTone]).toEqual([1, 'attention']);
+    expect([de.count, de.countTone]).toEqual([2, 'neutral']);
+    expect(component.missingFor(2)).toEqual({ active: ['en'], inactive: ['de'] });
+    expect(component.missingTagTitle(2)).toBe('Missing in English, Deutsch');
+    await component.switchLang('en');
     expect(component.missingPositionsForCurrentLang).toEqual([2]);
+    expect(component.missingBannerText).toBe('English: 1 section');
+    expect(component.plural('warning_badge', 5, ['section_one', 'section_few', 'section_many'])).toBe('5 sections! missing');
+    flush();
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Switching language or tab loads that combination and resets the edit state.
-   * @input  startEdit(section 11); switchLang('en'); switchTab(2)
-   * @output data [21] after the language switch; editingIds empty; data [] for tab 2; emptyMessage 'No sections in English'
+   * @description One edit at a time; saving sends heading, content and the version of the section.
+   * @input  startEdit(11); startEdit(12) without changes; change content; saveEdit(12)
+   * @output editingId 12; putQuietly('legal/document-sections/12', {heading, content: 'new',
+   *   expected_updated_at}); edit closed; success alert
    */
-  it('switches language and tab', fakeAsync(() => {
+  it('edits one section at a time and saves it with its version', fakeAsync(async () => {
     init();
-    component.startEdit(component.data[0]);
-    component.switchLang('en');
-    expect(component.data.map(s => s.id)).toEqual([21]);
-    expect(component.editingIds.size).toBe(0);
-    component.switchTab(2);
-    expect(component.data).toEqual([]);
-    expect(component.emptyMessage).toBe('No sections in English');
-    expect(component.tabLabel).toBe('Privacy');
+    await component.startEdit(component.data[0]);
+    await component.startEdit(component.data[1]);
+    expect(component.editingId).toBe(12);
+    component.editContent = 'new';
+    component.saveEdit(component.data[1]);
+    expect((ctx.dataHandler as any).putQuietly).toHaveBeenCalledWith('legal/document-sections/12',
+      { heading: 'Platby', content: 'new', expected_updated_at: '2026-11-01T10:00:00Z' });
+    expect(component.editingId).toBeNull();
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'saved', 'success');
+    flush();
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Saving an edited section sends heading, content and the active language.
-   * @input  startEdit(section 11); change content to 'new'; saveEdit()
-   * @output put('legal/document-sections/11', { …section, heading: 'Úvod', content: 'new', lang: 'cz' }); edit closed; success alert
+   * @description A section changed meanwhile (409): "Overwrite" saves again without the version
+   *   check; "Don't save" closes the edit and reloads.
+   * @input  putQuietly → 409 then ok; answer true; then 409 again with answer false
+   * @output confirm Conflict / Overwrite?; second put without expected_updated_at; then edit closed
    */
-  it('saves an edited section', fakeAsync(() => {
+  it('asks before overwriting a section changed meanwhile', fakeAsync(async () => {
     init();
-    const item = component.data[0];
-    component.startEdit(item);
-    component.editBuffer[item.id].content = 'new';
-    component.saveEdit(item);
-    expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('legal/document-sections/11',
-      jasmine.objectContaining({ id: 11, heading: 'Úvod', content: 'new', lang: 'cz' }));
-    expect(component.isEditing(11)).toBeFalse();
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'edit-legal.save_success', 'success');
+    const put = (ctx.dataHandler as any).putQuietly;
+    put.and.returnValues(throwError(() => ({ status: 409 })), of({}));
+    await component.startEdit(component.data[0]);
+    component.editContent = 'mine';
+    component.saveEdit(component.data[0]);
+    flush();
+    expect(ctx.confirm.open).toHaveBeenCalledWith('Conflict', 'Overwrite?', { confirm: 'Overwrite', cancel: 'Keep' });
+    expect(put.calls.mostRecent().args).toEqual(['legal/document-sections/11', { heading: 'Úvod', content: 'mine' }]);
+
+    put.and.returnValue(throwError(() => ({ status: 409 })));
+    ctx.confirm.open.and.returnValue(Promise.resolve(false));
+    await component.startEdit(component.data[0]);
+    component.editContent = 'again';
+    component.saveEdit(component.data[0]);
+    flush();
+    expect(component.editingId).toBeNull();
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Empty content is not saved.
-   * @input  content '   '; saveEdit()
-   * @output warning alert 'edit-legal.content_empty_error'; put not called
+   * @description Heading and content are required; another error is reported.
+   * @input  heading ''; saveEdit; then put error 500
+   * @output alert 'required' (no put); alert 'save failed'
    */
-  it('rejects empty content', fakeAsync(() => {
+  it('requires heading and content and reports a failed save', fakeAsync(async () => {
     init();
-    const item = component.data[0];
-    component.startEdit(item);
-    component.editBuffer[item.id].content = '   ';
-    component.saveEdit(item);
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'edit-legal.content_empty_error', 'warning');
-    expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
+    await component.startEdit(component.data[0]);
+    component.editHeading = ' ';
+    component.saveEdit(component.data[0]);
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'required', 'warning');
+    expect((ctx.dataHandler as any).putQuietly).not.toHaveBeenCalled();
+    component.editHeading = 'H';
+    (ctx.dataHandler as any).putQuietly.and.returnValue(throwError(() => ({ status: 500 })));
+    component.saveEdit(component.data[0]);
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'save failed', 'danger');
+    expect(component.saving).toBeFalse();
+    flush();
     discardPeriodicTasks();
   }));
 
   /**
-   * @description A new section is added at the end, or at the chosen missing position.
-   * @input  openAddForm(); heading 'H', content 'C'; submitAdd(); then openAddForm(2) in EN
-   * @output post with position 3 (2 sections + 1), lang 'cz'; second post position 2, lang 'en'
+   * @description Unsaved edits are guarded: switching the language asks (no = stays), leaving the
+   *   page asks, closing the tab is prevented.
+   * @input  edit with a change; confirm false → switchLang('en'); confirmLeave(); beforeunload
+   * @output activeLang 'cz', edit kept; confirmLeave a promise of false; preventDefault called;
+   *   without changes confirmLeave() true
    */
-  it('adds sections at the end or at a missing position', fakeAsync(() => {
+  it('guards unsaved edits', fakeAsync(async () => {
     init();
-    component.openAddForm();
+    await component.startEdit(component.data[0]);
+    expect(component.hasUnsavedChanges).toBeFalse();
+    expect(component.confirmLeave()).toBeTrue();
+    component.editContent = 'changed';
+    expect(component.hasUnsavedChanges).toBeTrue();
+    ctx.confirm.open.and.returnValue(Promise.resolve(false));
+    await component.switchLang('en');
+    expect(component.activeLang).toBe('cz');
+    expect(component.editingId).toBe(11);
+    expect(ctx.confirm.open).toHaveBeenCalledWith('Unsaved', 'Discard?', { confirm: 'Discard', cancel: 'Back' });
+    expect(await component.confirmLeave()).toBeFalse();
+    const event = { preventDefault: jasmine.createSpy('preventDefault'), returnValue: undefined } as any;
+    component.onBeforeUnload(event);
+    expect(event.preventDefault).toHaveBeenCalled();
+
+    ctx.confirm.open.and.returnValue(Promise.resolve(true));
+    await component.switchLang('en');
+    expect(component.activeLang).toBe('en');
+    expect(component.editingId).toBeNull();
+    flush();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Moving sends the direction; adding goes to the end, or fills a missing position.
+   * @input  move(11, 'down'); openAddForm(); submitAdd(); openAddForm(2) in en; submitAdd()
+   * @output post move {direction: down}; post without position; post with position 2 and lang en
+   */
+  it('moves and adds sections', fakeAsync(async () => {
+    init();
+    const post = (ctx.dataHandler as any).post;
+    post.and.returnValue(of({}));
+    await component.move(component.data[0], 'down');
+    expect(post).toHaveBeenCalledWith('legal/document-sections/11/move', { direction: 'down' });
+
+    await component.openAddForm();
     component.newHeading = 'H';
     component.newContent = 'C';
     component.submitAdd();
-    expect((ctx.dataHandler as any).post).toHaveBeenCalledWith('legal/document-sections',
-      { document_type_id: 1, heading: 'H', content: 'C', position: 3, lang: 'cz' });
-    component.switchLang('en');
-    component.openAddForm(2);
-    component.newHeading = 'H2';
-    component.newContent = 'C2';
-    component.submitAdd();
-    expect((ctx.dataHandler as any).post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ position: 2, lang: 'en' }));
+    expect(post).toHaveBeenCalledWith('legal/document-sections', { document_type_id: 1, heading: 'H', content: 'C', lang: 'cz' });
     expect(component.showAddForm).toBeFalse();
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'edit-legal.add_success', 'success');
-    flush();
-    discardPeriodicTasks();
-  }));
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'added', 'success');
 
-  /**
-   * @description Adding needs both heading and content.
-   * @input  heading '' content 'C'; submitAdd()
-   * @output warning alert; post not called
-   */
-  it('requires heading and content for a new section', fakeAsync(() => {
-    init();
-    component.newHeading = '';
+    await component.switchLang('en');
+    await component.openAddForm(2);
+    component.newHeading = 'Payments';
     component.newContent = 'C';
     component.submitAdd();
-    expect(ctx.alert.open).toHaveBeenCalledWith('edit-legal.add_validation_title', 'edit-legal.add_required_error', 'warning');
-    expect((ctx.dataHandler as any).post).not.toHaveBeenCalled();
-    discardPeriodicTasks();
-  }));
+    expect(post).toHaveBeenCalledWith('legal/document-sections', { document_type_id: 1, heading: 'Payments', content: 'C', lang: 'en', position: 2 });
 
-  /**
-   * @description Deleting asks with the section heading and language, then deletes and reloads.
-   * @input  delete_confirm_message '{heading} {lang}'; confirmDelete(section 11), confirm → true
-   * @output confirm message 'Úvod CZ'; delete('legal/document-sections/11'); success alert
-   */
-  it('deletes a section after confirmation', async () => {
-    ctx.i18n.getValue.and.callFake((p: string) => (p === 'edit-legal.delete_confirm_message' ? '{heading} {lang}' : p));
-    init();
-    await component.confirmDelete(component.data[0]);
-    expect(ctx.confirm.open).toHaveBeenCalledWith('edit-legal.delete_confirm_title', 'Úvod CZ');
-    expect((ctx.dataHandler as any).delete).toHaveBeenCalledWith('legal/document-sections/11');
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'edit-legal.delete_success', 'success');
-  });
-
-  /**
-   * @description A failed save shows the error alert and keeps editing possible.
-   * @input  put fails; saveEdit()
-   * @output alert ('shared.error', 'edit-legal.save_error', 'danger'); saving false; still editing
-   */
-  it('reports a failed save', fakeAsync(() => {
-    init();
-    const item = component.data[0];
-    component.startEdit(item);
-    (ctx.dataHandler as any).put.and.returnValue(throwError(() => new Error('x')));
-    component.saveEdit(item);
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'edit-legal.save_error', 'danger');
-    expect(component.saving).toBeFalse();
-    expect(component.isEditing(11)).toBeTrue();
-    discardPeriodicTasks();
-  }));
-
-  /**
-   * @description Labels are built from the translated templates.
-   * @input  tab 1 (Terms), lang cz; section at position 2 missing in en
-   * @output newSectionTitle 'New in Terms (Čeština)'; missingTagTitle 'Missing in en, de'; missingTagText '2 missing'; addPositionButtonLabel(2) 'Add 2'
-   */
-  it('builds the translated labels', fakeAsync(() => {
-    init();
-    expect(component.newSectionTitle).toBe('New in Terms (Čeština)');
-    expect(component.missingTagTitle(component.data[1])).toBe('Missing in en, de');
-    expect(component.missingTagText(component.data[1])).toBe('2 missing');
-    expect(component.addPositionButtonLabel(2)).toBe('Add 2');
-    expect(component.getLangName('xx')).toBe('XX');
-    discardPeriodicTasks();
-  }));
-
-  /**
-   * @description The page renders the tabs.
-   * @input  detectChanges()
-   * @output text contains 'Terms' and 'Privacy'
-   */
-  it('renders the document tabs', fakeAsync(() => {
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Terms');
-    expect(fixture.nativeElement.textContent).toContain('Privacy');
+    await component.openAddForm();
+    component.newHeading = '';
+    component.submitAdd();
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'required', 'warning');
     flush();
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Data retention is the last tab of the top row (core-legal-config-view): it shows
-   *   RetentionSettingsComponent instead of the languages and sections; a document tab returns
-   *   (the same type without a new load).
-   * @input  render; selectTopTab('retention'); selectTopTab('1'); selectTopTab('2').
-   * @output tabs 1, 2, retention; retention: activeTopTab 'retention', subtitle 'How long data are
-   *   kept', app-retention-settings rendered, no language row, get('core/retention_settings');
-   *   '1': showRetention false, type 1 without reloading its sections, subtitle 'Sections of Terms';
-   *   '2': activeTabId 2.
+   * @description Deleting names every language the section is deleted in.
+   * @input  confirmDelete(section 11 at position 1, missing in de)
+   * @output confirm 'Úvod in Čeština, English'; delete('legal/document-sections/11'); success alert
    */
-  it('shows the data retention tab', fakeAsync(() => {
+  it('deletes a section in every language after confirmation', fakeAsync(async () => {
+    init();
+    (ctx.dataHandler as any).delete.and.returnValue(of({}));
+    await component.confirmDelete(component.data[0]);
+    expect(ctx.confirm.open).toHaveBeenCalledWith('Delete', 'Úvod in Čeština, English');
+    expect((ctx.dataHandler as any).delete).toHaveBeenCalledWith('legal/document-sections/11');
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'deleted', 'success');
+    flush();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Publishing: only a changed draft without unfilled placeholders; the chosen day is
+   *   sent; a 422 with placeholders lists them.
+   * @input  draft_changed true; publish(); then 422 {code: placeholders, placeholders: [Company ID]};
+   *   then unresolved ['VAT ID'] / no change + same day
+   * @output postQuietly publish {lang cz, effective_from today}; success 'v2 from …'; then
+   *   publishPlaceholders ['Company ID'], alert 'fill profile'; canPublish false for unresolved /
+   *   unchanged
+   */
+  it('publishes a new version from a day', fakeAsync(async () => {
+    init();
+    const postQuietly = (ctx.dataHandler as any).postQuietly;
+    postQuietly.and.returnValue(of(version(6, 2, EditLegalComponent.today())));
+    expect(component.canPublish).toBeTrue();
+    await component.publish();
+    expect(ctx.confirm.open).toHaveBeenCalledWith('Publish', jasmine.stringMatching(/^Terms Čeština /), { confirm: 'Publish', cancel: 'Cancel' });
+    expect(postQuietly).toHaveBeenCalledWith('legal/documents/1/publish', { lang: 'cz', effective_from: EditLegalComponent.today() });
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', jasmine.stringMatching(/^v2 from /), 'success');
+
+    postQuietly.and.returnValue(throwError(() => ({ status: 422, error: { code: 'placeholders', placeholders: ['Company ID'] } })));
+    await component.publish();
+    expect(component.publishPlaceholders).toEqual(['Company ID']);
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'fill profile', 'danger');
+
+    component.status = { ...status, unresolved: ['VAT ID'] };
+    expect(component.canPublish).toBeFalse();
+    component.status = { ...status, draft_changed: false };
+    component.effectiveFrom = '2026-10-01';
+    expect(component.canPublish).toBeFalse();
+    component.effectiveFrom = '2099-01-01';
+    expect(component.canPublish).toBeTrue();
+    expect(component.formatDay('2026-10-01')).toBe('1. 10. 2026');
+    flush();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The preview draws the filled-in draft; an archived version opens with its wording.
+   * @input  togglePreview(); toggleVersion(v1) twice
+   * @output showPreview true, previewSections [{heading Úvod, content ACME s.r.o.}];
+   *   get('legal/document-versions/5'); openVersion then null
+   */
+  it('shows the preview and archived versions', fakeAsync(async () => {
+    init();
+    await component.togglePreview();
+    expect(component.showPreview).toBeTrue();
+    expect(component.previewSections).toEqual([{ id: 1, heading: 'Úvod', content: 'ACME s.r.o.' }]);
+    (ctx.dataHandler as any).get.and.returnValue(of({ ...version(5, 1, '2026-10-01'), sections: [{ heading: 'Old', content: 'x' }] }));
+    component.toggleVersion(status.versions[0]);
+    expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('legal/document-versions/5');
+    expect(component.openVersionSections).toEqual([{ id: 1, heading: 'Old', content: 'x' }]);
+    component.toggleVersion(status.versions[0]);
+    expect(component.openVersion).toBeNull();
+    flush();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description A failed load is not an empty document: the page offers "Retry", not "add".
+   * @input  sections request fails; render
+   * @output loadFailed true; text 'Load failed' and 'Retry'; no 'No sections'
+   */
+  it('shows a load error with retry', fakeAsync(() => {
+    (ctx.dataHandler as any).getCollection.and.callFake((url: string) => {
+      if (url === 'legal/document-types') return of(types);
+      if (url === 'languages') return of(languages);
+      return throwError(() => new Error('x'));
+    });
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+    expect(component.loadFailed).toBeTrue();
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Load failed');
+    expect(text).toContain('Retry');
+    expect(text).not.toContain('No sections');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Data retention is the last tab: it replaces the languages and sections; a
+   *   document tab returns without a new load; the subtitle belongs to retention only.
+   * @input  render; selectTopTab('retention'); selectTopTab('1'); selectTopTab('2')
+   * @output tabs 1, 2, retention; app-retention-settings; subtitle; back: no reload, subtitle '';
+   *   '2': activeTabId 2
+   */
+  it('shows the data retention tab', fakeAsync(async () => {
     (ctx.dataHandler as any).get.and.returnValue(of([]));
     fixture.detectChanges();
     flush();
     expect(component.documentTypeItems.map(i => i.value)).toEqual(['1', '2', 'retention']);
-    component.selectTopTab('retention');
+    await component.selectTopTab('retention');
     fixture.detectChanges();
     expect(component.activeTopTab).toBe('retention');
     expect(component.pageSubtitle).toBe('How long data are kept');
     expect(fixture.nativeElement.querySelector('app-retention-settings')).not.toBeNull();
     expect(fixture.nativeElement.querySelectorAll('app-row-button-builder').length).toBe(1);
-    expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('core/retention_settings');
 
     const loads = (ctx.dataHandler as any).getCollection.calls.count();
-    component.selectTopTab('1');
+    await component.selectTopTab('1');
     fixture.detectChanges();
     expect(component.showRetention).toBeFalse();
-    expect(component.activeTopTab).toBe('1');
-    expect(component.pageSubtitle).toBe('Sections of Terms');
+    expect(component.pageSubtitle).toBe('');
     expect((ctx.dataHandler as any).getCollection.calls.count()).toBe(loads);
-    expect(fixture.nativeElement.querySelector('app-retention-settings')).toBeNull();
-    component.selectTopTab('2');
+    await component.selectTopTab('2');
     expect(component.activeTabId).toBe(2);
     flush();
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Who sees retention and when it opens first: without core-legal-config-view no
-   *   tab; `?tab=retention` opens it; without core-legal-documents-view it opens right away.
-   * @input  permissions [documents-view]; then [config-view]; then all + query tab=retention.
-   * @output tabs 1, 2 and showRetention false; showRetention true; showRetention true.
+   * @description Who sees retention and when it opens first.
+   * @input  permissions [documents-view]; then [config-view]; then all + query tab=retention
+   * @output tabs 1, 2 and showRetention false; true; true
    */
   it('decides who sees retention first', fakeAsync(() => {
     ctx.permissions.granted = new Set(['core-legal-documents-view']);
     init();
     expect(component.documentTypeItems.map(i => i.value)).toEqual(['1', '2']);
     expect(component.showRetention).toBeFalse();
+    expect(component.canEdit).toBeFalse();
 
     ctx.permissions.granted = new Set(['core-legal-config-view']);
     init();
@@ -304,43 +419,6 @@ describe('EditLegalComponent', () => {
     (component as any).route = { snapshot: { queryParamMap: convertToParamMap({ tab: 'retention' }) } } as ActivatedRoute;
     init();
     expect(component.showRetention).toBeTrue();
-    flush();
-    discardPeriodicTasks();
-  }));
-  /**
-   * @description Failures: document types / languages / sections unavailable, add and delete
-   *   errors (translated alerts), no tab → nothing sent; the current language missing in the list
-   *   switches to the first one; missing-position helpers.
-   * @input types error; languages without 'cz'; sections error; post error; delete error; activeTabId null.
-   * @output types []; activeLang 'en'; data []; alerts add_error / delete_error; no post without a tab.
-   */
-  it('handles failing requests', fakeAsync(async () => {
-    (ctx.dataHandler as any).getCollection.and.callFake((url: string) => {
-      if (url === 'legal/document-types') return throwError(() => new Error('x'));
-      if (url === 'languages') return of([{ code: 'en', name: 'English', active: true }]);
-      return throwError(() => new Error('x'));
-    });
-    init();
-    expect(component.documentTypes).toEqual([]);
-    expect(component.activeLang).toBe('en');
-    expect(component.data).toEqual([]);
-    expect(component.missingPositionsForCurrentLang).toEqual([]);
-    expect(component.positionFillTagText(4)).toBe('Position 4');
-
-    component.newHeading = 'H';
-    component.newContent = 'C';
-    component.activeTabId = null;
-    component.submitAdd();
-    expect((ctx.dataHandler as any).post).not.toHaveBeenCalled();
-    component.activeTabId = 1;
-    (ctx.dataHandler as any).post.and.returnValue(throwError(() => new Error('x')));
-    component.submitAdd();
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'edit-legal.add_error', 'danger');
-    expect(component.saving).toBeFalse();
-
-    (ctx.dataHandler as any).delete.and.returnValue(throwError(() => new Error('x')));
-    await component.confirmDelete({ id: 5, heading: 'X', position: 1 } as any);
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'edit-legal.delete_error', 'danger');
     flush();
     discardPeriodicTasks();
   }));

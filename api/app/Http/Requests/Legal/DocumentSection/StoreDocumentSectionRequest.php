@@ -5,7 +5,10 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Validation logic for creating sections within legal documents.
+ * @description Validation logic for creating sections within legal documents (of the draft).
+ * @note The position is optional - without it the section goes to the end; a taken position is
+ *   refused by the controller (unique per document type and language). A heading is required
+ *   (the public page numbers and lists the headings).
  */
 
 namespace App\Http\Requests\Legal\DocumentSection;
@@ -36,10 +39,10 @@ class StoreDocumentSectionRequest extends FormRequest
     {
         return [
             'document_type_id' => 'required|exists:document_types,id',
-            'position'         => 'integer|min:0',
-            'heading'          => 'nullable|string|max:255',
-            'content'          => 'required|string',
-            'lang'             => 'required|string|max:5',
+            'position'         => 'nullable|integer|min:1|max:999',
+            'heading'          => 'required|string|max:255',
+            'content'          => 'required|string|max:20000',
+            'lang'             => ['required', 'string', 'regex:/^[a-z]{2}$/'],
         ];
     }
 }

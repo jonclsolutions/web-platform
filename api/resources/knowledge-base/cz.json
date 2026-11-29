@@ -1308,12 +1308,12 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Na této stránce upravujete texty právních dokumentů, které návštěvníci vidí na webu a v e-shopu: zásady ochrany osobních údajů (GDPR), obchodní podmínky (TOS) a zásady používání cookies. Každý dokument se skládá ze sekcí a existuje v každém jazyce webu zvlášť."
+              "content": "Na této stránce připravujete právní dokumenty, které návštěvníci vidí na webu a v e-shopu: zásady ochrany osobních údajů (GDPR), obchodní podmínky (TOS) a zásady používání cookies. Každý dokument má v každém jazyce koncept ze sekcí a vydané verze s datem platnosti."
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Právní dokumenty mají právní váhu. Změny konzultujte s právníkem a po úpravě zkontrolujte, že je text ve všech jazycích stejný."
+              "content": "Právní dokumenty mají právní váhu. Změny konzultujte s právníkem a před vydáním zkontrolujte náhled ve všech jazycích."
             }
           ]
         },
@@ -1339,7 +1339,7 @@
             },
             {
               "type": "text",
-              "content": "Dokumenty jsou společné pro všechny aplikace: jednou upravený text se zobrazí na webu i v e-shopu (každý ve svém vzhledu). Datum poslední aktualizace pod dokumentem se nastaví samo podle poslední úpravy."
+              "content": "Dokumenty jsou společné pro všechny aplikace: vydaná verze se zobrazí na webu i v e-shopu (každý ve svém vzhledu). Pod dokumentem je datum, od kterého verze platí."
             }
           ]
         },
@@ -1351,49 +1351,98 @@
               "cards": [
                 {
                   "title": "Záložky dokumentů",
-                  "text": "Nahoře volíte dokument: GDPR, TOS, Cookies. Poslední záložka Retence dat nastavuje, jak dlouho se uchovávají osobní údaje (kapitola 08)."
+                  "text": "Nahoře volíte dokument: GDPR, TOS, Cookies. Poslední záložka Retence dat nastavuje, jak dlouho se uchovávají osobní údaje (kapitola 09). Na telefonu jsou záložky v rozbalovacím seznamu."
                 },
                 {
                   "title": "Záložky jazyků",
-                  "text": "Pod nimi volíte jazyk. Jazyky jsou jazyky všech aplikací dohromady. Jazyk, ve kterém chybí některé sekce, má varovnou značku."
+                  "text": "Pod nimi volíte jazyk – všechny jazyky aplikací, i vypnuté (připravují se předem). Číslo u jazyka je počet chybějících sekcí: oranžové u zapnutého jazyka, šedé u vypnutého."
                 },
                 {
-                  "title": "Počet chybějících překladů",
-                  "text": "Značka u nadpisu ukazuje, kolik překladů chybí napříč všemi jazyky."
+                  "title": "Panel vydání",
+                  "text": "Ukazuje verzi, která platí nyní, verzi naplánovanou na později a zda koncept obsahuje nevydané změny. Je tu datum Platné od, tlačítko Vydat novou verzi, Náhled a Historie verzí."
+                },
+                {
+                  "title": "Počet chybějících sekcí",
+                  "text": "Značka u nadpisu stránky sčítá sekce chybějící v zapnutých jazycích."
                 },
                 {
                   "title": "Seznam sekcí",
-                  "text": "Sekce aktuálního dokumentu v aktuálním jazyce v pořadí, v jakém je uvidí návštěvník. Každá má nadpis a obsah."
+                  "text": "Sekce konceptu v pořadí dokumentu, číslované automaticky. Každá má nadpis a obsah."
                 }
               ]
             }
           ]
         },
         {
-          "heading": "03. Jak fungují sekce a jazyky",
+          "key": "publish",
+          "heading": "03. Koncept a vydání nové verze",
           "blocks": [
             {
               "type": "text",
-              "content": "Každá sekce má pozici (pořadové číslo). Sekce se stejnou pozicí v různých jazycích jsou překlady téže sekce. Když v některém jazyce sekce na určité pozici chybí, systém to hlásí:"
+              "content": "Úpravy sekcí se ukládají jen do konceptu – návštěvníci je nevidí. Teprve tlačítko Vydat novou verzi z konceptu udělá novou verzi (1, 2, 3 …), která platí od zvoleného dne. Vydané verze se už nemění a zůstávají v Historii verzí jako doklad, co v kterém období platilo."
+            },
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Upravte koncept",
+                  "text": "Upravte, přidejte nebo seřaďte sekce v daném jazyce.",
+                  "active": true
+                },
+                {
+                  "label": "Náhled",
+                  "text": "Tlačítkem Náhled zkontrolujete, jak dokument po vydání vypadá – s číslováním a doplněnými údaji firmy.",
+                  "active": false
+                },
+                {
+                  "label": "Platné od",
+                  "text": "Zvolte den, od kterého nová verze platí (dnes nebo později). Do té doby platí předchozí verze.",
+                  "active": false
+                },
+                {
+                  "label": "Vydat novou verzi",
+                  "text": "Potvrďte vydání. Verze se uloží i s datem, časem a jménem toho, kdo ji vydal.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Údaje firmy v textu",
+              "content": "Zástupné údaje v hranatých závorkách (píší se anglicky, stejně jako ve výchozích vzorech) – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] a [Effective date] – se při vydání doplní z profilu společnosti (název, sídlo, IČO, DIČ, e-mail, telefon, adresa webu, den platnosti). Když v profilu některý údaj chybí, panel to ukáže s odkazem na profil a verzi nejde vydat. Zápis v obchodním rejstříku ([Commercial register entry]) a poskytovatele hostingu ([Hosting provider]) napište přímo do textu."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Obchodní podmínky, se kterými zákazník souhlasí při objednávce, jsou vždy ta verze, která v tu chvíli platí. Jazyk bez vydaných dokumentů nejde v okně Jazyky zapnout."
+            }
+          ]
+        },
+        {
+          "heading": "04. Jak fungují sekce a jazyky",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Každá sekce má pozici. Sekce se stejnou pozicí v různých jazycích jsou překlady téže sekce, proto se posunutí šipkami i smazání týká všech jazyků najednou. Když v některém jazyce sekce chybí, systém to hlásí:"
             },
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "pruh nad sekcemi: „V jazyce … chybí N sekcí, které existují v jiných jazycích“, s tlačítky Doplnit pozici N,",
-                "u sekce v jiném jazyce značka „chybí v N jaz.“ - po najetí myší uvidíte, ve kterých jazycích."
+                "pruh nad sekcemi: „V jazyce … chybí N sekcí, které mají jiné jazyky“, s tlačítky Doplnit sekci N,",
+                "u sekce značka „chybí v N jaz.“ – po najetí myší uvidíte, ve kterých jazycích (šedá, když chybí jen ve vypnutých)."
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Když v jazyce návštěvníka dokument nemá žádnou sekci, zobrazí se česká verze; když nemá ani českou, zobrazí se jazyk, který existuje. Nová instalace má připravené anglické vzory s údaji v hranatých závorkách (například [Company name], [Contact e-mail]) - ty je nutné nahradit skutečnými údaji."
+              "content": "Když v jazyce návštěvníka není vydaná žádná verze, zobrazí se česká verze s poznámkou, že dokument zatím není v jeho jazyce; když není ani česká, zobrazí se jiný vydaný jazyk. Dokud není vydaný v žádném jazyce, stránka ukazuje „Dokument se připravuje“."
             }
           ]
         },
         {
           "key": "edit",
-          "heading": "04. Úprava sekce",
+          "heading": "05. Úprava sekce",
           "blocks": [
             {
               "type": "flow",
@@ -1405,22 +1454,22 @@
                 },
                 {
                   "label": "Upravit",
-                  "text": "U sekce stiskněte Upravit. Sekce se přepne do režimu editace.",
+                  "text": "U sekce stiskněte Upravit. Upravovat jde vždy jen jedna sekce.",
                   "active": false
                 },
                 {
                   "label": "Nadpis sekce",
-                  "text": "Nepovinný nadpis, například „1. Úvodní ustanovení“.",
+                  "text": "Povinný nadpis bez čísla – čísla sekcí doplňuje systém sám.",
                   "active": false
                 },
                 {
                   "label": "Obsah sekce",
-                  "text": "Povinný text sekce. Prázdný obsah nejde uložit.",
+                  "text": "Povinný text sekce. Pole se zvětšuje s textem.",
                   "active": false
                 },
                 {
                   "label": "Uložit",
-                  "text": "Tlačítkem Uložit změnu potvrdíte, tlačítkem Zrušit ji zahodíte. Na veřejném webu se změna projeví hned.",
+                  "text": "Uložit změnu zapíše do konceptu, Zrušit ji zahodí. Na webu se projeví až po vydání nové verze.",
                   "active": false
                 }
               ]
@@ -1428,21 +1477,26 @@
             {
               "type": "note",
               "highlight": "Formátování textu",
-              "content": "Obsah sekce je jeden odstavec. Pro další odstavec vytvořte novou sekci (bez nadpisu, pokud nadpis nepotřebujete). Odřádkování uvnitř obsahu se na webu nezobrazí."
+              "content": "Prázdný řádek začíná nový odstavec. Řádek začínající „- “ je odrážka seznamu. Odkaz zapíšete jako [text odkazu](https://adresa) (také mailto: a tel:); samotná adresa https://… se také změní na odkaz. Jiné značky (HTML) se zobrazí jako obyčejný text."
+            },
+            {
+              "type": "note",
+              "highlight": "Úpravy a souběžná práce",
+              "content": "Když sekci mezitím uložil někdo jiný, systém se zeptá, zda jeho změnu přepsat, nebo své úpravy neukládat. Při přepnutí jazyka, dokumentu nebo odchodu ze stránky s neuloženými úpravami se systém zeptá, zda je zahodit."
             }
           ]
         },
         {
           "key": "create",
-          "heading": "05. Přidání sekce",
+          "heading": "06. Přidání sekce",
           "blocks": [
             {
               "type": "list",
               "ordered": true,
               "items": [
-                "Pod seznamem sekcí stiskněte Přidat sekci - nová sekce se přidá na konec dokumentu v aktuálním jazyce.",
-                "Chcete-li doplnit chybějící překlad, použijte tlačítko Doplnit pozici N v pruhu chybějících sekcí - sekce vznikne přímo na této pozici.",
-                "Vyplňte nadpis a obsah (při přidání jsou povinné oba) a stiskněte Uložit."
+                "Pod seznamem sekcí stiskněte Přidat sekci – nová sekce se přidá na konec dokumentu v aktuálním jazyce.",
+                "Chcete-li doplnit chybějící překlad, použijte tlačítko Doplnit sekci N v pruhu chybějících sekcí – sekce vznikne přímo na této pozici.",
+                "Vyplňte nadpis a obsah a stiskněte Přidat sekci."
               ]
             },
             {
@@ -1454,31 +1508,31 @@
         },
         {
           "key": "delete",
-          "heading": "06. Smazání sekce",
+          "heading": "07. Smazání sekce",
           "blocks": [
             {
               "type": "text",
-              "content": "Ikonou koše u sekce a potvrzením v dialogu sekci smažete. Smazání je nevratné a týká se jen sekce v aktuálním jazyce - překlady v ostatních jazycích zůstanou a systém je pak označí jako sekce, které jinde chybí."
+              "content": "Ikonou koše u sekce a potvrzením v dialogu sekci smažete – ve všech jazycích najednou (dialog je vyjmenuje) a další sekce se posunou. Smazání se týká konceptu; vydané verze zůstanou beze změny, dokud nevydáte novou."
             }
           ]
         },
         {
-          "heading": "07. Kdo smí co",
+          "heading": "08. Kdo smí co",
           "blocks": [
             {
               "type": "grid",
               "cards": [
                 {
                   "title": "Zobrazení",
-                  "text": "Zobrazit právní dokumenty (core-legal-documents-view)."
+                  "text": "Zobrazit právní dokumenty (core-legal-documents-view) – včetně náhledu a historie verzí."
                 },
                 {
                   "title": "Přidání sekce",
                   "text": "Vytvořit novou sekci právního dokumentu (core-legal-documents-create)."
                 },
                 {
-                  "title": "Úprava sekce",
-                  "text": "Upravit sekci právního dokumentu (core-legal-documents-update)."
+                  "title": "Úprava, pořadí a vydání",
+                  "text": "Upravit sekci právního dokumentu (core-legal-documents-update) – úpravy, posun sekcí a vydání nové verze."
                 },
                 {
                   "title": "Smazání sekce",
@@ -1492,12 +1546,12 @@
             },
             {
               "type": "text",
-              "content": "Tlačítka, ke kterým nemáte oprávnění, se nezobrazí. Každá změna se zapisuje do logu systému."
+              "content": "Tlačítka, ke kterým nemáte oprávnění, se nezobrazí. Každá změna i vydání verze se zapisuje do logu systému."
             }
           ]
         },
         {
-          "heading": "08. Záložka Retence dat (GDPR)",
+          "heading": "09. Záložka Retence dat (GDPR)",
           "blocks": [
             {
               "type": "text",

@@ -24,6 +24,7 @@ use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Models\Legal\DocumentSection;
 use App\Models\Legal\DocumentType;
+use App\Support\Legal\LegalDocuments;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Lottery;
 use App\Http\Middleware\PublicFormGuard;
@@ -391,11 +392,11 @@ class CheckoutTest extends TestCase
     /**
      * @description The consent with the terms and conditions is required and stored with the
      *   order (U-04): its time and the accepted wording of the terms in the order's language -
-     *   the last change and the SHA-256 of the text; an edit of the terms changes the version
-     *   for later orders only.
-     * @input Terms (tos) cz, two sections; order without consent; order with it; terms edited
-     *   a day later; second order.
-     * @output 422 terms_accepted; order: accepted at now, version = last change (UTC), hash =
+     *   the publication of the version shown and the SHA-256 of its text; a new version changes
+     *   them for later orders only.
+     * @input Terms (tos) cz, two sections, published; order without consent; order with it;
+     *   terms edited and published a day later; second order.
+     * @output 422 terms_accepted; order: accepted at now, version = publication (UTC), hash =
      *   sha256 of [[heading, text], …]; resource returns them; second order has another hash,
      *   the first one is unchanged.
      */
@@ -405,6 +406,7 @@ class CheckoutTest extends TestCase
         $tos = DocumentType::create(['slug' => 'tos', 'title' => 'Obchodní podmínky']);
         DocumentSection::create(['document_type_id' => $tos->id, 'position' => 1, 'heading' => 'Úvod', 'content' => 'Text A', 'lang' => 'cz']);
         $second = DocumentSection::create(['document_type_id' => $tos->id, 'position' => 2, 'heading' => 'Platby', 'content' => 'Text B', 'lang' => 'cz']);
+        LegalDocuments::publish($tos->id, 'cz', now()->toDateString(), null);
         $p = $this->product(['name' => 'P']);
         $line = [['product_id' => $p->id, 'quantity' => 1]];
 
@@ -419,6 +421,7 @@ class CheckoutTest extends TestCase
 
         $this->travel(1)->days();
         $second->update(['content' => 'Text B2']);
+        LegalDocuments::publish($tos->id, 'cz', now()->toDateString(), null);
         $other = ShopOrder::find($this->postJson('/api/shop/checkout/create-order', $this->payload($line, ['email' => 'eva@example.com']))->assertCreated()->json('data.id'));
         $this->assertNotSame($order->terms_hash, $other->terms_hash);
         $this->assertSame(now()->utc()->format('Y-m-d\TH:i:s\Z'), $other->terms_version);

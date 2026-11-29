@@ -622,14 +622,18 @@
     "privacy_policy": {
         "header_main": "Zásady Ochrany Osobních Údajů",
         "last_update_text": "Poslední aktualizace:",
-        "effective_from_text": "Tyto zásady jsou účinné od {date}."
+        "effective_from_text": "Tyto zásady jsou účinné od {date}.",
+        "fallback_text": "Tento dokument zatím není k dispozici ve vašem jazyce. Zobrazujeme jeho znění v jazyce {lang}.",
+        "unpublished_text": "Dokument se připravuje. Zkuste to prosím později."
     },
     "tos": {
         "header_main": "Obchodní podmínky",
         "last_update_text": "Poslední aktualizace:",
         "more_info_text": "Více informací naleznete v",
         "more_info_link_text": "Zásadách ochrany osobních údajů",
-        "effective_from_text": "Tyto podmínky jsou účinné od {date}."
+        "effective_from_text": "Tyto podmínky jsou účinné od {date}.",
+        "fallback_text": "Tento dokument zatím není k dispozici ve vašem jazyce. Zobrazujeme jeho znění v jazyce {lang}.",
+        "unpublished_text": "Dokument se připravuje. Zkuste to prosím později."
     },
     "cookie_consent": {
         "aria_label": "Nastavení souhlasu s cookies",
@@ -667,7 +671,9 @@
         "change_settings_link_text": "nastavení cookies",
         "more_info_text": "Podrobnosti o zpracování osobních údajů najdete v našich",
         "more_info_link_text": "zásadách ochrany osobních údajů",
-        "effective_from_text": "Tyto zásady jsou účinné od {date}."
+        "effective_from_text": "Tyto zásady jsou účinné od {date}.",
+        "fallback_text": "Tento dokument zatím není k dispozici ve vašem jazyce. Zobrazujeme jeho znění v jazyce {lang}.",
+        "unpublished_text": "Dokument se připravuje. Zkuste to prosím později."
     },
     "knowledge-base": {
         "knowledge-base_footer": "Centrum nápovědy",

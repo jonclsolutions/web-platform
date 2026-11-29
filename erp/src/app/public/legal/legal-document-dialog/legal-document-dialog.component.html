@@ -22,7 +22,10 @@
       @if (doc.last_update_date) {
         <p class="ldd-updated"><strong>{{ lastUpdateLabel }}</strong> {{ doc.last_update_date }}</p>
       }
-      <app-legal-document-sections [sections]="doc.sections ?? []"></app-legal-document-sections>
+      @if (doc.fallback_lang && fallbackText) {
+        <p class="ldd-fallback" role="note">{{ fallbackText.replace('{lang}', doc.fallback_lang.toUpperCase()) }}</p>
+      }
+      <app-legal-document-sections [sections]="doc.sections ?? []" [numbered]="!!doc.auto_numbering"></app-legal-document-sections>
     } @else if (failed) {
       <p class="ldd-state">{{ errorText }}</p>
     } @else {

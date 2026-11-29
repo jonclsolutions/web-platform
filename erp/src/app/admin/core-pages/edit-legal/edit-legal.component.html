@@ -1,20 +1,22 @@
-<!-- 
+<!--
     @file: edit-legal.component.html
     @path: /src/app/admin/core-pages/edit-legal/edit-legal.component.html
     @project: JS web-platform
     @author: JS
-    @created: 2026 
+    @created: 2026
     @description: Template of the legal documents page: tabs of the document types and Data
-        retention (GDPR retention periods); a document type has the language row, the banner of
-        missing sections, its sections and the add form.
+        retention (GDPR retention periods); a document type has the language row, the publishing
+        panel (current / planned version, unfilled company data, "Publish a new version" from a
+        day, preview, version archive), the banner of missing sections, the numbered sections of
+        the draft (move, edit one at a time, delete in every language) and the add form.
 -->
 
 <div class="legal-container">
 
   <app-page-header [title]="strings.page_title" [subtitle]="pageSubtitle">
-    @if (totalWarnings > 0) {
+    @if (totalWarnings > 0 && !showRetention) {
       <div class="legal-warning-badge" [title]="strings.warning_badge_title">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
           <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
@@ -23,226 +25,266 @@
     }
   </app-page-header>
 
-  <!-- Tabs of the document types - dynamic from document_types of the API, not hard-coded 1|2 -
-       and Data retention last (with core-legal-config-view). -->
-  <app-row-button-builder kind="tabs" [items]="documentTypeItems" [active]="activeTopTab"
-                          (selected)="selectTopTab($event)" />
+  <!-- Document types (from the API) and Data retention last; a drop-down on a phone. -->
+  <app-row-button-builder kind="tabs" [phoneSelect]="true" [items]="documentTypeItems" [active]="activeTopTab"
+                          [ariaLabel]="strings.doc_tabs_label" (selected)="selectTopTab($event)" />
 
   @if (showRetention) {
-    <!-- Data retention (GDPR retention periods) - own component, loads when opened. -->
     <app-retention-settings />
   } @else {
 
     @if (languages.length > 0) {
-      <app-row-button-builder size="sm" [items]="langItems" [active]="activeLang" (selected)="switchLang($event)" />
+      <!-- Languages: the count of missing sections - orange switched on, grey being prepared. -->
+      <app-row-button-builder kind="tabs" size="sm" [phoneSelect]="true" [items]="langItems" [active]="activeLang"
+                              [ariaLabel]="strings.lang_tabs_label" (selected)="switchLang($event)" />
     }
 
-    @if (missingPositionsForCurrentLang.length > 0) {
-      <div class="missing-banner">
-        <div class="missing-banner-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-          </svg>
-        </div>
-        <div class="missing-banner-body">
-          <div class="missing-banner-text">
-            {{ strings.missing_banner_prefix }} <strong>{{ getLangName(activeLang) }}</strong>,
-            {{ missingPositionsForCurrentLang.length }}
-            {{ missingPositionsForCurrentLang.length === 1 ? strings.missing_banner_word_singular : strings.missing_banner_word_plural }}
-            {{ strings.missing_banner_suffix }}
+    <!-- ── Publishing ─────────────────────────────────────────────── -->
+    @if (status) {
+      <section class="publish-panel" [attr.aria-label]="strings.publish_panel_label">
+        <div class="publish-state">
+          <div class="publish-line">
+            <span class="publish-key">{{ strings.current_label }}</span>
+            @if (status.current) {
+              <span class="publish-value">
+                {{ strings.version_short.replace('{version}', '' + status.current.version) }}
+                · {{ strings.effective_since.replace('{date}', formatDay(status.current.effective_from)) }}
+              </span>
+            } @else {
+              <span class="publish-value publish-value--warn">{{ strings.not_published }}</span>
+            }
           </div>
-          @if (hasAnyPermission('core-legal-documents-create')) {
-            <div class="missing-banner-actions">
-              @for (pos of missingPositionsForCurrentLang; track pos) {
-                <button class="missing-add-btn" (click)="openAddForm(pos)">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                  </svg>
-                  {{ addPositionButtonLabel(pos) }}
-                </button>
-              }
+          @if (status.upcoming) {
+            <div class="publish-line">
+              <span class="publish-key">{{ strings.upcoming_label }}</span>
+              <span class="publish-value">
+                {{ strings.version_short.replace('{version}', '' + status.upcoming.version) }}
+                · {{ strings.effective_since.replace('{date}', formatDay(status.upcoming.effective_from)) }}
+              </span>
             </div>
           }
+          <div class="publish-line">
+            <span class="publish-key">{{ strings.draft_label }}</span>
+            <span class="publish-value" [class.publish-value--warn]="status.draft_changed">
+              {{ status.sections_count === 0 ? strings.draft_empty : (status.draft_changed ? strings.draft_changed : strings.draft_same) }}
+            </span>
+          </div>
         </div>
-      </div>
-    }
 
-    <div class="legal-sections">
+        @if (status.unresolved.length > 0 || publishPlaceholders.length > 0) {
+          <div class="publish-placeholders" role="alert">
+            {{ strings.placeholders_missing }}
+            <strong>{{ (status.unresolved.length ? status.unresolved : publishPlaceholders).join(', ') }}</strong>.
+            <a routerLink="/admin/core/settings" class="publish-link">{{ strings.placeholders_link }}</a>
+          </div>
+        }
 
-      @if (data.length === 0) {
-        <div class="legal-empty">
-          <span class="legal-empty-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 12h-6l-2 3h-4l-2-3H2"/>
-              <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
-            </svg>
-          </span>
-          <div>{{ emptyMessage }}</div>
-          <div class="legal-empty-sub">{{ strings.empty_add_hint }}</div>
+        <div class="publish-actions">
+          @if (canEdit) {
+            <label class="publish-date" for="legal-effective-from">
+              <span>{{ strings.effective_from_label }}</span>
+              <input id="legal-effective-from" type="date" class="edit-input" [min]="minEffectiveFrom"
+                     [(ngModel)]="effectiveFrom" name="effective_from">
+            </label>
+            <button type="button" class="action-btn save-btn" (click)="publish()" [disabled]="!canPublish">
+              {{ publishing ? strings.publishing : strings.publish_button }}
+            </button>
+          }
+          <button type="button" class="action-btn" (click)="togglePreview()" [attr.aria-pressed]="showPreview"
+                  [disabled]="status.sections_count === 0">
+            {{ showPreview ? strings.preview_close : strings.preview_button }}
+          </button>
+          @if (status.versions.length > 0) {
+            <button type="button" class="action-btn" (click)="versionsOpen = !versionsOpen" [attr.aria-expanded]="versionsOpen">
+              {{ strings.history_button.replace('{count}', '' + status.versions.length) }}
+            </button>
+          }
         </div>
-      }
+        <p class="publish-hint">{{ strings.publish_hint }}</p>
 
-      @for (item of data; track trackById($index, item); let i = $index) {
-        <div class="legal-section-card" [class.is-editing]="isEditing(item.id)">
-
-          @if (!isEditing(item.id)) {
-            <div class="section-view">
-              <div class="section-view-header">
-                <div class="section-position">{{ item.position }}</div>
-                <div class="section-heading">{{ item.heading || strings.no_heading_placeholder }}</div>
-                @if (getMissingForPosition(item.position).length > 0) {
-                  <div
-                    class="section-missing-tag"
-                    [title]="missingTagTitle(item)">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                      <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                    </svg>
-                    {{ missingTagText(item) }}
+        @if (versionsOpen) {
+          <ul class="version-list">
+            @for (v of status.versions; track v.id) {
+              <li class="version-row">
+                <button type="button" class="version-btn" (click)="toggleVersion(v)" [attr.aria-expanded]="openVersion?.id === v.id">
+                  <strong>{{ strings.version_short.replace('{version}', '' + v.version) }}</strong>
+                  <span>{{ strings.effective_since.replace('{date}', formatDay(v.effective_from)) }}</span>
+                  <span class="version-meta">
+                    {{ strings.published_meta.replace('{date}', (v.published_at | date:'d. M. y H:mm') ?? '').replace('{user}', v.published_by ?? '—') }}
+                  </span>
+                  @if (v.id === status.current?.id) { <span class="version-tag">{{ strings.current_tag }}</span> }
+                  @if (v.id === status.upcoming?.id) { <span class="version-tag version-tag--planned">{{ strings.upcoming_tag }}</span> }
+                </button>
+                @if (openVersion?.id === v.id) {
+                  <div class="legal-preview">
+                    <app-legal-document-sections [sections]="openVersionSections" [numbered]="openVersion!.auto_numbering" />
                   </div>
                 }
-                <div class="section-actions">
-                  @if (hasAnyPermission('core-legal-documents-update')) {
-                    <button class="action-btn edit-btn" (click)="startEdit(item)" [title]="strings.edit_button_title">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                      </svg>
-                      {{ strings.edit_button }}
-                    </button>
-                  }
-                  @if (hasAnyPermission('core-legal-documents-delete')) {
-                    <button class="action-btn delete-btn" (click)="confirmDelete(item)" [title]="strings.delete_button_title">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                      </svg>
-                    </button>
-                  }
-                </div>
-              </div>
-              <div class="section-content-preview">{{ item.content }}</div>
-            </div>
-          }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
 
-          @if (isEditing(item.id)) {
-            <div class="section-edit">
-              <div class="section-edit-header">
-                <div class="section-position">{{ item.position }}</div>
-                <span class="section-edit-label">
-                  {{ strings.editing_label }}
-                  <span class="lang-badge">{{ getLangName(activeLang) }}</span>
-                </span>
-                <div class="section-actions">
-                  <button class="action-btn save-btn" (click)="saveEdit(item)" [disabled]="saving">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                      <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
-                    </svg>
-                    {{ strings.save_button }}
-                  </button>
-                  <button class="action-btn cancel-btn" (click)="cancelEdit(item.id)" [disabled]="saving">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                    {{ strings.cancel_button }}
-                  </button>
-                </div>
-              </div>
-
-              <div class="section-edit-fields">
-                <div class="edit-field-group">
-                  <label class="edit-label">{{ strings.heading_label }}</label>
-                  <input
-                    class="edit-input"
-                    type="text"
-                    [(ngModel)]="editBuffer[item.id].heading"
-                    [placeholder]="strings.heading_placeholder"
-                    [name]="'heading_' + item.id">
-                </div>
-                <div class="edit-field-group">
-                  <label class="edit-label">{{ strings.content_label }}</label>
-                  <textarea
-                    class="edit-textarea"
-                    [(ngModel)]="editBuffer[item.id].content"
-                    [placeholder]="strings.content_placeholder"
-                    rows="6"
-                    [name]="'content_' + item.id">
-                  </textarea>
-                </div>
-              </div>
-            </div>
-          }
-
-        </div>
-      }
-
-      @if (showAddForm) {
-        <div class="legal-add-card" id="add-form-anchor">
-          <div class="section-edit-header">
-            <div class="section-position">{{ addForPosition ?? (data.length + 1) }}</div>
-            <span class="section-edit-label">
-              {{ newSectionTitle }}
-              @if (addForPosition) {
-                <span class="add-position-tag">{{ positionFillTagText(addForPosition) }}</span>
-              }
-            </span>
-            <div class="section-actions">
-              <button
-                class="action-btn save-btn"
-                (click)="submitAdd()"
-                [disabled]="saving || !newContent.trim() || !newHeading.trim()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                  <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
-                </svg>
-                {{ strings.add_section_button }}
-              </button>
-              <button class="action-btn cancel-btn" (click)="cancelAdd()" [disabled]="saving">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-                {{ strings.cancel_button }}
-              </button>
-            </div>
-          </div>
-          <div class="section-edit-fields">
-            <div class="edit-field-group">
-              <label class="edit-label">{{ strings.heading_label }}</label>
-              <input
-                class="edit-input"
-                type="text"
-                [(ngModel)]="newHeading"
-                [placeholder]="strings.heading_placeholder"
-                name="new_heading">
-            </div>
-            <div class="edit-field-group">
-              <label class="edit-label">{{ strings.content_label }}</label>
-              <textarea
-                class="edit-textarea"
-                [(ngModel)]="newContent"
-                [placeholder]="strings.content_placeholder"
-                rows="6"
-                name="new_content">
-              </textarea>
-            </div>
-          </div>
-        </div>
-      }
-    </div>
-
-    @if (!showAddForm && hasAnyPermission('core-legal-documents-create')) {
-      <div class="legal-add-row">
-        <button class="add-section-btn" (click)="openAddForm()">
-          <span class="add-section-plus">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-          </span>
-          {{ addSectionToLabel }}
-        </button>
+    @if (showPreview && status) {
+      <!-- What would be published: the company data filled in, numbered as on the web. -->
+      <div class="legal-preview" [attr.aria-label]="strings.preview_button">
+        <div class="legal-preview-title">{{ strings.preview_title }}</div>
+        <app-legal-document-sections [sections]="previewSections" [numbered]="true" />
       </div>
+    } @else {
+
+      @if (missingPositionsForCurrentLang.length > 0) {
+        <div class="missing-banner">
+          <div class="missing-banner-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div class="missing-banner-body">
+            <div class="missing-banner-text">{{ missingBannerText }}</div>
+            @if (hasAnyPermission('core-legal-documents-create')) {
+              <div class="missing-banner-actions">
+                @for (pos of missingPositionsForCurrentLang; track pos) {
+                  <button type="button" class="missing-add-btn" (click)="openAddForm(pos)">
+                    + {{ strings.add_position_button.replace('{pos}', '' + pos) }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="legal-sections">
+
+        @if (loadFailed) {
+          <div class="legal-empty legal-empty--error" role="alert">
+            <div>{{ strings.load_error }}</div>
+            <button type="button" class="action-btn" (click)="forceFullRefresh()">{{ strings.retry_button }}</button>
+          </div>
+        } @else if (data.length === 0) {
+          <div class="legal-empty">
+            <div>{{ strings.empty_no_sections.replace('{lang}', getLangName(activeLang)) }}</div>
+            @if (hasAnyPermission('core-legal-documents-create')) {
+              <div class="legal-empty-sub">{{ strings.empty_add_hint }}</div>
+            }
+          </div>
+        }
+
+        @for (item of data; track trackById($index, item); let i = $index; let first = $first; let last = $last) {
+          <article class="legal-section-card" [class.is-editing]="editingId === item.id">
+
+            @if (editingId !== item.id) {
+              <div class="section-view">
+                <div class="section-view-header">
+                  <div class="section-position" [attr.aria-label]="strings.position_label.replace('{pos}', '' + item.position)">{{ i + 1 }}.</div>
+                  <h3 class="section-heading">{{ item.heading }}</h3>
+                  @if (missingFor(item.position).active.length + missingFor(item.position).inactive.length > 0) {
+                    <span class="section-missing-tag" [class.section-missing-tag--muted]="missingFor(item.position).active.length === 0"
+                          [title]="missingTagTitle(item.position)">
+                      {{ strings.missing_tag_text.replace('{count}', '' + (missingFor(item.position).active.length + missingFor(item.position).inactive.length)) }}
+                    </span>
+                  }
+                  <div class="section-actions">
+                    @if (canEdit) {
+                      <button type="button" class="action-btn icon-btn" (click)="move(item, 'up')" [disabled]="first"
+                              [attr.aria-label]="strings.move_up.replace('{heading}', item.heading)" [title]="strings.move_up.replace('{heading}', item.heading)">↑</button>
+                      <button type="button" class="action-btn icon-btn" (click)="move(item, 'down')" [disabled]="last"
+                              [attr.aria-label]="strings.move_down.replace('{heading}', item.heading)" [title]="strings.move_down.replace('{heading}', item.heading)">↓</button>
+                      <button type="button" class="action-btn edit-btn" (click)="startEdit(item)"
+                              [attr.aria-label]="strings.edit_button_title + ': ' + item.heading">{{ strings.edit_button }}</button>
+                    }
+                    @if (hasAnyPermission('core-legal-documents-delete')) {
+                      <button type="button" class="action-btn delete-btn icon-btn" (click)="confirmDelete(item)"
+                              [attr.aria-label]="strings.delete_button_title + ': ' + item.heading" [title]="strings.delete_button_title">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                        </svg>
+                      </button>
+                    }
+                  </div>
+                </div>
+                <div class="section-content-preview"><app-legal-text [content]="item.content" /></div>
+              </div>
+            } @else {
+              <div class="section-edit">
+                <div class="section-edit-header">
+                  <div class="section-position">{{ i + 1 }}.</div>
+                  <span class="section-edit-label">
+                    {{ strings.editing_label }}
+                    <span class="lang-badge">{{ getLangName(activeLang) }}</span>
+                  </span>
+                </div>
+                <div class="section-edit-fields">
+                  <div class="edit-field-group">
+                    <label class="edit-label" [for]="'legal-heading-' + item.id">{{ strings.heading_label }}</label>
+                    <input class="edit-input" type="text" [id]="'legal-heading-' + item.id" [(ngModel)]="editHeading"
+                           [placeholder]="strings.heading_placeholder" maxlength="255" required [name]="'heading_' + item.id">
+                  </div>
+                  <div class="edit-field-group">
+                    <label class="edit-label" [for]="'legal-content-' + item.id">{{ strings.content_label }}</label>
+                    <textarea class="edit-textarea" [id]="'legal-content-' + item.id" [(ngModel)]="editContent"
+                              [placeholder]="strings.content_placeholder" [rows]="rowsFor(editContent)" maxlength="20000" required
+                              [attr.aria-describedby]="'legal-format-' + item.id" [name]="'content_' + item.id"></textarea>
+                    <p class="format-hint" [id]="'legal-format-' + item.id">{{ strings.format_hint }}</p>
+                  </div>
+                </div>
+                <div class="section-edit-footer">
+                  <button type="button" class="action-btn cancel-btn" (click)="cancelEdit()" [disabled]="saving">{{ strings.cancel_button }}</button>
+                  <button type="button" class="action-btn save-btn" (click)="saveEdit(item)"
+                          [disabled]="saving || !editHeading.trim() || !editContent.trim()">{{ strings.save_button }}</button>
+                </div>
+              </div>
+            }
+          </article>
+        }
+
+        @if (showAddForm) {
+          <div class="legal-add-card" id="add-form-anchor">
+            <div class="section-edit-header">
+              <div class="section-position">{{ addForPosition ? addForPosition : data.length + 1 }}.</div>
+              <span class="section-edit-label">
+                {{ strings.new_section_title.replace('{tab}', tabLabel).replace('{lang}', getLangName(activeLang)) }}
+                @if (addForPosition) {
+                  <span class="add-position-tag">{{ strings.position_fill_tag.replace('{pos}', '' + addForPosition) }}</span>
+                }
+              </span>
+            </div>
+            <div class="section-edit-fields">
+              <div class="edit-field-group">
+                <label class="edit-label" for="legal-new-heading">{{ strings.heading_label }}</label>
+                <input id="legal-new-heading" class="edit-input" type="text" [(ngModel)]="newHeading"
+                       [placeholder]="strings.heading_placeholder" maxlength="255" required name="new_heading">
+              </div>
+              <div class="edit-field-group">
+                <label class="edit-label" for="legal-new-content">{{ strings.content_label }}</label>
+                <textarea id="legal-new-content" class="edit-textarea" [(ngModel)]="newContent" [rows]="rowsFor(newContent)"
+                          [placeholder]="strings.content_placeholder" maxlength="20000" required aria-describedby="legal-new-format"
+                          name="new_content"></textarea>
+                <p class="format-hint" id="legal-new-format">{{ strings.format_hint }}</p>
+              </div>
+            </div>
+            <div class="section-edit-footer">
+              <button type="button" class="action-btn cancel-btn" (click)="cancelAdd()" [disabled]="saving">{{ strings.cancel_button }}</button>
+              <button type="button" class="action-btn save-btn" (click)="submitAdd()"
+                      [disabled]="saving || !newContent.trim() || !newHeading.trim()">{{ strings.add_section_button }}</button>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (!showAddForm && !loadFailed && hasAnyPermission('core-legal-documents-create')) {
+        <div class="legal-add-row">
+          <button type="button" class="add-section-btn" (click)="openAddForm()">
+            <span class="add-section-plus" aria-hidden="true">+</span>
+            {{ strings.add_section_to.replace('{tab}', tabLabel).replace('{lang}', getLangName(activeLang)) }}
+          </button>
+        </div>
+      }
     }
   }
 

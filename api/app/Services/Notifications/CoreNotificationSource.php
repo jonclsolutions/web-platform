@@ -9,9 +9,11 @@
  * occurrences of one already recorded event are not new) and the texts of the company profile
  * missing in a language (core_company_texts_missing - the tagline: orange for
  * the languages visitors see, `preparing` grey for the switched-off ones; for the admins who may
- * edit the company details). Used by CoreNotificationController next to the sources of the
- * applications.
- * @dependencies CoreSecurityEvent, CompanyTextsMissing, TranslationController, NotificationContext
+ * edit the company details) and the legal documents without a published version in a language
+ * (core_legal_unpublished - same colours; for the admins who may publish them). Used by
+ * CoreNotificationController next to the sources of the applications.
+ * @dependencies CoreSecurityEvent, CompanyTextsMissing, LegalDocumentsMissing, TranslationController,
+ *   NotificationContext
  */
 
 namespace App\Services\Notifications;
@@ -19,6 +21,7 @@ namespace App\Services\Notifications;
 use App\Http\Controllers\Api\TranslationController;
 use App\Models\Core\CoreSecurityEvent;
 use App\Support\I18n\CompanyTextsMissing;
+use App\Support\Legal\LegalDocumentsMissing;
 
 final class CoreNotificationSource implements NotificationSource
 {
@@ -28,6 +31,13 @@ final class CoreNotificationSource implements NotificationSource
         $kinds = [];
         if ($context->can('core-security-view')) {
             $kinds[] = $context->created('core_security_events', '/admin/core/security-events', CoreSecurityEvent::query(), 'first_seen_at');
+        }
+        if ($context->can('core-legal-documents-update')) {
+            // legal documents without a published version in a switched-on language (grey: the
+            // languages being prepared)
+            $missing = LegalDocumentsMissing::byLanguage();
+            $kinds[] = $context->attention('core_legal_unpublished', '/admin/core/edit-legal', array_sum($missing), $missing,
+                LegalDocumentsMissing::byLanguage(TranslationController::inactiveLanguageCodesOfAll()));
         }
         if ($context->can('core-legal-config-update')) {
             $missing = CompanyTextsMissing::byLanguage();

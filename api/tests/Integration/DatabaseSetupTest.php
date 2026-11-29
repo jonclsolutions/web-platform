@@ -28,6 +28,7 @@ use App\Models\User;
 use App\Support\Apps\AppRegistry;
 use App\Models\Legal\DocumentSection;
 use App\Models\Legal\DocumentType;
+use App\Models\Legal\DocumentVersion;
 use App\Models\Legal\SiteSetting;
 use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopShippingMethod;
@@ -412,7 +413,9 @@ class DatabaseSetupTest extends TestCase
             $this->assertSame(range(1, $sections->count()), $sections->pluck('position')->all());
         }
         $this->assertSame(['gdpr' => 8, 'tos' => 10, 'cookies' => 7], $counts);
-        $this->assertStringContainsString('[Company name]', DocumentSection::where('heading', '2. Controller of personal data')->value('content'));
+        // the templates are drafts with placeholders and headings without a number, nothing published
+        $this->assertStringContainsString('[Company name]', DocumentSection::where('heading', 'Controller of personal data')->value('content'));
+        $this->assertSame(0, DocumentVersion::count());
         Storage::disk('public')->assertExists([BaseDataSeeder::DEFAULT_LOGO_PATH, WebBaseDataSeeder::FLAG_PATH, ShopBaseDataSeeder::FLAG_PATH]);
 
         $expected = array_column(BaseDataSeeder::permissions(), 'permission_key');

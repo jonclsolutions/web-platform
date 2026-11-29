@@ -4,14 +4,16 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Sections of a legal document with their subsections and bullet lists.
+    @description: Sections of a legal document (numbered when the version asks for it) - their
+        text with paragraphs, bullet lists and links (LegalTextComponent) - with their
+        subsections and bullet lists.
 -->
 <div class="legal-sections">
-  @for (section of sections; track section.id) {
+  @for (section of sections; track section.id; let i = $index) {
     <section class="legal-section">
-      <h2>{{ section.heading }}</h2>
-      <!-- plain text (never HTML): new lines and empty lines between paragraphs are kept -->
-      <div class="legal-section-text">{{ section.content }}</div>
+      <h2>@if (numbered) {<span class="legal-num">{{ i + 1 }}. </span>}{{ section.heading }}</h2>
+      <!-- plain text with light formatting (paragraphs, bullet lists, links) - never HTML -->
+      <div class="legal-section-text"><app-legal-text [content]="section.content" /></div>
       @for (sub of section.subsections ?? []; track sub.id) {
         <div class="legal-subsection">
           <h3>{{ sub.heading }}</h3>

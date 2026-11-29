@@ -11,7 +11,8 @@
  * - RouterModule: Core Angular routing service.
  * - AuthGuard: Authentication middleware ensuring restricted access to administrative routes.
  * - AdminLayoutComponent: Main wrapper layout for the admin section.
- * - unsavedTextsGuard: pages with unsaved edits ask before they are left (company profile, roles).
+ * - unsavedTextsGuard: pages with unsaved edits ask before they are left (company profile, roles,
+ *   legal documents).
  */
 
 import { NgModule } from '@angular/core';
@@ -91,7 +92,8 @@ export const ADMIN_ROUTES: Routes = [
           { path: '', redirectTo: 'welcome-page', pathMatch: 'full' },
           { path: 'dashboard', component: CoreDashboardComponent, data: { help: 'core-dashboard', permission: 'view-core' } },
           { path: 'welcome-page', component: WelcomePageComponent, data: { help: 'welcome-page', permission: 'core-view-welcome-page' } },
-          { path: 'edit-legal', component: EditLegalComponent, data: { help: 'edit-legal', permission: 'core-legal-documents-view|core-legal-config-view' } },
+          // unsavedTextsGuard: leaving a section being edited asks first
+          { path: 'edit-legal', component: EditLegalComponent, canDeactivate: [unsavedTextsGuard], data: { help: 'edit-legal', permission: 'core-legal-documents-view|core-legal-config-view' } },
           // Own account (password, 2FA) - every signed-in user, no permission (VT-13); the API lets
           // the own account through by `selfParam` (CheckPermission).
           { path: 'personal-info', component: PersonalInfoComponent, data: { help: 'personal-info' } },

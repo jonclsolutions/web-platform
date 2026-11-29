@@ -403,6 +403,25 @@ final class TestSchema
             $t->string('lang', 5)->default('cz');
             $t->timestamps();
             $t->foreign('document_type_id')->references('id')->on('document_types')->cascadeOnDelete();
+            $t->unique(['document_type_id', 'lang', 'position'], 'document_sections_type_lang_position_unique');
+        });
+
+        // Published versions of the legal documents (2026_11_30_000004_legal_document_versions).
+        Schema::create('document_versions', function (Blueprint $t) {
+            $t->increments('id');
+            $t->unsignedInteger('document_type_id');
+            $t->string('lang', 5);
+            $t->unsignedInteger('version');
+            $t->date('effective_from');
+            $t->dateTime('published_at');
+            $t->unsignedInteger('published_by')->nullable();
+            $t->boolean('auto_numbering')->default(true);
+            $t->longText('sections');
+            $t->char('hash', 64);
+            $t->char('source_hash', 64);
+            $t->timestamps();
+            $t->unique(['document_type_id', 'lang', 'version'], 'document_versions_type_lang_version_unique');
+            $t->foreign('document_type_id')->references('id')->on('document_types')->cascadeOnDelete();
         });
     }
 

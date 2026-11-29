@@ -31,6 +31,9 @@ class DocumentSectionResource extends JsonResource
             'position' => $this->position,
             'heading' => $this->heading,
             'content' => $this->content,
+            'lang' => $this->lang,
+            // version of the section for the conflict check of a change (expected_updated_at)
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

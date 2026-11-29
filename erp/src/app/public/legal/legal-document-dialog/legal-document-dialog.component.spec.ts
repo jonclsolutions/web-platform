@@ -56,6 +56,20 @@ describe('LegalDocumentDialogComponent', () => {
   });
 
   /**
+   * @description A document shown in another language carries the note; numbered versions number
+   *   the headings.
+   * @input  fallbackText 'Shown in {lang}'; reply { fallback_lang 'cz', auto_numbering true, section A }
+   * @output '.ldd-fallback' 'Shown in CZ'; h2 '1. A'
+   */
+  it('notes another language and numbers the headings', () => {
+    create(of({ fallback_lang: 'cz', auto_numbering: true, sections: [{ id: 1, heading: 'A', content: 'x' }] }));
+    fixture.componentRef.setInput('fallbackText', 'Shown in {lang}');
+    fixture.detectChanges();
+    expect(el().querySelector('.ldd-fallback')!.textContent).toContain('Shown in CZ');
+    expect(el().querySelector('.legal-section h2')!.textContent).toBe('1. A');
+  });
+
+  /**
    * @description A spinner while loading; a missing document shows the error text.
    * @input  pending reply, then null
    * @output spinner; 'Not available'

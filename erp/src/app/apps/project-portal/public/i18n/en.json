@@ -265,6 +265,7 @@
   "order_doc_updated": "Last update:",
   "order_doc_close": "Close",
   "order_doc_error": "The document could not be loaded. Please try again later.",
+  "order_doc_fallback": "The document is not available in your language yet - it is shown in {lang}.",
   "order_contact": "Questions:",
 
   "maintenance_title": "Maintenance in progress",

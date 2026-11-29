@@ -6,8 +6,11 @@
  * @created 2026
  * @description Page of a legal document (privacy policy, terms, cookies policy) in any public
  *   application: the document of the route (legal-page.config.ts) in the current language, its
- *   sections, the "change cookie settings" / "more information" paragraphs of the document and
- *   the translated "effective from" footer. Dark look by default, light in a light public area.
+ *   sections (numbered for the versions that ask for it), the note when the version is in another
+ *   language (fallback_lang), "being prepared" while nothing is published (the service answers
+ *   null for a 404), the "change
+ *   cookie settings" / "more information" paragraphs of the document and the translated
+ *   "effective from" footer. Dark look by default, light in a light public area.
  * @note Loading goes through LegalDocsService, which caches by slug + language (prefetched by
  *   AppBootstrapService, so the page usually renders without a network wait).
  * @dependencies BasePublicComponent (texts of the area), LegalDocsService, CookieConsentService,
@@ -21,6 +24,7 @@ import { BasePublicComponent } from '../../base-public.component';
 import { routePublicArea } from '../../public-area';
 import { LegalDocsService } from '../../../shared/services/legal-docs.service';
 import { CookieConsentService } from '../../../shared/services/cookie-consent.service';
+import { LangMeta } from '../../../shared/services/localization.service';
 import { LegalDocumentSectionsComponent } from '../legal-document-sections/legal-document-sections.component';
 import { LEGAL_DOCUMENT_DATA, LEGAL_PAGES, LegalDocumentSlug } from './legal-page.config';
 
@@ -46,6 +50,8 @@ export class LegalPageComponent extends BasePublicComponent {
 
   /** The loaded document (null until it arrives). */
   data: any = null;
+  /** Nothing is published for the document (404) - the page says it is being prepared. */
+  unpublished = false;
 
   /** Protected: the template builds the translated footer with it (effectiveFooter()). */
   protected readonly legalDocsService = inject(LegalDocsService);
@@ -66,11 +72,23 @@ export class LegalPageComponent extends BasePublicComponent {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: res => {
+          // null = LegalDocsService could not get it (404: nothing published in any language)
           this.data = res;
+          this.unpublished = !res;
           this.cdr.markForCheck();
         },
         error: err => console.error(`Error loading legal document ${this.slug}:`, err),
       });
+  }
+
+  /**
+   * @description Note of a document shown in another language: the text of the area with the
+   *   name of that language (its code when the module does not list it).
+   */
+  get fallbackText(): string {
+    const code: string = this.data?.fallback_lang ?? '';
+    const name = (this.localizationService.getLanguages() ?? []).find((l: LangMeta) => l.code === code)?.label;
+    return String(this.t?.fallback_text ?? '').replace('{lang}', name || code.toUpperCase());
   }
 
   /** @description Reopens the cookie bar in the settings state (the consent can change any time). */

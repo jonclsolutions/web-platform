@@ -5,7 +5,18 @@
  * @project JS web-platform
  * @author JS
  * @created 2025
- * @description Manages CRUD operations and public delivery of legal document sections, featuring language-based fallback logic and audit logging.
+ * @description Sections of the legal documents - the DRAFT edited in the admin - and the public
+ *   delivery of the PUBLISHED version (LegalDocuments):
+ *   - index / show / store / update / destroy / move: the draft; the position pairs the sections
+ *     of the languages (section 3 in Czech = section 3 in English), so it is unique per document
+ *     type and language, a new section goes to the end unless a free position is given, move
+ *     swaps two neighbours in every language and destroy removes the position in every language
+ *     and closes the gap;
+ *   - update refuses (409) a section changed meanwhile by somebody else (expected_updated_at),
+ *     unless the admin chose to overwrite (the field left out);
+ *   - publicShow: the version that applies today in the visitor's language, else Czech, else any
+ *     language (`fallback_lang` tells the page to say so); 404 while nothing is published.
+ * @dependencies DocumentSection, DocumentType, LegalDocuments, LogsActivity (CoreLog).
  */
 
 namespace App\Http\Controllers\Api\Legal;
@@ -17,24 +28,26 @@ use App\Models\Core\CoreLog;
 use App\Http\Resources\Legal\DocumentSectionResource;
 use App\Http\Requests\Legal\DocumentSection\StoreDocumentSectionRequest;
 use App\Http\Requests\Legal\DocumentSection\UpdateDocumentSectionRequest;
+use App\Support\Legal\LegalDocuments;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 /**
- * @description Controller handling the administration and public serving of multi-language legal document sections.
- * @note Implements a language-fallback strategy for public viewing to ensure content availability.
+ * @description Draft sections of the legal documents and their published version for visitors.
  */
 class DocumentSectionController extends Controller
 {
     use LogsActivity;
 
+    /** @description Position used for a moment while two sections swap (the positions are unique). */
+    private const SWAP_POSITION = -1;
+
     /**
-     * Retrieves all sections for a specific document type and language.
-     *
-     * @param Request $request The incoming request with filtering parameters (document_type_id, lang).
-     * @return JsonResponse Collection of document sections ordered by position.
+     * @description Sections of the draft, filtered by document type and language, by position.
+     * @param Request $request `document_type_id`, `lang`.
+     * @return JsonResponse
      */
     public function index(Request $request): JsonResponse
     {
@@ -42,145 +55,219 @@ class DocumentSectionController extends Controller
         if ($typeId = $request->input('document_type_id')) {
             $query->where('document_type_id', $typeId);
         }
-
         if ($lang = $request->input('lang')) {
             $query->where('lang', $lang);
         }
 
-        $data = $query->orderBy('position', 'asc')->get();
-        return $this->respond(DocumentSectionResource::collection($data));
+        return $this->respond(DocumentSectionResource::collection($query->orderBy('position')->orderBy('id')->get()));
     }
 
     /**
-     * Stores a new legal section.
-     *
-     * @param StoreDocumentSectionRequest $request Validated request containing section data.
-     * @return JsonResponse Returns the created section resource.
+     * @description Adds a section to the draft: at the given free position (a translation of a
+     *   section of another language), else at the end.
+     * @param StoreDocumentSectionRequest $request
+     * @return JsonResponse 201; 422 when the position is taken.
      */
     public function store(StoreDocumentSectionRequest $request): JsonResponse
     {
-        try {
-            $section = DocumentSection::create($request->validated());
-            $this->logAction($request, CoreLog::class, 'create', 'Legal', "Created section: {$section->heading} ({$section->lang})", $section->id, 'DocumentSection');
-            return $this->respond(new DocumentSectionResource($section), 201);
-        } catch (\Exception $e) {
-            report($e); // full detail (class, file, trace) to the core log
-            $this->logAction($request, CoreLog::class, 'error', 'Legal', "Error creating section: " . $e->getMessage(), null, 'DocumentSection');
-            return response()->json(['message' => 'Error creating section.'], 500);
+        $data = $request->validated();
+        $siblings = DocumentSection::where('document_type_id', $data['document_type_id'])->where('lang', $data['lang']);
+        if (!empty($data['position'])) {
+            if ((clone $siblings)->where('position', $data['position'])->exists()) {
+                return response()->json(['message' => 'The position is taken.', 'errors' => ['position' => ['The position is taken.']]], 422);
+            }
+        } else {
+            $data['position'] = ((int) (clone $siblings)->max('position')) + 1;
         }
+
+        try {
+            $section = DocumentSection::create($data);
+        } catch (\Exception $e) {
+            return $this->failed($request, $e, 'Error creating section.', null);
+        }
+        $this->logAction($request, CoreLog::class, 'create', 'Legal', "Created section {$section->position}: {$section->heading} ({$section->lang})", $section->id, 'DocumentSection');
+
+        return $this->respond(new DocumentSectionResource($section), 201);
     }
 
     /**
-     * Retrieves details for a single section.
-     *
-     * @param int|string $id The ID of the section.
-     * @return JsonResponse Returns the section resource.
+     * @description One section of the draft.
+     * @param int|string $id
+     * @return JsonResponse
      */
     public function show($id): JsonResponse
     {
-        $section = DocumentSection::findOrFail($id);
-        return $this->respond(new DocumentSectionResource($section));
+        return $this->respond(new DocumentSectionResource(DocumentSection::findOrFail($id)));
     }
 
     /**
-     * Updates an existing legal section.
-     *
-     * @param UpdateDocumentSectionRequest $request Validated request data.
-     * @param int|string $id The ID of the section to update.
-     * @return JsonResponse Returns the updated section resource.
+     * @description Changes the heading / content of a section of the draft.
+     * @param UpdateDocumentSectionRequest $request heading, content, expected_updated_at (optional).
+     * @param int|string $id
+     * @return JsonResponse 200; 409 { message, data: the current section } when it was changed
+     *   meanwhile by somebody else.
      */
     public function update(UpdateDocumentSectionRequest $request, $id): JsonResponse
     {
         $section = DocumentSection::findOrFail($id);
+        $expected = $request->input('expected_updated_at');
+        if (is_string($expected) && $expected !== '' && $expected !== $section->updated_at?->toIso8601String()) {
+            return response()->json([
+                'message' => 'The section was changed meanwhile by somebody else.',
+                'data'    => new DocumentSectionResource($section),
+            ], 409);
+        }
 
         try {
-            $section->update($request->validated());
-
-            $this->logAction($request, CoreLog::class, 'update', 'Legal', "Updated section: {$section->heading} ({$section->lang})", $section->id, 'DocumentSection');
-            return $this->respond(new DocumentSectionResource($section));
+            $section->update(collect($request->validated())->only(['heading', 'content'])->all());
         } catch (\Exception $e) {
-            report($e); // full detail (class, file, trace) to the core log
-            $this->logAction($request, CoreLog::class, 'error', 'Legal', "Error updating section ID {$id}: " . $e->getMessage(), (int)$id, 'DocumentSection');
-            return response()->json(['message' => 'Update failed.'], 500);
+            return $this->failed($request, $e, 'Update failed.', (int) $id);
         }
+        $this->logAction($request, CoreLog::class, 'update', 'Legal', "Updated section {$section->position}: {$section->heading} ({$section->lang})", $section->id, 'DocumentSection');
+
+        return $this->respond(new DocumentSectionResource($section));
     }
 
     /**
-     * Serves content for public display, mapping a document type slug (gdpr/tos/cookies/...)
-     * to its sections, with language fallback to 'cz' when the requested language has no content.
-     *
-     * @param Request $request The incoming request.
-     * @param string $slug The document type identifier (e.g., 'gdpr', 'tos', 'cookies').
-     * @return JsonResponse Document sections and metadata.
+     * @description Moves a section one place up or down in the document - in every language
+     *   (the section and the neighbouring position of the document, in any language, swap), so
+     *   the translations stay paired.
+     * @param Request $request `direction` up|down.
+     * @param int|string $id
+     * @return JsonResponse 200 with the sections of the language; 422 at the edge.
      */
-    public function publicShow(Request $request, string $slug): JsonResponse
+    public function move(Request $request, $id): JsonResponse
     {
-        $documentType = DocumentType::where('slug', $slug)->first();
-
-        if (!$documentType) {
-            return response()->json(['message' => 'Document not found.'], 404);
+        $request->validate(['direction' => 'required|in:up,down']);
+        $section = DocumentSection::findOrFail($id);
+        $up = $request->input('direction') === 'up';
+        // the neighbouring position of the document (in any language - a translation may be missing)
+        $to = DocumentSection::where('document_type_id', $section->document_type_id)
+            ->where('position', $up ? '<' : '>', $section->position)
+            ->orderBy('position', $up ? 'desc' : 'asc')->value('position');
+        if ($to === null) {
+            return response()->json(['message' => 'The section is at the edge.'], 422);
         }
 
-        $lang = $request->input('lang', 'cz');
-
-        // Attempt to load requested language
-        $data = DocumentSection::where('document_type_id', $documentType->id)
-            ->where('lang', $lang)
-            ->orderBy('position', 'asc')
-            ->get();
-
-        // Fallback: If no content in requested language, default to 'cz'
-        if ($data->isEmpty() && $lang !== 'cz') {
-            $data = DocumentSection::where('document_type_id', $documentType->id)
-                ->where('lang', 'cz')
-                ->orderBy('position', 'asc')
-                ->get();
+        $from = $section->position;
+        $to = (int) $to;
+        try {
+            DB::transaction(function () use ($section, $from, $to) {
+                $langs = DocumentSection::where('document_type_id', $section->document_type_id)->distinct()->pluck('lang');
+                foreach ($langs as $lang) {
+                    $rows = DocumentSection::where('document_type_id', $section->document_type_id)->where('lang', $lang)
+                        ->whereIn('position', [$from, $to])->get()->keyBy('position');
+                    $a = $rows->get($from);
+                    $b = $rows->get($to);
+                    if ($a) {
+                        $a->update(['position' => self::SWAP_POSITION]);
+                    }
+                    if ($b) {
+                        $b->update(['position' => $from]);
+                    }
+                    if ($a) {
+                        $a->update(['position' => $to]);
+                    }
+                }
+            });
+        } catch (\Exception $e) {
+            return $this->failed($request, $e, 'Error moving section.', (int) $id);
         }
+        $this->logAction($request, CoreLog::class, 'update', 'Legal', "Moved section {$from} to {$to}: {$section->heading} (all languages)", $section->id, 'DocumentSection');
 
-        // Last fallback (2026-10-31): any language the document has (e.g. only the English
-        // templates of a new installation) - a legal page is never empty while it has sections.
-        if ($data->isEmpty()) {
-            $anyLang = DocumentSection::where('document_type_id', $documentType->id)->orderBy('lang')->value('lang');
-            if ($anyLang !== null) {
-                $data = DocumentSection::where('document_type_id', $documentType->id)
-                    ->where('lang', $anyLang)
-                    ->orderBy('position', 'asc')
-                    ->get();
-            }
-        }
-
-        $lastUpdate = $data->max('updated_at');
-
-        return $this->respond([
-            'header_main' => $documentType->title,
-            'last_update_date' => $lastUpdate?->format('d.m.Y') ?? date('d.m.Y'),
-            'footer_effective' => $lastUpdate
-                ? 'This policy is effective from ' . $lastUpdate->format('d.m.Y') . '.'
-                : null,
-            'sections' => DocumentSectionResource::collection($data)
-        ]);
+        return $this->respond(DocumentSectionResource::collection(
+            DocumentSection::where('document_type_id', $section->document_type_id)->where('lang', $section->lang)->orderBy('position')->get()
+        ));
     }
 
     /**
-     * Deletes a legal section.
-     *
-     * @param Request $request The incoming request.
-     * @param int|string $id The ID of the section to delete.
-     * @return JsonResponse Returns 204 status on success.
+     * @description Removes a section from the draft in every language (its translations go with
+     *   it) and moves the following sections one place up, so the positions stay 1, 2, 3 …
+     * @param Request $request
+     * @param int|string $id
+     * @return JsonResponse 204.
      */
     public function destroy(Request $request, $id): JsonResponse
     {
         $section = DocumentSection::findOrFail($id);
+        $typeId = $section->document_type_id;
+        $position = $section->position;
+        $heading = $section->heading;
 
         try {
-            $heading = $section->heading;
-            $section->delete();
-            $this->logAction($request, CoreLog::class, 'delete', 'Legal', "Deleted section: {$heading}", (int)$id, 'DocumentSection');
-            return response()->json(null, 204);
+            $removed = DB::transaction(function () use ($typeId, $position) {
+                $removed = DocumentSection::where('document_type_id', $typeId)->where('position', $position)->delete();
+                $following = DocumentSection::where('document_type_id', $typeId)->where('position', '>', $position)
+                    ->orderBy('position')->get();
+                foreach ($following as $row) {
+                    $row->update(['position' => $row->position - 1]);
+                }
+
+                return $removed;
+            });
         } catch (\Exception $e) {
-            report($e); // full detail (class, file, trace) to the core log
-            $this->logAction($request, CoreLog::class, 'error', 'Legal', "Error deleting section ID {$id}: " . $e->getMessage(), (int)$id, 'DocumentSection');
-            return response()->json(['message' => 'Error deleting section.'], 500);
+            return $this->failed($request, $e, 'Error deleting section.', (int) $id);
         }
+        $this->logAction($request, CoreLog::class, 'delete', 'Legal', "Deleted section {$position}: {$heading} ({$removed} language(s))", (int) $id, 'DocumentSection');
+
+        return response()->json(null, 204);
+    }
+
+    /**
+     * @description A database error of a change: full detail to the core log (report), an
+     *   `error` entry of the audit log and a 500 without details.
+     * @param Request $request
+     * @param \Exception $e
+     * @param string $message Answer text.
+     * @param int|null $id Section.
+     * @return JsonResponse 500.
+     */
+    private function failed(Request $request, \Exception $e, string $message, ?int $id): JsonResponse
+    {
+        report($e);
+        $this->logAction($request, CoreLog::class, 'error', 'Legal', $message . ' ' . $e->getMessage(), $id, 'DocumentSection');
+
+        return response()->json(['message' => $message], 500);
+    }
+
+    /**
+     * @description The published version of a document for a visitor.
+     * @param Request $request `lang` (default cz).
+     * @param string $slug Document type (gdpr, tos, cookies …).
+     * @return JsonResponse { header_main, last_update_date (d.m.Y of effective_from), footer_effective,
+     *   version, lang, fallback_lang (null or the shown language), auto_numbering, sections [{id,
+     *   position, heading, content}] }; 404 for an unknown type or nothing published.
+     */
+    public function publicShow(Request $request, string $slug): JsonResponse
+    {
+        $documentType = DocumentType::where('slug', $slug)->first();
+        if (!$documentType) {
+            return response()->json(['message' => 'Document not found.'], 404);
+        }
+        $lang = (string) $request->input('lang', LegalDocuments::FALLBACK_LANG);
+        if (!preg_match('/^[a-z]{2}$/', $lang)) {
+            $lang = LegalDocuments::FALLBACK_LANG;
+        }
+
+        $version = LegalDocuments::forVisitor($documentType->id, $lang);
+        if ($version === null) {
+            return response()->json(['message' => 'Document not published.'], 404);
+        }
+        $date = $version->effective_from->format('d.m.Y');
+        $sections = [];
+        foreach (array_values($version->sections ?? []) as $i => $s) {
+            $sections[] = ['id' => $i + 1, 'position' => $i + 1, 'heading' => $s['heading'] ?? null, 'content' => (string) ($s['content'] ?? '')];
+        }
+
+        return $this->respond([
+            'header_main'      => $documentType->title,
+            'last_update_date' => $date,
+            'footer_effective' => "This policy is effective from {$date}.",
+            'version'          => $version->version,
+            'lang'             => $version->lang,
+            'fallback_lang'    => $version->lang !== $lang ? $version->lang : null,
+            'auto_numbering'   => $version->auto_numbering,
+            'sections'         => $sections,
+        ]);
     }
 }

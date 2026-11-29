@@ -121,6 +121,8 @@ export interface UploadMismatch {
  */
 export const CORE_MISSING_PART_LINKS: Readonly<Record<string, string>> = {
   company_texts: '/admin/core/settings?tab=brand&lang={lang}',
+  // documents without a published version in the language (Legal documents, its language tab)
+  legal_documents: '/admin/core/edit-legal?lang={lang}',
 };
 
 /**

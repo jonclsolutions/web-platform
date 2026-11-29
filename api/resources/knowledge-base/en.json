@@ -1308,12 +1308,12 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "On this page you edit the texts of the legal documents visitors see on the website and in the e-shop: the privacy policy (GDPR), the terms of service (TOS) and the cookies policy. Each document consists of sections and exists separately in every language of the website."
+              "content": "On this page you prepare the legal documents visitors see on the website and in the e-shop: the privacy policy (GDPR), the terms of service (TOS) and the cookies policy. In every language each document has a draft made of sections and published versions with an effective date."
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Legal documents have legal force. Consult changes with a lawyer and after editing check that the text is the same in all languages."
+              "content": "Legal documents have legal force. Consult changes with a lawyer and check the preview in all languages before publishing."
             }
           ]
         },
@@ -1339,7 +1339,7 @@
             },
             {
               "type": "text",
-              "content": "The documents are shared by all applications: a text edited once is shown on the website and in the e-shop (each in its own look). The date of the last update below the document follows the last edit automatically."
+              "content": "The documents are shared by all applications: a published version is shown on the website and in the e-shop (each in its own look). Below the document is the day the version applies from."
             }
           ]
         },
@@ -1351,49 +1351,98 @@
               "cards": [
                 {
                   "title": "Document tabs",
-                  "text": "At the top you choose the document: GDPR, TOS, Cookies. The last tab Data retention sets how long personal data are kept (chapter 08)."
+                  "text": "At the top you choose the document: GDPR, TOS, Cookies. The last tab Data retention sets how long personal data are kept (chapter 09). On a phone the tabs are a drop-down."
                 },
                 {
                   "title": "Language tabs",
-                  "text": "Below them you choose the language. The languages are the languages of all applications together. A language in which some sections are missing has a warning mark."
+                  "text": "Below them you choose the language – all languages of the applications, switched-off ones too (they are prepared in advance). The number at a language counts the missing sections: orange for a switched-on language, grey for a switched-off one."
                 },
                 {
-                  "title": "Number of missing translations",
-                  "text": "The mark next to the title shows how many translations are missing across all languages."
+                  "title": "Publishing panel",
+                  "text": "Shows the version in force now, a version scheduled for later and whether the draft has unpublished changes. It has the Effective from date, Publish a new version, Preview and Version history."
+                },
+                {
+                  "title": "Number of missing sections",
+                  "text": "The mark next to the page title adds up the sections missing in switched-on languages."
                 },
                 {
                   "title": "List of sections",
-                  "text": "The sections of the current document in the current language in the order the visitor sees them. Each has a heading and content."
+                  "text": "The sections of the draft in the order of the document, numbered automatically. Each has a heading and content."
                 }
               ]
             }
           ]
         },
         {
-          "heading": "03. How sections and languages work",
+          "key": "publish",
+          "heading": "03. The draft and publishing a new version",
           "blocks": [
             {
               "type": "text",
-              "content": "Every section has a position (order number). Sections with the same position in different languages are translations of the same section. When a section at some position is missing in a language, the system reports it:"
+              "content": "Section edits are saved to the draft only – visitors do not see them. Only Publish a new version turns the draft into a new version (1, 2, 3 …) that applies from the chosen day. Published versions never change and stay in the Version history as proof of what applied when."
+            },
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Edit the draft",
+                  "text": "Edit, add or reorder the sections in the language.",
+                  "active": true
+                },
+                {
+                  "label": "Preview",
+                  "text": "Preview shows the document as it will look once published – numbered and with the company details filled in.",
+                  "active": false
+                },
+                {
+                  "label": "Effective from",
+                  "text": "Choose the day the new version applies from (today or later). Until then the previous version applies.",
+                  "active": false
+                },
+                {
+                  "label": "Publish a new version",
+                  "text": "Confirm. The version is stored with the date, time and the name of who published it.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Company details in the text",
+              "content": "Placeholders in square brackets – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] and [Effective date] – are filled in from the company profile when publishing. When the profile lacks a detail, the panel says so with a link to the profile and the version cannot be published. Write the commercial register entry ([Commercial register entry]) and the hosting provider ([Hosting provider]) straight into the text."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The terms a customer accepts with an order are always the version in force at that moment. A language without published documents cannot be switched on in the Languages window."
+            }
+          ]
+        },
+        {
+          "heading": "04. How sections and languages work",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Every section has a position. Sections with the same position in different languages are translations of the same section, so moving with the arrows and deleting affect all languages at once. When a section is missing in a language, the system reports it:"
             },
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "a bar above the sections: “In language … N sections missing that exist in other languages”, with Fill position N buttons,",
-                "a mark “missing in N lang.” at a section of another language - hover over it to see in which languages."
+                "a bar above the sections: “… is missing N sections that other languages have”, with Add section N buttons,",
+                "a mark “missing in N lang.” at a section – hover over it to see which languages (grey when only switched-off ones lack it)."
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "When a document has no section in the visitor's language, the Czech version is shown; when it has no Czech one either, an existing language is shown. A new installation has English templates with details in square brackets (for example [Company name], [Contact e-mail]) - these must be replaced with real details."
+              "content": "When no version is published in the visitor's language, the Czech version is shown with a note that the document is not in their language yet; when there is no Czech one either, another published language is shown. Until it is published in some language the page says “The document is being prepared”."
             }
           ]
         },
         {
           "key": "edit",
-          "heading": "04. Editing a section",
+          "heading": "05. Editing a section",
           "blocks": [
             {
               "type": "flow",
@@ -1405,22 +1454,22 @@
                 },
                 {
                   "label": "Edit",
-                  "text": "Press Edit at the section. It switches to editing.",
+                  "text": "Press Edit at the section. One section is edited at a time.",
                   "active": false
                 },
                 {
                   "label": "Section heading",
-                  "text": "An optional heading, for example “1. Introductory provisions”.",
+                  "text": "A required heading without a number – the system numbers the sections.",
                   "active": false
                 },
                 {
                   "label": "Section content",
-                  "text": "The required text of the section. Empty content cannot be saved.",
+                  "text": "The required text of the section. The field grows with the text.",
                   "active": false
                 },
                 {
                   "label": "Save",
-                  "text": "Save confirms the change, Cancel discards it. The change shows on the public website at once.",
+                  "text": "Save writes the change to the draft, Cancel discards it. The website shows it once a new version is published.",
                   "active": false
                 }
               ]
@@ -1428,21 +1477,26 @@
             {
               "type": "note",
               "highlight": "Text formatting",
-              "content": "The content of a section is one paragraph. For another paragraph create a new section (without a heading if you do not need one). Line breaks inside the content are not shown on the website."
+              "content": "An empty line starts a new paragraph. A line starting with “- ” is a bullet. Write a link as [link text](https://address) (mailto: and tel: too); a bare https://… address becomes a link as well. Other markup (HTML) is shown as plain text."
+            },
+            {
+              "type": "note",
+              "highlight": "Edits and working together",
+              "content": "When somebody else saved the section meanwhile, the system asks whether to overwrite their change or not to save yours. Switching the language or document, or leaving the page with unsaved edits asks whether to discard them."
             }
           ]
         },
         {
           "key": "create",
-          "heading": "05. Adding a section",
+          "heading": "06. Adding a section",
           "blocks": [
             {
               "type": "list",
               "ordered": true,
               "items": [
-                "Below the list of sections press Add section - the new section is added at the end of the document in the current language.",
-                "To fill in a missing translation, use the Fill position N button in the bar of missing sections - the section is created right at that position.",
-                "Fill in the heading and the content (both are required when adding) and press Save."
+                "Below the list of sections press Add section – the new section is added at the end of the document in the current language.",
+                "To fill in a missing translation, use the Add section N button in the bar of missing sections – the section is created right at that position.",
+                "Fill in the heading and the content and press Add section."
               ]
             },
             {
@@ -1454,31 +1508,31 @@
         },
         {
           "key": "delete",
-          "heading": "06. Deleting a section",
+          "heading": "07. Deleting a section",
           "blocks": [
             {
               "type": "text",
-              "content": "The bin icon at a section and a confirmation in the dialog delete the section. Deletion cannot be undone and affects only the section in the current language - the translations in other languages stay and the system then marks them as missing elsewhere."
+              "content": "The bin icon at a section and a confirmation in the dialog delete the section – in all languages at once (the dialog lists them) and the following sections move up. Deleting changes the draft; published versions stay unchanged until you publish a new one."
             }
           ]
         },
         {
-          "heading": "07. Who may do what",
+          "heading": "08. Who may do what",
           "blocks": [
             {
               "type": "grid",
               "cards": [
                 {
                   "title": "Viewing",
-                  "text": "Show legal documents (core-legal-documents-view)."
+                  "text": "Show legal documents (core-legal-documents-view) – including the preview and the version history."
                 },
                 {
                   "title": "Adding a section",
                   "text": "Create a new section of a legal document (core-legal-documents-create)."
                 },
                 {
-                  "title": "Editing a section",
-                  "text": "Edit a section of a legal document (core-legal-documents-update)."
+                  "title": "Editing, order and publishing",
+                  "text": "Edit a section of a legal document (core-legal-documents-update) – edits, moving sections and publishing a new version."
                 },
                 {
                   "title": "Deleting a section",
@@ -1492,12 +1546,12 @@
             },
             {
               "type": "text",
-              "content": "Buttons you have no permission for are not shown. Every change is written to the system log."
+              "content": "Buttons you have no permission for are not shown. Every change and every published version is written to the system log."
             }
           ]
         },
         {
-          "heading": "08. The Data retention tab (GDPR)",
+          "heading": "09. The Data retention tab (GDPR)",
           "blocks": [
             {
               "type": "text",
