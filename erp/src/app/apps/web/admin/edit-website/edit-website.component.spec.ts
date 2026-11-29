@@ -46,6 +46,8 @@ describe('EditWebsiteComponent', () => {
     const route = (url: string) => {
       if (url in overrides) return overrides[url];
       if (url === 'languages/web') return of(JSON.parse(JSON.stringify(languages)));
+      // the central languages (Core → Jazyky) the window of adding chooses from
+      if (url === 'languages') return of([...JSON.parse(JSON.stringify(languages)), { code: 'sk', name: 'Slovenčina', active: false }]);
       if (url === 'translations/web/cz') return of(JSON.parse(JSON.stringify(cz)));
       if (url === 'translations/web/en') return of(JSON.parse(JSON.stringify(en)));
       return throwError(() => ({ status: 404 }));
@@ -210,33 +212,28 @@ describe('EditWebsiteComponent', () => {
   }));
 
   /**
-   * @description A new language needs a valid unique code (2 letters, as the API) and a name.
-   * @input  confirmAddLang() with '' / 'x1' / 'tur' / 'en' / 'SK' + 'Slovenčina'
-   * @output errors code_and_name_required_error, code_format_error (×2), code_already_exists_error;
-   *   then postQuietly('languages/web', FormData) with 'sk'
+   * @description A new language is one of the central languages the web does not offer yet: no
+   *   choice / a language already offered / an unknown one are refused in the window; a chosen
+   *   one is offered switched off (codes and states only).
+   * @input  confirmAddLang() with '' / 'en' / 'xx'; then 'sk'
+   * @output choose_language_error ×3, no POST; then postQuietly('languages/web', FormData)
+   *   [{cz on}, {en on}, {sk off}]; current 'sk'; the window closed
    */
-  it('validates and adds a new language', fakeAsync(() => {
+  it('adds one of the central languages', fakeAsync(() => {
     component.ngOnInit();
     component.openAddForm();
-    component.confirmAddLang();
-    expect(component.addFormError).toBe('edit-website.code_and_name_required_error');
-    component.newLangName = 'Test';
-    component.newLangCode = 'x1';
-    component.confirmAddLang();
-    expect(component.addFormError).toBe('edit-website.code_format_error');
-    component.newLangCode = 'tur';
-    component.confirmAddLang();
-    expect(component.addFormError).toBe('edit-website.code_format_error');
-    component.newLangCode = 'en';
-    component.confirmAddLang();
-    expect(component.addFormError).toBe('edit-website.code_already_exists_error');
-    component.newLangCode = ' SK ';
-    component.newLangName = 'Slovenčina';
+    expect(component.catalogChoices.map(l => l.code)).toEqual(['sk']);
+    for (const code of ['', 'en', 'xx']) {
+      component.newLangCode = code;
+      component.confirmAddLang();
+      expect(component.addFormError).toBe('edit-website.choose_language_error');
+    }
+    expect((ctx.dataHandler as any).postQuietly).not.toHaveBeenCalled();
+    component.newLangCode = 'sk';
     component.confirmAddLang();
     const [url, fd] = (ctx.dataHandler as any).postQuietly.calls.mostRecent().args;
     expect(url).toBe('languages/web');
-    expect(JSON.parse((fd as FormData).get('languages') as string).map((l: any) => l.code)).toEqual(['cz', 'en', 'sk']);
-    expect((fd as FormData).get('module')).toBe('web');
+    expect(JSON.parse((fd as FormData).get('languages') as string)).toEqual([{ code: 'cz', active: true }, { code: 'en', active: true }, { code: 'sk', active: false }]);
     expect(component.currentLang).toBe('sk');
     expect(component.showAddForm).toBeFalse();
     flush();

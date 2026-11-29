@@ -5,8 +5,9 @@
  * @author JS
  * @created 2026
  * @description The languages of a translation editor in one place: the window "Jazyky" (turn a
- *   language on / off, download / upload its JSON, delete it, add a new one) and the windows of a
- *   new language, of the JSON upload and of deleting a language. Used by the list of the texts
+ *   language on / off, download / upload its JSON, remove it from the application, add one of the
+ *   central languages - Core → Jazyky) and the windows of adding a language, of the JSON upload
+ *   and of removing a language. Used by the list of the texts
  *   (TranslationEditorViewComponent) and by the visual text editor - the same behaviour on both.
  * @usage `<app-translation-languages [e]="editor" [open]="manageOpen" (closed)="…" (changed)="…" />`
  * @dependencies BaseTranslationEditorComponent (state and actions of the languages), AdminModalComponent
@@ -17,13 +18,14 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { UpperCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { BaseTranslationEditorComponent, LangMeta } from '../base-translation-editor.component';
 import { AdminModalComponent } from '../../admin-modal/admin-modal.component';
 
 @Component({
   selector: 'app-translation-languages',
   standalone: true,
-  imports: [UpperCasePipe, FormsModule, AdminModalComponent],
+  imports: [UpperCasePipe, FormsModule, RouterLink, AdminModalComponent],
   templateUrl: './translation-languages.component.html',
   styleUrls: ['../../../shared-styles/theme.css', '../../../../shared/styles/base.css', '../../../shared-styles/settings-page.css', '../../../shared-styles/modal.css', './translation-languages.component.css'],
 })

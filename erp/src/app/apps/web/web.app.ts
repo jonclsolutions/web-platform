@@ -57,6 +57,8 @@ export const WEB_APP: AppManifest = {
   // the inquiry confirmation e-mail opened in the language (UserRequestComponent, ?email-template=)
   missingPartLinks: { inquiry_email: '/admin/web/user-request?email-template={lang}' },
   logsPage: 'logs',
+  // the window "Jazyky" of the texts of the web (which central languages the website offers)
+  languagesPage: 'edit-website',
   adminRoutes: WEB_ADMIN_ROUTES,
   publicArea: WEB_PUBLIC_AREA,
   publicRoutes: WEB_PUBLIC_ROUTES,

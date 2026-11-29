@@ -97,4 +97,18 @@ describe('ResourceCacheService', () => {
     service.get('b', loader).subscribe();
     expect(runs).toBe(4);
   });
+
+  /**
+   * @description invalidateEndingWith() drops only the keys with the suffix.
+   * @input get('a:languages'), get('b:languages'), get('a:types'); invalidateEndingWith(':languages'); the same three again.
+   * @output 5 loader calls (the two language keys load again, a:types is cached).
+   */
+  it('invalidates the keys ending with a suffix', () => {
+    let runs = 0;
+    const loader = () => defer(() => of(++runs));
+    for (const key of ['a:languages', 'b:languages', 'a:types']) service.get(key, loader).subscribe();
+    service.invalidateEndingWith(':languages');
+    for (const key of ['a:languages', 'b:languages', 'a:types']) service.get(key, loader).subscribe();
+    expect(runs).toBe(5);
+  });
 });

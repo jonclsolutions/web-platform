@@ -12,6 +12,7 @@
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TranslationLanguagesComponent } from './translation-languages.component';
 import { BaseTranslationEditorComponent, LangMeta } from '../base-translation-editor.component';
 
@@ -23,14 +24,14 @@ describe('TranslationLanguagesComponent', () => {
 
   beforeEach(() => {
     editor = jasmine.createSpyObj<BaseTranslationEditorComponent>('editor',
-      ['toggleLangActive', 'openUploadModal', 'askDeleteLang', 'openAddForm', 'downloadSavedJson', 't', 'trackByCode', 'onLangCodeInput', 'closeAddForm', 'confirmAddLang', 'onIconFileSelected', 'clearIconSelection',
+      ['toggleLangActive', 'openUploadModal', 'askDeleteLang', 'openAddForm', 'downloadSavedJson', 't', 'trackByCode', 'closeAddForm', 'confirmAddLang',
         'loadCompleteness', 'canActivate', 'missingSummary', 'lacksTexts', 'missingPartsOf', 'showMissingIn', 'canOpenMissingPart', 'openMissingPart']);
     editor.t.and.callFake((key: string) => key);
     editor.canActivate.and.returnValue(true);
     editor.missingSummary.and.returnValue('');
     editor.lacksTexts.and.returnValue(false);
     Object.assign(editor, { languages: [en], canUpdate: true, isDirty: false, currentLang: 'cz', i18n: { getValue: (k: string) => k } });
-    TestBed.configureTestingModule({ imports: [TranslationLanguagesComponent] });
+    TestBed.configureTestingModule({ imports: [TranslationLanguagesComponent], providers: [provideRouter([])] });
     fixture = TestBed.createComponent(TranslationLanguagesComponent);
     component = fixture.componentInstance;
     component.e = editor;
@@ -117,25 +118,34 @@ describe('TranslationLanguagesComponent', () => {
     expect(closed).toBe(1);
 
     fixture.componentRef.setInput('open', false);
-    Object.assign(editor, { showAddForm: true, newLangCode: '', newLangName: '' });
+    Object.assign(editor, { showAddForm: true, newLangCode: '', catalogChoices: [], catalogFailed: false, centralLanguagesUrl: null });
     fixture.detectChanges();
     expect(document.querySelector('.ew-checkbox')).toBeNull();
     expect(document.body.textContent).toContain('new_language_off_note');
   });
 
   /**
-   * @description The code field of a new language takes at most 2 characters and hands every
-   *   input to the editor (which keeps only the letters).
-   * @input showAddForm; type 'tu' into the code field
-   * @output maxlength 2; onLangCodeInput called
+   * @description The window of adding a language offers the central languages not offered yet
+   *   (a select), links to the page of the central languages when the user may open it, and
+   *   says so when the application offers them all.
+   * @input showAddForm with catalogChoices [de], centralLanguagesUrl '/admin/core/languages';
+   *   then no choice and no link
+   * @output a select with 'Deutsch (DE)'; the link; then 'no_central_language_note', no select,
+   *   no link
    */
-  it('limits the code field of a new language to 2 characters', () => {
-    Object.assign(editor, { showAddForm: true, newLangCode: '', newLangName: '', newLangActive: false });
+  it('offers the central languages in the window of adding', () => {
+    Object.assign(editor, { showAddForm: true, newLangCode: '', catalogFailed: false,
+      catalogChoices: [{ code: 'de', name: 'Deutsch', active: false }], centralLanguagesUrl: '/admin/core/languages' });
     fixture.detectChanges();
-    const field = document.querySelector('.ew-input--mono') as HTMLInputElement;
-    expect(field.maxLength).toBe(2);
-    field.value = 'tu';
-    field.dispatchEvent(new Event('input'));
-    expect(editor.onLangCodeInput).toHaveBeenCalled();
+    const options = Array.from(document.querySelectorAll('#ew-new-lang option')).map(o => o.textContent!.trim());
+    expect(options).toContain('Deutsch (DE)');
+    expect(document.querySelector('a.ew-link')).not.toBeNull();
+
+    Object.assign(editor, { catalogChoices: [], centralLanguagesUrl: null });
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain('no_central_language_note');
+    expect(document.querySelector('#ew-new-lang')).toBeNull();
+    expect(document.querySelector('a.ew-link')).toBeNull();
   });
 });

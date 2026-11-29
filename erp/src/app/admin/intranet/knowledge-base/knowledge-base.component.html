@@ -5,6 +5,7 @@
     @author: JS
     @created: 2026
     @description: Template of the knowledge base component: own header (home, language),
+        search of the manual (results with the matched words instead of the menu while typing),
         side menu of the pages the user may open (from the API) with their expandable
         chapters (a chapter link opens the page at that chapter), routed content.
 -->
@@ -62,7 +63,42 @@
 
   <div class="kb-container">
     <aside class="kb-sidebar" [class.open]="isMenuOpen">
-      <nav class="kb-nav">
+      <!-- Search of the manual: "/" focuses it; the results replace the menu while typing. -->
+      <div class="kb-search" role="search">
+        <svg class="kb-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input #searchInput type="search" class="kb-search-input" [value]="query" (input)="onSearchInput($event)" (keydown)="onSearchKey($event)"
+               [placeholder]="t('search_placeholder')" [attr.aria-label]="t('search_label')" autocomplete="off" spellcheck="false"
+               aria-controls="kb-search-results" [attr.aria-expanded]="showResults"
+               [attr.aria-activedescendant]="showResults && activeResult >= 0 ? 'kb-result-' + activeResult : null">
+        @if (query) {
+          <button type="button" class="kb-search-clear" (click)="clearSearch()" [attr.aria-label]="t('search_clear')" [title]="t('search_clear')">×</button>
+        } @else {
+          <kbd class="kb-search-kbd" [title]="t('search_hint')">/</kbd>
+        }
+      </div>
+
+      @if (showResults) {
+        <div class="kb-search-results" id="kb-search-results" role="listbox" [attr.aria-label]="t('search_results_label')" aria-live="polite">
+          @if (searching && !results.length) {
+            <p class="kb-search-note">{{ t('search_searching') }}</p>
+          } @else if (!results.length) {
+            <p class="kb-search-note">{{ t('search_no_results') }}</p>
+          } @else {
+            @for (result of results; track $index) {
+              <a class="kb-search-result" [id]="'kb-result-' + $index" [class.active]="$index === activeResult" role="option"
+                 [attr.aria-selected]="$index === activeResult" [routerLink]="resultUrl(result)" [fragment]="resultFragment(result)"
+                 (click)="openResult(result)" (mouseenter)="activeResult = $index">
+                <span class="kb-sr-title">{{ result.page_label }}@if (result.heading) {<span class="kb-sr-chapter"> › {{ result.heading }}</span>}</span>
+                <span class="kb-sr-snippet">@for (part of snippetParts(result); track $index) {@if (part.hit) {<mark>{{ part.text }}</mark>} @else {<ng-container>{{ part.text }}</ng-container>}}</span>
+              </a>
+            }
+          }
+        </div>
+      }
+
+      <nav class="kb-nav" [hidden]="showResults">
         @for (group of navGroups; track group.key) {
           <div class="nav-group">
             <span class="group-title">{{ group.label }}</span>

@@ -25,9 +25,6 @@ use Illuminate\Support\Facades\Storage;
 
 abstract class ModuleBaseDataSeeder extends Seeder
 {
-    /** Built-in language flag (core asset) copied for every translation module. */
-    protected const FLAG_ASSET = __DIR__ . '/assets/czech-republic-default.png';
-
     /**
      * @description Folder of the module seeder (with data/ and assets/).
      * @return string Absolute path.

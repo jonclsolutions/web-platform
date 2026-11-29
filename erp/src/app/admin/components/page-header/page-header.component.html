@@ -23,7 +23,7 @@
   <div class="ph-actions">
     <ng-content></ng-content>
     @if (help) {
-      <app-page-help></app-page-help>
+      <app-page-help [chapter]="helpChapter"></app-page-help>
     }
   </div>
 </header>

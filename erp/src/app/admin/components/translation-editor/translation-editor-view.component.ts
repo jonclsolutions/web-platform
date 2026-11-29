@@ -13,7 +13,7 @@
  *   (frame of the add language / upload JSON / delete language popups).
  */
 
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AsyncPipe, UpperCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -35,7 +35,7 @@ import { phoneQuery } from '../builders/table-cards';
   styleUrls: ['../../shared-styles/theme.css', '../../../shared/styles/base.css', '../../shared-styles/settings-page.css', '../../shared-styles/modal.css', './translation-editor-view.component.css'],
   changeDetection: ChangeDetectionStrategy.Default,
 })
-export class TranslationEditorViewComponent {
+export class TranslationEditorViewComponent implements OnInit {
   /** The editor shown (its state, texts and actions). */
   @Input({ required: true }) e!: BaseTranslationEditorComponent;
 
@@ -120,6 +120,14 @@ export class TranslationEditorViewComponent {
 
   /** The window "Spravovat jazyky" is open. */
   manageOpen = false;
+
+  /** @description `?languages=open` of the page (link of the central languages) opens the window "Jazyky". */
+  ngOnInit(): void {
+    if (this.e?.languagesWindowRequested) {
+      this.e.languagesWindowRequested = false;
+      this.manageOpen = true;
+    }
+  }
 
   /** @description The "Jazyky" button of the page header opens the window "Spravovat jazyky". */
   openManage(): void {

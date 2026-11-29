@@ -18,6 +18,7 @@
 namespace App\Apps\ProjectPortal\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\Apps\AppManifest;
 use App\Apps\ProjectPortal\Models\SalesOrder;
 use App\Apps\ProjectPortal\Models\SalesLead;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
@@ -355,7 +356,7 @@ class SalesOrderController extends Controller
     /**
      * @description Editable confirmation e-mail of an order (VT-15) - subject / title / intro /
      *   outro / labels, each an i18n object keyed by language code - and `missing` (language →
-     *   keys of the empty texts, the active web languages + Czech).
+     *   keys of the empty texts, the central languages visitors see + Czech).
      * @return JsonResponse { data: { sales_order_email_*_i18n, missing } }
      */
     public function emailTemplate(): JsonResponse
@@ -363,8 +364,8 @@ class SalesOrderController extends Controller
         $settings = ProjectPortalSetting::current();
 
         return $this->respond($settings->only(ProjectPortalSetting::SALES_ORDER_TEMPLATE_FIELDS) + [
-            // texts missing per active language of the editor (the web languages; Czech always)
-            'missing' => (object) SalesOrderEmailTemplate::missingByLanguage($settings, TranslationController::activeLanguageCodes('web')),
+            // texts missing per active language of the editor (the central languages; Czech always)
+            'missing' => (object) SalesOrderEmailTemplate::missingByLanguage($settings, TranslationController::activeLanguageCodes(AppManifest::CORE_LANGUAGES)),
         ]);
     }
 

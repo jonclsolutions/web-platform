@@ -355,3 +355,126 @@
 }
 .welcome-view h1 { color: var(--text); font-size: 2rem; margin: 10px 0; }
 .doc-code { font-family: monospace; color: var(--accent); font-size: 0.7rem; }
+/* ── Search of the manual (above the menu; its results replace the menu while typing) ── */
+.kb-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 16px 16px;
+}
+
+.kb-search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.kb-search-input {
+  width: 100%;
+  padding: 8px 34px 8px 32px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.kb-search-input::-webkit-search-cancel-button { display: none; }
+
+.kb-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.kb-search-kbd,
+.kb-search-clear {
+  position: absolute;
+  right: 8px;
+  min-width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.kb-search-clear {
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.kb-search-results {
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px;
+}
+
+.kb-search-note {
+  margin: 4px 12px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.kb-search-result {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.kb-search-result.active {
+  background: var(--accent-dim);
+}
+
+.kb-search-result:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.kb-sr-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.kb-sr-chapter {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.kb-sr-snippet {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kb-sr-snippet mark {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--color-amber-100, #fef3c7);
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+/* a phone has no keyboard shortcut; 16px keeps iOS from zooming into the field */
+@media (hover: none) {
+  .kb-search-kbd { display: none; }
+  .kb-search-input { font-size: 16px; }
+}

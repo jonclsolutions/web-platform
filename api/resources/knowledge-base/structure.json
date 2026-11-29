@@ -106,16 +106,28 @@
       "devNote": "AdministratorsComponent, route 'core/administrators', permission 'core-administrators-view'. Akce: vytvoření 'core-administrators-create'; úprava, změna hesla a znovuodeslání aktivace 'core-administrators-update'; smazání a trvalé smazání z koše 'core-administrators-delete'; koš 'view-deleted'; reporty 'core-administrators-view'; e-mailové domény jen role sysadmin (bez permission klíče, viz isSysadmin). Text popisuje i navazující veřejné stránky: LoginComponent (2FA krok, zapomenuté heslo), ResetPasswordComponent, ActivateAccountComponent (oba se společným formulářem hesla SetPasswordFormComponent) - při změně jejich chování aktualizuj kapitoly 05, 08 a 11. Názvy tlačítek jsou v textu záměrně POPISNÉ (ne doslovné), texty aktivační/reset stránky jsou v admin překladech (sekce reset-password / activate-account), anglické popisky v uvozovkách zůstávají jen v e-mailech. Limit hesla 8-64 znaků vychází z password-policy konstant - při změně politiky uprav kapitoly 05 a 11."
     },
     {
-      "id": "core-logs",
+      "id": "languages",
       "group": "core",
       "order": 24,
+      "permission": "core-languages-view",
+      "sections": {
+        "create": "core-languages-create",
+        "update": "core-languages-update",
+        "delete": "core-languages-delete"
+      },
+      "devNote": "LanguagesComponent, route 'core/languages' (permission core-languages-view), API core/languages (CoreLanguageController, LanguageCatalog - storage/app/public/translations/languages.json). The applications choose from the catalog in their window Jazyky (TranslationController::saveLanguages, AppManifest::choosesLanguages(), frontend manifest languagesPage, ?languages=open)."
+    },
+    {
+      "id": "core-logs",
+      "group": "core",
+      "order": 25,
       "permission": "core-logs-view",
       "devNote": "AuditLogPageComponent with CORE_AUDIT_LOG (core-pages/logs/logs.config.ts), route 'core/logs', permission 'core-logs-view'. A failed sign-in names only the e-mail of an existing account, any other typed value is a keyed hash (unknown-…)."
     },
     {
       "id": "security-events",
       "group": "core",
-      "order": 25,
+      "order": 26,
       "permission": "core-security-view",
       "devNote": "SecurityEventsComponent, route 'core/security-events', permission 'core-security-view'. Záložky Události (tabulka, triage) a Přehled (graf 14 dní, retenční politika GDPR, ruční purge) - ?tab=overview, přehled se načte až při otevření.",
       "sections": {
@@ -126,14 +138,14 @@
     {
       "id": "apps",
       "group": "core",
-      "order": 26,
+      "order": 27,
       "permission": null,
       "devNote": "AppsComponent, route 'core/apps' (bez oprávnění - řádky jen aplikací, které uživatel smí otevřít: oprávnění záložky + aspoň jedna stránka, AdminModulesService). Stav a diagnostika: GET core/apps/status (CoreAppStatusController - AppManifest::availability(), log aplikace za 24 h, zdraví ok/warning/offline/error), sdílí AppStatusService s hlavičkami dashboardů; stránka se tiše obnovuje každých 10 s (AppStatusService.poll() přes DataHandler.getQuietly - bez dialogu chyby, jen při viditelné záložce, starší odpověď než poslední požadavek / přepnutí se zahodí). Endpoint má throttle 60/min. Přepínač AppStatusControlComponent volá endpoint z manifestu aplikace (AppManifest.maintenance: web/settings, shop/settings, project-portal/maintenance) s heslem. Aplikace = manifesty v erp/src/app/apps/apps.registry.ts (frontend) a api/config/apps.php (API). Přepínač Aplikace v hlavičce AdminLayoutComponent ukazuje stejné aplikace a vždy název aplikace, ve které uživatel je."
     },
     {
       "id": "releases",
       "group": "core",
-      "order": 27,
+      "order": 28,
       "permission": null,
       "devNote": "ReleasesComponent, route 'core/releases' (bez oprávnění). Zdroj: api/resources/changelog/changelog.json (App\\Support\\Changelog\\Changelog) - změny se zapisují do 'unreleased' spolu s každou změnou kódu, deploy/release.sh (./dev.sh release <tag>) je přesune pod tag; release.yml odmítne tag bez sekce (changelog:check --release) a vytvoří GitHub Release (changelog:notes). GET core/releases (CoreReleaseController) - vydání do běžící verze (config app.version), jen jádro + aplikace dle oprávnění záložky. ReleaseNotesService sdílí verzi v sidebaru a ReleaseNoticeComponent (upozornění per modul, viděná verze v localStorage jsw_release_seen_<modul>). Veřejný changelog aplikace volitelně: AppManifest::publicChangelog() + GET public/releases/{app} (vypnuto pro web, shop i portál)."
     }

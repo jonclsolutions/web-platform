@@ -13,7 +13,8 @@
  *     the public footer, contact page and FAQ render only when they exist,
  *   - English templates of the legal documents (data/document_sections.php) - privacy policy,
  *     terms of service, cookie policy - with placeholders to be replaced by the operator,
- *   - the default logo on the public disk (storage/app/public is not in git).
+ *   - the default logo and the flag of Czech (the built-in central language) on the public disk
+ *     (storage/app/public is not in git).
  *   Then the base data of every registered application (AppManifest::baseDataSeeders() -
  *   Web\WebBaseDataSeeder, Shop\ShopBaseDataSeeder: their permissions, page titles, settings
  *   rows, e-shop methods, flags, icons); a module whose seeder class no longer exists is skipped.
@@ -47,6 +48,9 @@ class BaseDataSeeder extends Seeder
     /** Stored path of the default logo (public disk). */
     public const DEFAULT_LOGO_PATH = 'site-logos/default-logo.svg';
 
+    /** Stored path of the flag of Czech, the built-in central language (public disk, languages.json). */
+    public const DEFAULT_FLAG_PATH = 'translation_images/core/czech-republic-default.png';
+
     /** Language of the legal document templates. */
     private const LEGAL_TEMPLATE_LANG = 'en';
 
@@ -62,7 +66,10 @@ class BaseDataSeeder extends Seeder
             $this->seedCompanyDetails();
             $this->seedLegalDocuments();
         });
-        ModuleBaseDataSeeder::copyToPublicDisk([self::DEFAULT_LOGO_PATH => __DIR__ . '/assets/default-logo.svg']);
+        ModuleBaseDataSeeder::copyToPublicDisk([
+            self::DEFAULT_LOGO_PATH => __DIR__ . '/assets/default-logo.svg',
+            self::DEFAULT_FLAG_PATH => __DIR__ . '/assets/czech-republic-default.png',
+        ]);
 
         foreach (self::modules() as $module) {
             $this->call($module);

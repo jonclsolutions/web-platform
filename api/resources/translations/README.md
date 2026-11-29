@@ -21,7 +21,7 @@ by the client in the admin (**Web → Texty webu**, **E-shop → Texty e-shopu**
 
 ```
 translations/
-├── languages.json      languages of every module (code, name, active, built-in, icon)
+├── languages.json      central languages (code, name, flag) + which of them each module offers / has on
 ├── web/cz.json         texts of the public website - primary language
 └── shop/cz.json        texts of the e-shop - primary language
 ```

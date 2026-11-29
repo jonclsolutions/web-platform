@@ -12,8 +12,8 @@
  *   (data/shop_site_settings.php + data/shop_order_email.php), the payment methods (the admin can
  *   only edit them, not create or delete - data/shop_payment_methods.php) and the default shipping
  *   method "store pickup" (data/shop_shipping_methods.php) - so the checkout works from the start -
- *   plus the flag of the built-in language of the e-shop translations and neutral icons of the
- *   payment methods (assets/payment-methods).
+ *   plus neutral icons of the payment methods (assets/payment-methods). The flag of Czech belongs
+ *   to the central languages (BaseDataSeeder::DEFAULT_FLAG_PATH).
  * @note Idempotent and never destructive: methods are added by code (deleted ones included - a
  *   method deleted in the admin stays deleted; edited methods stay as they are).
  * @dependencies ShopSiteSetting, ShopPaymentMethod, ShopShippingMethod, ModuleBaseDataSeeder.
@@ -30,9 +30,6 @@ use Illuminate\Support\Facades\Storage;
 
 class ShopBaseDataSeeder extends ModuleBaseDataSeeder
 {
-    /** Flag of the built-in language of the e-shop translations (public disk, see languages.json). */
-    public const FLAG_PATH = 'translation_images/shop/czech-republic-default.png';
-
     /** Folder of the payment method images on the public disk (former logos and the default icons). */
     public const PAYMENT_IMAGE_FOLDER = 'payment-methods-images';
 
@@ -54,7 +51,7 @@ class ShopBaseDataSeeder extends ModuleBaseDataSeeder
             $this->seedMethods();
         });
 
-        $files = [self::FLAG_PATH => self::FLAG_ASSET];
+        $files = [];
         foreach (glob(__DIR__ . '/assets/payment-methods/*.svg') ?: [] as $icon) {
             $files[self::PAYMENT_IMAGE_FOLDER . '/default-' . basename($icon)] = $icon;
         }

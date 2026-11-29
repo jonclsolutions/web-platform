@@ -291,3 +291,27 @@ h3 {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+/* "Otevřít stránku v administraci" - the admin page of the topic, under the title. */
+.kb-admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-zinc-900);
+  background: var(--color-white);
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.kb-admin-link:hover {
+  border-color: var(--color-zinc-400);
+}
+
+.kb-admin-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

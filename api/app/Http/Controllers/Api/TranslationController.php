@@ -5,14 +5,17 @@
  * @project JS web-platform
  * @author JS
  * @created 2025
- * @description Manages internationalization (i18n) data, including JSON translation file management, language metadata administration, and associated icon assets.
+ * @description Texts of the public applications (JSON files per module and language) and the
+ *   languages each application offers from the central catalog (LanguageCatalog - the catalog
+ *   itself, with names and icons, is managed by CoreLanguageController).
  * @note A missing text is never replaced by the text of another language: the public pages get
  *   'Cannot load text' in its place (show() with `complete`), and a language is switched on only
  *   complete (saveLanguages, completeness()).
- * @note A deleted language (destroyLanguage, or left out of the saved list) takes everything stored
- *   in it with it: its translation file and icon, the content of the applications using the
- *   module's languages, the page titles of the module and the shared site texts (forgetContent()).
- * @dependencies AppRegistry, MissingTranslations, I18nText, PageTitle, SiteSetting.
+ * @note A language a module stops offering (destroyLanguage, or left out of the saved list) takes
+ *   the module's content in it with it: its translation file, the content of the applications
+ *   using the module's languages and the page titles of the module (LanguageRemoval::fromModule()).
+ * @dependencies AppRegistry, LanguageCatalog, LanguageRemoval, LanguageCompleteness,
+ *   MissingTranslations.
  */
 
 namespace App\Http\Controllers\Api;
@@ -29,11 +32,10 @@ use App\Support\Apps\AppRegistry;
 use Illuminate\Http\JsonResponse;
 use App\Support\I18n\PlainText;
 use App\Support\I18n\MissingTranslations;
-use App\Support\I18n\I18nText;
 use App\Support\I18n\LanguageCompleteness;
-use App\Models\Legal\PageTitle;
-use App\Models\Legal\SiteSetting;
-use Illuminate\Support\Facades\DB;
+use App\Support\I18n\LanguageCatalog;
+use App\Support\I18n\LanguageRemoval;
+use App\Support\Apps\AppManifest;
 
 /**
  * @description Controller handling the full lifecycle of language configurations and translation strings.
@@ -47,11 +49,6 @@ class TranslationController extends Controller
      * @var string Public disk for icon storage.
      */
     private const ICON_DISK   = 'public';
-
-    /**
-     * @var string Folder path for language icons.
-     */
-    private const ICON_FOLDER = 'translation_images';
 
     /** @var string Route / input pattern of a translation module ('web', 'shop', …) - no dots or slashes. */
     public const MODULE_PATTERN = '[a-z][a-z0-9_-]{0,31}';
@@ -76,14 +73,6 @@ class TranslationController extends Controller
 
     /** @var int How long a save waits for another save of the same language (seconds). */
     private const WRITE_LOCK_WAIT_SECONDS = 5;
-
-    /**
-     * @var array<int, array<string, mixed>> Languages of a module that has none stored yet.
-     */
-    private const DEFAULT_LANGUAGES = [
-        ['code' => 'cz', 'name' => 'Čeština', 'active' => true, 'isBuiltIn' => true, 'icon_path' => null],
-        ['code' => 'en', 'name' => 'English',  'active' => true, 'isBuiltIn' => false, 'icon_path' => null],
-    ];
 
     /**
      * @description Refuses a write to a module the user may not edit (finding #32).
@@ -390,7 +379,7 @@ class TranslationController extends Controller
             return $denied;
         }
         $result = [];
-        foreach (self::moduleLanguages($module) as $lang) {
+        foreach (LanguageCatalog::moduleLanguages($module) as $lang) {
             $code = (string) ($lang['code'] ?? '');
             if ($code === '' || strtolower($code) === MissingTranslations::PRIMARY) {
                 continue;
@@ -402,34 +391,25 @@ class TranslationController extends Controller
     }
 
     /**
-     * Lists available languages for a specific module with generated icon URLs.
+     * @description Languages a module offers (public - the language switcher of its pages), with
+     *   the name and icon of the central catalog; `languages/core` = the whole catalog.
+     * @param string $module Module.
+     * @return JsonResponse { data: language[] } with icon URLs.
      */
     public function getLanguages(string $module): JsonResponse
     {
-        return $this->respond($this->withIconUrls(self::moduleLanguages($module)));
+        return $this->respond($this->withIconUrls(LanguageCatalog::moduleLanguages($module)));
     }
 
     /**
-     * @description Languages of all applications together (one entry per code, the first one
-     *   wins) - the languages of the content the core manages for every application, e.g. the
-     *   legal documents and the company details. `active` = switched on in at least one module
-     *   (visitors of that application see the language).
+     * @description The central languages (catalog of the core) - the languages of the content the
+     *   core manages for every application, e.g. the legal documents and the company details.
+     *   `active` = switched on in at least one application (visitors see the language there).
      * @return JsonResponse { data: language[] } with icon URLs.
      */
     public function getAllLanguages(): JsonResponse
     {
-        $byCode = [];
-        foreach (self::readLanguagesMeta() ?: self::DEFAULT_LANGUAGES as $lang) {
-            if (is_array($lang) && is_string($lang['code'] ?? null)) {
-                $byCode[strtolower($lang['code'])] ??= $lang;
-            }
-        }
-        $active = self::activeLanguageCodesOfAll();
-        foreach ($byCode as $code => $lang) {
-            $byCode[$code]['active'] = in_array($code, $active, true);
-        }
-
-        return $this->respond($this->withIconUrls(array_values($byCode)));
+        return $this->respond($this->withIconUrls(LanguageCatalog::moduleLanguages(AppManifest::CORE_LANGUAGES)));
     }
 
     /**
@@ -448,30 +428,35 @@ class TranslationController extends Controller
     }
 
     /**
-     * Updates language metadata and handles optional icon uploads for a module.
+     * @description Saves which central languages a module offers and which of them visitors see
+     *   (window "Jazyky" of the application's texts): `languages` = JSON [{code, active}] - every
+     *   code must be in the catalog (Core → Jazyky; 422 errors.unknown), names and icons come from
+     *   the catalog only. Czech is always offered and switched on.
      * @note A language other than Czech is switched on only when it lacks nothing (texts, page
      *   titles, content - LanguageCompleteness): 422 with `errors.incomplete` {code: {part: count}},
      *   nothing saved. Switching off is always allowed.
+     * @note A language left out of the list is no longer offered: the texts and the content of the
+     *   module in it are removed (LanguageRemoval::fromModule()); it stays in the catalog.
+     * @param Request $request `languages` (JSON).
+     * @param string $module Module (a registered application choosing its languages, else 404).
+     * @return JsonResponse 204.
      */
     public function saveLanguages(Request $request, string $module): JsonResponse
     {
+        if (!in_array($module, LanguageCatalog::registeredModules(), true)) {
+            return response()->json(['message' => 'This module has no languages of its own.'], 404);
+        }
         if ($denied = $this->denyModuleWrite($request, $module)) {
             return $denied;
         }
 
-        $request->validate([
-            'languages'   => 'required|json',
-            // Raster only - SVG can carry scripts and `image` refuses it anyway (finding #34).
-            'icon'        => 'nullable|file|image|mimes:png,jpg,jpeg,webp|max:512',
-            'target_code' => 'required_with:icon|string|max:6',
-        ]);
-
+        $request->validate(['languages' => 'required|json']);
         $incoming = json_decode($request->input('languages'), true);
         $entries = validator(['languages' => $incoming], [
-            'languages'        => 'required|array',
-            'languages.*'      => 'array',
-            'languages.*.code' => ['required', 'string', 'distinct', 'regex:/^' . self::LANG_PATTERN . '$/'],
-            'languages.*.name' => 'required|string|max:50',
+            'languages'          => 'required|array',
+            'languages.*'        => 'array',
+            'languages.*.code'   => ['required', 'string', 'distinct', 'regex:' . LanguageCatalog::CODE_PATTERN],
+            'languages.*.active' => 'sometimes|boolean',
         ], [
             // readable for the admin (instead of "languages.5.code field format is invalid")
             'languages.*.code.regex' => 'The language code must be 2 lowercase letters (e.g. sk, de, fr).',
@@ -479,20 +464,23 @@ class TranslationController extends Controller
         if ($entries->fails()) {
             return response()->json(['message' => 'Invalid language list.', 'errors' => $entries->errors()], 422);
         }
-        $allMeta  = self::readLanguagesMeta();
 
-        $otherModulesMeta = array_filter($allMeta, fn($l) => $this->moduleOf($l) !== $module);
+        $catalog = LanguageCatalog::codes();
+        $unknown = array_values(array_diff(array_map(fn (array $lang) => strtolower($lang['code']), $incoming), $catalog));
+        if ($unknown !== []) {
+            return response()->json([
+                'message' => 'Add the language to the central languages (Core → Languages) first.',
+                'errors'  => ['unknown' => $unknown],
+            ], 422);
+        }
 
-        $currentModuleMeta = collect(self::moduleLanguages($module))->keyBy('code');
-
-        $mergedCurrent = [];
+        $current = collect(LanguageCatalog::moduleLanguages($module))->keyBy('code');
         // A language other than Czech is switched on only when it lacks nothing (texts, page titles,
         // content) - visitors never get a half translated language (LanguageCompleteness).
         $incomplete = [];
         foreach ($incoming as $lang) {
-            $code = (string) $lang['code'];
-            $wasActive = !empty($currentModuleMeta->get($code)['active']);
-            if (!empty($lang['active']) && !$wasActive && strtolower($code) !== MissingTranslations::PRIMARY) {
+            $code = strtolower($lang['code']);
+            if (!empty($lang['active']) && empty($current->get($code)['active']) && $code !== MissingTranslations::PRIMARY) {
                 $missing = LanguageCompleteness::missing($module, $code);
                 if ($missing !== []) {
                     $incomplete[$code] = $missing;
@@ -506,187 +494,81 @@ class TranslationController extends Controller
             ], 422);
         }
 
-        foreach ($incoming as $lang) {
-            $code = $lang['code'];
-            // the URL of the icon is derived from its path when read (withIconUrls) - one sent by
-            // the admin names its own host (a local copy wrote http://127.0.0.1:8000/… into the seed)
-            unset($lang['iconUrl']);
-            $lang['icon_path'] = $currentModuleMeta->get($code)['icon_path'] ?? null;
-            $lang['isBuiltIn'] = $currentModuleMeta->get($code)['isBuiltIn'] ?? false;
-            $lang['module']    = $module;
-            $mergedCurrent[] = $lang;
+        $saved = array_map(fn (array $lang) => ['code' => strtolower($lang['code']), 'active' => !empty($lang['active'])], $incoming);
+        $state = LanguageCatalog::update(function (array $state) use ($module, $saved) {
+            $state['modules'][$module] = $saved;
+            return $state;
+        });
+
+        // A language left out of the list is no longer offered - its texts and content go with it.
+        $kept = array_column($state['modules'][$module] ?? [], 'code');
+        foreach (array_diff($current->keys()->all(), $kept) as $removed) {
+            LanguageRemoval::fromModule($module, (string) $removed);
         }
 
-        if ($request->hasFile('icon')) {
-            $code = $request->input('target_code');
-            $idx  = $this->findLangIndex($mergedCurrent, $code);
-
-            if ($idx !== null) {
-                $this->deleteIconFile($mergedCurrent[$idx]['icon_path']);
-
-                $file      = $request->file('icon');
-                // Extension of the real content, never of the client's name (public disk, see storeLanguageIcon()).
-                $filename  = $code . '_' . \Str::uuid() . '.' . $file->guessExtension();
-                $path      = $file->storeAs(self::ICON_FOLDER . '/' . $module, $filename, self::ICON_DISK);
-
-                $mergedCurrent[$idx]['icon_path'] = $path;
-            }
-        }
-
-        $finalMeta = array_merge($otherModulesMeta, $mergedCurrent);
-        $this->writeLanguagesMeta($finalMeta);
-
-        // A language left out of the list is removed - its content of the web goes with it.
-        foreach (array_diff($currentModuleMeta->keys()->all(), array_column($mergedCurrent, 'code')) as $removed) {
-            $this->forgetContent($module, (string) $removed);
-        }
-
-        $this->logAction($request, $this->logModel($module), 'update', "Languages:{$module}", 'Language list and metadata update', null, 'Translation', ['icon']);
+        $this->logAction($request, $this->logModel($module), 'update', "Languages:{$module}", 'Languages offered by the module updated', null, 'Translation');
 
         return response()->json(null, 204);
     }
 
     /**
-     * Uploads or replaces an icon for a specific language.
-     */
-    public function storeLanguageIcon(Request $request, string $module, string $code): JsonResponse
-    {
-        if ($denied = $this->denyModuleWrite($request, $module)) {
-            return $denied;
-        }
-
-        $request->validate([
-            // Raster only - SVG can carry scripts and `image` refuses it anyway (finding #34).
-            'icon' => 'required|file|image|mimes:png,jpg,jpeg,webp|max:512',
-        ]);
-
-        $meta = self::readLanguagesMeta();
-        $idx  = $this->findLangIndex($meta, $code, $module);
-
-        if ($idx === null) {
-            return response()->json(['message' => "Language '{$code}' not found."], 404);
-        }
-
-        $this->deleteIconFile($meta[$idx]['icon_path'] ?? null);
-
-        $file      = $request->file('icon');
-        // Extension of the real content (the validated image type), never of the client's file
-        // name: the public disk is served from the application's origin, where a `.html` / `.js`
-        // name would turn the upload into a page or a script.
-        $filename  = $code . '_' . \Str::uuid() . '.' . $file->guessExtension();
-        $path      = self::ICON_FOLDER . '/' . $module;
-
-        $iconPath  = $file->storeAs($path, $filename, self::ICON_DISK);
-
-        $meta[$idx]['icon_path'] = $iconPath;
-        $this->writeLanguagesMeta($meta);
-
-        $this->logAction($request, $this->logModel($module), 'update', "Languages:{$module}", "Icon uploaded: {$code}", null, 'Translation', ['icon']);
-
-        return $this->respond(['iconUrl' => Storage::disk(self::ICON_DISK)->url($iconPath)]);
-    }
-
-    /**
-     * Deletes a language metadata entry, its associated icon, and its JSON file.
+     * @description A module stops offering a language (window "Jazyky"): its texts file and the
+     *   content of the module in the language are removed; the language stays in the central
+     *   catalog (deleted there only in Core → Jazyky). Czech cannot be removed (403).
+     * @param Request $request Current request.
+     * @param string $module Module.
+     * @param string $code Language code.
+     * @return JsonResponse 204; 404 when the module does not offer it.
      */
     public function destroyLanguage(Request $request, string $module, string $code): JsonResponse
     {
+        if (!in_array($module, LanguageCatalog::registeredModules(), true)) {
+            return response()->json(['message' => 'This module has no languages of its own.'], 404);
+        }
         if ($denied = $this->denyModuleWrite($request, $module)) {
             return $denied;
         }
-
-        $allMeta = self::readLanguagesMeta();
-        $idx = $this->findLangIndex($allMeta, $code, $module);
-
-        if ($idx === null) {
+        $code = strtolower($code);
+        if (!in_array($code, array_column(LanguageCatalog::moduleLanguages($module), 'code'), true)) {
             return response()->json(['message' => "Language '{$code}' in module '{$module}' not found."], 404);
         }
-
-        if (!empty($allMeta[$idx]['isBuiltIn'])) {
+        if ($code === MissingTranslations::PRIMARY) {
             return response()->json(['message' => 'Built-in languages cannot be deleted.'], 403);
         }
 
-        $this->deleteIconFile($allMeta[$idx]['icon_path'] ?? null);
+        LanguageCatalog::update(function (array $state) use ($module, $code) {
+            $entries = $state['modules'][$module] ?? LanguageCatalog::moduleLanguages($module);
+            $state['modules'][$module] = array_values(array_filter(
+                array_map(fn (array $lang) => ['code' => $lang['code'], 'active' => !empty($lang['active'])], $entries),
+                fn (array $lang) => $lang['code'] !== $code
+            ));
+            return $state;
+        });
+        LanguageRemoval::fromModule($module, $code);
 
-        $jsonPath = $this->i18nDirectory($module) . '/' . $code . '.json';
-
-        if (File::exists($jsonPath)) {
-            File::delete($jsonPath);
-        }
-
-        array_splice($allMeta, $idx, 1);
-        $this->writeLanguagesMeta($allMeta);
-
-        // Content of the module stored per language loses the language too.
-        $this->forgetContent($module, $code);
-
-        $this->logAction($request, $this->logModel($module), 'delete', "Languages:{$module}", "Deleted language: {$code}", null, 'Translation');
+        $this->logAction($request, $this->logModel($module), 'delete', "Languages:{$module}", "Language no longer offered: {$code}", null, 'Translation');
 
         return response()->json(null, 204);
     }
 
     /**
-     * @description Removes everything stored in a deleted language, so nothing of a language that
-     *   no longer exists stays in the database: the content of every application using the
-     *   languages of the module (AppManifest::languageModule() / languageDeleted() - e.g. the FAQ
-     *   and the inquiry e-mail of the web, the order e-mail of the e-shop and of the project
-     *   portal), the page titles of the module and - once no module has the language any more -
-     *   the tagline of the site settings (it offers the languages of all modules).
-     * @note Called after languages.json is written (the language is already gone from the list).
-     * @param string $module Translation module (= application id).
-     * @param string $code Deleted language code.
-     * @return void
-     */
-    private function forgetContent(string $module, string $code): void
-    {
-        $code = strtolower($code);
-        DB::transaction(function () use ($module, $code) {
-            foreach (AppRegistry::apps() as $app) {
-                if ($app->languageModule() === $module) {
-                    $app->languageDeleted($code);
-                }
-            }
-            foreach (PageTitle::query()->where('area', $module)->get() as $row) {
-                I18nText::forget($row, ['title_i18n'], $code);
-            }
-            if (!in_array($code, self::allLanguageCodes(), true) && ($settings = SiteSetting::query()->first())) {
-                I18nText::forget($settings, array_values(SiteSetting::I18N_FIELDS), $code);
-            }
-        });
-    }
-
-    /**
-     * @description Codes of the languages of every module (lower case) - the languages the texts
-     *   shared by all modules (site settings) may be stored in.
+     * @description Codes of the central languages (lower case) - the languages the texts shared by
+     *   all applications (site settings, legal documents) may be stored in.
      * @return string[]
      */
     public static function allLanguageCodes(): array
     {
-        $codes = [];
-        foreach (self::readLanguagesMeta() ?: self::DEFAULT_LANGUAGES as $lang) {
-            if (is_array($lang) && is_string($lang['code'] ?? null)) {
-                $codes[] = strtolower($lang['code']);
-            }
-        }
-
-        return array_values(array_unique($codes));
+        return LanguageCatalog::codes();
     }
 
     /**
-     * @description Codes of the languages switched on in at least one module (lower case, Czech
-     *   always) - the languages visitors may see the texts shared by all modules in (site settings).
+     * @description Codes of the central languages switched on in at least one application (lower
+     *   case, Czech always) - the languages visitors may see the shared texts in.
      * @return string[]
      */
     public static function activeLanguageCodesOfAll(): array
     {
-        $codes = [MissingTranslations::PRIMARY];
-        foreach (self::readLanguagesMeta() ?: self::DEFAULT_LANGUAGES as $lang) {
-            if (is_array($lang) && is_string($lang['code'] ?? null) && !empty($lang['active'])) {
-                $codes[] = strtolower($lang['code']);
-            }
-        }
-
-        return array_values(array_unique($codes));
+        return LanguageCatalog::activeCodesOfAll();
     }
 
     /**
@@ -701,13 +583,14 @@ class TranslationController extends Controller
 
     /**
      * @description Codes of the languages of a module (active or not) - the languages the content
-     *   of the module may be stored in (e.g. the FAQ and the jobs of the web).
+     *   of the module may be stored in (e.g. the FAQ and the jobs of the web);
+     *   AppManifest::CORE_LANGUAGES = the whole catalog.
      * @param string $module Module (application id).
      * @return string[] Lower-case codes.
      */
     public static function languageCodes(string $module): array
     {
-        return array_values(array_unique(array_map(fn (array $lang) => strtolower($lang['code']), self::moduleLanguages($module))));
+        return array_column(LanguageCatalog::moduleLanguages($module), 'code');
     }
 
     /** @description Keys listed per kind in a refused upload (the rest is only counted). */
@@ -743,6 +626,16 @@ class TranslationController extends Controller
     }
 
     /**
+     * @description Folder of the texts of a module.
+     * @param string $module Module (MODULE_PATTERN of the route).
+     * @return string Absolute path.
+     */
+    private function i18nDirectory(string $module): string
+    {
+        return storage_path('app/public/translations/' . $module);
+    }
+
+    /**
      * @description Leaves out the empty texts of groups (a missing text is not stored); lists stay
      *   as they are, a group left empty is dropped.
      * @param array $data Texts.
@@ -770,130 +663,26 @@ class TranslationController extends Controller
     }
 
     /**
-     * @description Codes of the active languages of a module (the ones visitors can switch to).
+     * @description Codes of the active languages of a module (the ones visitors can switch to);
+     *   AppManifest::CORE_LANGUAGES = the central languages switched on in some application.
      * @param string $module Module (application id).
-     * @return string[] Codes as stored (the names of the translation files).
+     * @return string[] Codes (the names of the translation files).
      */
     public static function activeLanguageCodes(string $module): array
     {
-        return array_values(array_unique(array_map(
-            fn (array $lang) => (string) $lang['code'],
-            array_filter(self::moduleLanguages($module), fn (array $lang) => !empty($lang['active']))
-        )));
+        return array_column(array_filter(LanguageCatalog::moduleLanguages($module), fn (array $lang) => $lang['active']), 'code');
     }
 
     /**
      * @description Codes of the switched off languages of a module (being prepared - visitors do
      *   not see them; Czech, the built-in language, is never one of them).
      * @param string $module Module (application id).
-     * @return string[] Codes as stored.
+     * @return string[] Codes.
      */
     public static function inactiveLanguageCodes(string $module): array
     {
-        return array_values(array_unique(array_map(
-            fn (array $lang) => (string) $lang['code'],
-            array_filter(self::moduleLanguages($module), fn (array $lang) => empty($lang['active'])
-                && empty($lang['isBuiltIn']) && strtolower((string) $lang['code']) !== MissingTranslations::PRIMARY)
-        )));
-    }
-
-    /**
-     * Returns absolute directory path for module translations.
-     */
-    private function i18nDirectory(string $module): string
-    {
-        return storage_path('app/public/translations/' . $module);
-    }
-
-    /**
-     * Returns absolute path to the global languages.json metadata file.
-     */
-    private static function languagesMetaPath(): string
-    {
-        return storage_path('app/public/translations/languages.json');
-    }
-
-    /**
-     * Reads and decodes the global language metadata file.
-     */
-    private static function readLanguagesMeta(): array
-    {
-        $path = self::languagesMetaPath();
-        $meta = File::exists($path) ? json_decode(File::get($path), true) : null;
-
-        return is_array($meta) ? $meta : [];
-    }
-
-    /**
-     * @description Languages of one module: its stored entries, or DEFAULT_LANGUAGES while the
-     *   module has none stored yet.
-     * @param string $module Module (application id).
-     * @return array<int, array<string, mixed>> Entries with a code, each with `module`.
-     */
-    private static function moduleLanguages(string $module): array
-    {
-        $stored = array_values(array_filter(
-            self::readLanguagesMeta(),
-            fn ($lang) => is_array($lang) && is_string($lang['code'] ?? null) && ($lang['module'] ?? null) === $module
-        ));
-
-        return $stored ?: array_map(fn (array $lang) => $lang + ['module' => $module], self::DEFAULT_LANGUAGES);
-    }
-
-    /**
-     * Encodes and writes the global language metadata file.
-     */
-    private function writeLanguagesMeta(array $meta): void
-    {
-        $dir = storage_path('app/public/translations');
-        if (!File::isDirectory($dir)) {
-            File::makeDirectory($dir, 0755, true, true);
-        }
-        File::put(
-            self::languagesMetaPath(),
-            json_encode(array_values($meta), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
-        );
-    }
-
-    /**
-     * @description Finds the index of a language code within the metadata array, optionally
-     *   only among the entries of one module.
-     * @param array $meta Language entries.
-     * @param string $code Language code.
-     * @param string|null $module Module filter (null = the array is already one module).
-     * @return int|null
-     */
-    private function findLangIndex(array $meta, string $code, ?string $module = null): ?int
-    {
-        foreach ($meta as $i => $lang) {
-            if ($lang['code'] === $code && ($module === null || $this->moduleOf($lang) === $module)) return $i;
-        }
-        return null;
-    }
-
-    /**
-     * @description Module of a language entry (null for an entry without one).
-     * @param array $lang Language entry.
-     * @return string
-     */
-    private function moduleOf(array $lang): ?string
-    {
-        return $lang['module'] ?? null;
-    }
-
-    /**
-     * Deletes the icon file from storage safely.
-     */
-    private function deleteIconFile(?string $iconPath): void
-    {
-        if (empty($iconPath)) return;
-        try {
-            if (Storage::disk(self::ICON_DISK)->exists($iconPath)) {
-                Storage::disk(self::ICON_DISK)->delete($iconPath);
-            }
-        } catch (\Exception $e) {
-            Log::warning("Failed to delete icon: " . $e->getMessage());
-        }
+        return array_values(array_column(array_filter(LanguageCatalog::moduleLanguages($module),
+            fn (array $lang) => !$lang['active'] && $lang['code'] !== MissingTranslations::PRIMARY), 'code'));
     }
 
     /**

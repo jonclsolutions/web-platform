@@ -164,8 +164,11 @@
               "ordered": false,
               "items": [
                 "The question mark in the header of every page opens the chapter of the manual about that page.",
+                "On a page with tabs (e.g. Website texts, Company profile, Data retention) the question mark opens the chapter of the open tab directly.",
                 "Help at the bottom of the left menu opens the start of the manual.",
                 "In the manual, choose a chapter on the left. Chapters are grouped: general chapters, Core and the individual applications.",
+                "The Search field above the list of chapters searches the whole manual (only the chapters you may see) - upper case and diacritics do not matter. The / key gets you into the field from anywhere, the arrows choose a result and Enter opens it; Escape clears the search.",
+                "Underlined links in the text lead to another chapter, another page of the manual or straight to a page of the administration. Under the title of a manual page is the button Open the page in the administration - both only where you have access.",
                 "At the top right of the manual you switch its language; at the top left the Administration button takes you back to the administration.",
                 "On a phone the list of chapters opens with the menu button of the manual."
               ]
@@ -580,7 +583,7 @@
                 },
                 {
                   "label": "Remember me",
-                  "text": "Tick it only on your own computer - see chapter 03.",
+                  "text": "Tick it only on your own computer - see [chapter 03](#chapter-03).",
                   "active": false
                 },
                 {
@@ -617,6 +620,7 @@
           ]
         },
         {
+          "key": "chapter-03",
           "heading": "03. Remember me and saved accounts",
           "blocks": [
             {
@@ -890,13 +894,14 @@
               "items": [
                 "Open the question mark in the header of the page you work with - the chapter of the manual describes every function of the page and has a part What to do when …",
                 "Read the introductory chapter How to work with the administration - it explains tables, filters, forms, the trash, export and import, which are the same on all pages.",
-                "If the problem persists, contact your administrator (chapter 02).",
-                "Report an error of the system to its author (chapter 03)."
+                "If the problem persists, contact your administrator ([chapter 02](#chapter-02)).",
+                "Report an error of the system to its author ([chapter 03](#chapter-03))."
               ]
             }
           ]
         },
         {
+          "key": "chapter-02",
           "heading": "02. The administrator of your account",
           "blocks": [
             {
@@ -921,6 +926,7 @@
           ]
         },
         {
+          "key": "chapter-03",
           "heading": "03. The author of the system and technical support",
           "blocks": [
             {
@@ -1351,7 +1357,7 @@
               "cards": [
                 {
                   "title": "Document tabs",
-                  "text": "At the top you choose the document: GDPR, TOS, Cookies. The last tab Data retention sets how long personal data are kept (chapter 09). On a phone the tabs are a drop-down."
+                  "text": "At the top you choose the document: GDPR, TOS, Cookies. The last tab Data retention sets how long personal data are kept ([chapter 09](#tab-retention)). On a phone the tabs are a drop-down."
                 },
                 {
                   "title": "Language tabs",
@@ -1409,7 +1415,7 @@
             {
               "type": "note",
               "highlight": "Company details in the text",
-              "content": "Placeholders in square brackets – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] and [Effective date] – are filled in from the company profile when publishing. When the profile lacks a detail, the panel says so with a link to the profile and the version cannot be published. Write the commercial register entry ([Commercial register entry]) and the hosting provider ([Hosting provider]) straight into the text."
+              "content": "Placeholders in square brackets – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] and [Effective date] – are filled in from the [company profile](/admin/core/settings) when publishing. When the profile lacks a detail, the panel says so with a link to the profile and the version cannot be published. Write the commercial register entry ([Commercial register entry]) and the hosting provider ([Hosting provider]) straight into the text."
             },
             {
               "type": "alert",
@@ -1551,6 +1557,7 @@
           ]
         },
         {
+          "key": "tab-retention",
           "heading": "09. The Data retention tab (GDPR)",
           "blocks": [
             {
@@ -1871,6 +1878,7 @@
           ]
         },
         {
+          "key": "tab-company",
           "heading": "02. Company details",
           "blocks": [
             {
@@ -1906,6 +1914,7 @@
           ]
         },
         {
+          "key": "tab-brand",
           "heading": "03. Brand",
           "blocks": [
             {
@@ -1958,6 +1967,7 @@
           ]
         },
         {
+          "key": "tab-social",
           "heading": "04. Social media and measuring",
           "blocks": [
             {
@@ -2240,7 +2250,7 @@
                 },
                 {
                   "label": "Permissions",
-                  "text": "Tick the permissions (chapter 04) and save.",
+                  "text": "Tick the permissions ([chapter 04](#chapter-04)) and save.",
                   "active": false
                 }
               ]
@@ -2248,6 +2258,7 @@
           ]
         },
         {
+          "key": "chapter-04",
           "heading": "04. Setting the permissions of a role",
           "blocks": [
             {
@@ -2427,7 +2438,7 @@
                 },
                 {
                   "title": "Filter panel",
-                  "text": "A side panel opened from the action menu. It is used to search and sort accounts - see chapter 13."
+                  "text": "A side panel opened from the action menu. It is used to search and sort accounts - see [chapter 13](#chapter-13)."
                 },
                 {
                   "title": "Pagination",
@@ -2490,7 +2501,7 @@
               "steps": [
                 {
                   "label": "1. Prepare the details",
-                  "text": "Verify the exact e-mail address of the new user - the activation link is sent to it and it also serves as the sign-in name. Decide which role the user should get. If the system restricts e-mail domains (chapter 16), the address must belong to an allowed domain, otherwise the account cannot be created."
+                  "text": "Verify the exact e-mail address of the new user - the activation link is sent to it and it also serves as the sign-in name. Decide which role the user should get. If the system restricts e-mail domains ([chapter 16](#chapter-16)), the address must belong to an allowed domain, otherwise the account cannot be created."
                 },
                 {
                   "label": "2. Open the form",
@@ -2537,7 +2548,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "You cannot set account blocking or forced two-factor authentication for a specific account during creation - these fields are available only when editing an existing account (chapter 09)."
+              "content": "You cannot set account blocking or forced two-factor authentication for a specific account during creation - these fields are available only when editing an existing account ([chapter 09](#chapter-09))."
             },
             {
               "type": "alert",
@@ -2612,7 +2623,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "When the link has expired, has already been used, or is damaged, the page says the link cannot be used. The user cannot request a new link personally - they must ask an administrator, who resends the activation (chapter 06)."
+              "content": "When the link has expired, has already been used, or is damaged, the page says the link cannot be used. The user cannot request a new link personally - they must ask an administrator, who resends the activation ([chapter 06](#chapter-06))."
             },
             {
               "type": "note",
@@ -2673,7 +2684,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "For an account that is already activated, the system only states that the account is active and sends nothing. A forgotten password of an activated account is covered in chapter 11. If the e-mail fails to send, an error is shown - try again later and contact a sysadmin if the problem persists."
+              "content": "For an account that is already activated, the system only states that the account is active and sends nothing. A forgotten password of an activated account is covered in [chapter 11](#chapter-11). If the e-mail fails to send, an error is shown - try again later and contact a sysadmin if the problem persists."
             }
           ]
         },
@@ -2837,11 +2848,11 @@
                 },
                 {
                   "title": "Role and extra permissions",
-                  "text": "See chapter 07. Remember that a role change removes the extra permissions."
+                  "text": "See [chapter 07](#chapter-07). Remember that a role change removes the extra permissions."
                 },
                 {
                   "title": "Two-factor authentication",
-                  "text": "See chapter 08. For accounts with forced verification the field is locked."
+                  "text": "See [chapter 08](#chapter-08). For accounts with forced verification the field is locked."
                 },
                 {
                   "title": "Forcing two-factor authentication",
@@ -2849,7 +2860,7 @@
                 },
                 {
                   "title": "Blocking",
-                  "text": "See chapter 10. For accounts with the sysadmin role the field is locked."
+                  "text": "See [chapter 10](#chapter-10). For accounts with the sysadmin role the field is locked."
                 },
                 {
                   "title": "Internal note",
@@ -2937,7 +2948,7 @@
                 },
                 {
                   "title": "The account was never activated",
-                  "text": "Such an account has no password yet. Do not handle it with a password change - resend the activation e-mail (chapter 06)."
+                  "text": "Such an account has no password yet. Do not handle it with a password change - resend the activation e-mail ([chapter 06](#chapter-06))."
                 }
               ]
             },
@@ -3010,7 +3021,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "After every password change the account owner receives an e-mail notification with the date and time of the change. If neither the owner nor an administrator acting on their request made the change, the owner should report it immediately - in that case block the account (chapter 10) and change the password. With many password changes in a short time the system may temporarily stop sending further notifications."
+              "content": "After every password change the account owner receives an e-mail notification with the date and time of the change. If neither the owner nor an administrator acting on their request made the change, the owner should report it immediately - in that case block the account ([chapter 10](#chapter-10)) and change the password. With many password changes in a short time the system may temporarily stop sending further notifications."
             },
             {
               "type": "alert",
@@ -3285,7 +3296,7 @@
               "cards": [
                 {
                   "title": "A new user did not receive the activation e-mail",
-                  "text": "Have the spam folder checked, verify the e-mail in the account is correct, and resend the activation (chapter 06)."
+                  "text": "Have the spam folder checked, verify the e-mail in the account is correct, and resend the activation ([chapter 06](#chapter-06))."
                 },
                 {
                   "title": "The activation link does not work",
@@ -3293,7 +3304,7 @@
                 },
                 {
                   "title": "A user forgot the password",
-                  "text": "Point them to the forgotten-password link on the sign-in page. Only if that is not possible, change the password yourself (chapter 11)."
+                  "text": "Point them to the forgotten-password link on the sign-in page. Only if that is not possible, change the password yourself ([chapter 11](#chapter-11))."
                 },
                 {
                   "title": "A user is not receiving the verification code",
@@ -3309,7 +3320,7 @@
                 },
                 {
                   "title": "I cannot see a button or menu item",
-                  "text": "You lack the relevant permission (chapter 01), or the action makes no sense for the account - for example resending the activation for an activated account."
+                  "text": "You lack the relevant permission ([chapter 01](#chapter-01)), or the action makes no sense for the account - for example resending the activation for an activated account."
                 },
                 {
                   "title": "A role is missing from the list",
@@ -3317,7 +3328,7 @@
                 },
                 {
                   "title": "The account cannot be created because of the domain",
-                  "text": "The e-mail does not belong to the allowed domains. Ask a sysadmin for a domain exception or an exception for the specific e-mail (chapter 16)."
+                  "text": "The e-mail does not belong to the allowed domains. Ask a sysadmin for a domain exception or an exception for the specific e-mail ([chapter 16](#chapter-16))."
                 },
                 {
                   "title": "An account with this e-mail already exists",
@@ -3500,7 +3511,7 @@
                 },
                 {
                   "title": "Event type",
-                  "text": "What happened (list in chapter 03)."
+                  "text": "What happened (list in [chapter 03](#chapter-03))."
                 },
                 {
                   "title": "Severity",
@@ -3527,6 +3538,7 @@
           ]
         },
         {
+          "key": "chapter-03",
           "heading": "03. Event types",
           "blocks": [
             {
@@ -3897,6 +3909,159 @@
               "type": "note",
               "highlight": "Where the changes come from",
               "content": "Developers write the release notes together with every change. A release without notes cannot be deployed, so the list is always complete."
+            }
+          ]
+        }
+      ]
+    },
+    "languages": {
+      "navLabel": "Languages",
+      "header": "Languages - the central languages of the installation",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "On this page you manage the languages of the whole installation. The website, the e-shop and other applications with their own texts only choose which of them they offer to visitors. The legal documents, the company profile texts and the order e-mail of the project portal exist in these languages too."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Removing or uninstalling an application does not break the languages - they stay here and the other applications and the core content keep using them."
+            }
+          ]
+        },
+        {
+          "heading": "01. How languages and applications fit together",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Central language",
+                  "text": "Code, name and flag. Added, renamed and deleted only here."
+                },
+                {
+                  "title": "Language in an application",
+                  "text": "An application (website, e-shop) offers the language or not. An offered language is switched on (visitors see it) or off (being prepared)."
+                },
+                {
+                  "title": "Switching on",
+                  "text": "Happens in the Languages window of the application's texts and only for a complete language - it needs all texts, page titles, content, e-mails, the company profile tagline and published legal documents."
+                },
+                {
+                  "title": "Czech",
+                  "text": "The main language: the template of all texts, cannot be deleted or switched off."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "For every language you see where it stands in each application: on, off or not offered. When you may open the application, a click opens its Languages window directly."
+            }
+          ]
+        },
+        {
+          "key": "create",
+          "heading": "02. Adding a language",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Add language",
+                  "text": "The button at the top right.",
+                  "active": true
+                },
+                {
+                  "label": "Code",
+                  "text": "2 lowercase letters (the international code), e.g. sk, de. It is also in the address of the pages (/sk/…).",
+                  "active": false
+                },
+                {
+                  "label": "Name",
+                  "text": "For example “Slovenčina”.",
+                  "active": false
+                },
+                {
+                  "label": "Flag",
+                  "text": "Optional - PNG, JPG or WebP up to 512 KB.",
+                  "active": false
+                },
+                {
+                  "label": "Offer it in an application",
+                  "text": "No application offers the language yet. Add it in the Languages window of the texts of [the website](/admin/web/edit-website?languages=open) or [the e-shop](/admin/shop/edit-eshop?languages=open) - it is added switched off, switch it on once its texts are filled in.",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "update",
+          "heading": "03. Name and flag",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Edit changes the name of the language or its flag (or removes the flag). The change shows everywhere - in the language switcher of the website and the e-shop and in the editors of the admin."
+            }
+          ]
+        },
+        {
+          "key": "delete",
+          "heading": "04. Deleting a language",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Delete removes the language from the whole installation. The window lists what happens before you confirm:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "the language disappears from every application offering it, with all their texts in it (translations, page content, page titles, e-mail texts),",
+                "the company profile texts, the drafts of the legal documents and the portal order e-mail in it are deleted,",
+                "the published versions of the legal documents stay - they are the record of what visitors accepted."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "danger",
+              "content": "Deleting cannot be undone. To only hide a language, switch it off in the Languages window of the application, or just remove it from the application there - it stays in the central languages."
+            }
+          ]
+        },
+        {
+          "heading": "05. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Viewing",
+                  "text": "View the central languages (core-languages-view)."
+                },
+                {
+                  "title": "Adding",
+                  "text": "Add a central language (core-languages-create)."
+                },
+                {
+                  "title": "Name and flag",
+                  "text": "Rename a language and change its flag (core-languages-update)."
+                },
+                {
+                  "title": "Deleting",
+                  "text": "Delete a language from the whole installation (core-languages-delete)."
+                },
+                {
+                  "title": "Languages of an application",
+                  "text": "Offering, switching on and removing a language in an application needs the permission to edit the application's texts (e.g. web-edit-website-update)."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The page is in the Core section; opening it also needs the Core tab permission (view-core). Who could add languages in the texts of the website or the e-shop before got viewing, adding and editing with the update; deleting a language from the whole installation is granted by the sysadmin. Every change is written to the core log."
             }
           ]
         }

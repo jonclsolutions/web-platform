@@ -87,6 +87,7 @@ export const CORE_NAV: AdminNavGroup[] = [
   {
     key: 'core-system', labelKey: 'nav_group_system',
     items: [
+      { path: 'languages', permission: 'core-languages-view', labelKey: 'nav_languages', icon: 'languages' },
       { path: 'logs', permission: 'core-logs-view', labelKey: 'nav_core_logs', icon: 'file-lines' },
       { path: 'security-events', permission: 'core-security-view', labelKey: 'nav_security_events', icon: 'shield' },
     ],

@@ -13,14 +13,14 @@
  * - createAdminTestContext (i18n stub with a language subject); KnowledgeBaseService stub.
  */
 
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 
 import { KnowledgeBaseComponent } from './knowledge-base.component';
 import { KnowledgeBaseService } from './knowledge-base.service';
 import { PublicDataService } from '../../../shared/services/public-data.service';
-import { KBMenuItem } from '../../../shared/interfaces/kb-content';
+import { KBMenuItem, KBSearchResult } from '../../../shared/interfaces/kb-content';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 
 describe('KnowledgeBaseComponent (intranet)', () => {
@@ -37,10 +37,17 @@ describe('KnowledgeBaseComponent (intranet)', () => {
     { id: 'administrators', group: 'core', order: 22, label: 'Admins' },
   ];
 
+  /** Answer of the search. */
+  const results: KBSearchResult[] = [
+    { page: 'administrators', page_label: 'Účty', anchor: 2, heading: '02. Aktivace', snippet: '… aktivační odkaz přijde', highlights: [[2, 9], [12, 5]] },
+    { page: 'contacts', page_label: 'Kontakty', anchor: null, heading: '', snippet: 'Kontakt', highlights: [] },
+  ];
+
   beforeEach(() => {
     ctx = createAdminTestContext();
-    service = jasmine.createSpyObj<KnowledgeBaseService>('KnowledgeBaseService', ['menu', 'page']);
+    service = jasmine.createSpyObj<KnowledgeBaseService>('KnowledgeBaseService', ['menu', 'page', 'search']);
     service.menu.and.callFake((lang: string) => of(lang === 'en' ? menu : menu.slice(0, 2)));
+    service.search.and.returnValue(of(results));
     settings$ = new BehaviorSubject<any>(null);
     TestBed.configureTestingModule({
       imports: [KnowledgeBaseComponent],
@@ -196,4 +203,61 @@ describe('KnowledgeBaseComponent (intranet)', () => {
     fixture.detectChanges();
     expect(el.querySelector('.kb-logo')).toBeNull();
   });
+
+  /**
+   * @description Search: a word of at least 2 characters searches (debounced) and the results
+   *   replace the menu - page › chapter, the snippet with the matched words marked; arrows choose a
+   *   result, Enter opens it (its chapter), Escape clears; '/' outside a field focuses the search.
+   * @input type 'a' (too short); type 'aktivacni odkaz', 250 ms; ArrowDown ×2, ArrowUp; Enter;
+   *   type 'x y' then Escape; '/' on the document
+   * @output no search for 'a' and the menu shown; search('aktivacni odkaz', 'cz'); 2 results,
+   *   the menu hidden, marks 'aktivační' and 'odkaz'; active 1, 0, 1; navigate to
+   *   /admin/intranet/knowledge-base/contacts without a fragment and the search cleared; then
+   *   query '' and the menu shown; the field focused
+   */
+  it('searches the manual', fakeAsync(() => {
+    const el: HTMLElement = fixture.nativeElement;
+    const input = el.querySelector('.kb-search-input') as HTMLInputElement;
+    const type = (value: string) => { input.value = value; input.dispatchEvent(new Event('input')); fixture.detectChanges(); };
+    const key = (k: string) => { input.dispatchEvent(new KeyboardEvent('keydown', { key: k })); fixture.detectChanges(); };
+
+    type('a');
+    tick(300);
+    expect(service.search).not.toHaveBeenCalled();
+    expect((el.querySelector('.kb-nav') as HTMLElement).hidden).toBeFalse();
+
+    type('aktivacni odkaz');
+    tick(300);
+    fixture.detectChanges();
+    expect(service.search).toHaveBeenCalledWith('aktivacni odkaz', 'cz');
+    const shown = Array.from(el.querySelectorAll('.kb-search-result')) as HTMLAnchorElement[];
+    expect(shown.length).toBe(2);
+    expect((el.querySelector('.kb-nav') as HTMLElement).hidden).toBeTrue();
+    expect(shown[0].querySelector('.kb-sr-title')!.textContent).toContain('Účty › 02. Aktivace');
+    expect(shown[0].getAttribute('href')).toBe('/admin/intranet/knowledge-base/administrators#kb-s-2');
+    expect(Array.from(shown[0].querySelectorAll('mark')).map(m => m.textContent)).toEqual(['aktivační', 'odkaz']);
+
+    key('ArrowDown');
+    expect(kb.activeResult).toBe(1);
+    key('ArrowDown');
+    expect(kb.activeResult).toBe(0);
+    key('ArrowUp');
+    expect(kb.activeResult).toBe(1);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    key('Enter');
+    expect(navigate).toHaveBeenCalledWith(['/admin/intranet/knowledge-base/contacts'], { fragment: undefined });
+    expect(kb.query).toBe('');
+
+    type('xy');
+    key('Escape');
+    expect(kb.query).toBe('');
+    expect(input.value).toBe('');
+
+    document.body.appendChild(el);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '/' }));
+    tick();
+    expect(document.activeElement).toBe(input);
+    el.remove();
+    tick(300);
+  }));
 });

@@ -12,9 +12,9 @@
  * @dependencies AppManifest; ProjectPortalBaseDataSeeder, ProjectPortalRetentionSource,
  *   ProjectPortalAgendaSource, ProjectPortalLog, CheckProjectSession and the portal models with
  *   attachments; I18nText (texts of a deleted language).
- * @note Languages: the portal has no texts module of its own - its order e-mail texts are stored
- *   in the languages of the website (languageModule() 'web'), so a deleted web language removes
- *   them too (languageDeleted()).
+ * @note Languages: the portal has no public texts module of its own - its order e-mail texts are
+ *   stored in the central languages of the core (languageModule() CORE_LANGUAGES), so a language
+ *   deleted from the catalog removes them too (languageDeleted()); it never depends on the web.
  */
 
 namespace App\Apps\ProjectPortal;
@@ -151,15 +151,15 @@ final class ProjectPortalApp extends AppManifest
         return new AppAvailability((bool) ($settings->is_portal_active ?? true), $settings?->portal_maintenance_message);
     }
 
-    /** @description See AppManifest::languageModule() - the order e-mail texts use the website languages. */
+    /** @description See AppManifest::languageModule() - the order e-mail texts use the central languages. */
     public function languageModule(): string
     {
-        return 'web';
+        return self::CORE_LANGUAGES;
     }
 
     /**
      * @description See AppManifest::contentMissing() - the empty texts of the order confirmation
-     *   e-mail in a website language (`portal_order_email` - the client would get Czech there).
+     *   e-mail in a central language (`portal_order_email` - the client would get Czech there).
      */
     public function contentMissing(string $code): array
     {

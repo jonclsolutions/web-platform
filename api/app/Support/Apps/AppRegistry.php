@@ -202,6 +202,17 @@ final class AppRegistry
     }
 
     /**
+     * @description Translation modules of the applications that offer their own selection of the
+     *   central languages (AppManifest::choosesLanguages()).
+     * @return array<int, string> Application ids.
+     */
+    public static function languageModules(): array
+    {
+        return array_values(array_map(fn (AppManifest $app) => $app->id(),
+            array_filter(self::apps(), fn (AppManifest $app) => $app->choosesLanguages())));
+    }
+
+    /**
      * @description Instantiates the valid manifests.
      * @param array<int, string> $classes Configured classes.
      * @return array<string, AppManifest>

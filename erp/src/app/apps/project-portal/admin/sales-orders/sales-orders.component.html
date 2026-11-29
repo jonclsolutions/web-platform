@@ -110,6 +110,7 @@
 @if (showEmailTemplateModal) {
 <app-email-template-editor
   endpoint="project-portal/sales_orders/email-template"
+  languagesEndpoint="languages/core"
   fieldPrefix="sales_order_email"
   i18nSection="sales-orders"
   [rows]="emailTemplateRows"

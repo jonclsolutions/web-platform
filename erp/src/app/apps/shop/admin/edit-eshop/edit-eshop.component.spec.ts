@@ -44,6 +44,7 @@ describe('EditEshopComponent', () => {
     // get: the languages; getQuietly: the texts (the editor explains a failed load itself)
     const route = (url: string) => {
       if (url === 'languages/shop') return of(JSON.parse(JSON.stringify(languages)));
+      if (url === 'languages') return of([...JSON.parse(JSON.stringify(languages)), { code: 'de', name: 'Deutsch', active: false }]);
       if (url === 'translations/shop/cz') return of(JSON.parse(JSON.stringify(cz)));
       if (url === 'translations/shop/en') return of(JSON.parse(JSON.stringify(en)));
       return throwError(() => ({ status: 404 }));
@@ -118,19 +119,19 @@ describe('EditEshopComponent', () => {
   }));
 
   /**
-   * @description Languages of the shop module are added and deleted on languages/shop.
-   * @input  add 'de' / 'Deutsch'; then delete English
-   * @output postQuietly('languages/shop', FormData with module 'shop'); delete('languages/shop/en')
+   * @description Languages of the shop module are added (from the central languages) and
+   *   removed on languages/shop.
+   * @input  add 'de'; then remove English
+   * @output postQuietly('languages/shop', FormData with de off); delete('languages/shop/en')
    */
   it('manages the languages of the shop module', fakeAsync(() => {
     component.ngOnInit();
     component.openAddForm();
     component.newLangCode = 'de';
-    component.newLangName = 'Deutsch';
     component.confirmAddLang();
     const [url, fd] = (ctx.dataHandler as any).postQuietly.calls.mostRecent().args;
     expect(url).toBe('languages/shop');
-    expect((fd as FormData).get('module')).toBe('shop');
+    expect(JSON.parse((fd as FormData).get('languages') as string).pop()).toEqual({ code: 'de', active: false });
     component.askDeleteLang({ code: 'en', name: 'English', active: true });
     component.confirmDeleteLang();
     expect((ctx.dataHandler as any).delete).toHaveBeenCalledWith('languages/shop/en');

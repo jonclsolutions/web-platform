@@ -36,8 +36,6 @@ use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
 use App\Apps\Web\Models\WebSiteSetting;
 use Database\Seeders\BaseDataSeeder;
-use App\Apps\Shop\Database\Seeders\ShopBaseDataSeeder;
-use App\Apps\Web\Database\Seeders\WebBaseDataSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DevelopmentSeeder;
 use Illuminate\Support\Facades\DB;
@@ -416,7 +414,7 @@ class DatabaseSetupTest extends TestCase
         // the templates are drafts with placeholders and headings without a number, nothing published
         $this->assertStringContainsString('[Company name]', DocumentSection::where('heading', 'Controller of personal data')->value('content'));
         $this->assertSame(0, DocumentVersion::count());
-        Storage::disk('public')->assertExists([BaseDataSeeder::DEFAULT_LOGO_PATH, WebBaseDataSeeder::FLAG_PATH, ShopBaseDataSeeder::FLAG_PATH]);
+        Storage::disk('public')->assertExists([BaseDataSeeder::DEFAULT_LOGO_PATH, BaseDataSeeder::DEFAULT_FLAG_PATH]);
 
         $expected = array_column(BaseDataSeeder::permissions(), 'permission_key');
         $this->assertContains('view-project-portal', $expected);
@@ -482,9 +480,9 @@ class DatabaseSetupTest extends TestCase
      *   sysadmin role gets the core permissions only.
      * @input config apps.apps = [missing manifest, a non-manifest class]; BaseDataSeeder; then
      *   only the web application registered.
-     * @output modules() []; 23 core permissions incl. view-core, no web-/shop- key; sysadmin 23;
-     *   no page title (the administration has none); no web / shop settings rows; logo, no flags; company details
-     *   + legal types; then web only: 38 permissions incl. view-web (no project-portal-* - they
+     * @output modules() []; 27 core permissions incl. view-core, no web-/shop- key; sysadmin 27;
+     *   no page title (the administration has none); no web / shop settings rows; logo and the flag
+     *   of Czech (central languages); company details + legal types; then web only: 42 permissions incl. view-web (no project-portal-* - they
      *   belong to the project portal), web settings row, no shop row.
      */
     public function test_base_data_seeder_without_modules(): void
@@ -496,24 +494,24 @@ class DatabaseSetupTest extends TestCase
         $this->seed(BaseDataSeeder::class);
 
         $keys = CorePermission::pluck('permission_key')->all();
-        $this->assertCount(23, $keys);
+        $this->assertCount(27, $keys);
         $this->assertContains('view-core', $keys);
         $this->assertSame([], array_values(array_filter($keys, fn ($k) => preg_match('/^(web|shop)-|^view-(web|eshop)$/', $k))));
-        $this->assertSame(23, CoreRole::where('role_name', 'sysadmin')->firstOrFail()->permissions()->count());
+        $this->assertSame(27, CoreRole::where('role_name', 'sysadmin')->firstOrFail()->permissions()->count());
         $this->assertSame(0, DB::table('legal_page_titles')->count());
         $this->assertSame(0, WebSiteSetting::count());
         $this->assertSame(0, ShopSiteSetting::count());
         $this->assertSame(0, ShopPaymentMethod::count());
-        Storage::disk('public')->assertExists(BaseDataSeeder::DEFAULT_LOGO_PATH);
-        Storage::disk('public')->assertMissing([WebBaseDataSeeder::FLAG_PATH, ShopBaseDataSeeder::FLAG_PATH]);
+        // the flag of Czech belongs to the central languages - also without any application
+        Storage::disk('public')->assertExists([BaseDataSeeder::DEFAULT_LOGO_PATH, BaseDataSeeder::DEFAULT_FLAG_PATH]);
         $this->assertTrue(SiteSetting::query()->exists());
         $this->assertEqualsCanonicalizing(['gdpr', 'tos', 'cookies'], DocumentType::pluck('slug')->all());
 
         config(['apps.apps' => [\App\Apps\Web\WebApp::class]]);
         $this->seed(BaseDataSeeder::class);
 
-        $this->assertSame(38, CorePermission::count());
-        $this->assertSame(38, CoreRole::where('role_name', 'sysadmin')->firstOrFail()->permissions()->count());
+        $this->assertSame(42, CorePermission::count());
+        $this->assertSame(42, CoreRole::where('role_name', 'sysadmin')->firstOrFail()->permissions()->count());
         $this->assertTrue(CorePermission::where('permission_key', 'view-web')->exists());
         $this->assertSame(1, WebSiteSetting::count());
         $this->assertSame(0, ProjectPortalSetting::count());
@@ -539,7 +537,7 @@ class DatabaseSetupTest extends TestCase
         DocumentSection::where('document_type_id', $gdprId)->delete();
         DocumentSection::create(['document_type_id' => $gdprId, 'position' => 1, 'heading' => 'Mine', 'content' => 'My text', 'lang' => 'cz']);
         Storage::disk('public')->put(BaseDataSeeder::DEFAULT_LOGO_PATH, 'my logo');
-        Storage::disk('public')->delete(WebBaseDataSeeder::FLAG_PATH);
+        Storage::disk('public')->delete(BaseDataSeeder::DEFAULT_FLAG_PATH);
         DB::table('legal_page_titles')->where(['area' => 'web', 'page_key' => 'home'])->update(['title_i18n' => '{"cz":"Můj titulek"}']);
         CorePermission::where('permission_key', 'view-core')->update(['description' => 'edited']);
         ShopSiteSetting::firstOrFail()->update(['is_shop_active' => false]);
@@ -562,7 +560,7 @@ class DatabaseSetupTest extends TestCase
         $this->assertSame(1, SiteSetting::count());
         $this->assertSame(['Mine'], DocumentSection::where('document_type_id', $gdprId)->pluck('heading')->all());
         $this->assertSame('my logo', Storage::disk('public')->get(BaseDataSeeder::DEFAULT_LOGO_PATH));
-        Storage::disk('public')->assertExists(WebBaseDataSeeder::FLAG_PATH);
+        Storage::disk('public')->assertExists(BaseDataSeeder::DEFAULT_FLAG_PATH);
     }
 
     /**

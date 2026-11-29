@@ -156,7 +156,7 @@
                 },
                 {
                   "label": "Confirmation to the customer",
-                  "text": "The customer automatically receives a confirmation e-mail in the language they used on the website (chapter 06).",
+                  "text": "The customer automatically receives a confirmation e-mail in the language they used on the website ([chapter 06](#email)).",
                   "active": false
                 },
                 {
@@ -513,6 +513,7 @@
           ]
         },
         {
+          "key": "tab-translations",
           "heading": "02. Translations - languages of the website",
           "blocks": [
             {
@@ -524,27 +525,17 @@
               "steps": [
                 {
                   "label": "Add language",
-                  "text": "In the Languages window + Add language opens the form. The Languages window stays open under it and the new language appears there right away.",
+                  "text": "In the Languages window + Add language opens the choice. The Languages window stays open under it and the language appears there right away.",
                   "active": true
                 },
                 {
-                  "label": "Language icon",
-                  "text": "A flag image PNG or JPG up to 512 KB.",
+                  "label": "Choice from the central languages",
+                  "text": "The central languages of the installation the website does not offer yet are offered. A new language (code, name, flag) is added in [Core → Languages](/admin/core/languages) - the window links to that page.",
                   "active": false
                 },
                 {
-                  "label": "Language code",
-                  "text": "2 lower-case letters (the international code of the language), for example sk, de, fr. Other characters cannot be typed into the field. Every code only once.",
-                  "active": false
-                },
-                {
-                  "label": "Language name",
-                  "text": "For example “Slovenčina”.",
-                  "active": false
-                },
-                {
-                  "label": "New language switched off",
-                  "text": "A new language is created switched off - it has no texts yet. Switch it on in the Languages window once it is complete.",
+                  "label": "Added language switched off",
+                  "text": "The language is added switched off - it has no texts yet. Switch it on in the Languages window once it is complete.",
                   "active": false
                 }
               ]
@@ -554,14 +545,15 @@
               "ordered": false,
               "items": [
                 "In the Languages window Deactivate or Activate switches a language off or on - visitors do not see a switched off language, its texts stay. Only a complete language can be switched on: while it lacks something (texts, page titles, FAQ, positions, references, help center, the confirmation e-mail of the inquiries and of the portal orders, the company profile tagline), Activate is disabled and what is missing is written under the language. Every item (e.g. FAQ 32) is a link - it opens exactly that place in that language, an e-mail directly in its editor. When something is missing in a switched on language after an update of the application, the window shows it there too. A switched off language is offered for editing in the other tabs too (Page titles, FAQ, Job positions, References, Help center) - its tab is dashed and greyer, so you complete it before you switch it on. What a switched off language still lacks is shown by a grey dot (in the menu, at the application in the switcher) and a grey number on the tab; orange means something is missing in a switched on language and visitors see it.",
-                "Delete deletes the language (after a confirmation; Cancel keeps you in the Languages window). All its texts are deleted too - translations, page content, page titles and e-mail texts. To hide a language only for a while, deactivate it.",
-                "Download JSON and Upload JSON are at every language in the Languages window (see chapter 06).",
+                "Remove removes the language from the website (after a confirmation; Cancel keeps you in the Languages window). All texts of the website in this language are deleted - translations, page content, page titles and e-mail texts. The language stays in the central languages ([Core → Languages](/admin/core/languages)), where it is also renamed, gets its flag and is deleted from the whole installation. To hide a language only for a while, deactivate it.",
+                "Download JSON and Upload JSON are at every language in the Languages window (see [chapter 06](#chapter-06)).",
                 "When the open language has unsaved edits, adding a language does not throw them away - the open language stays open and the new one is in the row of languages."
               ]
             }
           ]
         },
         {
+          "key": "chapter-03",
           "heading": "03. Language in the website address",
           "blocks": [
             {
@@ -755,6 +747,7 @@
           ]
         },
         {
+          "key": "chapter-06",
           "heading": "06. Translations - downloading and uploading JSON",
           "blocks": [
             {
@@ -776,6 +769,7 @@
           ]
         },
         {
+          "key": "tab-page_titles",
           "heading": "07. Page titles",
           "blocks": [
             {
@@ -798,6 +792,7 @@
           ]
         },
         {
+          "key": "tab-faq",
           "heading": "08. FAQ - frequently asked questions",
           "blocks": [
             {
@@ -818,6 +813,7 @@
           ]
         },
         {
+          "key": "tab-jobs",
           "heading": "09. Jobs",
           "blocks": [
             {
@@ -866,6 +862,7 @@
           ]
         },
         {
+          "key": "tab-references",
           "heading": "10. References",
           "blocks": [
             {
@@ -913,6 +910,7 @@
           ]
         },
         {
+          "key": "tab-knowledge_base",
           "heading": "11. Knowledge base (public help)",
           "blocks": [
             {

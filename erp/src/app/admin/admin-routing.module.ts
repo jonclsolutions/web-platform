@@ -27,6 +27,8 @@ import { KbArticleComponent } from './intranet/knowledge-base/kb-article/kb-arti
 // Core module components
 import { CoreDashboardComponent } from './core-pages/dashboard/dashboard.component';
 import { EditLegalComponent } from './core-pages/edit-legal/edit-legal.component';
+import { LanguagesComponent } from './core-pages/languages/languages.component';
+import { ADMIN_HELP_PAGES, helpPagesOf } from './intranet/knowledge-base/kb-links/admin-help-pages';
 import { PersonalInfoComponent } from './core-pages/personal-info/personal-info.component';
 import { CalendarComponent } from './core-pages/calendar/calendar.component';
 import { SettingsComponent } from './core-pages/settings/settings.component';
@@ -106,6 +108,8 @@ export const ADMIN_ROUTES: Routes = [
           { path: 'releases', component: ReleasesComponent, data: { help: 'releases' } },
           // unsavedTextsGuard: leaving the company profile with unsaved edits of a tab asks first
           { path: 'settings', component: SettingsComponent, canDeactivate: [unsavedTextsGuard], data: { help: 'settings', permission: 'core-legal-config-view' } },
+          // the central languages - the applications choose from them (window "Jazyky" of their texts)
+          { path: 'languages', component: LanguagesComponent, data: { help: 'languages', permission: 'core-languages-view' } },
           { path: 'external-links', component: ExternalLinksComponent, data: { help: 'external-links', permission: 'core-external-links-view' } },
           // Restricted to the 'sysadmin' role regardless of the permission system (see sysadminGuard);
           // leaving with unsaved changes of a role asks first (unsavedTextsGuard).
@@ -132,6 +136,8 @@ export const ADMIN_ROUTES: Routes = [
 
 @NgModule({
   imports: [RouterModule.forChild(ADMIN_ROUTES)],
-  exports: [RouterModule]
+  exports: [RouterModule],
+  // the admin pages of the help topics - the manual links its pages to them ("Otevřít stránku")
+  providers: [{ provide: ADMIN_HELP_PAGES, useFactory: () => helpPagesOf(ADMIN_ROUTES) }]
 })
 export class AdminRoutingModule { }

@@ -574,7 +574,7 @@
                 },
                 {
                   "label": "Confirmation",
-                  "text": "The customer receives a confirmation e-mail in the language of the e-shop they ordered in (chapter 07).",
+                  "text": "The customer receives a confirmation e-mail in the language of the e-shop they ordered in ([chapter 07](#email)).",
                   "active": false
                 }
               ]
@@ -582,7 +582,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Card payments through a payment gateway are not connected yet. Check bank transfers on the bank account and change the payment status manually (chapter 04)."
+              "content": "Card payments through a payment gateway are not connected yet. Check bank transfers on the bank account and change the payment status manually ([chapter 04](#chapter-04))."
             }
           ]
         },
@@ -647,6 +647,7 @@
           ]
         },
         {
+          "key": "chapter-04",
           "heading": "04. Order and payment statuses",
           "blocks": [
             {
@@ -699,7 +700,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "A manual status change sends no e-mail to the customer automatically. Inform them about shipping or cancelation yourself. The exception is the automatic cancellation of an unpaid bank transfer (chapter 08)."
+              "content": "A manual status change sends no e-mail to the customer automatically. Inform them about shipping or cancelation yourself. The exception is the automatic cancellation of an unpaid bank transfer ([chapter 08](#unpaid))."
             }
           ]
         },
@@ -778,7 +779,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "In the Actions menu choose Edit order e-mails. The confirmation e-mail confirms the concluded contract and the customer receives it right after ordering. The summary (goods, prices, shipping, payment, address) is added by the system. The same window holds the texts of the payment reminder and of the cancellation of an unpaid order (chapter 08)."
+              "content": "In the Actions menu choose Edit order e-mails. The confirmation e-mail confirms the concluded contract and the customer receives it right after ordering. The summary (goods, prices, shipping, payment, address) is added by the system. The same window holds the texts of the payment reminder and of the cancellation of an unpaid order ([chapter 08](#unpaid))."
             },
             {
               "type": "grid",
@@ -914,7 +915,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Customer details are personal data. When a customer asks for erasure, use Anonymise (chapter 04)."
+              "content": "Customer details are personal data. When a customer asks for erasure, use Anonymise ([chapter 04](#anonymize))."
             }
           ]
         },
@@ -1493,14 +1494,15 @@
           ]
         },
         {
+          "key": "tab-translations",
           "heading": "01. Tab Translations",
           "blocks": [
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "The row of e-shop languages - adding a language (flag, code, name; a new language is switched off), switching on only a complete language (the Languages window says what is missing - texts, page titles, the order e-mails and the company profile tagline; every item is a link to the place where it is filled in), switching off, deleting (deletes all texts of the language too, including page titles and the order e-mail). Czech is the default language. A switched off language is offered for editing in the Page titles tab and in the order e-mail in Orders too - its tab is dashed and greyer, so you complete it before you switch it on. What a switched off language lacks is shown by a grey dot in the menu and a grey number on the tab; orange means a text is missing in a switched on language.",
-                "The language is in the e-shop address too, for example /cs/shop/catalog in Czech and /en/shop/catalog in English - the same as on the website (manual Website texts, chapter 03). An active language gets its addresses by itself, nothing else is set.",
+                "The row of e-shop languages - adding a language from the central languages ([Core → Languages](/admin/core/languages) - languages are created, renamed and get their flag there; an added language is switched off), switching on only a complete language (the Languages window says what is missing - texts, page titles, the order e-mails and the company profile tagline; every item is a link to the place where it is filled in), switching off, removing from the e-shop (deletes all texts of the e-shop in the language, including page titles and the order e-mail; the language stays in the central languages). Czech is the default language. A switched off language is offered for editing in the Page titles tab and in the order e-mail in Orders too - its tab is dashed and greyer, so you complete it before you switch it on. What a switched off language lacks is shown by a grey dot in the menu and a grey number on the tab; orange means a text is missing in a switched on language.",
+                "The language is in the e-shop address too, for example /cs/shop/catalog in Czech and /en/shop/catalog in English - the same as on the website ([manual Website texts, chapter 03](kb:edit-website#chapter-03)). An active language gets its addresses by itself, nothing else is set.",
                 "The table with the readable path of a text (for example Checkout › Field labels › First name) and the exact key under it, search (by the readable path too), the statistics line and the Missing toggle.",
                 "Downloading and uploading JSON for a translator.",
                 "Save (with the count of the changes) stores the changed texts of the current language. Texts saved meanwhile by someone else are not overwritten without asking (Overwrite / Do not save). Leaving the page with unsaved edits (menu, Back) asks first; on a phone the Save button is in the bar at the bottom.",
@@ -1516,6 +1518,7 @@
           ]
         },
         {
+          "key": "tab-page_titles",
           "heading": "02. Tab Page titles",
           "blocks": [
             {

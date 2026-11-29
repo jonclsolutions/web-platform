@@ -73,6 +73,8 @@ export const SHOP_APP: AppManifest = {
   // the order confirmation e-mail opened in the language (?email-template=)
   missingPartLinks: { order_email: '/admin/shop/orders?email-template={lang}' },
   logsPage: 'logs',
+  // the window "Jazyky" of the texts of the e-shop (which central languages the e-shop offers)
+  languagesPage: 'edit-eshop',
   adminRoutes: SHOP_ADMIN_ROUTES,
   publicArea: SHOP_PUBLIC_AREA,
   publicRoutes: SHOP_PUBLIC_ROUTES,

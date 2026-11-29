@@ -19,7 +19,7 @@ import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { ResourceCacheService } from '../../../core/services/resource-cache.service';
 import { AuthService } from '../../../core/auth/auth.service';
-import { KBMenuItem, KBPage } from '../../../shared/interfaces/kb-content';
+import { KBMenuItem, KBPage, KBSearchResult } from '../../../shared/interfaces/kb-content';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -41,6 +41,17 @@ export class KnowledgeBaseService {
         .pipe(map(res => Array.isArray(res?.data) ? res.data : [])),
       this.TTL_MS
     ).pipe(catchError(() => of([] as KBMenuItem[])));
+  }
+
+  /**
+   * @description Search in the pages and sections the user may see (not cached - every query is
+   *   new); an error = no results.
+   * @param query What the user typed.
+   * @param lang Admin language code.
+   */
+  search(query: string, lang: string): Observable<KBSearchResult[]> {
+    return this.http.get<{ data: KBSearchResult[] }>(`${environment.base_api_url}/knowledge-base/search`, { params: { q: query, lang } })
+      .pipe(map(res => Array.isArray(res?.data) ? res.data : []), catchError(() => of([] as KBSearchResult[])));
   }
 
   /**

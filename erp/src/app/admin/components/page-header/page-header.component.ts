@@ -14,7 +14,8 @@
  *     <p phSub>…</p>                              (optional, rich subtitle instead of [subtitle])
  *     <app-action-menu-builder …></app-action-menu-builder>   (actions, right)
  *   </app-page-header>
- *   [help]="false" hides the help button (a page without its knowledge base page).
+ *   [help]="false" hides the help button (a page without its knowledge base page);
+ *   [helpChapter]="'tab-' + activeTab" opens the manual at the chapter of the open tab.
  * @dependencies PageHelpComponent (route data `help` of the page).
  */
 
@@ -36,4 +37,6 @@ export class PageHeaderComponent {
   @Input() subtitle: string | null | undefined = null;
   /** Show the help button ("?") of the page route (default yes). */
   @Input() help = true;
+  /** Chapter of the manual page for the open part of the page (e.g. `tab-faq`), null = the top. */
+  @Input() helpChapter: string | null = null;
 }

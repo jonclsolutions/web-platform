@@ -9,7 +9,7 @@
  * names an application or its classes - it asks the registered manifests (config/apps.php via
  * AppRegistry) for what it needs: base data, retention, calendar entries, upload rules and
  * folders, the audit log, morph aliases, Artisan commands and scheduled jobs, what to do when a
- * language is deleted, the public pages for search engines and the root of the site - and the files
+ * language is deleted, which central languages it offers, the public pages for search engines and the root of the site - and the files
  * of the application found by convention in its folder (app/Apps/<App>/): `routes.php`,
  * `Database/Migrations`, `Resources/views` (view namespace = id), `Resources/knowledge-base`.
  * @usage One final class per application in the root of its folder (e.g.
@@ -25,6 +25,13 @@ use Illuminate\Console\Scheduling\Schedule;
 
 abstract class AppManifest
 {
+    /**
+     * @var string languageModule() of an application without its own public texts whose content
+     *   follows the central languages of the core (the whole catalog, LanguageCatalog) - e.g. the
+     *   order e-mail of the project portal.
+     */
+    public const CORE_LANGUAGES = 'core';
+
     /**
      * @description Identifier of the application - also the first API path segment of its admin
      *   routes (`api/<id>/…`) and its translation module (`translations/<id>/…`).
@@ -302,14 +309,26 @@ abstract class AppManifest
 
     /**
      * @description Translation module whose languages the content of the application uses -
-     *   its own id by default; an application without own texts names the module it follows
-     *   (the project portal: the languages of the website). A deleted language of that module
-     *   calls languageDeleted() of the application too.
-     * @return string Module id (`languages/{module}`).
+     *   its own id by default; an application without its own public texts returns
+     *   CORE_LANGUAGES (the central catalog of the core - never the module of another
+     *   application). A language removed from that module (or deleted from the catalog) calls
+     *   languageDeleted() of the application.
+     * @return string Module id (`languages/{module}`) or CORE_LANGUAGES.
      */
     public function languageModule(): string
     {
         return $this->id();
+    }
+
+    /**
+     * @description Whether the application has its own public texts and offers its own selection
+     *   of the central languages (window "Jazyky" of its texts, LanguageCatalog) - by default the
+     *   applications whose translations can be edited (translationPermission()).
+     * @return bool
+     */
+    public function choosesLanguages(): bool
+    {
+        return $this->translationPermission() !== null;
     }
 
     /**

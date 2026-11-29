@@ -86,4 +86,10 @@ export interface AppManifest {
    * `{lang}` = the language. A click on the part in the window Jazyky opens it.
    */
   missingPartLinks?: Record<string, string>;
+  /**
+   * Page of `nav` (path below `/admin/<id>/`) with its window "Jazyky" - the languages the
+   * application offers from the central languages (Core → Jazyky); `?languages=open` opens the
+   * window. None = the application has no public texts of its own.
+   */
+  languagesPage?: string;
 }

@@ -574,7 +574,7 @@
                 },
                 {
                   "label": "Potvrzení",
-                  "text": "Zákazník dostane potvrzovací e-mail v jazyce e-shopu, ve kterém objednával (kapitola 07).",
+                  "text": "Zákazník dostane potvrzovací e-mail v jazyce e-shopu, ve kterém objednával ([kapitola 07](#email)).",
                   "active": false
                 }
               ]
@@ -582,7 +582,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Platba kartou přes platební bránu zatím není napojená. Platbu převodem kontrolujte na bankovním účtu a stav platby měňte ručně (kapitola 04)."
+              "content": "Platba kartou přes platební bránu zatím není napojená. Platbu převodem kontrolujte na bankovním účtu a stav platby měňte ručně ([kapitola 04](#chapter-04))."
             }
           ]
         },
@@ -647,6 +647,7 @@
           ]
         },
         {
+          "key": "chapter-04",
           "heading": "04. Stavy objednávky a platby",
           "blocks": [
             {
@@ -699,7 +700,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Ruční změna stavu zákazníkovi automaticky žádný e-mail neposílá. O odeslání nebo zrušení ho informujte sami. Výjimkou je automatické zrušení nezaplaceného bankovního převodu (kapitola 08)."
+              "content": "Ruční změna stavu zákazníkovi automaticky žádný e-mail neposílá. O odeslání nebo zrušení ho informujte sami. Výjimkou je automatické zrušení nezaplaceného bankovního převodu ([kapitola 08](#unpaid))."
             }
           ]
         },
@@ -778,7 +779,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "V nabídce Akce zvolte Editovat e-maily objednávky. Potvrzovací e-mail je potvrzením uzavřené smlouvy a zákazník ho dostane hned po objednávce. Rekapitulaci (zboží, ceny, doprava, platba, adresa) doplní systém sám. Ve stejném okně jsou i texty připomínky platby a zrušení nezaplacené objednávky (kapitola 08)."
+              "content": "V nabídce Akce zvolte Editovat e-maily objednávky. Potvrzovací e-mail je potvrzením uzavřené smlouvy a zákazník ho dostane hned po objednávce. Rekapitulaci (zboží, ceny, doprava, platba, adresa) doplní systém sám. Ve stejném okně jsou i texty připomínky platby a zrušení nezaplacené objednávky ([kapitola 08](#unpaid))."
             },
             {
               "type": "grid",
@@ -914,7 +915,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Údaje zákazníků jsou osobní údaje. Na žádost zákazníka o výmaz použijte Anonymizovat (kapitola 04)."
+              "content": "Údaje zákazníků jsou osobní údaje. Na žádost zákazníka o výmaz použijte Anonymizovat ([kapitola 04](#anonymize))."
             }
           ]
         },
@@ -1493,14 +1494,15 @@
           ]
         },
         {
+          "key": "tab-translations",
           "heading": "01. Záložka Překlady",
           "blocks": [
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "Řada jazyků e-shopu - přidání jazyka (vlajka, kód, název; nový jazyk je vypnutý), zapnutí jen kompletního jazyka (okno Jazyky napíše, co chybí - texty, názvy stránek, e-maily objednávky a slogan firemního profilu; každá položka je odkaz na místo, kde se doplní), vypnutí, smazání (smaže i všechny texty jazyka včetně názvů stránek a e-mailu objednávky). Čeština je výchozí jazyk. Vypnutý jazyk nabízí k úpravě i záložka Názvy stránek a e-mail objednávky v Objednávkách - jeho záložka je čárkovaná a šedší, takže ho celý doplníte dřív, než ho zapnete. Co vypnutému jazyku chybí, ukazuje šedá tečka v menu a šedé číslo na záložce; oranžová znamená chybějící text v zapnutém jazyce.",
-                "Jazyk je i v adrese e-shopu, například /cs/shop/catalog česky a /en/shop/catalog anglicky - stejně jako u webu (nápověda Texty webu, kapitola 03). Aktivní jazyk má e-shop v adrese sám, nic dalšího se nenastavuje.",
+                "Řada jazyků e-shopu - přidání jazyka z centrálních jazyků ([Core → Jazyky](/admin/core/languages) - tam se jazyk zakládá, přejmenovává a mění se jeho vlajka; přidaný jazyk je vypnutý), zapnutí jen kompletního jazyka (okno Jazyky napíše, co chybí - texty, názvy stránek, e-maily objednávky a slogan firemního profilu; každá položka je odkaz na místo, kde se doplní), vypnutí, odebrání z e-shopu (smaže všechny texty e-shopu v jazyce včetně názvů stránek a e-mailu objednávky; jazyk zůstane v centrálních jazycích). Čeština je výchozí jazyk. Vypnutý jazyk nabízí k úpravě i záložka Názvy stránek a e-mail objednávky v Objednávkách - jeho záložka je čárkovaná a šedší, takže ho celý doplníte dřív, než ho zapnete. Co vypnutému jazyku chybí, ukazuje šedá tečka v menu a šedé číslo na záložce; oranžová znamená chybějící text v zapnutém jazyce.",
+                "Jazyk je i v adrese e-shopu, například /cs/shop/catalog česky a /en/shop/catalog anglicky - stejně jako u webu ([nápověda Texty webu, kapitola 03](kb:edit-website#chapter-03)). Aktivní jazyk má e-shop v adrese sám, nic dalšího se nenastavuje.",
                 "Tabulka s čitelnou cestou textu (například Pokladna › Popisky polí › Jméno) a pod ní přesným klíčem, hledání (i podle čitelné cesty), řádek se statistikou a přepínač Chybí.",
                 "Stažení a nahrání JSON pro překladatele.",
                 "Tlačítko Uložit (s počtem změn) uloží změněné texty aktuálního jazyka. Texty, které mezitím uložil někdo jiný, se nepřepíšou bez dotazu (Přepsat / Neukládat). Odchod ze stránky s neuloženými úpravami (menu, Zpět) se nejdřív zeptá; na telefonu je tlačítko Uložit v liště dole.",
@@ -1516,6 +1518,7 @@
           ]
         },
         {
+          "key": "tab-page_titles",
           "heading": "02. Záložka Názvy stránek",
           "blocks": [
             {

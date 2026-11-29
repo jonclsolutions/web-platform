@@ -7,8 +7,9 @@
  * @author JS
  * @created 2026
  * @description Feature tests of the translations (TranslationController): public language
- *   list and translation files, saving translations with a change summary, the language list
- *   per module with icons, deleting languages, and the path checks of module / language codes.
+ *   list and translation files, saving translations with a change summary, the languages each
+ *   module offers from the central catalog, a module no longer offering a language, and the path
+ *   checks of module / language codes (the catalog itself: CoreLanguageTest).
  * @dependencies
  * - Tests\TestCase; a temporary storage folder (useStoragePath) + Storage fake (public disk).
  */
@@ -24,12 +25,9 @@ use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
 use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
 use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Mockery;
 use Tests\TestCase;
 
 /**
@@ -107,7 +105,8 @@ class TranslationTest extends TestCase
     }
 
     /**
-     * @description Writes languages.json.
+     * @description Writes languages.json in the former flat shape (one entry per module and
+     *   language) - read as the catalog + the modules (LanguageCatalog converts it).
      * @param array<int, array<string, mixed>> $languages Entries.
      * @return void
      */
@@ -115,6 +114,18 @@ class TranslationTest extends TestCase
     {
         File::ensureDirectoryExists(dirname($this->file('languages.json')));
         File::put($this->file('languages.json'), json_encode($languages));
+    }
+
+    /**
+     * @description Writes languages.json in the current shape.
+     * @param array<int, array<string, mixed>> $languages Catalog entries.
+     * @param array<string, array<int, array<string, mixed>>> $modules Module => [{code, active}].
+     * @return void
+     */
+    private function catalog(array $languages, array $modules): void
+    {
+        File::ensureDirectoryExists(dirname($this->file('languages.json')));
+        File::put($this->file('languages.json'), json_encode(['languages' => $languages, 'modules' => $modules]));
     }
 
     /**
@@ -332,7 +343,7 @@ class TranslationTest extends TestCase
             ['code' => 'en', 'name' => 'English', 'active' => $en],
             ['code' => 'de', 'name' => 'Deutsch', 'active' => true],
         ])];
-        $active = fn (string $code) => collect(json_decode(File::get($this->file('languages.json')), true))->first(fn ($l) => $l['code'] === $code && $l['module'] === 'web')['active'];
+        $active = fn (string $code) => collect(\App\Support\I18n\LanguageCatalog::state()['modules']['web'])->firstWhere('code', $code)['active'];
 
         $completeness = $this->getJson('/api/languages/web/completeness')->assertOk()->json('data');
         $this->assertSame(1, $completeness['en']['texts']);
@@ -360,10 +371,12 @@ class TranslationTest extends TestCase
     }
 
     /**
-     * @description The languages of all applications together (core pages such as the legal
-     *   documents): one entry per code, the first one wins, with icon URLs; public.
-     * @input languages.json: cz (web), EN (web), en (shop), de (shop, with icon).
-     * @output GET /api/languages: codes [cz, EN, de], the first `en` entry (web), de iconUrl set.
+     * @description The central languages (core pages such as the legal documents): the catalog -
+     *   one entry per code (a former flat file converted: the first entry of a code gives its name,
+     *   the first icon its icon), `active` where an application shows it; public.
+     * @input former flat languages.json: cz (web), EN (web, on), en (shop, on), de (shop, off, icon).
+     * @output GET /api/languages: codes [cz, en, de], name 'English (web)', active [true, true,
+     *   false], de iconUrl set, no icon_path.
      */
     public function test_languages_of_all_applications(): void
     {
@@ -376,10 +389,12 @@ class TranslationTest extends TestCase
 
         $data = $this->getJson('/api/languages')->assertOk()->json('data');
 
-        $this->assertSame(['cz', 'EN', 'de'], array_column($data, 'code'));
+        $this->assertSame(['cz', 'en', 'de'], array_column($data, 'code'));
         $this->assertSame('English (web)', $data[1]['name']);
+        $this->assertSame([true, true, false], array_column($data, 'active'));
         $this->assertNotNull($data[2]['iconUrl']);
         $this->assertArrayNotHasKey('icon_path', $data[2]);
+        $this->getJson('/api/languages/core')->assertOk()->assertJsonPath('data.*.code', ['cz', 'en', 'de']);
     }
 
     /**
@@ -428,79 +443,68 @@ class TranslationTest extends TestCase
     }
 
     /**
-     * @description Language lists: a module without stored languages has the defaults (cz, en);
-     *   with a file each module gets only its entries (an entry without a module belongs to none)
-     *   with an icon URL instead of the stored path.
-     * @input No folder: POST shop [en] (creates translations/languages.json with the shop list);
-     *        no file: GET web / shop; file with web cz (icon), shop en, entry de without module:
-     *        GET web / shop / sales (no entry).
-     * @output only [en, shop] stored; web [cz, en] / shop [cz, en]; web [cz with iconUrl] /
-     *   shop [en] / sales [cz, en]; no icon_path in the answer.
+     * @description Language lists: a module that stored nothing offers the defaults (cz, en); a
+     *   stored module offers its languages of the catalog (Czech always first) with the name and
+     *   icon of the catalog (an icon URL, never the stored path).
+     * @input No folder: POST shop [en] (creates translations/languages.json); no file: GET web /
+     *   shop; catalog cz (icon), en, de with web [cz], shop [en]: GET web / shop / sales (unknown).
+     * @output stored modules {shop: [cz on, en off]}, the default catalog; web [cz, en] / shop
+     *   [cz, en]; web [cz with iconUrl]; shop [cz, en]; sales [cz, en]; no icon_path in the answer.
      */
     public function test_get_languages(): void
     {
         $this->signIn($this->userWith(self::EDITOR));
         $this->assertFalse(File::isDirectory($this->file('')));
-        $this->postJson('/api/languages/shop', ['languages' => json_encode([['code' => 'en', 'name' => 'English']])])->assertNoContent();
-        // Only the list of the shop is stored - the other modules keep their defaults.
-        $this->assertSame([['en', 'shop']], array_map(
-            fn ($l) => [$l['code'], $l['module']],
-            json_decode(File::get($this->file('languages.json')), true)
-        ));
+        $this->postJson('/api/languages/shop', ['languages' => json_encode([['code' => 'en']])])->assertNoContent();
+        $stored = json_decode(File::get($this->file('languages.json')), true);
+        $this->assertSame(['shop' => [['code' => 'cz', 'active' => true], ['code' => 'en', 'active' => false]]], $stored['modules']);
+        $this->assertSame(['cz', 'en'], array_column($stored['languages'], 'code'));
         File::deleteDirectory($this->file(''));
 
         $this->getJson('/api/languages/web')->assertOk()->assertJsonPath('data.*.code', ['cz', 'en']);
         $this->getJson('/api/languages/shop')->assertOk()->assertJsonPath('data.*.code', ['cz', 'en']);
 
-        $this->languages([
-            ['code' => 'cz', 'name' => 'Čeština', 'module' => 'web', 'icon_path' => 'translation_images/web/cz.png'],
-            ['code' => 'en', 'name' => 'English', 'module' => 'shop', 'icon_path' => null],
-            ['code' => 'de', 'name' => 'Deutsch'],
-        ]);
+        $this->catalog(
+            [['code' => 'cz', 'name' => 'Čeština', 'icon_path' => 'translation_images/core/cz.png'], ['code' => 'en', 'name' => 'English'], ['code' => 'de', 'name' => 'Deutsch']],
+            ['web' => [['code' => 'cz', 'active' => true]], 'shop' => [['code' => 'en', 'active' => true]]]
+        );
         $web = $this->getJson('/api/languages/web')->assertOk()->assertJsonPath('data.*.code', ['cz'])->json('data');
-        $this->assertStringEndsWith('/storage/translation_images/web/cz.png', $web[0]['iconUrl']);
+        $this->assertStringEndsWith('/storage/translation_images/core/cz.png', $web[0]['iconUrl']);
         $this->assertArrayNotHasKey('icon_path', $web[0]);
-        $shop = $this->getJson('/api/languages/shop')->assertJsonPath('data.*.code', ['en'])->json('data');
-        $this->assertNull($shop[0]['iconUrl']);
+        $this->assertTrue($web[0]['isBuiltIn']);
+        $shop = $this->getJson('/api/languages/shop')->assertJsonPath('data.*.code', ['cz', 'en'])->json('data');
+        $this->assertNull($shop[1]['iconUrl']);
         $this->getJson('/api/languages/sales')->assertJsonPath('data.*.code', ['cz', 'en']);
     }
 
     /**
-     * @description Saving a module's language list keeps the other modules, the stored icons
-     *   and built-in flags (never taken from the client); an icon for one of the codes can be
-     *   uploaded with the list; invalid lists are refused.
-     * @input File: web cz (built-in, icon), shop en. POST shop [{en}, {de}] + icon for de; POST web
-     *        [{cz isBuiltIn false}] ; invalid lists (no code, '../x', duplicate, not JSON); code 'tur'.
-     * @output shop [en, de] with de icon stored; web cz still built-in with its icon; no iconUrl
-     *         stored (sent by the client with its host); log; 422s; 'tur' refused with the
-     *         readable message of the code.
+     * @description Saving the languages a module offers: only codes of the central catalog, names /
+     *   icons / built-in flags never taken from the client, Czech always kept on, the other modules
+     *   untouched; invalid lists are refused; a module without languages of its own is 404.
+     * @input catalog cz (icon), en, de; web [cz], shop [en on]. POST shop [{en on}, {de off}];
+     *   POST web [{cz, name Česky, active false, iconUrl}]; POST shop [{sk}] (not in the catalog);
+     *   invalid lists (no code, '../x', duplicate, empty, not JSON); code 'tur'; POST core / admin.
+     * @output shop [cz on, en on, de off]; web [cz on]; catalog unchanged (Čeština, its icon); shop
+     *   log; 422 errors.unknown [sk]; 422s; 'tur' with the readable message; 404 for core / admin.
      */
     public function test_save_languages(): void
     {
         $this->signIn($this->userWith(self::EDITOR));
         $this->completeEmails('en');  // en of the e-shop is switched on - its order e-mails complete
-        Storage::disk('public')->put('translation_images/web/cz.png', 'png');
-        $this->languages([
-            ['code' => 'cz', 'name' => 'Čeština', 'module' => 'web', 'isBuiltIn' => true, 'icon_path' => 'translation_images/web/cz.png'],
-            ['code' => 'en', 'name' => 'English', 'module' => 'shop'],
-        ]);
+        $catalog = [['code' => 'cz', 'name' => 'Čeština', 'isBuiltIn' => true, 'icon_path' => 'translation_images/core/cz.png'], ['code' => 'en', 'name' => 'English', 'isBuiltIn' => false, 'icon_path' => null], ['code' => 'de', 'name' => 'Deutsch', 'isBuiltIn' => false, 'icon_path' => null]];
+        $this->catalog($catalog, ['web' => [['code' => 'cz', 'active' => true]], 'shop' => [['code' => 'en', 'active' => true]]]);
 
-        $this->post('/api/languages/shop', [
-            'languages' => json_encode([['code' => 'en', 'name' => 'English', 'active' => true], ['code' => 'de', 'name' => 'Deutsch', 'active' => false]]),
-            'icon' => $this->fakeImage('de.png'), 'target_code' => 'de',
-        ], ['Accept' => 'application/json'])->assertNoContent();
-        $this->postJson('/api/languages/web', ['languages' => json_encode([['code' => 'cz', 'name' => 'Česky', 'isBuiltIn' => false, 'iconUrl' => 'http://127.0.0.1:8000/storage/x.png']])])->assertNoContent();
+        $this->postJson('/api/languages/shop', ['languages' => json_encode([['code' => 'en', 'active' => true], ['code' => 'de', 'name' => 'Ignored', 'active' => false]])])->assertNoContent();
+        $this->postJson('/api/languages/web', ['languages' => json_encode([['code' => 'cz', 'name' => 'Česky', 'isBuiltIn' => false, 'active' => false, 'iconUrl' => 'http://127.0.0.1:8000/storage/x.png']])])->assertNoContent();
 
-        $meta = collect(json_decode(File::get($this->file('languages.json')), true));
-        $de = $meta->firstWhere('code', 'de');
-        $this->assertSame('shop', $de['module']);
-        Storage::disk('public')->assertExists($de['icon_path']);
-        $this->assertSame(['Česky', true, 'translation_images/web/cz.png'], [$meta->firstWhere('code', 'cz')['name'], $meta->firstWhere('code', 'cz')['isBuiltIn'], $meta->firstWhere('code', 'cz')['icon_path']]);
-        $this->assertSame(3, $meta->count());
-        $this->assertFalse($meta->contains(fn ($lang) => array_key_exists('iconUrl', $lang)));
+        $stored = json_decode(File::get($this->file('languages.json')), true);
+        $this->assertSame([['code' => 'cz', 'active' => true], ['code' => 'en', 'active' => true], ['code' => 'de', 'active' => false]], $stored['modules']['shop']);
+        $this->assertSame([['code' => 'cz', 'active' => true]], $stored['modules']['web']);
+        $this->assertSame($catalog, $stored['languages']);
         $this->assertTrue(ShopLog::where('module', 'Languages:shop')->exists());
 
-        $this->post('/api/languages/shop', ['languages' => json_encode([['code' => 'en', 'name' => 'English']]), 'icon' => $this->fakeImage('x.png'), 'target_code' => 'xx'], ['Accept' => 'application/json'])->assertNoContent();
+        $this->postJson('/api/languages/shop', ['languages' => json_encode([['code' => 'en'], ['code' => 'sk']])])
+            ->assertStatus(422)->assertJsonPath('errors.unknown', ['sk']);
         foreach ([[['name' => 'No code']], [['code' => '../x', 'name' => 'X']], [['code' => 'en', 'name' => 'A'], ['code' => 'en', 'name' => 'B']], []] as $invalid) {
             $this->postJson('/api/languages/shop', ['languages' => json_encode($invalid)])->assertStatus(422)->assertJson(['message' => 'Invalid language list.']);
         }
@@ -508,104 +512,45 @@ class TranslationTest extends TestCase
         $this->postJson('/api/languages/shop', ['languages' => json_encode([['code' => 'en', 'name' => 'English'], ['code' => 'tur', 'name' => 'Türkçe']])])
             ->assertStatus(422)
             ->assertJsonPath('errors', ['languages.1.code' => ['The language code must be 2 lowercase letters (e.g. sk, de, fr).']]);
+        $this->signIn($this->sysadmin());
+        $this->postJson('/api/languages/core', ['languages' => json_encode([['code' => 'cz']])])->assertStatus(404);
+        $this->postJson('/api/languages/admin', ['languages' => json_encode([['code' => 'cz']])])->assertStatus(404);
+        $this->assertSame($stored, json_decode(File::get($this->file('languages.json')), true));
     }
 
     /**
-     * @description Icon upload replaces the icon of the language in THIS module only (the same
-     *   code in another module keeps its icon); unknown code 404; validation; raster only (finding #34).
-     * @input web en (icon web.png) + shop en (icon shop.png); POST languages/shop/en/icon; shop/xx; no file;
-     *        an SVG flag (with a script).
-     * @output shop en new icon, shop.png deleted, web en still web.png; iconUrl; 404; 422; 422 icon (SVG).
-     */
-    public function test_store_language_icon(): void
-    {
-        $this->signIn($this->userWith(self::EDITOR));
-        Storage::disk('public')->put('translation_images/web/en.png', 'w');
-        Storage::disk('public')->put('translation_images/shop/en.png', 's');
-        $this->languages([
-            ['code' => 'en', 'name' => 'English', 'module' => 'web', 'icon_path' => 'translation_images/web/en.png'],
-            ['code' => 'en', 'name' => 'English', 'module' => 'shop', 'icon_path' => 'translation_images/shop/en.png'],
-        ]);
-
-        $url = $this->post('/api/languages/shop/en/icon', ['icon' => $this->fakeImage('flag.png')], ['Accept' => 'application/json'])
-            ->assertOk()->json('data.iconUrl');
-        $this->assertStringContainsString('/storage/translation_images/shop/en_', $url);
-
-        $meta = json_decode(File::get($this->file('languages.json')), true);
-        $this->assertSame('translation_images/web/en.png', $meta[0]['icon_path']);
-        $this->assertStringStartsWith('translation_images/shop/en_', $meta[1]['icon_path']);
-        Storage::disk('public')->assertExists('translation_images/web/en.png');
-        Storage::disk('public')->assertMissing('translation_images/shop/en.png');
-
-        $this->post('/api/languages/shop/xx/icon', ['icon' => $this->fakeImage('x.png')], ['Accept' => 'application/json'])->assertStatus(404);
-        $this->postJson('/api/languages/shop/en/icon', [])->assertStatus(422)->assertJsonValidationErrors(['icon']);
-        $svg = UploadedFile::fake()->createWithContent('flag.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
-        $this->post('/api/languages/shop/en/icon', ['icon' => $svg], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors(['icon']);
-    }
-
-    /**
-     * @description SECURITY: a flag icon gets the extension of its real content, never the one of
-     *   the client's file name - the public disk is served from the application's origin, where a
-     *   `.js` / `.html` file would run as a script / page. Both upload routes (icon of one language,
-     *   icon sent with the language list).
-     * @input shop en; POST languages/shop/en/icon with a WebP that is valid JavaScript named flag.js;
-     *        POST languages/shop with a PNG named flag.html for en.
-     * @output The stored icon paths end with .webp and .png.
-     */
-    public function test_language_icon_gets_the_extension_of_its_content(): void
-    {
-        $this->signIn($this->userWith(self::EDITOR));
-        $this->languages([['code' => 'en', 'name' => 'English', 'module' => 'shop']]);
-        $samples = $this->polyglotSamples();
-
-        $this->post('/api/languages/shop/en/icon', ['icon' => $this->contentUpload('flag.js', $samples['webp_js'])], ['Accept' => 'application/json'])->assertOk();
-        $meta = collect(json_decode(File::get($this->file('languages.json')), true));
-        $this->assertStringEndsWith('.webp', $meta->firstWhere('code', 'en')['icon_path']);
-
-        $this->post('/api/languages/shop', [
-            'languages' => json_encode([['code' => 'en', 'name' => 'English']]),
-            'icon' => $this->contentUpload('flag.html', $samples['png']), 'target_code' => 'en',
-        ], ['Accept' => 'application/json'])->assertNoContent();
-        $meta = collect(json_decode(File::get($this->file('languages.json')), true));
-        $this->assertStringEndsWith('.png', $meta->firstWhere('code', 'en')['icon_path']);
-        Storage::disk('public')->assertExists($meta->firstWhere('code', 'en')['icon_path']);
-    }
-
-    /**
-     * @description Deleting a language removes its entry, icon and translation file of that
-     *   module; built-in languages and unknown codes are refused; a failing icon delete is only
-     *   logged as a warning.
-     * @input web cz (built-in), web de (icon + de.json), shop de; DELETE web/de; web/cz; web/xx;
-     *        shop de with an icon whose delete throws.
-     * @output 204, de.json / icon gone, shop de kept; 403; 404; 204 + Log::warning.
+     * @description A module stops offering a language: its entry and texts file of that module go,
+     *   the language stays in the catalog (with its icon) and in the other modules; Czech and
+     *   unknown codes are refused.
+     * @input catalog cz, de (icon); web [cz, de] + web/de.json; shop [cz, de]; DELETE web/de;
+     *   web/cz; web/xx; core/de (unknown module).
+     * @output 204, web/de.json gone, web [cz], shop [cz, de], de still in the catalog with its
+     *   icon file; web log; 403; 404; 404.
      */
     public function test_destroy_language(): void
     {
         $this->signIn($this->userWith(self::EDITOR));
-        Storage::disk('public')->put('translation_images/web/de.png', 'd');
+        Storage::disk('public')->put('translation_images/core/de.png', 'd');
         File::ensureDirectoryExists($this->file('web'));
         File::put($this->file('web/de.json'), '{}');
-        $this->languages([
-            ['code' => 'cz', 'name' => 'Čeština', 'module' => 'web', 'isBuiltIn' => true],
-            ['code' => 'de', 'name' => 'Deutsch', 'module' => 'web', 'icon_path' => 'translation_images/web/de.png'],
-            ['code' => 'de', 'name' => 'Deutsch', 'module' => 'shop', 'icon_path' => 'translation_images/shop/de.png'],
-        ]);
+        $this->catalog(
+            [['code' => 'cz', 'name' => 'Čeština'], ['code' => 'de', 'name' => 'Deutsch', 'icon_path' => 'translation_images/core/de.png']],
+            ['web' => [['code' => 'cz', 'active' => true], ['code' => 'de', 'active' => true]], 'shop' => [['code' => 'de', 'active' => false]]]
+        );
 
         $this->deleteJson('/api/languages/web/de')->assertNoContent();
         $this->assertFalse(File::exists($this->file('web/de.json')));
-        Storage::disk('public')->assertMissing('translation_images/web/de.png');
-        $this->assertSame([['cz', 'web'], ['de', 'shop']], array_map(fn ($l) => [$l['code'], $l['module']], json_decode(File::get($this->file('languages.json')), true)));
-        $this->assertTrue(WebLog::where('description', 'Deleted language: de')->exists());
+        Storage::disk('public')->assertExists('translation_images/core/de.png');
+        $stored = json_decode(File::get($this->file('languages.json')), true);
+        $this->assertSame(['cz'], array_column($stored['modules']['web'], 'code'));
+        $this->assertSame(['cz', 'de'], array_column($stored['modules']['shop'], 'code'));
+        $this->assertSame(['cz', 'de'], array_column($stored['languages'], 'code'));
+        $this->assertTrue(WebLog::where('description', 'Language no longer offered: de')->exists());
 
         $this->deleteJson('/api/languages/web/cz')->assertStatus(403)->assertJson(['message' => 'Built-in languages cannot be deleted.']);
         $this->deleteJson('/api/languages/web/xx')->assertStatus(404);
-
-        $disk = Mockery::mock(\Illuminate\Contracts\Filesystem\Filesystem::class);
-        $disk->shouldReceive('exists')->andThrow(new \RuntimeException('disk offline'));
-        Storage::set('public', $disk);
-        Log::spy();
-        $this->deleteJson('/api/languages/shop/de')->assertNoContent();
-        Log::shouldHaveReceived('warning')->withArgs(fn ($m) => $m === 'Failed to delete icon: disk offline')->once();
+        $this->signIn($this->sysadmin());
+        $this->deleteJson('/api/languages/core/de')->assertStatus(404);
     }
 
     /**
@@ -626,7 +571,7 @@ class TranslationTest extends TestCase
      * @description SECURITY (finding #32): each write checks the permission of the module in the URL -
      *   a web editor cannot change the shop translations / languages and vice versa; an unknown module
      *   is sysadmin-only; the denial is logged.
-     * @input Web editor: save shop / save web; shop editor: languages web, icon web, delete web language,
+     * @input Web editor: save shop / save web; shop editor: languages web, icon of a central language, delete web language,
      *        save shop; editor of both: save module 'blog'; sysadmin: save 'blog'.
      * @output 403 / 200; 403 ×3 / 200; 403 'blog'; 200 for sysadmin; shop log 'update_denied' (log of the module in the URL).
      */
@@ -641,7 +586,7 @@ class TranslationTest extends TestCase
 
         $this->signIn($this->userWith(['shop-edit-eshop-update']));
         $this->postJson('/api/languages/web', ['languages' => json_encode([['code' => 'cz', 'name' => 'Čeština']])])->assertStatus(403);
-        $this->postJson('/api/languages/web/cz/icon', [])->assertStatus(403);
+        $this->postJson('/api/core/languages/cz/icon', [])->assertStatus(403);
         $this->deleteJson('/api/languages/web/de')->assertStatus(403);
         $this->postJson('/api/save_translations/shop', ['lang' => 'cz', 'data' => ['a' => 1]])->assertOk();
 
@@ -672,18 +617,17 @@ class TranslationTest extends TestCase
     }
 
     /**
-     * @description Deleting a language removes everything stored in it, so nothing of a language
-     *   that no longer exists stays in the database: web content (FAQ), the inquiry e-mail texts
-     *   of the web, the order e-mail texts of the project portal (it uses the web languages), the
-     *   page titles of the module (not of another module), and - only once no module has the
-     *   language - the slogan of the site settings. Leaving a language out of the
-     *   saved list does the same.
-     * @input web cz + de + fr, shop cz + de; FAQ category, web settings, portal settings, page
-     *   titles web + shop, site settings - all with cz + de (+ fr); DELETE web/de; DELETE shop/de;
-     *   save of the web list without fr.
-     * @output after web/de: no de in the web content, e-mails, web titles; shop title and site
-     *   texts keep de (the shop still has it); after shop/de: shop title and site texts without
-     *   de; after the list save: no fr anywhere; cz everywhere untouched.
+     * @description A module that stops offering a language removes its own content in it: the web
+     *   content (FAQ), the inquiry e-mail texts of the web, the page titles of the module (not of
+     *   another module). The content of the central languages - the company profile texts and the
+     *   order e-mail of the project portal - stays while the language is in the catalog (deleted
+     *   only with it, CoreLanguageTest). Leaving a language out of the saved list does the same.
+     * @input catalog cz, de, fr; web cz + de + fr, shop cz + de; FAQ category, web settings, portal
+     *   settings, page titles web + shop, site settings - all with cz + de (+ fr); DELETE web/de;
+     *   DELETE shop/de; save of the web list without fr.
+     * @output after web/de: no de in the web content, e-mail, web title; shop title, portal e-mail
+     *   and site texts keep de; after shop/de: shop title without de; after the list save: no fr
+     *   in the web content / title; portal e-mail and site texts keep de and fr; cz untouched.
      */
     public function test_deleting_a_language_removes_all_its_texts(): void
     {
@@ -709,19 +653,20 @@ class TranslationTest extends TestCase
         $this->assertSame(['cz' => 'CZ', 'fr' => 'FR'], $faq->fresh()->name_i18n);
         $this->assertSame(['cz' => 'CZ', 'fr' => 'FR'], $web->fresh()->raw_request_email_title_i18n);
         $this->assertSame(['cz' => ['a' => 'A']], $web->fresh()->raw_request_email_labels_i18n);
-        $this->assertSame(['cz' => 'CZ', 'fr' => 'FR'], $portal->fresh()->sales_order_email_subject_i18n);
         $this->assertSame(['cz' => 'CZ', 'fr' => 'FR'], $pageTitle('web'));
+        $this->assertSame($texts, $portal->fresh()->sales_order_email_subject_i18n);
         $this->assertSame($texts, $pageTitle('shop'));
         $this->assertSame($texts, $site->fresh()->brand_tagline_i18n);
 
         $this->deleteJson('/api/languages/shop/de')->assertNoContent();
         $this->assertSame(['cz' => 'CZ', 'fr' => 'FR'], $pageTitle('shop'));
-        $this->assertSame(['cz' => 'CZ', 'fr' => 'FR'], $site->fresh()->brand_tagline_i18n);
+        $this->assertSame($texts, $site->fresh()->brand_tagline_i18n);
 
-        $this->postJson('/api/languages/web', ['languages' => json_encode([['code' => 'cz', 'name' => 'Čeština', 'isBuiltIn' => true, 'active' => true]])])->assertNoContent();
+        $this->postJson('/api/languages/web', ['languages' => json_encode([['code' => 'cz', 'active' => true]])])->assertNoContent();
         $this->assertSame(['cz' => 'CZ'], $faq->fresh()->name_i18n);
-        $this->assertSame(['cz' => 'CZ'], $portal->fresh()->sales_order_email_subject_i18n);
         $this->assertSame(['cz' => 'CZ'], $pageTitle('web'));
-        $this->assertSame(['cz' => 'CZ'], $site->fresh()->brand_tagline_i18n);
+        $this->assertSame($texts, $portal->fresh()->sales_order_email_subject_i18n);
+        $this->assertSame($texts, $site->fresh()->brand_tagline_i18n);
+        $this->assertSame(['cz', 'de', 'fr'], \App\Support\I18n\LanguageCatalog::codes());
     }
 }

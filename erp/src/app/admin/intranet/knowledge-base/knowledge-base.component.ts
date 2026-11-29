@@ -11,6 +11,8 @@
  * headed sections) can be expanded in the menu - the page that is open is expanded by itself and
  * collapses again when another page opens, unless the user expanded it - and a
  * chapter link opens the page right at that chapter (fragment `kb-s-N`, see KbArticleComponent).
+ * Search above the menu (`/` focuses it, arrows + Enter open a result, Escape clears): the pages
+ * and chapters the user may see with a snippet and the matched words (API knowledge-base/search).
  * @dependencies
  * - KnowledgeBaseService: menu of the allowed pages.
  * - RouterModule: Nested routing (`:pageId` -> KbArticleComponent).
@@ -19,12 +21,13 @@
  * - PublicDataService: site settings loaded at startup - the logo of the website (top left).
  */
 
-import { Component, ChangeDetectorRef, OnDestroy, inject } from '@angular/core';
+import { Component, ChangeDetectorRef, ElementRef, HostListener, OnDestroy, ViewChild, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
-import { Subscription, filter, switchMap } from 'rxjs';
+import { Subject, Subscription, debounceTime, distinctUntilChanged, filter, of, switchMap } from 'rxjs';
 import { KbFooterComponent } from './substitutions/kb-footer/kb-footer.component';
 import { KnowledgeBaseService } from './knowledge-base.service';
-import { KBMenuItem } from '../../../shared/interfaces/kb-content';
+import { KBMenuItem, KBSearchResult } from '../../../shared/interfaces/kb-content';
+import { KNOWLEDGE_BASE_URL } from '../../components/page-help/page-help.component';
 import { AdminLanguageMeta, AdminLocalizationService } from '../../../core/services/admin-localization.service';
 import { PublicDataService } from '../../../shared/services/public-data.service';
 
@@ -87,6 +90,18 @@ export class KnowledgeBaseComponent implements OnDestroy {
 
   private readonly subscriptions = new Subscription();
 
+  /** Text of the search field. */
+  query = '';
+  /** Results of the last search. */
+  results: KBSearchResult[] = [];
+  /** A search runs. */
+  searching = false;
+  /** Result chosen with the arrows (-1 = none). */
+  activeResult = -1;
+  /** Queries of the field (debounced). */
+  private readonly search$ = new Subject<string>();
+  @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
+
   /**
    * @description Loads the menu for the current language (again after every language switch) and
    *   rebuilds the group headings whenever the admin texts change.
@@ -106,6 +121,16 @@ export class KnowledgeBaseComponent implements OnDestroy {
     }));
     this.subscriptions.add(this.i18n.translations$.subscribe(() => {
       this.navGroups = this.buildNavGroups();
+      this.cd.markForCheck();
+    }));
+    this.subscriptions.add(this.search$.pipe(
+      debounceTime(250),
+      distinctUntilChanged(),
+      switchMap(query => (searchable(query) ? this.kb.search(query.trim(), this.i18n.getCurrentLanguage()) : of([] as KBSearchResult[]))),
+    ).subscribe(results => {
+      this.results = results;
+      this.searching = false;
+      this.activeResult = results.length ? 0 : -1;
       this.cd.markForCheck();
     }));
     this.syncWithUrl();
@@ -163,6 +188,114 @@ export class KnowledgeBaseComponent implements OnDestroy {
     this.closeMenu();
     if (pageId !== this.activePageId) return;
     document.getElementById(`kb-s-${anchor}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ── Search ───────────────────────────────────────────────────────
+
+  /** The results replace the menu (a word of at least 2 characters typed). */
+  get showResults(): boolean {
+    return searchable(this.query);
+  }
+
+  /**
+   * @description Text typed into the search field.
+   * @param event Input event.
+   */
+  onSearchInput(event: Event): void {
+    this.query = (event.target as HTMLInputElement).value;
+    this.searching = searchable(this.query);
+    if (!this.searching) {
+      this.results = [];
+      this.activeResult = -1;
+    }
+    this.search$.next(this.query);
+  }
+
+  /**
+   * @description Keys of the search field: arrows choose a result, Enter opens it, Escape clears.
+   * @param event Keyboard event.
+   */
+  onSearchKey(event: KeyboardEvent): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!this.results.length) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.activeResult = (this.activeResult + step + this.results.length) % this.results.length;
+      document.getElementById(`kb-result-${this.activeResult}`)?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter' && this.activeResult >= 0 && this.results[this.activeResult]) {
+      event.preventDefault();
+      const result = this.results[this.activeResult];
+      void this.router.navigate([this.resultUrl(result)], { fragment: this.resultFragment(result) });
+      this.openResult(result);
+    } else if (event.key === 'Escape') {
+      this.clearSearch();
+    }
+  }
+
+  /**
+   * @description `/` anywhere outside a field focuses the search (on a phone it opens the menu first).
+   * @param event Keyboard event of the document.
+   */
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKey(event: KeyboardEvent): void {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+    event.preventDefault();
+    this.isMenuOpen = true;
+    setTimeout(() => this.searchInput?.nativeElement.focus());
+  }
+
+  /** @description Clears the search (the menu is shown again). */
+  clearSearch(): void {
+    this.query = '';
+    this.results = [];
+    this.searching = false;
+    this.activeResult = -1;
+    this.search$.next('');
+    if (this.searchInput) this.searchInput.nativeElement.value = '';
+  }
+
+  /**
+   * @description A result was opened: the search is cleared, the mobile menu closed; a result on
+   *   the page that is open scrolls at once (the router does not navigate to the same address).
+   * @param result Result.
+   */
+  openResult(result: KBSearchResult): void {
+    this.clearSearch();
+    this.closeMenu();
+    if (result.page === this.activePageId) {
+      const id = this.resultFragment(result);
+      setTimeout(() => (id ? document.getElementById(id) : null)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+  }
+
+  /** @param result Result. @returns Address of its page. */
+  resultUrl(result: KBSearchResult): string {
+    return `${KNOWLEDGE_BASE_URL}/${result.page}`;
+  }
+
+  /** @param result Result. @returns Fragment of its chapter (none = the top of the page). */
+  resultFragment(result: KBSearchResult): string | undefined {
+    return result.anchor === null ? undefined : `kb-s-${result.anchor}`;
+  }
+
+  /**
+   * @description The snippet split into plain and matched parts (the matches are marked).
+   * @param result Result.
+   */
+  snippetParts(result: KBSearchResult): { text: string; hit: boolean }[] {
+    const chars = Array.from(result.snippet);
+    const parts: { text: string; hit: boolean }[] = [];
+    let at = 0;
+    for (const [start, length] of result.highlights ?? []) {
+      if (start < at || start >= chars.length) continue;
+      if (start > at) parts.push({ text: chars.slice(at, start).join(''), hit: false });
+      parts.push({ text: chars.slice(start, start + length).join(''), hit: true });
+      at = start + length;
+    }
+    if (at < chars.length) parts.push({ text: chars.slice(at).join(''), hit: false });
+    return parts;
   }
 
   ngOnDestroy(): void {
@@ -231,4 +364,12 @@ export class KnowledgeBaseComponent implements OnDestroy {
   isRootPath(): boolean {
     return this.router.url === '/admin/intranet/knowledge-base';
   }
+}
+
+/**
+ * @description Whether a query is searched: a word of at least 2 characters.
+ * @param query Text of the field.
+ */
+function searchable(query: string): boolean {
+  return query.trim().split(/\s+/).some(word => Array.from(word).length >= 2);
 }

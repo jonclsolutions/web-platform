@@ -53,7 +53,36 @@ hidden page answers 404, like a missing one.
    - `grid`: `cards` with `title` and `text`.
    - `flow`: `steps` with `label`, `text` and `active`.
 5. Run the API tests. `KnowledgeBaseTest` checks that the files fit together: every page exists
-   in every language, the permission keys are known, and the block types are valid.
+   in every language, the permission keys are known, the block types are valid and every link
+   of the texts leads somewhere.
+
+## Links in the texts
+
+Any text of a block may hold links written as `[text](target)` (the admin draws them; the search
+shows only `text`). Targets:
+
+- `#key` - a chapter of the same page: the section with that `key` (give the section a `key` in
+  every language; `chapter-NN` for a numbered chapter, `tab-<tab>` for the chapter of a tab).
+- `kb:page` or `kb:page#key` - another page of the manual (and its chapter).
+- `/admin/<module>/<page>` (optionally `?query`) - a page of the administration.
+- `https://…`, `mailto:…`, `tel:…` - outside.
+
+A link the reader may not open (a chapter or page hidden by the permissions, an admin page
+without the permission) is shown as plain text. Text in brackets without `(target)` - e.g. the
+placeholders `[Company name]` - stays text.
+
+## Search
+
+`GET /api/knowledge-base/search?q=&lang=` searches the pages and sections the user may see:
+every word of at least 2 characters must occur, case and diacritics do not matter; a match in a
+title ranks first. Each result has the page, the section index (`kb-s-N`), a snippet and the
+positions of the matched words.
+
+## Chapter of a tab
+
+An admin page with tabs passes `[helpChapter]="'tab-' + activeTab"` to its `<app-page-header>`;
+the "?" button then opens the manual at the section with the key `tab-<tab>` (fragment
+`kb-k-<key>`). A tab without such a section opens the top of the page.
 
 ## Help button of the admin pages
 

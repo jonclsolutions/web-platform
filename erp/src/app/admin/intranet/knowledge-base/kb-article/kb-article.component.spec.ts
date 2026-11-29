@@ -18,6 +18,7 @@ import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@ang
 import { BehaviorSubject, Subject, of } from 'rxjs';
 
 import { KbArticleComponent } from './kb-article.component';
+import { ADMIN_HELP_PAGES } from '../kb-links/admin-help-pages';
 import { KnowledgeBaseService } from '../knowledge-base.service';
 import { KBPage } from '../../../../shared/interfaces/kb-content';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
@@ -30,6 +31,10 @@ describe('KbArticleComponent', () => {
   let service: jasmine.SpyObj<KnowledgeBaseService>;
   /** Snapshot of the route - the fragment is changed by the tests. */
   let snapshot: { fragment: string | null };
+  /** Fragment of the route (a link to a chapter of the open page changes only it). */
+  let fragment$: BehaviorSubject<string | null>;
+  /** Page answered instead of page(lang) (null = the default page). */
+  let pageOverride: KBPage | null;
 
   /** A page using every block type. */
   const page = (lang: string): KBPage => ({
@@ -53,13 +58,18 @@ describe('KbArticleComponent', () => {
   beforeEach(() => {
     ctx = createAdminTestContext();
     service = jasmine.createSpyObj<KnowledgeBaseService>('KnowledgeBaseService', ['menu', 'page']);
-    service.page.and.callFake((id: string, lang: string) => of(id === 'guide' ? page(lang) : null));
+    service.page.and.callFake((id: string, lang: string) => of(id === 'guide' ? (pageOverride ?? page(lang)) : null));
+    // the pages of the user's menu (links of the texts lead only there)
+    service.menu.and.returnValue(of([{ id: 'guide', group: 'core', order: 1, label: 'Guide' }, { id: 'other', group: 'core', order: 2, label: 'Other' }]));
     params$ = new BehaviorSubject(convertToParamMap({ pageId: 'guide' }));
     snapshot = { fragment: null };
+    fragment$ = new BehaviorSubject<string | null>(null);
+    pageOverride = null;
     TestBed.configureTestingModule({
       imports: [KbArticleComponent],
       providers: [...ctx.providers, provideRouter([]), { provide: KnowledgeBaseService, useValue: service },
-        { provide: ActivatedRoute, useValue: { paramMap: params$, snapshot } }],
+        { provide: ActivatedRoute, useValue: { paramMap: params$, snapshot, fragment: fragment$ } },
+        { provide: ADMIN_HELP_PAGES, useValue: [{ help: 'guide', module: 'core', path: 'languages', url: '/admin/core/languages', permission: 'core-languages-view' }] }],
     });
     fixture = TestBed.createComponent(KbArticleComponent);
     article = fixture.componentInstance;
@@ -161,5 +171,59 @@ describe('KbArticleComponent', () => {
     tick();
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
     container.remove();
+  }));
+
+  /**
+   * @description Links of the texts: a chapter of the page by its key, another page of the menu
+   *   (with its chapter), a page of the administration (with its query), outside; a hidden page /
+   *   unknown key stays text. The button of the admin page of the topic.
+   * @input text '[Úvod](#intro) [Jinde](kb:other#x) [Skryto](kb:hidden) [Klíč](#none)
+   *   [Jazyky](/admin/core/languages?languages=open) [Web](https://example.com)'
+   * @output links Úvod (/…/guide#kb-s-0), Jinde (/…/other#kb-k-x), Jazyky
+   *   (/admin/core/languages?languages=open), Web (target _blank); 'Skryto' and 'Klíč' plain
+   *   text; the admin button links /admin/core/languages
+   */
+  it('renders the links of the texts and the admin page of the topic', () => {
+    pageOverride = { id: 'guide', group: 'core', order: 1, navLabel: 'Guide', header: 'Header', sections: [
+      { key: 'intro', blocks: [{ type: 'text', content: '[Úvod](#intro) [Jinde](kb:other#x) [Skryto](kb:hidden) [Klíč](#none) [Jazyky](/admin/core/languages?languages=open) [Web](https://example.com)' }] },
+    ] };
+    params$.next(convertToParamMap({ pageId: 'guide' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const links = Array.from(el.querySelectorAll('a.kb-inline-link')) as HTMLAnchorElement[];
+    expect(links.map(a => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Úvod', '/admin/intranet/knowledge-base/guide#kb-s-0'],
+      ['Jinde', '/admin/intranet/knowledge-base/other#kb-k-x'],
+      ['Jazyky', '/admin/core/languages?languages=open'],
+      ['Web', 'https://example.com'],
+    ]);
+    expect(links[3].target).toBe('_blank');
+    expect(el.querySelector('section p')!.textContent).toContain('Skryto');
+    expect(el.querySelector('section p')!.textContent).toContain('Klíč');
+    expect((el.querySelector('a.kb-admin-link') as HTMLAnchorElement).getAttribute('href')).toBe('/admin/core/languages');
+  });
+
+  /**
+   * @description A fragment `kb-k-<key>` opens the chapter with that key; a change of the fragment
+   *   alone (a link to a chapter of the open page) jumps to it.
+   * @input fragment kb-k-intro on load; then fragment$ 'kb-s-1'
+   * @output kb-s-0 scrollIntoView; then kb-s-1 scrollIntoView
+   */
+  it('opens a chapter by its key and follows a changed fragment', fakeAsync(() => {
+    const el: HTMLElement = fixture.nativeElement;
+    document.body.appendChild(el);
+    const first = spyOn(el.querySelector('#kb-s-0') as HTMLElement, 'scrollIntoView');
+    snapshot.fragment = 'kb-k-intro';
+    params$.next(convertToParamMap({ pageId: 'guide' }));
+    fixture.detectChanges();
+    tick();
+    expect(first).toHaveBeenCalledWith({ block: 'start' });
+
+    const second = spyOn(el.querySelector('#kb-s-1') as HTMLElement, 'scrollIntoView');
+    snapshot.fragment = 'kb-s-1';
+    fragment$.next('kb-s-1');
+    tick();
+    expect(second).toHaveBeenCalledWith({ block: 'start' });
+    el.remove();
   }));
 });

@@ -155,3 +155,19 @@ export interface KBMenuItem {
   /** Chapters of the page the user may see (empty / missing = the page has none). */
   sections?: KBMenuChapter[];
 }
+
+/** @description One result of the search of the manual (`GET knowledge-base/search`). */
+export interface KBSearchResult {
+  /** Page id. */
+  page: string;
+  /** Menu label of the page. */
+  page_label: string;
+  /** Index of the section (`kb-s-N`), null = the top of the page. */
+  anchor: number | null;
+  /** Heading of the section ('' = none). */
+  heading: string;
+  /** Part of the text around the match (plain text). */
+  snippet: string;
+  /** [start, length] of the matched words in `snippet` (characters, not overlapping, in order). */
+  highlights: [number, number][];
+}

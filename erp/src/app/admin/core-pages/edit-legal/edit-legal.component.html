@@ -13,7 +13,7 @@
 
 <div class="legal-container">
 
-  <app-page-header [title]="strings.page_title" [subtitle]="pageSubtitle">
+  <app-page-header [title]="strings.page_title" [subtitle]="pageSubtitle" [helpChapter]="showRetention ? 'tab-retention' : null">
     @if (totalWarnings > 0 && !showRetention) {
       <div class="legal-warning-badge" [title]="strings.warning_badge_title">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

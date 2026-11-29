@@ -5,12 +5,14 @@
     @author: JS
     @created: 2026
     @description: The languages of a translation editor: the window "Jazyky" (`open`) and the
-        windows of a new language, of the JSON upload and of deleting a language (above the window
-        "Jazyky" when it is open). Logic: translation-languages.component.ts.
+        windows of adding a central language, of the JSON upload and of removing a language from
+        the application (above the window "Jazyky" when it is open). Logic:
+        translation-languages.component.ts.
 -->
 
 @if (e.showAddForm) {
-  <!-- Opened from "Spravovat jazyky" it lies above that window (prompt level), which stays open. -->
+  <!-- Opened from "Spravovat jazyky" it lies above that window (prompt level), which stays open.
+       The languages come from the central languages (Core → Jazyky) - a new one is added there. -->
   <app-admin-modal size="md" [heading]="e.t('add_language_button')" [level]="open ? 'prompt' : 'content'" (dismissed)="e.closeAddForm()">
     <div class="ew-modal-content">
       <!-- Unsaved edits of the open language stay: the new language is not opened over them. -->
@@ -18,60 +20,30 @@
         <p class="ew-modal-desc" role="note">{{ e.t('add_language_unsaved_note').replace('{lang}', (e.currentLang | uppercase)) }}</p>
       }
 
-      <div class="ew-field">
-        <label class="ew-label">{{ e.t('icon_field_label') }} <span class="ew-hint">{{ e.t('icon_field_hint') }}</span></label>
-        <div class="ew-icon-upload-row">
-
-          <div class="ew-icon-upload-zone"
-              [class.ew-icon-upload-zone--has]="e.newLangIconPreview"
-              (click)="fileInput.click()">
-
-            @if (e.newLangIconPreview) {
-              <img [src]="e.newLangIconPreview" class="ew-icon-preview" [alt]="e.t('icon_preview_alt')">
-            } @else {
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.4">
-                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
-              </svg>
+      @if (e.catalogFailed) {
+        <p class="ew-form-error" role="alert">{{ e.t('central_languages_failed_error') }}</p>
+      } @else if (e.catalogChoices.length) {
+        <div class="ew-field">
+          <label class="ew-label" for="ew-new-lang">{{ e.t('choose_language_label') }} <span class="ew-req">*</span></label>
+          <select id="ew-new-lang" class="ew-input" [(ngModel)]="e.newLangCode">
+            <option value="" disabled>{{ e.t('choose_language_placeholder') }}</option>
+            @for (lang of e.catalogChoices; track lang.code) {
+              <option [value]="lang.code">{{ lang.name }} ({{ lang.code | uppercase }})</option>
             }
-
-            <input type="file" #fileInput hidden
-                  accept="image/png,image/jpeg,image/webp"
-                  (change)="e.onIconFileSelected($event)">
-          </div>
-
-          @if (e.newLangIconPreview) {
-            <button type="button" class="ew-btn ew-btn--ghost ew-btn--sm"
-                    (click)="e.clearIconSelection()">{{ e.t('remove_button') }}</button>
-          }
+          </select>
         </div>
-      </div>
+      } @else {
+        <p class="ew-modal-desc" role="note">{{ e.t('no_central_language_note') }}</p>
+      }
 
-      <div class="ew-field-row">
-        <div class="ew-field">
-          <label class="ew-label">{{ e.t('code_field_label') }} <span class="ew-req">*</span></label>
-          <input
-            type="text"
-            [ngModel]="e.newLangCode"
-            (input)="e.onLangCodeInput($event)"
-            placeholder="sk"
-            maxlength="2"
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
-            class="ew-input ew-input--mono">
-          <span class="ew-hint-text">{{ e.t('code_field_hint') }}</span>
-        </div>
-        <div class="ew-field">
-          <label class="ew-label">{{ e.t('name_field_label') }} <span class="ew-req">*</span></label>
-          <input
-            type="text"
-            [(ngModel)]="e.newLangName"
-            [placeholder]="e.t('name_field_placeholder')"
-            class="ew-input">
-        </div>
-      </div>
+      <p class="ew-modal-desc" role="note">
+        {{ e.t('central_languages_note') }}
+        @if (e.centralLanguagesUrl; as url) {
+          <a [routerLink]="url" class="ew-link" (click)="e.closeAddForm(); closeManage()">{{ e.t('central_languages_link') }}</a>
+        }
+      </p>
 
-      <!-- A new language has no texts yet: it is created switched off and switched on once complete. -->
+      <!-- A new language has no texts yet: it is offered switched off and switched on once complete. -->
       <p class="ew-modal-desc" role="note">{{ e.t('new_language_off_note') }}</p>
 
       @if (e.addFormError) {
@@ -84,7 +56,7 @@
 
     <ng-container modal-footer>
       <button type="button" class="am-btn am-btn--secondary" (click)="e.closeAddForm()">{{ e.i18n.getValue('shared.cancel') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="e.confirmAddLang()">{{ e.t('add_language_button') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="e.confirmAddLang()" [disabled]="!e.newLangCode">{{ e.t('add_language_button') }}</button>
     </ng-container>
   </app-admin-modal>
 }

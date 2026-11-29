@@ -154,3 +154,12 @@
     margin-left: 0;
   }
 }
+
+/* Link to the page of the central languages (window of adding a language). */
+.ew-link {
+  margin-left: 4px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

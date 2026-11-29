@@ -6,13 +6,14 @@
  * @created 2026
  * @description Help button ("?") in the header of an admin page: opens the page of the
  *   knowledge base about that admin page - `data.help` of the page route
- *   (`admin-routing.module.ts`), e.g. core/administrators -> /admin/intranet/knowledge-base/administrators.
+ *   (`admin-routing.module.ts`), e.g. core/administrators -> /admin/intranet/knowledge-base/administrators;
+ *   `chapter` (the open tab of the page) opens the manual at that chapter (`#kb-k-<key>`).
  * @dependencies
  * - ActivatedRoute: route of the page the button is placed in (optional - nothing is shown without it).
  * - AdminLocalizationService: tooltip text (`page-help.title`).
  */
 
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject, Input } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
 
@@ -31,7 +32,7 @@ export const KNOWLEDGE_BASE_URL = '/admin/intranet/knowledge-base';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (link) {
-      <a class="page-help-btn" [routerLink]="link" [title]="title" [attr.aria-label]="title">?</a>
+      <a class="page-help-btn" [routerLink]="link" [fragment]="fragment" [title]="title" [attr.aria-label]="title">?</a>
     }
   `,
   styles: [`
@@ -62,6 +63,17 @@ export class PageHelpComponent {
 
   /** Knowledge base page of the current admin page, null = no help topic (button hidden). */
   readonly link: string | null;
+
+  /**
+   * Chapter of the manual page for the open part of the admin page (its tab): the `key` of the
+   * section - the manual opens at it (fragment `kb-k-<key>`); null / unknown key = the top.
+   */
+  @Input() chapter: string | null = null;
+
+  /** Fragment of the link (the chapter). */
+  get fragment(): string | undefined {
+    return this.chapter && /^[a-z0-9_-]+$/.test(this.chapter) ? `kb-k-${this.chapter}` : undefined;
+  }
 
   constructor() {
     const help = inject(ActivatedRoute, { optional: true })?.snapshot?.data?.['help'];

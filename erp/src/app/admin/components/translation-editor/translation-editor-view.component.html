@@ -11,7 +11,7 @@
         of the extra tabs (projected) and the language / upload / delete modals.
 -->
 
-<app-page-header [title]="e.t('page_title')">
+<app-page-header [title]="e.t('page_title')" [helpChapter]="'tab-' + e.activeTab">
   <!-- `editorRoute`: the visual text editor (the texts right on the pages); a notice on a phone. -->
   @if (editorRoute) {
     <button type="button" class="ew-langs-btn ew-editor-btn" (click)="openEditor()"

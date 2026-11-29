@@ -1,0 +1,168 @@
+<!--
+    @file: languages.component.html
+    @path: /src/app/admin/core-pages/languages/languages.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page "Jazyky" of the core: the central languages with their flag, code, name and
+        where each is offered (a link to the window "Jazyky" of the application); the windows of a
+        new language, of a language (name / flag) and of deleting a language.
+    @dependencies: LanguagesComponent, PageHeaderComponent, AdminModalComponent.
+-->
+
+<div class="lang-page">
+  <app-page-header [title]="t('page_title')">
+    @if (canCreate) {
+      <button type="button" class="am-btn am-btn--primary" (click)="openAdd()">+ {{ t('add_button') }}</button>
+    }
+  </app-page-header>
+
+  <p class="lang-intro">{{ t('intro') }}</p>
+
+  @if (loadFailed) {
+    <div class="lang-empty lang-empty--error" role="alert">
+      <span>{{ t('load_error') }}</span>
+      <button type="button" class="am-btn am-btn--secondary" (click)="load()">{{ t('retry_button') }}</button>
+    </div>
+  } @else if (languages) {
+    <ul class="lang-list">
+      @for (lang of languages; track trackByCode($index, lang)) {
+        <li class="lang-row">
+          <div class="lang-main">
+            @if (lang.iconUrl) {
+              <img [src]="lang.iconUrl" class="lang-flag" alt="">
+            } @else {
+              <span class="lang-flag lang-flag--empty" aria-hidden="true"></span>
+            }
+            <span class="lang-code">{{ lang.code | uppercase }}</span>
+            <span class="lang-name">{{ lang.name }}</span>
+            @if (lang.isBuiltIn) {
+              <span class="lang-tag">{{ t('built_in_label') }}</span>
+            }
+          </div>
+
+          <!-- Where the language is offered - the window "Jazyky" of the application when allowed. -->
+          <div class="lang-apps">
+            @for (app of appsOf(lang); track app.id) {
+              @if (app.url) {
+                <a [class]="'lang-app lang-app--' + app.state" [routerLink]="app.url" [queryParams]="{ languages: 'open' }"
+                   [title]="t('open_app_languages_title').replace('{app}', app.label)">{{ stateText(app) }}</a>
+              } @else {
+                <span [class]="'lang-app lang-app--' + app.state">{{ stateText(app) }}</span>
+              }
+            }
+          </div>
+
+          <div class="lang-actions">
+            @if (canUpdate) {
+              <button type="button" class="am-btn am-btn--secondary lang-btn" (click)="openEdit(lang)"
+                      [attr.aria-label]="t('edit_title').replace('{name}', lang.name)">{{ t('edit_button') }}</button>
+            }
+            @if (canDelete && !lang.isBuiltIn) {
+              <button type="button" class="am-btn am-btn--danger lang-btn" (click)="askDelete(lang)"
+                      [attr.aria-label]="t('delete_title').replace('{name}', lang.name)">{{ t('delete_button') }}</button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (addOpen) {
+  <app-admin-modal size="md" [heading]="t('add_title')" (dismissed)="closeAdd()">
+    <div class="lang-form">
+      <div class="lang-field-row">
+        <div class="lang-field">
+          <label class="lang-label" for="lang-new-code">{{ t('code_label') }} *</label>
+          <input id="lang-new-code" type="text" class="lang-input lang-input--mono" [ngModel]="newCode" (input)="onCodeInput($event)"
+                 placeholder="sk" maxlength="2" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="lang-new-code-hint">
+          <span class="lang-hint" id="lang-new-code-hint">{{ t('code_hint') }}</span>
+        </div>
+        <div class="lang-field">
+          <label class="lang-label" for="lang-new-name">{{ t('name_label') }} *</label>
+          <input id="lang-new-name" type="text" class="lang-input" [(ngModel)]="newName" maxlength="50" [placeholder]="t('name_placeholder')">
+        </div>
+      </div>
+      <div class="lang-field">
+        <span class="lang-label">{{ t('icon_label') }}</span>
+        <div class="lang-icon-row">
+          @if (newIconPreview) {
+            <img [src]="newIconPreview" class="lang-flag lang-flag--lg" [alt]="t('icon_preview_alt')">
+          }
+          <label class="am-btn am-btn--secondary lang-btn">
+            {{ t('icon_choose') }}
+            <input type="file" hidden accept="image/png,image/jpeg,image/webp" (change)="onIconSelected('new', $event)">
+          </label>
+          @if (newIconPreview) {
+            <button type="button" class="am-btn am-btn--secondary lang-btn" (click)="setIcon('new', null)">{{ t('icon_remove') }}</button>
+          }
+        </div>
+        <span class="lang-hint">{{ t('icon_hint') }}</span>
+      </div>
+      <p class="lang-note" role="note">{{ t('add_note') }}</p>
+      @if (formError) {
+        <p class="lang-error" role="alert">{{ formError }}</p>
+      }
+    </div>
+    <ng-container modal-footer>
+      <button type="button" class="am-btn am-btn--secondary" (click)="closeAdd()" [disabled]="busy">{{ i18n.getValue('shared.cancel') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="submitAdd()" [disabled]="busy">{{ t('add_button') }}</button>
+    </ng-container>
+  </app-admin-modal>
+}
+
+@if (editing; as lang) {
+  <app-admin-modal size="md" [heading]="t('edit_title').replace('{name}', lang.name)" (dismissed)="closeEdit()">
+    <div class="lang-form">
+      <div class="lang-field">
+        <label class="lang-label" for="lang-edit-name">{{ t('name_label') }} *</label>
+        <input id="lang-edit-name" type="text" class="lang-input" [(ngModel)]="editName" maxlength="50">
+      </div>
+      <div class="lang-field">
+        <span class="lang-label">{{ t('icon_label') }}</span>
+        <div class="lang-icon-row">
+          @if (editIconPreview) {
+            <img [src]="editIconPreview" class="lang-flag lang-flag--lg" [alt]="t('icon_preview_alt')">
+          } @else if (lang.iconUrl && !removeIcon) {
+            <img [src]="lang.iconUrl" class="lang-flag lang-flag--lg" [alt]="t('icon_preview_alt')">
+          }
+          <label class="am-btn am-btn--secondary lang-btn">
+            {{ t('icon_choose') }}
+            <input type="file" hidden accept="image/png,image/jpeg,image/webp" (change)="onIconSelected('edit', $event)">
+          </label>
+          @if (editIconPreview || (lang.iconUrl && !removeIcon)) {
+            <button type="button" class="am-btn am-btn--secondary lang-btn" (click)="setIcon('edit', null); removeIcon = true">{{ t('icon_remove') }}</button>
+          }
+        </div>
+        <span class="lang-hint">{{ t('icon_hint') }}</span>
+      </div>
+      @if (formError) {
+        <p class="lang-error" role="alert">{{ formError }}</p>
+      }
+    </div>
+    <ng-container modal-footer>
+      <button type="button" class="am-btn am-btn--secondary" (click)="closeEdit()" [disabled]="busy">{{ i18n.getValue('shared.cancel') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="submitEdit()" [disabled]="busy">{{ t('save_button') }}</button>
+    </ng-container>
+  </app-admin-modal>
+}
+
+@if (deleting; as lang) {
+  <app-admin-modal size="sm" [heading]="t('delete_title').replace('{name}', lang.name)" (dismissed)="cancelDelete()">
+    <div class="lang-form">
+      <p class="lang-note">{{ t('delete_message').replace('{name}', lang.name) }}</p>
+      <ul class="lang-consequences">
+        @if (offeredIn(lang)) {
+          <li>{{ t('delete_apps').replace('{apps}', offeredIn(lang)) }}</li>
+        }
+        <li>{{ t('delete_core') }}</li>
+        <li>{{ t('delete_kept') }}</li>
+      </ul>
+    </div>
+    <ng-container modal-footer>
+      <button type="button" class="am-btn am-btn--secondary" (click)="cancelDelete()" [disabled]="busy">{{ i18n.getValue('shared.cancel') }}</button>
+      <button type="button" class="am-btn am-btn--danger" (click)="confirmDelete()" [disabled]="busy">{{ t('delete_button') }}</button>
+    </ng-container>
+  </app-admin-modal>
+}

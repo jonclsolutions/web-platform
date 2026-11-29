@@ -19,6 +19,7 @@
 namespace App\Apps\ProjectPortal\Services;
 
 use App\Apps\ProjectPortal\Models\SalesLead;
+use App\Support\Apps\AppManifest;
 use App\Apps\ProjectPortal\Models\SalesOrder;
 use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
 use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
@@ -41,9 +42,9 @@ final class ProjectPortalNotificationSource implements NotificationSource
         }
         if ($context->can('project-portal-sales-orders-update')) {
             $settings = ProjectPortalSetting::query()->first();
-            $email = SalesOrderEmailTemplate::countsByLanguage($settings, array_merge(['cz'], TranslationController::activeLanguageCodes('web')));
+            $email = SalesOrderEmailTemplate::countsByLanguage($settings, array_merge(['cz'], TranslationController::activeLanguageCodes(AppManifest::CORE_LANGUAGES)));
             $kinds[] = $context->attention('portal_order_email_missing', '/admin/project-portal/sales-orders', array_sum($email), $email,
-                SalesOrderEmailTemplate::countsByLanguage($settings, TranslationController::inactiveLanguageCodes('web')));
+                SalesOrderEmailTemplate::countsByLanguage($settings, TranslationController::inactiveLanguageCodes(AppManifest::CORE_LANGUAGES)));
         }
 
         return $kinds;

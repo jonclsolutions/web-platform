@@ -312,7 +312,7 @@
                 },
                 {
                   "label": "Potvrzení",
-                  "text": "Klient dostane potvrzovací e-mail v jazyce formuláře (kapitola 04).",
+                  "text": "Klient dostane potvrzovací e-mail v jazyce formuláře ([kapitola 04](#email)).",
                   "active": false
                 }
               ]

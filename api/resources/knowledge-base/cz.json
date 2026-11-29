@@ -164,8 +164,11 @@
               "ordered": false,
               "items": [
                 "Otazník v záhlaví každé stránky otevře kapitolu manuálu k této stránce.",
+                "Otazník na stránce se záložkami (např. Texty webu, Firemní profil, Retence dat) otevře rovnou kapitolu k otevřené záložce.",
                 "Nápověda dole v levém menu otevře úvod manuálu.",
                 "V manuálu vlevo vyberete kapitolu. Kapitoly jsou seřazené do skupin: obecné kapitoly, Core a jednotlivé aplikace.",
+                "Pole Hledat nad seznamem kapitol prohledá celý manuál (jen kapitoly, které smíte vidět) - nezáleží na velkých písmenech ani diakritice. Klávesou / se do pole dostanete odkudkoli, šipkami vyberete výsledek a Enter ho otevře; Escape hledání vymaže.",
+                "Podtržené odkazy v textu vedou na jinou kapitolu, jinou stránku manuálu nebo přímo na stránku administrace. Pod nadpisem stránky manuálu je tlačítko Otevřít stránku v administraci - obojí jen tam, kam máte přístup.",
                 "Vpravo nahoře v manuálu přepnete jazyk manuálu; vlevo nahoře se tlačítkem Administrace vrátíte zpět do administrace.",
                 "Na mobilu se seznam kapitol otevírá tlačítkem menu manuálu."
               ]
@@ -580,7 +583,7 @@
                 },
                 {
                   "label": "Zapamatovat si mě",
-                  "text": "Zaškrtněte jen na vlastním počítači - viz kapitola 03.",
+                  "text": "Zaškrtněte jen na vlastním počítači - viz [kapitola 03](#chapter-03).",
                   "active": false
                 },
                 {
@@ -617,6 +620,7 @@
           ]
         },
         {
+          "key": "chapter-03",
           "heading": "03. Zapamatovat si mě a uložené účty",
           "blocks": [
             {
@@ -890,13 +894,14 @@
               "items": [
                 "Otevřete otazník v záhlaví stránky, se kterou pracujete - kapitola manuálu popisuje všechny funkce stránky a obsahuje část Co dělat, když …",
                 "Projděte úvodní kapitolu Jak pracovat s administrací - vysvětluje tabulky, filtry, formuláře, koš, export a import, které jsou na všech stránkách stejné.",
-                "Pokud problém trvá, kontaktujte svého administrátora (kapitola 02).",
-                "Chybu systému nahlaste tvůrci systému (kapitola 03)."
+                "Pokud problém trvá, kontaktujte svého administrátora ([kapitola 02](#chapter-02)).",
+                "Chybu systému nahlaste tvůrci systému ([kapitola 03](#chapter-03))."
               ]
             }
           ]
         },
         {
+          "key": "chapter-02",
           "heading": "02. Administrátor vašeho účtu",
           "blocks": [
             {
@@ -921,6 +926,7 @@
           ]
         },
         {
+          "key": "chapter-03",
           "heading": "03. Tvůrce systému a technická podpora",
           "blocks": [
             {
@@ -1351,7 +1357,7 @@
               "cards": [
                 {
                   "title": "Záložky dokumentů",
-                  "text": "Nahoře volíte dokument: GDPR, TOS, Cookies. Poslední záložka Retence dat nastavuje, jak dlouho se uchovávají osobní údaje (kapitola 09). Na telefonu jsou záložky v rozbalovacím seznamu."
+                  "text": "Nahoře volíte dokument: GDPR, TOS, Cookies. Poslední záložka Retence dat nastavuje, jak dlouho se uchovávají osobní údaje ([kapitola 09](#tab-retention)). Na telefonu jsou záložky v rozbalovacím seznamu."
                 },
                 {
                   "title": "Záložky jazyků",
@@ -1409,7 +1415,7 @@
             {
               "type": "note",
               "highlight": "Údaje firmy v textu",
-              "content": "Zástupné údaje v hranatých závorkách (píší se anglicky, stejně jako ve výchozích vzorech) – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] a [Effective date] – se při vydání doplní z profilu společnosti (název, sídlo, IČO, DIČ, e-mail, telefon, adresa webu, den platnosti). Když v profilu některý údaj chybí, panel to ukáže s odkazem na profil a verzi nejde vydat. Zápis v obchodním rejstříku ([Commercial register entry]) a poskytovatele hostingu ([Hosting provider]) napište přímo do textu."
+              "content": "Zástupné údaje v hranatých závorkách (píší se anglicky, stejně jako ve výchozích vzorech) – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] a [Effective date] – se při vydání doplní z [profilu společnosti](/admin/core/settings) (název, sídlo, IČO, DIČ, e-mail, telefon, adresa webu, den platnosti). Když v profilu některý údaj chybí, panel to ukáže s odkazem na profil a verzi nejde vydat. Zápis v obchodním rejstříku ([Commercial register entry]) a poskytovatele hostingu ([Hosting provider]) napište přímo do textu."
             },
             {
               "type": "alert",
@@ -1551,6 +1557,7 @@
           ]
         },
         {
+          "key": "tab-retention",
           "heading": "09. Záložka Retence dat (GDPR)",
           "blocks": [
             {
@@ -1871,6 +1878,7 @@
           ]
         },
         {
+          "key": "tab-company",
           "heading": "02. Firemní údaje",
           "blocks": [
             {
@@ -1906,6 +1914,7 @@
           ]
         },
         {
+          "key": "tab-brand",
           "heading": "03. Značka",
           "blocks": [
             {
@@ -1958,6 +1967,7 @@
           ]
         },
         {
+          "key": "tab-social",
           "heading": "04. Sociální sítě a měření",
           "blocks": [
             {
@@ -2240,7 +2250,7 @@
                 },
                 {
                   "label": "Oprávnění",
-                  "text": "Zaškrtněte oprávnění (kapitola 04) a uložte.",
+                  "text": "Zaškrtněte oprávnění ([kapitola 04](#chapter-04)) a uložte.",
                   "active": false
                 }
               ]
@@ -2248,6 +2258,7 @@
           ]
         },
         {
+          "key": "chapter-04",
           "heading": "04. Nastavení oprávnění role",
           "blocks": [
             {
@@ -2427,7 +2438,7 @@
                 },
                 {
                   "title": "Panel filtrů",
-                  "text": "Boční panel, který se otevírá z nabídky akcí. Slouží k hledání a řazení účtů - viz kapitola 13."
+                  "text": "Boční panel, který se otevírá z nabídky akcí. Slouží k hledání a řazení účtů - viz [kapitola 13](#chapter-13)."
                 },
                 {
                   "title": "Stránkování",
@@ -2490,7 +2501,7 @@
               "steps": [
                 {
                   "label": "1. Připravte si údaje",
-                  "text": "Ověřte si přesnou e-mailovou adresu nového uživatele - přijde na ni aktivační odkaz a zároveň slouží jako přihlašovací jméno. Rozmyslete si, jakou roli má uživatel dostat. Pokud systém omezuje e-mailové domény (kapitola 16), musí adresa patřit pod povolenou doménu, jinak účet nepůjde založit."
+                  "text": "Ověřte si přesnou e-mailovou adresu nového uživatele - přijde na ni aktivační odkaz a zároveň slouží jako přihlašovací jméno. Rozmyslete si, jakou roli má uživatel dostat. Pokud systém omezuje e-mailové domény ([kapitola 16](#chapter-16)), musí adresa patřit pod povolenou doménu, jinak účet nepůjde založit."
                 },
                 {
                   "label": "2. Otevřete formulář",
@@ -2537,7 +2548,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Blokaci účtu a vynucení dvoufázového ověření pro konkrétní účet při zakládání nenastavíte - tato pole jsou dostupná až při úpravě existujícího účtu (kapitola 09)."
+              "content": "Blokaci účtu a vynucení dvoufázového ověření pro konkrétní účet při zakládání nenastavíte - tato pole jsou dostupná až při úpravě existujícího účtu ([kapitola 09](#chapter-09))."
             },
             {
               "type": "alert",
@@ -2612,7 +2623,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Když odkaz vypršel, už byl použit nebo je poškozený, stránka oznámí, že odkaz nelze použít. Uživatel si nový odkaz sám vyžádat nemůže - musí požádat administrátora, který mu aktivaci pošle znovu (kapitola 06)."
+              "content": "Když odkaz vypršel, už byl použit nebo je poškozený, stránka oznámí, že odkaz nelze použít. Uživatel si nový odkaz sám vyžádat nemůže - musí požádat administrátora, který mu aktivaci pošle znovu ([kapitola 06](#chapter-06))."
             },
             {
               "type": "note",
@@ -2673,7 +2684,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "U účtu, který už aktivovaný je, systém pouze oznámí, že účet je aktivní, a nic neodešle. Zapomenuté heslo aktivovaného účtu řeší kapitola 11. Pokud se e-mail nepodaří odeslat, zobrazí se chyba - zkuste to později, a pokud potíž trvá, kontaktujte sysadmina."
+              "content": "U účtu, který už aktivovaný je, systém pouze oznámí, že účet je aktivní, a nic neodešle. Zapomenuté heslo aktivovaného účtu řeší [kapitola 11](#chapter-11). Pokud se e-mail nepodaří odeslat, zobrazí se chyba - zkuste to později, a pokud potíž trvá, kontaktujte sysadmina."
             }
           ]
         },
@@ -2837,11 +2848,11 @@
                 },
                 {
                   "title": "Role a oprávnění navíc",
-                  "text": "Viz kapitola 07. Pamatujte, že změna role smaže oprávnění navíc."
+                  "text": "Viz [kapitola 07](#chapter-07). Pamatujte, že změna role smaže oprávnění navíc."
                 },
                 {
                   "title": "Dvoufázové ověření",
-                  "text": "Viz kapitola 08. U účtů s vynuceným ověřením je pole uzamčené."
+                  "text": "Viz [kapitola 08](#chapter-08). U účtů s vynuceným ověřením je pole uzamčené."
                 },
                 {
                   "title": "Vynucení dvoufázového ověření",
@@ -2849,7 +2860,7 @@
                 },
                 {
                   "title": "Blokace",
-                  "text": "Viz kapitola 10. U účtů s rolí sysadmin je pole uzamčené."
+                  "text": "Viz [kapitola 10](#chapter-10). U účtů s rolí sysadmin je pole uzamčené."
                 },
                 {
                   "title": "Interní poznámka",
@@ -2937,7 +2948,7 @@
                 },
                 {
                   "title": "Účet nebyl nikdy aktivován",
-                  "text": "Takový účet ještě žádné heslo nemá. Neřešte ho změnou hesla - odešlete znovu aktivační e-mail (kapitola 06)."
+                  "text": "Takový účet ještě žádné heslo nemá. Neřešte ho změnou hesla - odešlete znovu aktivační e-mail ([kapitola 06](#chapter-06))."
                 }
               ]
             },
@@ -3010,7 +3021,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Po každé změně hesla dostane majitel účtu e-mailem oznámení s datem a časem změny. Pokud změnu neprovedl on ani administrátor na jeho žádost, má se ihned ozvat - účet v takovém případě zablokujte (kapitola 10) a heslo změňte. Při mnoha změnách hesla v krátké době může systém další oznámení dočasně neposílat."
+              "content": "Po každé změně hesla dostane majitel účtu e-mailem oznámení s datem a časem změny. Pokud změnu neprovedl on ani administrátor na jeho žádost, má se ihned ozvat - účet v takovém případě zablokujte ([kapitola 10](#chapter-10)) a heslo změňte. Při mnoha změnách hesla v krátké době může systém další oznámení dočasně neposílat."
             },
             {
               "type": "alert",
@@ -3285,7 +3296,7 @@
               "cards": [
                 {
                   "title": "Novému uživateli nepřišel aktivační e-mail",
-                  "text": "Nechte zkontrolovat nevyžádanou poštu, ověřte správnost e-mailu v účtu a odešlete aktivaci znovu (kapitola 06)."
+                  "text": "Nechte zkontrolovat nevyžádanou poštu, ověřte správnost e-mailu v účtu a odešlete aktivaci znovu ([kapitola 06](#chapter-06))."
                 },
                 {
                   "title": "Aktivační odkaz nefunguje",
@@ -3293,7 +3304,7 @@
                 },
                 {
                   "title": "Uživatel zapomněl heslo",
-                  "text": "Odkažte ho na odkaz pro zapomenuté heslo na přihlašovací stránce. Až když to nejde, změňte heslo sami (kapitola 11)."
+                  "text": "Odkažte ho na odkaz pro zapomenuté heslo na přihlašovací stránce. Až když to nejde, změňte heslo sami ([kapitola 11](#chapter-11))."
                 },
                 {
                   "title": "Uživateli nechodí ověřovací kód",
@@ -3309,7 +3320,7 @@
                 },
                 {
                   "title": "Nevidím tlačítko nebo položku nabídky",
-                  "text": "Chybí vám příslušné oprávnění (kapitola 01), nebo akce pro daný účet nedává smysl - například odeslání aktivace u aktivovaného účtu."
+                  "text": "Chybí vám příslušné oprávnění ([kapitola 01](#chapter-01)), nebo akce pro daný účet nedává smysl - například odeslání aktivace u aktivovaného účtu."
                 },
                 {
                   "title": "V seznamu chybí role",
@@ -3317,7 +3328,7 @@
                 },
                 {
                   "title": "Účet nejde založit kvůli doméně",
-                  "text": "E-mail nespadá pod povolené domény. Požádejte sysadmina o výjimku pro doménu nebo pro konkrétní e-mail (kapitola 16)."
+                  "text": "E-mail nespadá pod povolené domény. Požádejte sysadmina o výjimku pro doménu nebo pro konkrétní e-mail ([kapitola 16](#chapter-16))."
                 },
                 {
                   "title": "Účet s tímto e-mailem už existuje",
@@ -3500,7 +3511,7 @@
                 },
                 {
                   "title": "Typ události",
-                  "text": "Co se stalo (seznam v kapitole 03)."
+                  "text": "Co se stalo (seznam v [kapitole 03](#chapter-03))."
                 },
                 {
                   "title": "Závažnost",
@@ -3527,6 +3538,7 @@
           ]
         },
         {
+          "key": "chapter-03",
           "heading": "03. Typy událostí",
           "blocks": [
             {
@@ -3897,6 +3909,159 @@
               "type": "note",
               "highlight": "Kde se změny berou",
               "content": "Poznámky k vydání píší vývojáři spolu s každou změnou. Vydání bez poznámek nejde nasadit, takže seznam je vždy úplný."
+            }
+          ]
+        }
+      ]
+    },
+    "languages": {
+      "navLabel": "Jazyky",
+      "header": "Jazyky - centrální jazyky instalace",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Na této stránce spravujete jazyky celé instalace. Web, e-shop i další aplikace s vlastními texty si z nich jen vybírají, které nabídnou návštěvníkům. V těchto jazycích jsou i právní dokumenty, texty firemního profilu a e-mail objednávky projektového portálu."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Odebrání nebo odinstalace aplikace jazyky nerozbije - zůstávají tady a ostatní aplikace i obsah core je dál používají."
+            }
+          ]
+        },
+        {
+          "heading": "01. Jak spolu souvisí jazyky a aplikace",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Centrální jazyk",
+                  "text": "Kód, název a vlajka. Přidává se, přejmenovává a maže jen tady."
+                },
+                {
+                  "title": "Jazyk v aplikaci",
+                  "text": "Aplikace (web, e-shop) jazyk nabízí, nebo ne. Nabízený jazyk je zapnutý (návštěvníci ho vidí), nebo vypnutý (připravuje se)."
+                },
+                {
+                  "title": "Zapnutí",
+                  "text": "Probíhá v okně Jazyky textů aplikace a jde jen u kompletního jazyka - musí mít všechny texty, názvy stránek, obsah, e-maily, slogan firemního profilu i vydané právní dokumenty."
+                },
+                {
+                  "title": "Čeština",
+                  "text": "Hlavní jazyk: vzor všech textů, nejde smazat ani vypnout."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "U každého jazyka vidíte, jak je na tom v jednotlivých aplikacích: zapnutý, vypnutý nebo nenabízí. Pokud máte k aplikaci přístup, kliknutím otevřete rovnou okno Jazyky jejích textů."
+            }
+          ]
+        },
+        {
+          "key": "create",
+          "heading": "02. Přidání jazyka",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Přidat jazyk",
+                  "text": "Tlačítko vpravo nahoře.",
+                  "active": true
+                },
+                {
+                  "label": "Kód",
+                  "text": "2 malá písmena (mezinárodní zkratka), např. sk, de. Je i v adrese stránek (/sk/…).",
+                  "active": false
+                },
+                {
+                  "label": "Název",
+                  "text": "Například „Slovenčina“.",
+                  "active": false
+                },
+                {
+                  "label": "Vlajka",
+                  "text": "Nepovinná - PNG, JPG nebo WebP do 512 KB.",
+                  "active": false
+                },
+                {
+                  "label": "Nabídnout v aplikaci",
+                  "text": "Jazyk zatím žádná aplikace nenabízí. Přidejte ho v okně Jazyky [textů webu](/admin/web/edit-website?languages=open) nebo [e-shopu](/admin/shop/edit-eshop?languages=open) - přidá se vypnutý, zapnete ho po doplnění textů.",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "update",
+          "heading": "03. Název a vlajka",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Tlačítkem Upravit změníte název jazyka nebo jeho vlajku (případně vlajku odeberete). Změna se projeví všude - v přepínači jazyků webu a e-shopu i v editorech administrace."
+            }
+          ]
+        },
+        {
+          "key": "delete",
+          "heading": "04. Smazání jazyka",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Tlačítko Smazat smaže jazyk z celé instalace. Okno před potvrzením vyjmenuje, co se stane:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "jazyk zmizí ze všech aplikací, které ho nabízejí, i se všemi jejich texty v tomto jazyce (překlady, obsah stránek, názvy stránek, texty e-mailů),",
+                "smažou se texty firemního profilu, koncepty právních dokumentů a e-mail objednávky portálu v tomto jazyce,",
+                "vydané verze právních dokumentů zůstanou - jsou záznamem toho, co návštěvníci odsouhlasili."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "danger",
+              "content": "Smazání nejde vrátit. Pokud jazyk chcete jen skrýt, vypněte ho v okně Jazyky aplikace, nebo ho tam z aplikace jen odeberte - v centrálních jazycích zůstane."
+            }
+          ]
+        },
+        {
+          "heading": "05. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "Zobrazit centrální jazyky (core-languages-view)."
+                },
+                {
+                  "title": "Přidání",
+                  "text": "Přidat centrální jazyk (core-languages-create)."
+                },
+                {
+                  "title": "Název a vlajka",
+                  "text": "Přejmenovat jazyk a změnit vlajku (core-languages-update)."
+                },
+                {
+                  "title": "Smazání",
+                  "text": "Smazat jazyk z celé instalace (core-languages-delete)."
+                },
+                {
+                  "title": "Jazyky aplikace",
+                  "text": "Nabízení, zapnutí a odebrání jazyka v aplikaci řídí oprávnění úprav textů aplikace (např. web-edit-website-update)."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Stránka je v sekci Core, k jejímu otevření je potřeba i oprávnění záložky Core (view-core). Kdo dřív mohl přidávat jazyky v textech webu nebo e-shopu, dostal při aktualizaci zobrazení, přidání a úpravu; smazání jazyka z celé instalace přiděluje sysadmin. Každá změna se zapisuje do logu Core."
             }
           ]
         }

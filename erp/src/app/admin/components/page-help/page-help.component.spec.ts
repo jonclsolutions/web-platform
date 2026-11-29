@@ -61,4 +61,21 @@ describe('PageHelpComponent', () => {
       expect(fixture.nativeElement.querySelector('a')).toBeNull();
     }
   });
+
+  /**
+   * @description The chapter of the open tab opens the manual at the section with that key; an
+   *   invalid key is left out.
+   * @input help 'settings'; chapter 'tab-brand'; then 'bad key!'
+   * @output href …/settings#kb-k-tab-brand; then …/settings without a fragment
+   */
+  it('links the chapter of the open tab', () => {
+    const fixture = render({ help: 'settings' });
+    fixture.componentRef.setInput('chapter', 'tab-brand');
+    fixture.detectChanges();
+    const link = () => fixture.nativeElement.querySelector('a.page-help-btn') as HTMLAnchorElement;
+    expect(link().getAttribute('href')).toBe('/admin/intranet/knowledge-base/settings#kb-k-tab-brand');
+    fixture.componentRef.setInput('chapter', 'bad key!');
+    fixture.detectChanges();
+    expect(link().getAttribute('href')).toBe('/admin/intranet/knowledge-base/settings');
+  });
 });

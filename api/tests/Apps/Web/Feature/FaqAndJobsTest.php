@@ -50,13 +50,19 @@ class FaqAndJobsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Own storage with the web languages cz + en (never the storage of the repository).
+        // Own storage with the web languages cz + en (never the storage of the repository); Slovak
+        // is a central language the web does not offer yet.
         $this->storage = sys_get_temp_dir() . '/faq-jobs-test-' . bin2hex(random_bytes(6));
         mkdir($this->storage . '/app/public/translations/web', 0777, true);
         file_put_contents($this->storage . '/app/public/translations/languages.json', json_encode([
-            ['code' => 'cz', 'module' => 'web', 'name' => 'Čeština', 'active' => true, 'isBuiltIn' => true],
-            ['code' => 'en', 'module' => 'web', 'name' => 'English', 'active' => true],
-            ['code' => 'de', 'module' => 'shop', 'name' => 'Deutsch', 'active' => true],
+            'languages' => [
+                ['code' => 'cz', 'name' => 'Čeština'], ['code' => 'en', 'name' => 'English'],
+                ['code' => 'de', 'name' => 'Deutsch'], ['code' => 'sk', 'name' => 'Slovenčina'],
+            ],
+            'modules' => [
+                'web'  => [['code' => 'cz', 'active' => true], ['code' => 'en', 'active' => true]],
+                'shop' => [['code' => 'de', 'active' => true]],
+            ],
         ]));
         file_put_contents($this->storage . '/app/public/translations/web/en.json', '{}');
         $this->app->useStoragePath($this->storage);

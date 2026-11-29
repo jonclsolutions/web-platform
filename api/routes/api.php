@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\Legal\LegalDocumentController;
 use App\Http\Controllers\Api\Legal\SiteConfigurationController;
 use App\Http\Controllers\Api\Legal\DocumentTypeController;
 use App\Http\Controllers\Api\Core\CoreExternalLinkController;
+use App\Http\Controllers\Api\Core\CoreLanguageController;
 use App\Http\Controllers\Api\Core\CoreLogController;
 use App\Http\Controllers\Api\Core\CoreAppStatusController;
 use App\Http\Controllers\Api\Core\CoreReleaseController;
@@ -181,6 +182,8 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
 
     // Internal manual (Knowledge Base) - every signed-in user, content filtered by the permissions.
     Route::get('/knowledge-base', [KnowledgeBaseController::class, 'index']);
+    // search of the manual (only the pages / sections of the user's permissions)
+    Route::get('/knowledge-base/search', [KnowledgeBaseController::class, 'search'])->middleware('throttle:120,1');
     Route::get('/knowledge-base/pages/{id}', [KnowledgeBaseController::class, 'show'])
         ->where('id', '[a-z0-9-]{1,80}');
 
@@ -197,7 +200,6 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             Route::post('/{module}',     [TranslationController::class, 'saveLanguages']);
             // what the languages still lack - a language is switched on only when complete
             Route::get('/{module}/completeness', [TranslationController::class, 'completeness']);
-            Route::post('/{module}/{code}/icon', [TranslationController::class, 'storeLanguageIcon']);
             Route::delete('/{module}/{code}',    [TranslationController::class, 'destroyLanguage']);
         });
 
@@ -336,6 +338,22 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             Route::put('/{id}',             [CoreRoleController::class, 'update']);
             Route::put('/{id}/permissions', [CoreRoleController::class, 'syncPermissions']);
             Route::delete('/{id}',          [CoreRoleController::class, 'destroy']);
+        });
+
+        // ── core/languages ───────────────────────────────────────────────
+        // The central languages (LanguageCatalog): the applications only choose from them
+        // (languages/{module}); a deleted language goes from every application and the core content.
+        Route::prefix('languages')->where(['code' => '[a-z]{2}'])->group(function () {
+            Route::get('/', [CoreLanguageController::class, 'index'])
+                ->middleware('permission:core-languages-view');
+            Route::post('/', [CoreLanguageController::class, 'store'])
+                ->middleware('permission:core-languages-create');
+            Route::put('/{code}', [CoreLanguageController::class, 'update'])
+                ->middleware('permission:core-languages-update');
+            Route::post('/{code}/icon', [CoreLanguageController::class, 'icon'])
+                ->middleware('permission:core-languages-update');
+            Route::delete('/{code}', [CoreLanguageController::class, 'destroy'])
+                ->middleware('permission:core-languages-delete');
         });
 
         // ── core/external_links ──────────────────────────────────────────

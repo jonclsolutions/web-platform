@@ -59,6 +59,17 @@ export class ResourceCacheService {
   }
 
   /**
+   * @description Invalidates every key ending with a suffix - e.g. `:languages` after a change of
+   *   the central languages (each page caches its own language list under `<page>:languages`).
+   * @param suffix End of the keys.
+   */
+  invalidateEndingWith(suffix: string): void {
+    for (const key of [...this.cache.keys()]) {
+      if (key.endsWith(suffix)) this.cache.delete(key);
+    }
+  }
+
+  /**
    * @description Drops every entry. Called by AuthService when the signed-in user changes (or
    *   signs out) - the entries are not per user and many answers depend on the permissions of
    *   the user (e.g. the knowledge base) - and by the global "Refresh all" button.

@@ -101,7 +101,8 @@ export class EmailTemplateEditorComponent implements OnInit {
   @Input({ required: true }) rows: EmailTemplateRow[] = [];
   /** Text after the subject in the preview (the inquiry adds ' – <topic>'). */
   @Input() subjectSuffix = '';
-  /** Languages offered (`languages/web` - the web; `languages/shop` - the e-shop). */
+  /** Languages offered (`languages/web` - the web; `languages/shop` - the e-shop; `languages/core` -
+   *  the central languages, e.g. the project portal). */
   @Input() languagesEndpoint = 'languages/web';
   /** Language shown first (e.g. from the window Jazyky - `?email-template=pl`); Czech otherwise. */
   @Input() initialLang: string | null = null;

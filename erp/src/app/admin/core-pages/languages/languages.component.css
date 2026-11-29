@@ -1,0 +1,256 @@
+/*
+    @file: languages.component.css
+    @path: /src/app/admin/core-pages/languages/languages.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Styles of the page "Jazyky" of the core: rows of the central languages (flag,
+        code, name, where offered, actions) and the forms of its windows; phones stack a row.
+    @dependencies: shared-styles/modal.css (am-btn), the colour tokens of the admin.
+*/
+
+.lang-page {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lang-intro {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--color-zinc-600);
+}
+
+.lang-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lang-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.2fr) 2fr auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  background: var(--color-white);
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 14px;
+}
+
+.lang-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lang-flag {
+  width: 24px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.lang-flag--empty {
+  background: var(--color-zinc-100);
+  border: 1px dashed var(--color-zinc-300);
+  box-sizing: border-box;
+}
+
+.lang-flag--lg {
+  width: 40px;
+  height: 30px;
+}
+
+.lang-code {
+  padding: 2px 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--color-zinc-700);
+  background: var(--color-zinc-100);
+  border-radius: 6px;
+}
+
+.lang-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-zinc-900);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lang-tag {
+  padding: 1px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-zinc-600);
+  background: var(--color-zinc-50);
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 999px;
+}
+
+.lang-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lang-app {
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--color-zinc-200);
+  color: var(--color-zinc-600);
+  background: var(--color-zinc-50);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a.lang-app:hover {
+  border-color: var(--color-zinc-400);
+  text-decoration: underline;
+}
+
+.lang-app--on {
+  color: var(--color-emerald-700, #047857);
+  background: var(--color-emerald-50, #ecfdf5);
+  border-color: var(--color-emerald-200, #a7f3d0);
+}
+
+.lang-app--none {
+  border-style: dashed;
+  color: var(--color-zinc-500);
+  background: transparent;
+}
+
+.lang-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.lang-btn {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.lang-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  border: 1px dashed var(--color-zinc-300);
+  border-radius: 14px;
+  font-size: 0.85rem;
+}
+
+.lang-empty--error {
+  color: var(--color-red-700, #b91c1c);
+}
+
+/* ── Windows ─────────────────────────────────────────────────────── */
+
+.lang-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lang-field-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+}
+
+.lang-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lang-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-zinc-700);
+}
+
+.lang-input {
+  padding: 8px 11px;
+  font: inherit;
+  font-size: 0.88rem;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+}
+
+.lang-input:focus {
+  outline: none;
+  border-color: var(--color-zinc-900);
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
+}
+
+.lang-input--mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: lowercase;
+}
+
+.lang-hint {
+  font-size: 0.74rem;
+  color: var(--color-zinc-500);
+}
+
+.lang-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lang-icon-row label {
+  cursor: pointer;
+}
+
+.lang-note {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--color-zinc-700);
+}
+
+.lang-consequences {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--color-zinc-700);
+}
+
+.lang-error {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-red-700, #b91c1c);
+}
+
+@media (max-width: 720px) {
+  .lang-row {
+    grid-template-columns: 1fr;
+  }
+
+  .lang-actions {
+    justify-content: flex-start;
+  }
+
+  .lang-field-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -36,13 +36,6 @@ class TestEditorComponent extends BaseTranslationEditorComponent {
   protected override readonly UPDATE_PERMISSION = 'test-update';
 }
 
-/** File whose `size` is reported as given (content stays tiny). */
-function fileOfSize(name: string, size: number, content = 'x', type = 'text/plain'): File {
-  const f = new File([content], name, { type });
-  Object.defineProperty(f, 'size', { value: size });
-  return f;
-}
-
 /**
  * Waits for a FileReader started by the component (real async I/O): until `done()` holds,
  * max. 1 s.
@@ -70,6 +63,8 @@ describe('BaseTranslationEditorComponent', () => {
   const answer = (overrides: Record<string, Observable<any>> = {}) => {
     const route = (url: string) => overrides[url] ?? ({
       'languages/test': of(shared.languages),
+      // the central languages (Core → Jazyky) - the window of adding offers the ones not offered yet
+      'languages': of([...shared.languages, { code: 'de', name: 'Deutsch', active: false }, { code: 'fr', name: 'Français', active: false }]),
       'translations/test/cz': of(shared.cz),
       'translations/test/en': of(shared.en)
     } as Record<string, Observable<any>>)[url] ?? throwError(() => ({ status: 404 }));
@@ -351,73 +346,58 @@ describe('BaseTranslationEditorComponent', () => {
   }));
 
   /**
-   * @description Icon: none chosen → nothing; not PNG / JPG / WebP → error; > 512 kB → error;
-   *   valid → preview data URL; clear resets; close hides the form.
-   * @input No file; SVG; 600 kB PNG; 1 kB PNG; clearIconSelection(); closeAddForm().
-   * @output Unchanged; 'test-editor.icon_type_error'; 'test-editor.icon_size_error'; preview
-   *   'data:image/png…', no error; '' ; false.
+   * @description The window of adding a language offers the central languages the application
+   *   does not offer yet; closing hides it; the link to the central languages needs the page.
+   * @input openAddForm() (central cz, en, de, fr; the editor offers cz, en); closeAddForm()
+   * @output catalogChoices de, fr; newLangCode '' and no error; showAddForm false
    */
-  it('validates and previews the language icon', async () => {
+  it('offers the central languages not offered yet', () => {
+    component.ngOnInit();
     component.openAddForm();
-    component.onIconFileSelected({ target: { files: [] } } as any);
-    expect(component.newLangIconPreview).toBe('');
-
-    component.onIconFileSelected({ target: { files: [fileOfSize('flag.svg', 100, '<svg/>', 'image/svg+xml')], value: 'x' } } as any);
-    expect(component.addFormError).toBe('test-editor.icon_type_error');
-    expect(component.newLangIconPreview).toBe('');
-
-    component.onIconFileSelected({ target: { files: [fileOfSize('big.png', 600 * 1024, 'x', 'image/png')] } } as any);
-    expect(component.addFormError).toBe('test-editor.icon_size_error');
-
-    component.onIconFileSelected({ target: { files: [fileOfSize('ok.png', 1024, 'png', 'image/png')] } } as any);
-    await readerDone(() => component.newLangIconPreview !== '');
-    expect(component.newLangIconPreview).toMatch(/^data:image\/png/);
-    expect(component.addFormError).toBe('');
-
-    component.clearIconSelection();
-    expect(component.newLangIconPreview).toBe('');
+    expect(component.catalogChoices.map(l => l.code)).toEqual(['de', 'fr']);
+    expect([component.newLangCode, component.addFormError, component.catalogFailed]).toEqual(['', '', false]);
     component.closeAddForm();
     expect(component.showAddForm).toBeFalse();
   });
 
   /**
-   * @description Adding a language sends the icon with its target code; a failed save shows
-   *   the error and keeps the form open.
-   * @input Icon chosen, code 'De ', name 'Deutsch'; quiet POST ok; then the POST failing for 'fr'
-   *   (network, then 422 of the API).
-   * @output FormData icon + target_code 'de', languages incl. de; current 'de';
-   *   'language_save_failed_error', then 'code_format_error'; no global error dialog (quiet POST).
+   * @description Adding a language offers a central language switched off (codes and states only
+   *   - the names and flags belong to the central languages); nothing chosen / a language not
+   *   offered by the central list is refused in the window; a failed save shows the error.
+   * @input openAddForm(); confirm without a choice; choose 'de'; quiet POST ok; then 'fr' with
+   *   the POST failing (network, then 422 errors.unknown).
+   * @output 'choose_language_error' and no POST; FormData languages [{cz on}, {en on}, {de off}]
+   *   only; current 'de'; 'language_save_failed_error', then 'language_unknown_error'; the window
+   *   stays open; no global error dialog (quiet POST).
    */
-  it('adds a language with an icon and reports a failed save', async () => {
+  it('adds a central language switched off and reports a failed save', () => {
     component.ngOnInit();
     const upload = (ctx.dataHandler as any).postQuietly as jasmine.Spy;
     upload.and.returnValue(of({ status: 'ok' }));
 
     component.openAddForm();
-    component.onIconFileSelected({ target: { files: [fileOfSize('de.png', 100, 'png', 'image/png')] } } as any);
-    await readerDone(() => component.newLangIconPreview !== '');
-    component.newLangCode = 'De ';
-    component.newLangName = 'Deutsch';
+    component.confirmAddLang();
+    expect(component.addFormError).toBe('test-editor.choose_language_error');
+    expect(upload).not.toHaveBeenCalled();
+    component.newLangCode = 'de';
     component.confirmAddLang();
 
     const fd = upload.calls.mostRecent().args[1] as FormData;
     expect(upload.calls.mostRecent().args[0]).toBe('languages/test');
-    expect((fd.get('icon') as File).name).toBe('de.png');
-    expect(fd.get('target_code')).toBe('de');
-    expect(JSON.parse(fd.get('languages') as string).map((l: any) => l.code)).toEqual(['cz', 'en', 'de']);
+    expect(JSON.parse(fd.get('languages') as string)).toEqual([{ code: 'cz', active: true }, { code: 'en', active: true }, { code: 'de', active: false }]);
+    expect(fd.get('icon')).toBeNull();
     expect(component.currentLang).toBe('de');
     expect(component.showAddForm).toBeFalse();
 
     upload.and.returnValue(throwError(() => new Error('x')));
     component.openAddForm();
     component.newLangCode = 'fr';
-    component.newLangName = 'Français';
     component.confirmAddLang();
     expect(component.addFormError).toBe('test-editor.language_save_failed_error');
     expect(component.showAddForm).toBeTrue();
-    upload.and.returnValue(throwError(() => ({ status: 422 })));
+    upload.and.returnValue(throwError(() => ({ status: 422, error: { errors: { unknown: ['fr'] } } })));
     component.confirmAddLang();
-    expect(component.addFormError).toBe('test-editor.code_format_error');
+    expect(component.addFormError).toBe('test-editor.language_unknown_error');
     expect((ctx.dataHandler as any).upload).not.toHaveBeenCalled();
   });
 
@@ -441,7 +421,6 @@ describe('BaseTranslationEditorComponent', () => {
 
     component.openAddForm();
     component.newLangCode = 'de';
-    component.newLangName = 'Deutsch';
     component.confirmAddLang();
     expect(component.currentLang).toBe('cz');
     expect(component.isDirty).toBeTrue();
@@ -458,21 +437,17 @@ describe('BaseTranslationEditorComponent', () => {
   });
 
   /**
-   * @description The code field keeps only lowercase letters, at most 2 (typed or pasted) and
-   *   clears an old error of the form.
-   * @input inputs 'TUR', 'ď1 e', 'Sk'; addFormError set before
-   * @output field and newLangCode 'tu', 'e', 'sk'; addFormError ''
+   * @description `?languages=open` (a link of the page of the central languages) asks for the
+   *   window "Jazyky"; other parameters do not.
+   * @input openTabOfUrl({languages: 'open'}); then {tab: 'x'} on a new flag
+   * @output languagesWindowRequested true; false
    */
-  it('keeps only two lowercase letters in the code field', () => {
-    const field = document.createElement('input');
-    const type = (value: string) => { field.value = value; component.onLangCodeInput({ target: field } as unknown as Event); };
-    component.addFormError = 'x';
-    type('TUR');
-    expect([field.value, component.newLangCode, component.addFormError]).toEqual(['tu', 'tu', '']);
-    type('ď1 e');
-    expect(component.newLangCode).toBe('e');
-    type('Sk');
-    expect(field.value).toBe('sk');
+  it('asks for the languages window from the address', () => {
+    (component as any).openTabOfUrl({ get: (name: string) => (name === 'languages' ? 'open' : null) });
+    expect(component.languagesWindowRequested).toBeTrue();
+    component.languagesWindowRequested = false;
+    (component as any).openTabOfUrl({ get: (name: string) => (name === 'tab' ? 'x' : null) });
+    expect(component.languagesWindowRequested).toBeFalse();
   });
 
   /**
@@ -555,8 +530,6 @@ describe('BaseTranslationEditorComponent', () => {
     expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'test-editor.activate_incomplete_message', 'danger');
     expect(component.completeness['en']).toEqual({ page_titles: 1 });
 
-    component.openAddForm();
-    expect(component.newLangActive).toBeFalse();
     en.active = true;
     flush();
   }));

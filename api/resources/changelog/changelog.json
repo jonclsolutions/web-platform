@@ -4,6 +4,18 @@
             "type": "added",
             "area": "core",
             "part": "admin",
+            "text": "Manual: search over every chapter you may see (press / to search, diacritics ignored), links in the texts to other chapters, pages of the manual and admin pages, an \"Open the page in the administration\" button and the ? button opening the chapter of the open tab."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Central languages (Core → Languages): languages are added, renamed, given a flag and deleted in one place; the website and the e-shop choose from them in their Languages window, so removing an application never breaks the languages of the legal documents or the company profile."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
             "text": "Legal documents: a publishing panel (Publish a new version from a day, preview, version history), automatic numbering, moving sections, one edit at a time with a conflict question, unsaved-edit guard and formatting with paragraphs, bullets and links."
         },
         {

@@ -44,6 +44,7 @@ import { migrateLegacyKey } from '../../../shared/utils/legacy-storage';
 import { AdminIconName } from '../admin-icon/admin-icon.component';
 import { RowButton, RowButtonItems } from '../builders/row-button-builder/row-button';
 import { AdminNotificationsService } from '../../../core/services/admin-notifications.service';
+import { AdminModulesService } from '../../admin-modules.service';
 import { announceTexts } from '../../../shared/utils/texts-broadcast';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { APPS } from '../../../apps/apps.registry';
@@ -85,6 +86,10 @@ export interface LangMeta {
  */
 /** Code of a language: two lowercase letters (ISO 639-1), as accepted by the API. */
 export const LANGUAGE_CODE = /^[a-z]{2}$/;
+
+/** Cache key of the central languages (GET `languages`) - ends with `:languages`, so a change on
+ *  the page of the central languages drops it (ResourceCacheService.invalidateEndingWith()). */
+export const CENTRAL_LANGUAGES_CACHE_KEY = 'central:languages';
 
 export interface FlatKey {
   path: string;
@@ -157,6 +162,8 @@ export abstract class BaseTranslationEditorComponent
   private resourceCache = inject(ResourceCacheService);
   /** Orange numbers of the tabs (texts missing in an active language) - AdminNotificationsService. */
   private readonly notifications = inject(AdminNotificationsService);
+  /** Permissions of the admin pages (the link to the central languages). */
+  private readonly adminModules = inject(AdminModulesService);
   /** "Přepsat?" when texts were saved meanwhile elsewhere. */
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly navigator = inject(Core.Router);
@@ -393,19 +400,22 @@ export abstract class BaseTranslationEditorComponent
    */
   private savedValues = new Map<string, string>();
 
+  /** The address asked for the window "Jazyky" (`?languages=open`) - opened once by the view. */
+  languagesWindowRequested = false;
+
   showAddForm: boolean = false;
+  /** Central language chosen in the window of adding a language. */
   newLangCode: string = '';
-  newLangName: string = '';
-  /** A new language is created switched off - it is switched on once complete (`canActivate`). */
-  newLangActive: boolean = false;
+  /** Central languages (Core → Jazyky) - the window of adding offers the ones not offered yet. */
+  catalog: LangMeta[] = [];
+  /** The central languages could not be loaded. */
+  catalogFailed = false;
   /**
    * What every language other than Czech still lacks: code → part (`texts`, `page_titles`, `faq`…)
    * → count; {} = complete. Unknown (not loaded yet) = the API decides on the switch-on.
    */
   completeness: Record<string, Record<string, number>> = {};
   addFormError: string = '';
-  private newLangIconFile: File | null = null;
-  newLangIconPreview: string = '';
 
   showUploadModal: boolean = false;
   uploadLangCode: string = '';
@@ -567,10 +577,13 @@ export abstract class BaseTranslationEditorComponent
 
   /**
    * @description The tab and the language named in the address (`?tab=faq&lang=pl` - a part of
-   *   what a language lacks clicked in the visual editor): opens the tab in that language.
+   *   what a language lacks clicked in the visual editor): opens the tab in that language;
+   *   `?languages=open` asks for the window "Jazyky" (TranslationEditorViewComponent opens it).
    * @param params Query parameters of the page.
    */
   protected openTabOfUrl(params: { get(name: string): string | null }): void {
+    // `?languages=open` (a link of the page of the central languages): the window "Jazyky" opens
+    if (params.get('languages') === 'open') this.languagesWindowRequested = true;
     const tab = params.get('tab');
     if (!tab || !this.tabs.some(t => t.key === tab)) return;
     this.switchTab(tab);
@@ -1139,15 +1152,39 @@ export abstract class BaseTranslationEditorComponent
     this.cd.markForCheck();
   }
 
+  /**
+   * @description Opens the window of adding a language: the central languages (Core → Jazyky)
+   *   the application does not offer yet are loaded to choose from.
+   */
   openAddForm(): void {
-    this.showAddForm     = true;
-    this.newLangCode     = '';
-    this.newLangName     = '';
-    this.newLangActive   = false;
-    this.newLangIconFile = null;
-    this.newLangIconPreview = '';
-    this.addFormError    = '';
+    this.showAddForm  = true;
+    this.newLangCode  = '';
+    this.addFormError = '';
+    this.catalogFailed = false;
+    this.resourceCache.get(CENTRAL_LANGUAGES_CACHE_KEY, () => this.dataHandler.get<LangMeta[]>('languages'), this.LANGUAGES_TTL_MS)
+      .pipe(Core.takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.catalog = Array.isArray(res) ? res : [];
+          this.cd.markForCheck();
+        },
+        error: () => {
+          this.catalog = [];
+          this.catalogFailed = true;
+          this.cd.markForCheck();
+        },
+      });
     this.cd.markForCheck();
+  }
+
+  /** Central languages the application does not offer yet (the choice of the window). */
+  get catalogChoices(): LangMeta[] {
+    return this.catalog.filter(lang => !this.languages.some(own => own.code === lang.code));
+  }
+
+  /** Address of the page of the central languages when the user may open it, else null. */
+  get centralLanguagesUrl(): string | null {
+    return this.adminModules.pageUrl('core', 'languages');
   }
 
   closeAddForm(): void {
@@ -1156,84 +1193,21 @@ export abstract class BaseTranslationEditorComponent
   }
 
   /**
-   * @description Processes user-selected flag file, creates a local preview, and validates file
-   * size.
-   */
-  onIconFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file  = input.files?.[0];
-    if (!file) return;
-
-    // The same limits as the API (TranslationController: png, jpg, jpeg, webp, at most 512 kB).
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      this.addFormError = this.t('icon_type_error');
-      input.value = '';
-      this.cd.markForCheck();
-      return;
-    }
-    if (file.size > 512 * 1024) {
-      this.addFormError = this.t('icon_size_error');
-      this.cd.markForCheck();
-      return;
-    }
-
-    this.newLangIconFile = file;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      this.newLangIconPreview = reader.result as string;
-      this.addFormError = '';
-      this.cd.markForCheck();
-    };
-    reader.readAsDataURL(file);
-  }
-
-  clearIconSelection(): void {
-    this.newLangIconFile    = null;
-    this.newLangIconPreview = '';
-    this.cd.markForCheck();
-  }
-
-  /**
-   * @description Submits a new language definition using multipart/form-data to include flag
-   * imagery. Invalidates the cache of the language list on success.
+   * @description Offers the chosen central language in the application (switched off - its texts
+   *   are written first). Invalidates the cache of the language list on success.
    */
   confirmAddLang(): void {
     const code = this.newLangCode.trim().toLowerCase();
-    const name = this.newLangName.trim();
-
-    if (!code || !name) {
-      this.addFormError = this.t('code_and_name_required_error');
-      this.cd.markForCheck();
-      return;
-    }
-    // two letters (ISO 639-1) - the same as the API, the language of the website URLs (/en/faq)
-    if (!LANGUAGE_CODE.test(code)) {
-      this.addFormError = this.t('code_format_error');
-      this.cd.markForCheck();
-      return;
-    }
-    if (this.languages.some(l => l.code === code)) {
-      this.addFormError = this.t('code_already_exists_error').replace('{code}', code);
+    const chosen = this.catalogChoices.find(lang => lang.code === code);
+    if (!LANGUAGE_CODE.test(code) || !chosen) {
+      this.addFormError = this.t('choose_language_error');
       this.cd.markForCheck();
       return;
     }
 
-    const newLang: LangMeta = {
-      code,
-      name,
-      active:    this.newLangActive,
-      isBuiltIn: false
-    };
-
+    // a new language is offered switched off - it is switched on once complete (`canActivate`)
     const fd = new FormData();
-    fd.append('languages', JSON.stringify([...this.languages, newLang]));
-    fd.append('module', this.MODULE);
-
-    if (this.newLangIconFile) {
-      fd.append('icon',        this.newLangIconFile);
-      fd.append('target_code', code);
-    }
+    fd.append('languages', JSON.stringify([...this.languages, { ...chosen, active: false }].map(lang => ({ code: lang.code, active: !!lang.active }))));
 
     // Quietly: a refusal is explained in the window itself (no second, global dialog).
     this.dataHandler.postQuietly<null>(`languages/${this.MODULE}`, fd)  // 204 since finding #6
@@ -1272,28 +1246,11 @@ export abstract class BaseTranslationEditorComponent
           );
         },
         error: (err) => {
-          this.addFormError = this.t(err?.status === 422 ? 'code_format_error' : 'language_save_failed_error');
+          // 422 errors.unknown: the language was deleted from the central languages meanwhile
+          this.addFormError = this.t(err?.error?.errors?.unknown ? 'language_unknown_error' : 'language_save_failed_error');
           this.cd.markForCheck();
         }
       });
-  }
-
-  /**
-   * @description The code field of a new language: only letters, lowercase, at most 2 - a wrong
-   *   code cannot be typed (diacritics, digits and spaces are dropped as typed / pasted).
-   * @param event Input event of the field.
-   */
-  onLangCodeInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const code = input.value.toLowerCase().replace(/[^a-z]/g, '').slice(0, 2);
-    if (input.value !== code) {
-      input.value = code;
-    }
-    this.newLangCode = code;
-    if (this.addFormError) {
-      this.addFormError = '';
-    }
-    this.cd.markForCheck();
   }
 
   askDeleteLang(lang: LangMeta): void {
@@ -1359,7 +1316,7 @@ export abstract class BaseTranslationEditorComponent
     this.cd.markForCheck();
 
     const fd = new FormData();
-    fd.append('languages', JSON.stringify(this.languages));
+    fd.append('languages', JSON.stringify(this.languages.map(l => ({ code: l.code, active: !!l.active }))));
     fd.append('module', this.MODULE);
 
     this.dataHandler.postQuietly<null>(`languages/${this.MODULE}`, fd)  // 204 since finding #6

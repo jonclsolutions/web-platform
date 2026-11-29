@@ -203,7 +203,7 @@ class KnowledgeBaseTest extends TestCase
      *   manual for the same readers: the same permission as the route, null for a page without one,
      *   'sysadmin' for a sysadminGuard page.
      * @input The real admin routes of the core and the applications, the merged structure.json.
-     * @output The 13 pages of the core and at least one page of every application whose admin
+     * @output The 14 pages of the core and at least one page of every application whose admin
      *   route file exists, each with an existing manual page of its permission; no manual page
      *   used twice.
      */
@@ -250,11 +250,110 @@ class KnowledgeBaseTest extends TestCase
         }
 
         $perModule = array_count_values(array_map(fn (string $route) => strtok($route, '/'), array_keys($checked)));
-        $this->assertSame(13, $perModule['core'] ?? 0, 'core pages');
+        $this->assertSame(14, $perModule['core'] ?? 0, 'core pages');
         foreach (glob(base_path('../erp/src/app/apps/*/admin/*-admin.routes.ts')) as $file) {
             $app = basename(dirname($file, 2));
             $this->assertGreaterThan(0, $perModule[$app] ?? 0, "{$app} pages");
         }
         $this->assertSame(count($checked), count(array_unique($checked)));
+    }
+
+    /**
+     * @description Search: only the pages and sections the user may see, every word (at least 2
+     *   characters), case and diacritics ignored, a match in a heading first; each result has the
+     *   section index (kb-s-N), a snippet without the link markup and the highlights of the words;
+     *   a too short query finds nothing, a too long one is refused; guests get 401.
+     * @input guest; account with no permission: "spravovat účty" (administrators needs a permission);
+     *   with core-administrators-view: "AKTIVACNI odkaz"; "a"; 501 characters.
+     * @output 401; no administrators result; then results of administrators with the words
+     *   highlighted (case / diacritics ignored), anchors of sections, no "](" in a snippet; [];
+     *   422.
+     */
+    public function test_search_follows_the_permissions(): void
+    {
+        $this->getJson('/api/knowledge-base/search?q=jazyk')->assertStatus(401);
+
+        $this->signIn($this->userWith([]));
+        $pages = array_column($this->getJson('/api/knowledge-base/search?q=' . urlencode('spravovat účty'))->assertOk()->json('data'), 'page');
+        $this->assertNotContains('administrators', $pages);
+
+        $this->signIn($this->userWith(['core-administrators-view']));
+        $results = $this->getJson('/api/knowledge-base/search?q=' . urlencode('AKTIVACNI odkaz'))->assertOk()->json('data');
+        $this->assertNotEmpty($results);
+        $this->assertContains('administrators', array_column($results, 'page'));
+        $page = $this->getJson('/api/knowledge-base/pages/administrators')->json('data');
+        foreach ($results as $result) {
+            $this->assertStringNotContainsString('](', $result['snippet']);
+            $this->assertNotEmpty($result['highlights']);
+            foreach ($result['highlights'] as [$at, $length]) {
+                $word = KnowledgeBase::normalize(mb_substr($result['snippet'], $at, $length));
+                $this->assertTrue(str_starts_with($word, 'aktivacni') || str_starts_with($word, 'odkaz'), $word);
+            }
+            if ($result['page'] === 'administrators' && $result['anchor'] !== null) {
+                $this->assertSame($page['sections'][$result['anchor']]['heading'] ?? '', $result['heading']);
+            }
+        }
+        $this->assertNotContains('chapter-10', array_column(array_filter($results, fn ($r) => $r['page'] === 'administrators'), 'heading'));
+
+        $this->assertSame([], $this->getJson('/api/knowledge-base/search?q=a')->json('data'));
+        $this->getJson('/api/knowledge-base/search?q=' . str_repeat('x', 501))->assertStatus(422);
+        $this->assertSame(['jazyku', 'kod'], KnowledgeBase::queryWords('  Jazyků, KÓD! a  '));
+        $this->assertSame(mb_strlen('Čeština Ů'), mb_strlen(KnowledgeBase::normalize('Čeština Ů')));
+    }
+
+    /**
+     * @description Every link of the manual's texts (`[text](target)`) leads somewhere: `#key` to a
+     *   section of the same page, `kb:page` / `kb:page#key` to an existing page (and its section),
+     *   `/admin/…` to a page of the admin routes (core or an application), `https://` / `mailto:` /
+     *   `tel:` outside; nothing else.
+     * @input Every page of every language file (core + applications), the admin route files.
+     * @output No broken link (the message names the page and the target).
+     */
+    public function test_links_of_the_texts_lead_somewhere(): void
+    {
+        $structure = collect($this->file('structure')['pages'])->pluck('id')->all();
+        $adminPaths = [];
+        $routing = (string) file_get_contents(base_path('../erp/src/app/admin/admin-routing.module.ts'));
+        $core = substr($routing, (int) strpos($routing, "path: 'core'"));
+        preg_match_all("/\\{ path: '([a-z0-9-]+)', component:/", $core, $m);
+        foreach ($m[1] as $path) {
+            $adminPaths[] = "/admin/core/{$path}";
+        }
+        foreach (glob(base_path('../erp/src/app/apps/*/admin/*-admin.routes.ts')) as $file) {
+            $app = basename(dirname($file, 2));
+            preg_match_all("/path: '([a-z0-9-]+)'/", (string) file_get_contents($file), $m);
+            foreach ($m[1] as $path) {
+                $adminPaths[] = "/admin/{$app}/{$path}";
+            }
+        }
+        $this->assertContains('/admin/core/languages', $adminPaths);
+
+        $broken = [];
+        $count = 0;
+        foreach (['cz', 'en'] as $lang) {
+            $pages = $this->file($lang)['pages'];
+            $keysOf = fn (string $id) => array_values(array_filter(array_column($pages[$id]['sections'] ?? [], 'key')));
+            foreach ($pages as $id => $page) {
+                preg_match_all('/\[([^\]\n]+)\]\(([^)\s]+)\)/u', json_encode($page, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $links, PREG_SET_ORDER);
+                foreach ($links as [, , $target]) {
+                    $count++;
+                    $ok = match (true) {
+                        str_starts_with($target, '#') => in_array(substr($target, 1), $keysOf($id), true),
+                        str_starts_with($target, 'kb:') => (function () use ($target, $structure, $keysOf) {
+                            [$pageId, $key] = array_pad(explode('#', substr($target, 3), 2), 2, null);
+                            return in_array($pageId, $structure, true) && ($key === null || in_array($key, $keysOf($pageId), true));
+                        })(),
+                        str_starts_with($target, '/admin/') => in_array(strtok($target, '?#'), $adminPaths, true)
+                            || in_array(implode('/', array_slice(explode('/', strtok($target, '?#')), 0, 4)), $adminPaths, true),
+                        default => preg_match('#^(https://|mailto:|tel:)#', $target) === 1,
+                    };
+                    if (!$ok) {
+                        $broken[] = "{$lang}/{$id}: {$target}";
+                    }
+                }
+            }
+        }
+        $this->assertGreaterThan(50, $count);
+        $this->assertSame([], $broken);
     }
 }

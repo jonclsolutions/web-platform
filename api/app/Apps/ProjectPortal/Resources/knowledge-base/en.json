@@ -312,7 +312,7 @@
                 },
                 {
                   "label": "Confirmation",
-                  "text": "The client receives a confirmation e-mail in the language of the form (chapter 04).",
+                  "text": "The client receives a confirmation e-mail in the language of the form ([chapter 04](#email)).",
                   "active": false
                 }
               ]
