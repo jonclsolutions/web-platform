@@ -2400,7 +2400,7 @@
                 },
                 {
                   "title": "Úpravy účtů",
-                  "text": "Oprávnění core-administrators-update. V řádku účtu přibudou akce pro úpravu, změnu hesla a opětovné odeslání aktivace."
+                  "text": "Oprávnění core-administrators-update. V řádku účtu přibudou akce pro úpravu, odkaz na nové heslo a opětovné odeslání aktivace; ve vlastním řádku akce pro změnu svého hesla."
                 },
                 {
                   "title": "Mazání účtů",
@@ -2415,6 +2415,11 @@
                   "text": "Jen sysadmin vidí nastavení povolených e-mailových domén, smí vynutit dvoufázové ověření u konkrétního účtu a smí pracovat s účty, které mají roli sysadmin."
                 }
               ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Účet, který má oprávnění, jež vy nemáte (třeba účet nadřízeného), uvidíte jen ke čtení: nejde upravit, smazat, obnovit ani mu poslat e-mail s odkazem. Spravuje ho sysadmin nebo účet se všemi jeho oprávněními."
             }
           ]
         },
@@ -2490,6 +2495,10 @@
                   "text": "Účet je odstraněn z koše natrvalo. Tento krok nelze vrátit."
                 }
               ]
+            },
+            {
+              "type": "text",
+              "content": "Stav vidíte ve sloupci Stav v tabulce (i na mobilní kartě) jako barevný štítek: Aktivní, Čeká na aktivaci, Zablokovaný. Podle stavu lze i filtrovat ([kapitola 13](#chapter-13))."
             }
           ]
         },
@@ -2638,7 +2647,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Akce vlevo dole v okně účtu. Je vidět jen u účtů, které ještě nebyly aktivovány, a jen pokud máte oprávnění upravovat účty."
+              "content": "Akce „Poslat aktivační e-mail“ (obálka) v řádku účtu i v okně účtu. Je vidět jen u účtů, které ještě nebyly aktivovány, pokud máte oprávnění upravovat účty a účet smíte spravovat. V okně účtu je i datum, do kdy aktuální aktivační odkaz platí."
             },
             {
               "type": "grid",
@@ -2685,7 +2694,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "U účtu, který už aktivovaný je, systém pouze oznámí, že účet je aktivní, a nic neodešle. Zapomenuté heslo aktivovaného účtu řeší [kapitola 11](#chapter-11). Pokud se e-mail nepodaří odeslat, zobrazí se chyba - zkuste to později, a pokud potíž trvá, kontaktujte sysadmina."
+              "content": "U účtu, který už aktivovaný je, systém pouze oznámí, že účet je aktivní, a nic neodešle. Zapomenuté heslo aktivovaného účtu řeší [kapitola 11](#chapter-11). Pokud se e-mail nepodaří odeslat, zobrazí se chyba - zkuste to později, a pokud potíž trvá, kontaktujte sysadmina. Jednomu účtu lze poslat nejvýš 3 e-maily s odkazem za hodinu."
             }
           ]
         },
@@ -2696,6 +2705,10 @@
             {
               "type": "text",
               "content": "Každý účet má právě jednu roli. Role je pojmenovaná sada oprávnění a určuje, co uživatel v administraci vidí a smí dělat. K roli lze jednotlivému účtu přidat oprávnění navíc - hodí se, když jeden člověk potřebuje výjimečně něco, co jeho role neobsahuje. Role samotné se na této stránce nevytvářejí ani neupravují, zde je pouze přidělujete."
+            },
+            {
+              "type": "text",
+              "content": "Seznam oprávnění navíc je rozdělený podle modulů (Core, Web, E-shop…) a ukazuje název oprávnění, pod ním drobně technický klíč. Oprávnění, která už dává vybraná role, se v seznamu neukazují – text pod polem uvádí, kolik jich role dává."
             },
             {
               "type": "grid",
@@ -2746,7 +2759,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Změna role vždy smaže všechna oprávnění navíc. Je to záměr - uživatel si do nové role nepřenáší výjimky z té staré."
+              "content": "Změna role vždy smaže všechna oprávnění navíc. Formulář na to upozorní u pole role hned po výběru nové role, ještě před uložením. Je to záměr - uživatel si do nové role nepřenáší výjimky z té staré."
             }
           ]
         },
@@ -2806,6 +2819,11 @@
               "content": "Ověřovací kód nikdy nikomu nesdělujte. Pokud uživateli přijde kód, aniž by se sám přihlašoval, někdo zná jeho heslo - má si ho ihned změnit."
             },
             {
+              "type": "alert",
+              "variant": "info",
+              "content": "Dvoufázové ověření jiného účtu může vypnout jen sysadmin; ostatním je u zapnutého ověření pole uzamčené. Majitel účtu dostane o vypnutí e-mail. Zapnout ověření může každý, kdo smí účet upravovat, a své vlastní ověření si každý zapíná i vypíná sám (pokud není vynucené)."
+            },
+            {
               "type": "note",
               "content": "Po několika neúspěšných pokusech o přihlášení může přihlašovací stránka navíc vyžadovat ověření, že se nepřihlašuje robot. Jde o běžnou ochranu, po úspěšném ověření se přihlášení dokončí normálně."
             }
@@ -2824,7 +2842,7 @@
                 },
                 {
                   "label": "2. Zkontrolujte předvyplněné údaje",
-                  "text": "Formulář se otevře s aktuálními údaji účtu. V seznamu oprávnění jsou zaškrtnutá oprávnění z role (uzamčená) i oprávnění navíc (lze je měnit)."
+                  "text": "Formulář se otevře s aktuálními údaji účtu, v nadpisu je jméno účtu. V seznamu oprávnění navíc jsou zaškrtnutá ta, která účet má; oprávnění z role se neukazují."
                 },
                 {
                   "label": "3. Upravte, co potřebujete",
@@ -2841,7 +2859,7 @@
               "cards": [
                 {
                   "title": "E-mail",
-                  "text": "Změna přihlašovacího e-mailu. Adresa musí být jedinečná. Omezení povolených domén se při úpravě nekontroluje, platí jen pro zakládání účtů."
+                  "text": "Změna přihlašovacího e-mailu - u cizího účtu jen sysadmin. Adresa musí být jedinečná a odpovídat povoleným doménám ([kapitola 16](#chapter-16)). Změna účet odhlásí a oznámí se na starou i novou adresu."
                 },
                 {
                   "title": "Celé jméno",
@@ -2865,14 +2883,14 @@
                 },
                 {
                   "title": "Interní poznámka",
-                  "text": "Volný text pro správce, viditelný v detailu účtu."
+                  "text": "Volný text pro správce (nejvýš 2 000 znaků), viditelný v detailu účtu."
                 }
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Účet s rolí sysadmin smí upravovat pouze sysadmin. Ostatním systém úpravu odmítne a pokus zaznamená."
+              "content": "Účet s rolí sysadmin smí upravovat pouze sysadmin a účet s oprávněními, která nemáte, se vám otevře jen ke čtení. Pokus o změnu systém odmítne a zaznamená."
             }
           ]
         },
@@ -2930,7 +2948,7 @@
         },
         {
           "key": "chapter-11",
-          "heading": "11. Hesla - zapomenuté heslo a změna hesla",
+          "heading": "11. Hesla - zapomenuté heslo a odkaz na nové heslo",
           "blocks": [
             {
               "type": "text",
@@ -2944,8 +2962,8 @@
                   "text": "Uživatel si heslo obnoví sám z přihlašovací stránky. Je to doporučená cesta - nové heslo nezná nikdo jiný a administrátor nemusí nic dělat."
                 },
                 {
-                  "title": "Heslo musí změnit administrátor",
-                  "text": "Použijte, když se uživatel nedostane ke své e-mailové schránce, nebo když je třeba heslo změnit okamžitě (například při podezření na únik). Heslo změníte akcí s ikonou klíče."
+                  "title": "Pošlete odkaz na nové heslo",
+                  "text": "Použijte, když si uživatel neumí obnovu spustit sám, nebo když má heslo kvůli podezření na únik změnit hned. Akce „Odkaz na nové heslo“ mu pošle e-mail s odkazem (platí 24 hodin), kterým si heslo nastaví sám. Cizí heslo nikdo - ani sysadmin - nastavit nemůže, takže nové heslo zná jen majitel."
                 },
                 {
                   "title": "Účet nebyl nikdy aktivován",
@@ -2988,34 +3006,30 @@
             },
             {
               "type": "text",
-              "content": "Změna hesla administrátorem - postup:"
+              "content": "Odkaz na nové heslo - postup:"
             },
             {
               "type": "flow",
               "steps": [
                 {
-                  "label": "1. Klikněte na klíč",
-                  "text": "V řádku účtu klikněte na akci s ikonou klíče. Akce je vidět jen s oprávněním upravovat účty."
+                  "label": "1. Klikněte na odkaz",
+                  "text": "V řádku účtu nebo v okně účtu klikněte na akci „Odkaz na nové heslo“. Je vidět u aktivních účtů, které smíte spravovat (ne u čekajících na aktivaci a zablokovaných)."
                 },
                 {
-                  "label": "2. Zkontrolujte účet",
-                  "text": "V nadpisu formuláře je e-mail účtu, kterému heslo měníte. Ujistěte se, že jde o správný účet."
+                  "label": "2. Potvrďte",
+                  "text": "Dialog ukáže e-mail, kam odkaz přijde. Potvrďte tlačítkem pro odeslání odkazu."
                 },
                 {
-                  "label": "3. Zadejte SVÉ aktuální heslo",
-                  "text": "První pole slouží k potvrzení, že změnu provádíte opravdu vy. Zadejte do něj své vlastní přihlašovací heslo - ne heslo uživatele, kterému heslo měníte."
+                  "label": "3. Uživatel si heslo nastaví",
+                  "text": "Uživatel otevře e-mail „Set a new password for your account“, klikne na tlačítko a nastaví nové heslo stejně jako při obnově (kroky 4 a 5 výše). Dokud to neudělá, platí jeho dosavadní heslo."
                 },
                 {
-                  "label": "4. Zadejte nové heslo",
-                  "text": "Nové heslo zadejte a pro kontrolu zopakujte. Musí mít 8 až 64 znaků a obsahovat písmeno, číslici a speciální znak."
+                  "label": "4. Při podezření na zneužití",
+                  "text": "Účet nejdřív zablokujte ([kapitola 10](#chapter-10)) - blokace ho okamžitě odhlásí. Odkaz pošlete až po odblokování; zablokovanému účtu ho systém neodešle."
                 },
                 {
-                  "label": "5. Uložte",
-                  "text": "Systém potvrdí, že heslo bylo změněno. Pokud jste své heslo v prvním poli zadali špatně, změna se neprovede a zobrazí se chyba."
-                },
-                {
-                  "label": "6. Předejte heslo bezpečně",
-                  "text": "Nové heslo sdělte uživateli bezpečnou cestou (osobně nebo telefonicky, ne e-mailem) a požádejte ho, ať si ho co nejdříve změní na vlastní."
+                  "label": "5. Vlastní heslo",
+                  "text": "Své heslo změníte v Můj účet → Zabezpečení nebo akcí „Moje heslo“ ve svém řádku tabulky. Zadáte své aktuální heslo a nové heslo dvakrát."
                 }
               ]
             },
@@ -3027,7 +3041,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Heslo účtu s rolí sysadmin smí změnit jen jeho majitel nebo jiný sysadmin."
+              "content": "Odkaz pro účet s rolí sysadmin smí poslat jen jiný sysadmin. Jednomu účtu lze poslat nejvýš 3 odkazy za hodinu."
             }
           ]
         },
@@ -3037,7 +3051,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Kliknutím na řádek otevřete účet. Bez oprávnění k úpravám okno jen ukáže všechny údaje účtu - nic v něm nelze změnit - a zavřete ho tlačítkem pro zavření."
+              "content": "Kliknutím na řádek otevřete účet; nadpis okna je jméno účtu. Bez oprávnění k úpravám - nebo u účtu, který má oprávnění, jež vy nemáte - okno jen ukáže všechny údaje účtu (bez dotazu na heslo), nic v něm nelze změnit, a zavřete ho tlačítkem pro zavření."
             },
             {
               "type": "grid",
@@ -3101,7 +3115,7 @@
             },
             {
               "type": "note",
-              "content": "Tip: hledání nad tabulkou prohledává jméno a e-mail. Podle role nehledá - k tomu použijte filtr podle role."
+              "content": "Tip: hledání nad tabulkou prohledává jméno a e-mail. Podle role nehledá - k tomu použijte filtr podle role. Filtr Stav ukáže jen aktivní účty, účty čekající na aktivaci, nebo zablokované."
             }
           ]
         },
@@ -3153,7 +3167,7 @@
                 },
                 {
                   "label": "4. Trvalé smazání",
-                  "text": "Akcí pro trvalé smazání v koši účet odstraníte natrvalo (vyžaduje oprávnění mazat účty). Tento krok nelze vrátit."
+                  "text": "Akcí pro trvalé smazání v koši účet odstraníte natrvalo (vyžaduje oprávnění mazat účty). Trvale smazat jde jen účet, který je v koši. Tento krok nelze vrátit."
                 },
                 {
                   "label": "5. Návrat k aktivním účtům",
@@ -3171,6 +3185,10 @@
                 {
                   "title": "Účty sysadmin",
                   "text": "Účet s rolí sysadmin smí smazat i obnovit z koše jen jiný sysadmin. Smazání účtu (i do koše) ho okamžitě odhlásí ze všech zařízení. Při hromadném vyprázdnění koše zůstanou účty sysadmin v koši, pokud koš nevyprazdňuje sysadmin."
+                },
+                {
+                  "title": "Účty s většími oprávněními",
+                  "text": "Účet, který má oprávnění, jež vy nemáte, nesmažete ani neobnovíte. Při vyprázdnění koše v něm zůstane a systém řekne, kolik účtů zůstalo."
                 },
                 {
                   "title": "E-mail účtu v koši je obsazený",
@@ -3218,7 +3236,7 @@
               "steps": [
                 {
                   "label": "1. Nastavení hlavní domény",
-                  "text": "Do pole hlavní domény napište doménu a klikněte na tlačítko pro uložení vedle pole. Systém uložení potvrdí. Hlavní doména se ukládá jen tímto tlačítkem."
+                  "text": "Do pole hlavní domény napište doménu a klikněte na tlačítko pro uložení vedle pole. Pokud by tím některé účty ztratily přístup, systém se před uložením zeptá a vyjmenuje je. Po uložení potvrdí změnu i počet odhlášených účtů. Hlavní doména se ukládá jen tímto tlačítkem."
                 },
                 {
                   "label": "2. Přidání výjimky",
@@ -3230,7 +3248,7 @@
                 },
                 {
                   "label": "4. Odebrání výjimky",
-                  "text": "Křížkem u položky výjimku odeberete. Odebrání platí okamžitě: účty, které tím přestanou být povolené, jsou hned odhlášené a už se nepřihlásí - týká se to všech rolí, i sysadmina. Změnu, která by zablokovala vás samotné, systém neuloží; nejdřív si přidejte výjimku pro svůj e-mail."
+                  "text": "Křížkem u položky výjimku odeberete. Pokud by tím některé účty ztratily přístup, systém se nejdřív zeptá a vyjmenuje je; po odebrání jsou hned odhlášené a už se nepřihlásí - týká se to všech rolí, i sysadmina. Změnu, která by zablokovala vás samotné, systém neuloží; nejdřív si přidejte výjimku pro svůj e-mail."
                 },
                 {
                   "label": "5. Zavření okna",
@@ -3241,7 +3259,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Omezení platí jen pro zakládání nových účtů. Existující účty zůstávají beze změny, i když jejich e-mail povoleným doménám neodpovídá, a omezení se nekontroluje ani při úpravě e-mailu existujícího účtu. Pokus o založení účtu s nepovolenou adresou systém odmítne a zaznamená jako bezpečnostní událost."
+              "content": "Omezení platí pro zakládání účtů, pro změnu přihlašovacího e-mailu i pro každé přihlášení. Účet, jehož e-mail přestane odpovídat povoleným doménám, se odhlásí a už se nepřihlásí. Pokus o založení účtu s nepovolenou adresou systém odmítne a zaznamená jako bezpečnostní událost."
             }
           ]
         },
@@ -3258,7 +3276,7 @@
               "cards": [
                 {
                   "title": "Účty sysadmin spravuje jen sysadmin",
-                  "text": "Založení, úprava, povýšení na sysadmina, změna hesla cizího účtu sysadmin i jeho smazání jsou vyhrazeny roli sysadmin."
+                  "text": "Založení, úprava, povýšení na sysadmina, odkaz na nové heslo, obnova i smazání účtu sysadmin jsou vyhrazeny roli sysadmin."
                 },
                 {
                   "title": "Sysadmin má vždy dvoufázové ověření",
@@ -3271,6 +3289,18 @@
                 {
                   "title": "Sám sebe nezablokujete ani nesmažete",
                   "text": "Vlastní účet nelze zablokovat ani smazat a vlastní roli si nelze změnit."
+                },
+                {
+                  "title": "Účet nad vámi je jen ke čtení",
+                  "text": "Účet s oprávněním, které sami nemáte, nemůžete upravit, smazat, obnovit, vypnout mu dvoufázové ověření ani mu poslat e-mail s odkazem."
+                },
+                {
+                  "title": "Cizí heslo nezná nikdo",
+                  "text": "Heslo si každý nastavuje sám - aktivací, obnovou nebo odkazem na nové heslo. Administrátor cizí heslo nastavit nemůže."
+                },
+                {
+                  "title": "Trvale smazat jde jen z koše",
+                  "text": "Aktivní účet nejde smazat natrvalo jedním krokem - nejdřív se vždy přesune do koše."
                 },
                 {
                   "title": "Nikdo nerozdá víc, než sám má",
@@ -3305,15 +3335,15 @@
                 },
                 {
                   "title": "Uživatel zapomněl heslo",
-                  "text": "Odkažte ho na odkaz pro zapomenuté heslo na přihlašovací stránce. Až když to nejde, změňte heslo sami ([kapitola 11](#chapter-11))."
+                  "text": "Odkažte ho na odkaz pro zapomenuté heslo na přihlašovací stránce, nebo mu pošlete odkaz na nové heslo ([kapitola 11](#chapter-11))."
                 },
                 {
                   "title": "Uživateli nechodí ověřovací kód",
-                  "text": "Nechte zkontrolovat nevyžádanou poštu a po 60 sekundách vyžádat kód znovu. Pokud ověření není vynucené, lze ho v úpravě účtu dočasně vypnout."
+                  "text": "Nechte zkontrolovat nevyžádanou poštu a po 60 sekundách vyžádat kód znovu. Pokud ověření není vynucené, může ho dočasně vypnout sysadmin (majitel o tom dostane e-mail)."
                 },
                 {
                   "title": "Podezření na zneužití účtu",
-                  "text": "Účet ihned zablokujte - uživatel bude odhlášen všude. Poté změňte heslo, situaci prověřte a teprve pak účet odblokujte."
+                  "text": "Účet ihned zablokujte - uživatel bude odhlášen všude. Situaci prověřte, účet odblokujte a pošlete mu odkaz na nové heslo ([kapitola 11](#chapter-11))."
                 },
                 {
                   "title": "Uživatel ve firmě končí",
@@ -3321,7 +3351,7 @@
                 },
                 {
                   "title": "Nevidím tlačítko nebo položku nabídky",
-                  "text": "Chybí vám příslušné oprávnění ([kapitola 01](#chapter-01)), nebo akce pro daný účet nedává smysl - například odeslání aktivace u aktivovaného účtu."
+                  "text": "Chybí vám příslušné oprávnění ([kapitola 01](#chapter-01)), účet má oprávnění, která vy nemáte (je jen ke čtení), nebo akce pro daný účet nedává smysl - například odeslání aktivace u aktivovaného účtu."
                 },
                 {
                   "title": "V seznamu chybí role",
@@ -3337,7 +3367,11 @@
                 },
                 {
                   "title": "Pole ve formuláři nejde změnit",
-                  "text": "Pole je uzamčené pravidlem: dvoufázové ověření u vynucených účtů, blokace u účtů sysadmin, oprávnění obsažená v roli."
+                  "text": "Pole je uzamčené pravidlem: dvoufázové ověření u vynucených účtů a u cizích účtů se zapnutým ověřením (vypíná jen sysadmin), blokace u účtů sysadmin, vlastní role."
+                },
+                {
+                  "title": "Odeslání hlásí příliš mnoho e-mailů",
+                  "text": "Jednomu účtu lze poslat nejvýš 3 e-maily s odkazem (aktivace, nové heslo) za hodinu. Počkejte a zkuste to znovu."
                 },
                 {
                   "title": "Zobrazila se chyba, které nerozumím",

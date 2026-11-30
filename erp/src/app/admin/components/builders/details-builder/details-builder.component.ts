@@ -41,6 +41,8 @@ providers: [DatePipe, CurrencyPipe]
 })
 export class DetailsBuilderComponent {
   @Input() itemData: any;
+  /** Heading of the popup (e.g. the name of the record); empty = the general "detail" title. */
+  @Input() heading = '';
   @Input() itemDetailColumns: ItemDetailsColumns[] = [];
   @Input() inputDefinitions: InputDefinition[] = [];
   @Output() closeDetails = new EventEmitter<void>();

@@ -1038,6 +1038,28 @@
     "error_size": "Fotka je větší než 2 MB – vyberte menší."
   },
   "administrators": {
+    "policy_sessions_revoked": "Odhlášené účty: {count}.",
+    "policy_impact_confirm": "Uložit i tak",
+    "policy_impact_more": "a další ({count})",
+    "policy_impact_message": "Účty, které se po změně už nepřihlásí a budou hned odhlášeny ({count}): {accounts}. Pokračovat?",
+    "policy_impact_title": "Někdo ztratí přístup",
+    "password_link_sent": "Odkaz na nové heslo byl odeslán na {email}.",
+    "password_link_confirm_button": "Poslat odkaz",
+    "password_link_confirm_message": "Na {email} přijde odkaz (platí 24 hodin), kterým si majitel účtu nastaví nové heslo sám. Současné heslo platí, dokud ho nezmění.",
+    "password_link_confirm_title": "Poslat odkaz na nové heslo?",
+    "field_permissions_role_hint": "Role „{role}“ už dává {count} oprávnění – tady vyberte jen ta navíc.",
+    "field_role_change_resets_hint": "Po uložení se dodatečná oprávnění účtu odeberou – nová role přinese svá.",
+    "field_enable_2fa_off_sysadmin_hint": "Dvoufázové ověření jiného účtu může vypnout jen sysadmin (nebo majitel účtu sám).",
+    "field_internal_note_hint": "Vidí ji jen správci účtů, nejvýš 2 000 znaků.",
+    "details_activation_expires": "Aktivační odkaz platí do",
+    "details_status": "Stav účtu",
+    "filter_status_placeholder": "Všechny stavy",
+    "status_blocked": "Zablokovaný",
+    "status_pending": "Čeká na aktivaci",
+    "status_active": "Aktivní",
+    "col_2fa": "2FA",
+    "col_status": "Stav",
+    "btn_password_link": "Odkaz na nové heslo",
     "field_role_own_account_hint": "Vlastní roli nelze změnit. Požádejte jiného administrátora.",
     "field_enable_2fa_forced_by_role_hint": "Dvoufázové ověření vyžaduje role účtu, nelze ho změnit.",
     "field_enable_2fa_forced_by_admin_hint": "Dvoufázové ověření pro tento účet vynutil sysadmin, nelze ho změnit.",
@@ -1056,8 +1078,8 @@
 
     "btn_details": "Detaily",
     "btn_edit": "Upravit",
-    "btn_password": "Heslo",
-    "btn_activate": "Aktivace",
+    "btn_password": "Moje heslo",
+    "btn_activate": "Poslat aktivační e-mail",
     "btn_delete": "Smazat",
 
     "field_avatar_label": "Profilová fotka",
@@ -1085,8 +1107,7 @@
     "col_name": "Jméno",
     "col_email": "Přihlašovací e-mail",
     "col_role": "Role",
-    "col_blocked": "Blokován",
-    "col_last_login": "Poslední log",
+    "col_last_login": "Poslední přihlášení",
     "col_deleted": "Smazáno",
 
     "filter_id_placeholder": "ID",
@@ -1097,7 +1118,7 @@
     "details_id": "ID uživatele",
     "details_avatar": "Fotka",
     "details_full_name": "Celé jméno",
-    "details_email": "Přihlašovací E-mail",
+    "details_email": "Přihlašovací e-mail",
     "details_role": "Přiřazená role",
     "details_extra_permissions": "Dodatečná oprávnění (nad rámec role)",
     "details_blocked": "Účet zablokován",
@@ -1115,8 +1136,6 @@
     "reset_password_title_default": "Změna hesla",
     "reset_password_title_with_email": "Změna hesla — {email}",
 
-    "role_changed_title": "Role byla změněna",
-    "role_changed_message": "Při změně role se všechna dodatečná oprávnění účtu resetují na oprávnění nové role.",
     "success_title": "Úspěch",
     "account_updated": "Účet byl upraven.",
     "account_created": "Účet byl vytvořen.",
@@ -1152,8 +1171,7 @@
     "allowed_emails_empty": "Žádné jednotlivě povolené e-maily.",
     "btn_close": "Zavřít",
 
-    "graph_date_field_label": "Datum vytvoření",
-    "filter_blocked_placeholder": "-- Blokován --"
+    "graph_date_field_label": "Datum vytvoření"
   },
   "core-logs": {
     "table_header": "Logy systému",
@@ -1444,6 +1462,16 @@
   "home": "Úvod administrace"
 },
 "data-handler": {
+  "codes": {
+    "ACCOUNT_ABOVE_YOU": "Tento účet má oprávnění, která vy nemáte – spravovat ho může jen sysadmin nebo účet se všemi jeho oprávněními.",
+    "TWO_FA_OFF_SYSADMIN_ONLY": "Dvoufázové ověření jiného účtu může vypnout jen sysadmin.",
+    "PASSWORD_OWN_ONLY": "Heslo si každý nastavuje sám – pošlete účtu odkaz na nové heslo.",
+    "MOVE_TO_TRASH_FIRST": "Účet nejdřív přesuňte do koše – trvale smazat jde jen účet v koši.",
+    "ACCOUNT_NOT_ACTIVATED": "Účet ještě není aktivovaný – pošlete mu aktivační e-mail.",
+    "ACCOUNT_BLOCKED": "Účet je zablokovaný – ani s novým heslem by se nepřihlásil.",
+    "TOO_MANY_LINKS": "Tomuto účtu odešlo příliš mnoho e-mailů. Zkuste to znovu za hodinu.",
+    "EMAIL_IN_TRASH": "Účet s tímto e-mailem je v koši – obnovte ho, nebo ho tam trvale smažte."
+  },
   "dialog_title": "Chyba API",
   "unknown_error": "Došlo k neznámé chybě!",
   "client_side_error": "Chyba na straně klienta: {message}",

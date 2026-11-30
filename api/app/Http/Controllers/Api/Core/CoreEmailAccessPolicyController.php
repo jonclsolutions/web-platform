@@ -12,6 +12,9 @@
  * middleware on the routes, the sysadmin role is checked in every method (same pattern as
  * CoreRoleController). This controller manages the policy DATA; it is enforced when an account
  * is created (UserController) and at every login / request.
+ * @note (accounts audit AC-04, 2026-11-29) A change that takes the access from accounts ends their
+ * sessions at once. `impact()` tells the admin BEFORE saving who would lose the access (the change is
+ * applied in a transaction that is always rolled back), the saves answer `meta.sessions_revoked`.
  */
 
 namespace App\Http\Controllers\Api\Core;
@@ -35,6 +38,12 @@ class CoreEmailAccessPolicyController extends Controller
     use LogsActivity, RequiresPasswordConfirmation;
 
     private const SYSADMIN_ROLE_NAME = 'sysadmin';
+
+    /** Valid company domain (e.g. example.com) - without "@", path or port. */
+    private const DOMAIN_REGEX = '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i';
+
+    /** At most this many affected accounts are listed by impact() (the count is always exact). */
+    private const IMPACT_LIST_MAX = 20;
 
     /** Refusal of a change that would lock the acting sysadmin out (see the file header). */
     private const SELF_LOCKOUT_MESSAGE = 'This change would block your own login: your e-mail would no longer be allowed. Add an exception for it first.';
@@ -64,7 +73,7 @@ class CoreEmailAccessPolicyController extends Controller
         }
 
         $validated = $request->validate([
-            'primary_email_domain' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i'],
+            'primary_email_domain' => ['nullable', 'string', 'max:255', 'regex:' . self::DOMAIN_REGEX],
         ], [
             'primary_email_domain.regex' => 'Please enter a valid domain (e.g. example.com), without "@" or path.',
         ]);
@@ -163,6 +172,51 @@ class CoreEmailAccessPolicyController extends Controller
         $this->logAction($request, CoreLog::class, 'email_access_rule_deleted', 'Core', $description, (int) $id, 'CoreEmailAccessRule');
 
         return $this->respond(null, 200, ['sessions_revoked' => $this->revokeSessionsOutsidePolicy($request)], 'Item has been deleted.');
+    }
+
+    /**
+     * @description Who would lose the access by a policy change - nothing is saved (AC-04). The
+     *   change (a new company domain, or a removed whitelist entry) is applied in a transaction,
+     *   the policy before and after is compared for every active account, and the transaction is
+     *   always rolled back.
+     * @param Request $request `primary_email_domain` (string | null = no restriction) or `remove_rule_id`.
+     * @return JsonResponse `{count, accounts: [{id, full_name, user_email}] (at most 20), locks_you_out}`.
+     */
+    public function impact(Request $request): JsonResponse
+    {
+        if (!$this->actorIsSysadmin($request)) {
+            return $this->forbidden();
+        }
+
+        $validated = $request->validate([
+            'primary_email_domain' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:' . self::DOMAIN_REGEX],
+            'remove_rule_id'       => ['required_without:primary_email_domain', 'integer'],
+        ]);
+
+        $before = CoreEmailAccessRule::policyChecker();
+        DB::beginTransaction();
+        try {
+            if (array_key_exists('primary_email_domain', $validated)) {
+                $domain = $validated['primary_email_domain'];
+                CoreSecuritySetting::current()->update(['primary_email_domain' => $domain !== null ? strtolower(trim($domain)) : null]);
+            }
+            if (isset($validated['remove_rule_id'])) {
+                CoreEmailAccessRule::findOrFail($validated['remove_rule_id'])->delete();
+            }
+            $after = CoreEmailAccessRule::policyChecker();
+        } finally {
+            DB::rollBack();
+        }
+
+        $losing = User::query()->select(['id', 'full_name', 'user_email'])->orderBy('full_name')->get()
+            ->filter(fn (User $user) => $before((string) $user->user_email) && !$after((string) $user->user_email))
+            ->values();
+
+        return $this->respond([
+            'count'         => $losing->count(),
+            'accounts'      => $losing->take(self::IMPACT_LIST_MAX)->map->only(['id', 'full_name', 'user_email'])->values(),
+            'locks_you_out' => !$after((string) $request->user()->user_email),
+        ]);
     }
 
     /**

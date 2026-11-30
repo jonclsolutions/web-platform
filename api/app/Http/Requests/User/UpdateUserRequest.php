@@ -43,14 +43,14 @@ class UpdateUserRequest extends FormRequest
         $userId = $this->route('id');
 
         return [
-            'user_email' => ['sometimes', 'email:rfc,strict', 'max:255', Rule::unique('users', 'user_email')->ignore($userId)],
+            // Free among the ACTIVE accounts (an account in the trash: UserController, EMAIL_IN_TRASH).
+            'user_email' => ['sometimes', 'email:rfc,strict', 'max:255', Rule::unique('users', 'user_email')->ignore($userId)->whereNull('deleted_at')],
             'full_name' => ['sometimes', 'string', 'max:255'],
             'role_id' => ['sometimes', 'integer', Rule::exists('core_roles', 'id')->whereNull('deleted_at')],
             'enable_2fa' => ['sometimes', 'boolean'],
             'two_fa_forced_by_admin' => ['sometimes', 'boolean'],
             'is_blocked' => ['sometimes', 'boolean'],
-            'internal_note' => ['nullable', 'string'],
-            'dpp_hours_spent' => ['nullable', 'integer', 'min:0'],
+            'internal_note' => ['nullable', 'string', 'max:' . StoreUserRequest::INTERNAL_NOTE_MAX],
 
             // Explicit permission grants. Authority
             // checking happens in the controller, not here.

@@ -14,6 +14,29 @@
   color: var(--text-muted, #6b7280);
 }
 
+/* Multiselect: a heading above each group of options (module of a permission) and the technical
+   detail of an option (its key) as a small second line. */
+.multiselect-group {
+  margin: 12px 0 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted, #6b7280);
+}
+
+.multiselect-group:first-child {
+  margin-top: 0;
+}
+
+.multiselect-option-detail {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted, #6b7280);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+}
+
 .form-grid-layout {
   display: grid;
   grid-template-columns: 1fr 1fr; 

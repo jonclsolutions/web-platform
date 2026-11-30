@@ -170,6 +170,12 @@ export class TableBuilderComponent implements OnDestroy, OnChanges {
    * business logic.
    */
   @Output() resendActivationOpened = new EventEmitter<any>();
+  /**
+   * @description "Link to a new password" button in the row (accounts, 2026-11-29) - the page sends
+   * the account a link to set its password itself (POST core/users/{id}/send-password-reset).
+   * Only forwarded, like the other *Opened events.
+   */
+  @Output() passwordLinkRequested = new EventEmitter<any>();
   @Output() openImagesModal = new EventEmitter<any>();
   @Output() openVariantsModal = new EventEmitter<any>();
   @Output() customerOrdersOpened = new EventEmitter<any>();
@@ -565,6 +571,7 @@ get importEnumHints(): ImportEnumHint[] {
           case 'delete': this.onDeleteAction(item); break;
           case 'password_reset': this.resetPasswordFormOpened.emit(item); break;
           case 'resend_activation': this.resendActivationOpened.emit(item); break;
+          case 'password_link': this.passwordLinkRequested.emit(item); break;
           case 'custom_prod_var': this.openVariantsModal.emit(item); break;
           case 'custom_prod_img': this.openImagesModal.emit(item); break;
           case 'customer_orders': this.customerOrdersOpened.emit(item); break;

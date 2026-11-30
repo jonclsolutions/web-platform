@@ -283,6 +283,8 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             Route::put('/primary-domain',  [CoreEmailAccessPolicyController::class, 'updatePrimaryDomain']);
             Route::post('/rules',          [CoreEmailAccessPolicyController::class, 'storeRule']);
             Route::delete('/rules/{id}',   [CoreEmailAccessPolicyController::class, 'destroyRule']);
+            // Who would lose access by a change (nothing is saved) - the admin asks before saving.
+            Route::post('/impact',         [CoreEmailAccessPolicyController::class, 'impact']);
         });
 
         // ── core/users ────────────────────────────────────────────────────
@@ -315,6 +317,9 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             Route::delete('/{id}/avatar', [UserAvatarController::class, 'destroy'])
                 ->middleware('permission:core-administrators-update,id');
             Route::post('/{id}/resend-activation', [UserController::class, 'resendActivation'])
+                ->middleware('permission:core-administrators-update');
+            // A link to a new password chosen by the owner (nobody sets another account's password).
+            Route::post('/{id}/send-password-reset', [UserController::class, 'sendPasswordReset'])
                 ->middleware('permission:core-administrators-update');
             Route::post('/{id}/restore', [UserController::class, 'restore'])
                 ->middleware('permission:core-administrators-delete');

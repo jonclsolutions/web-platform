@@ -11,12 +11,18 @@ export interface InputDefinition {
   type: string;
   required?: boolean;
   min?: number;
+  /** Number fields: the largest value; text areas: the most characters (maxlength). */
   max?: number;
   pattern?: string;
   /** Validate the value with the password policy (Unicode rules, finding #37) instead of `pattern`. */
   passwordPolicy?: boolean;
   errorMessage?: string;
-  options?: { value: string; label: string }[];
+  /**
+   * Choices of a select / multiselect. A multiselect shows a heading above every run of options
+   * with the same `group` (e.g. the module of a permission) and `detail` as a small second line
+   * (e.g. the technical key) - both optional, a list without them looks as before.
+   */
+  options?: { value: string; label: string; group?: string; detail?: string }[];
   defaultValue?: any;
   step?: number;
   editable?: boolean;

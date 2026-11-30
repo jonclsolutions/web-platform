@@ -156,11 +156,13 @@ export function createAuthStub(loggedIn = true): AuthStub {
  */
 export function createDataHandlerSpy(): jasmine.SpyObj<DataHandler> {
   const spy = jasmine.createSpyObj<DataHandler>('DataHandler',
-    ['get', 'getQuietly', 'getOne', 'getCollection', 'getPaginatedCollection', 'getWithMeta', 'post', 'postWithMeta', 'postQuietly', 'put', 'putQuietly', 'patch', 'delete', 'upload', 'uploadPut'] as any);
+    ['get', 'getQuietly', 'getOne', 'getCollection', 'getPaginatedCollection', 'getWithMeta', 'post', 'postWithMeta', 'postQuietly', 'put', 'putWithMeta', 'putQuietly', 'patch', 'delete', 'deleteWithMeta', 'upload', 'uploadPut'] as any);
   (spy as any).get.and.returnValue(of({}));
   (spy as any).getQuietly.and.returnValue(of({}));
   (spy as any).getOne.and.returnValue(of({}));
   (spy as any).getCollection.and.returnValue(of([]));
+  (spy as any).putWithMeta.and.returnValue(of({ data: null, meta: {} }));
+  (spy as any).deleteWithMeta.and.returnValue(of({ data: null, meta: {} }));
   (spy as any).getPaginatedCollection.and.returnValue(of({ data: [], meta: { total: 0, per_page: 15, current_page: 1, last_page: 1 } }));
   (spy as any).getWithMeta.and.returnValue(of({ data: {}, meta: {} }));
   (spy as any).post.and.returnValue(of({}));

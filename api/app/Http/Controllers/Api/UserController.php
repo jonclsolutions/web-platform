@@ -8,6 +8,19 @@
  * @description Manages user account lifecycles, including creation, role assignment,
  * explicit permission grants, password security policies, and administrative audit
  * logging.
+ * @note Accounts audit 2026-11-29 (AC-01 - AC-11, AC-15):
+ *   - an account is managed (changed, deleted, restored, sent a link) only by someone who has
+ *     every permission of it - an account with more permissions is read-only for the others
+ *     (AccountAuthority, 403 ACCOUNT_ABOVE_YOU); `can_manage` of UserResource tells the admin;
+ *   - deleting for good only from the trash (422 MOVE_TO_TRASH_FIRST);
+ *   - the 2FA of another account is switched off only by a sysadmin, and its owner gets an e-mail;
+ *   - nobody sets another account's password - an administrator sends a link to a new password
+ *     (sendPasswordReset(), 24 h), the owner chooses it; activation / reset links at most
+ *     3 per account and hour (429 TOO_MANY_LINKS);
+ *   - list: at most 100 rows per page, `%` / `_` in the search are plain characters, filter
+ *     `status` (active / pending / blocked);
+ *   - an e-mail of an account in the trash: 422 EMAIL_IN_TRASH (restore it or delete it there).
+ * @dependencies AccountAuthority, PasswordResetLink, TwoFactorDisabledNotification (+ the mails above).
  */
 
 namespace App\Http\Controllers\Api;
@@ -24,6 +37,9 @@ use App\Models\Core\CorePermission;
 use App\Models\Core\CoreRole;
 use App\Models\Core\CoreLog;
 use App\Models\Core\CoreSecurityEvent;
+use App\Mail\Auth\TwoFactorDisabledNotification;
+use App\Support\Auth\AccountAuthority;
+use App\Support\Auth\PasswordResetLink;
 use App\Support\Auth\UserSessions;
 use App\Support\Images\UserAvatar;
 use App\Traits\LogsActivity;
@@ -61,6 +77,18 @@ class UserController extends Controller
     /** Fields of the OWN account an account without ADMINISTRATORS_UPDATE_PERMISSION may change. */
     private const SELF_SERVICE_FIELDS = ['enable_2fa'];
 
+    /** Most rows of one page of the list (also an export asks for all rows, not a huge page). */
+    private const MAX_PER_PAGE = 100;
+
+    /** Activation / password links sent by an administrator: at most this many per account and window. */
+    private const LINKS_MAX_PER_ACCOUNT = 3;
+
+    /** Window of the link limit (seconds). */
+    private const LINKS_DECAY_SECONDS = 3600;
+
+    /** Values of the `status` filter of the list: active, waiting for the activation, blocked. */
+    private const STATUSES = ['active', 'pending', 'blocked'];
+
        /**
      * @note Search does NOT cover `role_name` (the assigned role) - that would
      * require an always-active JOIN onto `user_roles`/`roles`, whereas today it is
@@ -70,7 +98,7 @@ class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->input('per_page', 15);
+        $perPage = max(1, min(self::MAX_PER_PAGE, (int) $request->input('per_page', 15)));
         $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN)
                     || filter_var($request->input('is_deleted', false), FILTER_VALIDATE_BOOLEAN);
 
@@ -80,8 +108,18 @@ class UserController extends Controller
 
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
-        if ($request->filled('full_name')) $query->where('full_name', 'like', "%{$request->full_name}%");
-        if ($request->filled('user_email')) $query->where('user_email', 'like', "%{$request->user_email}%");
+        if ($request->filled('full_name')) $query->where('full_name', 'like', self::likePattern((string) $request->full_name));
+        if ($request->filled('user_email')) $query->where('user_email', 'like', self::likePattern((string) $request->user_email));
+
+        // State of the account (the "Stav" column of the admin): active / waiting for the activation / blocked.
+        $status = (string) $request->input('status', '');
+        if (in_array($status, self::STATUSES, true)) {
+            match ($status) {
+                'blocked' => $query->where('is_blocked', true),
+                'pending' => $query->where('is_blocked', false)->whereNull('activated_at'),
+                'active'  => $query->where('is_blocked', false)->whereNotNull('activated_at'),
+            };
+        }
 
         // Role filter.
         if ($request->filled('role_id')) {
@@ -97,9 +135,10 @@ class UserController extends Controller
 
         // Global fulltext search across full_name/user_email.
         if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('full_name', 'like', "%{$search}%")
-                  ->orWhere('user_email', 'like', "%{$search}%");
+            $pattern = self::likePattern((string) $search);
+            $query->where(function ($q) use ($pattern) {
+                $q->where('full_name', 'like', $pattern)
+                  ->orWhere('user_email', 'like', $pattern);
             });
         }
 
@@ -121,11 +160,11 @@ class UserController extends Controller
 
         if ($noPagination) {
             $this->logAction($request, CoreLog::class, 'export', 'User', "Bulk export of users.");
-            $users = $query->with(['roles.permissions', 'explicitPermissions'])->get();
+            $users = $query->with(['roles.permissions', 'explicitPermissions', 'activationToken'])->get();
             return $this->respond(UserResource::collection($users));
         }
 
-        $users = $query->with(['roles.permissions', 'explicitPermissions'])->paginate($perPage);
+        $users = $query->with(['roles.permissions', 'explicitPermissions', 'activationToken'])->paginate($perPage);
 
         return $this->respondPaginated($users, UserResource::class);
     }
@@ -142,6 +181,11 @@ class UserController extends Controller
     public function store(StoreUserRequest $request): JsonResponse
     {
         $validated = $request->validated();
+
+        // An account in the trash keeps its e-mail (restore it, or delete it there for good).
+        if ($refusal = $this->refuseEmailInTrash($validated['user_email'])) {
+            return $refusal;
+        }
 
         // ── Email domain whitelist ──────
         $domainCheck = $this->assertEmailDomainAllowed($request, $validated['user_email']);
@@ -218,7 +262,7 @@ class UserController extends Controller
             );
 
             return $this->respond(
-                new UserResource($user->load(['roles.permissions', 'explicitPermissions'])),
+                new UserResource($user->load(['roles.permissions', 'explicitPermissions', 'activationToken'])),
                 201,
                 ['activation_email_sent' => $emailSent]
             );
@@ -241,7 +285,7 @@ class UserController extends Controller
 
         $user = User::withTrashed()->findOrFail($id);
 
-        return $this->respond(new UserResource($user->load(['roles.permissions', 'explicitPermissions'])));
+        return $this->respond(new UserResource($user->load(['roles.permissions', 'explicitPermissions', 'activationToken'])));
     }
 
       /**
@@ -265,6 +309,10 @@ class UserController extends Controller
      * themselves effectively hold - a hard anti-privilege-escalation guard, not a
      * UX nicety, and cannot be bypassed by the frontend.
      * @note Nobody may change their OWN role, sysadmin included (422).
+     * @note (2026-11-29) Another account with a permission the actor does not have: 403
+     *   ACCOUNT_ABOVE_YOU (AccountAuthority). 2FA of another account switched off: sysadmin only
+     *   (403 TWO_FA_OFF_SYSADMIN_ONLY), the owner gets TwoFactorDisabledNotification. A new login
+     *   e-mail of an account in the trash: 422 EMAIL_IN_TRASH.
      * @note Own account without `core-administrators-update` (and not sysadmin): only the
      * self-service fields (SELF_SERVICE_FIELDS - 2FA) may change, anything else is refused (403) -
      * name, login e-mail and the admin fields are changed by an administrator. The own login
@@ -304,6 +352,11 @@ class UserController extends Controller
         $actorIsSysadmin = $this->actorIsSysadmin($request);
         $isSelfEdit = (int) $request->user()->id === (int) $user->id;
 
+        // An account with permissions the actor does not have is read-only for them (AC-01).
+        if (!$isSelfEdit && !AccountAuthority::of($request)->mayManage($user)) {
+            return $this->refuseAboveActor($request, $user, 'update');
+        }
+
         // Own account without the right to edit accounts: self-service fields only.
         $actorCanAdminister = $actorIsSysadmin
             || in_array(self::ADMINISTRATORS_UPDATE_PERMISSION, (array) ($request->user()->permissions ?? []), true);
@@ -340,6 +393,9 @@ class UserController extends Controller
         // stored value back unchanged never triggers it - see the @note above.
         if (array_key_exists('user_email', $validated)
             && strcasecmp(trim((string) $validated['user_email']), (string) $user->user_email) !== 0) {
+            if ($refusal = $this->refuseEmailInTrash($validated['user_email'])) {
+                return $refusal;
+            }
             $domainCheck = $this->assertEmailDomainAllowed($request, $validated['user_email'], 'update', (int) $id);
             if ($domainCheck instanceof JsonResponse) {
                 return $domainCheck;
@@ -387,6 +443,15 @@ class UserController extends Controller
         if ($isForced && array_key_exists('enable_2fa', $validated) && !$validated['enable_2fa']) {
             $this->logAction($request, CoreLog::class, 'update_denied', 'User', "Denied attempt to disable 2FA on a forced account: {$user->user_email}", (int) $id, 'User');
             return response()->json(['message' => 'Two-factor authentication cannot be disabled on this account - it is enforced.'], 422);
+        }
+
+        // Two-factor authentication of ANOTHER account is switched off only by a sysadmin (AC-03) -
+        // an administrator must not quietly weaken the protection of someone else's account.
+        $twoFactorWasOn = (bool) $user->enable_2fa;
+        if (!$isSelfEdit && !$actorIsSysadmin && $twoFactorWasOn
+            && array_key_exists('enable_2fa', $validated) && !$validated['enable_2fa']) {
+            $this->logAction($request, CoreLog::class, 'update_denied', 'User', "Denied attempt to switch off 2FA of another account (not sysadmin): {$user->user_email}", (int) $id, 'User');
+            return response()->json(['message' => 'Only a sysadmin may switch off two-factor authentication of another account.', 'error_code' => 'TWO_FA_OFF_SYSADMIN_ONLY'], 403);
         }
 
         $validated['enable_2fa'] = $isForced ? true : ($validated['enable_2fa'] ?? $user->enable_2fa);
@@ -500,8 +565,12 @@ class UserController extends Controller
             if ($emailChanges) {
                 $this->notifyEmailChanged($user, $previousEmail);
             }
+            // 2FA of the account switched off by someone else (a sysadmin): its owner learns about it.
+            if ($twoFactorWasOn && !$user->enable_2fa && !$isSelfEdit) {
+                $this->notifyTwoFactorDisabled($request, $user);
+            }
             $this->logAction($request, CoreLog::class, 'update', 'User', "User updated: {$user->user_email}", $user->id, 'User');
-            return $this->respond(new UserResource($user->load(['roles.permissions', 'explicitPermissions'])));
+            return $this->respond(new UserResource($user->load(['roles.permissions', 'explicitPermissions', 'activationToken'])));
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -513,13 +582,13 @@ class UserController extends Controller
 
 
     /**
-     * Handles password changes with administrative validation requirements.
-     * @note CRITICAL PROTECTION: everyone may change their OWN password; the password of
-     * ANOTHER account may only be changed by a sysadmin (403 otherwise). In both cases the caller confirms with their own
-     * current password. A success notification (PasswordChangedNotification) is ALWAYS
-     * sent afterwards, rate-limited.
-     * @note Sessions: the own change ends every other session of the account (this one stays),
-     * a change by a sysadmin ends all sessions of the account.
+     * Changes the OWN password (the caller confirms it with the current one).
+     * @note CRITICAL PROTECTION (accounts audit AC-06, 2026-11-29): nobody sets the password of
+     * ANOTHER account, a sysadmin included (403 PASSWORD_OWN_ONLY) - an administrator who knew it
+     * could act as the owner, and an account that was never activated would skip its activation.
+     * An administrator sends a link to a new password instead (sendPasswordReset()). A success
+     * notification (PasswordChangedNotification) is ALWAYS sent afterwards, rate-limited.
+     * @note Sessions: every other session of the account ends (this one stays).
      */
     public function changePassword(PasswordChangeRequest $request, string $id): JsonResponse
     {
@@ -533,15 +602,13 @@ class UserController extends Controller
             $validated = $request->validated();
             $auth = $request->user() ?? auth('sanctum')->user();
 
-            $isOwner = $user->id === $auth->id;
-
-            // Someone else's password: sysadmin only (covers sysadmin targets as well).
-            if (!$isOwner) {
-                $actorIsSysadmin = $auth->roles()->where('role_name', self::SYSADMIN_ROLE_NAME)->exists();
-                if (!$actorIsSysadmin) {
-                    $this->logAction($request, CoreLog::class, 'password_change_denied', 'User', "Denied attempt to change another account's password (not sysadmin): {$user->user_email}", (int) $id, 'User');
-                    return response()->json(['message' => "Only sysadmin may change another account's password."], 403);
-                }
+            // Someone else's password: nobody (an administrator sends a link - sendPasswordReset()).
+            if ((int) $user->id !== (int) $auth->id) {
+                $this->logAction($request, CoreLog::class, 'password_change_denied', 'User', "Denied attempt to change another account's password: {$user->user_email}", (int) $id, 'User');
+                return response()->json([
+                    'message' => "Only the account itself sets its password - send it a link to a new password instead.",
+                    'error_code' => 'PASSWORD_OWN_ONLY',
+                ], 403);
             }
 
             if (!isset($validated['old_password']) || !Hash::check($validated['old_password'], $auth->user_password_hash)) {
@@ -549,18 +616,10 @@ class UserController extends Controller
             }
 
             $user->update(['user_password_hash' => Hash::make($validated['new_password'])]);
-            // Sessions: the own change keeps only this one, a sysadmin's change ends all of them.
-            $isOwner ? UserSessions::endOthers($user, $request) : UserSessions::endAll($user);
+            // Sessions: only this one stays.
+            UserSessions::endOthers($user, $request);
 
-            $this->logAction(
-                $request,
-                CoreLog::class,
-                'PasswordChanged',
-                'User',
-                "Password changed for: {$user->user_email} " . (!$isOwner ? "(performed by sysadmin: {$auth->user_email})" : ""),
-                $user->id,
-                'User'
-            );
+            $this->logAction($request, CoreLog::class, 'PasswordChanged', 'User', "Password changed for: {$user->user_email}", $user->id, 'User');
 
             $this->notifyPasswordChanged($request, $user);
 
@@ -576,7 +635,8 @@ class UserController extends Controller
      * Restores a soft-deleted user.
      * @note CRITICAL PROTECTION: an account with the 'sysadmin' role may only be restored by
      *   another sysadmin (the same rule as its deletion) - a restored sysadmin has every
-     *   permission again - and only after the step-up password confirmation.
+     *   permission again - and only after the step-up password confirmation. Any other account only
+     *   by someone who has all its permissions (403 ACCOUNT_ABOVE_YOU, 2026-11-29).
      */
     public function restore(string $id): JsonResponse
     {
@@ -592,6 +652,11 @@ class UserController extends Controller
             return response()->json(['message' => 'Only another sysadmin may restore a sysadmin account.'], 403);
         }
 
+        // A restored account has its permissions again - restored only by someone who has them (AC-01).
+        if (!AccountAuthority::of(request())->mayManage($user)) {
+            return $this->refuseAboveActor(request(), $user, 'restore');
+        }
+
         // A restored sysadmin is a sysadmin again: step-up password confirmation (2026-10-26).
         if ($targetIsSysadmin && ($refusal = $this->requirePasswordConfirmation(request(), "user:{$user->id}"))) {
             return $refusal;
@@ -601,7 +666,7 @@ class UserController extends Controller
             $user->restore();
 
             $this->logAction(request(), CoreLog::class, 'restore', 'User', "Restored user: {$user->user_email}", $user->id, 'User');
-            return $this->respond(new UserResource($user->load(['roles.permissions', 'explicitPermissions'])));
+            return $this->respond(new UserResource($user->load(['roles.permissions', 'explicitPermissions', 'activationToken'])));
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction(request(), CoreLog::class, 'error', 'User', "Error restoring user ID {$id}: " . $e->getMessage(), (int) $id, 'User');
@@ -614,6 +679,9 @@ class UserController extends Controller
      * @note A user cannot delete themselves. CRITICAL PROTECTION: an account with the
      * 'sysadmin' role may only be deleted by another sysadmin. A soft delete ends every session of
      * the account (access and refresh tokens), so a restore does not bring them back.
+     * @note (2026-11-29) An account with a permission the actor does not have: 403 ACCOUNT_ABOVE_YOU.
+     * Deleting for good (`force_delete`) only an account that is already in the trash (422
+     * MOVE_TO_TRASH_FIRST) - one request must never wipe an active account without a way back.
      */
     public function destroy(Request $request, string $id): JsonResponse
     {
@@ -635,11 +703,22 @@ class UserController extends Controller
                 return response()->json(['message' => 'Only another sysadmin may delete a sysadmin account.'], 403);
             }
 
+            if (!AccountAuthority::of($request)->mayManage($user)) {
+                return $this->refuseAboveActor($request, $user, 'delete');
+            }
+
+            $force = filter_var($request->input('force_delete', false), FILTER_VALIDATE_BOOLEAN);
+            if ($force && !$user->trashed()) {
+                return response()->json([
+                    'message' => 'Move the account to the trash first - only an account in the trash can be deleted for good.',
+                    'error_code' => 'MOVE_TO_TRASH_FIRST',
+                ], 422);
+            }
+
             if ($targetIsSysadmin && ($refusal = $this->requirePasswordConfirmation($request, "user:{$user->id}"))) {
                 return $refusal;
             }
 
-            $force = filter_var($request->input('force_delete', false), FILTER_VALIDATE_BOOLEAN);
             if ($force) {
                 // The profile photo goes with the account; a soft-deleted account keeps it for a restore.
                 $avatar = $user->avatar_path;
@@ -664,17 +743,25 @@ class UserController extends Controller
      * Permanently deletes all soft-deleted users.
      * @note CRITICAL PROTECTION: trashed accounts with the 'sysadmin' role are
      * excluded from a bulk trash-empty operation unless the caller is themselves
-     * sysadmin.
+     * sysadmin; so are the accounts with a permission the caller does not have (2026-11-29 -
+     * they stay in the trash, the answer is `{deleted_count, skipped_count}` like the other trashes).
      */
     public function forceDeleteAllTrashed(): JsonResponse
     {
         try {
             $query = User::onlyTrashed();
+            $skipped = 0;
 
             if (!$this->actorIsSysadmin(request())) {
                 $query->whereDoesntHave('roles', function ($q) {
                     $q->where('role_name', self::SYSADMIN_ROLE_NAME);
                 });
+                // Only the accounts the caller may manage (every permission of them is the caller's).
+                $authority = AccountAuthority::of(request());
+                $trashed = (clone $query)->with(['roles.permissions', 'explicitPermissions'])->get();
+                $manageable = $trashed->filter(fn (User $user) => $authority->mayManage($user))->modelKeys();
+                $skipped = $trashed->count() - count($manageable);
+                $query->whereKey($manageable);
             } elseif ((clone $query)->whereHas('roles', fn ($q) => $q->where('role_name', self::SYSADMIN_ROLE_NAME))->exists()
                 && ($refusal = $this->requirePasswordConfirmation(request(), 'users:trash'))) {
                 // The trash holds a sysadmin: emptying it deletes that sysadmin for good (2026-10-26).
@@ -686,8 +773,11 @@ class UserController extends Controller
             $query->forceDelete();
             $avatars->each(fn (string $path) => UserAvatar::deleteFile($path));
 
-            $this->logAction(request(), CoreLog::class, 'force_delete_all', 'User', "Trash emptied. Deleted: $count");
-            return response()->json(null, 204);
+            $this->logAction(request(), CoreLog::class, 'force_delete_all', 'User', "Trash emptied. Deleted: $count" . ($skipped ? ", kept (more permissions than the caller): $skipped" : ''));
+            // Partly kept: the same answer as the other trashes (the admin says how many stayed).
+            return $skipped
+                ? $this->respond(['deleted_count' => $count, 'skipped_count' => $skipped])
+                : response()->json(null, 204);
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction(request(), CoreLog::class, 'error', 'User', "Error emptying user trash: " . $e->getMessage());
@@ -699,7 +789,8 @@ class UserController extends Controller
      * @description Resends the activation e-mail (new token, old one becomes invalid) -
      * only for accounts that have never been activated. An account that already has a
      * password set (`activated_at` filled) could otherwise be bypassed this way -
-     * hence the block below.
+     * hence the block below. (2026-11-29) Only for an account the caller may manage, at most
+     * LINKS_MAX_PER_ACCOUNT e-mails per account and hour (429 TOO_MANY_LINKS) - no mailbox flooding.
      */
     public function resendActivation(Request $request, string $id): JsonResponse
     {
@@ -713,6 +804,14 @@ class UserController extends Controller
             return response()->json(['message' => 'This account is already activated.'], 422);
         }
 
+        if (!AccountAuthority::of($request)->mayManage($user)) {
+            return $this->refuseAboveActor($request, $user, 'resend_activation');
+        }
+
+        if ($refusal = $this->refuseTooManyLinks("activation-link:{$user->id}")) {
+            return $refusal;
+        }
+
         $emailSent = $this->sendActivationEmail($user);
 
         if (!$emailSent) {
@@ -723,6 +822,54 @@ class UserController extends Controller
         $this->logAction($request, CoreLog::class, 'resend_activation', 'User', "Activation e-mail resent: {$user->user_email}", $user->id, 'User');
 
         return response()->json(['message' => 'The activation e-mail has been resent.']);
+    }
+
+    /**
+     * @description Sends the account a link to set a new password itself (accounts audit AC-06,
+     *   2026-11-29) - what an administrator does when someone forgot the password or should change
+     *   it: nobody but the owner ever knows the password. The current password keeps working until
+     *   the owner sets a new one (the link is valid 24 h, only the newest one).
+     * @note Only for an account the caller may manage (403 ACCOUNT_ABOVE_YOU, a sysadmin account
+     *   only a sysadmin); an account that was never activated gets the activation e-mail instead
+     *   (422 ACCOUNT_NOT_ACTIVATED), a blocked one could not sign in anyway (422 ACCOUNT_BLOCKED);
+     *   at most LINKS_MAX_PER_ACCOUNT links per account and hour (429 TOO_MANY_LINKS).
+     * @param Request $request Request of the administrator.
+     * @param string $id Id of the account.
+     * @return JsonResponse 200 with a message.
+     */
+    public function sendPasswordReset(Request $request, string $id): JsonResponse
+    {
+        if (!ctype_digit($id)) {
+            return response()->json(['message' => 'Invalid user ID.'], 422);
+        }
+
+        $user = User::findOrFail($id);
+
+        // A sysadmin account only a sysadmin, any other only someone with all its permissions.
+        if (!AccountAuthority::of($request)->mayManage($user)) {
+            return $this->refuseAboveActor($request, $user, 'password_link');
+        }
+        if (!$user->activated_at || $user->user_password_hash === null) {
+            return response()->json([
+                'message' => 'The account has not been activated yet - send it the activation e-mail instead.',
+                'error_code' => 'ACCOUNT_NOT_ACTIVATED',
+            ], 422);
+        }
+        if ($user->is_blocked) {
+            return response()->json([
+                'message' => 'The account is blocked - it could not sign in even with a new password.',
+                'error_code' => 'ACCOUNT_BLOCKED',
+            ], 422);
+        }
+        if ($refusal = $this->refuseTooManyLinks("password-link:{$user->id}")) {
+            return $refusal;
+        }
+
+        PasswordResetLink::send($user, true);
+
+        $this->logAction($request, CoreLog::class, 'password_link_sent', 'User', "Link to a new password sent to: {$user->user_email}", $user->id, 'User');
+
+        return response()->json(['message' => 'The link to a new password has been sent.']);
     }
 
     /**
@@ -806,20 +953,24 @@ class UserController extends Controller
         $requestedWithinAuthority = array_values(array_intersect($requestedPermissionIds, $allowedPermissionIds));
         $requestedFinal = array_values(array_diff($requestedWithinAuthority, $rolePermissionIds));
 
-        $existingExplicitIds = $target->explicitPermissions()->pluck('core_permissions.id')->all();
+        $existingExplicitIds = array_map('intval', $target->explicitPermissions()->pluck('core_permissions.id')->all());
         $outsideActorAuthority = array_values(array_diff($existingExplicitIds, $allowedPermissionIds));
 
         // Final pivot state = (existing grants outside the actor's authority, left
         // untouched) UNION (whatever the actor is requesting, within their authority
         // and not already covered by the role).
-        $finalIds = array_values(array_unique(array_merge($outsideActorAuthority, $requestedFinal)));
+        $finalIds = array_map('intval', array_values(array_unique(array_merge($outsideActorAuthority, $requestedFinal))));
 
-        $syncData = [];
-        foreach ($finalIds as $permissionId) {
-            $syncData[$permissionId] = ['granted_by' => $actor->id];
+        // Only the changes are written: a kept grant keeps who granted it (`granted_by`, accounts
+        // audit AC-10) - a sync with pivot data would rewrite it to whoever saved the form last.
+        $removed = array_values(array_diff($existingExplicitIds, $finalIds));
+        $added = array_values(array_diff($finalIds, $existingExplicitIds));
+        if ($removed) {
+            $target->explicitPermissions()->detach($removed);
         }
-
-        $target->explicitPermissions()->sync($syncData);
+        if ($added) {
+            $target->explicitPermissions()->attach(array_fill_keys($added, ['granted_by' => $actor->id]));
+        }
 
         $this->logAction(
             $request,
@@ -967,6 +1118,88 @@ class UserController extends Controller
             } catch (\Throwable $e) {
                 Log::error("E-mail changed notification failed for user {$user->id}: " . $e->getMessage());
             }
+        }
+    }
+
+    /**
+     * @description Refusal of an action on an account with a permission the actor does not have
+     *   (AccountAuthority, AC-01) - logged as `<action>_denied`.
+     * @param Request $request Request of the actor.
+     * @param User $user Target account.
+     * @param string $action Action for the log (update, delete, restore, resend_activation, password_link).
+     * @return JsonResponse 403 ACCOUNT_ABOVE_YOU.
+     */
+    private function refuseAboveActor(Request $request, User $user, string $action): JsonResponse
+    {
+        $this->logAction($request, CoreLog::class, "{$action}_denied", 'User', "Denied {$action} of an account with permissions the actor does not have: {$user->user_email}", $user->id, 'User');
+
+        return response()->json(['message' => AccountAuthority::MESSAGE, 'error_code' => AccountAuthority::ERROR_CODE], 403);
+    }
+
+    /**
+     * @description Refusal of an e-mail that belongs to an account in the trash (AC-15) - the
+     *   e-mail stays unique, so the account has to be restored or deleted there for good first.
+     * @param string $email New login e-mail.
+     * @return JsonResponse|null 422 EMAIL_IN_TRASH (`errors.user_email` too), null = not in the trash.
+     */
+    private function refuseEmailInTrash(string $email): ?JsonResponse
+    {
+        $inTrash = User::onlyTrashed()->where('user_email', User::normalizeEmail($email))->exists();
+        if (!$inTrash) {
+            return null;
+        }
+
+        $message = 'An account with this e-mail is in the trash - restore it, or delete it there for good first.';
+
+        return response()->json(['message' => $message, 'error_code' => 'EMAIL_IN_TRASH', 'errors' => ['user_email' => [$message]]], 422);
+    }
+
+    /**
+     * @description Limit of the e-mails with a link an administrator sends to one account (activation,
+     *   new password): LINKS_MAX_PER_ACCOUNT per LINKS_DECAY_SECONDS - the recipient's mailbox is not
+     *   flooded by repeated clicks or a script.
+     * @param string $key Limiter key (kind + account id).
+     * @return JsonResponse|null 429 TOO_MANY_LINKS, null = the link may be sent (counted).
+     */
+    private function refuseTooManyLinks(string $key): ?JsonResponse
+    {
+        if (RateLimiter::tooManyAttempts($key, self::LINKS_MAX_PER_ACCOUNT)) {
+            return response()->json([
+                'message' => 'Too many e-mails were sent to this account - try again in an hour.',
+                'error_code' => 'TOO_MANY_LINKS',
+                'retry_after' => RateLimiter::availableIn($key),
+            ], 429);
+        }
+        RateLimiter::hit($key, self::LINKS_DECAY_SECONDS);
+
+        return null;
+    }
+
+    /**
+     * @description LIKE pattern "contains the text": `%`, `_` and `\` of the text are plain
+     *   characters (a search for "_" does not match everything).
+     * @param string $text Searched text (at most 100 characters are used).
+     * @return string Pattern for `where(..., 'like', ...)`.
+     */
+    private static function likePattern(string $text): string
+    {
+        return '%' . addcslashes(mb_substr($text, 0, 100), '%_\\') . '%';
+    }
+
+    /**
+     * @description Tells the owner that someone else switched off the 2FA of the account (AC-03);
+     *   a failed delivery is logged, the change stays.
+     * @param Request $request Request of the sysadmin (for the log).
+     * @param User $user Account whose 2FA was switched off.
+     * @return void
+     */
+    private function notifyTwoFactorDisabled(Request $request, User $user): void
+    {
+        $this->logAction($request, CoreLog::class, 'two_factor_disabled', 'User', "Two-factor authentication switched off by an administrator: {$user->user_email}", $user->id, 'User');
+        try {
+            Mail::to($user->user_email)->send(new TwoFactorDisabledNotification($user, now()->format('d.m.Y H:i')));
+        } catch (\Throwable $e) {
+            Log::error("Two-factor disabled notification failed for user {$user->id}: " . $e->getMessage());
         }
     }
 

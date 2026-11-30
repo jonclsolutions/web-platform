@@ -103,23 +103,25 @@ class UserAccountActionsTest extends TestCase
     }
 
     /**
-     * @description Someone else's password: only a sysadmin, confirmed with the sysadmin's password.
+     * @description Nobody sets someone else's password, not even a sysadmin (accounts audit AC-06) -
+     *   the administrator sends a link to a new password instead.
      * @input Editor (update permission) and sysadmin change another account's password.
-     * @output 403 for the editor (password_change_denied log); 200 for the sysadmin
-     *   (log "performed by sysadmin").
+     * @output 403 PASSWORD_OWN_ONLY both times (password_change_denied log); the password is unchanged.
      */
-    public function test_only_sysadmin_changes_other_password(): void
+    public function test_nobody_changes_another_accounts_password(): void
     {
         Mail::fake();
         $target = $this->user();
+        $hash = $target->user_password_hash;
 
-        $this->signIn($this->userWith(['core-administrators-update']));
-        $this->putJson("/api/core/users/{$target->id}/change-password", $this->passwordPayload())->assertStatus(403);
+        foreach ([$this->userWith(['core-administrators-update']), $this->sysadmin()] as $actor) {
+            $this->signIn($actor);
+            $this->putJson("/api/core/users/{$target->id}/change-password", $this->passwordPayload())
+                ->assertStatus(403)->assertJsonPath('error_code', 'PASSWORD_OWN_ONLY');
+        }
         $this->assertCoreLog('password_change_denied', $target->user_email);
-
-        $this->signIn($this->sysadmin());
-        $this->putJson("/api/core/users/{$target->id}/change-password", $this->passwordPayload())->assertOk();
-        $this->assertCoreLog('PasswordChanged', 'performed by sysadmin');
+        $this->assertSame($hash, $target->fresh()->user_password_hash);
+        Mail::assertNothingSent();
     }
 
     /**
@@ -255,9 +257,10 @@ class UserAccountActionsTest extends TestCase
     }
 
     /**
-     * @description Soft delete moves the account to the trash, force_delete removes it.
-     * @input Sysadmin: DELETE target A, DELETE target B ?force_delete=true.
-     * @output 204 both; A trashed, B gone; soft_delete / hard_delete logs.
+     * @description Soft delete moves the account to the trash, force_delete removes an account
+     *   from the trash; an active account is never deleted for good at once (accounts audit AC-02).
+     * @input Sysadmin: DELETE A; DELETE B ?force_delete=true (active); DELETE B; DELETE B ?force_delete=true.
+     * @output 204; 422 MOVE_TO_TRASH_FIRST (B still active); 204; 204 - A trashed, B gone; logs.
      */
     public function test_destroy_soft_and_hard(): void
     {
@@ -266,6 +269,10 @@ class UserAccountActionsTest extends TestCase
         $b = $this->user();
 
         $this->deleteJson("/api/core/users/{$a->id}")->assertNoContent();
+        $this->deleteJson("/api/core/users/{$b->id}?force_delete=true")
+            ->assertStatus(422)->assertJsonPath('error_code', 'MOVE_TO_TRASH_FIRST');
+        $this->assertNotSoftDeleted($b);
+        $this->deleteJson("/api/core/users/{$b->id}")->assertNoContent();
         $this->deleteJson("/api/core/users/{$b->id}?force_delete=true")->assertNoContent();
 
         $this->assertSoftDeleted($a);

@@ -6,24 +6,54 @@
  * @created 2025
  * @description Static-turned-dynamic configuration (buttons, form fields, table/filter/
  * detail columns) for the Administrators (core user account) management page.
+ * @note Accounts audit 2026-11-29: an account the signed-in user may not manage (`can_manage`
+ *   false - it has a permission they do not have) shows no edit / delete / e-mail buttons, its row
+ *   opens the read-only detail. The "Stav" column (active / waiting for the activation / blocked)
+ *   with a coloured label, a 2FA column, a status filter; the own password stays a row button of
+ *   the own row, for the others there is "Odkaz na heslo" (the owner chooses the new password).
+ * @dependencies badge-tones (labels of the state), password-policy (own password form).
  */
 import * as Core from '../../../shared/imports/core-providers';
+import { BadgeTones } from '../../components/builders/badge-tones';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, getPasswordErrorMessage } from '../../../shared/constants/password-policy';
 
 const SECTION = 'administrators';
 
+/** Most characters of the internal note - the same limit as the API (StoreUserRequest). */
+export const INTERNAL_NOTE_MAX = 2000;
+
+/** Tones of the state labels: active = fine, waiting for the activation = waiting, blocked = act. */
+export const ACCOUNT_STATUS_TONES: BadgeTones = {
+  active: 'success',
+  pending: 'warning',
+  blocked: 'danger',
+};
+
+/** States of an account in the order of the filter. */
+export const ACCOUNT_STATUSES = ['active', 'pending', 'blocked'] as const;
+
+/** Whether the signed-in user may manage the account (an older API without the field = yes). */
+export const mayManage = (item: any): boolean => item?.can_manage !== false;
+
 export function createTableButtons(i18n: AdminLocalizationService): Core.TableButtons[] {
   return [
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_details`), isActive: true, type: 'info_button', action: 'details', icon: 'search' },
-    { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_edit`), isActive: true, type: 'neutral_button', action: 'edit', permission: 'core-administrators-update', icon: 'edit' },
+    { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_edit`), isActive: true, type: 'neutral_button', action: 'edit', permission: 'core-administrators-update', icon: 'edit', visibleWhen: mayManage },
+    // Own password (the own row only - the component adds the rule).
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_password`), isActive: true, type: 'neutral_button', action: 'password_reset', permission: 'core-administrators-update', icon: 'key' },
+    // Another active account: a link to set a new password itself (the component adds "not own").
+    {
+      display_name: '', header_name: i18n.getValue(`${SECTION}.btn_password_link`), isActive: true, type: 'neutral_button',
+      action: 'password_link', permission: 'core-administrators-update', icon: 'link',
+      visibleWhen: (item: any) => mayManage(item) && item.status === 'active',
+    },
     {
       display_name: '', header_name: i18n.getValue(`${SECTION}.btn_activate`), isActive: true, type: 'neutral_button',
       action: 'resend_activation', permission: 'core-administrators-update', icon: 'mail',
-      visibleWhen: (item: any) => !item.activated_at,
+      visibleWhen: (item: any) => !item.activated_at && mayManage(item),
     },
-    { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_delete`), isActive: true, type: 'delete_button', action: 'delete', permission: 'core-administrators-delete', icon: 'delete' },
+    { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_delete`), isActive: true, type: 'delete_button', action: 'delete', permission: 'core-administrators-delete', icon: 'delete', visibleWhen: mayManage },
   ];
 }
 
@@ -119,10 +149,10 @@ export function createFormFields(i18n: AdminLocalizationService): Core.InputDefi
     },
     {
       column_name: 'internal_note', label: i18n.getValue(`${SECTION}.field_internal_note_label`),
-      type: 'textarea', required: false,
+      type: 'textarea', required: false, max: INTERNAL_NOTE_MAX,
+      hint: i18n.getValue(`${SECTION}.field_internal_note_hint`),
       editable: true, show_in_edit: true, show_in_create: true,
     },
-    { column_name: 'dpp_hours_spent', label: '', type: 'hidden', required: false, editable: false, show_in_edit: true, show_in_create: true },
   ];
 }
 
@@ -133,7 +163,9 @@ export function createTableColumns(i18n: AdminLocalizationService): Core.ColumnD
     { key: 'full_name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text', primary: true },
     { key: 'user_email', header: i18n.getValue(`${SECTION}.col_email`), type: 'text' },
     { key: 'roles.0.role_name', header: i18n.getValue(`${SECTION}.col_role`), type: 'text' },
-    { key: 'is_blocked', header: i18n.getValue(`${SECTION}.col_blocked`), type: 'boolean' },
+    // Label of the state (component: mapListRow) coloured by the raw `status`.
+    { key: 'status_label', header: i18n.getValue(`${SECTION}.col_status`), type: 'text', tones: ACCOUNT_STATUS_TONES, toneKey: 'status' },
+    { key: 'enable_2fa', header: i18n.getValue(`${SECTION}.col_2fa`), type: 'boolean' },
     { key: 'last_login_at', header: i18n.getValue(`${SECTION}.col_last_login`), type: 'date', format: 'short' },
   ];
 }
@@ -156,12 +188,9 @@ export function createFilterColumns(i18n: AdminLocalizationService): Core.Filter
     { key: 'user_email', header: i18n.getValue(`${SECTION}.col_email`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_email_placeholder`), canSort: true },
     { key: 'role_id', header: i18n.getValue(`${SECTION}.col_role`), type: 'select', placeholder: i18n.getValue(`${SECTION}.filter_role_placeholder`), canSort: true, options: [] },
     {
-      key: 'is_blocked', header: i18n.getValue(`${SECTION}.col_blocked`), type: 'select',
-      options: [
-        { value: '1', label: i18n.getValue('shared.yes') },
-        { value: '0', label: i18n.getValue('shared.no') },
-      ],
-      placeholder: i18n.getValue(`${SECTION}.filter_blocked_placeholder`), canSort: true,
+      key: 'status', header: i18n.getValue(`${SECTION}.col_status`), type: 'select',
+      options: ACCOUNT_STATUSES.map(status => ({ value: status, label: i18n.getValue(`${SECTION}.status_${status}`) })),
+      placeholder: i18n.getValue(`${SECTION}.filter_status_placeholder`), canSort: false,
     },
   ];
 }
@@ -173,11 +202,14 @@ export function createDetailsColumns(i18n: AdminLocalizationService): Core.ItemD
     { key: 'full_name', displayName: i18n.getValue(`${SECTION}.details_full_name`), type: 'text' },
     { key: 'user_email', displayName: i18n.getValue(`${SECTION}.details_email`), type: 'text' },
     { key: 'roles.0.role_name', displayName: i18n.getValue(`${SECTION}.details_role`), type: 'text' },
-    { key: 'user_permissions', displayName: i18n.getValue(`${SECTION}.details_extra_permissions`), type: 'text' },
-    { key: 'is_blocked', displayName: i18n.getValue(`${SECTION}.details_blocked`), type: 'text', chartable: true, chartPossibleValues: ['1', '0'] },
+    { key: 'status_label', displayName: i18n.getValue(`${SECTION}.details_status`), type: 'text' },
+    // Translated names of the extra permissions (component: withLabels).
+    { key: 'extra_permissions_label', displayName: i18n.getValue(`${SECTION}.details_extra_permissions`), type: 'text' },
+    { key: 'is_blocked', displayName: i18n.getValue(`${SECTION}.details_blocked`), type: 'boolean', chartable: true, chartPossibleValues: ['1', '0'] },
     { key: 'activated_at', displayName: i18n.getValue(`${SECTION}.details_activated`), type: 'date', format: 'medium' },
-    { key: 'enable_2fa', displayName: i18n.getValue(`${SECTION}.details_2fa_own`), type: 'text', chartable: true, chartPossibleValues: ['1', '0'] },
-    { key: 'two_fa_forced_by_admin', displayName: i18n.getValue(`${SECTION}.details_2fa_forced`), type: 'text', chartable: true, chartPossibleValues: ['1', '0'] },
+    { key: 'activation_expires_at', displayName: i18n.getValue(`${SECTION}.details_activation_expires`), type: 'date', format: 'medium' },
+    { key: 'enable_2fa', displayName: i18n.getValue(`${SECTION}.details_2fa_own`), type: 'boolean', chartable: true, chartPossibleValues: ['1', '0'] },
+    { key: 'two_fa_forced_by_admin', displayName: i18n.getValue(`${SECTION}.details_2fa_forced`), type: 'boolean', chartable: true, chartPossibleValues: ['1', '0'] },
     { key: 'internal_note', displayName: i18n.getValue(`${SECTION}.details_note`), type: 'text' },
     { key: 'created_at', displayName: i18n.getValue(`${SECTION}.details_created`), type: 'date', format: 'medium' },
     { key: 'updated_at', displayName: i18n.getValue(`${SECTION}.details_updated`), type: 'date', format: 'medium' },

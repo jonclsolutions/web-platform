@@ -53,7 +53,8 @@ class UserUpdateTest extends TestCase
     /**
      * @description A plain edit saves the fields and answers with the updated account.
      * @input Editor, PUT {full_name, internal_note, dpp_hours_spent} on another account.
-     * @output 200 with the new values; 'update' core log.
+     * @output 200 with the new values; the removed `dpp_hours_spent` is ignored and not returned
+     *   (accounts audit AC-08); 'update' core log.
      */
     public function test_editor_updates_basic_fields(): void
     {
@@ -63,7 +64,7 @@ class UserUpdateTest extends TestCase
         $this->putJson("/api/core/users/{$target->id}", ['full_name' => 'Renamed', 'internal_note' => 'n', 'dpp_hours_spent' => 4])
             ->assertOk()
             ->assertJsonPath('data.full_name', 'Renamed')
-            ->assertJsonPath('data.dpp_hours_spent', 4);
+            ->assertJsonMissingPath('data.dpp_hours_spent');
 
         $this->assertCoreLog('update', 'User updated: ' . $target->user_email);
     }
@@ -240,24 +241,27 @@ class UserUpdateTest extends TestCase
     }
 
     /**
-     * @description Explicit permissions: the editor can only add/remove what it holds itself;
-     *   grants outside its authority stay, grants covered by the role are not stored.
-     * @input Editor with core-external-links-view + core-external-links-update; target role grants core-external-links-view and
-     *        has an explicit core-security-view (granted by a sysadmin earlier);
-     *        PUT {permission_ids: [core-external-links-view, core-external-links-update]}.
-     * @output 200; explicit grants = core-security-view + core-external-links-update.
+     * @description Explicit permissions: the editor can only add what it holds itself, grants
+     *   covered by the role are not stored. An account with a grant the editor does not hold is
+     *   above the editor and read-only for it (accounts audit AC-01).
+     * @input Editor with core-external-links-view + core-external-links-update; target role grants
+     *        core-external-links-view; PUT {permission_ids: [view, update]}; then the target gets an
+     *        explicit core-security-view (from a sysadmin) and the editor PUTs again.
+     * @output 200, explicit grants = core-external-links-update; then 403 ACCOUNT_ABOVE_YOU, grants unchanged.
      */
     public function test_explicit_permissions_within_authority(): void
     {
         $this->editor(['core-external-links-view', 'core-external-links-update']);
         $target = $this->user([], $this->role('reader', ['core-external-links-view']));
+        $ids = [$this->permission('core-external-links-view')->id, $this->permission('core-external-links-update')->id];
+
+        $response = $this->putJson("/api/core/users/{$target->id}", ['permission_ids' => $ids])->assertOk();
+        $this->assertEqualsCanonicalizing(['core-external-links-update'], $response->json('data.user_permissions'));
+
         $target->explicitPermissions()->attach($this->permission('core-security-view')->id);
-
-        $response = $this->putJson("/api/core/users/{$target->id}", [
-            'permission_ids' => [$this->permission('core-external-links-view')->id, $this->permission('core-external-links-update')->id],
-        ])->assertOk();
-
-        $this->assertEqualsCanonicalizing(['core-security-view', 'core-external-links-update'], $response->json('data.user_permissions'));
+        $this->putJson("/api/core/users/{$target->id}", ['permission_ids' => []])
+            ->assertForbidden()->assertJsonPath('error_code', 'ACCOUNT_ABOVE_YOU');
+        $this->assertEqualsCanonicalizing(['core-external-links-update', 'core-security-view'], collect($target->fresh()->user_permissions)->pluck('permission_key')->all());
     }
 
     /**

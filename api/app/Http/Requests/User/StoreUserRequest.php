@@ -7,10 +7,10 @@
  * @created 2025
  * @description Validates the payload for creating a new administrative user account.
  *
- * NOTE: this file reconstructs the request class based on the fields observed in
- * use across UserController/administrators.config.ts. If the project's actual
- * StoreUserRequest already contains additional rules, merge this diff into it
- * rather than overwriting wholesale.
+ * @note (accounts audit 2026-11-29) The role is required (an account without a role has no
+ *   permission at all - AC-11); the internal note has at most 2 000 characters (AC-09); the e-mail
+ *   must be free among the ACTIVE accounts only - an e-mail of an account in the trash is refused by
+ *   UserController with its own message (EMAIL_IN_TRASH, AC-15); `dpp_hours_spent` is gone (AC-08).
  * @security `role_id` must be an ACTIVE role - `exists:core_roles,id` also
  *   accepted soft-deleted (trashed) roles, so an account could be given a role that was removed
  *   (open finding #4).
@@ -23,6 +23,9 @@ use Illuminate\Validation\Rule;
 
 class StoreUserRequest extends FormRequest
 {
+    /** Longest internal note of an account (characters) - the admin form has the same limit. */
+    public const INTERNAL_NOTE_MAX = 2000;
+
     /**
      * @description Authorization is enforced entirely at the route level via the
      * `permission:core-administrators-create` middleware (see api.php /
@@ -40,12 +43,11 @@ class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_email' => ['required', 'email:rfc,strict', 'max:255', 'unique:users,user_email'],
+            'user_email' => ['required', 'email:rfc,strict', 'max:255', Rule::unique('users', 'user_email')->whereNull('deleted_at')],
             'full_name' => ['required', 'string', 'max:255'],
-            'role_id' => ['nullable', 'integer', Rule::exists('core_roles', 'id')->whereNull('deleted_at')],
+            'role_id' => ['required', 'integer', Rule::exists('core_roles', 'id')->whereNull('deleted_at')],
             'enable_2fa' => ['sometimes', 'boolean'],
-            'internal_note' => ['nullable', 'string'],
-            'dpp_hours_spent' => ['nullable', 'integer', 'min:0'],
+            'internal_note' => ['nullable', 'string', 'max:' . self::INTERNAL_NOTE_MAX],
 
             // Explicit permission grants. Bounds/authority
             // checking happens in the controller, not here.

@@ -239,6 +239,30 @@ describe('FormBuilderComponent', () => {
       expect(component.isOptionDisabled(def, 2)).toBeTrue();
       expect(component.isOptionDisabled(def, 1)).toBeFalse();
     });
+
+    /**
+     * @description Options with a `group` get a heading above each run of the same group, `detail`
+     *   is a small second line (accounts: module and key of a permission); a text area has the
+     *   `max` of its field as maxlength.
+     * @input  multiselect [A, B (group Core, detail a-key / b-key), C (group Web)]; textarea max 20
+     * @output headings ['Core', 'Web']; details ['a-key', 'b-key']; textarea maxlength '20'
+     */
+    it('groups the options and limits a text area', () => {
+      component.inputDefinitions = [
+        { column_name: 'perms', label: 'P', type: 'multiselect', options: [
+          { value: '1', label: 'A', group: 'Core', detail: 'a-key' },
+          { value: '2', label: 'B', group: 'Core', detail: 'b-key' },
+          { value: '3', label: 'C', group: 'Web' },
+        ] },
+        { column_name: 'note', label: 'N', type: 'textarea', max: 20 },
+      ];
+      component.ngOnInit();
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(Array.from(el.querySelectorAll('.multiselect-group')).map(h => h.textContent!.trim())).toEqual(['Core', 'Web']);
+      expect(Array.from(el.querySelectorAll('.multiselect-option-detail')).map(d => d.textContent!.trim())).toEqual(['a-key', 'b-key']);
+      expect(el.querySelector('textarea#note')!.getAttribute('maxlength')).toBe('20');
+    });
   });
 
   describe('password confirmation', () => {

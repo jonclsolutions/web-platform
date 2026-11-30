@@ -42,6 +42,8 @@ describe('DataHandler', () => {
   let http: HttpTestingController;
   let alert: jasmine.SpyObj<AlertDialogService>;
   let getValue: jasmine.Spy;
+  /** Texts of the refusals with their own code (`data-handler.codes`). */
+  const CODES: Record<string, string> = { ACCOUNT_ABOVE_YOU: 'Account above you' };
   const base = environment.base_api_url;
 
   beforeEach(() => {
@@ -51,7 +53,7 @@ describe('DataHandler', () => {
       providers: [
         provideHttpClient(), provideHttpClientTesting(),
         { provide: AlertDialogService, useValue: alert },
-        { provide: AdminLocalizationService, useValue: { getValue } }
+        { provide: AdminLocalizationService, useValue: { getValue, getMergedSection: (section: string) => (section === 'data-handler' ? { codes: CODES } : {}) } }
       ]
     });
     service = TestBed.inject(DataHandler);
@@ -330,5 +332,20 @@ describe('DataHandler', () => {
     failWith({ status: 0 });
     failWith({ status: 0 });
     expect(getValue.calls.allArgs().filter(a => a[0] === 'data-handler.dialog_title').length).toBe(2);
+  });
+
+  /**
+   * @description A refusal with its own code gets the text of `data-handler.codes` (whatever the
+   *   status); a code without a text falls back to the general messages.
+   * @input 403 {error_code: ACCOUNT_ABOVE_YOU, message}; 429 {error_code: UNKNOWN_CODE, message: 'Slow down'}.
+   * @output 'Account above you'; the general 4xx text with 'Slow down'.
+   */
+  it('translates a refusal by its code', () => {
+    failWith({ status: 403, error: { error_code: 'ACCOUNT_ABOVE_YOU', message: 'English text' } });
+    failWith({ status: 429, error: { error_code: 'UNKNOWN_CODE', message: 'Slow down' } });
+
+    const texts = alert.open.calls.allArgs().map(a => a[1]);
+    expect(texts[0]).toBe('Account above you');
+    expect(texts[1]).toContain('Slow down');
   });
 });

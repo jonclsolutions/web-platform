@@ -4,7 +4,8 @@
     @project JS web-platform
     @author JS
     @created 2026
-    @description E-mail with the password reset link (PasswordResetRequested), palette of the admin
+    @description E-mail with the password reset link (PasswordResetRequested) - asked for by the
+    account itself, or sent by an administrator (`sentByAdministrator`, other text, 24 h), palette of the admin
     (#18181b / #71717a / #ececea). Shell, brand header and company footer:
     emails/layouts/auth.blade.php.
 --}}
@@ -13,13 +14,20 @@
     /** Brand name and colour (also used by the layout) - the colour can come from the Mailable (accentColor). */
     $brand  = $companyName ?? config('app.name');
     $accent = $accentColor ?? '#18181b';
+    /** Validity in words: minutes for the own request (15), hours for a link of an administrator (24). */
+    $byAdministrator = (bool) ($sentByAdministrator ?? false);
+    $validity = $expiresInMinutes >= 120 ? intdiv($expiresInMinutes, 60) . ' hours' : $expiresInMinutes . ' minutes';
 @endphp
 
 @section('title', 'Reset your password')
 
 {{-- Preheader: preview text shown in the inbox list, hidden in the body --}}
 @section('preheader')
-    We've received a request to reset your password. The link is valid for {{ $expiresInMinutes }} minutes.
+    @if ($byAdministrator)
+        An administrator sent you a link to set a new password. The link is valid for {{ $validity }}.
+    @else
+        We've received a request to reset your password. The link is valid for {{ $validity }}.
+    @endif
 @endsection
 
 @section('content')
@@ -30,13 +38,25 @@
         Hi,
     </p>
     <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#484848;">
-        We've received a request to reset the password for your account
-        <strong style="color:#222222;">{{ $user->user_email }}</strong>.
+        @if ($byAdministrator)
+            An administrator sent you a link to set a new password for your account
+            <strong style="color:#222222;">{{ $user->user_email }}</strong>.
+            Nobody else knows the new password - you choose it yourself.
+        @else
+            We've received a request to reset the password for your account
+            <strong style="color:#222222;">{{ $user->user_email }}</strong>.
+        @endif
     </p>
     <p style="margin:0 0 28px;font-size:16px;line-height:1.5;color:#484848;">
-        If you didn't make the request, just ignore this message. Otherwise,
-        you can reset your password. The link is valid for
-        {{ $expiresInMinutes }} minutes and can only be used once.
+        @if ($byAdministrator)
+            Your current password works until you set a new one. The link is valid for
+            {{ $validity }} and can only be used once. If you did not expect it, contact your
+            system administrator.
+        @else
+            If you didn't make the request, just ignore this message. Otherwise,
+            you can reset your password. The link is valid for
+            {{ $validity }} and can only be used once.
+        @endif
     </p>
 </td>
 </tr>

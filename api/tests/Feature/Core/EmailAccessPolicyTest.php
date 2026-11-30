@@ -269,4 +269,38 @@ class EmailAccessPolicyTest extends TestCase
         $this->artisan('security:email-policy-allow', ['email' => 'not-an-email'])
             ->expectsOutput('Not a valid e-mail: not-an-email')->assertExitCode(1);
     }
+
+    /**
+     * @description Impact of a change before it is saved (accounts audit AC-04): who would lose the
+     *   access, and nothing changes. Only a sysadmin asks.
+     * @input Company domain company.cz, exception partner.cz; accounts @company.cz, @partner.cz and
+     *   the sysadmin @company.cz. POST impact {remove_rule_id} and {primary_email_domain: other.cz};
+     *   an editor POSTs it.
+     * @output {count 1, accounts [partner], locks_you_out false}; {count 2 (the exception stays),
+     *   locks_you_out true};
+     *   rule and domain unchanged; 403 for the editor.
+     */
+    public function test_impact_tells_who_would_lose_the_access(): void
+    {
+        $this->signIn($this->sysadmin(['user_email' => 'root@company.cz']));
+        CoreSecuritySetting::current()->update(['primary_email_domain' => 'company.cz']);
+        $rule = CoreEmailAccessRule::create(['type' => 'domain', 'value' => 'partner.cz']);
+        $this->user(['user_email' => 'anna@company.cz', 'full_name' => 'Anna']);
+        $partner = $this->user(['user_email' => 'petr@partner.cz', 'full_name' => 'Petr']);
+
+        $this->postJson('/api/core/email-access-policy/impact', ['remove_rule_id' => $rule->id])->assertOk()
+            ->assertJsonPath('data.count', 1)
+            ->assertJsonPath('data.accounts.0.user_email', $partner->user_email)
+            ->assertJsonPath('data.locks_you_out', false);
+        $this->postJson('/api/core/email-access-policy/impact', ['primary_email_domain' => 'other.cz'])->assertOk()
+            ->assertJsonPath('data.count', 2)
+            ->assertJsonPath('data.locks_you_out', true);
+
+        $this->assertTrue(CoreEmailAccessRule::whereKey($rule->id)->exists());
+        $this->assertSame('company.cz', CoreSecuritySetting::current()->primary_email_domain);
+        $this->postJson('/api/core/email-access-policy/impact', [])->assertStatus(422);
+
+        $this->signIn($this->userWith(['core-administrators-update']));
+        $this->postJson('/api/core/email-access-policy/impact', ['remove_rule_id' => $rule->id])->assertForbidden();
+    }
 }

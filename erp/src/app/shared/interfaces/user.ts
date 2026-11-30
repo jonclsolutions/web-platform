@@ -31,7 +31,6 @@ export interface UserLogin {
   bank_account?: string | null;
   health_insurance?: string | null;
   commission_rate?: number;
-  dpp_hours_spent?: number;
   has_tax_declaration?: boolean;
   phone_number?: string | null;
   internal_note?: string | null;
@@ -45,6 +44,12 @@ export interface UserLogin {
   enable_2fa?: boolean;
   /** Sysadmin override - enforces 2FA regardless of enable_2fa. Visible / changeable by a sysadmin only. */
   two_fa_forced_by_admin?: boolean;
+  /** State of the account (UserResource, 2026-11-29): active, waiting for the activation, blocked. */
+  status?: 'active' | 'pending' | 'blocked';
+  /** Until when the activation link of a pending account works (null = activated / no link). */
+  activation_expires_at?: string | null;
+  /** Whether the signed-in account may change / delete this one (false = read-only, AccountAuthority). */
+  can_manage?: boolean;
 }
 
 /**

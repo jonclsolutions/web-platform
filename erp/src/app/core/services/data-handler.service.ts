@@ -89,6 +89,20 @@ export class DataHandler {
   }
 
   /**
+   * @description Text of an API refusal with its own code (`error_code`, e.g. ACCOUNT_ABOVE_YOU):
+   *   the key of the code in `data-handler.codes` - the API speaks English, the admin shows the
+   *   reason in its language. A code without a text falls back to the general messages below.
+   * @param code `error_code` of the answer.
+   * @returns The translated text, null when the code has none.
+   */
+  private codeMessage(code: unknown): string | null {
+    if (typeof code !== 'string' || !code) return null;
+    const codes = this.i18n.getMergedSection('data-handler')?.['codes'];
+    const text = codes && typeof codes === 'object' ? codes[code] : undefined;
+    return typeof text === 'string' && text ? text : null;
+  }
+
+  /**
    * @description Constructs appropriate headers for the request based on payload type.
    * @param data The payload intended for the request.
    * @returns {HttpHeaders} Configured headers for the request.
@@ -128,7 +142,11 @@ export class DataHandler {
         `Backend returned code ${error.status}, ` +
         `response body: ${JSON.stringify(error.error)}`);
 
-      if (error.status === 0) {
+      const codeMessage = this.codeMessage(error.error?.error_code);
+      if (codeMessage) {
+        // A refusal with its own code has its own text in the admin language (data-handler.codes).
+        errorMessage = codeMessage;
+      } else if (error.status === 0) {
         errorMessage = this.t('network_error');
       } else if (error.status === 403) {
         if (error.error && error.error.error_code === 'CANNOT_DELETE_OWN_ACCOUNT') {
@@ -274,6 +292,30 @@ export class DataHandler {
    */
   postWithMeta<T, M = Record<string, any>>(apiUrl: string, data: any): Observable<ApiEnvelope<T, M>> {
     return this.http.post<ApiEnvelope<T, M>>(`${this.baseUrl}/${apiUrl}`, data, { headers: this.getHeaders(data) }).pipe(
+      catchError(this.handleError)
+    );
+  }
+
+  /**
+   * @description PUT keeping the whole envelope `{data, meta?}` - e.g. `meta.sessions_revoked` of a
+   *   changed e-mail access policy (how many accounts were signed out).
+   * @param apiUrl The endpoint path.
+   * @param data The payload.
+   * @returns {Observable<ApiEnvelope<T, M>>} Record plus meta.
+   */
+  putWithMeta<T, M = Record<string, any>>(apiUrl: string, data: any): Observable<ApiEnvelope<T, M>> {
+    return this.http.put<ApiEnvelope<T, M>>(`${this.baseUrl}/${apiUrl}`, data, { headers: this.getHeaders(data) }).pipe(
+      catchError(this.handleError)
+    );
+  }
+
+  /**
+   * @description DELETE keeping the whole envelope `{data, meta?}` (see putWithMeta()).
+   * @param apiUrl The endpoint path.
+   * @returns {Observable<ApiEnvelope<T, M>>} Payload plus meta.
+   */
+  deleteWithMeta<T = null, M = Record<string, any>>(apiUrl: string): Observable<ApiEnvelope<T, M>> {
+    return this.http.delete<ApiEnvelope<T, M>>(`${this.baseUrl}/${apiUrl}`, { headers: this.getHeaders() }).pipe(
       catchError(this.handleError)
     );
   }

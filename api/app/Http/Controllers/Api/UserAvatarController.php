@@ -9,7 +9,8 @@
  * photo itself (show, signed URL only). Uploading and removing is allowed for the own account
  * (personal info) and with `core-administrators-update` (account management, route middleware);
  * the photo of a sysadmin account may change only the sysadmin himself or another sysadmin - the
- * same rule as editing the account (UserController::update).
+ * same rule as editing the account (UserController::update); the photo of an account with a
+ * permission the actor does not have only someone who has them all (AccountAuthority, 2026-11-29).
  * @note Upload limits: JPG / PNG / WebP, at most 2 MB and 8000 px per side (protection against
  * huge "decompression bomb" images); the stored photo is processed by UserAvatar (256×256 WebP
  * without metadata).
@@ -23,6 +24,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Core\CoreLog;
 use App\Models\User;
+use App\Support\Auth\AccountAuthority;
 use App\Support\Images\UserAvatar;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
@@ -47,7 +49,7 @@ class UserAvatarController extends Controller
     public function store(Request $request, string $id): JsonResponse
     {
         $user = $this->target($id);
-        if ($refusal = $this->refuseSysadminChange($request, $user)) {
+        if ($refusal = $this->refuseSysadminChange($request, $user) ?? $this->refuseAboveActor($request, $user)) {
             return $refusal;
         }
 
@@ -78,7 +80,7 @@ class UserAvatarController extends Controller
     public function destroy(Request $request, string $id): JsonResponse
     {
         $user = $this->target($id);
-        if ($refusal = $this->refuseSysadminChange($request, $user)) {
+        if ($refusal = $this->refuseSysadminChange($request, $user) ?? $this->refuseAboveActor($request, $user)) {
             return $refusal;
         }
 
@@ -137,5 +139,23 @@ class UserAvatarController extends Controller
         $this->logAction($request, CoreLog::class, 'update_denied', 'User', "Denied change of a sysadmin profile photo: {$user->user_email}", $user->id, 'User');
 
         return response()->json(['message' => 'Only another sysadmin may change the photo of a sysadmin account.'], 403);
+    }
+
+    /**
+     * @description Refusal for an account with a permission the actor does not have (it is read-only
+     *   for them - AccountAuthority, accounts audit AC-01).
+     * @param Request $request Request of the actor.
+     * @param User $user Target account.
+     * @return JsonResponse|null 403 ACCOUNT_ABOVE_YOU, null = allowed.
+     */
+    private function refuseAboveActor(Request $request, User $user): ?JsonResponse
+    {
+        if (AccountAuthority::of($request)->mayManage($user)) {
+            return null;
+        }
+
+        $this->logAction($request, CoreLog::class, 'update_denied', 'User', "Denied change of the profile photo of an account with permissions the actor does not have: {$user->user_email}", $user->id, 'User');
+
+        return response()->json(['message' => AccountAuthority::MESSAGE, 'error_code' => AccountAuthority::ERROR_CODE], 403);
     }
 }

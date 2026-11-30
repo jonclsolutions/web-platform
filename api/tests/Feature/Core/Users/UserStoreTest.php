@@ -66,16 +66,17 @@ class UserStoreTest extends TestCase
     {
         Mail::fake();
         $this->signIn($this->sysadmin());
+        $roleId = $this->role('plain')->id;
 
-        $this->postJson('/api/core/users', ['user_email' => "\u{200B} New.Person@Example.COM\n", 'full_name' => 'N'])
+        $this->postJson('/api/core/users', ['user_email' => "\u{200B} New.Person@Example.COM\n", 'full_name' => 'N', 'role_id' => $roleId])
             ->assertCreated()->assertJsonPath('data.user_email', 'new.person@example.com');
         $this->assertSame('new.person@example.com', User::latest('id')->value('user_email'));
 
         foreach (['a @b.cz', '"a b"@b.cz'] as $invalid) {
-            $this->postJson('/api/core/users', ['user_email' => $invalid, 'full_name' => 'X'])
+            $this->postJson('/api/core/users', ['user_email' => $invalid, 'full_name' => 'X', 'role_id' => $roleId])
                 ->assertStatus(422)->assertJsonPath('errors.user_email.0', 'Enter a valid e-mail address.');
         }
-        $this->postJson('/api/core/users', ['user_email' => 'NEW.PERSON@example.com', 'full_name' => 'Y'])
+        $this->postJson('/api/core/users', ['user_email' => 'NEW.PERSON@example.com', 'full_name' => 'Y', 'role_id' => $roleId])
             ->assertStatus(422)->assertJsonPath('errors.user_email.0', 'An account with this e-mail already exists.');
     }
 
@@ -111,7 +112,7 @@ class UserStoreTest extends TestCase
         $role = $this->role('editor', ['core-external-links-view']);
 
         $response = $this->postJson('/api/core/users', [
-            'user_email' => 'new@example.com', 'full_name' => 'New Person', 'role_id' => $role->id, 'dpp_hours_spent' => 3,
+            'user_email' => 'new@example.com', 'full_name' => 'New Person', 'role_id' => $role->id,
         ])->assertCreated()
             ->assertJsonPath('meta.activation_email_sent', true)
             ->assertJsonPath('data.roles.0.role_name', 'editor')
@@ -153,7 +154,7 @@ class UserStoreTest extends TestCase
         $this->signIn($this->sysadmin());
         CoreSecuritySetting::current()->update(['primary_email_domain' => 'company.cz']);
 
-        $this->postJson('/api/core/users', ['user_email' => 'X@Other.cz', 'full_name' => 'X'])
+        $this->postJson('/api/core/users', ['user_email' => 'X@Other.cz', 'full_name' => 'X', 'role_id' => $this->role('plain')->id])
             ->assertStatus(422)
             ->assertJsonPath('message', 'The e-mail domain "other.cz" is not allowed for creating new accounts. Contact sysadmin to add an exception.');
 
@@ -257,18 +258,24 @@ class UserStoreTest extends TestCase
     }
 
     /**
-     * @description A sysadmin may grant any permission to an account without a role.
-     * @input Sysadmin, POST without role_id, permission_ids [core-security-delete].
-     * @output 201 with user_permissions [core-security-delete].
+     * @description A sysadmin may grant any permission as an extra one; an account always has a role
+     *   (accounts audit AC-11 - without one it would have no permission at all).
+     * @input Sysadmin: POST with an empty role and permission_ids [core-security-delete]; POST without role_id.
+     * @output 201 with user_permissions [core-security-delete]; 422 errors.role_id.
      */
-    public function test_sysadmin_grants_any_permission_without_role(): void
+    public function test_sysadmin_grants_any_permission_and_the_role_is_required(): void
     {
         Mail::fake();
         $this->signIn($this->sysadmin());
 
         $this->postJson('/api/core/users', [
-            'user_email' => 'n@example.com', 'full_name' => 'N', 'permission_ids' => [$this->permission('core-security-delete')->id],
+            'user_email' => 'n@example.com', 'full_name' => 'N', 'role_id' => $this->role('plain')->id,
+            'permission_ids' => [$this->permission('core-security-delete')->id],
         ])->assertCreated()->assertJsonPath('data.user_permissions', ['core-security-delete']);
+
+        $this->postJson('/api/core/users', ['user_email' => 'r@example.com', 'full_name' => 'R'])
+            ->assertStatus(422)->assertJsonValidationErrors('role_id');
+        $this->assertFalse(User::where('user_email', 'r@example.com')->exists());
     }
 
     /**
@@ -282,7 +289,7 @@ class UserStoreTest extends TestCase
         $this->breakMailer();
         $this->signIn($this->sysadmin());
 
-        $this->postJson('/api/core/users', ['user_email' => 'm@example.com', 'full_name' => 'M'])
+        $this->postJson('/api/core/users', ['user_email' => 'm@example.com', 'full_name' => 'M', 'role_id' => $this->role('plain')->id])
             ->assertCreated()
             ->assertJsonPath('meta.activation_email_sent', false);
 

@@ -292,4 +292,38 @@ describe('DetailsBuilderComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('.details-embedded--compact')).not.toBeNull();
   });
+
+  /**
+   * @description The popup shows its own heading (e.g. the name of the account), else the general title.
+   * @input heading '' then 'Eva Hlavní'.
+   * @output title 'details-builder.title', then 'Eva Hlavní'.
+   */
+  it('shows the heading of the record', () => {
+    fixture.detectChanges();
+    const title = () => (fixture.nativeElement as HTMLElement).querySelector('.am-title')!.textContent!.trim();
+    expect(title()).toBe('details-builder.title');
+    fixture.componentRef.setInput('heading', 'Eva Hlavní');
+    fixture.detectChanges();
+    expect(title()).toBe('Eva Hlavní');
+  });
+
+  /**
+   * @description False and 0 are values: a boolean column shows "no", a number 0 - not "-"
+   *   (accounts audit AC-19); an empty value stays "-".
+   * @input embedded values {blocked: false, count: 0, note: null} with boolean / text / text columns.
+   * @output 'shared.no', '0', '-'.
+   */
+  it('shows false and 0 instead of a dash', () => {
+    fixture.componentRef.setInput('embedded', true);
+    fixture.componentRef.setInput('itemData', { blocked: false, count: 0, note: null });
+    fixture.componentRef.setInput('itemDetailColumns', [
+      { key: 'blocked', displayName: 'B', type: 'boolean' },
+      { key: 'count', displayName: 'C', type: 'text' },
+      { key: 'note', displayName: 'N', type: 'text' },
+    ]);
+    fixture.detectChanges();
+    const values = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.value-cell')).map(c => c.textContent!.trim());
+    expect(values).toEqual(['shared.no', '0', '-']);
+  });
 });
+

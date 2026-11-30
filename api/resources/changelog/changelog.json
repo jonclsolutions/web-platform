@@ -1,6 +1,42 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Accounts: a coloured Status column (active, waiting for activation, blocked) with a filter, a 2FA column and the name of the account as the window heading. An account with more permissions than yours opens read-only, without a password prompt."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Accounts: extra permissions are grouped by module with their names (those of the role are not listed), a role change warns before saving, Link to a new password replaces setting another account's password, refusals of the API are in the admin language."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "E-mail access policy: before a change that takes the access from accounts the admin names them and asks first; after saving it says how many accounts were signed out. The manual now says the policy applies to every sign-in."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Accounts: an account with permissions you do not have is read-only for you (no change, 2FA off, deleting, restoring, photo or e-mails). Only an account in the trash can be deleted for good. Another account's 2FA is switched off only by a sysadmin and its owner gets an e-mail."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Accounts: nobody sets another account's password any more - an administrator sends a link to a new password (valid 24 hours) and the owner chooses it. At most 3 activation or password e-mails per account and hour."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Accounts: the role is required, the internal note has at most 2,000 characters and the unused DPP hours field was removed. An e-mail of an account in the trash gets its own message; lists show at most 100 rows per page."
+        },
+        {
             "type": "fixed",
             "area": "core",
             "part": "admin",

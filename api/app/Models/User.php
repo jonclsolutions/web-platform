@@ -14,6 +14,7 @@ use App\Models\Core\CorePermission;
 use App\Models\Core\CoreRole;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -50,7 +51,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'user_email', 'user_password_hash', 'full_name',
-        'dpp_hours_spent', 'internal_note', 'last_login_at',
+        'internal_note', 'last_login_at',
         'enable_2fa', 'two_fa_forced_by_admin',
         'is_blocked', 'activated_at',
     ];
@@ -98,6 +99,17 @@ class User extends Authenticatable
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(CoreRole::class, 'user_roles', 'user_id', 'role_id');
+    }
+
+    /**
+     * @description The activation link of an account that has not set its password yet (only the
+     *   newest one exists - AccountActivationToken::issueFor() deletes the older ones). The admin
+     *   shows until when it is valid (UserResource `activation_expires_at`).
+     * @return HasOne
+     */
+    public function activationToken(): HasOne
+    {
+        return $this->hasOne(AccountActivationToken::class, 'user_id')->latestOfMany('expires_at');
     }
 
     /**

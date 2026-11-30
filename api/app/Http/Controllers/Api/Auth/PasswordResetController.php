@@ -15,7 +15,8 @@
  * - App\Models\Core\CoreLog / App\Traits\LogsActivity: shared auth audit log (core_logs, the same
  *   table AuthController writes login_success / login_failed / logout to)
  * - App\Models\Core\CoreSecurityEvent: security monitoring (separate from the audit log)
- * - App\Mail\Auth\PasswordResetRequested / PasswordChangedNotification: e-mail notifications
+ * - App\Support\Auth\PasswordResetLink: issues the link and sends PasswordResetRequested
+ * - App\Mail\Auth\PasswordChangedNotification: e-mail notification
  */
 
 namespace App\Http\Controllers\Api\Auth;
@@ -24,25 +25,21 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Mail\Auth\PasswordChangedNotification;
-use App\Mail\Auth\PasswordResetRequested;
 use App\Models\Core\CoreLog;
 use App\Models\Core\CoreSecurityEvent;
 use App\Models\PasswordResetToken;
 use App\Models\User;
+use App\Support\Auth\PasswordResetLink;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
 class PasswordResetController extends Controller
 {
     use LogsActivity;
-
-    /** Validity of the reset link in minutes. */
-    private const TOKEN_TTL_MINUTES = 15;
 
     /**
      * Maximum reset requests for ONE e-mail within the window (regardless of the IP) - protects
@@ -106,26 +103,8 @@ class PasswordResetController extends Controller
             return $genericResponse;
         }
 
-        // Delete all earlier unused tokens of the user - only the newest link is valid.
-        PasswordResetToken::where('user_id', $user->id)->delete();
-
-        $rawToken  = Str::random(64);
-        $tokenHash = hash('sha256', $rawToken);
-
-        PasswordResetToken::create([
-            'user_id'    => $user->id,
-            'token_hash' => $tokenHash,
-            'expires_at' => now()->addMinutes(self::TOKEN_TTL_MINUTES),
-        ]);
-
-        $frontendUrl = rtrim(config('app.frontend_url'), '/');
-        // The frontend route is a public page next to the login: 'auth/login' -> 'auth/reset-password'
-        // (app.routes.ts, outside AdminRoutingModule / AuthGuard).
-        $resetUrl = "{$frontendUrl}/auth/reset-password?token={$rawToken}";
-
-        Mail::to($user->user_email)->queue(
-            new PasswordResetRequested($user, $resetUrl, self::TOKEN_TTL_MINUTES)
-        );
+        // A new link (only the newest one is valid) to the account's own e-mail.
+        PasswordResetLink::send($user);
 
         return $genericResponse;
     }

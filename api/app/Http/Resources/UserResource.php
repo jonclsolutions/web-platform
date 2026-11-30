@@ -13,11 +13,17 @@
  * `internal_note` (the administrators' note about the account) is sent only to a sysadmin or an
  * account with `core-administrators-view` - never in the session answers, and not to an account
  * that reads its own record without that permission.
- * @dependencies App\Support\Images\UserAvatar (signed URL of the profile photo).
+ * (2026-11-29, accounts audit) The admin list / record also gets `status` (active / pending /
+ * blocked - the "Stav" column), `activation_expires_at` (until when the activation link of a
+ * pending account works) and `can_manage` (whether the signed-in account may change / delete it -
+ * AccountAuthority; false = read-only for them). `dpp_hours_spent` is gone (AC-08).
+ * @dependencies App\Support\Images\UserAvatar (signed URL of the profile photo),
+ *   App\Support\Auth\AccountAuthority (`can_manage`).
  */
 
 namespace App\Http\Resources;
 
+use App\Support\Auth\AccountAuthority;
 use App\Support\Images\UserAvatar;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -57,7 +63,6 @@ class UserResource extends JsonResource
             'full_name' => $this->full_name,
             // Signed URL of the profile photo, null = the default image.
             'avatar_url' => UserAvatar::url($this->resource),
-            'dpp_hours_spent' => $this->dpp_hours_spent,
             'enable_2fa' => (bool) $this->enable_2fa,
             'two_fa_forced_by_admin' => (bool) $this->two_fa_forced_by_admin,
             'is_blocked' => (bool) $this->is_blocked,
@@ -75,6 +80,12 @@ class UserResource extends JsonResource
         if ($this->mayReadInternalNote($request)) {
             $profile['internal_note'] = $this->internal_note;
         }
+
+        $profile['status'] = $this->is_blocked ? 'blocked' : ($this->activated_at ? 'active' : 'pending');
+        $profile['activation_expires_at'] = !$this->activated_at && $this->relationLoaded('activationToken')
+            ? $this->activationToken?->expires_at
+            : null;
+        $profile['can_manage'] = $request->user() !== null && AccountAuthority::of($request)->mayManage($this->resource);
 
         return $profile + [
             // First (and, in this system, only) assigned role, plus its own

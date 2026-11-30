@@ -126,14 +126,14 @@ class CredentialChangeSessionsTest extends TestCase
      * @description Own account without core-administrators-update: only 2FA may change; name,
      *   e-mail and admin fields are refused (values sent back unchanged are fine).
      * @input Account without permissions; PUT {user_email}, {full_name}, {internal_note},
-     *   {dpp_hours_spent}, {permission_ids}, {enable_2fa}, {full_name: same}.
-     * @output 403 ×5 (log 'update_denied'); 200 for 2FA and the unchanged name.
+     *   {permission_ids}, {enable_2fa}, {full_name: same}.
+     * @output 403 ×4 (log 'update_denied'); 200 for 2FA and the unchanged name.
      */
     public function test_own_account_without_permission_changes_only_2fa(): void
     {
         $me = $this->signIn($this->user(['full_name' => 'Plain User']));
 
-        foreach ([['user_email' => 'x@example.com'], ['full_name' => 'Other'], ['internal_note' => 'note'], ['dpp_hours_spent' => 5], ['permission_ids' => []]] as $payload) {
+        foreach ([['user_email' => 'x@example.com'], ['full_name' => 'Other'], ['internal_note' => 'note'], ['permission_ids' => []]] as $payload) {
             $this->putJson("/api/core/users/{$me->id}", $payload)->assertStatus(403);
         }
         $this->assertCoreLog('update_denied', 'self-service');
@@ -144,11 +144,11 @@ class CredentialChangeSessionsTest extends TestCase
     }
 
     /**
-     * @description Own password: the other session ends, this one stays. A sysadmin's change of
-     *   another account's password ends all its sessions.
+     * @description Own password: the other session ends, this one stays. Nobody changes another
+     *   account's password (accounts audit AC-06), so its sessions stay.
      * @input Account with two sessions changes its password (bearer "here"); target with two
-     *   sessions, sysadmin changes its password.
-     * @output Own: tokens [here], families ['fam-here']; target: no tokens, no refresh tokens.
+     *   sessions, sysadmin tries to change its password.
+     * @output Own: tokens [here], families ['fam-here']; target: 403, both sessions kept.
      */
     public function test_password_change_ends_the_other_sessions(): void
     {
@@ -166,9 +166,9 @@ class CredentialChangeSessionsTest extends TestCase
         $target = $this->user();
         $this->twoSessions($target);
         $this->signIn($this->sysadmin());
-        $this->putJson("/api/core/users/{$target->id}/change-password", $payload)->assertOk();
-        $this->assertSame(0, PersonalAccessToken::where('tokenable_id', $target->id)->count());
-        $this->assertSame([], $this->families($target));
+        $this->putJson("/api/core/users/{$target->id}/change-password", $payload)->assertForbidden();
+        $this->assertSame(2, PersonalAccessToken::where('tokenable_id', $target->id)->count());
+        $this->assertCount(2, $this->families($target));
     }
 
     /**

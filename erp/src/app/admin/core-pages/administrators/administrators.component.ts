@@ -14,10 +14,19 @@
  *   `permission_ids` multiselect (explicit extra permissions).
  * - SHARED_UI_BUILDERS: Centralized collection of UI components for the dashboard.
  * - AdminModalComponent: the frame of the e-mail access policy popup (it also locks the page scroll).
+ * - ConfirmDialogService: asks before a link to a new password and before an e-mail policy change
+ *   that takes the access from accounts (names the accounts - `core/email-access-policy/impact`).
+ * @note Accounts audit 2026-11-29: an account with a permission the signed-in user does not have
+ *   (`can_manage` false) opens read-only, without a password prompt and without edit / delete;
+ *   the extra permissions are grouped by module with their translated names (the role's own are
+ *   not listed, a hint names their count); a role change says before saving that the extra
+ *   permissions go; 2FA of another account is locked on for a non-sysadmin; the state of the
+ *   account is a coloured label; the record popup has the name of the account as its heading.
  */
 
 import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom } from 'rxjs';
 import * as Core from '../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../shared/imports/shared-ui-builders';
 import { ActionMenuBuilderComponent } from '../../components/builders/action-menu-builder/action-menu-builder.component';
@@ -32,6 +41,7 @@ import { PasswordConfirmationService } from '../../../core/services/password-con
 import { PageHeaderComponent } from '../../components/page-header/page-header.component';
 import { AdminModalComponent } from '../../components/admin-modal/admin-modal.component';
 import { ResourceCacheService } from '../../../core/services/resource-cache.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 
 /** Key of the cached e-mail access policy (ResourceCacheService). */
 export const EMAIL_ACCESS_POLICY_CACHE_KEY = 'core:email-access-policy';
@@ -124,7 +134,11 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
 
   graphColumns: GraphColumnOption[] = [];
 
+  /** Heading of the record popup / detail: the name of the account (empty = the general title). */
+  recordHeading = '';
+
   private readonly resourceCache = inject(ResourceCacheService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   constructor(
     protected override dataHandler: Core.DataHandler,
@@ -165,15 +179,69 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
   }
 
   /**
-   * @description Limits row buttons that only a sysadmin may use on SOMEONE ELSE'S account.
-   * Currently the password change: everyone else sees it on their own row only.
+   * @description Adds the rules of the own row to the row buttons: the own password is changed on
+   * the own row only (nobody sets another account's password - AC-06), a link to a new password is
+   * sent to the others only.
    * @param button Row button from the config.
    * @returns The same button, with a per-row visibility rule where needed.
-   * @note UX only - `UserController::changePassword()` refuses the request as well.
+   * @note UX only - `UserController::changePassword()` / `sendPasswordReset()` decide.
    */
   private restrictRowButton(button: Core.TableButtons): Core.TableButtons {
-    if (button.action !== 'password_reset') return button;
-    return { ...button, visibleWhen: (item: any) => this.isSysadmin || this.isOwnAccount(item) };
+    if (button.action === 'password_reset') {
+      return { ...button, visibleWhen: (item: any) => this.isOwnAccount(item) };
+    }
+    if (button.action === 'password_link') {
+      const rule = button.visibleWhen;
+      return { ...button, visibleWhen: (item: any) => !this.isOwnAccount(item) && (!rule || rule(item)) };
+    }
+    return button;
+  }
+
+  /**
+   * @description Table rows get the label of their state (`status_label`, coloured by `status`).
+   * @param row Account as returned by the API.
+   * @returns The row with the label in the admin language.
+   */
+  protected override mapListRow(row: any): any {
+    return this.withLabels(row);
+  }
+
+  /**
+   * @description Adds the texts of an account in the admin language: its state and the names of
+   *   its extra permissions (for the detail).
+   * @param account Account of the API.
+   * @returns A copy with `status_label` and `extra_permissions_label`.
+   */
+  private withLabels(account: any): any {
+    if (!account) return account;
+    const status = account.status ?? (account.is_blocked ? 'blocked' : (account.activated_at ? 'active' : 'pending'));
+    const extra: string[] = Array.isArray(account.user_permissions) ? account.user_permissions : [];
+    return {
+      ...account,
+      status,
+      status_label: this.t(`status_${status}`),
+      extra_permissions_label: extra.map(key => this.permissionName(key)).join(', '),
+    };
+  }
+
+  /**
+   * @description Name of a permission in the admin language: the translation of the
+   *   `permission-descriptions` section (as on the Roles page), else the stored description, else the key.
+   * @param key Key of the permission.
+   */
+  private permissionName(key: string): string {
+    const translated = this.i18n.getMergedSection('permission-descriptions')?.[key];
+    if (typeof translated === 'string' && translated) return translated;
+    return this.permissionsCatalog.find(p => p.permission_key === key)?.description || key;
+  }
+
+  /**
+   * @description Name of a module (core or an application) - the labels of the Roles page.
+   * @param module `module` of a permission.
+   */
+  private moduleName(module: string): string {
+    const translated = this.i18n.getMergedSection('edit-roles')?.[`module_${module || 'core'}`];
+    return typeof translated === 'string' && translated ? translated : (module || 'core');
   }
 
   get toolbarButtons(): Core.Button[] {
@@ -245,6 +313,7 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
    * (currently chosen role) - switching the language with an open form never shows stale text.
    */
   private rebuildFormFields(): void {
+    if (this.permissionsCatalog.length) this.permissionOptions = this.buildPermissionOptions();
     this.formFields = Config.createFormFields(this.i18n).map(field => {
       if (field.column_name === 'role_id') return { ...field, options: this.roleOptions };
       if (field.column_name === 'permission_ids') return { ...field, options: this.permissionOptions };
@@ -291,13 +360,24 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
     this.permissionOptionsService.getPermissions().subscribe({
       next: (permissions) => {
         this.permissionsCatalog = permissions || [];
-        this.permissionOptions = this.permissionsCatalog
-          .map(p => ({ value: String(p.id), label: `${p.permission_key}${p.description ? ' — ' + p.description : ''}` }));
+        this.permissionOptions = this.buildPermissionOptions();
 
         this.rebuildFormFields();
         this.cd.markForCheck();
       }
     });
+  }
+
+  /**
+   * @description Options of the extra permissions: the translated name, the key as a small second
+   *   line, grouped by module (core first, then the applications, by name).
+   * @returns Options of the multiselect.
+   */
+  private buildPermissionOptions(): { value: string; label: string; group: string; detail: string }[] {
+    return this.permissionsCatalog
+      .map(p => ({ value: String(p.id), label: this.permissionName(p.permission_key), group: this.moduleName(p.module), detail: p.permission_key, core: (p.module || 'core') === 'core' }))
+      .sort((a, b) => Number(b.core) - Number(a.core) || a.group.localeCompare(b.group, 'cs') || a.label.localeCompare(b.label, 'cs'))
+      .map(({ core, ...option }) => option);
   }
 
   private loadRolesForces2fa(): void {
@@ -408,6 +488,12 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
     const forced = forcedByRole || adminForced;
     const neverBlockable = this.isNeverBlockableRole(roleId);
     const rolePermissionIds = this.rolePermissionOptionIds(roleId);
+    const target = this.selectedItemForEdit;
+    // 2FA of another account is switched off only by a sysadmin (AC-03): on stays on for the others.
+    const twoFactorLocked = !!target && !this.isSysadmin && !roleLocked && target.enable_2fa === true;
+    // A new role in the edit form: the extra permissions go when saved - said before saving (AC-14).
+    const roleChanges = !!target && !roleLocked && target.role_id !== undefined && target.role_id !== null
+      && roleId !== null && roleId !== undefined && String(roleId) !== String(target.role_id);
     // Not offered at all: permissions the signed-in user does not hold. The ones the role grants
     // stay listed (locked, marked "from role") even then, because they describe the account.
     const roleGranted = new Set(rolePermissionIds);
@@ -426,22 +512,31 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
         const hintKey = forcedByRole ? 'field_enable_2fa_forced_by_role_hint' : 'field_enable_2fa_forced_by_admin_hint';
         return { ...f, editable: false, hint: this.t(hintKey) };
       }
+      if (f.column_name === 'enable_2fa' && twoFactorLocked) {
+        return { ...f, editable: false, hint: this.t('field_enable_2fa_off_sysadmin_hint') };
+      }
       if (f.column_name === 'is_blocked' && neverBlockable) {
         return { ...f, editable: false };
       }
       if (f.column_name === 'permission_ids') {
-        const offeredOptions = (f.options ?? []).filter(opt => !hiddenPermissionIds.has(String(opt.value)));
-        return { ...f, options: offeredOptions, disabledOptionValues: rolePermissionIds } as InputDefinition;
+        // Only what can be given on top of the role: the role's own permissions are not listed
+        // (the hint gives their count), nor those the signed-in user does not hold.
+        const offeredOptions = (f.options ?? []).filter(opt => !hiddenPermissionIds.has(String(opt.value)) && !roleGranted.has(String(opt.value)));
+        const roleName = roleId !== null && roleId !== undefined ? this.rolesMeta.get(Number(roleId))?.role_name : undefined;
+        const hint = roleName
+          ? this.t('field_permissions_role_hint').replace('{role}', roleName).replace('{count}', String(rolePermissionIds.length))
+          : undefined;
+        return { ...f, options: offeredOptions, disabledOptionValues: [], hint } as InputDefinition;
       }
       if (f.column_name === 'role_id' && roleLocked) {
         // Own account: the current role stays visible but cannot be changed (the API ignores it).
         return { ...f, editable: false, hint: this.t('field_role_own_account_hint') };
       }
-      if (f.column_name === 'role_id' && !this.isSysadmin) {
-        const assignableOptions = this.roleOptions.filter(opt =>
-          String(opt.value) === String(roleId) || this.isRoleAssignable(opt.value)
+      if (f.column_name === 'role_id') {
+        const options = this.isSysadmin ? f.options : this.roleOptions.filter(opt =>
+          String(opt.value) === String(roleId) || String(opt.value) === String(target?.role_id ?? '') || this.isRoleAssignable(opt.value)
         );
-        return { ...f, options: assignableOptions };
+        return { ...f, options, hint: roleChanges ? this.t('field_role_change_resets_hint') : undefined };
       }
       return f;
     });
@@ -459,7 +554,6 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
 
     // The photo of a sysadmin account may change only a sysadmin or the account itself
     // (UserAvatarController) - for anyone else it is only shown.
-    const target = this.selectedItemForEdit;
     if (target && !this.isSysadmin && this.isSysadminAccount(target) && !this.isOwnAccount(target)) {
       fields = fields.map(f => f.type === 'avatar' ? { ...f, editable: false } : f);
     }
@@ -506,6 +600,7 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
 
   override handleCreateFormOpened(): void {
     this.selectedItemForEdit = null;
+    this.recordHeading = '';
     this.formFieldOverrides = null;
     this.visibleFormFields = this.computeFieldsForTarget(null, false, true);
     this.showCreateForm = true;
@@ -540,7 +635,8 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
    * @param item Row of the table.
    */
   private openEditForm(item: any): void {
-    const itemToEdit = { ...item };
+    const itemToEdit = this.withLabels({ ...item });
+    this.recordHeading = itemToEdit.full_name || itemToEdit.user_email || '';
     if (itemToEdit.roles?.length > 0) itemToEdit.role_id = itemToEdit.roles[0].id;
 
     const explicitKeys: string[] = Array.isArray(itemToEdit.user_permissions) ? itemToEdit.user_permissions : [];
@@ -625,12 +721,8 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
     const roleChanged = !!payload.id && originalRoleId !== null && payload.role_id !== originalRoleId;
 
     if (roleChanged) {
+      // The form said before saving that the extra permissions go with the old role (AC-14).
       payload.permission_ids = [];
-      this.alertDialogService.open(
-        this.t('role_changed_title'),
-        this.t('role_changed_message'),
-        'info'
-      );
     } else if (Array.isArray(payload.permission_ids)) {
       const roleIds = new Set(this.rolePermissionOptionIds(payload.role_id));
       payload.permission_ids = payload.permission_ids
@@ -648,6 +740,9 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
       .filter(f => f.editable === false)
       .map(f => f.column_name);
     nonEditableFields.forEach(key => delete payload[key]);
+
+    // Texts of the page, not fields of the account.
+    ['status', 'status_label', 'extra_permissions_label', 'can_manage', 'activation_expires_at'].forEach(key => delete payload[key]);
 
     // The photo is saved by its own endpoint at once (AvatarEditorComponent), never with the account.
     this.formFields.filter(f => f.type === 'avatar').forEach(f => delete payload[f.column_name]);
@@ -733,10 +828,29 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
     });
   }
 
+  /**
+   * @description Sends another account a link to set a new password itself (AC-06), after a
+   *   confirmation - nobody but the owner knows the password, the current one works until then.
+   * @param item Row of the table / the open record.
+   * @returns Promise settled when the request was sent or the confirmation cancelled.
+   */
+  async handlePasswordLink(item: any): Promise<void> {
+    const confirmed = await this.confirmDialog.open(
+      this.t('password_link_confirm_title'),
+      this.t('password_link_confirm_message').replace('{email}', item.user_email),
+      { confirm: this.t('password_link_confirm_button') }
+    );
+    if (!confirmed) return;
+    this.dataHandler.post(`core/users/${item.id}/send-password-reset`, {}).subscribe({
+      next: () => this.alertDialogService.open(this.t('sent_title'), this.t('password_link_sent').replace('{email}', item.user_email), 'success')
+    });
+  }
+
   override handleViewDetails(item: any): void {
     if (!item.id) return;
     this.getItemDetails(item.id).subscribe(details => {
-      this.selectedItemForDetails = details;
+      this.selectedItemForDetails = this.withLabels(details);
+      this.recordHeading = details?.full_name || details?.user_email || '';
       this.showDetails = true;
       this.cd.markForCheck();
     });
@@ -784,20 +898,63 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
     this.showEmailAccessPolicyModal = false;
   }
 
-  savePrimaryDomain(): void {
+  /**
+   * @description Asks before a policy change that takes the access from accounts (AC-04): the API
+   *   says who would lose it (nothing is saved), the dialog names them. A change that would lock
+   *   out the signed-in sysadmin is stopped here (the API refuses it as well).
+   * @param change `{primary_email_domain}` or `{remove_rule_id}`.
+   * @returns True = go on (nobody loses the access, or confirmed).
+   */
+  private async confirmPolicyChange(change: { primary_email_domain?: string | null; remove_rule_id?: number }): Promise<boolean> {
+    let impact: { count: number; accounts: { full_name: string; user_email: string }[]; locks_you_out: boolean };
+    try {
+      impact = await firstValueFrom(this.dataHandler.post<any>('core/email-access-policy/impact', change));
+    } catch {
+      return false; // the error dialog of the data handler said why
+    }
+    if (impact?.locks_you_out) {
+      this.alertDialogService.open(this.t('policy_impact_title'), this.i18n.getValue('data-handler.email_policy_self_lockout'), 'warning');
+      return false;
+    }
+    if (!impact?.count) return true;
+
+    const listed = (impact.accounts || []).map(account => `${account.full_name} (${account.user_email})`);
+    const more = impact.count - listed.length;
+    const accounts = listed.join(', ') + (more > 0 ? ` ${this.t('policy_impact_more').replace('{count}', String(more))}` : '');
+    return this.confirmDialog.open(
+      this.t('policy_impact_title'),
+      this.t('policy_impact_message').replace('{count}', String(impact.count)).replace('{accounts}', accounts),
+      { confirm: this.t('policy_impact_confirm') }
+    );
+  }
+
+  /**
+   * @description Text about the accounts signed out by a policy change (`meta.sessions_revoked`).
+   * @param meta Meta of the answer.
+   * @returns ' N accounts were signed out.' or ''.
+   */
+  private revokedText(meta: any): string {
+    const revoked = Number(meta?.sessions_revoked ?? 0);
+    return revoked > 0 ? ' ' + this.t('policy_sessions_revoked').replace('{count}', String(revoked)) : '';
+  }
+
+  async savePrimaryDomain(): Promise<void> {
     if (this.emailAccessPolicySaving) return;
+    const domain = this.primaryEmailDomain?.trim() || null;
+    if (domain !== (this.savedPrimaryEmailDomain || null) && !(await this.confirmPolicyChange({ primary_email_domain: domain }))) return;
     this.emailAccessPolicySaving = true;
     this.cd.markForCheck();
 
-    this.dataHandler.put<any>('core/email-access-policy/primary-domain', {
-      primary_email_domain: this.primaryEmailDomain?.trim() || null,
+    this.dataHandler.putWithMeta<any>('core/email-access-policy/primary-domain', {
+      primary_email_domain: domain,
     }).subscribe({
-      next: (setting: any) => {
+      next: (res) => {
+        const setting: any = res?.data;
         this.resourceCache.invalidate(EMAIL_ACCESS_POLICY_CACHE_KEY);
         this.emailAccessPolicySaving = false;
         this.primaryEmailDomain = setting?.primary_email_domain ?? this.primaryEmailDomain;
         this.savedPrimaryEmailDomain = this.primaryEmailDomain?.trim() || null;
-        this.alertDialogService.open(this.t('saved_title'), this.t('primary_domain_saved'), 'success');
+        this.alertDialogService.open(this.t('saved_title'), this.t('primary_domain_saved') + this.revokedText(res?.meta), 'success');
         this.cd.markForCheck();
       },
       error: () => {
@@ -824,11 +981,14 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
     });
   }
 
-  removeEmailAccessRule(id: number): void {
-    this.dataHandler.delete(`core/email-access-policy/rules/${id}`).subscribe({
-      next: () => {
+  async removeEmailAccessRule(id: number): Promise<void> {
+    if (!(await this.confirmPolicyChange({ remove_rule_id: id }))) return;
+    this.dataHandler.deleteWithMeta(`core/email-access-policy/rules/${id}`).subscribe({
+      next: (res) => {
         this.resourceCache.invalidate(EMAIL_ACCESS_POLICY_CACHE_KEY);
         this.emailAccessRules = this.emailAccessRules.filter(r => r.id !== id);
+        const revoked = this.revokedText(res?.meta);
+        if (revoked) this.alertDialogService.open(this.t('saved_title'), revoked.trim(), 'success');
         this.cd.markForCheck();
       }
     });

@@ -72,12 +72,14 @@
                   }
 @default {
 <div>
-@if (getValueByPath(itemData, column.key); as val) {
+<!-- `@let` + an explicit check: false and 0 are values too (shown as "Ne" / 0, not "-"). -->
+@let val = getValueByPath(itemData, column.key);
+@if (val !== null && val !== undefined && val !== '') {
 <div>
 @if (isObject(val)) {
 <pre class="json-block">{{ getJsonValue(val) | json }}</pre>
                           } @else {
-                            {{ getFormattedValue(itemData, column.key, column) || '-' }}
+                            {{ getFormattedValue(itemData, column.key, column) ?? '-' }}
                           }
 </div>
                       } @else {
@@ -98,7 +100,7 @@
     <ng-container *ngTemplateOutlet="valuesGrid" />
   </div>
 } @else {
-<app-admin-modal size="lg" [heading]="strings.title" (dismissed)="onClose()">
+<app-admin-modal size="lg" [heading]="heading || strings.title" (dismissed)="onClose()">
   <ng-container *ngTemplateOutlet="valuesGrid" />
 <ng-container modal-footer>
   <!-- Actions of the record (opened by a click on a table row): left, away from Close. -->

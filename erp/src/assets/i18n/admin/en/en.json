@@ -1038,6 +1038,28 @@
     "error_size": "The photo is larger than 2 MB - choose a smaller one."
   },
   "administrators": {
+    "policy_sessions_revoked": "Accounts signed out: {count}.",
+    "policy_impact_confirm": "Save anyway",
+    "policy_impact_more": "and {count} more",
+    "policy_impact_message": "Accounts that can no longer sign in after the change and are signed out at once ({count}): {accounts}. Continue?",
+    "policy_impact_title": "Someone loses the access",
+    "password_link_sent": "The link to a new password was sent to {email}.",
+    "password_link_confirm_button": "Send the link",
+    "password_link_confirm_message": "{email} gets a link (valid 24 hours) to set a new password themselves. The current password works until they change it.",
+    "password_link_confirm_title": "Send a link to a new password?",
+    "field_permissions_role_hint": "The role “{role}” already gives {count} permissions - choose only the extra ones here.",
+    "field_role_change_resets_hint": "When saved, the extra permissions of the account are removed - the new role brings its own.",
+    "field_enable_2fa_off_sysadmin_hint": "Two-factor authentication of another account can be switched off only by a sysadmin (or by the owner).",
+    "field_internal_note_hint": "Visible to account managers only, at most 2,000 characters.",
+    "details_activation_expires": "Activation link valid until",
+    "details_status": "Account status",
+    "filter_status_placeholder": "All states",
+    "status_blocked": "Blocked",
+    "status_pending": "Waiting for activation",
+    "status_active": "Active",
+    "col_2fa": "2FA",
+    "col_status": "Status",
+    "btn_password_link": "Link to a new password",
     "field_role_own_account_hint": "You cannot change your own role. Ask another administrator.",
     "field_enable_2fa_forced_by_role_hint": "Two-factor authentication is required by the account's role and cannot be changed.",
     "field_enable_2fa_forced_by_admin_hint": "Two-factor authentication is enforced for this account by a sysadmin and cannot be changed.",
@@ -1056,8 +1078,8 @@
 
     "btn_details": "Details",
     "btn_edit": "Edit",
-    "btn_password": "Password",
-    "btn_activate": "Activate",
+    "btn_password": "My password",
+    "btn_activate": "Send the activation e-mail",
     "btn_delete": "Delete",
 
     "field_avatar_label": "Profile photo",
@@ -1085,8 +1107,7 @@
     "col_name": "Name",
     "col_email": "E-mail (Login)",
     "col_role": "Role",
-    "col_blocked": "Blocked",
-    "col_last_login": "Last login",
+    "col_last_login": "Last sign-in",
     "col_deleted": "Deleted",
 
     "filter_id_placeholder": "ID",
@@ -1115,8 +1136,6 @@
     "reset_password_title_default": "Change password",
     "reset_password_title_with_email": "Change password — {email}",
 
-    "role_changed_title": "Role has been changed",
-    "role_changed_message": "Changing the role resets all of the account's additional permissions to the new role's permissions.",
     "success_title": "Success",
     "account_updated": "Account has been updated.",
     "account_created": "Account has been created.",
@@ -1152,8 +1171,7 @@
     "allowed_emails_empty": "No individually allowed e-mails.",
     "btn_close": "Close",
 
-    "graph_date_field_label": "Date created",
-    "filter_blocked_placeholder": "-- Blocked --"
+    "graph_date_field_label": "Date created"
   },
   "core-logs": {
     "table_header": "System logs",
@@ -1444,6 +1462,16 @@
   "home": "Administration home"
 },
 "data-handler": {
+  "codes": {
+    "ACCOUNT_ABOVE_YOU": "This account has permissions you do not have - only a sysadmin or an account with all of them may manage it.",
+    "TWO_FA_OFF_SYSADMIN_ONLY": "Two-factor authentication of another account can be switched off only by a sysadmin.",
+    "PASSWORD_OWN_ONLY": "Everyone sets their own password - send the account a link to a new password.",
+    "MOVE_TO_TRASH_FIRST": "Move the account to the trash first - only an account in the trash can be deleted for good.",
+    "ACCOUNT_NOT_ACTIVATED": "The account is not activated yet - send it the activation e-mail.",
+    "ACCOUNT_BLOCKED": "The account is blocked - it could not sign in even with a new password.",
+    "TOO_MANY_LINKS": "Too many e-mails were sent to this account. Try again in an hour.",
+    "EMAIL_IN_TRASH": "An account with this e-mail is in the trash - restore it, or delete it there for good."
+  },
   "dialog_title": "API Error",
   "unknown_error": "An unknown error occurred!",
   "client_side_error": "Client-side error: {message}",

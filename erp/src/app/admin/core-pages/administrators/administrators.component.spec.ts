@@ -80,14 +80,21 @@ describe('AdministratorsComponent', () => {
     /**
      * @description Init loads roles and permissions into the form and the policy (sysadmin only).
      * @input  ngOnInit() as sysadmin
-     * @output role_id options 3 roles; permission_ids options 3 ('web-news-view — News' label); policy loaded
+     * @output role_id options 3 roles; permission_ids options 3 - the name (description), the key
+     *   as detail, the module as group; policy loaded
      */
     it('loads roles, permissions and the e-mail policy', fakeAsync(() => {
+      // web-news-view has no translation (its stored description is used), the core has a module name
+      ctx.i18n.getMergedSection.and.callFake((section: string) =>
+        section === 'permission-descriptions' ? { 'shop-orders-view': 'Objednávky – zobrazit' }
+          : section === 'edit-roles' ? { module_core: 'Core' } : {});
       component.ngOnInit();
       const roleField = component.formFields.find(f => f.column_name === 'role_id')!;
       const permField = component.formFields.find(f => f.column_name === 'permission_ids')!;
       expect(roleField.options!.map(o => o.label)).toEqual(['sysadmin', 'editor', 'manager']);
-      expect(permField.options![0]).toEqual({ value: '10', label: 'web-news-view — News' });
+      expect(permField.options!.find(o => o.value === '10')).toEqual({ value: '10', label: 'News', group: 'Core', detail: 'web-news-view' });
+      expect(permField.options!.find(o => o.value === '11')!.label).toBe('Objednávky – zobrazit');
+      expect(permField.options!.find(o => o.value === '12')!.label).toBe('core-administrators-view');
       expect(component.primaryEmailDomain).toBe('firma.cz');
       expect(component.domainRules.length).toBe(1);
       expect(component.emailRules.length).toBe(1);
@@ -171,15 +178,19 @@ describe('AdministratorsComponent', () => {
     });
 
     /**
-     * @description Role permissions are pre-checked and disabled; explicit extra permissions are kept.
-     * @input  edit manager with user_permissions ['web-news-view']
-     * @output permission_ids ['10', '11', '12']; disabledOptionValues ['11', '12']
+     * @description Only the permissions on top of the role are offered (accounts audit AC-16): the
+     *   role's own are not listed, a hint names the role and their count; the explicit extra
+     *   permission stays selected.
+     * @input  edit manager (role with 2 permissions) with user_permissions ['web-news-view']
+     * @output options ['10'] only; hint with 'manager' and 2; '10' in permission_ids
      */
-    it('shows role permissions as checked and disabled', fakeAsync(() => {
+    it('offers only the permissions on top of the role', fakeAsync(() => {
+      ctx.i18n.getValue.and.callFake((path: string) => path === 'administrators.field_permissions_role_hint' ? 'Role {role}: {count}' : path);
       component.ngOnInit();
       component.handleEditFormOpened({ id: 7, roles: [{ id: 3 }], user_permissions: ['web-news-view'] });
-      expect(component.selectedItemForEdit.permission_ids.sort()).toEqual(['10', '11', '12']);
-      expect(field('permission_ids').disabledOptionValues).toEqual(['11', '12']);
+      expect(field('permission_ids').options.map((o: any) => o.value)).toEqual(['10']);
+      expect(field('permission_ids').hint).toBe('Role manager: 2');
+      expect(component.selectedItemForEdit.permission_ids).toContain('10');
       discardPeriodicTasks();
     }));
 
@@ -253,19 +264,29 @@ describe('AdministratorsComponent', () => {
     }));
 
     /**
-     * @description Changing the role of an account resets its explicit permissions and informs the user.
-     * @input  edit manager (role 3); submit with role_id '2'
-     * @output permission_ids []; info alert 'administrators.role_changed_message'; forced 2FA fields removed from the payload
+     * @description Changing the role says BEFORE saving that the extra permissions go (accounts
+     *   audit AC-14) and resets them; no extra dialog after saving.
+     * @input  edit manager (role 3); role field changed to '2'; back to '3'; submit with role_id '2'
+     * @output role hint 'field_role_change_resets_hint', none with the original role; permission_ids [];
+     *   forced 2FA fields removed from the payload; only the success alert
      */
-    it('resets permissions when the role changes', fakeAsync(() => {
+    it('warns before saving that a new role resets the extra permissions', fakeAsync(() => {
       component.ngOnInit();
       component.handleEditFormOpened({ id: 7, roles: [{ id: 3 }] });
-      component.handleFormSubmitted({ id: 7, role_id: '2', permission_ids: ['11'], enable_2fa: true, two_fa_forced_by_admin: true });
+      expect(field('role_id').hint).toBeUndefined();
+      component.handleFieldChanged({ columnName: 'role_id', value: '2' });
+      expect(field('role_id').hint).toBe('administrators.field_role_change_resets_hint');
+      component.handleFieldChanged({ columnName: 'role_id', value: '3' });
+      expect(field('role_id').hint).toBeUndefined();
+
+      component.handleFormSubmitted({ id: 7, role_id: '2', permission_ids: ['11'], enable_2fa: true, two_fa_forced_by_admin: true, status: 'active', status_label: 'x' });
       const body = (ctx.dataHandler as any).put.calls.mostRecent().args[1];
       expect(body.permission_ids).toEqual([]);
       expect(body.enable_2fa).toBeUndefined();
       expect(body.two_fa_forced_by_admin).toBeUndefined();
-      expect(ctx.alert.open).toHaveBeenCalledWith('administrators.role_changed_title', 'administrators.role_changed_message', 'info');
+      expect(body.status).toBeUndefined();
+      expect(body.status_label).toBeUndefined();
+      expect(ctx.alert.open.calls.allArgs().map((a: any[]) => a[1])).toEqual(['administrators.account_updated']);
       discardPeriodicTasks();
     }));
 
@@ -295,9 +316,13 @@ describe('AdministratorsComponent', () => {
      * @description The e-mail policy modal (shared popup frame): open locks scroll; opening it again uses the cached
      *   policy (no request); domain saved trimmed, rules added and removed - each change drops the
      *   cache, so the next opening reads the policy again.
-     * @input  open + render; close + open; primaryEmailDomain '  nova.cz '; savePrimaryDomain(); add rule 'x.cz'; remove rule 1; close + render; open again
-     * @output lock(); no second GET of the policy; put('core/email-access-policy/primary-domain', { primary_email_domain: 'nova.cz' });
-     *   post rule; delete rule 1; unlock(); GET of the policy on the second opening
+     *   Before a change the API is asked who would lose the access (AC-04): nobody = saved at once,
+     *   somebody = a confirmation naming them; after saving the signed-out count is said.
+     * @input  open + render; close + open; primaryEmailDomain '  nova.cz ' (impact 0); savePrimaryDomain();
+     *   add rule 'x.cz'; remove rule 1 (impact 2, one listed; 2 signed out); close + render; open again
+     * @output lock(); no second GET of the policy; impact + putWithMeta('…/primary-domain', { primary_email_domain: 'nova.cz' });
+     *   post rule; confirm with the count and the listed account; deleteWithMeta rule 1 + 'signed out'
+     *   alert; unlock(); GET of the policy on the second opening
      */
     it('manages the e-mail access policy', fakeAsync(() => {
       const policyLoads = () => (ctx.dataHandler as any).get.calls.allArgs().filter((a: any[]) => a[0] === 'core/email-access-policy').length;
@@ -311,17 +336,40 @@ describe('AdministratorsComponent', () => {
       component.openEmailAccessPolicyModal();
       expect(policyLoads()).toBe(loaded);
       component.primaryEmailDomain = '  nova.cz ';
-      (ctx.dataHandler as any).put.and.returnValue(of({ primary_email_domain: 'nova.cz' }));
+      let impact: any = { count: 0, accounts: [], locks_you_out: false };
+      (ctx.dataHandler as any).post.and.callFake((url: string) => url === 'core/email-access-policy/impact'
+        ? of(impact) : of({ id: 3, type: 'domain', value: 'x.cz' }));
+      (ctx.dataHandler as any).putWithMeta.and.returnValue(of({ data: { primary_email_domain: 'nova.cz' }, meta: { sessions_revoked: 0 } }));
       component.savePrimaryDomain();
-      expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('core/email-access-policy/primary-domain', { primary_email_domain: 'nova.cz' });
-      (ctx.dataHandler as any).post.and.returnValue(of({ id: 3, type: 'domain', value: 'x.cz' }));
+      flushMicrotasks();
+      expect((ctx.dataHandler as any).post).toHaveBeenCalledWith('core/email-access-policy/impact', { primary_email_domain: 'nova.cz' });
+      expect((ctx.dataHandler as any).putWithMeta).toHaveBeenCalledWith('core/email-access-policy/primary-domain', { primary_email_domain: 'nova.cz' });
+      expect(ctx.confirm.open).not.toHaveBeenCalled();
       component.newRuleValue = ' x.cz ';
       component.addEmailAccessRule();
       expect((ctx.dataHandler as any).post).toHaveBeenCalledWith('core/email-access-policy/rules', { type: 'domain', value: 'x.cz' });
       expect(component.domainRules.map(r => r.value)).toContain('x.cz');
+
+      impact = { count: 2, accounts: [{ full_name: 'Petr', user_email: 'petr@partner.cz' }], locks_you_out: false };
+      ctx.i18n.getValue.and.callFake((path: string) => ({
+        'administrators.policy_impact_message': '{count}: {accounts}',
+        'administrators.policy_impact_more': '+{count}',
+        'administrators.policy_sessions_revoked': 'out {count}',
+      } as Record<string, string>)[path] ?? path);
+      (ctx.dataHandler as any).deleteWithMeta.and.returnValue(of({ data: null, meta: { sessions_revoked: 2 } }));
       component.removeEmailAccessRule(1);
-      expect((ctx.dataHandler as any).delete).toHaveBeenCalledWith('core/email-access-policy/rules/1');
+      flushMicrotasks();
+      expect(ctx.confirm.open.calls.mostRecent().args[1]).toBe('2: Petr (petr@partner.cz) +1');
+      expect((ctx.dataHandler as any).deleteWithMeta).toHaveBeenCalledWith('core/email-access-policy/rules/1');
       expect(component.domainRules.map(r => r.id)).not.toContain(1);
+      expect(ctx.alert.open.calls.mostRecent().args[1]).toBe('out 2');
+
+      // cancelled confirmation: nothing is deleted
+      ctx.confirm.open.and.returnValue(Promise.resolve(false));
+      (ctx.dataHandler as any).deleteWithMeta.calls.reset();
+      component.removeEmailAccessRule(2);
+      flushMicrotasks();
+      expect((ctx.dataHandler as any).deleteWithMeta).not.toHaveBeenCalled();
       component.closeEmailAccessPolicyModal();
       (component as any).cd.markForCheck();
       fixture.detectChanges();
@@ -582,8 +630,12 @@ describe('AdministratorsComponent', () => {
       component.ngOnInit();
       component.openEmailAccessPolicyModal();
       expect(component.emailAccessPolicyLoading).toBeFalse();
-      (ctx.dataHandler as any).put.and.returnValue(throwError(() => new Error('x')));
+      (ctx.dataHandler as any).post.and.returnValue(of({ count: 0, accounts: [], locks_you_out: false }));
+      (ctx.dataHandler as any).putWithMeta.and.returnValue(throwError(() => new Error('x')));
+      component.primaryEmailDomain = 'jina.cz';
       component.savePrimaryDomain();
+      flushMicrotasks();
+      expect((ctx.dataHandler as any).putWithMeta).toHaveBeenCalled();
       expect(component.emailAccessPolicySaving).toBeFalse();
       component.emailAccessPolicySaving = true;
       component.savePrimaryDomain();
@@ -599,7 +651,107 @@ describe('AdministratorsComponent', () => {
       const activate = component.buttons.find((b: any) => b.action === 'resend_activation') as any;
       expect(activate.visibleWhen({ activated_at: '2026-01-01' })).toBeFalse();
       expect(activate.visibleWhen({})).toBeTrue();
+      expect(activate.visibleWhen({ can_manage: false })).toBeFalse();
+      discardPeriodicTasks();
+    }));
+  });
+
+  describe('accounts audit 2026-11-29', () => {
+    beforeEach(async () => { await setup('admin'); });
+
+    const button = (action: string) => component.buttons.find((b: any) => b.action === action) as any;
+
+    /**
+     * @description An account the signed-in user may not manage (`can_manage` false) has no edit,
+     *   delete, link or activation button - its row opens the read-only detail, without a password
+     *   prompt (AC-12, AC-13).
+     * @input buttons; rows {can_manage: false, status: 'active'} and {can_manage: true, status: 'active'}
+     * @output edit / delete / password_link false for the first, true for the second; activation false
+     */
+    it('leaves an account above the user read-only', () => {
+      const above = { id: 5, can_manage: false, status: 'active', activated_at: '2026-01-01' };
+      const below = { id: 6, can_manage: true, status: 'active', activated_at: '2026-01-01' };
+      for (const action of ['edit', 'delete', 'password_link']) {
+        expect(button(action).visibleWhen(above)).withContext(action).toBeFalse();
+        expect(button(action).visibleWhen(below)).withContext(action).toBeTrue();
+      }
+      expect(button('resend_activation').visibleWhen({ id: 7, can_manage: false })).toBeFalse();
+      expect(passwordConfirmation.confirm).not.toHaveBeenCalled();
+    });
+
+    /**
+     * @description Own password only on the own row; a link to a new password only for another
+     *   active account (not pending, not blocked) - AC-06.
+     * @input own row (id = signed-in), active / pending / blocked rows of others
+     * @output password_reset: own only; password_link: active others only
+     */
+    it('changes the own password and sends the others a link', () => {
+      const me = Number(ctx.auth.getUserId());
+      expect(button('password_reset').visibleWhen({ id: me })).toBeTrue();
+      expect(button('password_reset').visibleWhen({ id: me + 1 })).toBeFalse();
+      expect(button('password_link').visibleWhen({ id: me, status: 'active' })).toBeFalse();
+      expect(button('password_link').visibleWhen({ id: me + 1, status: 'active' })).toBeTrue();
+      expect(button('password_link').visibleWhen({ id: me + 1, status: 'pending' })).toBeFalse();
+      expect(button('password_link').visibleWhen({ id: me + 1, status: 'blocked' })).toBeFalse();
+    });
+
+    /**
+     * @description The link is sent after a confirmation; a cancelled one sends nothing.
+     * @input handlePasswordLink(row) confirmed; then cancelled
+     * @output post('core/users/9/send-password-reset'); success alert; nothing the second time
+     */
+    it('sends a link to a new password after a confirmation', fakeAsync(() => {
+      (ctx.dataHandler as any).post.and.returnValue(of({ message: 'ok' }));
+      component.handlePasswordLink({ id: 9, user_email: 'eva@firma.cz' });
+      flushMicrotasks();
+      expect((ctx.dataHandler as any).post).toHaveBeenCalledWith('core/users/9/send-password-reset', {});
+      expect(ctx.alert.open).toHaveBeenCalledWith('administrators.sent_title', 'administrators.password_link_sent', 'success');
+
+      (ctx.dataHandler as any).post.calls.reset();
+      ctx.confirm.open.and.returnValue(Promise.resolve(false));
+      component.handlePasswordLink({ id: 9, user_email: 'eva@firma.cz' });
+      flushMicrotasks();
+      expect((ctx.dataHandler as any).post).not.toHaveBeenCalled();
+    }));
+
+    /**
+     * @description 2FA of another account that has it on is locked for a non-sysadmin (AC-03); the
+     *   own account and an account without 2FA stay editable.
+     * @input edit another account with enable_2fa true; one with false; the own one with true
+     * @output enable_2fa editable false + hint; editable; editable
+     */
+    it('locks 2FA of another account on for a non-sysadmin', fakeAsync(() => {
+      component.ngOnInit();
+      component.handleEditFormOpened({ id: 40, roles: [{ id: 3 }], enable_2fa: true, can_manage: true });
+      expect(field('enable_2fa').editable).toBeFalse();
+      expect(field('enable_2fa').hint).toBe('administrators.field_enable_2fa_off_sysadmin_hint');
+      component.handleEditFormOpened({ id: 41, roles: [{ id: 3 }], enable_2fa: false, can_manage: true });
+      expect(field('enable_2fa').editable).not.toBeFalse();
+      component.handleEditFormOpened({ id: Number(ctx.auth.getUserId()), roles: [{ id: 3 }], enable_2fa: true });
+      expect(field('enable_2fa').editable).not.toBeFalse();
+      discardPeriodicTasks();
+    }));
+
+    /**
+     * @description Rows and records get the label of their state and the names of the extra
+     *   permissions; the record popup has the name as its heading (AC-17, AC-18).
+     * @input mapListRow of pending / blocked / active rows; edit form of 'Eva Hlavní' with an extra permission
+     * @output status_label status_pending / status_blocked / status_active; recordHeading 'Eva Hlavní';
+     *   extra_permissions_label = the translated name of the permission
+     */
+    it('labels the state and names the record', fakeAsync(() => {
+      component.ngOnInit();
+      const map = (row: any) => (component as any).mapListRow(row);
+      expect(map({ status: 'pending' }).status_label).toBe('administrators.status_pending');
+      expect(map({ is_blocked: true }).status_label).toBe('administrators.status_blocked');
+      expect(map({ activated_at: '2026-01-01' }).status).toBe('active');
+      component.handleEditFormOpened({ id: 42, full_name: 'Eva Hlavní', roles: [{ id: 3 }], user_permissions: ['web-news-view'], can_manage: true });
+      expect(component.recordHeading).toBe('Eva Hlavní');
+      expect(component.selectedItemForEdit.extra_permissions_label).toBe('permission-descriptions.web-news-view');
+      component.handleCreateFormOpened();
+      expect(component.recordHeading).toBe('');
       discardPeriodicTasks();
     }));
   });
 });
+

@@ -2400,7 +2400,7 @@
                 },
                 {
                   "title": "Editing accounts",
-                  "text": "Permission core-administrators-update. Each account row gains the actions for editing, changing the password, and resending the activation."
+                  "text": "Permission core-administrators-update. Each account row gains the actions for editing, a link to a new password and resending the activation; your own row the action for changing your password."
                 },
                 {
                   "title": "Deleting accounts",
@@ -2415,6 +2415,11 @@
                   "text": "Only a sysadmin sees the allowed e-mail domain settings, may force two-factor authentication on a specific account, and may work with accounts that have the sysadmin role."
                 }
               ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "An account with permissions you do not have (for example your superior's) is read-only for you: you cannot edit, delete or restore it, nor send it an e-mail with a link. A sysadmin or an account with all its permissions manages it."
             }
           ]
         },
@@ -2490,6 +2495,10 @@
                   "text": "The account is removed from the trash for good. This step cannot be undone."
                 }
               ]
+            },
+            {
+              "type": "text",
+              "content": "The table shows the state in the Status column (also on the phone card) as a coloured label: Active, Waiting for activation, Blocked. You can filter by it too ([chapter 13](#chapter-13))."
             }
           ]
         },
@@ -2638,7 +2647,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "An action at the bottom left of the account window. It is visible only for accounts that have not been activated yet, and only if you have the permission to edit accounts."
+              "content": "The action “Send the activation e-mail” (envelope) in the account row and in the account window. It is shown only for accounts that have not been activated yet, when you may edit accounts and may manage the account. The account window also shows until when the current activation link is valid."
             },
             {
               "type": "grid",
@@ -2685,7 +2694,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "For an account that is already activated, the system only states that the account is active and sends nothing. A forgotten password of an activated account is covered in [chapter 11](#chapter-11). If the e-mail fails to send, an error is shown - try again later and contact a sysadmin if the problem persists."
+              "content": "For an account that is already activated, the system only states that the account is active and sends nothing. A forgotten password of an activated account is covered in [chapter 11](#chapter-11). If the e-mail fails to send, an error is shown - try again later and contact a sysadmin if the problem persists. At most 3 e-mails with a link can be sent to one account per hour."
             }
           ]
         },
@@ -2696,6 +2705,10 @@
             {
               "type": "text",
               "content": "Every account has exactly one role. A role is a named set of permissions and determines what the user sees and may do in the administration. On top of the role, extra permissions can be added to an individual account - useful when one person exceptionally needs something the role does not contain. Roles themselves are not created or edited on this page; here you only assign them."
+            },
+            {
+              "type": "text",
+              "content": "The list of extra permissions is divided by module (Core, Web, E-shop…) and shows the name of each permission with its technical key in small print. Permissions the chosen role already gives are not listed - the text below the field says how many the role gives."
             },
             {
               "type": "grid",
@@ -2746,7 +2759,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "A role change always removes all extra permissions. This is intentional - the user does not carry exceptions from the old role into the new one."
+              "content": "Changing the role always removes all extra permissions. The form says so at the role field as soon as you pick a new role, before saving. This is intentional - the user does not carry exceptions from the old role into the new one."
             }
           ]
         },
@@ -2806,6 +2819,11 @@
               "content": "Never share the verification code with anyone. If a user receives a code without trying to sign in, someone knows their password - they should change it immediately."
             },
             {
+              "type": "alert",
+              "variant": "info",
+              "content": "Two-factor authentication of another account can be switched off only by a sysadmin; for the others the field is locked while it is on. The owner of the account gets an e-mail about it. Anyone who may edit the account can switch it on, and everyone switches their own on and off (unless it is enforced)."
+            },
+            {
               "type": "note",
               "content": "After several failed sign-in attempts the sign-in page may additionally require a check that the visitor is not a robot. This is a standard protection; once the check passes, the sign-in completes normally."
             }
@@ -2824,7 +2842,7 @@
                 },
                 {
                   "label": "2. Check the pre-filled data",
-                  "text": "The form opens with the current data of the account. The permission list shows the role permissions ticked (locked) as well as the extra permissions (changeable)."
+                  "text": "The form opens with the current account data and the name of the account as its heading. The list of extra permissions has the ones the account has checked; permissions of the role are not listed."
                 },
                 {
                   "label": "3. Change what you need",
@@ -2841,7 +2859,7 @@
               "cards": [
                 {
                   "title": "E-mail",
-                  "text": "Change of the sign-in e-mail. The address must be unique. The allowed-domain restriction is not checked when editing; it applies only to creating accounts."
+                  "text": "Changes the login e-mail - of another account only a sysadmin. The address must be unique and match the allowed domains ([chapter 16](#chapter-16)). The change signs the account out and is announced to the old and the new address."
                 },
                 {
                   "title": "Full name",
@@ -2865,14 +2883,14 @@
                 },
                 {
                   "title": "Internal note",
-                  "text": "Free text for administrators, visible in the account details."
+                  "text": "Free text for the administrators (at most 2,000 characters), shown in the account details."
                 }
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "An account with the sysadmin role may be edited only by a sysadmin. For everyone else the system refuses the edit and records the attempt."
+              "content": "Only a sysadmin may edit an account with the sysadmin role, and an account with permissions you do not have opens read-only for you. The system refuses a change attempt and records it."
             }
           ]
         },
@@ -2930,7 +2948,7 @@
         },
         {
           "key": "chapter-11",
-          "heading": "11. Passwords - Forgotten Password and Password Change",
+          "heading": "11. Passwords - forgotten password and a link to a new password",
           "blocks": [
             {
               "type": "text",
@@ -2944,8 +2962,8 @@
                   "text": "The user resets the password personally from the sign-in page. This is the recommended way - nobody else knows the new password and the administrator does not need to do anything."
                 },
                 {
-                  "title": "An administrator must change the password",
-                  "text": "Use it when the user cannot reach their mailbox, or when the password must be changed immediately (for example when a leak is suspected). You change the password with the key icon action."
+                  "title": "Send a link to a new password",
+                  "text": "Use it when the user cannot start the reset themselves, or must change the password at once because of a suspected leak. The action “Link to a new password” sends them an e-mail with a link (valid 24 hours) to set the password themselves. Nobody - not even a sysadmin - can set another account's password, so only the owner knows the new one."
                 },
                 {
                   "title": "The account was never activated",
@@ -2988,34 +3006,30 @@
             },
             {
               "type": "text",
-              "content": "Password change by an administrator - procedure:"
+              "content": "Link to a new password - steps:"
             },
             {
               "type": "flow",
               "steps": [
                 {
-                  "label": "1. Click the key",
-                  "text": "In the account row, click the action with the key icon. The action is visible only with the permission to edit accounts."
+                  "label": "1. Click the link action",
+                  "text": "In the account row or the account window click the action “Link to a new password”. It is shown for active accounts you may manage (not for accounts waiting for activation or blocked ones)."
                 },
                 {
-                  "label": "2. Check the account",
-                  "text": "The form title contains the e-mail of the account whose password you are changing. Make sure it is the right account."
+                  "label": "2. Confirm",
+                  "text": "The dialog shows the e-mail the link goes to. Confirm with the button for sending the link."
                 },
                 {
-                  "label": "3. Enter YOUR current password",
-                  "text": "The first field confirms that it is really you making the change. Enter your own sign-in password - not the password of the user whose password you are changing."
+                  "label": "3. The user sets the password",
+                  "text": "The user opens the e-mail “Set a new password for your account”, clicks the button and sets a new password as in the reset (steps 4 and 5 above). Until then the current password works."
                 },
                 {
-                  "label": "4. Enter the new password",
-                  "text": "Enter the new password and repeat it for confirmation. It must have 8 to 64 characters and contain a letter, a digit, and a special character."
+                  "label": "4. Suspected misuse",
+                  "text": "Block the account first ([chapter 10](#chapter-10)) - blocking signs it out at once. Send the link after unblocking; the system does not send it to a blocked account."
                 },
                 {
-                  "label": "5. Save",
-                  "text": "The system confirms that the password has been changed. If you entered your own password in the first field incorrectly, the change is not made and an error is shown."
-                },
-                {
-                  "label": "6. Hand over the password safely",
-                  "text": "Tell the user the new password in a safe way (in person or by phone, not by e-mail) and ask them to change it to their own as soon as possible."
+                  "label": "5. Your own password",
+                  "text": "Change your password in My account → Security, or with the action “My password” in your own table row. You enter your current password and the new one twice."
                 }
               ]
             },
@@ -3027,7 +3041,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "The password of an account with the sysadmin role may be changed only by its owner or by another sysadmin."
+              "content": "Only another sysadmin may send the link to an account with the sysadmin role. At most 3 links can be sent to one account per hour."
             }
           ]
         },
@@ -3037,7 +3051,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Click a row to open the account. Without the edit permission the window only shows all data of the account - nothing can be changed there - and you close it with the close button."
+              "content": "Click a row to open the account; the window has the name of the account as its heading. Without the edit permission - or for an account with permissions you do not have - the window only shows all the account data (without a password prompt), nothing can be changed, and you close it with the close button."
             },
             {
               "type": "grid",
@@ -3101,7 +3115,7 @@
             },
             {
               "type": "note",
-              "content": "Tip: the search above the table looks in the name and the e-mail. It does not search by role - use the role filter for that."
+              "content": "Tip: the search above the table looks in the name and the e-mail. It does not search by role - use the role filter for that. The Status filter shows only active accounts, accounts waiting for activation, or blocked ones."
             }
           ]
         },
@@ -3153,7 +3167,7 @@
                 },
                 {
                   "label": "4. Permanent deletion",
-                  "text": "The permanent delete action in the trash removes the account for good (requires the permission to delete accounts). This step cannot be undone."
+                  "text": "The permanent delete action in the trash removes the account for good (requires the permission to delete accounts). Only an account in the trash can be deleted for good. This step cannot be undone."
                 },
                 {
                   "label": "5. Returning to active accounts",
@@ -3171,6 +3185,10 @@
                 {
                   "title": "Sysadmin accounts",
                   "text": "An account with the sysadmin role may be deleted and restored from the trash only by another sysadmin. Deleting an account (also to the trash) signs it out on every device at once. When the trash is emptied in bulk, sysadmin accounts stay in the trash unless a sysadmin is emptying it."
+                },
+                {
+                  "title": "Accounts with more permissions",
+                  "text": "You cannot delete or restore an account with permissions you do not have. Emptying the trash leaves it there and the system says how many accounts stayed."
                 },
                 {
                   "title": "The e-mail of a trashed account is taken",
@@ -3218,7 +3236,7 @@
               "steps": [
                 {
                   "label": "1. Setting the primary domain",
-                  "text": "Type the domain into the primary domain field and click the save button next to the field. The system confirms the save. The primary domain is saved only with this button."
+                  "text": "Type the domain into the primary domain field and click the save button next to it. If some accounts would lose the access, the system asks before saving and names them. After saving it confirms the change and the number of accounts signed out. The primary domain is saved only with this button."
                 },
                 {
                   "label": "2. Adding an exception",
@@ -3230,7 +3248,7 @@
                 },
                 {
                   "label": "4. Removing an exception",
-                  "text": "The cross next to an item removes the exception. The removal applies immediately: accounts that are no longer allowed are logged out at once and cannot log in - this applies to every role, sysadmin included. A change that would block you yourself is not saved; add an exception for your own e-mail first."
+                  "text": "The cross next to an item removes the exception. If some accounts would lose the access, the system asks first and names them; after removing they are signed out at once and cannot sign in again - this applies to every role, the sysadmin included. The system does not save a change that would lock you out yourself; add an exception for your e-mail first."
                 },
                 {
                   "label": "5. Closing the window",
@@ -3241,7 +3259,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "The restriction applies only to creating new accounts. Existing accounts stay unchanged even if their e-mail does not match the allowed domains, and the restriction is not checked when the e-mail of an existing account is edited either. An attempt to create an account with a disallowed address is refused and recorded as a security event."
+              "content": "The restriction applies to creating accounts, to changing a login e-mail and to every sign-in. An account whose e-mail no longer matches the allowed domains is signed out and cannot sign in again. The system refuses an attempt to create an account with a not allowed address and records it as a security event."
             }
           ]
         },
@@ -3258,7 +3276,7 @@
               "cards": [
                 {
                   "title": "Sysadmin accounts are managed only by a sysadmin",
-                  "text": "Creating, editing, promoting to sysadmin, changing the password of someone else with the sysadmin role, and deleting such an account are reserved for the sysadmin role."
+                  "text": "Creating, editing, promoting to sysadmin, a link to a new password, restoring and deleting a sysadmin account are reserved for the sysadmin role."
                 },
                 {
                   "title": "A sysadmin always has two-factor authentication",
@@ -3271,6 +3289,18 @@
                 {
                   "title": "You cannot block or delete yourself",
                   "text": "Your own account cannot be blocked or deleted, and you cannot change your own role."
+                },
+                {
+                  "title": "An account above you is read-only",
+                  "text": "You cannot edit, delete or restore an account with a permission you do not have, switch off its two-factor authentication, or send it an e-mail with a link."
+                },
+                {
+                  "title": "Nobody knows another account's password",
+                  "text": "Everyone sets their own password - by activation, reset or a link to a new password. An administrator cannot set another account's password."
+                },
+                {
+                  "title": "Deleting for good only from the trash",
+                  "text": "An active account cannot be deleted for good in one step - it always moves to the trash first."
                 },
                 {
                   "title": "Nobody gives away more than they have",
@@ -3305,15 +3335,15 @@
                 },
                 {
                   "title": "A user forgot the password",
-                  "text": "Point them to the forgotten-password link on the sign-in page. Only if that is not possible, change the password yourself ([chapter 11](#chapter-11))."
+                  "text": "Point them to the forgotten password link on the sign-in page, or send them a link to a new password ([chapter 11](#chapter-11))."
                 },
                 {
                   "title": "A user is not receiving the verification code",
-                  "text": "Have the spam folder checked and the code requested again after 60 seconds. If the verification is not forced, it can be turned off temporarily by editing the account."
+                  "text": "Have them check the spam folder and request the code again after 60 seconds. If verification is not enforced, a sysadmin can switch it off temporarily (the owner gets an e-mail about it)."
                 },
                 {
                   "title": "Suspected misuse of an account",
-                  "text": "Block the account immediately - the user is signed out everywhere. Then change the password, investigate the situation, and only then unblock the account."
+                  "text": "Block the account immediately - the user is signed out everywhere. Investigate, unblock the account and send it a link to a new password ([chapter 11](#chapter-11))."
                 },
                 {
                   "title": "A user is leaving the company",
@@ -3321,7 +3351,7 @@
                 },
                 {
                   "title": "I cannot see a button or menu item",
-                  "text": "You lack the relevant permission ([chapter 01](#chapter-01)), or the action makes no sense for the account - for example resending the activation for an activated account."
+                  "text": "You lack the permission ([chapter 01](#chapter-01)), the account has permissions you do not have (it is read-only), or the action makes no sense for that account - for example resending the activation of an activated account."
                 },
                 {
                   "title": "A role is missing from the list",
@@ -3337,7 +3367,11 @@
                 },
                 {
                   "title": "A field in the form cannot be changed",
-                  "text": "The field is locked by a rule: two-factor authentication on forced accounts, blocking on sysadmin accounts, permissions contained in the role."
+                  "text": "A rule locks the field: two-factor authentication of enforced accounts and of other accounts with it on (only a sysadmin switches it off), blocking of sysadmin accounts, the own role."
+                },
+                {
+                  "title": "Sending says too many e-mails",
+                  "text": "At most 3 e-mails with a link (activation, new password) can be sent to one account per hour. Wait and try again."
                 },
                 {
                   "title": "An error appeared that I do not understand",

@@ -63,7 +63,10 @@
                   }
                   @case ('multiselect') {
                     <div class="multiselect-wrapper">
-                      @for (option of input.options; track option.value) {
+                      @for (option of input.options; track option.value; let i = $index) {
+                        @if (option.group && option.group !== input.options![i - 1]?.group) {
+                          <div class="multiselect-group" role="presentation">{{ option.group }}</div>
+                        }
                         <div class="checkbox-wrapper multiselect-option">
                           <input type="checkbox"
                             [id]="input.column_name + '_' + option.value"
@@ -72,6 +75,9 @@
                             (change)="onMultiselectToggle(input.column_name, option.value, $event)" />
                           <label [for]="input.column_name + '_' + option.value">
                             {{ option.label }}
+                            @if (option.detail) {
+                              <span class="multiselect-option-detail">{{ option.detail }}</span>
+                            }
                             @if (isOptionDisabled(input, option.value)) {
                               <span class="multiselect-role-badge"> {{ strings.multiselect_role_badge }}</span>
                             }
@@ -117,6 +123,7 @@
                   @case ('textarea') {
                     <textarea [id]="input.column_name" [placeholder]="input.placeholder ?? ''" [required]="!!input.required"
                       [pattern]="input.pattern || ''" [name]="input.column_name" [(ngModel)]="formData[input.column_name]" 
+                      [attr.maxlength]="input.max || null"
                       class="custom-input textarea" [disabled]="input.editable === false"></textarea>
                   }
                   @case ('checkbox') {
