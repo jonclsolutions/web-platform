@@ -38,6 +38,7 @@
 .rs-card-body { padding: 20px 18px; display: flex; flex-direction: column; gap: 16px; }
 .rs-intro, .rs-note { margin: 0; font-size: 0.84rem; line-height: 1.55; color: var(--color-zinc-600); }
 .rs-note { font-size: 0.78rem; color: var(--color-zinc-500); }
+.rs-link { color: var(--color-zinc-900); font-weight: 600; text-underline-offset: 3px; }
 
 .rs-rows { display: flex; flex-direction: column; border: 1px solid var(--color-zinc-100); border-radius: 12px; }
 .rs-row {

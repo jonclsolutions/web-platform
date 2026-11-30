@@ -5,17 +5,31 @@
  * @author JS
  * @created 2026
  * @description Unit tests of DetailsBuilderComponent – the read-only "record detail" popup
- *   (value formatting per column type, nested paths, JSON values, files, scroll lock, closing).
+ *   (value formatting per column type, nested paths, JSON values, files, scroll lock, closing,
+ *   'lines' values with their line breaks, page content shown above the values).
  * @dependencies
  * - src/testing/admin-test-helpers.ts (i18n stub), ScrollLockService (spy)
  */
 
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DetailsBuilderComponent } from './details-builder.component';
 import { ScrollLockService } from '../../../../core/services/scroll-lock.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 
+/** Page that puts its own content above the values (the `details-before` slot). */
+@Component({
+  standalone: true,
+  imports: [DetailsBuilderComponent],
+  template: `<app-details-builder [itemData]="item" [itemDetailColumns]="columns">
+    <p details-before class="extra">Vysvětlení</p>
+  </app-details-builder>`,
+})
+class DetailsHostComponent {
+  item = { a: 'x' };
+  columns = [{ key: 'a', displayName: 'A', type: 'text' as const }];
+}
 
 describe('DetailsBuilderComponent', () => {
   let ctx: AdminTestContext;
@@ -325,5 +339,39 @@ describe('DetailsBuilderComponent', () => {
     const values = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.value-cell')).map(c => c.textContent!.trim());
     expect(values).toEqual(['shared.no', '0', '-']);
   });
-});
 
+  /**
+   * @description A 'lines' column keeps the line breaks of its value (a note, "key: value" lines)
+   *   in an element without template whitespace; an empty one is "-".
+   * @input embedded values {context: 'a: 1\nb: 2', none: ''} with two 'lines' columns.
+   * @output .details-lines texts 'a: 1\nb: 2' and '-'; white-space pre-line.
+   */
+  it('keeps the line breaks of a lines column', () => {
+    fixture.componentRef.setInput('embedded', true);
+    fixture.componentRef.setInput('itemData', { context: 'a: 1\nb: 2', none: '' });
+    fixture.componentRef.setInput('itemDetailColumns', [
+      { key: 'context', displayName: 'C', type: 'lines' },
+      { key: 'none', displayName: 'N', type: 'lines' },
+    ]);
+    fixture.detectChanges();
+    const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.details-lines')) as HTMLElement[];
+    expect(cells.map(c => c.textContent)).toEqual(['a: 1\nb: 2', '-']);
+    expect(getComputedStyle(cells[0]).whiteSpace).toBe('pre-line');
+  });
+
+  /**
+   * @description Content of the page marked `details-before` (an explanation, links) is shown in
+   *   the popup above the values.
+   * @input host page with <p details-before class="extra"> and one value.
+   * @output .extra inside the popup, before .details-grid.
+   */
+  it('shows the content of the page above the values', () => {
+    const host = TestBed.createComponent(DetailsHostComponent);
+    host.detectChanges();
+    const extra = document.querySelector('.extra')!;
+    const grid = document.querySelector('.details-grid')!;
+    expect(extra?.textContent).toBe('Vysvětlení');
+    expect(extra.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    host.destroy();
+  });
+});

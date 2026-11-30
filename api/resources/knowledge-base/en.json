@@ -1641,7 +1641,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The page of your own account. It has three tabs: Profile (profile photo and your details), Security (two-factor authentication and the password change) and Preferences (administration language and pop-up notices). Every signed-in user can open it."
+              "content": "The page of your own account. It has three tabs: Profile (profile photo and your details), Security (two-factor authentication and the password change) and Preferences (administration language, pop-up notices and e-mails about security events). Every signed-in user can open it."
             },
             {
               "type": "text",
@@ -1833,6 +1833,24 @@
                 "The choice applies only in this browser - set it separately in another browser or on another device.",
                 "The red numbers of unread records, the orange dots of work waiting for you and the grey dots of languages you are still preparing (a switched off language that lacks something) are always shown in the menu, even when the notices are off.",
                 "A notice holds only the number and the kind of records, never names or e-mails."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "security-alerts",
+          "heading": "08. Preferences - e-mails about security events",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Accounts that see the security monitoring have the checkbox E-mail me about a critical security event on the Preferences tab. It is off by default; only the owner of the account can switch it on and off. The choice is stored with the account, so it applies in every browser."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "At most one e-mail per event type and hour - the [Security monitoring](kb:security-events) shows all the events.",
+                "The footer of the e-mail also says how to switch it off."
               ]
             }
           ]
@@ -3530,7 +3548,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The Overview tab shows a bar chart of the last 14 days. Each bar is one day split by severity (Critical, Warning, Info). Hover to see the counts, click a bar to open the Events tab with the table filtered to the entries of that day."
+              "content": "The Overview tab shows a bar chart of the last 7, 14 or 30 days (choose the period at the right of the card header). Each bar is one day split by severity (Critical, Warning, Info), the number of the events of the day is above the bar. Hover to see the counts by severity, click a bar to open the Events tab with the table filtered to that day (the filters From and To)."
             }
           ]
         },
@@ -3562,13 +3580,13 @@
                 },
                 {
                   "title": "Status",
-                  "text": "New, Reviewed, False positive or Confirmed attack."
+                  "text": "New, Reviewed, False positive, Confirmed attack or Attack closed."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Filter the table by ID, event type, severity, status and IP address. The details of an entry also show the browser (User-Agent), the address and method of the request, the user ID, the first and last occurrence, the note and the technical context."
+              "content": "Filter the table by ID, event type, severity, status, IP address and the day of the last occurrence (From, To). Click a row to open the details: at the top the explanation What happened and Recommended action, the links Open the account (only with access to the Accounts page) and All events from this IP, below them the account (name and e-mail), who evaluated the event last and when, the note, the address and method of the request, the browser and the details line by line."
             }
           ]
         },
@@ -3576,6 +3594,10 @@
           "key": "chapter-03",
           "heading": "03. Event types",
           "blocks": [
+            {
+              "type": "text",
+              "content": "The details of every event explain what happened and what we recommend - an overview follows. The types of the applications (for example the Project portal) are shown only for installed applications."
+            },
             {
               "type": "grid",
               "cards": [
@@ -3626,6 +3648,50 @@
                 {
                   "title": "Blocked by the security policy (CSP)",
                   "text": "A visitor's browser blocked a script or resource that is not allowed. Often caused by browser extensions; a repeated foreign domain may mean an attempt to inject malicious code."
+                },
+                {
+                  "title": "Sign-in to a blocked account",
+                  "text": "An attempt to sign in or to renew the session of a blocked account. If it was blocked because of misuse, check the IP address."
+                },
+                {
+                  "title": "Sign-in with a not allowed e-mail",
+                  "text": "The account has an e-mail outside the allowed domains (Accounts → E-mail domains). Expected after a change of the domains; otherwise add an exception."
+                },
+                {
+                  "title": "Invalid two-factor session",
+                  "text": "A code was entered for a session that has expired. Usually a late code; many occurrences from one IP may mean an attempt to skip the password."
+                },
+                {
+                  "title": "Wrong password when confirming an operation",
+                  "text": "A signed-in account entered a wrong password for a sensitive operation. Repeatedly it may mean that someone else uses the session."
+                },
+                {
+                  "title": "Invalid links",
+                  "text": "An activation link, a password reset link or a signed link to a file that has expired or was changed. One is an old e-mail, many from one IP = guessing links."
+                },
+                {
+                  "title": "Too many password reset requests",
+                  "text": "No further e-mails are sent for one address - this protects the mailbox of the user from flooding."
+                },
+                {
+                  "title": "Access without permission / without a sign-in",
+                  "text": "Opening a page or an action the account has no permission for, or a request without a sign-in (info - mostly an expired sign-in)."
+                },
+                {
+                  "title": "E-mail outside the allowed domains",
+                  "text": "An administrator created an account or changed a login e-mail to an address outside the allowed domains - the system refused it."
+                },
+                {
+                  "title": "Method not allowed",
+                  "text": "An existing address of the API called with a method that is not allowed - typical of automated probing."
+                },
+                {
+                  "title": "Attempt to reach files outside the folder",
+                  "text": "Critical. A targeted attack on the files of the server, the system refused it. Mark it as a confirmed attack and have the IP blocked."
+                },
+                {
+                  "title": "Project portal",
+                  "text": "A failed sign-in to a project, an invalid project link, an invalid portal session or an invalid link of a sales lead form."
                 }
               ]
             }
@@ -3639,23 +3705,23 @@
               "type": "flow",
               "steps": [
                 {
-                  "label": "Triage",
-                  "text": "Press Triage in the row of the entry. A window opens with the explanation What happened and Recommended action.",
+                  "label": "Evaluate",
+                  "text": "Press Triage in the row of the entry (or in the window of the event). The window shows what happened and what we recommend.",
                   "active": true
                 },
                 {
                   "label": "Status",
-                  "text": "Choose Reviewed (checked, nothing more needed), False positive (it was not an attack) or Confirmed attack.",
+                  "text": "Choose Reviewed (checked, nothing more needed), False positive (it was not an attack) or Confirmed attack. A confirmed attack can later only be closed (Attack closed) and a closed attack keeps its status.",
                   "active": false
                 },
                 {
-                  "label": "Note",
-                  "text": "Optionally write what you found - for example “the IP belongs to a business partner”.",
+                  "label": "Similar events",
+                  "text": "When the same IP has further new events of the same type, the window offers to evaluate them the same way - with one save.",
                   "active": false
                 },
                 {
-                  "label": "Save",
-                  "text": "The status is saved. False positive is first confirmed in a dialog - the entry then no longer counts as active suspicious activity.",
+                  "label": "Note and save",
+                  "text": "Optionally write what you found (at most 1000 characters) - for example “the IP belongs to a business partner”. False positive is first confirmed in a dialog. The event keeps who evaluated it and when.",
                   "active": false
                 }
               ]
@@ -3663,7 +3729,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "New entries are also shown in the calendar in the panel Waiting for you. Evaluate them regularly so that the overview stays clean and real attacks do not get lost."
+              "content": "New entries are also shown in the calendar in the panel Waiting for you and by a number in the menu. Info events (for example an expired sign-in) need no evaluation - they are not among the waiting ones. When an evaluated event (Reviewed, False positive) repeats, it is New again."
             }
           ]
         },
@@ -3677,7 +3743,7 @@
                 "An attack on a specific account (brute force, wrong 2FA codes, reused token): contact the user, have them change the password, turn on or enforce 2FA, or block the account temporarily.",
                 "A lasting flood from one IP address: ask the technical administration to block the address at the firewall, hosting or CDN level. The administration itself does not block IP addresses.",
                 "Repeated CSP entries with a domain the website really uses (new analytics, a payment gateway): pass them to the developers to allow it in the security policy.",
-                "Mark the entry as Confirmed attack and write in the note what you did."
+                "Mark the entry as Confirmed attack and write in the note what you did. It stays as evidence until you close it (Attack closed) - then the retention deletes it."
               ]
             }
           ]
@@ -3688,20 +3754,22 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The entries contain IP addresses, so they are deleted automatically. In the retention card of the Overview tab set after how many days entries are deleted (7, 14, 30, 60, 90, 180 or 365 days) and save with Save retention. The clean-up runs every night."
+              "content": "The entries contain IP addresses, so they are deleted automatically. On the Overview tab, in the card Retention period (GDPR), set after how many days the entries are deleted (7 to 365 days) and save with Save retention. The clean-up runs every night. Other personal data have their own periods in Legal documents → Data retention (the link is under the card)."
             },
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "Clean up old records now - after a confirmation it permanently deletes entries older than the set period at once. When there are none, nothing is deleted - that is fine.",
-                "Delete at the bottom left of the event window (click its row) - permanently deletes one entry. Triage is there too."
+                "A confirmed attack is not deleted until you close it; a closed attack is deleted when the retention has passed since the closing.",
+                "A shorter retention deletes entries: only an account with the permission to delete security entries may set it (the others see only the same or a longer period). Before saving the system shows how many entries go and then asks for your password.",
+                "Clean up old entries now - after a confirmation it permanently deletes the entries older than the set period at once (except the confirmed attacks). When there are none, nothing is deleted - that is fine.",
+                "Only an event in the status Reviewed or False positive can be deleted one by one (the button in the row and in the window of the event). Evaluate a new one first."
               ]
             },
             {
               "type": "alert",
               "variant": "danger",
-              "content": "Deleting security entries cannot be undone. Do not delete entries that may serve as evidence of an attack."
+              "content": "Deleting security entries cannot be undone. That is why confirmed attacks stay as evidence until you close them."
             }
           ]
         },
@@ -3716,11 +3784,11 @@
                   "text": "core-security-view"
                 },
                 {
-                  "title": "Evaluating and setting the retention",
+                  "title": "Evaluation and the retention setting (longer)",
                   "text": "core-security-update"
                 },
                 {
-                  "title": "Deleting entries and the immediate clean-up",
+                  "title": "Deleting entries, the immediate clean-up and a shorter retention",
                   "text": "core-security-delete"
                 }
               ]
@@ -3734,7 +3802,26 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Waiting for you: New security events - events in the state New. A click opens the list filtered to them."
+                "Waiting for you: New security events - the new events except the info ones. Click to open the list filtered to them."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "alerts",
+          "heading": "09. E-mails about critical events",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "At a critical event (suspected password guessing, exhausted attempts at a verification code, a stolen sign-in, an attempt to reach files outside the folder) the system sends an e-mail to the accounts that switched it on in My account → Preferences. The choice is offered only to accounts that see the security monitoring; every account switches the e-mails on and off itself and they are off by default."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "At most one e-mail per event type and hour - the monitoring shows the further events of the type.",
+                "The e-mail holds the event type, the time, the IP address, the page and the number of occurrences, and a button to the event in the monitoring.",
+                "A blocked or not activated account and an account with an e-mail outside the allowed domains get no e-mail."
               ]
             }
           ]

@@ -11,12 +11,16 @@
  * @note The period runs from the last change of a record; "off" keeps the records until they are
  * deleted by hand (a kind of data that failed is reported, the others are still cleaned). Editing and running need `core-legal-config-update`, otherwise the values are
  * read-only. A destructive run is always confirmed first.
+ * @note The security monitoring keeps its records for its own period (Security monitoring →
+ * Overview); an account that sees it gets a link there.
  * @dependencies
  * - DataHandler: `core/retention_settings` (GET / PUT) and `core/retention_settings/purge` (POST).
  * - ResourceCacheService: the settings are kept 3 min (switching tabs / pages makes no request);
  *   a save and a clean-up drop them.
  * - AdminLocalizationService: texts of the section `retention-settings`; a language switch
  *   re-renders the tab (OnPush).
+ * - RouterLink, AuthService: the link to the retention of the security monitoring (sysadmin /
+ *   `core-security-view`).
  */
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
@@ -30,6 +34,8 @@ import { AdminLocalizationService } from '../../../../core/services/admin-locali
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { PermissionService } from '../../../../core/auth/services/permission.service';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { RouterLink } from '@angular/router';
 import { AdminDatePipe } from '../../../shared-date/admin-date.pipe';
 
 /** @description One retention setting of the API (core_retention_settings). */
@@ -58,7 +64,7 @@ export const RETENTION_CACHE_KEY = 'core:retention_settings';
 @Component({
   selector: 'app-retention-settings',
   standalone: true,
-  imports: [AdminDatePipe, FormsModule, DatePipe, StickyBarDirective],
+  imports: [AdminDatePipe, FormsModule, DatePipe, StickyBarDirective, RouterLink],
   templateUrl: './retention-settings.component.html',
   styleUrl: './retention-settings.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -80,6 +86,8 @@ export class RetentionSettingsComponent implements OnInit {
 
   /** Whether the user may change the periods and run the clean-up. */
   readonly canEdit = this.permissions.hasPermission('core-legal-config-update');
+  /** The account sees the security monitoring - the link to its own retention is offered. */
+  readonly canViewSecurity = inject(AuthService).getUserRole() === 'sysadmin' || this.permissions.hasPermission('core-security-view');
 
   constructor() {
     this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => this.cd.markForCheck());

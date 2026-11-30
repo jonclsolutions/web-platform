@@ -755,5 +755,19 @@
     "kind_portal_orders": "New project portal orders",
     "kind_portal_leads_overdue": "Leads overdue for contact",
     "kind_portal_order_email_missing": "Empty texts of the order e-mail"
+  },
+  "security-events": {
+    "event_project_login_failed": "Failed sign-in to the project portal",
+    "explain_project_login_failed_what": "Someone entered a wrong password or code of a project in the client portal (IP {ip}, {occurrences}×).",
+    "explain_project_login_failed_recommendation": "A single one is a typo of the client. A growing count from one IP means guessing the password of the project - consider a new project password.",
+    "event_project_login_invalid_token": "Invalid project portal link",
+    "explain_project_login_invalid_token_what": "An access link of a project that does not exist or belongs to a private project came from IP {ip}.",
+    "explain_project_login_invalid_token_recommendation": "A single one is an old link. Many attempts from one IP mean guessing the links of projects.",
+    "event_project_session_invalid": "Invalid project portal session",
+    "explain_project_session_invalid_what": "The browser of a client sent a portal session that has expired, does not belong to the project or the project is no longer public (IP {ip}).",
+    "explain_project_session_invalid_recommendation": "Mostly an expired sign-in. If the project was made private recently, this is expected.",
+    "event_sales_lead_token_invalid": "Invalid sales lead form link",
+    "explain_sales_lead_token_invalid_what": "A link to the form of a sales lead that does not exist or has expired came from IP {ip}.",
+    "explain_sales_lead_token_invalid_recommendation": "A single one is an old link from an e-mail. Many attempts from one IP mean guessing links."
   }
 }

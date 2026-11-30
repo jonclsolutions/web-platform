@@ -76,6 +76,7 @@ final class TestSchema
             $t->boolean('is_blocked')->default(false);
             $t->timestamp('activated_at')->nullable();
             $t->boolean('two_fa_forced_by_admin')->default(false);
+            $t->boolean('notify_security_alerts')->default(false);
             $t->text('internal_note')->nullable();
             $t->string('user_password_hash')->nullable();
             $t->string('user_password_salt')->nullable();
@@ -213,10 +214,13 @@ final class TestSchema
             $t->dateTime('last_seen_at')->index();
             $t->string('status', 20)->default('new');
             $t->string('notes', 1000)->nullable();
+            $t->unsignedInteger('reviewed_by')->nullable();
+            $t->dateTime('reviewed_at')->nullable();
             $t->text('context_data')->nullable();
             $t->dateTime('created_at')->useCurrent();
             $t->dateTime('updated_at')->useCurrent();
             $t->foreign('user_id')->references('id')->on('users')->nullOnDelete();
+            $t->foreign('reviewed_by')->references('id')->on('users')->nullOnDelete();
         });
 
         Schema::create('core_security_settings', function (Blueprint $t) {

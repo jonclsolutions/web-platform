@@ -153,14 +153,14 @@ class SecurityMonitoringTest extends TestCase
     }
 
     /**
-     * @description A single event can be deleted (e.g. GDPR request).
-     * @input DELETE /{id}.
+     * @description A single reviewed event can be deleted (e.g. GDPR request).
+     * @input DELETE /{id} of a reviewed event.
      * @output 200; row gone; security_event_deleted log with type and IP.
      */
     public function test_destroy(): void
     {
         $this->securityAdmin();
-        $event = $this->event();
+        $event = $this->event(['status' => 'reviewed']);
 
         $this->deleteJson("/api/core/security_events/{$event->id}")->assertOk();
 
@@ -211,19 +211,22 @@ class SecurityMonitoringTest extends TestCase
     }
 
     /**
-     * @description The retention setting: show (singleton created with 90 days), update within
-     *   7–365 (wrapped in {data}), out of range refused.
-     * @input GET settings; PUT {retention_days:30}; PUT {retention_days:3}.
-     * @output 90; 200 {data.retention_days:30} + log "from 90 to 30"; 422.
+     * @description The retention setting: show (singleton created with 90 days, no other setting of
+     *   the row), a shorter one after the password, a longer one at once, out of range refused.
+     * @input GET settings; PUT {retention_days:30} after confirming the password; PUT 60; PUT 3.
+     * @output 90 without primary_email_domain; 200 {data.retention_days:30} + log "from 90 to 30"; 200 60; 422.
      */
     public function test_retention_setting(): void
     {
         $this->securityAdmin();
 
-        $this->getJson('/api/core/security_settings')->assertOk()->assertJsonPath('data.retention_days', 90);
+        $this->getJson('/api/core/security_settings')->assertOk()->assertJsonPath('data.retention_days', 90)
+            ->assertJsonMissingPath('data.primary_email_domain');
+        $this->confirmPassword('security-retention');
         $this->putJson('/api/core/security_settings', ['retention_days' => 30])
             ->assertOk()->assertJsonPath('data.retention_days', 30);
         $this->assertCoreLog('security_retention_updated', 'from 90 to 30 days');
+        $this->putJson('/api/core/security_settings', ['retention_days' => 60])->assertOk()->assertJsonPath('data.retention_days', 60);
         $this->putJson('/api/core/security_settings', ['retention_days' => 3])->assertStatus(422);
     }
 

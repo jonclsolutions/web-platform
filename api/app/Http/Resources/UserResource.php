@@ -65,6 +65,8 @@ class UserResource extends JsonResource
             'avatar_url' => UserAvatar::url($this->resource),
             'enable_2fa' => (bool) $this->enable_2fa,
             'two_fa_forced_by_admin' => (bool) $this->two_fa_forced_by_admin,
+            // own choice of the account (My account → Preferences): e-mails about critical security events
+            'notify_security_alerts' => (bool) $this->notify_security_alerts,
             'is_blocked' => (bool) $this->is_blocked,
             'activated_at' => $this->activated_at,
             'last_login_at' => $this->last_login_at,

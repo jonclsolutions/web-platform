@@ -8,7 +8,8 @@
  *   Preferences (in the address), the language of the administration, 2FA switch
  *   (incl. 2FA forced by role or by an administrator), the change-password popup and the own
  *   name / login e-mail (only for sysadmin / core-administrators-update), the switch of the
- *   pop-up notices of new records (this browser only).
+ *   pop-up notices of new records (this browser only) and of the e-mails about critical security
+ *   events (on the account, only with the security monitoring).
  * @dependencies
  * - src/testing/admin-test-helpers.ts (DataHandler spy, auth stub, alert spy, i18n stub),
  *   CurrentUserProfileService (real, on top of the DataHandler spy)
@@ -405,5 +406,44 @@ describe('PersonalInfoComponent', () => {
     expect(notifications.toastsEnabled()).toBeTrue();
     expect(localStorage.getItem(NOTIFICATION_TOASTS_STORAGE_KEY)).toBe('on');
     localStorage.removeItem(NOTIFICATION_TOASTS_STORAGE_KEY);
+  });
+
+  /**
+   * @description An account that sees the security monitoring switches the e-mails about critical
+   *   security events on / off itself: the checkbox follows the stored choice, a change is saved
+   *   on the account and refreshes the cached profile, a failed save puts it back; an account
+   *   without the monitoring has no checkbox.
+   * @input granted core-security-view; profile notify_security_alerts 0; click (PUT ok); click (PUT
+   *   fails); then no permission.
+   * @output unchecked; put('core/users/1', {notify_security_alerts: true}), checked, cache
+   *   invalidated; put {false} failing → still checked; no checkbox without the permission.
+   */
+  it('switches the e-mails about critical security events', () => {
+    ctx.permissions.granted = new Set(['core-security-view']);
+    load({ email: 'a@b.cz', enable_2fa: 0, notify_security_alerts: 0 });
+    fixture.detectChanges();
+    component.activeTab = 'preferences';
+    fixture.detectChanges();
+    const find = () => (Array.from(fixture.nativeElement.querySelectorAll('.security-toggle-label')) as HTMLElement[])
+      .find(label => label.textContent!.includes('personal-info.notifications_security_label'));
+    const input = find()!.querySelector('input') as HTMLInputElement;
+    expect(input.checked).toBeFalse();
+    const invalidate = spyOn(TestBed.inject(CurrentUserProfileService), 'invalidate').and.callThrough();
+    (ctx.dataHandler as any).put.and.returnValue(of({}));
+    input.click();
+    expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('core/users/1', { notify_security_alerts: true });
+    expect([component.securityAlertsValue, input.checked]).toEqual([true, true]);
+    expect(invalidate).toHaveBeenCalled();
+
+    (ctx.dataHandler as any).put.and.returnValue(throwError(() => new Error('x')));
+    input.click();
+    expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('core/users/1', { notify_security_alerts: false });
+    expect([component.securityAlertsValue, input.checked, component.isSavingSecurityAlerts]).toEqual([true, true, false]);
+
+    ctx.permissions.granted = new Set();
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(component.canReceiveSecurityAlerts).toBeFalse();
+    expect(find()).toBeUndefined();
   });
 });

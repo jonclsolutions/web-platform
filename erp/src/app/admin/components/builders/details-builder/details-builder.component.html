@@ -6,7 +6,8 @@
     @created: 2025
     @description: Template of the details builder component: the values of a record in the shared
         popup frame (AdminModalComponent, size lg) with a close button in the footer, or - with
-        `embedded` - only the values, inside another popup (the record popup).
+        `embedded` - only the values, inside another popup (the record popup). Content of the
+        page marked `details-before` (e.g. an explanation, links) is shown above the values.
 -->
 
 <!-- The values of the record; `embedded` - inside another popup (the record popup of a clickable
@@ -21,6 +22,11 @@
 </div>
 <div class="value-cell">
 @switch (column.type) {
+@case ('lines') {
+<!-- Line breaks kept (pre-line) - no whitespace of the template inside the element. -->
+@let lines = getFormattedValue(itemData, column.key, column);
+<div class="details-lines">{{ lines ?? '-' }}</div>
+                  }
 @case ('avatar') {
 <app-user-avatar [src]="getValueByPath(itemData, column.key)" [size]="72"></app-user-avatar>
                   }
@@ -101,6 +107,7 @@
   </div>
 } @else {
 <app-admin-modal size="lg" [heading]="heading || strings.title" (dismissed)="onClose()">
+  <ng-content select="[details-before]" />
   <ng-container *ngTemplateOutlet="valuesGrid" />
 <ng-container modal-footer>
   <!-- Actions of the record (opened by a click on a table row): left, away from Close. -->

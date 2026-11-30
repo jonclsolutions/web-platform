@@ -5,7 +5,8 @@
     @author: JS
     @created: 2026
     @description Styles in the same visual language as settings.component.css (rounded
-    cards, dark accent #18181b, pill buttons) - chart, retention, triage modal. The table /
+    cards, dark accent #18181b, pill buttons) - chart (period, numbers of the days), retention,
+    triage modal, the explanation and links of the detail. The table /
     filter / pagination section uses the shared `../default-style.css`, so those classes are
     not repeated here.
 */
@@ -160,7 +161,8 @@
   justify-content: flex-start;
   width: 100%;
   max-width: 22px;
-  height: 100%;
+  /* Below the number of the day (.sec-chart-count). */
+  height: calc(100% - 14px);
   border-radius: 4px 4px 0 0;
   overflow: hidden;
   background: var(--color-zinc-100);
@@ -174,6 +176,23 @@
   font-size: 0.62rem;
   color: var(--color-zinc-400);
   white-space: nowrap;
+}
+/* A longer period shows every fifth date (the place stays, the columns keep their width). */
+.sec-chart-label--hidden { visibility: hidden; }
+.sec-chart-count {
+  height: 14px;
+  line-height: 14px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--color-zinc-600);
+  white-space: nowrap;
+}
+/* Period of the chart in the header of its card. */
+.sec-select.sec-select--sm {
+  width: auto;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  border-radius: 8px;
 }
 .sec-chart-legend {
   display: flex;
@@ -294,6 +313,50 @@
   margin: 0;
 }
 .sec-field { display: flex; flex-direction: column; gap: 5px; }
+/* Counter of the note under its field. */
+.sec-counter {
+  align-self: flex-end;
+  font-size: 0.7rem;
+  color: var(--color-zinc-500);
+}
+/* "Evaluate the similar events too" - a checkbox with its text. */
+.sec-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--color-zinc-700);
+  line-height: 1.4;
+  cursor: pointer;
+}
+.sec-check input { margin-top: 2px; flex-shrink: 0; }
+
+/* ── Detail of an event: the explanation and the links above its values ─────────── */
+.sec-details-before {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.sec-details-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.sec-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-zinc-900);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sec-link:hover { color: var(--color-black); text-decoration-thickness: 2px; }
+.sec-hint .sec-link { font-size: inherit; }
 
 /* ── Explanation card (what happened / recommendation) in the triage modal ───────── */
 .sec-explanation {
@@ -342,6 +405,11 @@
 }
 
 @media (max-width: 640px) {
+  /* 14 dates do not fit next to each other on a phone - every second one, counted from today. */
+  .sec-chart--two-weeks .sec-chart-col:nth-last-child(2n) .sec-chart-label { visibility: hidden; }
+  /* 14 columns fit a phone without scrolling (30 days scroll, opened at today). */
+  .sec-chart { gap: 4px; }
+  .sec-chart-col { min-width: 18px; }
   .sec-retention-body { flex-direction: column; align-items: stretch; }
   .sec-retention-actions { justify-content: stretch; }
   .sec-retention-actions .sec-btn { flex: 1; justify-content: center; }

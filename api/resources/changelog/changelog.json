@@ -1,6 +1,54 @@
 {
     "unreleased": [
         {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring: the cross in the corner of the filter panel closes it (the page did not listen to it)."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring: every event type has a readable name and an explanation (17 more of the core, the Project portal types from its app), the detail explains the event and links its account and all events of its IP, and the triage offers only the allowed states."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring: date filters From / To (a chart day fills them), a chart of 7, 14 or 30 days with the number of each day, and links between its retention and the data retention of the Legal documents."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Filter panels: the title is translated (was \"Filter Data\") and the sorting shows the one of the list (it showed ascending next to a list sorted from the newest); the security chart counts days in the local calendar."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "My account → Preferences: accounts that see the security monitoring switch the e-mails about critical security events on and off themselves (off by default)."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring: a confirmed attack stays as evidence until it is closed (the retention counts from the closing), only reviewed events and false positives can be deleted, and a shorter retention needs the delete permission and the password."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring: an e-mail about a critical event (brute force, stolen session, path traversal…) to the accounts that switch it on in My account, at most one per event type and hour; off for every account until switched on."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring: informative events no longer wait for a triage (not in the calendar or the menu number), events remember who evaluated them and when, similar new events from one IP can be evaluated at once, and an event that goes on is new again."
+        },
+        {
             "type": "changed",
             "area": "core",
             "part": "admin",

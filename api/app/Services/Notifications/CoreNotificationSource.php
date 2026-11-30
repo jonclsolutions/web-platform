@@ -30,7 +30,8 @@ final class CoreNotificationSource implements NotificationSource
     {
         $kinds = [];
         if ($context->can('core-security-view')) {
-            $kinds[] = $context->created('core_security_events', '/admin/core/security-events', CoreSecurityEvent::query(), 'first_seen_at');
+            // Informative events need no triage - they do not raise the number (2026-11-29, SE-05).
+            $kinds[] = $context->created('core_security_events', '/admin/core/security-events', CoreSecurityEvent::query()->where('severity', '!=', CoreSecurityEvent::NO_TRIAGE_SEVERITY), 'first_seen_at');
         }
         if ($context->can('core-legal-documents-update')) {
             // legal documents without a published version in a switched-on language (grey: the

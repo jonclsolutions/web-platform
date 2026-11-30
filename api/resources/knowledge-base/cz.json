@@ -1641,7 +1641,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Stránka vašeho vlastního účtu. Má tři záložky: Profil (profilová fotka a vaše údaje), Zabezpečení (dvoufázové ověření a změna hesla) a Předvolby (jazyk administrace a vyskakovací upozornění). Stránku má k dispozici každý přihlášený uživatel."
+              "content": "Stránka vašeho vlastního účtu. Má tři záložky: Profil (profilová fotka a vaše údaje), Zabezpečení (dvoufázové ověření a změna hesla) a Předvolby (jazyk administrace, vyskakovací upozornění a e-maily o bezpečnostních událostech). Stránku má k dispozici každý přihlášený uživatel."
             },
             {
               "type": "text",
@@ -1833,6 +1833,24 @@
                 "Volba platí jen v tomto prohlížeči - v jiném prohlížeči nebo na jiném zařízení ji nastavíte zvlášť.",
                 "Červená čísla nepřečtených záznamů, oranžové tečky práce, která na vás čeká, a šedé tečky jazyků, které teprve připravujete (vypnutý jazyk, kterému něco chybí), se v menu zobrazují vždy, i když upozornění vypnete.",
                 "Upozornění obsahuje jen počet a druh záznamů, nikdy jména ani e-maily."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "security-alerts",
+          "heading": "08. Předvolby - e-maily o bezpečnostních událostech",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Účty, které vidí bezpečnostní monitoring, mají na záložce Předvolby políčko Posílat mi e-mail při kritické bezpečnostní události. Ve výchozím stavu je vypnuté; zapnout a vypnout ho může jen majitel účtu. Volba se ukládá k účtu, platí tedy ve všech prohlížečích."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Nejvýš jeden e-mail za typ události a hodinu - všechny události ukáže [Bezpečnostní monitoring](kb:security-events).",
+                "Jak e-mail vypnout, je napsané i v jeho patičce."
               ]
             }
           ]
@@ -3530,7 +3548,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Na záložce Přehled je sloupcový graf za posledních 14 dní. Každý sloupec je jeden den rozdělený podle závažnosti (Kritické, Varování, Informativní). Po najetí myší uvidíte počty, kliknutím na sloupec se otevře záložka Události s tabulkou vyfiltrovanou na záznamy z tohoto dne."
+              "content": "Na záložce Přehled je sloupcový graf za posledních 7, 14 nebo 30 dní (období vyberete vpravo v záhlaví karty). Každý sloupec je jeden den rozdělený podle závažnosti (Kritické, Varování, Informativní), nad sloupcem je počet událostí dne. Po najetí myší uvidíte počty podle závažnosti, kliknutím na sloupec se otevře záložka Události s tabulkou vyfiltrovanou na tento den (filtry Od a Do)."
             }
           ]
         },
@@ -3562,13 +3580,13 @@
                 },
                 {
                   "title": "Stav",
-                  "text": "Nový, Vyřešeno, Falešný poplach nebo Potvrzený útok."
+                  "text": "Nová, Vyřešeno, Falešný poplach, Potvrzený útok nebo Útok uzavřen."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Tabulku filtrujete podle ID, typu události, závažnosti, stavu a IP adresy. Detail záznamu ukáže i prohlížeč (User-Agent), adresu a metodu požadavku, ID uživatele, první a poslední výskyt, poznámku a technický kontext."
+              "content": "Tabulku filtrujete podle ID, typu události, závažnosti, stavu, IP adresy a dne posledního výskytu (Od, Do). Kliknutím na řádek otevřete detail: nahoře vysvětlení Co se stalo a Doporučený postup, odkazy Otevřít účet (jen s přístupem ke stránce Účty) a Všechny události z této IP, pod nimi účet (jméno a e-mail), kdo a kdy událost naposledy vyhodnotil, poznámka, adresa a metoda požadavku, prohlížeč a podrobnosti řádek po řádku."
             }
           ]
         },
@@ -3576,6 +3594,10 @@
           "key": "chapter-03",
           "heading": "03. Typy událostí",
           "blocks": [
+            {
+              "type": "text",
+              "content": "Detail každé události vysvětluje, co se stalo a co doporučujeme - níže je přehled. Typy aplikací (například Projektového portálu) se zobrazují jen u nainstalovaných aplikací."
+            },
             {
               "type": "grid",
               "cards": [
@@ -3626,6 +3648,50 @@
                 {
                   "title": "Zablokováno bezpečnostní politikou (CSP)",
                   "text": "Prohlížeč návštěvníka zablokoval nepovolený skript nebo zdroj. Často způsobují rozšíření prohlížeče; opakovaná cizí doména může znamenat pokus o vložení škodlivého kódu."
+                },
+                {
+                  "title": "Přihlášení k zablokovanému účtu",
+                  "text": "Pokus o přihlášení nebo obnovení relace účtu, který je zablokovaný. Pokud byl blokovaný kvůli zneužití, prověřte IP adresu."
+                },
+                {
+                  "title": "Přihlášení s nepovoleným e-mailem",
+                  "text": "Účet má e-mail mimo povolené domény (Účty → E-mailové domény). Po změně domén očekávané; jinak přidejte výjimku."
+                },
+                {
+                  "title": "Neplatná relace dvoufázového ověření",
+                  "text": "Kód byl zadán k relaci, která vypršela. Obvykle pozdní zadání kódu; mnoho výskytů z jedné IP může znamenat pokus obejít heslo."
+                },
+                {
+                  "title": "Chybné heslo při potvrzení operace",
+                  "text": "Přihlášený účet zadal špatné heslo u citlivé operace. Opakovaně může znamenat, že relaci používá někdo jiný."
+                },
+                {
+                  "title": "Neplatné odkazy",
+                  "text": "Aktivační odkaz, odkaz na obnovu hesla nebo podepsaný odkaz na soubor, který vypršel nebo byl změněn. Jednotlivě starý e-mail, mnoho z jedné IP = hádání odkazů."
+                },
+                {
+                  "title": "Příliš mnoho žádostí o obnovu hesla",
+                  "text": "Další e-maily se pro jednu adresu neposílají - chrání to schránku uživatele před zahlcením."
+                },
+                {
+                  "title": "Přístup bez oprávnění / bez přihlášení",
+                  "text": "Otevření stránky nebo akce, na kterou účet nemá oprávnění, nebo požadavek bez přihlášení (informativní - většinou vypršelé přihlášení)."
+                },
+                {
+                  "title": "E-mail mimo povolené domény",
+                  "text": "Administrátor zakládal účet nebo měnil přihlašovací e-mail na adresu mimo povolené domény - systém to odmítl."
+                },
+                {
+                  "title": "Nepovolená metoda požadavku",
+                  "text": "Existující adresa API volaná nepovolenou metodou - typické pro automatické zkoumání."
+                },
+                {
+                  "title": "Pokus o přístup k souborům mimo složku",
+                  "text": "Kritické. Cílený útok na soubory serveru, systém ho odmítl. Označte jako potvrzený útok a nechte IP zablokovat."
+                },
+                {
+                  "title": "Projektový portál",
+                  "text": "Neúspěšné přihlášení do projektu, neplatný odkaz projektu, neplatná relace portálu nebo neplatný odkaz poptávkového formuláře."
                 }
               ]
             }
@@ -3639,23 +3705,23 @@
               "type": "flow",
               "steps": [
                 {
-                  "label": "Řešit",
-                  "text": "V řádku záznamu stiskněte Řešit. Otevře se okno s vysvětlením Co se stalo a Doporučený postup.",
+                  "label": "Vyhodnotit",
+                  "text": "V řádku záznamu (nebo v okně události) stiskněte Řešit. Okno ukáže, co se stalo a co doporučujeme.",
                   "active": true
                 },
                 {
                   "label": "Stav",
-                  "text": "Zvolte Vyřešeno (prověřeno, nic dalšího netřeba), Falešný poplach (nešlo o útok) nebo Potvrzený útok.",
+                  "text": "Zvolte Vyřešeno (prověřeno, nic dalšího netřeba), Falešný poplach (nešlo o útok) nebo Potvrzený útok. Potvrzený útok jde později jen uzavřít (Útok uzavřen) a uzavřený útok už stav nemění.",
                   "active": false
                 },
                 {
-                  "label": "Poznámka",
-                  "text": "Nepovinně zapište, co jste zjistili - například „IP patří obchodnímu partnerovi“.",
+                  "label": "Podobné události",
+                  "text": "Má-li stejná IP další nové události stejného typu, okno nabídne vyhodnotit je stejně - jedním uložením.",
                   "active": false
                 },
                 {
-                  "label": "Uložit",
-                  "text": "Stav se uloží. Falešný poplach systém nejdřív potvrdí dialogem - záznam se pak nepočítá mezi aktivní podezřelou aktivitu.",
+                  "label": "Poznámka a uložení",
+                  "text": "Nepovinně zapište, co jste zjistili (nejvýš 1000 znaků) - například „IP patří obchodnímu partnerovi“. Falešný poplach systém nejdřív potvrdí dialogem. U události se uloží, kdo ji vyhodnotil a kdy.",
                   "active": false
                 }
               ]
@@ -3663,7 +3729,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Nové záznamy se zobrazují i v kalendáři v panelu Čeká na vyřízení. Pravidelně je vyhodnocujte, ať je přehled čistý a skutečné útoky nezapadnou."
+              "content": "Nové záznamy se zobrazují i v kalendáři v panelu Čeká na vyřízení a číslem v menu. Informativní události (například vypršelé přihlášení) vyhodnocovat nemusíte - mezi čekajícími nejsou. Když se vyhodnocená událost (Vyřešeno, Falešný poplach) znovu opakuje, vrátí se do stavu Nová."
             }
           ]
         },
@@ -3677,7 +3743,7 @@
                 "Útok na konkrétní účet (brute-force, chybné 2FA kódy, znovupoužitý token): kontaktujte uživatele, nechte ho změnit heslo, zapněte nebo vynuťte 2FA, případně účet dočasně zablokujte.",
                 "Trvalý nápor z jedné IP adresy: požádejte technickou správu o zablokování adresy na úrovni firewallu, hostingu nebo CDN. Administrace sama IP adresy neblokuje.",
                 "Opakované CSP záznamy s doménou, kterou web skutečně používá (nová analytika, platební brána): předejte vývojářům k povolení v bezpečnostní politice.",
-                "Záznam označte jako Potvrzený útok a do poznámky zapište, co jste udělali."
+                "Záznam označte jako Potvrzený útok a do poznámky zapište, co jste udělali. Zůstane jako důkaz, dokud ho neuzavřete (Útok uzavřen) - potom ho smaže až retence."
               ]
             }
           ]
@@ -3688,20 +3754,22 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Záznamy obsahují IP adresy, proto se automaticky mažou. Na záložce Přehled v kartě Retenční doba (GDPR) nastavíte, po kolika dnech se záznamy mažou (7, 14, 30, 60, 90, 180 nebo 365 dní), a uložíte tlačítkem Uložit retenci. Úklid běží každou noc."
+              "content": "Záznamy obsahují IP adresy, proto se automaticky mažou. Na záložce Přehled v kartě Retenční doba (GDPR) nastavíte, po kolika dnech se záznamy mažou (7 až 365 dní), a uložíte tlačítkem Uložit retenci. Úklid běží každou noc. Ostatní osobní údaje mají vlastní doby v Právní dokumenty → Uchovávání dat (odkaz je pod kartou)."
             },
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "Vyčistit staré záznamy nyní - po potvrzení hned trvale smaže záznamy starší než nastavená doba. Když žádné takové nejsou, nic se nesmaže - to je v pořádku.",
-                "Smazat vlevo dole v okně události (klik na řádek) - trvale smaže jeden záznam. Tam je i Vyhodnocení."
+                "Potvrzený útok se nemaže, dokud ho neuzavřete; uzavřený útok se smaže po uplynutí retence od uzavření.",
+                "Kratší retence maže záznamy: smí ji nastavit jen účet s oprávněním mazat bezpečnostní záznamy (ostatní vidí jen stejnou nebo delší dobu). Před uložením systém ukáže, kolik záznamů se smaže, a pak požádá o vaše heslo.",
+                "Vyčistit staré záznamy nyní - po potvrzení hned trvale smaže záznamy starší než nastavená doba (kromě potvrzených útoků). Když žádné takové nejsou, nic se nesmaže - to je v pořádku.",
+                "Smazat jde po jednom jen událost ve stavu Vyřešeno nebo Falešný poplach (tlačítko v řádku a v okně události). Novou nejdřív vyhodnoťte."
               ]
             },
             {
               "type": "alert",
               "variant": "danger",
-              "content": "Smazání bezpečnostních záznamů je nevratné. Nemažte záznamy, které mohou sloužit jako důkaz útoku."
+              "content": "Smazání bezpečnostních záznamů je nevratné. Potvrzené útoky proto zůstávají jako důkaz, dokud je neuzavřete."
             }
           ]
         },
@@ -3716,11 +3784,11 @@
                   "text": "core-security-view"
                 },
                 {
-                  "title": "Vyhodnocení a nastavení retence",
+                  "title": "Vyhodnocení a nastavení retence (delší)",
                   "text": "core-security-update"
                 },
                 {
-                  "title": "Mazání záznamů a okamžitý úklid",
+                  "title": "Mazání záznamů, okamžitý úklid a kratší retence",
                   "text": "core-security-delete"
                 }
               ]
@@ -3734,7 +3802,26 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Čeká na vyřízení: Nové bezpečnostní události - události ve stavu Nová. Kliknutím otevřete seznam vyfiltrovaný jen na ně."
+                "Čeká na vyřízení: Nové bezpečnostní události - nové události kromě informativních. Kliknutím otevřete seznam vyfiltrovaný jen na ně."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "alerts",
+          "heading": "09. E-maily o kritických událostech",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Při kritické události (podezření na hádání hesla, vyčerpané pokusy o ověřovací kód, ukradené přihlášení, pokus o přístup k souborům mimo složku) systém pošle e-mail účtům, které si to zapnuly v Můj účet → Předvolby. Nabídka je jen u účtů, které vidí bezpečnostní monitoring; každý účet si e-maily zapíná a vypíná sám a ve výchozím stavu jsou vypnuté."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Nejvýš jeden e-mail za typ události a hodinu - další události téhož typu ukáže monitoring.",
+                "E-mail obsahuje typ události, čas, IP adresu, stránku a počet výskytů a tlačítko k události v monitoringu.",
+                "E-mail nedostane zablokovaný nebo neaktivovaný účet ani účet s e-mailem mimo povolené domény."
               ]
             }
           ]

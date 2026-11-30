@@ -5,6 +5,9 @@
  * @author JS
  * @created 2025
  * @description A dynamic form builder for generating filter interfaces based on column definitions.
+ *   Column types: text / email / search / number / date (a day, `YYYY-MM-DD`) / select / checkbox /
+ *   hidden (only offered for sorting). The sorting shown is the one of the list (`sort_by` /
+ *   `sort_direction` of `initialFilters`), the title is translated unless the page gives its own.
  * @dependencies
  * - FormsModule: Angular template-driven form support.
  * - FilterColumns: Interface defining the structure and metadata of filterable columns.
@@ -38,7 +41,8 @@ const GLOBAL_SEARCH_KEY = 'search';
 export class FilterFormBuilderComponent implements OnChanges {
 
   @Input() filterColumns: FilterColumns[] = [];
-  @Input() filterFormTitle: string = 'Filter Data';
+  /** Title of the panel; empty = the translated "Filtry" (`filter-form.title`). */
+  @Input() filterFormTitle: string = '';
 
   @Input() initialFilters: any = {};
   @Input() initialSortBy: string = '';
@@ -70,7 +74,12 @@ export class FilterFormBuilderComponent implements OnChanges {
    */
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['initialFilters'] && changes['initialFilters'].currentValue) {
-      this.filterForm = { ...this.filterForm, ...changes['initialFilters'].currentValue };
+      const initial = changes['initialFilters'].currentValue;
+      this.filterForm = { ...this.filterForm, ...initial };
+      // The panel shows the sorting the list really uses (it was "Vzestupně" next to a list
+      // sorted from the newest) - the filters of the page are applied ones, so they win.
+      if (initial.sort_by) this.sortBy = initial.sort_by;
+      if (initial.sort_direction === 'asc' || initial.sort_direction === 'desc') this.sortDirection = initial.sort_direction;
     }
     if (changes['initialSortBy']) {
       this.sortBy = this.initialSortBy;

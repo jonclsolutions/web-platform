@@ -52,6 +52,8 @@ export const PROJECT_PORTAL_APP: AppManifest = {
   // the order confirmation e-mail opened in the language (?email-template=)
   missingPartLinks: { portal_order_email: '/admin/project-portal/sales-orders?email-template={lang}' },
   logsPage: 'logs',
+  // Security events of the portal API (sign-in to a project, its session, the form of a lead).
+  securityEventTypes: ['project_login_failed', 'project_login_invalid_token', 'project_session_invalid', 'sales_lead_token_invalid'],
   adminRoutes: PROJECT_PORTAL_ADMIN_ROUTES,
   publicRoutes: PROJECT_PORTAL_PUBLIC_ROUTES,
 };

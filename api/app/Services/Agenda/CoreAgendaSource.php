@@ -6,7 +6,7 @@
  * @author JS
  * @created 2026
  * @description Calendar entries of the core: expiry of account activation links (events) and new
- * security events (reminder).
+ * security events waiting for a triage - new, not informative (reminder).
  * @dependencies AccountActivationToken, User, CoreSecurityEvent
  */
 
@@ -47,7 +47,7 @@ final class CoreAgendaSource implements AgendaSource
     public function reminders(AgendaContext $agenda): array
     {
         return array_values(array_filter([
-            $agenda->can('core-security-view') ? $agenda->reminder('security_events_new', '/admin/core/security-events?preset=new', CoreSecurityEvent::where('status', 'new')) : null,
+            $agenda->can('core-security-view') ? $agenda->reminder('security_events_new', '/admin/core/security-events?preset=new', CoreSecurityEvent::query()->awaitingTriage()) : null,
         ]));
     }
 }

@@ -6,7 +6,7 @@
     @created: 2026
     @description: "Data retention" tab (legal documents page) - period per kind of personal data,
         last clean-up; the save / run-now actions are in the card header, which sticks to the top
-        while the card is scrolled.
+        while the card is scrolled. A link leads to the own period of the security monitoring.
 -->
 
 <div class="rs-card">
@@ -63,6 +63,13 @@
       </div>
 
       <p class="rs-note">{{ t('note') }}</p>
+      <!-- The security monitoring has its own period (its Overview tab). -->
+      @if (canViewSecurity) {
+        <p class="rs-note">
+          {{ t('security_note') }}
+          <a class="rs-link" routerLink="/admin/core/security-events" [queryParams]="{ tab: 'overview' }">{{ t('security_link') }}</a>
+        </p>
+      }
     }
   </div>
 </div>

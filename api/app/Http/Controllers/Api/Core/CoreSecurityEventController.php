@@ -12,6 +12,17 @@
  *
  * @note Without the trash/restore concept - these records are diagnostics, not a business entity
  * that makes sense to restore. Deletion (`destroy`/`purge`) is therefore directly permanent.
+ * @note Security monitoring audit 2026-11-29 (SE-01 - SE-08):
+ *   - triage: a confirmed attack only goes on to `attack_closed`, a closed attack keeps its state
+ *     (422 ATTACK_STATUS_LOCKED); `attack_closed` only from a confirmed attack (422
+ *     ATTACK_NOT_CONFIRMED); who and when is stored (`reviewed_by` / `reviewed_at`);
+ *     `apply_to_similar` evaluates the other new events of the same type from the same IP as well;
+ *   - one by one only reviewed / false positive events are deleted (422 EVENT_NOT_DELETABLE);
+ *   - the purge keeps the confirmed attacks (CoreSecurityEvent::scopeExpired());
+ *   - `?preset=new` = waiting for a triage (new, not informative - the agenda / menu number);
+ *   - at most 100 rows a page, `%` / `_` of the IP filter are plain characters, statistics of
+ *     1 - 90 days; `date_to` without a time is the whole day.
+ * @dependencies CoreSecurityEvent (scopes expired / awaitingTriage), CoreSecurityEventResource.
  */
 
 namespace App\Http\Controllers\Api\Core;
@@ -26,19 +37,26 @@ use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
 
 class CoreSecurityEventController extends Controller
 {
     use LogsActivity, AppliesSafeSorting;
 
+    /** Most rows of one page of the list. */
+    private const MAX_PER_PAGE = 100;
+
+    /** Longest period of the volume chart (days). */
+    private const MAX_STATS_DAYS = 90;
+
     /**
      * @description Paginated overview of security events with filters for triage.
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->input('per_page', 15);
-        $query = CoreSecurityEvent::query();
+        $perPage = max(1, min(self::MAX_PER_PAGE, (int) $request->input('per_page', 15)));
+        $query = CoreSecurityEvent::query()->with(['user:id,full_name,user_email', 'reviewer:id,full_name']);
 
         if ($request->filled('id')) {
             $query->where('id', $request->input('id'));
@@ -53,7 +71,7 @@ class CoreSecurityEventController extends Controller
             $query->where('status', $request->input('status'));
         }
         if ($request->filled('ip_address')) {
-            $query->where('ip_address', 'like', '%' . $request->input('ip_address') . '%');
+            $query->where('ip_address', 'like', '%' . addcslashes(mb_substr((string) $request->input('ip_address'), 0, 45), '%_\\') . '%');
         }
         // the list filter takes a date-time; the report period (whole days) is applied by respondReport()
         if (!$this->isReportRequest($request)) {
@@ -61,7 +79,9 @@ class CoreSecurityEventController extends Controller
                 $query->where('last_seen_at', '>=', $request->input('date_from'));
             }
             if ($request->filled('date_to')) {
-                $query->where('last_seen_at', '<=', $request->input('date_to'));
+                // a date without a time (the date filter of the admin) means the whole day
+                $dateTo = (string) $request->input('date_to');
+                $query->where('last_seen_at', '<=', preg_match('/^\d{4}-\d{2}-\d{2}$/D', $dateTo) ? "{$dateTo} 23:59:59" : $dateTo);
             }
         }
 
@@ -69,7 +89,7 @@ class CoreSecurityEventController extends Controller
 
         // list preset of a calendar link ("waiting for you" - the same records as its counter)
         match ($request->input('preset')) {
-            'new' => $query->where('status', 'new'),
+            'new' => $query->awaitingTriage(),
             default => null,
         };
 
@@ -92,9 +112,12 @@ class CoreSecurityEventController extends Controller
      */
     public function show($id): JsonResponse
     {
-        return $this->respond(new CoreSecurityEventResource(
-            CoreSecurityEvent::findOrFail($id)
-        ));
+        $event = CoreSecurityEvent::with(['user:id,full_name,user_email', 'reviewer:id,full_name'])->findOrFail($id);
+
+        return $this->respond(new CoreSecurityEventResource($event), 200, [
+            // other new events of the same type from the same IP (the triage can evaluate them too)
+            'similar_new_count' => $this->similarNew($event)->count(),
+        ]);
     }
 
     /**
@@ -106,30 +129,102 @@ class CoreSecurityEventController extends Controller
     {
         $event = CoreSecurityEvent::findOrFail($id);
         $previousStatus = $event->status;
+        $validated = $request->validated();
+        $status = $validated['status'] ?? $previousStatus;
 
-        $event->update($request->validated());
+        if ($refusal = $this->refuseStatusChange($previousStatus, $status)) {
+            return $refusal;
+        }
+
+        $changes = array_intersect_key($validated, array_flip(['status', 'notes']));
+        $changes['reviewed_by'] = $request->user()->id;
+        $changes['reviewed_at'] = now();
+
+        $similar = 0;
+        DB::transaction(function () use ($event, $changes, $validated, &$similar) {
+            // The other new events of the same type from the same IP (other windows of the same
+            // activity) - before this one changes, so it is not counted (SE-15 of the admin).
+            // Not for the closing of an attack: a new event cannot be closed without being
+            // confirmed first (refuseStatusChange()).
+            if (!empty($validated['apply_to_similar']) && ($changes['status'] ?? null) !== 'attack_closed') {
+                $similar = $this->similarNew($event)->update($changes + ['updated_at' => now()]);
+            }
+            $event->update($changes);
+        });
 
         $this->logAction(
             $request,
             CoreLog::class,
             'security_event_triaged',
             'Core',
-            "Security event #{$event->id} ({$event->event_type}, IP: {$event->ip_address}) changed from status '{$previousStatus}' to '{$event->status}'.",
+            "Security event #{$event->id} ({$event->event_type}, IP: {$event->ip_address}) changed from status '{$previousStatus}' to '{$event->status}'."
+                . ($similar ? " The same for {$similar} other new event(s) of the type from the IP." : ''),
             $event->id,
             'CoreSecurityEvent'
         );
 
         // Wrapper {data: ...} - DataHandler.put() unwraps it on the frontend.
-        return $this->respond(new CoreSecurityEventResource($event));
+        return $this->respond(new CoreSecurityEventResource($event->load(['user:id,full_name,user_email', 'reviewer:id,full_name'])), 200, ['applied_to_similar' => $similar]);
+    }
+
+    /**
+     * @description Refusal of a state change that would take an attack out of the evidence (SE-02):
+     *   a confirmed attack only goes on to `attack_closed`, a closed attack keeps its state, and
+     *   only a confirmed attack can be closed.
+     * @param string $from Stored state.
+     * @param string $to Requested state.
+     * @return JsonResponse|null 422, null = allowed.
+     */
+    private function refuseStatusChange(string $from, string $to): ?JsonResponse
+    {
+        if ($from === $to) {
+            return null;
+        }
+        if (in_array($from, ['confirmed_attack', 'attack_closed'], true) && !($from === 'confirmed_attack' && $to === 'attack_closed')) {
+            return response()->json([
+                'message' => 'A confirmed attack is evidence - it can only be closed, and a closed attack keeps its state.',
+                'error_code' => 'ATTACK_STATUS_LOCKED',
+            ], 422);
+        }
+        if ($to === 'attack_closed' && $from !== 'confirmed_attack') {
+            return response()->json([
+                'message' => 'Only a confirmed attack can be closed.',
+                'error_code' => 'ATTACK_NOT_CONFIRMED',
+            ], 422);
+        }
+
+        return null;
+    }
+
+    /**
+     * @description The other NEW events of the same type from the same IP address as the event.
+     * @param CoreSecurityEvent $event
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    private function similarNew(CoreSecurityEvent $event)
+    {
+        return CoreSecurityEvent::query()
+            ->whereKeyNot($event->id)
+            ->where('status', 'new')
+            ->where('event_type', $event->event_type)
+            ->where(fn ($q) => $event->ip_address === null ? $q->whereNull('ip_address') : $q->where('ip_address', $event->ip_address));
     }
 
     /**
      * @description Permanently deletes a single record (false detection, or GDPR request for deletion
-     * of a specific IP from logs).
+     * of a specific IP from logs) - only a reviewed event or a false positive (2026-11-29).
      */
     public function destroy(Request $request, $id): JsonResponse
     {
         $event = CoreSecurityEvent::findOrFail($id);
+
+        // A new event has not been looked at, a confirmed / closed attack is evidence (SE-04).
+        if (!in_array($event->status, CoreSecurityEvent::DELETABLE_STATUSES, true)) {
+            return response()->json([
+                'message' => 'Only a reviewed event or a false positive can be deleted - a new event has to be evaluated first and an attack stays as evidence.',
+                'error_code' => 'EVENT_NOT_DELETABLE',
+            ], 422);
+        }
         $eventType = $event->event_type;
         $ip = $event->ip_address;
 
@@ -153,14 +248,15 @@ class CoreSecurityEventController extends Controller
      * retention (`core_security_settings.retention_days`). Same logic (and same cutoff
      * date - `now() - retention_days`) as scheduled daily cleanup
      * (PurgeSecurityEventsCommand, see routes/console.php) - here runnable on
-     * demand from the UI via the "Clear old records" button.
+     * demand from the UI via the "Clear old records" button. Confirmed attacks stay, a closed attack
+     * counts from its closing (CoreSecurityEvent::scopeExpired()).
      */
     public function purge(Request $request): JsonResponse
     {
         $retentionDays = CoreSecuritySetting::current()->retention_days;
         $cutoff = Carbon::now()->subDays($retentionDays);
 
-        $deleted = CoreSecurityEvent::where('last_seen_at', '<', $cutoff)->delete();
+        $deleted = CoreSecurityEvent::expired($cutoff)->delete();
 
         $this->logAction(
             $request,
@@ -185,7 +281,7 @@ class CoreSecurityEventController extends Controller
      */
     public function stats(Request $request): JsonResponse
     {
-        $days = (int) $request->input('days', 14);
+        $days = max(1, min(self::MAX_STATS_DAYS, (int) $request->input('days', 14)));
         $from = Carbon::now()->subDays($days)->startOfDay();
 
         $rows = CoreSecurityEvent::query()

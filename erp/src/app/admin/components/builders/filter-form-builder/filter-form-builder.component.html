@@ -4,12 +4,13 @@
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Template of the filter form builder component.
+    @description: Template of the filter form builder component (the title falls back to the
+        translated "Filtry"; a `date` column is a day picker).
 -->
 
 <div class="filter-form-container">
   <div class="filter-form-header">
-    <h3 class="filter-form-title">{{ filterFormTitle }}</h3>
+    <h3 class="filter-form-title">{{ filterFormTitle || strings.title }}</h3>
     <button type="button" class="filter-form-close-btn" (click)="onClose()" [attr.aria-label]="strings.close_aria">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -38,7 +39,7 @@
         <div>
           <label [for]="'filter' + column.key" class="filter-label">{{ column.header }}</label>
           
-          @if (column.type === 'text' || column.type === 'email' || column.type === 'search' || column.type === 'number') {
+          @if (column.type === 'text' || column.type === 'email' || column.type === 'search' || column.type === 'number' || column.type === 'date') {
             <input
               [type]="column.type"
               [id]="'filter' + column.key"

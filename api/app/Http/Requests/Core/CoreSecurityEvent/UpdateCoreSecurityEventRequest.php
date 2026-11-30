@@ -11,6 +11,7 @@
 
 namespace App\Http\Requests\Core\CoreSecurityEvent;
 
+use App\Models\Core\CoreSecurityEvent;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateCoreSecurityEventRequest extends FormRequest
@@ -24,8 +25,10 @@ class UpdateCoreSecurityEventRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', 'required', 'string', 'in:new,reviewed,false_positive,confirmed_attack'],
+            'status' => ['sometimes', 'required', 'string', 'in:' . implode(',', CoreSecurityEvent::STATUSES)],
             'notes'  => ['sometimes', 'nullable', 'string', 'max:1000'],
+            // evaluate the other new events of the same type from the same IP as well (2026-11-29)
+            'apply_to_similar' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -262,6 +262,9 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         Route::prefix('security_settings')->group(function () {
             Route::get('/',  [CoreSecuritySettingController::class, 'show'])
                 ->middleware('permission:core-security-view');
+            // How many records a (shorter) retention would delete now - nothing changes.
+            Route::get('/impact', [CoreSecuritySettingController::class, 'impact'])
+                ->middleware('permission:core-security-view');
             Route::put('/', [CoreSecuritySettingController::class, 'update'])
                 ->middleware('permission:core-security-update');
         });

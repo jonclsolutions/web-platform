@@ -136,4 +136,58 @@ describe('FilterFormBuilderComponent', () => {
     fixture.nativeElement.querySelector('.filter-form-close-btn').click();
     expect(closed).toBe(1);
   });
+
+  /**
+   * @description The title is translated ("Filtry" / "Filters") unless the page gives its own -
+   *   it was the English "Filter Data" on every page.
+   * @input  no filterFormTitle; then filterFormTitle 'Objednávky'.
+   * @output title 'filter-form.title'; then 'Objednávky'.
+   */
+  it('translates the title', () => {
+    init({ initialFilters: {} });
+    const title = () => fixture.nativeElement.querySelector('.filter-form-title').textContent.trim();
+    expect(title()).toBe('filter-form.title');
+    fixture.componentRef.setInput('filterFormTitle', 'Objednávky');
+    fixture.detectChanges();
+    expect(title()).toBe('Objednávky');
+  });
+
+  /**
+   * @description The panel shows the sorting the list uses (`sort_by` / `sort_direction` of the
+   *   filters of the page) - it showed "Vzestupně" next to a list sorted from the newest, and an
+   *   apply sorted it the other way; new filters of the page (e.g. a chart day) bring theirs.
+   * @input  initialFilters { sort_by: 'name', sort_direction: 'desc' }; applyFilters(); then
+   *   initialFilters { sort_by: 'name', sort_direction: 'asc' }; then filters without sorting.
+   * @output sortBy 'name', sortDirection 'desc'; emitted sort_direction 'desc'; then 'asc'; kept.
+   */
+  it('shows the sorting of the list', () => {
+    init({ initialFilters: { sort_by: 'name', sort_direction: 'desc' } });
+    expect([component.sortBy, component.sortDirection]).toEqual(['name', 'desc']);
+    let sent: any;
+    component.filtersApplied.subscribe(f => sent = f);
+    component.applyFilters();
+    expect([sent.sort_by, sent.sort_direction]).toEqual(['name', 'desc']);
+    init({ initialFilters: { sort_by: 'name', sort_direction: 'asc' } });
+    expect(component.sortDirection).toBe('asc');
+    init({ initialFilters: { name: 'x' } });
+    expect([component.sortBy, component.sortDirection]).toEqual(['name', 'asc']);
+  });
+
+  /**
+   * @description A date column is a day picker whose value goes to the filters.
+   * @input  column { key: 'date_from', type: 'date' }; the day '2026-03-04' typed; applyFilters().
+   * @output input[type=date]#filterdate_from; emitted date_from '2026-03-04'.
+   */
+  it('filters by a day', () => {
+    component.filterColumns = [...columns, { key: 'date_from', header: 'Od', type: 'date', placeholder: '', canSort: false }];
+    component.ngOnChanges({ initialFilters: new SimpleChange(undefined, {}, true) });
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#filterdate_from');
+    expect(input.type).toBe('date');
+    component.filterForm.date_from = '2026-03-04';
+    let sent: any;
+    component.filtersApplied.subscribe(f => sent = f);
+    component.applyFilters();
+    expect(sent.date_from).toBe('2026-03-04');
+  });
 });

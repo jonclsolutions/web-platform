@@ -8,7 +8,9 @@
     two tabs (2026-11): "Události" = the event table (TableBuilderComponent) with its actions, and
     "Přehled" = the volume chart of the last N days + the retention settings card (+ manual
     purge), loaded on its first opening. The tab is in the address (?tab=overview). The triage
-    modal changes the state / note of one record.
+    modal changes the state / note of one record (and of the similar new ones if asked); the
+    detail of an event explains it above its values (links to the account and to the events of
+    the IP).
 -->
 <div class="sec-container">
 
@@ -43,6 +45,13 @@
         </svg>
       </span>
       <span class="sec-card-title">{{ t('chart_title_prefix') }} ({{ t('chart_title_last') }} {{ statsDays }} {{ t('chart_title_days') }})</span>
+      <!-- Period of the chart. -->
+      <select class="sec-select sec-select--sm" [ngModel]="statsDays" (ngModelChange)="setStatsDays($event)"
+              name="chart_range" [attr.aria-label]="t('chart_range_label')">
+        @for (days of chartRangeOptions; track days) {
+          <option [ngValue]="days">{{ chartRangeLabel(days) }}</option>
+        }
+      </select>
     </div>
 
     @if (statsLoading) {
@@ -54,7 +63,7 @@
         @if (chartMaxTotal <= 1 && chartDays.length > 0 && chartDays[0].total === 0) {
           <div class="sec-chart-empty">{{ t('chart_empty') }}</div>
         }
-        <div class="sec-chart">
+        <div #chartScroll class="sec-chart" [class.sec-chart--two-weeks]="statsDays === 14">
           @for (dayItem of chartDays; track dayItem.day; let i = $index) {
             <div class="sec-chart-col"
                  (mouseenter)="onChartColumnEnter($event, i)"
@@ -74,12 +83,14 @@
                 <div class="sec-tooltip-row"><span class="sec-legend-dot sec-bar-info"></span>{{ t('legend_info') }}: {{ dayItem.info }}</div>
                 <div class="sec-tooltip-total">{{ t('legend_total') }}: {{ dayItem.total }}</div>
               </div>
+              <!-- Number of the day above its column (nothing for an empty day). -->
+              <span class="sec-chart-count">{{ dayItem.total || '' }}</span>
               <div class="sec-chart-bar">
                 <div class="sec-bar-seg sec-bar-critical" [style.height.%]="chartSegments[i].critical"></div>
                 <div class="sec-bar-seg sec-bar-warning" [style.height.%]="chartSegments[i].warning"></div>
                 <div class="sec-bar-seg sec-bar-info" [style.height.%]="chartSegments[i].info"></div>
               </div>
-              <span class="sec-chart-label">{{ formatChartDayLabel(dayItem.day) }}</span>
+              <span class="sec-chart-label" [class.sec-chart-label--hidden]="!showChartLabel(i)">{{ formatChartDayLabel(dayItem.day) }}</span>
             </div>
           }
         </div>
@@ -113,16 +124,27 @@
           <label class="sec-label">{{ t('retention_field_label') }}</label>
           @if (hasAnyPermission('core-security-update')) {
             <select class="sec-select" [(ngModel)]="retentionDays" name="retention_days">
-              @for (opt of retentionOptions; track opt) {
-                <option [value]="opt">{{ opt }} {{ t('retention_unit_days') }}</option>
+              @for (opt of retentionChoices; track opt) {
+                <option [ngValue]="opt">{{ opt }} {{ t('retention_unit_days') }}</option>
               }
             </select>
+            <!-- A shorter period deletes records - only an account that may delete them gets it. -->
+            @if (!canShortenRetention) {
+              <p class="sec-hint">{{ t('retention_needs_delete_hint') }}</p>
+            }
           } @else {
             <span class="sec-readonly-value">{{ retentionDays }} {{ t('retention_unit_days') }}</span>
           }
           <p class="sec-hint">
             {{ t('retention_hint') }}
           </p>
+          <!-- The other personal data have their own periods (Legal documents → Data retention). -->
+          @if (canViewLegalRetention) {
+            <p class="sec-hint">
+              {{ t('retention_other_data') }}
+              <a class="sec-link" routerLink="/admin/core/edit-legal" [queryParams]="{ tab: 'retention' }">{{ t('retention_other_data_link') }}</a>
+            </p>
+          }
         </div>
 
         <div class="sec-retention-actions">
@@ -179,6 +201,7 @@
             [filterColumns]="filterColumns"
             [initialFilters]="filters"
             (filtersApplied)="applyFilters($event)"
+            (closed)="isFilterVisible = false"
             (filtersCleared)="clearFilters()">
           </app-filter-form-builder>
         </div>
@@ -222,50 +245,86 @@
 
 @if (showDetails) {
   <app-details-builder
+    [heading]="detailsExplanation?.label ?? ''"
     [recordActions]="recordActions"
     (recordAction)="onRecordAction($event)"
     [itemDetailColumns]="detailsColumns"
     [inputDefinitions]="formFields"
     [itemData]="selectedItemForDetails"
     (closeDetails)="handleCloseDetails()">
+    <!-- Above the values: what the event means and where to go on. -->
+    <div details-before class="sec-details-before">
+      @if (detailsExplanation) {
+        <ng-container *ngTemplateOutlet="explanationBox; context: { $implicit: detailsExplanation, title: false }" />
+      }
+      @if (selectedItemForDetails) {
+        <div class="sec-details-links">
+          @if (selectedItemForDetails.user_id && canOpenAccounts) {
+            <a class="sec-link" routerLink="/admin/core/administrators" [queryParams]="{ record: selectedItemForDetails.user_id }">{{ t('link_open_account') }}</a>
+          }
+          @if (selectedItemForDetails.ip_address) {
+            <button type="button" class="sec-link" (click)="showEventsFromIp(selectedItemForDetails.ip_address)">{{ t('link_ip_events') }}</button>
+          }
+        </div>
+      }
+    </div>
   </app-details-builder>
 }
+
+<!-- What happened / what we recommend - the detail and the triage of an event. -->
+<ng-template #explanationBox let-info let-title="title">
+  <div class="sec-explanation">
+    @if (title) {
+      <div class="sec-explanation-title">{{ info.label }}</div>
+    }
+    <div class="sec-explanation-block">
+      <span class="sec-explanation-label">{{ t('explanation_what_happened_label') }}</span>
+      <p class="sec-explanation-text">{{ info.whatHappened }}</p>
+    </div>
+    <div class="sec-explanation-block sec-explanation-recommendation">
+      <span class="sec-explanation-label">{{ t('explanation_recommendation_label') }}</span>
+      <p class="sec-explanation-text">{{ info.recommendation }}</p>
+    </div>
+  </div>
+</ng-template>
 
 <!-- ── Triage modal (state + note) ────────────────────────────────────── -->
 @if (triageItem) {
   <app-admin-modal size="sm" [heading]="t('triage_modal_title') + ' #' + triageItem.id" [closeDisabled]="triageSaving" (dismissed)="closeTriageModal()">
     <div class="sec-triage">
       <p class="sec-triage-summary">
-        <strong>{{ triageItem.event_type }}</strong> · {{ triageItem.ip_address }} ·
+        <strong>{{ triageTypeLabel }}</strong> · {{ triageItem.ip_address }} ·
         {{ triageItem.occurrences }}{{ t('triage_occurrences_suffix') }}
       </p>
       @if (triageExplanation) {
-        <div class="sec-explanation">
-          <div class="sec-explanation-title">{{ triageExplanation.label }}</div>
-          <div class="sec-explanation-block">
-            <span class="sec-explanation-label">{{ t('explanation_what_happened_label') }}</span>
-            <p class="sec-explanation-text">{{ triageExplanation.whatHappened }}</p>
-          </div>
-          <div class="sec-explanation-block sec-explanation-recommendation">
-            <span class="sec-explanation-label">{{ t('explanation_recommendation_label') }}</span>
-            <p class="sec-explanation-text">{{ triageExplanation.recommendation }}</p>
-          </div>
-        </div>
+        <ng-container *ngTemplateOutlet="explanationBox; context: { $implicit: triageExplanation, title: false }" />
       }
 
       <div class="sec-field">
-        <label class="sec-label">{{ t('triage_status_label') }}</label>
-        <select class="sec-select" [(ngModel)]="triageStatus" name="triage_status">
-          @for (opt of statusOptions; track opt.value) {
+        <label class="sec-label" for="sec-triage-status">{{ t('triage_status_label') }}</label>
+        <!-- Only the states the API allows from the current one (an attack stays evidence). -->
+        <select id="sec-triage-status" class="sec-select" [(ngModel)]="triageStatus" name="triage_status">
+          @for (opt of triageStatusOptions; track opt.value) {
             <option [value]="opt.value">{{ opt.label }}</option>
           }
         </select>
+        @if (triageStatusHint) {
+          <p class="sec-hint">{{ triageStatusHint }}</p>
+        }
       </div>
 
+      @if (canApplyToSimilar) {
+        <label class="sec-check">
+          <input type="checkbox" [(ngModel)]="triageApplySimilar" name="triage_apply_similar">
+          <span>{{ triageApplySimilarLabel }}</span>
+        </label>
+      }
+
       <div class="sec-field">
-        <label class="sec-label">{{ t('triage_notes_label') }}</label>
-        <textarea class="sec-textarea" rows="3" [(ngModel)]="triageNotes" name="triage_notes"
-                  [placeholder]="t('triage_notes_placeholder')"></textarea>
+        <label class="sec-label" for="sec-triage-notes">{{ t('triage_notes_label') }}</label>
+        <textarea id="sec-triage-notes" class="sec-textarea" rows="3" [(ngModel)]="triageNotes" name="triage_notes"
+                  [maxlength]="notesMaxLength" [placeholder]="t('triage_notes_placeholder')"></textarea>
+        <span class="sec-counter" aria-live="polite">{{ triageNotesCounter }}</span>
       </div>
     </div>
     <ng-container modal-footer>

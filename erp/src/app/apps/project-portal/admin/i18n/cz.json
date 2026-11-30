@@ -755,5 +755,19 @@
     "kind_portal_orders": "Nové objednávky projektového portálu",
     "kind_portal_leads_overdue": "Leady po termínu kontaktu",
     "kind_portal_order_email_missing": "Nevyplněné texty e-mailu objednávky"
+  },
+  "security-events": {
+    "event_project_login_failed": "Neúspěšné přihlášení do projektového portálu",
+    "explain_project_login_failed_what": "Někdo zadal špatné heslo nebo kód projektu v klientském portálu (IP {ip}, {occurrences}×).",
+    "explain_project_login_failed_recommendation": "Jednotlivě překlep klienta. Rostoucí počet z jedné IP znamená hádání hesla projektu - zvažte nové heslo projektu.",
+    "event_project_login_invalid_token": "Neplatný odkaz projektového portálu",
+    "explain_project_login_invalid_token_what": "Z IP {ip} přišel přístupový odkaz projektu, který neexistuje nebo patří soukromému projektu.",
+    "explain_project_login_invalid_token_recommendation": "Jednotlivě starý odkaz. Mnoho pokusů z jedné IP znamená hádání odkazů projektů.",
+    "event_project_session_invalid": "Neplatná relace projektového portálu",
+    "explain_project_session_invalid_what": "Prohlížeč klienta poslal relaci portálu, která vypršela, nepatří k projektu nebo projekt už není veřejný (IP {ip}).",
+    "explain_project_session_invalid_recommendation": "Většinou vypršelé přihlášení. Pokud je projekt nedávno soukromý, jde o očekávaný důsledek.",
+    "event_sales_lead_token_invalid": "Neplatný odkaz poptávkového formuláře",
+    "explain_sales_lead_token_invalid_what": "Z IP {ip} přišel odkaz na formulář obchodního případu, který neexistuje nebo vypršel.",
+    "explain_sales_lead_token_invalid_recommendation": "Jednotlivě starý odkaz z e-mailu. Mnoho pokusů z jedné IP znamená hádání odkazů."
   }
 }

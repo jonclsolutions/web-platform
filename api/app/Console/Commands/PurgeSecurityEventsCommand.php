@@ -9,7 +9,9 @@
  * stored in `core_security_settings.retention_days`. The IP address is personal data - this
  * command enforces storage limitation (Art. 5(1)(e) GDPR).
  * @note The same purge can be started in the admin (`DELETE /core/security_events/purge`,
- * CoreSecurityEventController::purge); both compute the cut-off as now() - retention_days.
+ * CoreSecurityEventController::purge); both compute the cut-off as now() - retention_days and use
+ * CoreSecurityEvent::scopeExpired() - a confirmed attack is never purged, a closed attack counts from
+ * its closing.
  * @note Deletes in batches by primary key instead of one large DELETE: a long lock on a table
  * with many rows would block the concurrent INSERTs of an ongoing attack - the very events
  * this monitoring has to record.
@@ -57,7 +59,8 @@ class PurgeSecurityEventsCommand extends Command
         do {
             // Batches by primary key, not by offset: the table is written to concurrently
             // (CoreSecurityEvent::record()), so offset paging could skip or repeat rows.
-            $deletedInBatch = CoreSecurityEvent::where('last_seen_at', '<', $cutoff)
+            // Confirmed attacks stay (evidence), a closed attack counts from its closing (2026-11-29).
+            $deletedInBatch = CoreSecurityEvent::expired($cutoff)
                 ->limit(self::BATCH_SIZE)
                 ->delete();
 

@@ -21,7 +21,11 @@
  * The checkbox is disabled in both enforced states (a) + (b).
  * @note The password change is a popup in the shared frame (AdminModalComponent).
  * @note Notifications: the pop-up notices of new records can be switched off here - only in this
- * browser (AdminNotificationsService.setToastsEnabled); the red numbers in the menu stay.
+ * browser (AdminNotificationsService.setToastsEnabled); the red numbers in the menu stay. An
+ * account that sees the security monitoring (sysadmin / `core-security-view`) also chooses the
+ * e-mails about critical security events (`notify_security_alerts`, off until it switches them on;
+ * stored on the server - the API sends them, at most one per event type an hour).
+ * @note Only the account itself switches the e-mails (the API refuses it for another account).
  * @note Language of the administration: kept in this browser (AdminLocalizationService), the
  * same choice as in the account panel of the header - not stored on the server on purpose.
  * @dependencies
@@ -64,6 +68,8 @@ const ADDRESS_TABS: readonly PersonalInfoTab[] = ['security', 'preferences'];
 
 /** Permission that lets an account change its own name and login e-mail (and edit accounts). */
 const PROFILE_EDIT_PERMISSION = 'core-administrators-update';
+/** Permission of the security monitoring - its accounts may get the e-mails about critical events. */
+const SECURITY_VIEW_PERMISSION = 'core-security-view';
 
 /** Profile values editable on this page. */
 export type ProfileField = 'full_name' | 'user_email';
@@ -95,6 +101,9 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
 
   enable2faValue = false;
   isSaving2fa = false;
+  /** E-mails about critical security events (stored choice of the account). */
+  securityAlertsValue = false;
+  isSavingSecurityAlerts = false;
 
   /** Inline edit of the name / login e-mail: the open field (null = none), its value and save state. */
   editingField: ProfileField | null = null;
@@ -237,6 +246,7 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
         next: (data: any) => {
           this.userData = data;
           this.enable2faValue = !!data.enable_2fa;
+          this.securityAlertsValue = !!data.notify_security_alerts;
           this.cd.markForCheck();
         },
         error: (err) => {
@@ -360,6 +370,43 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
    */
   onToggleToasts(event: Event): void {
     this.notifications.setToastsEnabled((event.target as HTMLInputElement).checked);
+  }
+
+  /** @description Whether the account sees the security monitoring - only then it may get its e-mails. */
+  get canReceiveSecurityAlerts(): boolean {
+    return this.authService.getUserRole() === SYSADMIN_ROLE_NAME || this.permissionService.hasPermission(SECURITY_VIEW_PERMISSION);
+  }
+
+  /**
+   * @description Switches the e-mails about critical security events on / off for the account
+   *   (stored on the server); a failed save puts the checkbox back (the error is shown by the
+   *   data handler).
+   * @param event Change of the checkbox.
+   */
+  onToggleSecurityAlerts(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const userId = this.authService.getUserId();
+    if (!userId || this.isSavingSecurityAlerts) {
+      input.checked = this.securityAlertsValue;
+      return;
+    }
+    const value = input.checked;
+    this.isSavingSecurityAlerts = true;
+    this.dataHandler.put(`core/users/${userId}`, { notify_security_alerts: value })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.securityAlertsValue = value;
+          this.isSavingSecurityAlerts = false;
+          this.profileService.invalidate();
+          this.cd.markForCheck();
+        },
+        error: () => {
+          input.checked = this.securityAlertsValue;
+          this.isSavingSecurityAlerts = false;
+          this.cd.markForCheck();
+        }
+      });
   }
 
   onToggle2fa(): void {

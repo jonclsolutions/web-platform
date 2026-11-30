@@ -6,7 +6,8 @@
  * @created 2026
  * @description Unit tests of RetentionSettingsComponent ("Data retention" tab, VT-10): loading and
  *   its error / retry, the period options and labels, read-only mode without the update
- *   permission, saving the periods and the confirmed immediate clean-up.
+ *   permission, saving the periods and the confirmed immediate clean-up, the link to the own
+ *   retention of the security monitoring.
  * @dependencies
  * - src/testing/admin-test-helpers.ts (DataHandler spy, i18n / permission stubs, alert / confirm spies).
  */
@@ -213,5 +214,24 @@ describe('RetentionSettingsComponent', () => {
     again.detectChanges();
     expect(dh().get).toHaveBeenCalledTimes(1);
     expect(again.componentInstance.settings[0].retention_days).toBe(180);
+  });
+
+  /**
+   * @description The security monitoring keeps its records for its own period - an account that
+   *   sees it gets a link to its Overview tab; others do not.
+   * @input granted core-legal-config-view + core-security-view; then only core-legal-config-view.
+   * @output a link to /admin/core/security-events?tab=overview; then none.
+   */
+  it('links the retention of the security monitoring', () => {
+    create(['core-legal-config-view', 'core-security-view']);
+    fixture.detectChanges();
+    const link = () => (fixture.nativeElement as HTMLElement).querySelector('a.rs-link');
+    expect(link()?.getAttribute('href')).toBe('/admin/core/security-events?tab=overview');
+    expect(link()?.textContent).toContain('retention-settings.security_link');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    create(['core-legal-config-view']);
+    fixture.detectChanges();
+    expect(link()).toBeNull();
   });
 });

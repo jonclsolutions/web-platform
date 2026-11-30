@@ -4,9 +4,11 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of SecurityEventsComponent – the security events page: 14-day severity
- *   chart (data, bar segments, day filter, tooltip side), retention setting and purge, the
- *   triage modal (status + notes, false-positive confirmation) and the page tabs (Události /
+ * @description Unit tests of SecurityEventsComponent – the security events page: severity chart
+ *   of 7 / 14 / 30 local days (data, bar segments, day filter, tooltip side, dates), retention
+ *   setting (a shorter one only with the delete permission, after the number of deleted records)
+ *   and purge, the triage modal (allowed states, similar events, note limit, false-positive
+ *   confirmation), the detail (explanation, links, readable values) and the page tabs (Události /
  *   Přehled in the address, overview loaded on its first opening).
  * @dependencies
  * - src/testing/admin-test-helpers.ts (all admin doubles)
@@ -24,7 +26,8 @@ describe('SecurityEventsComponent', () => {
   let fixture: ComponentFixture<SecurityEventsComponent>;
   let component: SecurityEventsComponent;
 
-  const today = () => new Date().toISOString().slice(0, 10);
+  /** Today in the local calendar (the days of the chart). */
+  const today = () => SecurityEventsComponent.localDayKey(new Date());
   /** DataHandler.get answers per URL: stats and settings. */
   const answer = (stats: any[] = [], retention: any = { id: 1, retention_days: 30 }) => {
     (ctx.dataHandler as any).get.and.callFake((url: string) =>
@@ -145,11 +148,12 @@ describe('SecurityEventsComponent', () => {
   /**
    * @description Clicking a chart day filters the table to that day.
    * @input  filterByChartDay('2026-03-04')
-   * @output filters date_from '2026-03-04 00:00:00', date_to '2026-03-04 23:59:59'; filters panel open; page 1; reload
+   * @output filters date_from and date_to '2026-03-04' (the day filters of the panel; the API
+   *   takes a "to" day as the whole day); filters panel open; page 1; reload
    */
   it('filters the table by a chart day', () => {
     component.filterByChartDay('2026-03-04');
-    expect(component.filters).toEqual(jasmine.objectContaining({ date_from: '2026-03-04 00:00:00', date_to: '2026-03-04 23:59:59' }));
+    expect(component.filters).toEqual(jasmine.objectContaining({ date_from: '2026-03-04', date_to: '2026-03-04' }));
     expect(component.isFilterVisible).toBeTrue();
     expect(component.currentPage).toBe(1);
     expect(ctx.genericTable.invalidateEndpoint).toHaveBeenCalledWith('core/security_events');
@@ -246,14 +250,14 @@ describe('SecurityEventsComponent', () => {
   /**
    * @description Saving the triage updates status and notes of the event.
    * @input  triage { id: 3 }, status 'resolved', notes 'ok'; saveTriage()
-   * @output put('core/security_events/3', { status: 'resolved', notes: 'ok' }); modal closed; success alert
+   * @output putWithMeta('core/security_events/3', { status: 'resolved', notes: 'ok' }); modal closed; success alert
    */
   it('saves the triage', async () => {
     component.handleEditTriage({ id: 3 });
     component.triageStatus = 'resolved';
     component.triageNotes = 'ok';
     await component.saveTriage();
-    expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('core/security_events/3', { status: 'resolved', notes: 'ok' });
+    expect((ctx.dataHandler as any).putWithMeta).toHaveBeenCalledWith('core/security_events/3', { status: 'resolved', notes: 'ok' });
     expect(component.triageItem).toBeNull();
     expect(ctx.alert.open).toHaveBeenCalledWith('security-events.saved_title', 'security-events.status_updated_message', 'success');
   });
@@ -261,7 +265,7 @@ describe('SecurityEventsComponent', () => {
   /**
    * @description Marking as false positive needs an extra confirmation.
    * @input  status 'false_positive'; confirm → false
-   * @output confirm asked; put not called; modal stays open
+   * @output confirm asked; nothing saved; modal stays open
    */
   it('asks before marking a false positive', async () => {
     ctx.confirm.open.and.returnValue(Promise.resolve(false));
@@ -269,7 +273,7 @@ describe('SecurityEventsComponent', () => {
     component.triageStatus = 'false_positive';
     await component.saveTriage();
     expect(ctx.confirm.open).toHaveBeenCalledWith('security-events.mark_false_positive_confirm_title', 'security-events.mark_false_positive_confirm_message');
-    expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
+    expect((ctx.dataHandler as any).putWithMeta).not.toHaveBeenCalled();
     expect(component.triageItem).not.toBeNull();
   });
 
@@ -368,7 +372,7 @@ describe('SecurityEventsComponent', () => {
   /**
    * @description Failed saves / loads stop the spinners: triage update error, retention load
    *   and save errors (value kept), purge error, response without retention keeps the value.
-   * @input updateData error; settings GET error; PUT error; PUT {}; DELETE purge error.
+   * @input triage PUT error; settings GET error; PUT error; PUT {}; DELETE purge error.
    * @output triageSaving / settingsLoading / settingsSaving / purging false; retention unchanged.
    */
   it('recovers from failed settings, triage and purge requests', async () => {
@@ -378,10 +382,11 @@ describe('SecurityEventsComponent', () => {
 
     component.handleEditTriage({ id: 1, status: 'new' });
     component.triageStatus = 'reviewed';
-    (ctx.dataHandler as any).put.and.returnValue(throwError(() => new Error('x')));
+    (ctx.dataHandler as any).putWithMeta.and.returnValue(throwError(() => new Error('x')));
     await component.saveTriage();
     expect(component.triageSaving).toBeFalse();
     expect(component.triageItem).not.toBeNull();
+    (ctx.dataHandler as any).put.and.returnValue(throwError(() => new Error('x')));
 
     component.retentionDays = 45;
     component.saveRetention();
@@ -403,16 +408,19 @@ describe('SecurityEventsComponent', () => {
    * @description A row of an event always opens its detail (analysts read it first); the triage
    *   stays an action of the record next to Delete; the record stays open while the triage is
    *   shown and closing it closes both.
-   * @input rendered page; openRecordView(event 3); record 3 open; triage open; closeRecordView().
-   * @output handleViewDetails(event 3); actions edit (triage) + delete; open with the triage;
-   *   triage and detail closed.
+   * @input rendered page; openRecordView(event 3, already loaded); record 3 new, then reviewed;
+   *   triage open; closeRecordView().
+   * @output the detail of event 3 without a second load; actions edit (triage) only for a new
+   *   event, edit + delete for a reviewed one; open with the triage; triage and detail closed.
    */
   it('opens an event as its detail with the triage as an action', () => {
     fixture.detectChanges();
-    const view = spyOn(component, 'handleViewDetails');
-    (component as any).openRecordView({ id: 3 });
-    expect(view).toHaveBeenCalledWith({ id: 3 });
+    (component as any).openRecordView({ id: 3, event_type: 'scan_probe' });
+    expect([component.showDetails, component.selectedItemForDetails.id]).toEqual([true, 3]);
+    expect((ctx.dataHandler as any).getOne).not.toHaveBeenCalled();
     component.recordItem = { id: 3, status: 'new' };
+    expect(component.recordActions.map(b => b.action)).toEqual(['edit']);
+    component.recordItem = { id: 3, status: 'reviewed', deletable: true };
     expect(component.recordActions.map(b => b.action)).toEqual(['edit', 'delete']);
     component.triageItem = { id: 3 };
     expect((component as any).isRecordViewOpen()).toBeTrue();
@@ -422,5 +430,267 @@ describe('SecurityEventsComponent', () => {
     expect(closeTriage).toHaveBeenCalled();
     expect(component.showDetails).toBeFalse();
     expect(component.triageItem).toBeNull();
+  });
+
+  /**
+   * @description The triage offers only the states the API allows: a new event the triage states
+   *   without "Útok uzavřen", a confirmed attack only stays or is closed (with a hint that it is
+   *   evidence), a closed attack keeps its state; the summary names the type, not its key.
+   * @input handleEditTriage of a new event, a confirmed attack and a closed attack.
+   * @output values new/reviewed/false_positive/confirmed_attack; confirmed_attack/attack_closed +
+   *   hint triage_attack_hint; attack_closed + triage_closed_hint; triageTypeLabel event label.
+   */
+  it('offers the allowed states of the triage', () => {
+    component.handleEditTriage({ id: 1, status: 'new', event_type: 'scan_probe' });
+    expect(component.triageStatusOptions.map(o => o.value)).toEqual(['new', 'reviewed', 'false_positive', 'confirmed_attack']);
+    expect(component.triageStatusHint).toBe('');
+    expect(component.triageTypeLabel).toBe('security-events.event_scan_probe');
+    component.handleEditTriage({ id: 2, status: 'confirmed_attack' });
+    expect(component.triageStatusOptions.map(o => o.value)).toEqual(['confirmed_attack', 'attack_closed']);
+    expect(component.triageStatusHint).toBe('security-events.triage_attack_hint');
+    component.handleEditTriage({ id: 3, status: 'attack_closed' });
+    expect(component.triageStatusOptions.map(o => o.value)).toEqual(['attack_closed']);
+    expect(component.triageStatusHint).toBe('security-events.triage_closed_hint');
+  });
+
+  /**
+   * @description The triage loads how many similar new events there are and offers to evaluate
+   *   them the same way (not for "Nová" or the closing of an attack); the save sends the choice
+   *   and names the count of the API; the open detail shows the saved event.
+   * @input getWithMeta meta similar_new_count 4; status new → reviewed; the checkbox on; putWithMeta
+   *   answers the reviewed event (deletable) and meta applied_to_similar 4; the detail of the event open.
+   * @output get of core/security_events/7; canApplyToSimilar false for new, true for reviewed, false
+   *   for attack_closed; body apply_to_similar true; alert triage_applied_similar_message; the detail
+   *   and the record are the saved event; without the checkbox no apply_to_similar.
+   */
+  it('evaluates the similar events too', async () => {
+    (ctx.dataHandler as any).getWithMeta.and.returnValue(of({ data: { id: 7 }, meta: { similar_new_count: 4 } }));
+    component.recordItem = { id: 7, status: 'new' };
+    component.showEventDetails({ id: 7, status: 'new', event_type: 'scan_probe' });
+    component.handleEditTriage({ id: 7, status: 'new', event_type: 'scan_probe', ip_address: '1.2.3.4' });
+    expect((ctx.dataHandler as any).getWithMeta).toHaveBeenCalledWith('core/security_events/7');
+    expect(component.triageSimilarCount).toBe(4);
+    expect(component.canApplyToSimilar).toBeFalse();
+    component.triageStatus = 'attack_closed';
+    expect(component.canApplyToSimilar).toBeFalse();
+    component.triageStatus = 'reviewed';
+    expect(component.canApplyToSimilar).toBeTrue();
+    expect(component.triageApplySimilarLabel).toBe('security-events.triage_apply_similar');
+    component.triageApplySimilar = true;
+    const saved = { id: 7, status: 'reviewed', deletable: true, reviewed_by: { id: 1, full_name: 'Eva' } };
+    (ctx.dataHandler as any).putWithMeta.and.returnValue(of({ data: saved, meta: { applied_to_similar: 4 } }));
+    await component.saveTriage();
+    expect((ctx.dataHandler as any).putWithMeta).toHaveBeenCalledWith('core/security_events/7', { status: 'reviewed', notes: '', apply_to_similar: true });
+    expect(ctx.alert.open).toHaveBeenCalledWith('security-events.saved_title', 'security-events.triage_applied_similar_message', 'success');
+    expect(component.recordItem).toBe(saved);
+    expect([component.selectedItemForDetails.status, component.selectedItemForDetails.reviewed_label]).toEqual(['reviewed', 'Eva']);
+
+    (ctx.dataHandler as any).putWithMeta.calls.reset();
+    component.handleEditTriage({ id: 8, status: 'new' });
+    component.triageStatus = 'reviewed';
+    await component.saveTriage();
+    expect((ctx.dataHandler as any).putWithMeta.calls.mostRecent().args[1]).toEqual({ status: 'reviewed', notes: '' });
+  });
+
+  /**
+   * @description The note is limited to 1000 characters with a counter; the textarea has the limit.
+   * @input triage open with notes 'abc'; rendered modal.
+   * @output counter text of triage_notes_counter with 3 / 1000; textarea maxlength 1000.
+   */
+  it('limits the note of the triage', () => {
+    ctx.i18n.getValue.and.callFake((key: string) => key.endsWith('triage_notes_counter') ? '{count} / {max}' : key);
+    answer();
+    fixture.detectChanges();
+    component.handleEditTriage({ id: 1, status: 'new', notes: 'abc' });
+    fixture.detectChanges();
+    expect(component.triageNotesCounter).toBe('3 / 1000');
+    const textarea: HTMLTextAreaElement = document.querySelector('#sec-triage-notes')!;
+    expect(textarea.getAttribute('maxlength')).toBe('1000');
+  });
+
+  /**
+   * @description The detail of an event: the explanation above the values, the readable account,
+   *   evaluation and details; links to the account (with access to the Accounts page) and to all
+   *   events of the IP, which filters the table and closes the detail.
+   * @input showEventDetails of an event with user Eva (#5), reviewer Jan, context {email, attempts};
+   *   granted core-administrators-view; rendered; showEventsFromIp('1.2.3.4').
+   * @output user_label 'Eva (eva@x.cz)', reviewed_label 'Jan · …', context_text lines; the
+   *   explanation and both links rendered; the account link to /admin/core/administrators?record=5;
+   *   filters ip_address, detail closed, filter panel open, reload.
+   */
+  it('explains the event in its detail with links', () => {
+    ctx.permissions.granted = new Set(['core-administrators-view']);
+    answer();
+    fixture.detectChanges();
+    component.showEventDetails({
+      id: 9, event_type: 'login_failed', ip_address: '1.2.3.4', user_id: 5, status: 'reviewed',
+      user: { id: 5, full_name: 'Eva', user_email: 'eva@x.cz' },
+      reviewed_by: { id: 1, full_name: 'Jan' }, reviewed_at: '2026-11-29T10:00:00Z',
+      context_data: { email: 'eva@x.cz', attempts: 3 },
+    });
+    fixture.detectChanges();
+    const view = component.selectedItemForDetails;
+    expect(view.user_label).toBe('Eva (eva@x.cz)');
+    expect(view.reviewed_label).toMatch(/^Jan · /);
+    expect(view.context_text).toBe('email: eva@x.cz\nattempts: 3');
+    expect(component.detailsExplanation?.label).toBe('security-events.event_login_failed');
+    const links = Array.from(document.querySelectorAll('.sec-details-links .sec-link')) as HTMLElement[];
+    expect(links.map(l => l.textContent!.trim())).toEqual(['security-events.link_open_account', 'security-events.link_ip_events']);
+    expect(links[0].getAttribute('href')).toBe('/admin/core/administrators?record=5');
+    expect(document.querySelector('.sec-details-before .sec-explanation')).not.toBeNull();
+
+    links[1].click();
+    expect(component.filters).toEqual(jasmine.objectContaining({ ip_address: '1.2.3.4' }));
+    expect([component.showDetails, component.isFilterVisible, component.currentPage]).toEqual([false, true, 1]);
+    expect(ctx.genericTable.invalidateEndpoint).toHaveBeenCalledWith('core/security_events');
+  });
+
+  /**
+   * @description Without access to the Accounts page the detail has no account link.
+   * @input no permission; an event with user_id 5.
+   * @output only the link to the events of the IP.
+   */
+  it('hides the account link without access to the accounts', () => {
+    ctx.permissions.granted = new Set();
+    answer();
+    fixture.detectChanges();
+    component.showEventDetails({ id: 9, event_type: 'login_failed', ip_address: '1.2.3.4', user_id: 5 });
+    fixture.detectChanges();
+    const links = Array.from(document.querySelectorAll('.sec-details-links .sec-link')) as HTMLElement[];
+    expect(links.map(l => l.textContent!.trim())).toEqual(['security-events.link_ip_events']);
+  });
+
+  /**
+   * @description A shorter retention shows how many records go and saves only after the
+   *   confirmation (the API then asks for the password); a cancelled confirmation or a failed
+   *   count saves nothing; a longer one saves at once.
+   * @input stored 90; granted core-security-delete; 30 → impact {deleted_count 12, kept_attacks 2},
+   *   confirm true, then false; impact error; 180.
+   * @output get impact?retention_days=30; confirm retention_impact_title with the confirm label;
+   *   put {retention_days: 30} once; savedRetentionDays 30; no PUT after cancel / error; 180 without impact.
+   */
+  it('asks before a shorter retention', async () => {
+    ctx.permissions.granted = new Set(['core-security-update', 'core-security-delete']);
+    answer([], { id: 1, retention_days: 90 });
+    fixture.detectChanges();
+    expect(component.savedRetentionDays).toBe(90);
+    (ctx.dataHandler as any).get.and.callFake((url: string) =>
+      url.startsWith('core/security_settings/impact') ? of({ deleted_count: 12, kept_attacks: 2 }) : of([]));
+    (ctx.dataHandler as any).put.and.returnValue(of({ retention_days: 30 }));
+    ctx.i18n.getValue.and.callFake((key: string) => key.endsWith('retention_impact_message') ? '{count}/{days}/{attacks}' : key);
+
+    ctx.confirm.open.and.resolveTo(false);
+    component.retentionDays = 30;
+    await component.saveRetention();
+    expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('core/security_settings/impact?retention_days=30');
+    expect(ctx.confirm.open).toHaveBeenCalledWith('security-events.retention_impact_title', '12/30/2', { confirm: 'security-events.retention_impact_confirm' });
+    expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
+
+    ctx.confirm.open.and.resolveTo(true);
+    await component.saveRetention();
+    expect((ctx.dataHandler as any).put).toHaveBeenCalledOnceWith('core/security_settings', { retention_days: 30 });
+    expect(component.savedRetentionDays).toBe(30);
+
+    (ctx.dataHandler as any).put.calls.reset();
+    component.savedRetentionDays = 90;
+    (ctx.dataHandler as any).get.and.returnValue(throwError(() => new Error('x')));
+    await component.saveRetention();
+    expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
+
+    (ctx.dataHandler as any).get.calls.reset();
+    (ctx.dataHandler as any).put.and.returnValue(of({ retention_days: 180 }));
+    component.retentionDays = 180;
+    await component.saveRetention();
+    expect((ctx.dataHandler as any).get).not.toHaveBeenCalled();
+    expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('core/security_settings', { retention_days: 180 });
+  });
+
+  /**
+   * @description Without the delete permission a shorter period is not offered (only the stored
+   *   one and longer, with a hint) and never saved; with it every period is offered, the stored
+   *   one too when it is not in the list.
+   * @input stored 30, granted only core-security-update; retentionDays 14 → saveRetention(); then
+   *   granted core-security-delete and stored 45.
+   * @output choices 30..365; hint retention_needs_delete_hint rendered; no impact GET, no PUT; then
+   *   choices 7..365 with 45 in order.
+   */
+  it('offers a shorter retention only with the delete permission', async () => {
+    ctx.permissions.granted = new Set(['core-security-update']);
+    answer([], { id: 1, retention_days: 30 });
+    fixture.detectChanges();
+    expect(component.canShortenRetention).toBeFalse();
+    expect(component.retentionChoices).toEqual([30, 60, 90, 180, 365]);
+    expect(fixture.nativeElement.textContent).toContain('security-events.retention_needs_delete_hint');
+    (ctx.dataHandler as any).get.calls.reset();
+    component.retentionDays = 14;
+    await component.saveRetention();
+    expect((ctx.dataHandler as any).get).not.toHaveBeenCalled();
+    expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
+
+    ctx.permissions.granted = new Set(['core-security-update', 'core-security-delete']);
+    component.savedRetentionDays = 45;
+    expect(component.retentionChoices).toEqual([7, 14, 30, 45, 60, 90, 180, 365]);
+  });
+
+  /**
+   * @description The retention card links the retention of the other personal data (Legal
+   *   documents) for an account that may see it.
+   * @input granted core-legal-config-view; rendered overview; then no permission.
+   * @output a link to /admin/core/edit-legal?tab=retention; none without the permission.
+   */
+  it('links the retention of the legal documents', () => {
+    ctx.permissions.granted = new Set(['core-legal-config-view']);
+    answer();
+    fixture.detectChanges();
+    const link: HTMLAnchorElement | null = fixture.nativeElement.querySelector('a.sec-link[href^="/admin/core/edit-legal"]');
+    expect(link?.getAttribute('href')).toBe('/admin/core/edit-legal?tab=retention');
+    ctx.permissions.granted = new Set();
+    expect(component.canViewLegalRetention).toBeFalse();
+  });
+
+  /**
+   * @description The chart period: 7 / 14 / 30 days reload the chart (other values and the same
+   *   period are ignored); with 30 days every fifth date is shown, counted from today; the days
+   *   are local calendar days.
+   * @input setStatsDays(30), (30), (5); showChartLabel of the last and the previous column;
+   *   localDayKey(new Date(2026, 0, 2, 0, 30)).
+   * @output stats?days=30 once; 30 chart days; statsDays stays 30; last shown, previous hidden;
+   *   with 14 days every one shown; '2026-01-02'.
+   */
+  it('changes the period of the chart', fakeAsync(() => {
+    answer();
+    component.ngOnInit();
+    (ctx.dataHandler as any).get.calls.reset();
+    component.setStatsDays(30);
+    component.setStatsDays(30);
+    component.setStatsDays(5);
+    expect((ctx.dataHandler as any).get.calls.allArgs()).toEqual([['core/security_events/stats?days=30']]);
+    expect([component.statsDays, component.chartDays.length]).toEqual([30, 30]);
+    expect([component.showChartLabel(29), component.showChartLabel(28), component.showChartLabel(24)]).toEqual([true, false, true]);
+    component.setStatsDays(14);
+    expect(component.showChartLabel(12)).toBeTrue();
+    expect(component.chartRangeLabel(7)).toBe('security-events.chart_range_days');
+    expect(SecurityEventsComponent.localDayKey(new Date(2026, 0, 2, 0, 30))).toBe('2026-01-02');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The cross in the corner of the filter panel closes it (the page did not listen
+   *   to the panel, so the cross did nothing).
+   * @input rendered events tab with the filter panel open; click on .filter-form-close-btn.
+   * @output isFilterVisible false; the panel without the class `active`.
+   */
+  it('closes the filter panel with its cross', () => {
+    answer();
+    fixture.detectChanges();
+    component.toggleFilters();
+    (component as any).cd.markForCheck();
+    fixture.detectChanges();
+    const panel: HTMLElement = fixture.nativeElement.querySelector('.filter-side-panel');
+    expect(panel.classList).toContain('active');
+    (panel.querySelector('.filter-form-close-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.isFilterVisible).toBeFalse();
+    expect(panel.classList).not.toContain('active');
   });
 });

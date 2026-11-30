@@ -6,7 +6,8 @@
     @created: 2025
     @description: Template of My account (route core/personal-info) in three tabs: Profile (photo,
         basic information with the own name and login e-mail editable for administrators),
-        Security (2FA and password), Preferences (language of the administration, pop-up notices).
+        Security (2FA and password), Preferences (language of the administration, pop-up notices,
+        the e-mails about critical security events).
 -->
     
 <div class="personal-info-container">
@@ -100,6 +101,21 @@
           </label>
           <p class="setting-hint">{{ strings.notifications_toasts_hint }}</p>
         </div>
+        <!-- E-mails about critical security events - only an account that sees the monitoring;
+             off until the account switches them on (stored on the server). -->
+        @if (canReceiveSecurityAlerts) {
+          <div class="security-row-text">
+            <label class="security-toggle-label">
+              <input
+                type="checkbox"
+                [checked]="securityAlertsValue"
+                [disabled]="isSavingSecurityAlerts"
+                (change)="onToggleSecurityAlerts($event)">
+              {{ strings.notifications_security_label }}
+            </label>
+            <p class="setting-hint">{{ strings.notifications_security_hint }}</p>
+          </div>
+        }
       </div>
     }
 

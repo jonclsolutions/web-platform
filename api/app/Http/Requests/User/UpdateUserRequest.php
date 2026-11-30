@@ -49,6 +49,8 @@ class UpdateUserRequest extends FormRequest
             'role_id' => ['sometimes', 'integer', Rule::exists('core_roles', 'id')->whereNull('deleted_at')],
             'enable_2fa' => ['sometimes', 'boolean'],
             'two_fa_forced_by_admin' => ['sometimes', 'boolean'],
+            // own choice: an e-mail about a critical security event (My account, 2026-11-29)
+            'notify_security_alerts' => ['sometimes', 'boolean'],
             'is_blocked' => ['sometimes', 'boolean'],
             'internal_note' => ['nullable', 'string', 'max:' . StoreUserRequest::INTERNAL_NOTE_MAX],
 

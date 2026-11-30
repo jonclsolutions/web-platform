@@ -92,4 +92,11 @@ export interface AppManifest {
    * window. None = the application has no public texts of its own.
    */
   languagesPage?: string;
+  /**
+   * Types of the security events its API writes (`CoreSecurityEvent::record()` of the API, e.g.
+   * a failed sign-in to its portal). The security monitoring of the core lists them with the
+   * core types; their texts (`event_<type>`, `explain_<type>_what`, `explain_<type>_recommendation`)
+   * are in the `security-events` section of its admin translations (`adminI18n`).
+   */
+  securityEventTypes?: readonly string[];
 }

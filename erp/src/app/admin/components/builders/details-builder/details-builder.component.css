@@ -43,6 +43,11 @@
   line-height: 1.5;
 }
 
+/* 'lines' column: a note or "key: value" lines keep their line breaks. */
+.details-lines {
+  white-space: pre-line;
+}
+
 .text-muted {
   color: var(--color-zinc-400);
   font-weight: 400;

@@ -217,6 +217,11 @@
   gap: 4px;
 }
 
+/* Two choices in one group (pop-up notices, security e-mails) - space between them. */
+.security-row-text + .security-row-text {
+  margin-top: 14px;
+}
+
 .security-toggle-label {
   display: flex;
   align-items: center;

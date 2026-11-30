@@ -15,11 +15,23 @@
  * (hundreds or thousands of requests a minute) an INSERT per request would overload the database
  * before the attacker is even recorded; with bucketing only a few rows a minute are created
  * (`occurrences` grows).
+ * @note Security monitoring audit 2026-11-29:
+ *   - states: new → reviewed / false_positive / confirmed_attack; a confirmed attack only goes on to
+ *     attack_closed (it is evidence - SE-02), a closed attack stays closed;
+ *   - retention (`scopeExpired()`): a confirmed attack is never purged, a closed one counts its
+ *     retention from the closing (`reviewed_at`), everything else from `last_seen_at`;
+ *   - only reviewed / false positive events can be deleted one by one (SE-04);
+ *   - a reviewed / false positive event that occurs again in its window is new again (SE-07);
+ *   - a critical event e-mails the accounts that asked for it (SecurityAlerts, SE-03).
+ * @dependencies App\Services\Security\SecurityAlerts (critical events).
  */
 
 namespace App\Models\Core;
 
 use App\Models\User;
+use App\Services\Security\SecurityAlerts;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
@@ -27,6 +39,18 @@ use Illuminate\Support\Facades\DB;
 
 class CoreSecurityEvent extends Model
 {
+    /** @description Every state of the triage. */
+    public const STATUSES = ['new', 'reviewed', 'false_positive', 'confirmed_attack', 'attack_closed'];
+
+    /** @description States whose events can be deleted one by one - the others are or may be evidence. */
+    public const DELETABLE_STATUSES = ['reviewed', 'false_positive'];
+
+    /** @description States a new occurrence in the same window turns back to `new` (someone has to look again). */
+    private const REOPENED_STATUSES = ['reviewed', 'false_positive'];
+
+    /** @description Severity that needs no triage (not in the agenda nor the menu number - SE-05). */
+    public const NO_TRIAGE_SEVERITY = 'info';
+
     /** @description Length of the aggregation window (bucket) of one fingerprint. */
     private const BUCKET_SECONDS = 300; // 5 minut
 
@@ -46,12 +70,13 @@ class CoreSecurityEvent extends Model
     protected $fillable = [
         'fingerprint', 'event_type', 'severity', 'ip_address', 'user_agent',
         'route', 'method', 'user_id', 'occurrences', 'first_seen_at',
-        'last_seen_at', 'status', 'notes', 'context_data',
+        'last_seen_at', 'status', 'notes', 'context_data', 'reviewed_by', 'reviewed_at',
     ];
 
     protected $casts = [
         'first_seen_at' => 'datetime',
         'last_seen_at'  => 'datetime',
+        'reviewed_at'   => 'datetime',
         'context_data'  => 'array',
         'occurrences'   => 'integer',
     ];
@@ -59,6 +84,43 @@ class CoreSecurityEvent extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @description Account that evaluated the event last (SE-06). */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * @description Events past their retention (the nightly purge, the manual purge and the impact of
+     *   a shorter retention use the same rule): a confirmed attack never, a closed attack from its
+     *   closing, every other event from its last occurrence.
+     * @param Builder $query
+     * @param Carbon $cutoff now() - retention days.
+     * @return Builder
+     */
+    public function scopeExpired(Builder $query, Carbon $cutoff): Builder
+    {
+        return $query->where(function (Builder $q) use ($cutoff) {
+            $q->where(function (Builder $other) use ($cutoff) {
+                $other->whereNotIn('status', ['confirmed_attack', 'attack_closed'])->where('last_seen_at', '<', $cutoff);
+            })->orWhere(function (Builder $closed) use ($cutoff) {
+                $closed->where('status', 'attack_closed')
+                    ->whereRaw('COALESCE(reviewed_at, last_seen_at) < ?', [$cutoff]);
+            });
+        });
+    }
+
+    /**
+     * @description Events waiting for a triage - new and not informative (the agenda, the menu
+     *   number and the `?preset=new` list count the same records, SE-05).
+     * @param Builder $query
+     * @return Builder
+     */
+    public function scopeAwaitingTriage(Builder $query): Builder
+    {
+        return $query->where('status', 'new')->where('severity', '!=', self::NO_TRIAGE_SEVERITY);
     }
 
     /**
@@ -135,8 +197,15 @@ class CoreSecurityEvent extends Model
                 'occurrences'  => DB::raw('occurrences + 1'),
                 'last_seen_at' => $now,
                 'updated_at'   => $now,
+                // A reviewed / false positive event that goes on is new again (SE-07) - the attack
+                // may have continued after the review; a confirmed / closed attack keeps its state.
+                'status'       => DB::raw("CASE WHEN status IN ('" . implode("','", self::REOPENED_STATUSES) . "') THEN 'new' ELSE status END"),
             ]
         );
+
+        if ($severity === 'critical') {
+            SecurityAlerts::critical($eventType, $fingerprint);
+        }
     }
 
     /**

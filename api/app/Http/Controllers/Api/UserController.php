@@ -20,6 +20,8 @@
  *   - list: at most 100 rows per page, `%` / `_` in the search are plain characters, filter
  *     `status` (active / pending / blocked);
  *   - an e-mail of an account in the trash: 422 EMAIL_IN_TRASH (restore it or delete it there).
+ *   - (security monitoring audit) e-mails about critical security events are the own choice of the
+ *     account (`notify_security_alerts`, off for a new account, 403 OWN_CHOICE_ONLY for another one).
  * @dependencies AccountAuthority, PasswordResetLink, TwoFactorDisabledNotification (+ the mails above).
  */
 
@@ -75,7 +77,10 @@ class UserController extends Controller
     private const ADMINISTRATORS_UPDATE_PERMISSION = 'core-administrators-update';
 
     /** Fields of the OWN account an account without ADMINISTRATORS_UPDATE_PERMISSION may change. */
-    private const SELF_SERVICE_FIELDS = ['enable_2fa'];
+    private const SELF_SERVICE_FIELDS = ['enable_2fa', 'notify_security_alerts'];
+
+    /** Choices only the account itself makes (an administrator does not subscribe others to e-mails). */
+    private const OWN_CHOICE_FIELDS = ['notify_security_alerts'];
 
     /** Most rows of one page of the list (also an export asks for all rows, not a huge page). */
     private const MAX_PER_PAGE = 100;
@@ -351,6 +356,14 @@ class UserController extends Controller
         // sends the whole record back unchanged is not refused.
         $actorIsSysadmin = $this->actorIsSysadmin($request);
         $isSelfEdit = (int) $request->user()->id === (int) $user->id;
+
+        // E-mails the account gets are its own choice - nobody switches them for another account.
+        foreach (self::OWN_CHOICE_FIELDS as $field) {
+            if (!$isSelfEdit && array_key_exists($field, $validated) && (bool) $validated[$field] !== (bool) $user->{$field}) {
+                $this->logAction($request, CoreLog::class, 'update_denied', 'User', "Denied change of the own choice '{$field}' of another account: {$user->user_email}", (int) $id, 'User');
+                return response()->json(['message' => 'Only the account itself chooses its e-mails.', 'error_code' => 'OWN_CHOICE_ONLY'], 403);
+            }
+        }
 
         // An account with permissions the actor does not have is read-only for them (AC-01).
         if (!$isSelfEdit && !AccountAuthority::of($request)->mayManage($user)) {
