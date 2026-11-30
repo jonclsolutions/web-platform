@@ -12,7 +12,7 @@
  *   - GET  project-portal/maintenance - admin, the switch and its text;
  *   - PUT  project-portal/maintenance - admin, change confirmed by the password of the signed-in
  *     user; the change and a refused password are written to the portal log.
- * @dependencies ProjectPortalSetting, ProjectPortalLog (LogsActivity), CheckProjectPortalActive
+ * @dependencies ProjectPortalSetting, ProjectPortalLog (LogsActivity), PasswordGuard, CheckProjectPortalActive
  *   (shares the cache key).
  */
 
@@ -22,11 +22,11 @@ use App\Apps\ProjectPortal\Http\Middleware\CheckProjectPortalActive;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
 use App\Http\Controllers\Controller;
+use App\Support\Auth\PasswordGuard;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Hash;
 
 class ProjectPortalMaintenanceController extends Controller
 {
@@ -64,7 +64,8 @@ class ProjectPortalMaintenanceController extends Controller
      * @description Switches the portal on / off (and / or changes the text) after the password
      *   of the signed-in user is confirmed.
      * @param Request $request `confirm_password`, `is_portal_active`?, `portal_maintenance_message`?.
-     * @return JsonResponse The new state; 403 on a wrong password (logged).
+     * @return JsonResponse The new state; 403 on a wrong password (logged); 429 after 5 wrong
+     *   passwords (PasswordGuard).
      */
     public function update(Request $request): JsonResponse
     {
@@ -75,7 +76,12 @@ class ProjectPortalMaintenanceController extends Controller
         ]);
         $auth = $request->user();
 
-        if (!Hash::check($validated['confirm_password'], $auth->user_password_hash)) {
+        // Own password with the shared lock of every own-password check (PasswordGuard, audit
+        // 2026-11-30 A-01): 5 wrong passwords → 429 for 15 minutes, each one a security event.
+        if ($locked = PasswordGuard::lockout($auth)) {
+            return $locked;
+        }
+        if (!PasswordGuard::verify($request, $auth, $validated['confirm_password'], 'portal-maintenance')) {
             $this->logAction($request, ProjectPortalLog::class, 'unauthorized_maintenance_toggle_attempt', 'ProjectPortalSetting',
                 "⚠️ UNAUTHORIZED attempt to toggle project portal maintenance status by {$auth->user_email}. Incorrect password provided.",
                 null, 'ProjectPortalSetting');

@@ -503,7 +503,7 @@
                 },
                 {
                   "title": "Password confirmation",
-                  "text": "Sensitive operations (switching an application off and on, operations with system administrator accounts, the allowed e-mail domains, changing your own login e-mail) are carried out only after you enter your current password. After a correct password the system does not ask again for the same operation for 10 minutes."
+                  "text": "Sensitive operations (switching an application off and on, operations with system administrator accounts, the allowed e-mail domains, changing your own login e-mail) are carried out only after you enter your current password. After a correct password the system does not ask again for the same operation for 10 minutes. Five wrong passwords in a row (also when changing your own password) lock every place that asks for the password for 15 minutes."
                 },
                 {
                   "title": "Connection error",

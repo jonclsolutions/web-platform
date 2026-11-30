@@ -45,15 +45,16 @@ class PublicHardeningTest extends TestCase
     }
 
     /**
-     * @description An array where a text is expected is a validation error or ignored - never a
-     *   500 (the login limiter and the legal document read it before any validation).
+     * @description An array where a text is expected is a validation error - never a 500 (the
+     *   login limiter reads the body before any validation; a list in the query is refused by
+     *   RejectArrayQuery since the audit 2026-11-30, R-01).
      * @input POST login {email: ['a']}; GET public/legal/gdpr?lang[]=x.
-     * @output 422; 404 (no document published) - not 500.
+     * @output 422; 422 - not 500.
      */
     public function test_arrays_never_end_in_a_server_error(): void
     {
         $this->postJson('/api/login', ['email' => ['a'], 'password' => 'x'])->assertStatus(422);
-        $this->getJson('/api/public/legal/gdpr?lang[]=x')->assertStatus(404);
+        $this->getJson('/api/public/legal/gdpr?lang[]=x')->assertStatus(422);
     }
 
     /**

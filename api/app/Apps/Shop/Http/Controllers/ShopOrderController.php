@@ -26,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\PerPage;
 
 /**
  * @description Controller responsible for administrative order management.
@@ -40,7 +41,7 @@ class ShopOrderController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->input('per_page', 15);
+        $perPage = PerPage::of($request);
         $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN);
 
         $query = ShopOrder::with([

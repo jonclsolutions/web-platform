@@ -6,6 +6,8 @@
  * @author JS
  * @created 2026
  * @description Validation logic for updating existing shop orders, including customer contact details, shipping info, and order line items.
+ * @note Ids checked by `exists` are `bail` + `integer` first: a list there made the database rule
+ *   crash (500) instead of answering 422 (security audit 2026-11-30, R-01).
  */
 
 namespace App\Apps\Shop\Http\Requests\ShopOrder;
@@ -56,11 +58,13 @@ class UpdateShopOrderRequest extends FormRequest
             'ico'                  => CompanyIds::ICO_RULE,
             'dic'                  => CompanyIds::DIC_RULE,
 
-            'payment_method_id'    => ['sometimes', 'required', 'exists:shop_payment_methods,id'],
-            'shipping_method_id'   => ['sometimes', 'required', 'exists:shop_shipping_methods,id'],
+            'payment_method_id'    => ['bail', 'sometimes', 'required', 'integer', 'exists:shop_payment_methods,id'],
+            'shipping_method_id'   => ['bail', 'sometimes', 'required', 'integer', 'exists:shop_shipping_methods,id'],
             
             'coupon_id' => [
+                'bail',
                 'nullable',
+                'integer',
                 'exists:shop_coupons,id',
                 function ($attribute, $value, $fail) use ($orderId) {
     if (!$value) return;
@@ -87,8 +91,8 @@ class UpdateShopOrderRequest extends FormRequest
             
             'items'                      => ['sometimes', 'required', 'array', 'min:1'],
             'items.*.id'                 => ['nullable', 'integer', 'exists:shop_order_items,id'],
-            'items.*.product_id'         => ['required_with:items', 'exists:shop_products,id'],
-            'items.*.product_variant_id' => ['nullable', 'exists:shop_product_variants,id'],
+            'items.*.product_id'         => ['bail', 'required_with:items', 'integer', 'exists:shop_products,id'],
+            'items.*.product_variant_id' => ['bail', 'nullable', 'integer', 'exists:shop_product_variants,id'],
             'items.*.quantity'           => ['required_with:items', 'integer', 'min:1'],
             'items.*.unit_price'         => ['required_with:items', 'numeric', 'min:0'],
             'items.*.vat_rate'           => ['nullable', 'integer'],

@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\DB;
 use App\Apps\Web\Mail\WebRawRequestCommissionReceived;
 use Illuminate\Support\Facades\Mail;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\PerPage;
 
 /**
  * @description Controller responsible for processing raw commission inquiries submitted via the website.
@@ -71,7 +72,7 @@ class WebRawRequestCommissionController extends Controller
      */
     public function index(Request $request)
     {
-        $perPage = $request->input('per_page', 15);
+        $perPage = PerPage::of($request);
         $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN);
 
         $query = WebRawRequestCommission::query()->with('attachments');

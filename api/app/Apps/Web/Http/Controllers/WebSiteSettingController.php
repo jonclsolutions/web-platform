@@ -10,6 +10,8 @@
  * write action. Also manages the editable content of the WebRawRequestCommission
  * confirmation email (heading/intro/outro, per language)
  * (2026-08-19) below.
+ * @note The confirmation password is checked by PasswordGuard - the lock after 5 wrong passwords
+ *   is shared with every own-password check of the account (security audit 2026-11-30, A-01).
  *
  * @note No `publicShow()` here - the unauthenticated public consumer for web status was
  * already `WebPublicController::getStatus()` (`GET /api/web/public/status`) before this
@@ -23,10 +25,10 @@ use App\Apps\Web\Models\WebSiteSetting;
 use App\Apps\Web\Models\WebLog;
 use App\Apps\Web\Support\RawRequestEmailTemplate;
 use App\Http\Controllers\Api\TranslationController;
+use App\Support\Auth\PasswordGuard;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -76,8 +78,12 @@ class WebSiteSettingController extends Controller
 
         $auth = $request->user();
 
-        // Security check: Verify password against database hash
-        if (!Hash::check($validated['confirm_password'], $auth->user_password_hash)) {
+        // Own password with the shared lock of every own-password check (PasswordGuard, audit
+        // 2026-11-30 A-01): 5 wrong passwords → 429 for 15 minutes, each one a security event.
+        if ($locked = PasswordGuard::lockout($auth)) {
+            return $locked;
+        }
+        if (!PasswordGuard::verify($request, $auth, $validated['confirm_password'], 'web-maintenance')) {
             $this->logAction(
                 $request,
                 WebLog::class,

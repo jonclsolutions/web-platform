@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\PerPage;
 
 /**
  * @description Controller responsible for managing shop coupon lifecycle and audit logs.
@@ -36,7 +37,7 @@ class ShopCouponController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->input('per_page', 15);
+        $perPage = PerPage::of($request);
         $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN);
 
         $query = ShopCoupon::query();

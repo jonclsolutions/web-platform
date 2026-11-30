@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\PerPage;
 
 class CoreExternalLinkController extends Controller
 {
@@ -68,7 +69,7 @@ class CoreExternalLinkController extends Controller
             return $this->respond(CoreExternalLinkResource::collection($query->get()));
         }
 
-        $perPage = (int) $request->input('per_page', 15);
+        $perPage = PerPage::of($request);
         $paginated = $query->paginate($perPage);
 
         return $this->respondPaginated($paginated, CoreExternalLinkResource::class);

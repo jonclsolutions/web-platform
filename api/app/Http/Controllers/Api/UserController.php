@@ -45,6 +45,7 @@ use App\Models\Core\CoreSecurityEvent;
 use App\Mail\Auth\TwoFactorDisabledNotification;
 use App\Support\Audit\AuditLogPseudonymizer;
 use App\Support\Auth\AccountAuthority;
+use App\Support\Auth\PasswordGuard;
 use App\Support\Auth\PasswordResetLink;
 use App\Support\Auth\UserSessions;
 use App\Support\Images\UserAvatar;
@@ -606,6 +607,8 @@ class UserController extends Controller
      * An administrator sends a link to a new password instead (sendPasswordReset()). A success
      * notification (PasswordChangedNotification) is ALWAYS sent afterwards, rate-limited.
      * @note Sessions: every other session of the account ends (this one stays).
+     * @note The current password is checked by PasswordGuard (security audit 2026-11-30, A-01):
+     *   5 wrong passwords lock every own-password check of the account for 15 minutes (429).
      */
     public function changePassword(PasswordChangeRequest $request, string $id): JsonResponse
     {
@@ -628,7 +631,13 @@ class UserController extends Controller
                 ], 403);
             }
 
-            if (!isset($validated['old_password']) || !Hash::check($validated['old_password'], $auth->user_password_hash)) {
+            // The current password shares the lock of every own-password check (A-01, 2026-11-30):
+            // a stolen session cannot guess it here past the limit of /confirm-password.
+            if ($locked = PasswordGuard::lockout($auth)) {
+                return $locked;
+            }
+            if (!PasswordGuard::verify($request, $auth, $validated['old_password'] ?? null, 'password-change')) {
+                $this->logAction($request, CoreLog::class, 'password_change_denied', 'User', "Wrong current password when changing the password: {$user->user_email}", (int) $id, 'User');
                 return response()->json(['message' => 'Your confirmation (current) password is incorrect.'], 403);
             }
 

@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\PerPage;
 
 /**
  * @description Controller responsible for maintaining the shop category tree structure.
@@ -35,7 +36,7 @@ class ShopCategoryController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->input('per_page', 15);
+        $perPage = PerPage::of($request);
         $query = ShopCategory::with('parent')->withCount('products');
 
         if ($s = $request->input('search')) {

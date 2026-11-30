@@ -182,10 +182,11 @@ class SiteConfigurationTest extends TestCase
     /**
      * @description Public configuration: the tagline of the requested language only - a missing
      *   one is null (the page shows 'Cannot load text', never another language) with its map still
-     *   sent; switched off it is null with a null map; a non-string `lang` is Czech; no copyright /
+     *   sent; switched off it is null with a null map; a list as `lang` is a 422; no copyright /
      *   footer text (texts of the applications); empty configuration.
      * @input No row: GET; row with tagline {cz, en}: ?lang=en, ?lang=de, ?lang[]=x; tagline off.
-     * @output settings null; en 'Hello'; de null with the map; lang[] 'Ahoj'; no copyright_text /
+     * @output settings null; en 'Hello'; de null with the map; lang[] 422 (a list in the query,
+     *   RejectArrayQuery); no copyright_text /
      *   footer_text keys; switched off null / null.
      */
     public function test_public_config(): void
@@ -199,7 +200,7 @@ class SiteConfigurationTest extends TestCase
         }
         $this->getJson('/api/public/legal/config?lang=de')->assertJsonPath('data.settings.brand_tagline', null)
             ->assertJsonPath('data.settings.brand_tagline_i18n.cz', 'Ahoj');
-        $this->getJson('/api/public/legal/config?lang[]=x')->assertOk()->assertJsonPath('data.settings.brand_tagline', 'Ahoj');
+        $this->getJson('/api/public/legal/config?lang[]=x')->assertStatus(422);
 
         $row->update(['hidden_fields' => ['brand_tagline']]);
         $this->getJson('/api/public/legal/config?lang=en')->assertJsonPath('data.settings.brand_tagline', null)

@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\PerPage;
 
 /**
  * @description Controller responsible for administrative and public product lifecycle management.
@@ -49,7 +50,7 @@ class ShopProductController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage     = $request->input('per_page', 15);
+        $perPage     = PerPage::of($request);
         $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN);
 
         $query = ShopProduct::with([

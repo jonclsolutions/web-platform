@@ -503,7 +503,7 @@
                 },
                 {
                   "title": "Potvrzení heslem",
-                  "text": "Citlivé operace (zapnutí a vypnutí aplikace, operace s účty systémových administrátorů, povolené e-mailové domény, změna vlastního přihlašovacího e-mailu) systém provede až po zadání vašeho aktuálního hesla. Po správném zadání se na stejnou operaci 10 minut znovu neptá."
+                  "text": "Citlivé operace (zapnutí a vypnutí aplikace, operace s účty systémových administrátorů, povolené e-mailové domény, změna vlastního přihlašovacího e-mailu) systém provede až po zadání vašeho aktuálního hesla. Po správném zadání se na stejnou operaci 10 minut znovu neptá. Pět špatných hesel za sebou (i při změně vlastního hesla) zamkne všechna místa, která heslo vyžadují, na 15 minut."
                 },
                 {
                   "title": "Chyba připojení",

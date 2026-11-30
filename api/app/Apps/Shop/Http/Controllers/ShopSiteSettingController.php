@@ -10,6 +10,8 @@
  * for the write action and a public read-only endpoint for the storefront. Also the editable
  * texts of the order confirmation e-mail (per language, ShopOrderEmailTemplate) and the deadlines
  * of the unpaid bank-transfer orders (UnpaidOrders).
+ * @note The confirmation password is checked by PasswordGuard - the lock after 5 wrong passwords
+ *   is shared with every own-password check of the account (security audit 2026-11-30, A-01).
  */
 
 namespace App\Apps\Shop\Http\Controllers;
@@ -20,10 +22,10 @@ use App\Apps\Shop\Models\ShopLog;
 use App\Http\Controllers\Api\TranslationController;
 use App\Support\I18n\I18nText;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
+use App\Support\Auth\PasswordGuard;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -98,8 +100,12 @@ class ShopSiteSettingController extends Controller
         // Route is behind auth:sanctum + permission - a user is always present.
         $auth = $request->user();
 
-        // Security check: Verify password against database hash
-        if (!Hash::check($validated['confirm_password'], $auth->user_password_hash)) {
+        // Own password with the shared lock of every own-password check (PasswordGuard, audit
+        // 2026-11-30 A-01): 5 wrong passwords → 429 for 15 minutes, each one a security event.
+        if ($locked = PasswordGuard::lockout($auth)) {
+            return $locked;
+        }
+        if (!PasswordGuard::verify($request, $auth, $validated['confirm_password'], 'shop-maintenance')) {
             $this->logAction(
                 $request,
                 ShopLog::class,

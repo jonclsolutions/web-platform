@@ -1635,6 +1635,7 @@
     "ACCOUNT_ABOVE_YOU": "This account has permissions you do not have - only a sysadmin or an account with all of them may manage it.",
     "TWO_FA_OFF_SYSADMIN_ONLY": "Two-factor authentication of another account can be switched off only by a sysadmin.",
     "PASSWORD_OWN_ONLY": "Everyone sets their own password - send the account a link to a new password.",
+    "PASSWORD_ATTEMPTS_EXCEEDED": "Too many wrong passwords. Please try again in 15 minutes.",
     "MOVE_TO_TRASH_FIRST": "Move the record to the trash first - only a record in the trash can be deleted for good.",
     "ACCOUNT_NOT_ACTIVATED": "The account is not activated yet - send it the activation e-mail.",
     "ACCOUNT_BLOCKED": "The account is blocked - it could not sign in even with a new password.",

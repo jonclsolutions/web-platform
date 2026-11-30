@@ -43,7 +43,9 @@ final class CompanyIds
     {
         $values = [];
         foreach (['ico', 'dic'] as $field) {
-            if ($request->has($field)) {
+            // Only text is normalised - anything else is left to the rules ('string' → 422, audit
+            // 2026-11-30 R-01: an array ended in a 500 here, also in the public checkout).
+            if ($request->has($field) && is_scalar($request->input($field))) {
                 $value = strtoupper((string) preg_replace('/\s+/', '', (string) $request->input($field)));
                 $values[$field] = $value === '' ? null : $value;
             }

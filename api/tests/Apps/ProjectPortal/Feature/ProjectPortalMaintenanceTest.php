@@ -133,4 +133,22 @@ class ProjectPortalMaintenanceTest extends TestCase
         $this->getJson('/api/project-portal/public/sales-leads/any-token')->assertStatus(503)->assertExactJson(['message' => $text]);
         $this->getJson('/api/project-portal/public/status')->assertJsonPath('data.maintenance_message', $text);
     }
+
+    /**
+     * @description Wrong passwords share the lock of every own-password check (PasswordGuard,
+     *   audit 2026-11-30 A-01): after 5 of them even the right password is refused for 15 minutes
+     *   and the portal keeps its state.
+     * @input 5× PUT with a wrong password; PUT with the right one switching off.
+     * @output 403 ×5; 429 PASSWORD_ATTEMPTS_EXCEEDED; state unchanged.
+     */
+    public function test_wrong_passwords_lock_the_switch(): void
+    {
+        $this->admin();
+        foreach (range(1, 5) as $i) {
+            $this->putJson('/api/project-portal/maintenance', ['confirm_password' => "wrong{$i}", 'is_portal_active' => false])->assertStatus(403);
+        }
+        $this->putJson('/api/project-portal/maintenance', ['confirm_password' => $this->defaultPassword, 'is_portal_active' => false])
+            ->assertStatus(429)->assertJsonPath('error_code', 'PASSWORD_ATTEMPTS_EXCEEDED');
+        $this->assertTrue(ProjectPortalSetting::current()->is_portal_active);
+    }
 }

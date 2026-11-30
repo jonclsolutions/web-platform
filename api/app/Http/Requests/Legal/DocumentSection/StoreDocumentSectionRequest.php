@@ -9,6 +9,8 @@
  * @note The position is optional - without it the section goes to the end; a taken position is
  *   refused by the controller (unique per document type and language). A heading is required
  *   (the public page numbers and lists the headings).
+ * @note Ids checked by `exists` are `bail` + `integer` first: a list there made the database rule
+ *   crash (500) instead of answering 422 (security audit 2026-11-30, R-01).
  */
 
 namespace App\Http\Requests\Legal\DocumentSection;
@@ -38,7 +40,7 @@ class StoreDocumentSectionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'document_type_id' => 'required|exists:document_types,id',
+            'document_type_id' => 'bail|required|integer|exists:document_types,id',
             'position'         => 'nullable|integer|min:1|max:999',
             'heading'          => 'required|string|max:255',
             'content'          => 'required|string|max:20000',

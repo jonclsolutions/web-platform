@@ -1635,6 +1635,7 @@
     "ACCOUNT_ABOVE_YOU": "Tento účet má oprávnění, která vy nemáte – spravovat ho může jen sysadmin nebo účet se všemi jeho oprávněními.",
     "TWO_FA_OFF_SYSADMIN_ONLY": "Dvoufázové ověření jiného účtu může vypnout jen sysadmin.",
     "PASSWORD_OWN_ONLY": "Heslo si každý nastavuje sám – pošlete účtu odkaz na nové heslo.",
+    "PASSWORD_ATTEMPTS_EXCEEDED": "Příliš mnoho špatných hesel. Zkuste to znovu za 15 minut.",
     "MOVE_TO_TRASH_FIRST": "Záznam nejdřív přesuňte do koše – trvale smazat jde jen záznam v koši.",
     "ACCOUNT_NOT_ACTIVATED": "Účet ještě není aktivovaný – pošlete mu aktivační e-mail.",
     "ACCOUNT_BLOCKED": "Účet je zablokovaný – ani s novým heslem by se nepřihlásil.",

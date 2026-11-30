@@ -123,7 +123,8 @@ class StoreShopProductRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if ($this->filled('name') && ! $this->filled('slug')) {
+        // is_string: a name of another type is refused by the rules, not a 500 (audit 2026-11-30 R-01).
+        if (is_string($this->input('name')) && $this->filled('name') && ! $this->filled('slug')) {
             $this->merge(['slug' => $this->generateSlug($this->input('name'))]);
         }
 

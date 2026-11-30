@@ -1,5 +1,24 @@
 {
-    "unreleased": [],
+    "unreleased": [
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Password checks: five wrong passwords now lock every place that asks for your own password for 15 minutes - the step-up confirmation, changing your password and the maintenance switches of the website, e-shop and project portal - and each wrong one is a security event."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "API: a list or text where a single value or number belongs (in the address or a form) is now refused with a clear error instead of a server error; list pages show at most 100 rows per page."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "public",
+            "text": "Pages may load Google scripts only from www.googletagmanager.com (the analytics loader), no longer from any of its subdomains."
+        }
+    ],
     "releases": [
         {
             "version": "v2026.11.7",

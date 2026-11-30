@@ -47,6 +47,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Data exports are logged by the server (`?export=<format>` on the data GET) - the browser
         // never writes the audit log.
+        // Query parameters are plain values (audit 2026-11-30, R-01) - an array is a 422, not a 500.
+        $middleware->prependToGroup('api', \App\Http\Middleware\RejectArrayQuery::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\LogDataExport::class);
 
         /**

@@ -12,6 +12,8 @@
  * loaded near the end of this file from the registry (config/apps.php).
  * @security-note (2026-10-23) Removed the `@TEMP-DEBUG` unprotected `debug/users` route (local env
  *   only, bypassed CheckPermission - open finding #3).
+ * @security-note (2026-11-30) Ids of the social links are 1-9 digits (`int $id` of the controller
+ *   answered text / an overflowing number with a 500 - audit R-01).
  */
 
 use App\Support\Auth\AuthCookies;
@@ -445,11 +447,11 @@ Route::prefix('legal')->group(function () {
  
         Route::post('/social',       [SiteConfigurationController::class, 'storeSocial'])
             ->middleware('permission:core-legal-config-create');
-        Route::put('/social/{id}',   [SiteConfigurationController::class, 'updateSocial'])
+        Route::put('/social/{id}',   [SiteConfigurationController::class, 'updateSocial'])->where('id', '[0-9]{1,9}')
             ->middleware('permission:core-legal-config-update');
-        Route::delete('/social/{id}', [SiteConfigurationController::class, 'destroySocial'])
+        Route::delete('/social/{id}', [SiteConfigurationController::class, 'destroySocial'])->where('id', '[0-9]{1,9}')
             ->middleware('permission:core-legal-config-delete');
-        Route::post('/social/{id}',  [SiteConfigurationController::class, 'updateSocial'])
+        Route::post('/social/{id}',  [SiteConfigurationController::class, 'updateSocial'])->where('id', '[0-9]{1,9}')
             ->middleware('permission:core-legal-config-update');
     });
 });

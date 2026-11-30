@@ -169,4 +169,22 @@ class ShopSettingTest extends TestCase
         $this->getJson('/api/shop/public/status')->assertJsonPath('data.show_footer_copyright', false);
         $this->putJson('/api/shop/settings/footer', ['show_footer_copyright' => 'x'])->assertStatus(422);
     }
+
+    /**
+     * @description Wrong passwords share the lock of every own-password check (PasswordGuard,
+     *   audit 2026-11-30 A-01): after 5 of them even the right password is refused for 15 minutes
+     *   and the e-shop keeps its state.
+     * @input 5× PUT with a wrong password; PUT with the right one switching off.
+     * @output 403 ×5; 429 PASSWORD_ATTEMPTS_EXCEEDED; state unchanged.
+     */
+    public function test_wrong_passwords_lock_the_switch(): void
+    {
+        $this->admin();
+        foreach (range(1, 5) as $i) {
+            $this->putJson('/api/shop/settings', ['confirm_password' => "wrong{$i}", 'is_shop_active' => false])->assertStatus(403);
+        }
+        $this->putJson('/api/shop/settings', ['confirm_password' => $this->defaultPassword, 'is_shop_active' => false])
+            ->assertStatus(429)->assertJsonPath('error_code', 'PASSWORD_ATTEMPTS_EXCEEDED');
+        $this->assertNotSame(false, ShopSiteSetting::first()?->is_shop_active);
+    }
 }

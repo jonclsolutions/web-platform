@@ -110,7 +110,8 @@ class ProjectThreadController extends Controller
     {
         $thread = ProjectThread::findOrFail($threadId);
         $beforeId = $request->input('before_message_id');
-        $limit = min((int) $request->input('limit', ProjectThread::DEFAULT_MESSAGE_PAGE_SIZE), 100);
+        // 1-100: a negative / huge number overflowed `$limit + 1` to a float (500, audit 2026-11-30 R-01).
+        $limit = max(1, min((int) $request->input('limit', ProjectThread::DEFAULT_MESSAGE_PAGE_SIZE), 100));
 
         [$messages, $hasMore] = $thread->pagedMessages($beforeId ? (int) $beforeId : null, $limit, withInternal: true);
 

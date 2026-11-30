@@ -6,6 +6,8 @@
  * @author JS
  * @created 2026
  * @description Validation logic for creating new shop orders, including real-time stock availability verification.
+ * @note Ids checked by `exists` are `bail` + `integer` first: a list there made the database rule
+ *   crash (500) instead of answering 422 (security audit 2026-11-30, R-01).
  */
 
 namespace App\Apps\Shop\Http\Requests\ShopOrder;
@@ -56,9 +58,9 @@ class StoreShopOrderRequest extends FormRequest
             'ico'                  => CompanyIds::ICO_RULE,
             'dic'                  => CompanyIds::DIC_RULE,
 
-            'payment_method_id'    => ['required', 'exists:shop_payment_methods,id'],
-            'shipping_method_id'   => ['required', 'exists:shop_shipping_methods,id'],
-            'coupon_id'            => ['nullable', 'exists:shop_coupons,id'],
+            'payment_method_id'    => ['bail', 'required', 'integer', 'exists:shop_payment_methods,id'],
+            'shipping_method_id'   => ['bail', 'required', 'integer', 'exists:shop_shipping_methods,id'],
+            'coupon_id'            => ['bail', 'nullable', 'integer', 'exists:shop_coupons,id'],
             'status'               => ['required', 'in:pending,confirmed,processing,shipped,delivered,returned,canceled'],
             'payment_status'       => ['required', 'in:pending,paid,failed,refunded,cod,unpaid'],
             
@@ -69,8 +71,8 @@ class StoreShopOrderRequest extends FormRequest
             'notes'                => ['nullable', 'string', 'max:1000'],
             
             'items'                => ['required', 'array', 'min:1'],
-            'items.*.product_id'   => ['required', 'exists:shop_products,id'],
-            'items.*.product_variant_id' => ['nullable', 'exists:shop_product_variants,id'],
+            'items.*.product_id'   => ['bail', 'required', 'integer', 'exists:shop_products,id'],
+            'items.*.product_variant_id' => ['bail', 'nullable', 'integer', 'exists:shop_product_variants,id'],
             
             'items.*.quantity' => [
                 'required',

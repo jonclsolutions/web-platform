@@ -40,7 +40,11 @@ class StoreShopCouponRequest extends FormRequest
             'min_order_amount' => 'nullable|numeric|min:0',
             'applies_to' => 'required|in:all,products,categories',
             'valid_from' => 'nullable|date',
-            'valid_until' => 'nullable|date|after_or_equal:valid_from',
+            // Compared only with a text (or missing) start - a number there crashed the date parser of the
+            // rule (500, audit 2026-11-30 R-01); the start itself then fails its own 'date' rule.
+            'valid_until' => ['bail', 'nullable', 'date', ...(
+                $this->input('valid_from') === null || is_string($this->input('valid_from')) ? ['after_or_equal:valid_from'] : []
+            )],
             'is_active' => 'required|boolean',
         ];
     }

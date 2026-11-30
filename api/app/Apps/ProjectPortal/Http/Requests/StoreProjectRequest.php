@@ -35,7 +35,11 @@ class StoreProjectRequest extends FormRequest
             'contact_email'              => ['nullable', 'email', 'max:255'],
             'technologies'               => ['nullable', 'string'],
             'estimated_completion_from'  => ['nullable', 'date'],
-            'estimated_completion_to'    => ['nullable', 'date', 'after_or_equal:estimated_completion_from'],
+            // Compared only with a text (or missing) start - a number there crashed the date parser of the
+            // rule (500, audit 2026-11-30 R-01); the start itself then fails its own 'date' rule.
+            'estimated_completion_to'    => ['bail', 'nullable', 'date', ...(
+                $this->input('estimated_completion_from') === null || is_string($this->input('estimated_completion_from')) ? ['after_or_equal:estimated_completion_from'] : []
+            )],
             'visibility'                 => ['required', 'in:public,private'],
             'status'                     => ['nullable', 'in:' . implode(',', Project::STATUSES)],
             // Responsible administrator - only someone who can answer the client (Project::assignableUsers()).
