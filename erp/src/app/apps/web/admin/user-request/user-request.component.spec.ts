@@ -63,7 +63,7 @@ describe('UserRequestComponent', () => {
     ]);
     expect(component.userRequestColumns.map(c => c.key)).toEqual(['id', 'thema', 'contact_email', 'status', 'priority', 'created_at']);
     expect(component.trashUserRequestColumns.map(c => c.key)).toEqual(['id', 'thema', 'contact_email', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'thema', 'contact_email', 'status', 'priority']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['status', 'priority', 'thema', 'contact_email', 'contact_phone', 'created_at', 'id']);
     expect(component.detailsColumns.length).toBe(12);
     expect(component.detailsColumns.find(c => c.key === 'consent_label')!.displayName).toBe('user-request.details_consent');
     expect(component.t('btn_edit')).toBe('user-request.btn_edit');

@@ -25,6 +25,10 @@
  *   it. Actions and the edit permission come from the table (`recordActions()` /
  *   `canEditRecord()`), i.e. the same rules as the row buttons. A page turns it on with
  *   `watchRecordParam()` in `ngOnInit`.
+ * @note Filters (filter audit 2026-11-30): `filters` is the ONE filter state of the page - the
+ *   filter builder rebuilds itself from it and "Filtrovat" replaces it whole (`applyFilters`),
+ *   "Vymazat" returns to the page's defaults (`clearFilters`, also drops `?preset`);
+ *   `activeFilterCount` is the badge of the "Filtry" button.
  */
 
 import { Directive, DoCheck, ViewChild, inject } from '@angular/core';
@@ -38,6 +42,9 @@ import { PaginatedListStore } from './paginated-list-store';
 import { EntityCrudService } from '../../../core/services/entity-crud.service';
 import { TableRefreshBusService } from '../../../core/services/table-refresh-bus.service';
 import type { TableBuilderComponent } from '../builders/table-builder/table-builder.component';
+import {
+  CONDITIONS_PARAM, FilterCondition, activeFilterCount, decodeConditions, encodeConditions,
+} from '../builders/filter-form-builder/filter-conditions';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
 
 /**
@@ -230,6 +237,8 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
    * refresh.
    */
   protected initWithAuthCheck(router: Core.Router): void {
+    // The default filters of the page (its own `filters` field) - "Vymazat" returns to them.
+    this.captureFilterDefaults();
     this.applyLinkPreset();
     this.authService.isLoggedIn$
       .pipe(Core.takeUntil(this.destroy$))
@@ -372,24 +381,86 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
   }
 
   /**
-   * @description Merges the submitted filter form into the current filters and reloads from page 1.
-   * @param newFilters values from the filter form builder
-   * @note `refreshData()` is the page's own override, so the reload uses the page's endpoint and filters.
+   * @description Default filters of the page (its `filters` before the first load, i.e. its default
+   *   sorting) - "Vymazat" returns to them. Captured by `initWithAuthCheck()`.
+   */
+  protected filterDefaults: Core.FilterParams | null = null;
+
+  /**
+   * @description "Filtrovat" of the filter builder: the submitted filters REPLACE the current ones
+   *   (the builder sends the whole state - conditions, search, quick fields, sorting); empty values
+   *   are dropped. A link preset (`?preset=…`, the bar above the table) stays until "Zobrazit vše" /
+   *   "Vymazat", unless the builder has it as its own quick field. Reloads from page 1.
+   * @param newFilters The whole filter state from FilterFormBuilderComponent.
+   * @note Filter audit 2026-11-30: the old merge `{...filters, ...new}` kept a filter the user had
+   *   emptied (F-02) and the form kept keys the page had dropped, so "Jen chyby" came back after
+   *   "Zobrazit vše" (F-01).
    */
   applyFilters(newFilters: Core.FilterParams): void {
-    this.filters = { ...this.filters, ...newFilters };
+    const next: Core.FilterParams = {};
+    for (const [key, value] of Object.entries(newFilters ?? {})) {
+      if (value !== '' && value !== null && value !== undefined) next[key] = value;
+    }
+    // Context of the view, not a filter of the builder (the trash of a page) - kept.
+    for (const key of BaseDataComponent.CONTEXT_FILTERS) {
+      const value = this.filters?.[key];
+      if (value !== undefined && value !== null && value !== '') next[key] = value;
+    }
+    const preset = this.filters?.[BaseDataComponent.PRESET_PARAM];
+    if (!(BaseDataComponent.PRESET_PARAM in (newFilters ?? {})) && typeof preset === 'string' && this.linkPresets.includes(preset)) {
+      next[BaseDataComponent.PRESET_PARAM] = preset;
+    }
+    this.filters = next;
     this.currentPage = 1;
     this.refreshData();
   }
 
   /**
-   * @description Resets the filters to the default sort (id, newest first) and reloads from page 1.
-   * @note Pages with a different default sort override this method.
+   * @description "Vymazat": the default filters of the page (its own sorting, F-05), no link preset
+   *   - also not in the address, so a reload does not bring it back (F-04); reloads from page 1.
    */
   clearFilters(): void {
-    this.filters = { sort_by: 'id', sort_direction: 'desc' };
+    this.captureFilterDefaults();
+    this.filters = { ...(this.filterDefaults ?? { sort_by: 'id', sort_direction: 'desc' }) };
     this.currentPage = 1;
+    this.dropPresetFromAddress();
     this.refreshData();
+  }
+
+  /**
+   * @description Remembers the default filters once - the page's own `filters` before anything was
+   *   applied (a link preset is never part of them).
+   */
+  private captureFilterDefaults(): void {
+    if (this.filterDefaults) return;
+    const { [BaseDataComponent.PRESET_PARAM]: _preset, ...defaults } = this.filters ?? {};
+    this.filterDefaults = defaults;
+  }
+
+  /** @description Filter keys of the view itself (not of the builder) that "Filtrovat" keeps. */
+  private static readonly CONTEXT_FILTERS = ['only_trashed'];
+
+  /**
+   * @description Filters with the given conditions of the filter builder - a link of the page
+   *   ("všechny události z této IP", a day of a chart, a tab) sets them so the builder shows them
+   *   as rows the admin can change. Conditions of the same fields are replaced.
+   * @param conditions Conditions to set.
+   * @returns New filters (the caller assigns them and reloads).
+   */
+  protected filtersWithConditions(conditions: FilterCondition[]): Core.FilterParams {
+    const fields = new Set(conditions.map(c => c.f));
+    const kept = decodeConditions(this.filters?.[CONDITIONS_PARAM]).filter(c => !fields.has(c.f));
+    const encoded = encodeConditions([...kept, ...conditions]);
+    const { [CONDITIONS_PARAM]: _old, ...rest } = this.filters ?? {};
+    return encoded ? { ...rest, [CONDITIONS_PARAM]: encoded } : rest;
+  }
+
+  /**
+   * @description Number of active filters (the badge of the "Filtry" button): conditions, search,
+   *   quick fields and a link preset.
+   */
+  get activeFilterCount(): number {
+    return activeFilterCount(this.filters);
   }
 
   /**
@@ -515,13 +586,22 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
     const { [BaseDataComponent.PRESET_PARAM]: _dropped, ...rest } = this.filters ?? {};
     this.filters = rest;
     this.currentPage = 1;
+    this.dropPresetFromAddress();
+    this.refreshData();
+  }
+
+  /**
+   * @description Removes `?preset=…` from the address (when it is there), so a reload or Back does
+   *   not apply the link preset again.
+   */
+  private dropPresetFromAddress(): void {
+    if (!this.recordRoute?.snapshot?.queryParamMap?.has(BaseDataComponent.PRESET_PARAM)) return;
     this.recordRouter.navigate([], {
       relativeTo: this.recordRoute,
       queryParams: { [BaseDataComponent.PRESET_PARAM]: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-    this.refreshData();
   }
 
   /** No record actions (one shared empty array - stable for change detection). */
@@ -671,9 +751,11 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
   /**
    * @description Notices the closing of the popup of the open record (cancel, save, close,
    *   Escape - also in the own popups of a page) and closes the record: the address loses
-   *   `?record`.
+   *   `?record`. Remembers the default filters of the page on the first check.
    */
   ngDoCheck(): void {
+    // The page's default filters, at the latest on the first check (pages that load on their own).
+    this.captureFilterDefaults();
     if (!this.recordItem) return;
     if (this.isRecordViewOpen()) {
       this.recordViewShown = true;

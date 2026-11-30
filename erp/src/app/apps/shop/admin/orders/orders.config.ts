@@ -107,16 +107,18 @@ export function createTrashOrderColumns(i18n: AdminLocalizationService): Core.Co
 }
 
 export function createFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (ShopOrderController::filterFields() of the API); the full-text
+  // search is the builder's own field. The total and the day are one field each (= > ≥ < ≤) -
+  // the old pairs od / do and the fields the API ignored are gone (filter audit A-01).
   return [
-    { key: 'search', header: i18n.getValue(`${SECTION}.filter_search_label`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_search_placeholder`), canSort: false },
     { key: 'status', header: i18n.getValue(`${SECTION}.filter_order_status_label`), type: 'select', options: createStatusOptions(i18n), placeholder: i18n.getValue(`${SECTION}.filter_order_status_placeholder`), canSort: true },
     { key: 'payment_status', header: i18n.getValue(`${SECTION}.filter_payment_status_label`), type: 'select', options: createPaymentStatusOptions(i18n), placeholder: i18n.getValue(`${SECTION}.filter_payment_status_placeholder`), canSort: true },
-    { key: 'amount_from', header: i18n.getValue(`${SECTION}.filter_amount_from_label`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_amount_from_placeholder`), canSort: false },
-    { key: 'amount_to', header: i18n.getValue(`${SECTION}.filter_amount_to_label`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_amount_to_placeholder`), canSort: false },
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', canSort: true, placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`) },
-    { key: 'order_number', header: i18n.getValue(`${SECTION}.col_order_number`), type: 'text', canSort: true, placeholder: i18n.getValue(`${SECTION}.filter_order_number_placeholder`) },
     { key: 'final_amount', header: i18n.getValue(`${SECTION}.filter_final_amount_label`), type: 'number', canSort: true, placeholder: i18n.getValue(`${SECTION}.filter_final_amount_placeholder`) },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.filter_created_at_label`), type: 'date', canSort: true, placeholder: '' },
+    { key: 'paid_at', header: i18n.getValue(`${SECTION}.details_paid_at`), type: 'date', canSort: true, placeholder: '' },
+    { key: 'order_number', header: i18n.getValue(`${SECTION}.col_order_number`), type: 'text', canSort: true, placeholder: i18n.getValue(`${SECTION}.filter_order_number_placeholder`) },
+    { key: 'customer_email', header: i18n.getValue(`${SECTION}.details_email`), type: 'text', canSort: true, placeholder: '' },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', canSort: true, placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`) },
   ];
 }
 

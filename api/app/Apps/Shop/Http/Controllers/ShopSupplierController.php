@@ -25,6 +25,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 /**
  * @description Handles supplier management.
@@ -42,6 +45,25 @@ class ShopSupplierController extends Controller
     ];
 
     /**
+     * @description Fields the suppliers may be filtered by with the conditions of the filter builder (ListFilter).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'             => ListField::number('id'),
+            'name'           => ListField::text('name'),
+            'ico'            => ListField::text('ico'),
+            'email'          => ListField::text('email'),
+            'contact_person' => ListField::text('contact_person'),
+            'city'           => ListField::text('city'),
+            'country'        => ListField::text('country'),
+            'is_active'      => ListField::choice('is_active', ['1', '0']),
+            'created_at'     => ListField::date('created_at'),
+        ];
+    }
+
+    /**
      * Retrieves a paginated or full collection of suppliers based on filter criteria.
      */
     public function index(Request $request): JsonResponse
@@ -53,14 +75,14 @@ class ShopSupplierController extends Controller
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
         if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('name', 'like', "%$s%")
-                ->orWhere('ico', 'like', "%$s%")
-                ->orWhere('email', 'like', "%$s%")
-                ->orWhere('contact_person', 'like', "%$s%")
-                ->orWhere('city', 'like', "%$s%")
-                ->orWhere('phone', 'like', "%$s%")
-                ->orWhere('country', 'like', "%$s%")
-                ->orWhere('payment_terms', 'like', "%$s%"));
+            $query->where(fn($q) => $q->whereRaw(Like::sql('name'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('ico'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('email'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('contact_person'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('city'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('phone'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('country'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('payment_terms'), [Like::pattern((string) $s)]));
         }
 
         foreach (['id', 'is_active'] as $f) {
@@ -72,13 +94,16 @@ class ShopSupplierController extends Controller
         $likeFields = ['name', 'ico', 'email', 'phone', 'contact_person', 'city', 'country', 'payment_terms'];
         foreach ($likeFields as $f) {
             if ($request->filled($f)) {
-                $query->where($f, 'like', '%' . $request->input($f) . '%');
+                $query->whereRaw(Like::sql($f), [Like::pattern((string) $request->input($f))]);
             }
         }
 
         if ($request->filled('created_at')) {
             $query->whereDate('created_at', $request->created_at);
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'id', 'desc');
 

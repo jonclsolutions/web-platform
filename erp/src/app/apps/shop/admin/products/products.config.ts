@@ -68,14 +68,35 @@ export function createTrashProductColumns(i18n: AdminLocalizationService): Core.
  * columns (FilterFormBuilderComponent does not render them, they only enable `canSort`).
  */
 export function createFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (ShopProductController::filterFields() of the API); the full-text
+  // search is the builder's own field, "low stock" a quick choice (an own parameter of the list).
+  // The price is one field (= > ≥ < ≤) instead of the pair od / do; sorting by the price works
+  // again (filter audit A-02).
   return [
-    { key: 'search', header: i18n.getValue(`${SECTION}.filter_search_label`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_search_placeholder`), canSort: false },
     { key: 'category_id', header: i18n.getValue(`${SECTION}.field_category_label`), type: 'select', options: [], placeholder: i18n.getValue(`${SECTION}.filter_category_placeholder`), canSort: false },
     { key: 'supplier_id', header: i18n.getValue(`${SECTION}.field_supplier_label`), type: 'select', options: [], placeholder: i18n.getValue(`${SECTION}.filter_supplier_placeholder`), canSort: false },
-    { key: 'price_from', header: i18n.getValue(`${SECTION}.filter_price_from_label`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_price_from_placeholder`), canSort: false },
-    { key: 'price_to', header: i18n.getValue(`${SECTION}.filter_price_to_label`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_price_to_placeholder`), canSort: false },
+    { key: 'name', header: i18n.getValue(`${SECTION}.col_product`), type: 'text', placeholder: '', canSort: true },
+    { key: 'sku', header: i18n.getValue(`${SECTION}.col_sku`), type: 'text', placeholder: '', canSort: true },
+    { key: 'price', header: i18n.getValue(`${SECTION}.col_price`), type: 'number', placeholder: '', canSort: false },
+    { key: 'stock_quantity', header: i18n.getValue(`${SECTION}.col_stock`), type: 'number', placeholder: '', canSort: true },
     {
-      key: 'low_stock',
+      key: 'is_active', header: i18n.getValue(`${SECTION}.filter_is_active_label`), type: 'select',
+      options: [
+        { value: '1', label: i18n.getValue('shared.yes') },
+        { value: '0', label: i18n.getValue('shared.no') },
+      ],
+      placeholder: i18n.getValue(`${SECTION}.filter_is_active_placeholder`), canSort: false,
+    },
+    {
+      key: 'is_featured', header: i18n.getValue(`${SECTION}.filter_is_featured_label`), type: 'select',
+      options: [
+        { value: '1', label: i18n.getValue('shared.yes') },
+        { value: '0', label: i18n.getValue('shared.no') },
+      ],
+      placeholder: i18n.getValue(`${SECTION}.filter_is_featured_placeholder`), canSort: false,
+    },
+    {
+      key: 'low_stock', quick: true,
       header: i18n.getValue(`${SECTION}.filter_low_stock_label`),
       type: 'select',
       options: [
@@ -85,33 +106,8 @@ export function createFilterColumns(i18n: AdminLocalizationService): Core.Filter
       placeholder: i18n.getValue(`${SECTION}.filter_low_stock_placeholder`),
       canSort: false,
     },
-    {
-      key: 'is_featured',
-      header: i18n.getValue(`${SECTION}.filter_is_featured_label`),
-      type: 'select',
-      options: [
-        { value: 'true', label: i18n.getValue(`${SECTION}.filter_is_featured_only`) },
-        { value: 'false', label: i18n.getValue(`${SECTION}.filter_is_featured_regular`) },
-      ],
-      placeholder: i18n.getValue(`${SECTION}.filter_is_featured_placeholder`),
-      canSort: false,
-    },
-    {
-      key: 'is_active',
-      header: i18n.getValue(`${SECTION}.filter_is_active_label`),
-      type: 'select',
-      options: [
-        { value: 'true', label: i18n.getValue(`${SECTION}.filter_is_active_only`) },
-        { value: 'false', label: i18n.getValue(`${SECTION}.filter_is_active_inactive_only`) },
-      ],
-      placeholder: i18n.getValue(`${SECTION}.filter_is_active_placeholder`),
-      canSort: false,
-    },
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'hidden', placeholder: '', canSort: true },
-    { key: 'name', header: i18n.getValue(`${SECTION}.col_product`), type: 'hidden', placeholder: '', canSort: true },
-    { key: 'sku', header: i18n.getValue(`${SECTION}.col_sku`), type: 'hidden', placeholder: '', canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: '', canSort: true },
     { key: 'price_eur', header: i18n.getValue(`${SECTION}.col_price`), type: 'hidden', placeholder: '', canSort: true },
-    { key: 'stock_quantity', header: i18n.getValue(`${SECTION}.col_stock`), type: 'hidden', placeholder: '', canSort: true },
   ];
 }
 

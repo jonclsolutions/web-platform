@@ -125,11 +125,6 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
   /**
    * @description Resets filters to default sorting order and refreshes data.
    */
-  override clearFilters(): void {
-    this.filters = { sort_by: 'sort_order', sort_direction: 'asc' };
-    this.currentPage = 1;
-    this.refreshData();
-  }
 
   /**
    * @description Handles form submission by calling the API update service.

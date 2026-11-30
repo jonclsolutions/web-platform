@@ -33,25 +33,14 @@
 }
 
 .filter-side-panel {
+  /* Filter builder (filter audit 2026-11-30): an inline panel ABOVE the table on every screen -
+     no side panel and no max-height (a long list of conditions is never cut off). */
+  display: none;
   width: 100%;
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  border-radius: 8px;
-  flex-shrink: 0;
-  transition: 
-    max-height 0.3s ease-out,
-    width 0.3s ease-out,
-    opacity 0.2s ease,
-    margin 0.3s ease,
-    padding 0.3s ease;
 }
 
 .filter-side-panel.active {
   display: block;
-  max-height: 1000px;
-  opacity: 1;
-  margin-bottom: 15px;
 }
 
 .table-and-pagination-container {
@@ -80,27 +69,3 @@
   font-size: small;
 }
 
-/*
-    @module: Filter side panel (desktop)
-    @description: From 1024 px the filter panel opens beside the table instead of above it.
-    @usage: .main-content-layout > .filter-side-panel(.active) + .table-and-pagination-container
-*/
-@media (min-width: 1024px) {
-  .main-content-layout {
-    flex-direction: row;
-    gap: 0;
-  }
-  .filter-side-panel {
-    width: 0;
-    height: 0;
-    max-height: none;
-    margin-right: 0;
-    padding: 0;
-    border: none;
-  }
-  .filter-side-panel.active {
-    width: 250px;
-    height: auto;
-    margin-right: 16px; /* space to the table - only while the panel is open */
-  }
-}

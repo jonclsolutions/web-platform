@@ -187,12 +187,15 @@ export function createUserRequestTrashColumns(i18n: AdminLocalizationService): C
 }
 
 export function createUserRequestFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (WebRawRequestCommissionController::filterFields() of the API).
   return [
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
-    { key: 'thema', header: i18n.getValue(`${SECTION}.col_thema`), type: 'select', placeholder: i18n.getValue(`${SECTION}.filter_thema_placeholder`), options: mapLabeledOptions(SECTION, USER_REQUEST_THEMA_VALUES, THEMA_LABEL_KEYS, i18n), canSort: true },
-    { key: 'contact_email', header: i18n.getValue(`${SECTION}.col_email`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_email_placeholder`), canSort: true },
     { key: 'status', header: i18n.getValue(`${SECTION}.col_status`), type: 'select', options: mapLabeledOptions(SECTION, USER_REQUEST_STATUS_VALUES, STATUS_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_status_placeholder`), canSort: true },
     { key: 'priority', header: i18n.getValue(`${SECTION}.col_priority`), type: 'select', options: mapLabeledOptions(SECTION, USER_REQUEST_PRIORITY_VALUES, PRIORITY_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_priority_placeholder`), canSort: true },
+    { key: 'thema', header: i18n.getValue(`${SECTION}.col_thema`), type: 'select', placeholder: i18n.getValue(`${SECTION}.filter_thema_placeholder`), options: mapLabeledOptions(SECTION, USER_REQUEST_THEMA_VALUES, THEMA_LABEL_KEYS, i18n), canSort: true },
+    { key: 'contact_email', header: i18n.getValue(`${SECTION}.col_email`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_email_placeholder`), canSort: true },
+    { key: 'contact_phone', header: i18n.getValue(`${SECTION}.details_phone`), type: 'text', placeholder: '', canSort: false },
+    { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', placeholder: '', canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
   ];
 }
 

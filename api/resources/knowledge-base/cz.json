@@ -192,7 +192,7 @@
               "cards": [
                 {
                   "title": "Nabídka Akce",
-                  "text": "Rozbalovací tlačítko nad tabulkou. Obsahuje podle stránky a vašich oprávnění: otevření a skrytí filtrů, export dat, import dat, grafy a reporty a přepnutí mezi aktivními záznamy a košem."
+                  "text": "Rozbalovací tlačítko nad tabulkou. Obsahuje podle stránky a vašich oprávnění: export dat, import dat, grafy a reporty a přepnutí mezi aktivními záznamy a košem. Filtry mají vlastní tlačítko Filtry s trychtýřem vedle nabídky."
                 },
                 {
                   "title": "Tlačítko Přidat",
@@ -271,39 +271,39 @@
               "steps": [
                 {
                   "label": "Otevřete filtry",
-                  "text": "V nabídce Akce zvolte Otevřít filtry. Vpravo se vysune panel filtrů.",
+                  "text": "Tlačítko Filtry (trychtýř) nad tabulkou otevře panel filtrů přímo nad tabulkou. Číslo na tlačítku ukazuje, kolik filtrů právě platí.",
                   "active": true
                 },
                 {
-                  "label": "Hledat ve všech sloupcích",
-                  "text": "Do horního pole napište libovolný výraz - tabulka ukáže záznamy, které ho obsahují v kterémkoli sloupci.",
+                  "label": "Hledat a rychlé volby",
+                  "text": "Do pole Hledat ve všech sloupcích napište libovolný výraz - tabulka ukáže záznamy, které ho obsahují v kterémkoli sloupci. Některé stránky mají i Rychlé volby (např. Nepřečtené, Přiřazené mně, Po termínu), které se zapínají jedním kliknutím.",
                   "active": false
                 },
                 {
-                  "label": "Filtry jednotlivých sloupců",
-                  "text": "Pod ním jsou pole pro konkrétní sloupce (text, výběr ze seznamu, datum …). Můžete jich vyplnit víc najednou - záznam musí splnit všechny.",
+                  "label": "Podmínky Pole · Operátor · Hodnota",
+                  "text": "Tlačítkem Přidat podmínku přidáte řádek: vyberete pole (sloupec), operátor a hodnotu. U čísel a dat jsou operátory = ≠ > ≥ < ≤ (u data bez ≠), u výběru ze seznamu = a ≠, u textu obsahuje, = a začíná na. Spojku doplní systém sám: několik podmínek „=“ u stejného pole platí jako nebo (např. Stav = Vyřízeno nebo Zrušeno), ostatní podmínky jako a. Nový řádek dostane hodnotu, podle které ještě nefiltrujete (např. další stav). Podmínek může být nejvýš 20; řádek bez platné hodnoty se nepoužije a stejná podmínka dvakrát se použije jednou.",
                   "active": false
                 },
                 {
                   "label": "Řazení",
-                  "text": "V poli Seřadit podle zvolte sloupec a ve Směru řazení zvolte vzestupně (A-Z, od nejmenšího) nebo sestupně (Z-A, od největšího).",
+                  "text": "V poli Seřadit podle zvolte sloupec a směr vzestupně (A-Z, od nejmenšího) nebo sestupně (Z-A, od největšího).",
                   "active": false
                 },
                 {
-                  "label": "Použít filtry",
-                  "text": "Tlačítko Použít filtry tabulku přefiltruje a vrátí vás na první stránku výsledků.",
+                  "label": "Filtrovat",
+                  "text": "Tlačítko Filtrovat (nebo Enter v poli) tabulku přefiltruje přesně podle toho, co je v panelu, a vrátí vás na první stránku výsledků. Smazaný řádek ani vypnutá volba se už nepoužijí.",
                   "active": false
                 },
                 {
-                  "label": "Vyčistit filtry",
-                  "text": "Tlačítko Vyčistit filtry vymaže všechna pole a zobrazí znovu všechny záznamy.",
+                  "label": "Vymazat",
+                  "text": "Tlačítko Vymazat odstraní všechny podmínky, hledání i rychlé volby (i filtr z odkazu, např. Jen chyby) a vrátí výchozí řazení stránky.",
                   "active": false
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Panel zavřete křížkem nebo položkou Skrýt filtry v nabídce Akce. Filtry zůstanou použité, dokud je nevyčistíte."
+              "content": "Panel zavřete šipkou nahoru vpravo od hledání nebo znovu tlačítkem Filtry. Filtry zůstanou použité, dokud je nevymažete. Na telefonu má každá podmínka vlastní kartu. Odkazy jako Všechny události z této IP nebo kliknutí na den v grafu nastaví podmínku „=“, kterou v panelu můžete dál upravit."
             }
           ]
         },
@@ -2450,7 +2450,7 @@
               "cards": [
                 {
                   "title": "Nabídka akcí",
-                  "text": "Rozbalovací nabídka nad tabulkou. Obsahuje zobrazení a skrytí filtrů, vytvoření záznamu, export dat, e-mailové domény (jen sysadmin), reporty a přepnutí mezi aktivními účty a košem."
+                  "text": "Rozbalovací nabídka nad tabulkou. Obsahuje export dat, e-mailové domény (jen sysadmin), reporty a přepnutí mezi aktivními účty a košem. Vytvoření účtu a Filtry mají vlastní tlačítka vedle nabídky."
                 },
                 {
                   "title": "Tabulka účtů",
@@ -2461,8 +2461,8 @@
                   "text": "Kliknutím na řádek otevřete účet. Vlevo dole v okně jsou jeho akce: změna hesla, opětovné odeslání aktivace (jen u neaktivovaných účtů) a smazání."
                 },
                 {
-                  "title": "Panel filtrů",
-                  "text": "Boční panel, který se otevírá z nabídky akcí. Slouží k hledání a řazení účtů - viz [kapitola 13](#chapter-13)."
+                  "title": "Filtry",
+                  "text": "Panel nad tabulkou, který otevře tlačítko Filtry (trychtýř, číslo = počet platných filtrů). Slouží k hledání, podmínkám a řazení účtů - viz [kapitola 13](#chapter-13)."
                 },
                 {
                   "title": "Stránkování",
@@ -3111,23 +3111,23 @@
               "steps": [
                 {
                   "label": "1. Otevřete filtry",
-                  "text": "V nabídce akcí zvolte položku pro filtry. Vedle tabulky se otevře boční panel. Stejnou položkou (její název se změní na skrytí filtrů) panel zase zavřete."
+                  "text": "Tlačítko Filtry (trychtýř) otevře panel nad tabulkou, dalším kliknutím ho zavřete."
                 },
                 {
                   "label": "2. Zadejte podmínky",
-                  "text": "Filtrovat lze podle jména a e-mailu (stačí část textu), podle role (výběr ze seznamu) a podle toho, zda je účet blokovaný (ano nebo ne). Podmínky lze kombinovat."
+                  "text": "Přidat podmínku přidá řádek Pole · Operátor · Hodnota. Pole: ID (= > < …), jméno a e-mail (obsahuje, =, začíná na), role a stav účtu (= nebo ≠). Dvě podmínky „=“ u stejného pole platí jako nebo (např. Stav = Aktivní nebo Zablokovaný), ostatní jako a."
                 },
                 {
                   "label": "3. Zvolte řazení",
-                  "text": "V panelu vyberete sloupec, podle kterého se má tabulka seřadit, a směr řazení. Výchozí řazení je od nejnovějšího účtu."
+                  "text": "V panelu vyberete sloupec, podle kterého se má tabulka seřadit, a směr. Výchozí řazení je od nejnovějšího účtu."
                 },
                 {
                   "label": "4. Použijte filtry",
-                  "text": "Po potvrzení se tabulka načte znovu jen s odpovídajícími účty. Filtry zůstávají platné i při přechodu na další stránku a při změně počtu záznamů na stránku."
+                  "text": "Tlačítkem Filtrovat se tabulka načte znovu jen s odpovídajícími účty. Filtry zůstávají platné i při přechodu na další stránku a při změně počtu záznamů na stránku; číslo na tlačítku Filtry ukazuje jejich počet."
                 },
                 {
                   "label": "5. Zrušte filtry",
-                  "text": "Tlačítkem pro vymazání filtrů se vrátíte k úplnému seznamu ve výchozím řazení."
+                  "text": "Tlačítkem Vymazat se vrátíte k úplnému seznamu ve výchozím řazení."
                 }
               ]
             },
@@ -3476,9 +3476,9 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "V nabídce Akce zvolte Filtry.",
-                "Filtrujte podle ID, uživatele, typu akce, modulu, IP adresy nebo dne (Od, Do). Pole Hledat ve všech sloupcích prohledá i popis. Řazení zvolíte v poli Seřadit podle (výchozí je Čas od nejnovějšího).",
-                "Stiskněte Použít filtry."
+                "Klikněte na tlačítko Filtry (trychtýř) nad tabulkou.",
+                "Přidejte podmínky: typ akce, modul, uživatel, IP adresa (= najde přesně tuto adresu, obsahuje její část), popis, den (= jeden den, ≥ / ≤ rozsah) nebo ID. Dvě podmínky „=“ u stejného pole platí jako nebo. Pole Hledat ve všech sloupcích prohledá i popis. Řazení zvolíte v poli Seřadit podle (výchozí je Čas od nejnovějšího).",
+                "Stiskněte Filtrovat. Vymazat vrátí celý log (i po odkazu Jen chyby z přehledu)."
               ]
             },
             {

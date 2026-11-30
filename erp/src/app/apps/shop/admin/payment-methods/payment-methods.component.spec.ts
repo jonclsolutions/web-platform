@@ -46,7 +46,7 @@ describe('PaymentMethodsComponent', () => {
     expect(component.buttons.map(b => [b.action, b.permission])).toEqual([['details', undefined], ['edit', 'shop-payment-methods-update']]);
     expect(component.formFields.length).toBe(9);
     expect(component.columns.map(c => c.key)).toEqual(['id', 'name', 'code', 'provider', 'price', 'sort_order', 'is_active']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'name', 'provider']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'provider', 'code', 'price', 'is_active', 'id']);
     expect(component.detailsColumns.length).toBe(13);
     expect(component.t('btn_edit')).toBe('shop-payment-methods.btn_edit');
   });

@@ -235,7 +235,8 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
    */
   showAllBy(key: 'user_plain' | 'origin', value: string): void {
     this.handleCloseDetails();
-    this.filters = { ...this.filters, [key]: value };
+    // Exactly this value, as a condition of the filter builder (shown as its row).
+    this.filters = this.filtersWithConditions([{ f: key, o: 'eq', v: value }]);
     this.isFilterVisible = true;
     this.currentPage = 1;
     this.refreshData();

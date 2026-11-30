@@ -112,11 +112,15 @@ export function createJobApplicationTrashColumns(i18n: AdminLocalizationService)
 }
 
 export function createJobApplicationFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (WebJobApplicationController::filterFields() of the API).
   return [
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
-    { key: 'last_name', header: i18n.getValue(`${SECTION}.filter_last_name_label`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_last_name_placeholder`), canSort: true },
-    { key: 'position_name', header: i18n.getValue(`${SECTION}.col_position`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_position_placeholder`), canSort: true },
     { key: 'state', header: i18n.getValue(`${SECTION}.col_state`), type: 'select', options: mapLabeledOptions(SECTION, JOB_APPLICATION_STATE_VALUES, STATE_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_state_placeholder`), canSort: true },
+    { key: 'position_name', header: i18n.getValue(`${SECTION}.col_position`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_position_placeholder`), canSort: true },
+    { key: 'last_name', header: i18n.getValue(`${SECTION}.filter_last_name_label`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_last_name_placeholder`), canSort: true },
+    { key: 'first_name', header: i18n.getValue(`${SECTION}.field_first_name_label`), type: 'text', placeholder: '', canSort: true },
+    { key: 'email', header: i18n.getValue(`${SECTION}.details_email`), type: 'text', placeholder: '', canSort: true },
+    { key: 'created_at', header: i18n.getValue(`${SECTION}.col_received`), type: 'date', placeholder: '', canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
   ];
 }
 

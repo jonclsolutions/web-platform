@@ -52,7 +52,7 @@ describe('CustomersComponent', () => {
     expect(component.formFields.filter(f => ['ico', 'dic'].includes(f.column_name)).length).toBe(2);
     expect(component.customerColumns.map(c => c.key)).toEqual(['id', 'last_name', 'first_name', 'email', 'phone', 'total_spent', 'is_active']);
     expect(component.trashCustomerColumns.map(c => c.key)).toEqual(['id', 'email', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['search', 'is_active']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['email', 'last_name', 'first_name', 'phone', 'city', 'is_active', 'total_spent', 'created_at', 'id']);
     expect(component.detailsColumns.length).toBe(16);
     expect(component.t('btn_orders')).toBe('shop-customers.btn_orders');
   });

@@ -48,7 +48,7 @@ describe('ShippingMethodsComponent', () => {
     expect(component.formFields.length).toBe(16);
     expect(component.shippingColumns.map(c => c.key)).toEqual(['id', 'name', 'shipping_type', 'base_price', 'countries_label', 'is_active', 'sort_order']);
     expect(component.trashShippingColumns.map(c => c.key)).toEqual(['id', 'name', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'name', 'shipping_type']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'shipping_type', 'code', 'base_price', 'is_active', 'requires_pickup_point', 'allows_cod', 'id']);
     expect(component.detailsColumns.length).toBe(17);
     expect(component.t('btn_edit')).toBe('shop-shipping-methods.btn_edit');
   });

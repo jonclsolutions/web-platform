@@ -207,15 +207,21 @@ export function createProjectTrashColumns(i18n: AdminLocalizationService): Core.
 }
 
 export function createProjectFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (ProjectController::filterFields() of the API) - the name works
+  // now, the API ignored it before (filter audit A-01); "assigned to" takes the administrators
+  // (options filled by the page). "Needs attention", "unread" and "mine" are quick choices.
   return [
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
-    { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_name_placeholder`), canSort: true },
-    { key: 'visibility', header: i18n.getValue(`${SECTION}.col_visibility`), type: 'select', options: mapLabeledOptions(SECTION, PROJECT_VISIBILITY_VALUES, VISIBILITY_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_visibility_placeholder`), canSort: true },
     { key: 'status', header: i18n.getValue(`${SECTION}.col_status`), type: 'select', options: mapLabeledOptions(SECTION, PROJECT_STATUS_VALUES, STATUS_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_status_placeholder`), canSort: true },
+    { key: 'assignee_id', header: i18n.getValue(`${SECTION}.col_assignee`), type: 'select', options: [], placeholder: '', canSort: false },
+    { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_name_placeholder`), canSort: true },
+    { key: 'contact_email', header: i18n.getValue(`${SECTION}.details_email`), type: 'text', placeholder: '', canSort: true },
+    { key: 'visibility', header: i18n.getValue(`${SECTION}.col_visibility`), type: 'select', options: mapLabeledOptions(SECTION, PROJECT_VISIBILITY_VALUES, VISIBILITY_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_visibility_placeholder`), canSort: true },
     { key: 'platform', header: i18n.getValue(`${SECTION}.col_platform`), type: 'select', options: mapLabeledOptions(SECTION, PROJECT_PLATFORM_VALUES, PLATFORM_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_platform_placeholder`), canSort: true },
-    { key: 'preset', header: i18n.getValue(`${SECTION}.filter_attention_label`), type: 'select', options: PROJECT_LINK_PRESETS.map(value => ({ value, label: i18n.getValue(`${SECTION}.preset_${value}`) })), placeholder: i18n.getValue(`${SECTION}.filter_attention_placeholder`), canSort: false },
-    { key: 'unread', header: i18n.getValue(`${SECTION}.filter_unread_label`), type: 'select', options: [{ value: '1', label: i18n.getValue(`${SECTION}.filter_unread_yes`) }], placeholder: i18n.getValue(`${SECTION}.filter_unread_placeholder`), canSort: false },
-    { key: 'assigned_to_me', header: i18n.getValue(`${SECTION}.filter_mine_label`), type: 'select', options: [{ value: '1', label: i18n.getValue(`${SECTION}.filter_mine_yes`) }], placeholder: i18n.getValue(`${SECTION}.filter_mine_placeholder`), canSort: false },
+    { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', placeholder: '', canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
+    { key: 'preset', quick: true, header: i18n.getValue(`${SECTION}.filter_attention_label`), type: 'select', options: PROJECT_LINK_PRESETS.map(value => ({ value, label: i18n.getValue(`${SECTION}.preset_${value}`) })), placeholder: i18n.getValue(`${SECTION}.filter_attention_placeholder`), canSort: false },
+    { key: 'unread', quick: true, header: i18n.getValue(`${SECTION}.filter_unread_label`), type: 'select', options: [{ value: '1', label: i18n.getValue(`${SECTION}.filter_unread_yes`) }], placeholder: i18n.getValue(`${SECTION}.filter_unread_placeholder`), canSort: false },
+    { key: 'assigned_to_me', quick: true, header: i18n.getValue(`${SECTION}.filter_mine_label`), type: 'select', options: [{ value: '1', label: i18n.getValue(`${SECTION}.filter_mine_yes`) }], placeholder: i18n.getValue(`${SECTION}.filter_mine_placeholder`), canSort: false },
   ];
 }
 

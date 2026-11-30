@@ -28,6 +28,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
+use App\Support\Http\RequestText;
 
 /**
  * @description Controller responsible for administrative and public product lifecycle management.
@@ -46,6 +50,44 @@ class ShopProductController extends Controller
     private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 
     /**
+     * @description Fields the products may be filtered by with the conditions of the filter builder
+     *   (ListFilter); the category includes its subcategories (inCategory), the price is the one
+     *   with VAT of the product itself.
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'             => ListField::number('id'),
+            'name'           => ListField::text('name'),
+            'sku'            => ListField::text('sku'),
+            'category_id'    => ListField::choice(null, null, function ($q, string $op, array $ids): void {
+                $any = function ($w) use ($ids) {
+                    foreach ($ids as $id) {
+                        $w->orWhere(fn ($one) => $one->inCategory((int) $id));
+                    }
+                };
+                $op === 'eq' ? $q->where($any) : $q->whereNot($any);
+            }),
+            'supplier_id'    => ListField::choice('supplier_id'),
+            'is_active'      => ListField::choice('is_active', ['1', '0']),
+            'is_featured'    => ListField::choice('is_featured', ['1', '0']),
+            // Price with VAT of the product (its own price row, not of a variant).
+            'price'          => ListField::number(null, function ($q, string $op, array $values): void {
+                $q->whereHas('prices', function ($p) use ($op, $values) {
+                    match ($op) {
+                        'eq'    => $p->whereIn('price_eur_with_vat', $values),
+                        'ne'    => $p->where('price_eur_with_vat', '!=', $values[0]),
+                        default => $p->where('price_eur_with_vat', ['gt' => '>', 'gte' => '>=', 'lt' => '<', 'lte' => '<='][$op], $values[0]),
+                    };
+                });
+            }),
+            'stock_quantity' => ListField::number('stock_quantity'),
+            'created_at'     => ListField::date('created_at'),
+        ];
+    }
+
+    /**
      * Retrieves a paginated list of products based on applied filters.
      */
     public function index(Request $request): JsonResponse
@@ -62,11 +104,11 @@ class ShopProductController extends Controller
 
         if ($s = $request->input('search')) {
             $query->where(fn($q) => $q
-                ->where('name',        'like', "%$s%")
-                ->orWhere('name_en',     'like', "%$s%")
-                ->orWhere('slug',        'like', "%$s%")
-                ->orWhere('sku',         'like', "%$s%")
-                ->orWhere('description', 'like', "%$s%")
+                ->whereRaw(Like::sql('name'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('name_en'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('slug'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('sku'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('description'), [Like::pattern((string) $s)])
             );
         }
 
@@ -92,7 +134,23 @@ class ShopProductController extends Controller
             $query->whereHas('prices', fn($q) => $q->where('price_eur_with_vat', '<=', $request->input('price_to')));
         }
 
-        $this->applySorting($query, $request, 'created_at', 'desc');
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
+
+        // Sorting by the price (filter audit A-02): the price lives in shop_product_prices, so the
+        // generic sorting (columns of shop_products only) ignored it and sorted by the date.
+        if (RequestText::of($request, 'sort_by') === 'price_eur') {
+            $direction = strtolower(RequestText::of($request, 'sort_direction')) === 'asc' ? 'asc' : 'desc';
+            $query->orderBy(
+                ShopProductPrice::select('price_eur_with_vat')
+                    ->whereColumn('shop_product_prices.product_id', 'shop_products.id')
+                    ->whereNull('shop_product_prices.variant_id')
+                    ->limit(1),
+                $direction
+            )->orderBy('shop_products.id', 'desc');
+        } else {
+            $this->applySorting($query, $request, 'created_at', 'desc');
+        }
 
         // list preset of a calendar link ("waiting for you" - the same records as its counter)
         match ($request->input('preset')) {
@@ -366,7 +424,7 @@ class ShopProductController extends Controller
         $query   = ShopProduct::active()->with(['primaryImage', 'category', 'categories', 'prices']);
 
         if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('name', 'like', "%$s%")->orWhere('name_en', 'like', "%$s%")->orWhere('description', 'like', "%$s%"));
+            $query->where(fn($q) => $q->whereRaw(Like::sql('name'), [Like::pattern((string) $s)])->orWhereRaw(Like::sql('name_en'), [Like::pattern((string) $s)])->orWhereRaw(Like::sql('description'), [Like::pattern((string) $s)]));
         }
         if ($request->filled('category_id')) {
             $query->inCategory((int) $request->input('category_id'));

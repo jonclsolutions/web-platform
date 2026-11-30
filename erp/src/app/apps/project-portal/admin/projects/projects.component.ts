@@ -76,10 +76,10 @@ export class ProjectsComponent extends BaseDataComponent<any> implements Core.On
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createProjectButtons(this.i18n);
       this.formFields = Config.createProjectFormFields(this.i18n);
-      this.applyAssigneeOptions();
       this.projectColumns = Config.createProjectColumns(this.i18n);
       this.trashProjectColumns = Config.createProjectTrashColumns(this.i18n);
       this.filterColumns = Config.createProjectFilterColumns(this.i18n);
+      this.applyAssigneeOptions();
       this.detailsColumns = Config.createProjectDetailsColumns(this.i18n);
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
@@ -144,13 +144,18 @@ export class ProjectsComponent extends BaseDataComponent<any> implements Core.On
     });
   }
 
-  /** @description Puts the loaded assignees into the assignee select of the form ("Nobody" first). */
+  /**
+   * @description Puts the loaded assignees into the assignee select of the form ("Nobody" first)
+   *   and into the field "Přiřazeno" of the filter builder.
+   */
   private applyAssigneeOptions(): void {
+    const options = this.assignees.map(user => ({ value: String(user.id), label: user.full_name }));
+    this.filterColumns = this.filterColumns.map(c => c.key === 'assignee_id' ? { ...c, options } : c);
     const field = this.formFields.find(f => f.column_name === 'assignee_id');
     if (!field) return;
     field.options = [
       { value: '', label: Config.createNoAssigneeOptionLabel(this.i18n) },
-      ...this.assignees.map(user => ({ value: String(user.id), label: user.full_name })),
+      ...options,
     ];
   }
 

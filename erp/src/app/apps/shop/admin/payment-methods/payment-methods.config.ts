@@ -144,10 +144,18 @@ export function createPaymentColumns(i18n: AdminLocalizationService): Core.Colum
 }
 
 export function createPaymentFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (ShopPaymentMethodController::filterFields() of the API) - the
+  // name and the ID work now, the API ignored them before (filter audit A-01).
   return [
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_name_placeholder`), canSort: true },
     { key: 'provider', header: i18n.getValue(`${SECTION}.col_provider`), type: 'select', options: mapLabeledOptions(SECTION, PROVIDER_VALUES, PROVIDER_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_provider_placeholder`), canSort: true },
+    { key: 'code', header: i18n.getValue(`${SECTION}.col_code`), type: 'text', placeholder: '', canSort: true },
+    { key: 'price', header: i18n.getValue(`${SECTION}.col_price`), type: 'number', placeholder: '', canSort: true },
+    { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'select', options: [
+        { value: '1', label: i18n.getValue('shared.yes') },
+        { value: '0', label: i18n.getValue('shared.no') },
+      ], placeholder: '', canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
   ];
 }
 

@@ -54,8 +54,9 @@ describe('SalesOrdersComponent', () => {
     ]);
     expect(component.columns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_label', 'ico', 'project_label', 'created_at']);
     expect(component.trashColumns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_name', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_name', 'ico', 'preset']);
-    expect((component.filterColumns[4] as any).options).toEqual([{ value: 'without_project', label: 'sales-orders.filter_without_project' }]);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['client_name', 'client_email', 'ico', 'salesman_name', 'created_at', 'id', 'preset']);
+    expect(component.filterColumns[6].quick).toBeTrue();
+    expect((component.filterColumns[6] as any).options).toEqual([{ value: 'without_project', label: 'sales-orders.filter_without_project' }]);
     expect(component.detailsColumns.length).toBe(17);
     expect(component.detailsColumns.filter(c => c.key.startsWith('consent_')).map(c => c.key)).toEqual(['consent_privacy_label', 'consent_terms_label']);
     expect(component.t('btn_edit')).toBe('sales-orders.btn_edit');

@@ -1,60 +1,97 @@
-/*     
+/*
     @file: filter-form-builder.component.css
     @path: /src/app/admin/components/builders/filter-form-builder/filter-form-builder.component.css
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Styles of the filter form builder component.
+    @description: Styles of the filter builder (2026-11-30): an inline panel above the table -
+        search and quick fields, the grid of conditions "a/nebo · Pole · Operátor · Hodnota · ✕"
+        (a card per condition on a phone), sorting and buttons; the close button in the corner (0340).
+        Compact desktop (0341): one column grid shared by the search row and the conditions
+        (--filter-cols: icon/join · field · operator · value · ✕), the value never wider than
+        440 px, no visible labels, "+ Přidat podmínku" + sorting + buttons in one bottom row.
+        0342: one content width (--filter-max) - search, conditions and the bottom row end at the
+        same right edge, the collapse button sits in the ✕ column of the search row; phone: the
+        join on the edge of its card, two lines per condition (the value on a line of its own), sorting in one row, 40 px controls.
 */
 
 .filter-form-container {
+  /* Columns of the search row and of every condition - they line up; the value takes the rest of
+     the content width, which is capped so a wide screen does not stretch the rows. */
+  --filter-cols: 40px minmax(150px, 230px) minmax(110px, 150px) minmax(180px, 1fr) 38px;
+  --filter-gap: 8px;
+  --filter-max: 1040px;
+
   background-color: var(--color-white);
   box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
   border-radius: 18px;
   border: 1px solid var(--color-sand-200);
-  padding: 16px 18px;
+  padding: 12px 14px;
   margin-bottom: 1rem;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.filter-form-title {
-  margin-top: 0;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--color-zinc-900);
-  margin-bottom: 12px;
-  letter-spacing: -0.01em;
+/* Every part has the same content width, so they end at the same right edge. */
+.filter-top,
+.filter-conditions,
+.filter-footer {
+  width: 100%;
+  max-width: var(--filter-max);
+  box-sizing: border-box;
 }
 
-.filter-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-
-.filter-label {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 600;
+.filter-form-close-btn {
+  grid-column: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 999px;
   color: var(--color-zinc-500);
-  margin-bottom: 5px;
+  cursor: pointer;
+}
+
+.filter-form-close-btn:hover {
+  background: var(--color-zinc-100);
+  color: var(--color-zinc-900);
+}
+
+/* Labels only for screen readers (the controls say what they are). */
+.filter-sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .filter-input,
 .filter-select {
-  margin-top: 0;
   display: block;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 38px;
   border-radius: 10px;
   border: 1px solid var(--color-zinc-200);
-  box-shadow: none;
-  padding: 8px 12px;
-  font-size: 0.82rem;
+  padding: 0 10px;
+  font-size: 0.85rem;
   color: var(--color-zinc-900);
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   font-family: inherit;
   background: var(--color-white);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .filter-input::placeholder {
@@ -67,27 +104,211 @@
   box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
 }
 
-.filter-checkbox-wrapper {
-  display: flex;
+/* Search row: icon (in the join column) · search over field..value · quick fields */
+
+.filter-top {
+  display: grid;
+  grid-template-columns: var(--filter-cols);
+  gap: var(--filter-gap);
   align-items: center;
-  padding-top: 4px;
 }
 
-.filter-checkbox {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--color-zinc-900);
+.filter-search-icon {
+  justify-self: center;
+  color: var(--color-zinc-400);
+}
+
+.filter-global-search {
+  grid-column: 2 / 5;
+  min-width: 0;
+}
+
+/* With quick fields: search over field + operator, the quick fields in the value column. */
+.filter-top.has-quick .filter-global-search {
+  grid-column: 2 / 4;
+}
+
+.filter-quick {
+  grid-column: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.filter-quick-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-zinc-700);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-hr {
-  border: none;
-  border-top: 1px solid var(--color-zinc-100);
-  margin: 16px 0;
+.filter-quick-toggle.on {
+  background: var(--color-indigo-50);
+  border-color: var(--color-indigo-200, #c7d2fe);
+  color: var(--color-indigo-700);
+}
+
+.filter-quick-toggle input {
+  accent-color: var(--color-zinc-900);
+}
+
+.filter-quick-choice {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* Conditions */
+
+.filter-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.filter-conditions:empty {
+  display: none;
+}
+
+.filter-condition {
+  display: grid;
+  grid-template-columns: var(--filter-cols);
+  gap: var(--filter-gap);
+  align-items: center;
+}
+
+.filter-condition.incomplete .filter-value {
+  border-style: dashed;
+}
+
+.filter-join {
+  justify-self: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-indigo-600);
+}
+
+.filter-join.or {
+  color: var(--color-amber-700);
+}
+
+.filter-remove {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  background: var(--color-white);
+  color: var(--color-zinc-500);
+  cursor: pointer;
+}
+
+.filter-remove:hover {
+  background: var(--color-zinc-100);
+  color: var(--color-zinc-900);
+}
+
+/* Bottom row: + Přidat podmínku (under the field column) · sorting · buttons */
+
+.filter-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  /* The add button starts under the field column; the buttons end under the ✕ column. */
+  padding-left: calc(40px + var(--filter-gap));
+}
+
+.filter-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+
+.filter-add {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px dashed var(--color-zinc-300);
+  border-radius: 10px;
+  background: var(--color-zinc-50);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-zinc-700);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.filter-add:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.filter-hint {
+  font-size: 0.78rem;
+  color: var(--color-zinc-500);
+}
+
+.filter-hint.warn {
+  color: var(--color-amber-800);
+}
+
+.filter-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-sort-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-zinc-500);
+  white-space: nowrap;
+}
+
+.filter-sort .filter-select {
+  width: 180px;
+}
+
+.filter-direction {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  overflow: hidden;
+  height: 38px;
+  box-sizing: border-box;
+}
+
+.filter-direction button {
+  border: 0;
+  background: var(--color-white);
+  padding: 0 12px;
+  font-size: 0.8rem;
+  font-family: inherit;
+  color: var(--color-zinc-700);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-direction button.active {
+  background: var(--color-zinc-900);
+  color: var(--color-white);
 }
 
 .filter-buttons-container {
-  margin-top: 16px;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -96,22 +317,17 @@ hr {
 .filter-button {
   display: inline-flex;
   align-items: center;
-  padding: 8px 16px;
+  min-height: 38px;
+  padding: 0 16px;
   border-radius: 999px;
-  box-shadow: none;
   font-size: 0.82rem;
   font-weight: 600;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
   cursor: pointer;
   outline: none;
   font-family: inherit;
 }
 
-.filter-button:hover {
-  transform: translateY(-1px);
-}
-
-.filter-button:focus {
+.filter-button:focus-visible {
   box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.12);
 }
 
@@ -135,43 +351,160 @@ hr {
   background-color: var(--color-black);
 }
 
-/* Header row with the close cross and the global search. */
+/* Narrower desktop: the quick fields get a row of their own under the search. */
+@media (max-width: 1100px) {
+  .filter-top.has-quick .filter-global-search {
+    grid-column: 2 / 5;
+  }
 
-.filter-form-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  .filter-quick {
+    grid-column: 2 / 5;
+    grid-row: 2;
+  }
 }
 
-/* .filter-form-title keeps its style - it only lives inside .filter-form-header now
-   instead of directly in .filter-form-container. */
+/*
+ * Phone: compact cards - the join ("a" / "nebo") sits on the top edge of its card, field +
+ * operator + ✕ on the first line, the value over the whole second line (long values fit); search + collapse in one row, sorting in
+ * one row (arrows only), Vymazat + Filtrovat side by side. Controls 40 px, text 16 px (no zoom).
+ */
+@media (max-width: 640px) {
+  .filter-form-container {
+    padding: 10px;
+    gap: 10px;
+  }
 
-.filter-form-close-btn {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  border-radius: 999px;
-  color: var(--color-zinc-500);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
+  .filter-top,
+  .filter-top.has-quick {
+    grid-template-columns: minmax(0, 1fr) 40px;
+    gap: 8px;
+  }
 
-.filter-form-close-btn:hover {
-  background: var(--color-zinc-100);
-  color: var(--color-zinc-900);
-}
+  .filter-search-icon {
+    display: none;
+  }
 
-.filter-global-search {
-  margin-bottom: 14px;
-}
+  .filter-global-search,
+  .filter-top.has-quick .filter-global-search {
+    grid-column: 1;
+  }
 
-.filter-global-search .filter-input {
-  width: 100%;
+  .filter-form-close-btn {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .filter-quick {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .filter-quick-choice {
+    flex: 1 1 100%;
+  }
+
+  .filter-conditions {
+    gap: 14px;
+  }
+
+  .filter-conditions:has(.filter-condition:not(.filter-condition-head)) {
+    padding-top: 4px;
+  }
+
+  .filter-condition {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) 104px 40px;
+    grid-template-areas:
+      "field op remove"
+      "value value value";
+    gap: 6px;
+    padding: 7px;
+    border: 1px solid var(--color-sand-200);
+    border-radius: 12px;
+  }
+
+  .filter-condition > :nth-child(2) { grid-area: field; }
+  .filter-condition > :nth-child(3) { grid-area: op; }
+  .filter-condition > :nth-child(4) { grid-area: value; }
+  .filter-condition > :nth-child(5) { grid-area: remove; }
+
+  /* The join on the top edge of the card - it takes no line of its own. */
+  .filter-condition > .filter-join {
+    position: absolute;
+    top: -9px;
+    left: 12px;
+    padding: 0 6px;
+    background: var(--color-white);
+    font-size: 0.72rem;
+    line-height: 16px;
+  }
+
+  .filter-condition > .filter-join:empty {
+    display: none;
+  }
+
+  .filter-input,
+  .filter-select,
+  .filter-remove,
+  .filter-add,
+  .filter-button,
+  .filter-direction,
+  .filter-form-close-btn {
+    min-height: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .filter-remove,
+  .filter-form-close-btn {
+    width: 40px;
+  }
+
+  /* Narrow selects: less padding so "IP adresa / Původ" and "obsahuje" fit. */
+  .filter-condition .filter-select {
+    padding: 0 6px;
+  }
+
+  .filter-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-left: 0;
+  }
+
+  .filter-add-row {
+    margin-right: 0;
+  }
+
+  .filter-add {
+    flex: 1 1 100%;
+  }
+
+  .filter-sort-label {
+    display: none;
+  }
+
+  .filter-sort .filter-select {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  .filter-direction button {
+    width: 44px;
+    padding: 0;
+    font-size: 16px;
+  }
+
+  .filter-direction-text {
+    display: none;
+  }
+
+  .filter-buttons-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-button {
+    justify-content: center;
+  }
 }

@@ -22,6 +22,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 /**
  * @description Controller handling shop customer account administration.
@@ -30,6 +33,25 @@ use App\Support\Http\PerPage;
 class ShopCustomerController extends Controller
 {
     use LogsActivity, AppliesSafeSorting;
+
+    /**
+     * @description Fields the customers may be filtered by with the conditions of the filter builder (ListFilter).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'          => ListField::number('id'),
+            'email'       => ListField::text('email'),
+            'first_name'  => ListField::text('first_name'),
+            'last_name'   => ListField::text('last_name'),
+            'phone'       => ListField::text('phone'),
+            'city'        => ListField::text('city'),
+            'is_active'   => ListField::choice('is_active', ['1', '0']),
+            'total_spent' => ListField::number('total_spent'),
+            'created_at'  => ListField::date('created_at'),
+        ];
+    }
 
     /**
      * Retrieves a paginated list of customers with optional search and status filtering.
@@ -44,16 +66,19 @@ class ShopCustomerController extends Controller
 
         if ($s = $request->input('search')) {
             $query->where(fn($q) =>
-                $q->where('email', 'like', "%$s%")
-                  ->orWhere('first_name', 'like', "%$s%")
-                  ->orWhere('last_name', 'like', "%$s%")
-                  ->orWhere('phone', 'like', "%$s%")
+                $q->whereRaw(Like::sql('email'), [Like::pattern((string) $s)])
+                  ->orWhereRaw(Like::sql('first_name'), [Like::pattern((string) $s)])
+                  ->orWhereRaw(Like::sql('last_name'), [Like::pattern((string) $s)])
+                  ->orWhereRaw(Like::sql('phone'), [Like::pattern((string) $s)])
             );
         }
 
         if ($request->filled('is_active')) {
             $query->where('is_active', $request->boolean('is_active'));
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'created_at', 'desc');
 

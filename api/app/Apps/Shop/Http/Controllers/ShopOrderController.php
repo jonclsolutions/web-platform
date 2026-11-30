@@ -27,6 +27,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 /**
  * @description Controller responsible for administrative order management.
@@ -35,6 +38,29 @@ use App\Support\Http\PerPage;
 class ShopOrderController extends Controller
 {
     use LogsActivity, AppliesSafeSorting;
+
+    /**
+     * @description Fields the orders may be filtered by with the conditions of the filter builder
+     *   (ListFilter) - the creation date and the total amount too, which the old filter of the
+     *   admin sent under names the API ignored (filter audit A-01).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'                 => ListField::number('id'),
+            'order_number'       => ListField::text('order_number'),
+            'customer_email'     => ListField::text('customer_email'),
+            'customer_last_name' => ListField::text('customer_last_name'),
+            'status'             => ListField::choice('status'),
+            'payment_status'     => ListField::choice('payment_status'),
+            'payment_method_id'  => ListField::choice('payment_method_id'),
+            'shipping_method_id' => ListField::choice('shipping_method_id'),
+            'final_amount'       => ListField::number('final_amount'),
+            'created_at'         => ListField::date('created_at'),
+            'paid_at'            => ListField::date('paid_at'),
+        ];
+    }
 
     /**
      * Retrieves a paginated list of orders with flexible filtering options.
@@ -57,20 +83,20 @@ class ShopOrderController extends Controller
         if ($s = $request->input('search')) {
             $query->where(fn($q) =>
                 $q->where('id', $s)
-                  ->orWhere('order_number', 'like', "%$s%")
-                  ->orWhere('shipping_address', 'like', "%$s%")
-                  ->orWhere('customer_email', 'like', "%$s%")
-                  ->orWhere('customer_last_name', 'like', "%$s%")
+                  ->orWhereRaw(Like::sql('order_number'), [Like::pattern((string) $s)])
+                  ->orWhereRaw(Like::sql('shipping_address'), [Like::pattern((string) $s)])
+                  ->orWhereRaw(Like::sql('customer_email'), [Like::pattern((string) $s)])
+                  ->orWhereRaw(Like::sql('customer_last_name'), [Like::pattern((string) $s)])
                   ->orWhereHas('customer', fn($cq) =>
-                      $cq->where('email', 'like', "%$s%")
-                        ->orWhere('first_name', 'like', "%$s%")
-                        ->orWhere('last_name', 'like', "%$s%")
+                      $cq->whereRaw(Like::sql('email'), [Like::pattern((string) $s)])
+                        ->orWhereRaw(Like::sql('first_name'), [Like::pattern((string) $s)])
+                        ->orWhereRaw(Like::sql('last_name'), [Like::pattern((string) $s)])
                   )
             );
         }
 
         if ($request->filled('id')) { $query->where('id', $request->input('id')); }
-        if ($request->filled('order_number')) { $query->where('order_number', 'like', '%' . $request->input('order_number') . '%'); }
+        if ($request->filled('order_number')) { $query->whereRaw(Like::sql('order_number'), [Like::pattern((string) $request->input('order_number'))]); }
 
         if ($request->filled('status')) {
             $statusValue = $request->input('status');
@@ -87,6 +113,9 @@ class ShopOrderController extends Controller
         if ($request->filled('amount_to')) { $query->where('final_amount', '<=', $request->input('amount_to')); }
         if ($request->filled('date_from')) { $query->whereDate('created_at', '>=', $request->input('date_from')); }
         if ($request->filled('date_to')) { $query->whereDate('created_at', '<=', $request->input('date_to')); }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'created_at', 'desc');
 

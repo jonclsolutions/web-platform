@@ -8,25 +8,7 @@
         popup (stats in its header, orders, pagination in its footer); the frame is AdminModalComponent.
 */
 
-.main-content-layout {
-  display: flex;
-  gap: 0; /* a closed filter panel takes no space - the table lines up with the page title */
-  align-items: flex-start;
-}
-
-.filter-side-panel {
-  width: 0;
-  overflow: hidden;
-  flex-shrink: 0;
-  opacity: 0;
-  transition: width 0.25s ease, opacity 0.2s ease;
-}
-
-.filter-side-panel.active {
-  width: 260px;
-  margin-right: 16px;
-  opacity: 1;
-}
+/* The filter panel is the shared inline one above the table (page.css, filter builder 2026-11-30). */
 
 .table-and-pagination-container {
   flex: 1;
@@ -460,5 +442,4 @@
   .order-items-header,
   .order-item-row { grid-template-columns: 1fr 40px 90px 90px; font-size: 0.75rem; }
   .orders-pager { flex-direction: column; gap: 8px; }
-  .filter-side-panel.active { width: 100%; }
 }

@@ -195,10 +195,6 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
   override refreshData(): void { this.forceFullRefresh(this.filters); }
 
-  override clearFilters(): void {
-    this.filters = { sort_by: 'id', sort_direction: 'desc' };
-    this.refreshData();
-  }
 
   private loadCategories(): void {
     this.resourceCache.get(

@@ -279,11 +279,6 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
     this.forceFullRefresh(this.filters);
   }
 
-  override clearFilters(): void {
-    this.filters = { sort_by: 'last_seen_at', sort_direction: 'desc' };
-    this.currentPage = 1;
-    this.refreshData();
-  }
 
   override handleViewDetails(item: any): void {
     this.getItemDetails(item.id).subscribe({
@@ -336,7 +331,8 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
    */
   showEventsFromIp(ip: string): void {
     this.handleCloseDetails();
-    this.filters = { ...this.filters, ip_address: ip };
+    // Exactly this IP (a condition of the filter builder - 10.0.0.1 is not 10.0.0.10).
+    this.filters = this.filtersWithConditions([{ f: 'ip_address', o: 'eq', v: ip }]);
     this.isFilterVisible = true;
     this.currentPage = 1;
     this.refreshData();
@@ -586,12 +582,8 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
    * @param day Day 'YYYY-MM-DD'.
    */
   filterByChartDay(day: string): void {
-    // A day in both date filters (the API takes a "to" day as the whole day).
-    this.filters = {
-      ...this.filters,
-      date_from: day,
-      date_to: day,
-    };
+    // The day as a condition of the filter builder (last seen = that day).
+    this.filters = this.filtersWithConditions([{ f: 'last_seen_at', o: 'eq', v: day }]);
     this.isFilterVisible = true;
     this.currentPage = 1;
     this.refreshData();

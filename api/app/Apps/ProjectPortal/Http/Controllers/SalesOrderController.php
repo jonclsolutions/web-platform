@@ -53,6 +53,8 @@ use App\Apps\ProjectPortal\Mail\SalesOrderReceivedMail;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 /**
  * @description Controller responsible for orchestrating sales order processing and tracking.
@@ -75,6 +77,22 @@ class SalesOrderController extends Controller
     private const LOG_PRIVATE_KEYS = [...SalesOrder::AUDIT_MASKED, 'attachments'];
 
     /**
+     * @description Fields the orders may be filtered by with the conditions of the filter builder (ListFilter).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'            => ListField::number('id'),
+            'client_name'   => ListField::text('client_name'),
+            'client_email'  => ListField::text('client_email'),
+            'ico'           => ListField::text('ico'),
+            'salesman_name' => ListField::text('salesman_name'),
+            'created_at'    => ListField::date('created_at'),
+        ];
+    }
+
+    /**
      * Retrieves a paginated list of sales orders with filtering and eager-loaded lead data.
      */
     public function index(Request $request)
@@ -94,6 +112,9 @@ class SalesOrderController extends Controller
         ListQuery::containsFilters($query, $request, ['client_name', 'salesman_name', 'client_email']);
 
         if ($request->filled('created_at')) $query->whereDate('created_at', $request->created_at);
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'id', 'desc');
 

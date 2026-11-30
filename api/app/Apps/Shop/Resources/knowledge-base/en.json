@@ -230,7 +230,7 @@
             },
             {
               "type": "text",
-              "content": "Product filters: search by name, code and description, category, supplier, price from-to, stock state (low stock only / sufficient stock), featured products and activation state. The product details show the categories (with the main one), supplier, prices, stock and warning threshold, variants, images and status."
+              "content": "Product filters (conditions Field · Operator · Value): category, supplier, name, code, price and stock (= > ≥ < ≤, e.g. Price ≥ 100 and Price ≤ 500), active and featured; search in all columns and the quick choice Low stock. The product details show the categories (with the main one), supplier, prices, stock and warning threshold, variants, images and status."
             }
           ]
         },
@@ -608,7 +608,7 @@
             },
             {
               "type": "text",
-              "content": "Columns: ID, Order number, Customer, Status, Payment, Total, Created. Order filters: search (number, e-mail, address), order status, payment status, amount from-to and creation date."
+              "content": "Columns: ID, Order number, Customer, Status, Payment, Total, Created. Order filters (conditions Field · Operator · Value): status and payment status (e.g. Status = Done or Cancelled), total (= > ≥ < ≤), the day of creation and payment, order number, customer e-mail, ID; search in all columns."
             }
           ]
         },

@@ -126,10 +126,5 @@ export class ExternalLinksComponent extends BaseDataComponent<any> implements Co
   /**
    * @description Resets filter configuration to initial sorting criteria.
    */
-  override clearFilters(): void {
-    this.filters = { sort_by: 'name', sort_direction: 'asc' };
-    this.currentPage = 1;
-    this.refreshData();
-  }
 
 }

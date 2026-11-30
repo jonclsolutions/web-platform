@@ -22,6 +22,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
 
 /**
  * @description Controller responsible for maintaining the shop category tree structure.
@@ -40,8 +41,8 @@ class ShopCategoryController extends Controller
         $query = ShopCategory::with('parent')->withCount('products');
 
         if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('name', 'like', "%$s%")
-                ->orWhere('slug', 'like', "%$s%"));
+            $query->where(fn($q) => $q->whereRaw(Like::sql('name'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('slug'), [Like::pattern((string) $s)]));
         }
 
         foreach (['parent_id', 'is_active'] as $f) {

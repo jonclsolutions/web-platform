@@ -45,7 +45,7 @@ describe('JobApplicationsComponent', () => {
     expect(component.buttons.map(b => b.permission)).toEqual([undefined, 'web-job-applications-update', 'web-job-applications-delete']);
     expect(component.columns.map(c => c.key)).toEqual(['id', 'full_name', 'position_name', 'state', 'created_at']);
     expect(component.trashColumns.map(c => c.key)).toEqual(['id', 'full_name', 'position_name', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'last_name', 'position_name', 'state']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['state', 'position_name', 'last_name', 'first_name', 'email', 'created_at', 'id']);
     expect(component.detailsColumns.find(c => c.key === 'attachments')!.type).toBe('files');
     expect(component.detailsColumns.length).toBe(11);
     expect(component.detailsColumns.find(c => c.key === 'consent_label')!.displayName).toBe('job-applications.details_consent');

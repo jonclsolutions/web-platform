@@ -17,6 +17,7 @@
 <div>
 <app-page-header [title]="showTrashTable ? strings.table_header_trash : strings.table_header_accounts">
   <app-action-menu-builder
+    [filterCount]="activeFilterCount" [filtersOpen]="isFilterVisible"
     [configs]="toolbarButtons"
     [triggerLabel]="strings.action_menu_trigger"
     (actionTriggered)="handleToolbarAction($event)">

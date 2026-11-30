@@ -33,6 +33,8 @@ use App\Services\Import\ImportFileParser;
 use App\Services\Import\ImportRowValidator;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 /**
  * @description Manages sales lead data operations within the CRM subsystem.
@@ -53,6 +55,26 @@ class SalesLeadController extends Controller
         'location', 'source_url', 'description', 'priority', 'status',
         'last_contact_date', 'next_step', 'rejection_reason',
     ];
+
+    /**
+     * @description Fields the leads may be filtered by with the conditions of the filter builder (ListFilter).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'                => ListField::number('id'),
+            'subject_name'      => ListField::text('subject_name'),
+            'contact_person'    => ListField::text('contact_person'),
+            'contact_email'     => ListField::text('contact_email'),
+            'salesman_name'     => ListField::text('salesman_name'),
+            'status'            => ListField::choice('status'),
+            'priority'          => ListField::choice('priority'),
+            'source_channel'    => ListField::choice('source_channel'),
+            'created_at'        => ListField::date('created_at'),
+            'last_contact_date' => ListField::date('last_contact_date'),
+        ];
+    }
 
     /**
      * Retrieves a list of sales leads based on filtering and pagination criteria.
@@ -79,6 +101,9 @@ class SalesLeadController extends Controller
 
         if ($request->filled('created_at')) $query->whereDate('created_at', $request->created_at);
         if ($request->filled('last_contact_date')) $query->whereDate('last_contact_date', $request->last_contact_date);
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'created_at', 'desc');
 

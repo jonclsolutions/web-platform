@@ -72,7 +72,7 @@ export function createExternalLinkTrashColumns(i18n: AdminLocalizationService): 
 
 export function createExternalLinkFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
   return [
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_name_placeholder`), canSort: true },
     { key: 'url', header: i18n.getValue(`${SECTION}.col_url`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_url_placeholder`), canSort: true },
   ];

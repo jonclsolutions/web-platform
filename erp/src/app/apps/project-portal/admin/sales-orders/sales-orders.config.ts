@@ -146,12 +146,16 @@ export function createSalesOrderTrashColumns(i18n: AdminLocalizationService): Co
 }
 
 export function createSalesOrderFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (SalesOrderController::filterFields() of the API); "without a
+  // project" is a quick choice (the preset of the calendar link).
   return [
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
     { key: 'client_name', header: i18n.getValue(`${SECTION}.col_client`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_client_placeholder`), canSort: true },
-    { key: 'salesman_name', header: i18n.getValue(`${SECTION}.col_salesman`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_salesman_placeholder`), canSort: true },
+    { key: 'client_email', header: i18n.getValue(`${SECTION}.details_email`), type: 'text', placeholder: '', canSort: true },
     { key: 'ico', header: i18n.getValue(`${SECTION}.col_ico`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_ico_placeholder`), canSort: true },
-    { key: 'preset', header: i18n.getValue(`${SECTION}.col_project`), type: 'select', options: [{ value: 'without_project', label: i18n.getValue(`${SECTION}.filter_without_project`) }], placeholder: i18n.getValue(`${SECTION}.filter_project_placeholder`), canSort: false },
+    { key: 'salesman_name', header: i18n.getValue(`${SECTION}.col_salesman`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_salesman_placeholder`), canSort: true },
+    { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', placeholder: '', canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
+    { key: 'preset', quick: true, header: i18n.getValue(`${SECTION}.col_project`), type: 'select', options: [{ value: 'without_project', label: i18n.getValue(`${SECTION}.filter_without_project`) }], placeholder: i18n.getValue(`${SECTION}.filter_project_placeholder`), canSort: false },
   ];
 }
 

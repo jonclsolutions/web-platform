@@ -29,6 +29,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 /**
  * @description Controller responsible for processing incoming job applications and managing applicant records.
@@ -51,6 +54,24 @@ class WebJobApplicationController extends Controller
     private const LOG_PRIVATE_KEYS = [...WebJobApplication::AUDIT_MASKED, 'cv_file'];
 
     /**
+     * @description Fields the job applications may be filtered by with the conditions of the filter builder
+     *   (ListFilter).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'            => ListField::number('id'),
+            'first_name'    => ListField::text('first_name'),
+            'last_name'     => ListField::text('last_name'),
+            'email'         => ListField::text('email'),
+            'position_name' => ListField::text('position_name'),
+            'state'         => ListField::choice('state'),
+            'created_at'    => ListField::date('created_at'),
+        ];
+    }
+
+    /**
      * Retrieves a paginated list of job applications with optional search and filtering.
      */
     public function index(Request $request)
@@ -62,11 +83,11 @@ class WebJobApplicationController extends Controller
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
         if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('first_name', 'like', "%$s%")
-                ->orWhere('last_name', 'like', "%$s%")
-                ->orWhere('email', 'like', "%$s%")
-                ->orWhere('position_name', 'like', "%$s%")
-                ->orWhere('state', 'like', "%$s%"));
+            $query->where(fn($q) => $q->whereRaw(Like::sql('first_name'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('last_name'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('email'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('position_name'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('state'), [Like::pattern((string) $s)]));
         }
 
         // Exact match - the ID is numeric, LIKE makes no sense here.
@@ -76,13 +97,16 @@ class WebJobApplicationController extends Controller
 
         foreach (['first_name', 'last_name', 'email', 'position_name', 'state'] as $f) {
             if ($request->filled($f)) {
-                $query->where($f, 'like', '%' . $request->input($f) . '%');
+                $query->whereRaw(Like::sql($f), [Like::pattern((string) $request->input($f))]);
             }
         }
 
         if ($request->filled('created_at')) {
             $query->whereDate('created_at', $request->created_at);
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'id', 'desc');
 

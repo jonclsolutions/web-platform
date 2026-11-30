@@ -33,6 +33,9 @@ use App\Apps\Web\Mail\WebRawRequestCommissionReceived;
 use Illuminate\Support\Facades\Mail;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 /**
  * @description Controller responsible for processing raw commission inquiries submitted via the website.
@@ -68,6 +71,23 @@ class WebRawRequestCommissionController extends Controller
      * Retrieves a paginated or full collection of commission requests with search and filtering.
      */
     /**
+     * @description Fields the inquiries may be filtered by with the conditions of the filter builder (ListFilter).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'            => ListField::number('id'),
+            'thema'         => ListField::choice('thema'),
+            'contact_email' => ListField::text('contact_email'),
+            'contact_phone' => ListField::text('contact_phone'),
+            'status'        => ListField::choice('status'),
+            'priority'      => ListField::choice('priority'),
+            'created_at'    => ListField::date('created_at'),
+        ];
+    }
+
+    /**
      * Retrieves a paginated or full collection of commission requests with search and filtering.
      */
     public function index(Request $request)
@@ -79,10 +99,10 @@ class WebRawRequestCommissionController extends Controller
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
         if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('thema', 'like', "%$s%")
-                ->orWhere('order_description', 'like', "%$s%")
-                ->orWhere('contact_email', 'like', "%$s%")
-                ->orWhere('contact_phone', 'like', "%$s%"));
+            $query->where(fn($q) => $q->whereRaw(Like::sql('thema'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('order_description'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('contact_email'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('contact_phone'), [Like::pattern((string) $s)]));
         }
 
         foreach (['id', 'status', 'priority'] as $f) {
@@ -90,7 +110,7 @@ class WebRawRequestCommissionController extends Controller
         }
 
         foreach (['contact_email', 'contact_phone', 'thema', 'order_description'] as $f) {
-            if ($request->filled($f)) $query->where($f, 'like', '%' . $request->input($f) . '%');
+            if ($request->filled($f)) $query->whereRaw(Like::sql($f), [Like::pattern((string) $request->input($f))]);
         }
 
         if ($request->filled('created_at')) $query->whereDate('created_at', $request->created_at);
@@ -103,6 +123,9 @@ class WebRawRequestCommissionController extends Controller
         if ($request->filled('date_to')) {
             $query->whereDate('created_at', '<=', $request->input('date_to'));
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'id', 'desc');
 

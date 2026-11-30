@@ -45,7 +45,7 @@ describe('CouponsComponent', () => {
     expect(component.buttons.map(b => b.header_name)).toEqual(['shop-coupons.btn_details', 'shop-coupons.btn_edit', 'shop-coupons.btn_delete']);
     expect(component.couponColumns[1].header).toBe('shop-coupons.col_code');
     expect(field('code').label).toBe('shop-coupons.field_code_label');
-    expect((component.filterColumns[2] as any).options).toEqual([
+    expect((component.filterColumns[1] as any).options).toEqual([
       { value: 'percent', label: 'shop-coupons.discount_type_percent' }, { value: 'fixed', label: 'shop-coupons.discount_type_fixed' }
     ]);
     expect(field('is_active').options.map((o: any) => o.label)).toEqual(['shared.yes', 'shared.no']);
@@ -53,7 +53,7 @@ describe('CouponsComponent', () => {
     expect(component.formFields.length).toBe(10);
     expect(component.couponColumns.length).toBe(7);
     expect(component.trashCouponColumns.map(c => c.key)).toEqual(['id', 'code', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'code', 'discount_type']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['code', 'discount_type', 'discount_value', 'is_active', 'valid_from', 'valid_until', 'description', 'id']);
     expect(component.detailsColumns.length).toBe(13);
   });
 

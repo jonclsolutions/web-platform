@@ -75,8 +75,8 @@ describe('ProductsComponent', () => {
         ['custom_prod_img', 'shop-products-update'], ['delete', 'shop-products-delete']
       ]);
       expect(component.formFields.map(f => f.column_name)).toEqual(['name', 'sku', 'category_id', 'supplier_id', 'price_eur', 'cost_price_eur', 'stock_quantity', 'description', 'is_active', 'is_featured']);
-      expect(component.filterColumns.map(c => c.key)).toEqual(['search', 'category_id', 'supplier_id', 'price_from', 'price_to', 'low_stock',
-        'is_featured', 'is_active', 'id', 'name', 'sku', 'price_eur', 'stock_quantity']);
+      expect(component.filterColumns.map(c => c.key)).toEqual(['category_id', 'supplier_id', 'name', 'sku', 'price', 'stock_quantity',
+        'is_active', 'is_featured', 'low_stock', 'id', 'price_eur']);
       expect(component.productColumns.map(c => c.key)).toEqual(['id', 'name', 'sku', 'category_name', 'price_eur', 'stock_quantity', 'is_active']);
       expect(component.trashProductColumns.length).toBeGreaterThan(0);
       expect(component.graphColumns.map(g => g.key)).toContain('category_name');
@@ -185,6 +185,7 @@ describe('ProductsComponent', () => {
      * @output reload with only_trashed 'true'; then normal reload; filters { sort_by: 'id', sort_direction: 'desc' }
      */
     it('switches the trash view and clears filters', () => {
+      component.ngDoCheck(); // the first check of Angular remembers the defaults of the page
       component.toggleTrash();
       expect(component.showTrashTable).toBeTrue();
       expect(ctx.genericTable.getPaginatedData.calls.allArgs().some(a => a[3]?.['only_trashed'] === 'true')).toBeTrue();

@@ -192,7 +192,7 @@
               "cards": [
                 {
                   "title": "Actions menu",
-                  "text": "Drop-down button above the table. Depending on the page and your permissions it offers: open and hide filters, export data, import data, charts and reports, and switching between active records and the trash."
+                  "text": "Drop-down button above the table. Depending on the page and your permissions it offers: export data, import data, charts and reports, and switching between active records and the trash. The filters have their own Filters button with a funnel next to the menu."
                 },
                 {
                   "title": "Add button",
@@ -271,39 +271,39 @@
               "steps": [
                 {
                   "label": "Open the filters",
-                  "text": "In the Actions menu choose to open the filters. The filter panel slides out on the right.",
+                  "text": "The Filters button (funnel) above the table opens the filter panel right above the table. The number on the button shows how many filters are in effect.",
                   "active": true
                 },
                 {
-                  "label": "Search across all columns",
-                  "text": "Type any term into the top field - the table shows records that contain it in any column.",
+                  "label": "Search and quick choices",
+                  "text": "Type any term into Search in all columns - the table shows records that contain it in any column. Some pages also have Quick choices (e.g. Unread, Assigned to me, Overdue) switched on with one click.",
                   "active": false
                 },
                 {
-                  "label": "Column filters",
-                  "text": "Below are fields for individual columns (text, choice from a list, date …). You can fill in several at once - a record must match all of them.",
+                  "label": "Conditions Field · Operator · Value",
+                  "text": "Add condition adds a row: choose a field (column), an operator and a value. Numbers and dates offer = ≠ > ≥ < ≤ (dates without ≠), choices from a list = and ≠, text contains, = and starts with. The join is filled in for you: several \"=\" conditions of the same field mean or (e.g. Status = Done or Cancelled), all other conditions mean and. A new row gets a value you do not filter by yet (e.g. the next status). At most 20 conditions; a row without a valid value is not used and the same condition twice is used once.",
                   "active": false
                 },
                 {
                   "label": "Sorting",
-                  "text": "In Sort by choose a column and in Sort direction choose ascending (A-Z, smallest first) or descending (Z-A, largest first).",
+                  "text": "In Sort by choose a column and the direction ascending (A-Z, smallest first) or descending (Z-A, largest first).",
                   "active": false
                 },
                 {
-                  "label": "Apply filters",
-                  "text": "The Apply filters button filters the table and takes you to the first page of the results.",
+                  "label": "Filter",
+                  "text": "The Filter button (or Enter in a field) filters the table exactly by what is in the panel and takes you to the first page of the results. A removed row or a switched-off choice is not used any more.",
                   "active": false
                 },
                 {
-                  "label": "Clear filters",
-                  "text": "The Clear filters button empties all fields and shows all records again.",
+                  "label": "Clear",
+                  "text": "The Clear button removes all conditions, the search and the quick choices (also a filter from a link, e.g. Errors only) and restores the default order of the page.",
                   "active": false
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Close the panel with the cross or the hide-filters item in the Actions menu. The filters stay applied until you clear them."
+              "content": "Close the panel with the up arrow next to the search or the Filters button again. The filters stay applied until you clear them. On a phone every condition has its own card. Links such as All events from this IP or a click on a day of a chart set an \"=\" condition you can change in the panel."
             }
           ]
         },
@@ -2450,7 +2450,7 @@
               "cards": [
                 {
                   "title": "Action menu",
-                  "text": "A drop-down menu above the table. It contains showing and hiding the filters, creating a record, data export, e-mail domains (sysadmin only), reports, and the switch between active accounts and the trash."
+                  "text": "A drop-down menu above the table. It contains data export, e-mail domains (sysadmin only), reports, and the switch between active accounts and the trash. Creating an account and Filters have their own buttons next to the menu."
                 },
                 {
                   "title": "Accounts table",
@@ -2461,8 +2461,8 @@
                   "text": "Click a row to open the account. Its actions are at the bottom left of the window: password change, resend activation (only for accounts not yet activated) and delete."
                 },
                 {
-                  "title": "Filter panel",
-                  "text": "A side panel opened from the action menu. It is used to search and sort accounts - see [chapter 13](#chapter-13)."
+                  "title": "Filters",
+                  "text": "A panel above the table opened by the Filters button (funnel, the number = filters in effect). It is used to search, set conditions and sort accounts - see [chapter 13](#chapter-13)."
                 },
                 {
                   "title": "Pagination",
@@ -3111,11 +3111,11 @@
               "steps": [
                 {
                   "label": "1. Open the filters",
-                  "text": "In the action menu choose the filters item. A side panel opens next to the table. The same item (its label changes to hiding the filters) closes the panel again."
+                  "text": "The Filters button (funnel) opens the panel above the table; another click closes it."
                 },
                 {
                   "label": "2. Enter the conditions",
-                  "text": "You can filter by name and e-mail (a part of the text is enough), by role (chosen from a list), and by whether the account is blocked (yes or no). Conditions can be combined."
+                  "text": "Add condition adds a row Field · Operator · Value. Fields: ID (= > < …), name and e-mail (contains, =, starts with), role and account status (= or ≠). Two \"=\" conditions of the same field mean or (e.g. Status = Active or Blocked), all others mean and."
                 },
                 {
                   "label": "3. Choose the sorting",
@@ -3123,11 +3123,11 @@
                 },
                 {
                   "label": "4. Apply the filters",
-                  "text": "After confirming, the table reloads with matching accounts only. The filters stay in effect when you move to another page and when you change the number of records per page."
+                  "text": "With the Filter button the table reloads with matching accounts only. The filters stay in effect when you move to another page and when you change the number of records per page; the number on the Filters button shows how many there are."
                 },
                 {
                   "label": "5. Clear the filters",
-                  "text": "The clear-filters button returns you to the complete list in the default order."
+                  "text": "The Clear button returns you to the complete list in the default order."
                 }
               ]
             },
@@ -3476,9 +3476,9 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "In the Actions menu choose Filters.",
-                "Filter by ID, user, action type, module, IP address or day (From, To). The field Search in all columns also searches the description. Choose the sorting in Sort by (default: Time, newest first).",
-                "Press Apply filters."
+                "Click the Filters button (funnel) above the table.",
+                "Add conditions: action type, module, user, IP address (= finds exactly this address, contains a part of it), description, day (= one day, ≥ / ≤ a range) or ID. Two \"=\" conditions of the same field mean or. The field Search in all columns also searches the description. Choose the sorting in Sort by (default: Time, newest first).",
+                "Press Filter. Clear brings back the whole log (also after the Errors only link of the overview)."
               ]
             },
             {

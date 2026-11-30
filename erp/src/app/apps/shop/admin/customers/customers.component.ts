@@ -139,11 +139,6 @@ export class CustomersComponent extends BaseDataComponent<any> implements Core.O
     this.forceFullRefresh(this.filters);
   }
 
-  override clearFilters(): void {
-    this.filters = { sort_by: 'created_at', sort_direction: 'desc' };
-    this.currentPage = 1;
-    this.refreshData();
-  }
 
   /** Confirmation of the anonymisation. */
   private confirmDialog = inject(ConfirmDialogService);

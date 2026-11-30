@@ -56,8 +56,51 @@
 .action-menu-primary:focus-visible,
 .action-menu-trigger:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
 
+/* "Filtry" (filter audit 2026-11-30, F-03): outlined, black while the panel is open, with the
+   number of active filters. */
+.action-menu-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-zinc-200);
+  background: var(--color-white);
+  color: var(--color-zinc-900);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.action-menu-filter:hover { background: var(--color-zinc-100); }
+.action-menu-filter.active { background: var(--color-zinc-900); border-color: var(--color-zinc-900); color: var(--color-white); }
+.action-menu-filter:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+.action-menu-filter-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-indigo-600);
+  color: var(--color-white);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Phone: a round green "+" - recognisable at once and short next to the title. */
 @media (max-width: 640px) {
+  /* "Filtry" as the funnel with the number (the name stays for screen readers / the tooltip). */
+  .action-menu-filter { min-height: 36px; padding: 0 10px; }
+  .action-menu-filter-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
   .action-menu-primary {
     width: 36px;
     height: 36px;

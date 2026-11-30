@@ -210,10 +210,26 @@ export function createShippingTrashColumns(i18n: AdminLocalizationService): Core
 }
 
 export function createShippingFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (ShopShippingMethodController::filterFields() of the API) - the
+  // name and the ID work now, the API ignored them before (filter audit A-01).
   return [
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_name_placeholder`), canSort: true },
     { key: 'shipping_type', header: i18n.getValue(`${SECTION}.col_type`), type: 'select', options: mapLabeledOptions(SECTION, SHIPPING_TYPE_VALUES, SHIPPING_TYPE_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_type_placeholder`), canSort: true },
+    { key: 'code', header: i18n.getValue(`${SECTION}.details_code`), type: 'text', placeholder: '', canSort: true },
+    { key: 'base_price', header: i18n.getValue(`${SECTION}.col_price`), type: 'number', placeholder: '', canSort: true },
+    { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'select', options: [
+        { value: '1', label: i18n.getValue('shared.yes') },
+        { value: '0', label: i18n.getValue('shared.no') },
+      ], placeholder: '', canSort: true },
+    { key: 'requires_pickup_point', header: i18n.getValue(`${SECTION}.field_requires_pickup_point_label`), type: 'select', options: [
+        { value: '1', label: i18n.getValue('shared.yes') },
+        { value: '0', label: i18n.getValue('shared.no') },
+      ], placeholder: '', canSort: false },
+    { key: 'allows_cod', header: i18n.getValue(`${SECTION}.field_allows_cod_label`), type: 'select', options: [
+        { value: '1', label: i18n.getValue('shared.yes') },
+        { value: '0', label: i18n.getValue('shared.no') },
+      ], placeholder: '', canSort: false },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
   ];
 }
 

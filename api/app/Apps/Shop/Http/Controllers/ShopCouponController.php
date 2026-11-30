@@ -23,6 +23,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 /**
  * @description Controller responsible for managing shop coupon lifecycle and audit logs.
@@ -31,6 +34,27 @@ use App\Support\Http\PerPage;
 class ShopCouponController extends Controller
 {
     use LogsActivity, AppliesSafeSorting;
+
+    /**
+     * @description Fields the coupons may be filtered by with the conditions of the filter builder
+     *   (ListFilter) - the ID and the code too, which the old filter of the admin sent but the API
+     *   ignored (filter audit A-01).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'             => ListField::number('id'),
+            'code'           => ListField::text('code'),
+            'description'    => ListField::text('description'),
+            'discount_type'  => ListField::choice('discount_type'),
+            'discount_value' => ListField::number('discount_value'),
+            'applies_to'     => ListField::choice('applies_to'),
+            'is_active'      => ListField::choice('is_active', ['1', '0']),
+            'valid_from'     => ListField::date('valid_from'),
+            'valid_until'    => ListField::date('valid_until'),
+        ];
+    }
 
     /**
      * Retrieves a list of coupons with optional filtering and pagination.
@@ -44,13 +68,16 @@ class ShopCouponController extends Controller
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
         if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('code', 'like', "%$s%")
-                ->orWhere('description', 'like', "%$s%"));
+            $query->where(fn($q) => $q->whereRaw(Like::sql('code'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('description'), [Like::pattern((string) $s)]));
         }
 
         foreach (['discount_type', 'applies_to', 'is_active'] as $f) {
             if ($request->filled($f)) $query->where($f, $request->input($f));
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'id', 'desc');
 

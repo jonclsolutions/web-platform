@@ -63,6 +63,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use App\Traits\AppliesSafeSorting;
 use App\Traits\RequiresPasswordConfirmation;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 class UserController extends Controller
 {
@@ -100,6 +102,41 @@ class UserController extends Controller
     private const STATUSES = ['active', 'pending', 'blocked'];
 
        /**
+     * @description Fields the account list may be filtered by with the conditions of the filter
+     *   builder (ListFilter): ID, name, e-mail, role (any of the chosen) and state of the account.
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        // One state of an account as a condition (the "Stav" column: active / pending / blocked).
+        $state = function ($q, string $status): void {
+            match ($status) {
+                'blocked' => $q->where('users.is_blocked', true),
+                'pending' => $q->where('users.is_blocked', false)->whereNull('users.activated_at'),
+                default   => $q->where('users.is_blocked', false)->whereNotNull('users.activated_at'),
+            };
+        };
+
+        return [
+            'id'         => ListField::number('users.id'),
+            'full_name'  => ListField::text('users.full_name'),
+            'user_email' => ListField::text('users.user_email'),
+            'role_id'    => ListField::choice(null, null, function ($q, string $op, array $ids): void {
+                $roles = fn ($r) => $r->whereIn('core_roles.id', $ids);
+                $op === 'eq' ? $q->whereHas('roles', $roles) : $q->whereDoesntHave('roles', $roles);
+            }),
+            'status'     => ListField::choice(null, self::STATUSES, function ($q, string $op, array $values) use ($state): void {
+                $any = function ($w) use ($values, $state) {
+                    foreach ($values as $status) {
+                        $w->orWhere(fn ($one) => $state($one, $status));
+                    }
+                };
+                $op === 'eq' ? $q->where($any) : $q->whereNot($any);
+            }),
+        ];
+    }
+
+    /**
      * @note Search does NOT cover `role_name` (the assigned role) - that would
      * require an always-active JOIN onto `user_roles`/`roles`, whereas today it is
      * only joined conditionally (when sorting by role_name, see the block below). If
@@ -151,6 +188,9 @@ class UserController extends Controller
                   ->orWhere('user_email', 'like', $pattern);
             });
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         if ($sortBy === 'role_name') {
             $query->select('users.*')

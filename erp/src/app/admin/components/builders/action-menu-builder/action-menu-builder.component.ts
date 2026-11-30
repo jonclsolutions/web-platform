@@ -51,6 +51,15 @@ export class ActionMenuBuilderComponent {
    * menu. A page without the action has no button; null = everything in the menu.
    */
   @Input() primaryAction: string | null = 'handleCreateFormOpened';
+  /**
+   * Action of the filter panel (2026-11-30, filter audit F-03): shown as its own "Filtry" button
+   * beside the menu with the number of active filters - not hidden in the menu. Null = none.
+   */
+  @Input() filterAction: string | null = 'toggleFilters';
+  /** Number of active filters of the page (the badge of the "Filtry" button). */
+  @Input() filterCount = 0;
+  /** The filter panel is open (the "Filtry" button is pressed). */
+  @Input() filtersOpen = false;
   @Output() actionTriggered = new EventEmitter<string>();
 
   private readonly i18n = inject(AdminLocalizationService);
@@ -68,7 +77,25 @@ export class ActionMenuBuilderComponent {
 
   /** @description Items of the menu - every config except the main action (never twice). */
   get menuConfigs(): Button[] {
-    return this.primaryAction ? this.configs.filter(btn => btn.action !== this.primaryAction) : this.configs;
+    return this.configs.filter(btn => btn.action !== this.primaryAction && btn.action !== this.filterAction);
+  }
+
+  /** The filter action of the page (its own button), null when the page has none or hides it. */
+  get filterButton(): Button | null {
+    if (!this.filterAction) return null;
+    return this.configs.find(btn => btn.action === this.filterAction && btn.showIf !== false && !btn.disabled) ?? null;
+  }
+
+  /** Label of the "Filtry" button. */
+  get filterLabel(): string {
+    return this.i18n.getValue('filter-form.toggle');
+  }
+
+  /** Accessible name of the "Filtry" button with the number of active filters. */
+  get filterAriaLabel(): string {
+    return this.filterCount > 0
+      ? this.i18n.getValue('filter-form.toggle_aria').replace('{count}', String(this.filterCount))
+      : this.filterLabel;
   }
 
   /**

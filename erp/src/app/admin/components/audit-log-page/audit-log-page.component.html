@@ -20,6 +20,7 @@
     <div>
       <app-page-header [title]="tableCaption">
         <app-action-menu-builder
+          [filterCount]="activeFilterCount" [filtersOpen]="isFilterVisible"
           [configs]="toolbarButtons"
           [triggerLabel]="text('toolbar_action_trigger')"
           (actionTriggered)="handleToolbarAction($event)">

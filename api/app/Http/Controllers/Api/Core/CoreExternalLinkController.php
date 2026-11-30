@@ -25,6 +25,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 class CoreExternalLinkController extends Controller
 {
@@ -34,6 +37,20 @@ class CoreExternalLinkController extends Controller
      * @description Returns the external links OF THE LOGGED-IN USER (active, or trashed with
      *              ?only_trashed=) with filtering, sorting and optional pagination.
      */
+    /**
+     * @description Fields the own external links may be filtered by with the conditions of the filter builder
+     *   (ListFilter) - before, the ID filter of the admin was ignored (filter audit A-01).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'   => ListField::number('id'),
+            'name' => ListField::text('name'),
+            'url'  => ListField::text('url'),
+        ];
+    }
+
     /**
      * @note `search` is wrapped in its own `where(function ($q) { ... })`: a bare `orWhere()` on
      * `$query` would be OR-ed with the `user_id` scope and return links of other users whose
@@ -49,19 +66,22 @@ class CoreExternalLinkController extends Controller
         $query->where('user_id', $request->user()->id);
 
         if ($name = $request->input('name')) {
-            $query->where('name', 'like', "%{$name}%");
+            $query->whereRaw(Like::sql('name'), [Like::pattern((string) $name)]);
         }
         if ($url = $request->input('url')) {
-            $query->where('url', 'like', "%{$url}%");
+            $query->whereRaw(Like::sql('url'), [Like::pattern((string) $url)]);
         }
 
         // Full-text search over the text columns - wrapped because of the user_id scope (see above).
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('url', 'like', "%{$search}%");
+                $q->whereRaw(Like::sql('name'), [Like::pattern((string) $search)])
+                  ->orWhereRaw(Like::sql('url'), [Like::pattern((string) $search)]);
             });
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'name', 'asc');
 

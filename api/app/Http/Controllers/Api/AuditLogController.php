@@ -14,7 +14,8 @@
  *   EXPORT_PAGE_MAX rows (`export` parameter, LogDataExport logs it once); the list without pages
  *   (`no_pagination`) is cut to EXPORT_LIMIT rows (`meta.limited`). `%` and `_` typed into the
  *   text filters are plain characters; `date_from` / `date_to` filter the day of `created_at`
- *   (a day without a time = the whole day); "errors only" covers every error type (ERROR_EVENTS).
+ *   (a day without a time = the whole day); "errors only" covers every error type (ERROR_EVENTS);
+ *   the `conditions` of the filter builder (ListFilter, filterFields()).
  * @dependencies
  * - App\Traits\AppliesSafeSorting: whitelisted sort column / direction.
  * - Controller::respond() / respondPaginated(): the API envelope.
@@ -27,6 +28,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Core\AuditLogResource;
 use App\Models\Core\AuditLog;
 use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 use App\Traits\AppliesSafeSorting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,6 +61,24 @@ abstract class AuditLogController extends Controller
     protected function resource(): string
     {
         return AuditLogResource::class;
+    }
+
+    /**
+     * @description Fields the log may be filtered by with the conditions of the filter builder
+     *   (ListFilter) - the columns every log table has.
+     * @return array<string, ListField>
+     */
+    protected function filterFields(): array
+    {
+        return [
+            'id'          => ListField::number('id'),
+            'event_type'  => ListField::choice('event_type'),
+            'module'      => ListField::choice('module'),
+            'user_plain'  => ListField::text('user_plain'),
+            'origin'      => ListField::text('origin'),
+            'description' => ListField::text('description'),
+            'created_at'  => ListField::date('created_at'),
+        ];
     }
 
     /**
@@ -117,6 +138,9 @@ abstract class AuditLogController extends Controller
                 }
             });
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'created_at', 'desc');
 

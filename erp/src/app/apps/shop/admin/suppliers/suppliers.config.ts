@@ -160,11 +160,14 @@ export function createSupplierTrashColumns(i18n: AdminLocalizationService): Core
 }
 
 export function createSupplierFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (ShopSupplierController::filterFields() of the API).
   return [
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
     { key: 'name', header: i18n.getValue(`${SECTION}.filter_company_label`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_name_placeholder`), canSort: true },
     { key: 'ico', header: i18n.getValue(`${SECTION}.col_ico`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_ico_placeholder`), canSort: true },
     { key: 'email', header: i18n.getValue(`${SECTION}.col_email`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_email_placeholder`), canSort: true },
+    { key: 'contact_person', header: i18n.getValue(`${SECTION}.field_contact_person_label`), type: 'text', placeholder: '', canSort: true },
+    { key: 'city', header: i18n.getValue(`${SECTION}.field_city_label`), type: 'text', placeholder: '', canSort: true },
+    { key: 'country', header: i18n.getValue(`${SECTION}.field_country_label`), type: 'text', placeholder: '', canSort: true },
     {
       key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'select',
       options: [
@@ -173,6 +176,8 @@ export function createSupplierFilterColumns(i18n: AdminLocalizationService): Cor
       ],
       placeholder: i18n.getValue(`${SECTION}.filter_status_placeholder`), canSort: true,
     },
+    { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', placeholder: '', canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
   ];
 }
 

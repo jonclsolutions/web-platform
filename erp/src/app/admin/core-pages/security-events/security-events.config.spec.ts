@@ -123,14 +123,15 @@ describe('security-events.config', () => {
   });
 
   /**
-   * @description The filters have the days From / To (a chart day fills them) and offer the
-   *   default sorting by the last occurrence without a field of its own.
+   * @description The day of the last occurrence is one date field of the filter builder (= > ≥ < ≤,
+   *   a chart day sets "="), also the default sorting; the ID is a number.
    * @input createFilterColumns.
-   * @output date_from / date_to of type date; last_seen_at hidden and sortable.
+   * @output last_seen_at the only date field, sortable; id of type number.
    */
-  it('filters by days and sorts by the last occurrence', () => {
+  it('filters by the day and sorts by the last occurrence', () => {
     const columns = Config.createFilterColumns(i18n);
-    expect(columns.filter(c => c.type === 'date').map(c => c.key)).toEqual(['date_from', 'date_to']);
-    expect(columns.find(c => c.key === 'last_seen_at')).toEqual(jasmine.objectContaining({ type: 'hidden', canSort: true }));
+    expect(columns.filter(c => c.type === 'date').map(c => c.key)).toEqual(['last_seen_at']);
+    expect(columns.find(c => c.key === 'last_seen_at')).toEqual(jasmine.objectContaining({ type: 'date', canSort: true }));
+    expect(columns.find(c => c.key === 'id')!.type).toBe('number');
   });
 });

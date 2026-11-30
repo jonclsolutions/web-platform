@@ -17,6 +17,7 @@ namespace Tests\Apps\JsCreator\Feature;
 
 use App\Apps\JsCreator\Models\JsCreatorLog;
 use Tests\Apps\JsCreator\Support\JsCreatorFixtures;
+use Tests\Support\ChecksListFilters;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
  */
 class JsCreatorLogTest extends TestCase
 {
+    use ChecksListFilters;
     use JsCreatorFixtures;
 
     /**
@@ -91,5 +93,17 @@ class JsCreatorLogTest extends TestCase
 
         $this->assertGreaterThanOrEqual(8, JsCreatorLog::count());
         $this->assertStringNotContainsString('Secret', JsCreatorLog::query()->get()->toJson());
+    }
+
+    /**
+     * @description The log of the JS Creator takes the conditions of the filter builder like every
+     *   log (ListFilter, filter audit 2026-11-30): each field with each operator answers 200.
+     * @input Sysadmin; every declared field × operator.
+     * @output 200.
+     */
+    public function test_every_filter_condition_of_the_log(): void
+    {
+        $this->signIn($this->sysadmin());
+        $this->assertEveryListCondition('/api/js-creator/logs', \App\Apps\JsCreator\Http\Controllers\JsCreatorLogController::class, ['id', 'event_type', 'user_plain', 'origin', 'created_at']);
     }
 }

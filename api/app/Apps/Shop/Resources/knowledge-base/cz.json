@@ -230,7 +230,7 @@
             },
             {
               "type": "text",
-              "content": "Filtry produktů: hledání podle názvu, kódu a popisu, kategorie, dodavatel, cena od-do, stav skladu (pouze nízký sklad / dostatečné zásoby), doporučené produkty a stav aktivace. Detail produktu ukáže kategorie (s hlavní kategorií), dodavatele, ceny, sklad a limit upozornění, varianty, obrázky a stav."
+              "content": "Filtry produktů (podmínky Pole · Operátor · Hodnota): kategorie, dodavatel, název, kód, cena a sklad (= > ≥ < ≤, např. Cena ≥ 100 a Cena ≤ 500), aktivní a doporučené; hledání ve všech sloupcích a rychlá volba Nízký sklad. Detail produktu ukáže kategorie (s hlavní kategorií), dodavatele, ceny, sklad a limit upozornění, varianty, obrázky a stav."
             }
           ]
         },
@@ -608,7 +608,7 @@
             },
             {
               "type": "text",
-              "content": "Sloupce: ID, Číslo objednávky, Zákazník, Stav, Platba, Celkem, Vytvořeno. Filtry objednávek: hledání (číslo, e-mail, adresa), stav objednávky, stav platby, cena od-do a datum vytvoření."
+              "content": "Sloupce: ID, Číslo objednávky, Zákazník, Stav, Platba, Celkem, Vytvořeno. Filtry objednávek (podmínky Pole · Operátor · Hodnota): stav a stav platby (např. Stav = Vyřízeno nebo Zrušeno), celkem (= > ≥ < ≤), den vytvoření a zaplacení, číslo objednávky, e-mail zákazníka, ID; hledání ve všech sloupcích."
             }
           ]
         },

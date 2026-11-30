@@ -17,6 +17,7 @@
   <app-page-header [title]="t('table_header')">
     @if (activeTab === 'events' && !errorMessage) {
       <app-action-menu-builder
+        [filterCount]="activeFilterCount" [filtersOpen]="isFilterVisible"
         [configs]="toolbarButtons"
         [triggerLabel]="t('toolbar_action_trigger')"
         (actionTriggered)="handleToolbarAction($event)">

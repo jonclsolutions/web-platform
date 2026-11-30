@@ -10,6 +10,19 @@
         onSelect() emits the action.
 -->
 <div class="action-menu">
+  <!-- The filter panel of the page (filter audit F-03): its own button with the number of active
+       filters - visible without opening the menu. -->
+  @if (filterButton; as filter) {
+    <button type="button" class="action-menu-filter" [class.active]="filtersOpen" (click)="onSelect(filter.action)"
+            [attr.aria-pressed]="filtersOpen" [attr.aria-label]="filterAriaLabel" [attr.title]="filterAriaLabel">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>
+      <span class="action-menu-filter-label">{{ filterLabel }}</span>
+      @if (filterCount > 0) {
+        <span class="action-menu-filter-count" aria-hidden="true">{{ filterCount }}</span>
+      }
+    </button>
+  }
   <!-- The main action of the page (`primaryAction`): "+ Přidat" next to the menu; on a phone a
        round green "+" (its name stays for the screen readers and as the tooltip). -->
   @if (primaryButton; as primary) {

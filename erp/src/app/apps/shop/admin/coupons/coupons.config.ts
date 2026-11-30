@@ -149,13 +149,27 @@ export function createCouponTrashColumns(i18n: AdminLocalizationService): Core.C
  * @returns Filter definitions (discount type with translated labels).
  */
 export function createCouponFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (ShopCouponController::filterFields() of the API) - the code and
+  // the ID work now, the API ignored them before (filter audit A-01).
   return [
-    { key: 'id', header: tr(i18n, 'col_id'), type: 'text', placeholder: tr(i18n, 'filter_id_placeholder'), canSort: true },
     { key: 'code', header: tr(i18n, 'col_code'), type: 'text', placeholder: tr(i18n, 'filter_code_placeholder'), canSort: true },
     {
       key: 'discount_type', header: tr(i18n, 'col_type'), type: 'select',
       options: labeledOptions(DISCOUNT_TYPE_VALUES, 'discount_type', i18n), placeholder: tr(i18n, 'filter_type_placeholder'), canSort: true,
     },
+    { key: 'discount_value', header: tr(i18n, 'details_discount_value'), type: 'number', placeholder: '', canSort: true },
+    {
+      key: 'is_active', header: tr(i18n, 'col_is_active'), type: 'select',
+      options: [
+        { value: '1', label: i18n.getValue('shared.yes') },
+        { value: '0', label: i18n.getValue('shared.no') },
+      ],
+      placeholder: '', canSort: true,
+    },
+    { key: 'valid_from', header: tr(i18n, 'details_valid_from'), type: 'date', placeholder: '', canSort: true },
+    { key: 'valid_until', header: tr(i18n, 'col_valid_until'), type: 'date', placeholder: '', canSort: true },
+    { key: 'description', header: tr(i18n, 'details_description'), type: 'text', placeholder: '', canSort: false },
+    { key: 'id', header: tr(i18n, 'col_id'), type: 'number', placeholder: tr(i18n, 'filter_id_placeholder'), canSort: true },
   ];
 }
 

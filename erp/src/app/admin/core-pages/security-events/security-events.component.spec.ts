@@ -57,6 +57,7 @@ describe('SecurityEventsComponent', () => {
    */
   it('sorts by last occurrence', () => {
     expect(component.filters).toEqual({ sort_by: 'last_seen_at', sort_direction: 'desc' });
+    component.ngDoCheck(); // the first check of Angular remembers the defaults of the page
     component.filters = { name: 'x' };
     component.clearFilters();
     expect(component.filters).toEqual({ sort_by: 'last_seen_at', sort_direction: 'desc' });
@@ -148,12 +149,11 @@ describe('SecurityEventsComponent', () => {
   /**
    * @description Clicking a chart day filters the table to that day.
    * @input  filterByChartDay('2026-03-04')
-   * @output filters date_from and date_to '2026-03-04' (the day filters of the panel; the API
-   *   takes a "to" day as the whole day); filters panel open; page 1; reload
+   * @output the condition "last seen = 2026-03-04" of the filter builder; filters panel open; page 1; reload
    */
   it('filters the table by a chart day', () => {
     component.filterByChartDay('2026-03-04');
-    expect(component.filters).toEqual(jasmine.objectContaining({ date_from: '2026-03-04', date_to: '2026-03-04' }));
+    expect(JSON.parse(component.filters['conditions'] as string)).toEqual([{ f: 'last_seen_at', o: 'eq', v: '2026-03-04' }]);
     expect(component.isFilterVisible).toBeTrue();
     expect(component.currentPage).toBe(1);
     expect(ctx.genericTable.invalidateEndpoint).toHaveBeenCalledWith('core/security_events');
@@ -540,7 +540,7 @@ describe('SecurityEventsComponent', () => {
     expect(document.querySelector('.sec-details-before .sec-explanation')).not.toBeNull();
 
     links[1].click();
-    expect(component.filters).toEqual(jasmine.objectContaining({ ip_address: '1.2.3.4' }));
+    expect(JSON.parse(component.filters['conditions'] as string)).toEqual([{ f: 'ip_address', o: 'eq', v: '1.2.3.4' }]);
     expect([component.showDetails, component.isFilterVisible, component.currentPage]).toEqual([false, true, 1]);
     expect(ctx.genericTable.invalidateEndpoint).toHaveBeenCalledWith('core/security_events');
   });

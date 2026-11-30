@@ -215,7 +215,9 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       delete this.filters['only_trashed'];
 
       if (mode === 'pending_tasks') {
-        this.filters['status'] = 'pending,confirmed,processing,shipped';
+        // Open orders as conditions of the filter builder (state = any of them) - the admin sees
+        // and can change them in the filter.
+        this.filters = this.filtersWithConditions(['pending', 'confirmed', 'processing', 'shipped'].map(v => ({ f: 'status', o: 'eq' as const, v })));
       }
     }
 

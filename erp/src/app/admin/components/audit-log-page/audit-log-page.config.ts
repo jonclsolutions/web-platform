@@ -202,16 +202,15 @@ export function createAuditLogTableColumns(i18n: AdminLocalizationService): Core
 }
 
 /**
- * @description Filter panel: event type and module with the labels of the page.
+ * @description Fields of the filter builder (2026-11-30): event type and module with the labels of
+ *   the page, author, IP / origin, description, day, ID.
  * @param config Page configuration.
  * @param i18n Admin localization service.
  */
 export function createAuditLogFilterColumns(config: AuditLogPageConfig, i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (AuditLogController::filterFields() of the API); the first one is
+  // the field of a new condition.
   return [
-    { key: 'id', header: shared(i18n, 'col_id'), type: 'text', placeholder: shared(i18n, 'filter_id_placeholder'), canSort: true },
-    // The default sorting (the newest first) - offered in the sorting, no field.
-    { key: 'created_at', header: shared(i18n, 'col_time'), type: 'hidden', placeholder: '', canSort: true },
-    { key: 'user_plain', header: shared(i18n, 'col_user'), type: 'text', placeholder: shared(i18n, 'filter_user_placeholder'), canSort: true },
     {
       key: 'event_type', header: shared(i18n, 'filter_event_label'), type: 'select',
       options: options(config, 'event_', auditLogEventTypes(config), i18n), placeholder: shared(i18n, 'filter_event_placeholder'), canSort: true,
@@ -220,10 +219,13 @@ export function createAuditLogFilterColumns(config: AuditLogPageConfig, i18n: Ad
       key: 'module', header: shared(i18n, 'col_module'), type: 'select',
       options: options(config, 'module_', auditLogModules(config), i18n), placeholder: shared(i18n, 'filter_module_placeholder'), canSort: true,
     },
+    { key: 'user_plain', header: shared(i18n, 'col_user'), type: 'text', placeholder: shared(i18n, 'filter_user_placeholder'), canSort: true },
+    // IP / origin: "=" for an exact address (10.0.0.1 is not 10.0.0.10), "contains" for a part.
     { key: 'origin', header: shared(i18n, 'col_ip'), type: 'text', placeholder: shared(i18n, 'filter_ip_placeholder'), canSort: true },
-    // The day of the event (LG-09).
-    { key: 'date_from', header: shared(i18n, 'filter_date_from'), type: 'date', placeholder: '', canSort: false },
-    { key: 'date_to', header: shared(i18n, 'filter_date_to'), type: 'date', placeholder: '', canSort: false },
+    { key: 'description', header: shared(i18n, 'col_description'), type: 'text', placeholder: '', canSort: false },
+    // The day of the event (LG-09) - one field with = > ≥ < ≤ instead of the pair od / do.
+    { key: 'created_at', header: shared(i18n, 'col_time'), type: 'date', placeholder: '', canSort: true },
+    { key: 'id', header: shared(i18n, 'col_id'), type: 'number', placeholder: shared(i18n, 'filter_id_placeholder'), canSort: true },
   ];
 }
 

@@ -44,7 +44,7 @@ describe('SuppliersComponent', () => {
     expect(component.formFields.length).toBe(12);
     expect(component.supplierColumns.map(c => c.key)).toEqual(['id', 'name', 'ico', 'email', 'is_active', 'created_at']);
     expect(component.trashSupplierColumns.map(c => c.key)).toEqual(['id', 'name', 'email', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'name', 'ico', 'email', 'is_active']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'ico', 'email', 'contact_person', 'city', 'country', 'is_active', 'created_at', 'id']);
     expect(component.detailsColumns.length).toBe(15);
     expect(component.t('btn_edit')).toBe('shop-suppliers.btn_edit');
   });

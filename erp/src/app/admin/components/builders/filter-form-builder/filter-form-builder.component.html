@@ -1,112 +1,145 @@
-<!-- 
+<!--
     @file: filter-form-builder.component.html
     @path: /src/app/admin/components/builders/filter-form-builder/filter-form-builder.component.html
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Template of the filter form builder component (the title falls back to the
-        translated "Filtry"; a `date` column is a day picker).
+    @description: Template of the filter builder (2026-11-30): search, quick toggles / choices,
+        conditions "a/nebo · Pole · Operátor · Hodnota · ✕", "+ Přidat podmínku", sorting and the
+        buttons. No title and no explanatory sentences (0340: noise for an admin who knows the
+        panel) - only the close button in the corner and a warning when a row will not be used.
+        Desktop (0341): every row on one grid (icon/join · field · operator · value · ✕) so the
+        search and the conditions line up; labels only for screen readers; "+ Přidat podmínku",
+        sorting and the buttons share one bottom row. On a phone every condition is a card (CSS).
+        0342: one content width - the search, the conditions and the bottom row end at the same
+        right edge; the collapse button (chevron) closes the search row in the ✕ column; on a
+        phone the join sits on the edge of its card and sorting is one row.
 -->
-
-<div class="filter-form-container">
-  <div class="filter-form-header">
-    <h3 class="filter-form-title">{{ filterFormTitle || strings.title }}</h3>
-    <button type="button" class="filter-form-close-btn" (click)="onClose()" [attr.aria-label]="strings.close_aria">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="18" y1="6" x2="6" y2="18"/>
-        <line x1="6" y1="6" x2="18" y2="18"/>
-      </svg>
-    </button>
-  </div>
-
-  <div class="filter-global-search">
-    <label for="filterGlobalSearch" class="filter-label">{{ strings.global_search_label }}</label>
-    <input
-      type="search"
-      id="filterGlobalSearch"
-      [(ngModel)]="filterForm[globalSearchKey]"
-      (keyup.enter)="applyFilters()"
-      class="filter-input"
-      [placeholder]="strings.global_search_placeholder">
-  </div>
-
-  <hr>
-
-  <div class="filter-grid">
-    @for (column of filterColumns; track column) {
-      @if (column.type !== 'hidden') {
-        <div>
-          <label [for]="'filter' + column.key" class="filter-label">{{ column.header }}</label>
-          
-          @if (column.type === 'text' || column.type === 'email' || column.type === 'search' || column.type === 'number' || column.type === 'date') {
-            <input
-              [type]="column.type"
-              [id]="'filter' + column.key"
-              [(ngModel)]="filterForm[column.key]"
-              (keyup.enter)="applyFilters()"
-              class="filter-input"
-              [placeholder]="column.placeholder">
-          }
-          
-          @if (column.type === 'select') {
-            <select
-              [id]="'filter' + column.key"
-              [(ngModel)]="filterForm[column.key]"
-              class="filter-select">
+<section class="filter-form-container" [attr.aria-label]="filterFormTitle || strings.title">
+  <div class="filter-top" [class.has-quick]="quickToggles.length || quickChoices.length">
+    <svg class="filter-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+    <div class="filter-global-search">
+      <label for="filterGlobalSearch" class="filter-sr-only">{{ strings.global_search_label }}</label>
+      <input type="search" id="filterGlobalSearch" class="filter-input"
+             [(ngModel)]="state.search" (keyup.enter)="applyFilters()"
+             [placeholder]="strings.global_search_placeholder">
+    </div>
+    @if (quickToggles.length || quickChoices.length) {
+      <div class="filter-quick" role="group" [attr.aria-label]="strings.quick_label">
+        @for (column of quickToggles; track column.key) {
+          <label class="filter-quick-toggle" [class.on]="!!state.quick[column.key]">
+            <input type="checkbox" [checked]="!!state.quick[column.key]"
+                   (change)="toggleQuick(column.key, $any($event.target).checked)">
+            {{ column.header }}
+          </label>
+        }
+        @for (column of quickChoices; track column.key) {
+          <label class="filter-quick-choice">
+            <span class="filter-sr-only">{{ column.header }}</span>
+            <select class="filter-select" [ngModel]="state.quick[column.key]" (ngModelChange)="setQuick(column.key, $event)">
               <option value="">{{ column.placeholder }}</option>
-              @for (option of $any(column.options); track option) {
-                <option
-                  [value]="option?.value !== undefined ? option.value : option">
-                  {{ option?.label !== undefined ? option.label : option }}
-                </option>
+              @for (option of optionsOf(column); track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
               }
             </select>
-          }
+          </label>
+        }
+      </div>
+    }
+    <button type="button" class="filter-form-close-btn" (click)="onClose()"
+            [attr.aria-label]="strings.close_aria" [attr.title]="strings.close_aria">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 15 12 9 18 15"/></svg>
+    </button>
+  </div>
 
-          @if (column.type === 'checkbox') {
-            <div class="filter-checkbox-wrapper">
-              <input
-                type="checkbox"
-                [id]="'filter' + column.key"
-                [(ngModel)]="filterForm[column.key]"
-                (change)="applyFilters()"
-                class="filter-checkbox">
-            </div>
-          }
+  @if (conditionFields.length) {
+    <div class="filter-conditions" role="table" [attr.aria-label]="strings.conditions_aria">
+      @if (rows.length) {
+        <div class="filter-condition filter-condition-head filter-sr-only" role="row">
+          <span role="columnheader">{{ strings.col_join }}</span>
+          <span role="columnheader">{{ strings.col_field }}</span>
+          <span role="columnheader">{{ strings.col_operator }}</span>
+          <span role="columnheader">{{ strings.col_value }}</span>
+          <span role="columnheader"></span>
         </div>
       }
-    }
-  </div>
-  <hr>
+      @for (row of rows; track row.index) {
+        <div class="filter-condition" role="row" [class.incomplete]="row.incomplete">
+          <span class="filter-join" [class.or]="row.join === 'or'" role="cell">{{ joinText(row.join) }}</span>
+          <select class="filter-select" role="cell" [attr.aria-label]="strings.col_field"
+                  [ngModel]="row.condition.f" (ngModelChange)="changeField(row.index, $event)">
+            @for (column of conditionFields; track column.key) {
+              <option [value]="column.key">{{ column.header }}</option>
+            }
+          </select>
+          <select class="filter-select filter-operator" role="cell" [attr.aria-label]="strings.col_operator"
+                  [ngModel]="row.condition.o" (ngModelChange)="changeOperator(row.index, $event)">
+            @for (op of row.operators; track op.value) {
+              <option [value]="op.value">{{ op.label }}</option>
+            }
+          </select>
+          @if (row.kind === 'choice') {
+            <select class="filter-select filter-value" role="cell" [attr.aria-label]="strings.col_value"
+                    [ngModel]="row.condition.v" (ngModelChange)="changeValue(row.index, $event)">
+              @if (!row.condition.v) {
+                <option value="" disabled>{{ strings.value_placeholder }}</option>
+              }
+              @for (option of rowOptions(row); track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          } @else {
+            <input class="filter-input filter-value" role="cell" [type]="row.inputType" [attr.aria-label]="strings.col_value"
+                   [placeholder]="strings.value_placeholder" maxlength="200"
+                   [ngModel]="row.condition.v" (ngModelChange)="changeValue(row.index, $event)"
+                   (keyup.enter)="applyFilters()">
+          }
+          <button type="button" class="filter-remove" role="cell" (click)="removeCondition(row.index)"
+                  [attr.aria-label]="strings.remove_condition_aria">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                 stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      }
+    </div>
+  }
 
-  <div class="filter-grid">
-    <div>
-      <label for="filterSortBy" class="filter-label">{{ strings.sort_by_label }}</label>
-      <select id="filterSortBy" [(ngModel)]="sortBy" class="filter-select">
-        <option value="">{{ strings.sort_by_placeholder }}</option>
-        @for (column of filterColumns; track column) {
-          @if (column.canSort) {
+  <div class="filter-footer">
+    @if (conditionFields.length) {
+      <div class="filter-add-row">
+        <button type="button" class="filter-add" (click)="addCondition()" [disabled]="!canAdd">+ {{ strings.add_condition }}</button>
+        @if (!canAdd) {
+          <span class="filter-hint">{{ strings.max_reached }}</span>
+        }
+        @if (showIncompleteHint) {
+          <span class="filter-hint warn" role="status">{{ strings.incomplete_hint }}</span>
+        }
+      </div>
+    }
+    @if (sortFields.length) {
+      <div class="filter-sort">
+        <label for="filterSortBy" class="filter-sort-label">{{ strings.sort_by_label }}</label>
+        <select id="filterSortBy" class="filter-select" [(ngModel)]="state.sortBy">
+          <option value="">{{ strings.sort_by_placeholder }}</option>
+          @for (column of sortFields; track column.key) {
             <option [value]="column.key">{{ column.header }}</option>
           }
-        }
-      </select>
-    </div>
-    <div>
-      <label for="filterSortDirection" class="filter-label">{{ strings.sort_direction_label }}</label>
-      <select id="filterSortDirection" [(ngModel)]="sortDirection" class="filter-select">
-        <option value="asc">{{ strings.sort_direction_asc }}</option>
-        <option value="desc">{{ strings.sort_direction_desc }}</option>
-      </select>
+        </select>
+        <div class="filter-direction" role="group" [attr.aria-label]="strings.sort_direction_label">
+          <button type="button" [class.active]="state.sortDirection === 'asc'" [attr.aria-pressed]="state.sortDirection === 'asc'"
+                  (click)="state.sortDirection = 'asc'" [attr.title]="strings.sort_direction_asc"
+                  [attr.aria-label]="strings.sort_direction_asc">↑<span class="filter-direction-text"> {{ strings.sort_asc_short }}</span></button>
+          <button type="button" [class.active]="state.sortDirection === 'desc'" [attr.aria-pressed]="state.sortDirection === 'desc'"
+                  (click)="state.sortDirection = 'desc'" [attr.title]="strings.sort_direction_desc"
+                  [attr.aria-label]="strings.sort_direction_desc">↓<span class="filter-direction-text"> {{ strings.sort_desc_short }}</span></button>
+        </div>
+      </div>
+    }
+    <div class="filter-buttons-container">
+      <button type="button" (click)="clearFilters()" class="filter-button clear">{{ strings.clear_button }}</button>
+      <button type="button" (click)="applyFilters()" class="filter-button apply">{{ strings.apply_button }}</button>
     </div>
   </div>
-
-  <div class="filter-buttons-container">
-    <button (click)="clearFilters()" class="filter-button clear">
-      {{ strings.clear_button }}
-    </button>
-    <button (click)="applyFilters()" class="filter-button apply">
-      {{ strings.apply_button }}
-    </button>
-  </div>
-</div>
+</section>

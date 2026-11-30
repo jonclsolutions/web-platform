@@ -76,10 +76,11 @@ describe('ProjectsComponent', () => {
         { key: 'waiting_threads_count', header: 'projects.col_waiting', type: 'count' });
       expect(component.projectColumns.find(c => c.key === 'assignee_name')?.header).toBe('projects.col_assignee');
       expect(component.trashProjectColumns.map(c => c.key)).toEqual(['id', 'name', 'deleted_at']);
-      expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'name', 'visibility', 'status', 'platform', 'preset', 'unread', 'assigned_to_me']);
-      expect((component.filterColumns[5] as any).options.map((o: any) => o.value)).toEqual(['overdue', 'waiting', 'approvals_pending', 'checkpoints_overdue']);
-      expect((component.filterColumns[6] as any).options).toEqual([{ value: '1', label: 'projects.filter_unread_yes' }]);
-      expect((component.filterColumns[7] as any).options).toEqual([{ value: '1', label: 'projects.filter_mine_yes' }]);
+      expect(component.filterColumns.map(c => c.key)).toEqual(['status', 'assignee_id', 'name', 'contact_email', 'visibility', 'platform', 'created_at', 'id', 'preset', 'unread', 'assigned_to_me']);
+      expect(component.filterColumns.filter(c => c.quick).map(c => c.key)).toEqual(['preset', 'unread', 'assigned_to_me']);
+      expect((component.filterColumns[8] as any).options.map((o: any) => o.value)).toEqual(['overdue', 'waiting', 'approvals_pending', 'checkpoints_overdue']);
+      expect((component.filterColumns[9] as any).options).toEqual([{ value: '1', label: 'projects.filter_unread_yes' }]);
+      expect((component.filterColumns[10] as any).options).toEqual([{ value: '1', label: 'projects.filter_mine_yes' }]);
       expect(component.detailsColumns.length).toBe(14);
       expect(component.t('btn_manage')).toBe('projects.btn_manage');
     });

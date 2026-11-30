@@ -52,7 +52,7 @@ describe('SalesLeadsComponent', () => {
     ]);
     expect(component.salesLeadColumns.map(c => c.key)).toEqual(['id', 'subject_name', 'status', 'priority', 'salesman_name', 'last_contact_date', 'created_at']);
     expect(component.trashSalesLeadColumns.map(c => c.key)).toEqual(['id', 'subject_name', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'subject_name', 'status', 'priority', 'salesman_name']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['status', 'priority', 'subject_name', 'contact_person', 'contact_email', 'salesman_name', 'last_contact_date', 'created_at', 'id']);
     expect(component.detailsColumns.length).toBe(18);
     expect(component.t('btn_link')).toBe('sales-leads.btn_link');
   });

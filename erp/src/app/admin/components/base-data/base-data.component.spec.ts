@@ -255,30 +255,64 @@ describe('BaseDataComponent', () => {
 
   describe('filters and paging', () => {
     /**
-     * @description Applying filters merges them, goes back to page 1 and reloads.
-     * @input  currentPage = 3; applyFilters({ name: 'abc' })
-     * @output filters = { sort_by: 'id', sort_direction: 'desc', name: 'abc' }; currentPage = 1; refreshData() called
+     * @description "Filtrovat" replaces the filters with the whole state of the builder (empty values
+     *   dropped), goes back to page 1 and reloads (filter audit F-02: a merge kept emptied filters).
+     * @input  filters { name: 'old', status: 'x' }, currentPage = 3; applyFilters({ name: 'abc', status: '', sort_by: 'id' })
+     * @output filters = { name: 'abc', sort_by: 'id' }; currentPage = 1; refreshData() called
      */
-    it('applyFilters() merges the filters, resets the page and reloads', () => {
+    it('applyFilters() replaces the filters, resets the page and reloads', () => {
+      component.filters = { name: 'old', status: 'x' };
       component.currentPage = 3;
-      component.applyFilters({ name: 'abc' });
-      expect(component.filters).toEqual({ sort_by: 'id', sort_direction: 'desc', name: 'abc' });
+      component.applyFilters({ name: 'abc', status: '', sort_by: 'id' });
+      expect(component.filters).toEqual({ name: 'abc', sort_by: 'id' });
       expect(component.currentPage).toBe(1);
       expect(component.refreshCalls).toBe(1);
     });
 
     /**
-     * @description Clearing filters restores the default sorting and reloads from page 1.
-     * @input  filters with name 'abc', currentPage = 2; clearFilters()
-     * @output filters = { sort_by: 'id', sort_direction: 'desc' }; currentPage = 1; refreshData() called
+     * @description The trash of the page (only_trashed) survives "Filtrovat"; a link preset stays
+     *   unless the builder owns it - then the builder's value wins ('' = off).
+     * @input  linkPresets ['errors']; filters { only_trashed, preset: 'errors' }; apply without preset;
+     *         then apply with preset ''.
+     * @output 1st: only_trashed + preset kept; 2nd: preset gone.
      */
-    it('clearFilters() restores the defaults and reloads', () => {
-      component.filters = { sort_by: 'name', sort_direction: 'asc', name: 'abc' };
+    it('applyFilters() keeps the trash and a link preset the builder does not own', () => {
+      (component as any).linkPresets = ['errors'];
+      component.filters = { only_trashed: 'true', preset: 'errors' };
+      component.applyFilters({ conditions: '[]' });
+      expect(component.filters).toEqual({ conditions: '[]', only_trashed: 'true', preset: 'errors' });
+      component.applyFilters({ preset: '' });
+      expect(component.filters).toEqual({ only_trashed: 'true' });
+    });
+
+    /**
+     * @description "Vymazat" returns to the page's own defaults (captured before anything was
+     *   applied, F-05), not to a fixed id sort, and reloads from page 1.
+     * @input  page defaults { sort_by: 'name', sort_direction: 'asc' } captured; filters with conditions,
+     *         currentPage = 2; clearFilters()
+     * @output filters = the defaults; currentPage = 1; refreshData() called
+     */
+    it('clearFilters() restores the page defaults and reloads', () => {
+      component.filters = { sort_by: 'name', sort_direction: 'asc' };
+      (component as any).captureFilterDefaults();
+      component.filters = { sort_by: 'id', sort_direction: 'desc', conditions: '[{"f":"id","o":"eq","v":"1"}]' };
       component.currentPage = 2;
       component.clearFilters();
-      expect(component.filters).toEqual({ sort_by: 'id', sort_direction: 'desc' });
+      expect(component.filters).toEqual({ sort_by: 'name', sort_direction: 'asc' });
       expect(component.currentPage).toBe(1);
       expect(component.refreshCalls).toBe(1);
+    });
+
+    /**
+     * @description Conditions set by a link of the page replace those of the same field.
+     * @input  filters with conditions [ip = 1, id = 2]; filtersWithConditions([ip = 3]).
+     * @output conditions [id = 2, ip = 3].
+     */
+    it('filtersWithConditions() replaces the conditions of the same field', () => {
+      component.filters = { conditions: JSON.stringify([{ f: 'ip', o: 'eq', v: '1' }, { f: 'id', o: 'eq', v: '2' }]) };
+      const next = (component as any).filtersWithConditions([{ f: 'ip', o: 'eq', v: '3' }]);
+      expect(JSON.parse(next.conditions)).toEqual([{ f: 'id', o: 'eq', v: '2' }, { f: 'ip', o: 'eq', v: '3' }]);
+      expect(component.activeFilterCount).toBe(2);
     });
 
     /**

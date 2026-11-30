@@ -157,12 +157,16 @@ describe('OrdersComponent', () => {
     /**
      * @description The tab modes set the filters: all (newest first), pending tasks (open states), trash (only_trashed).
      * @input  setTableMode('pending_tasks'), ('trash'), ('all'); clearFilters() in pending mode
-     * @output status 'pending,confirmed,processing,shipped'; only_trashed 'true' and trash shown; plain sorting; clear keeps the mode filters
+     * @output the open states as conditions of the filter builder (state = any of them); only_trashed 'true'
+     *   and trash shown; plain sorting; clear keeps the mode filters
      */
     it('switches the table modes', () => {
       component.currentPage = 3;
       component.setTableMode('pending_tasks');
-      expect(component.filters).toEqual({ sort_by: 'created_at', sort_direction: 'desc', status: 'pending,confirmed,processing,shipped' });
+      expect(component.filters).toEqual(jasmine.objectContaining({ sort_by: 'created_at', sort_direction: 'desc' }));
+      expect(JSON.parse(component.filters['conditions'] as string).map((c: any) => [c.f, c.o, c.v])).toEqual([
+        ['status', 'eq', 'pending'], ['status', 'eq', 'confirmed'], ['status', 'eq', 'processing'], ['status', 'eq', 'shipped'],
+      ]);
       expect(component.currentPage).toBe(1);
       component.setTableMode('trash');
       expect(component.filters['only_trashed']).toBe('true');
@@ -174,7 +178,7 @@ describe('OrdersComponent', () => {
       component.filters['search'] = 'x';
       component.clearFilters();
       expect(component.filters['search']).toBeUndefined();
-      expect(component.filters['status']).toBe('pending,confirmed,processing,shipped');
+      expect(JSON.parse(component.filters['conditions'] as string).length).toBe(4);
     });
 
     /**

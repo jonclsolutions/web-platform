@@ -52,6 +52,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 class ProjectController extends Controller
 {
@@ -67,6 +69,26 @@ class ProjectController extends Controller
 
     /** @description Most orders offered by the order select of the create form (newest first). */
     private const ORDER_OPTIONS_LIMIT = 500;
+
+    /**
+     * @description Fields the projects may be filtered by with the conditions of the filter builder
+     *   (ListFilter) - the name too, which the old filter of the admin sent but the API ignored
+     *   (filter audit A-01), and the administrator the project is assigned to.
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'            => ListField::number('id'),
+            'name'          => ListField::text('name'),
+            'contact_email' => ListField::text('contact_email'),
+            'visibility'    => ListField::choice('visibility'),
+            'status'        => ListField::choice('status', Project::STATUSES),
+            'platform'      => ListField::choice('platform'),
+            'assignee_id'   => ListField::choice('assignee_id'),
+            'created_at'    => ListField::date('created_at'),
+        ];
+    }
 
     /** @description List presets of links ("waiting for you" counters - dashboard, calendar). */
     private const PRESETS = ['overdue', 'waiting', 'approvals_pending', 'checkpoints_overdue'];
@@ -102,6 +124,9 @@ class ProjectController extends Controller
         if (filter_var($request->input('assigned_to_me', false), FILTER_VALIDATE_BOOLEAN)) {
             $query->where('assignee_id', $request->user()?->id);
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'id', 'desc');
 

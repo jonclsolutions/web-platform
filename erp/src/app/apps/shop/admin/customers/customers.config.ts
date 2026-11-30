@@ -201,8 +201,14 @@ export function createCustomerTrashColumns(i18n: AdminLocalizationService): Core
 }
 
 export function createCustomerFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (ShopCustomerController::filterFields() of the API); the
+  // full-text search is the builder's own field.
   return [
-    { key: 'search', header: i18n.getValue(`${SECTION}.filter_search_label`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_search_placeholder`), canSort: false },
+    { key: 'email', header: i18n.getValue(`${SECTION}.col_email`), type: 'text', placeholder: '', canSort: true },
+    { key: 'last_name', header: i18n.getValue(`${SECTION}.col_last_name`), type: 'text', placeholder: '', canSort: true },
+    { key: 'first_name', header: i18n.getValue(`${SECTION}.col_first_name`), type: 'text', placeholder: '', canSort: true },
+    { key: 'phone', header: i18n.getValue(`${SECTION}.col_phone`), type: 'text', placeholder: '', canSort: false },
+    { key: 'city', header: i18n.getValue(`${SECTION}.field_city_label`), type: 'text', placeholder: '', canSort: true },
     {
       key: 'is_active', header: i18n.getValue(`${SECTION}.filter_status_label`), type: 'select',
       options: [
@@ -211,6 +217,9 @@ export function createCustomerFilterColumns(i18n: AdminLocalizationService): Cor
       ],
       placeholder: i18n.getValue(`${SECTION}.filter_status_placeholder`), canSort: true,
     },
+    { key: 'total_spent', header: i18n.getValue(`${SECTION}.col_total_spent`), type: 'number', placeholder: '', canSort: true },
+    { key: 'created_at', header: i18n.getValue(`${SECTION}.details_registration`), type: 'date', placeholder: '', canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: '', canSort: true },
   ];
 }
 

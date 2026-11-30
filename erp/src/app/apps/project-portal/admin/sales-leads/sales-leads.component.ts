@@ -204,10 +204,6 @@ export class SalesLeadsComponent extends BaseDataComponent<any> implements Core.
     this.forceFullRefresh(this.filters);
   }
 
-  override clearFilters(): void {
-    this.filters = { ...this.defaultFilters };
-    this.refreshData();
-  }
 
   override exportActiveTable(): void {
     this.activeTable?.exportToCSV();

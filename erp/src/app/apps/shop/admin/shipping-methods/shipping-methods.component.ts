@@ -128,10 +128,5 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
     return super.getItemDetails(id).pipe(Core.map((method: any) => this.mapListRow(method)));
   }
 
-  override clearFilters(): void {
-    this.filters = { sort_by: 'sort_order', sort_direction: 'asc' };
-    this.currentPage = 1;
-    this.refreshData();
-  }
 
 }

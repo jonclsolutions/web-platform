@@ -6,7 +6,7 @@
  * @created 2026
  * @description Unit tests of ActionMenuBuilderComponent – the "⋯ Actions" dropdown of the admin
  *   toolbars (open/close, outside click, action emit, position inside the viewport, the attention
- *   dot of an item and of the trigger).
+ *   dot of an item and of the trigger, the visible "Filtry" button with the number of filters).
  * @dependencies
  * - AdminLocalizationService (stub: the label of the main button)
  */
@@ -266,4 +266,38 @@ describe('ActionMenuBuilderComponent', () => {
     expect(trigger().getAttribute('title')).toBe('Being prepared');
     expect(items()[0].querySelector('.action-menu-dot--preparing')).not.toBeNull();
   }));
+
+  /**
+   * @description The filter action of the page is a "Filtry" button of its own (filter audit F-03),
+   *   never in the menu: it shows the number of active filters, aria-pressed while the panel is
+   *   open, emits its action; hidden when its config may not be shown.
+   * @input configs [toggleFilters, export]; filterCount 0 → 3; filtersOpen true; click; showIf false.
+   * @output menu [Export]; label filter-form.toggle, no badge → badge '3', aria-label
+   *   filter-form.toggle_aria, aria-pressed 'true'; emits 'toggleFilters'; no button.
+   */
+  it('shows the filters as their own button with the number of filters', () => {
+    const emitted: string[] = [];
+    component.actionTriggered.subscribe((a: string) => emitted.push(a));
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('configs', [{ action: 'toggleFilters', label: 'Filtry' }, { action: 'export', label: 'Export' }]);
+    fixture.detectChanges();
+    const button = () => el.querySelector('.action-menu-filter') as HTMLButtonElement | null;
+
+    expect(component.menuConfigs.map(c => c.action)).toEqual(['export']);
+    expect(button()!.querySelector('.action-menu-filter-label')!.textContent!.trim()).toBe('filter-form.toggle');
+    expect(button()!.querySelector('.action-menu-filter-count')).toBeNull();
+
+    fixture.componentRef.setInput('filterCount', 3);
+    fixture.componentRef.setInput('filtersOpen', true);
+    fixture.detectChanges();
+    expect(button()!.querySelector('.action-menu-filter-count')!.textContent!.trim()).toBe('3');
+    expect(button()!.getAttribute('aria-label')).toBe('filter-form.toggle_aria');
+    expect(button()!.getAttribute('aria-pressed')).toBe('true');
+    button()!.click();
+    expect(emitted).toEqual(['toggleFilters']);
+
+    fixture.componentRef.setInput('configs', [{ action: 'toggleFilters', label: 'Filtry', showIf: false }]);
+    fixture.detectChanges();
+    expect(button()).toBeNull();
+  });
 });

@@ -21,6 +21,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Database\Like;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 /**
  * @description Controller for managing payment method configurations.
@@ -29,6 +32,25 @@ use App\Support\Http\PerPage;
 class ShopPaymentMethodController extends Controller
 {
     use LogsActivity, AppliesSafeSorting;
+
+    /**
+     * @description Fields the payment methods may be filtered by with the conditions of the filter builder
+     *   (ListFilter) - the ID and the name too, which the old filter of the admin sent but the API
+     *   ignored (filter audit A-01).
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'          => ListField::number('id'),
+            'name'        => ListField::text('name'),
+            'code'        => ListField::text('code'),
+            'provider'    => ListField::choice('provider'),
+            'price'       => ListField::number('price'),
+            'is_active'   => ListField::choice('is_active', ['1', '0']),
+            'is_external' => ListField::choice('is_external', ['1', '0']),
+        ];
+    }
 
     /**
      * Retrieves a paginated list of payment methods with optional filtering by status or provider.
@@ -42,14 +64,17 @@ class ShopPaymentMethodController extends Controller
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
         if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('name', 'like', "%$s%")
-                ->orWhere('code', 'like', "%$s%")
-                ->orWhere('provider', 'like', "%$s%"));
+            $query->where(fn($q) => $q->whereRaw(Like::sql('name'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('code'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('provider'), [Like::pattern((string) $s)]));
         }
 
         foreach (['provider', 'is_active', 'is_external'] as $f) {
             if ($request->filled($f)) $query->where($f, $request->input($f));
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'sort_order', 'asc');
 

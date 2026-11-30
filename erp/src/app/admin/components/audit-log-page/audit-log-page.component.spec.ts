@@ -57,8 +57,8 @@ describe('AuditLogPageComponent', () => {
    *   are shared (`audit-log`), the caption is the page's.
    * @input  route data { auditLog: CONFIG }
    * @output apiEndpoint 'demo/logs'; sort created_at desc; caption 'demo-logs.table_header';
-   *   column header 'audit-log.col_time'; details button only; 7 columns; filters incl. the hidden
-   *   time sorting and the days; 10 readable details; labels of type and module (2 definitions)
+   *   column header 'audit-log.col_time'; details button only; 7 columns; filter builder fields
+   *   (event first, the day as one date field, the ID a number); 10 readable details; labels of type and module (2 definitions)
    */
   it('is configured by its route', () => {
     expect(component.apiEndpoint).toBe('demo/logs');
@@ -67,9 +67,9 @@ describe('AuditLogPageComponent', () => {
     expect(component.tableColumns.map(c => c.key)).toEqual(['id', 'created_at', 'user_plain', 'event_type', 'module', 'description', 'origin']);
     expect(component.tableColumns[1].header).toBe('audit-log.col_time');
     expect(component.buttons.map(b => [b.action, b.header_name])).toEqual([['details', 'audit-log.btn_details']]);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'created_at', 'user_plain', 'event_type', 'module', 'origin', 'date_from', 'date_to']);
-    expect(component.filterColumns.find(c => c.key === 'created_at')).toEqual(jasmine.objectContaining({ type: 'hidden', canSort: true }));
-    expect(component.filterColumns.filter(c => c.type === 'date').map(c => c.key)).toEqual(['date_from', 'date_to']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['event_type', 'module', 'user_plain', 'origin', 'description', 'created_at', 'id']);
+    expect(component.filterColumns.find(c => c.key === 'created_at')).toEqual(jasmine.objectContaining({ type: 'date', canSort: true }));
+    expect(component.filterColumns.find(c => c.key === 'id')).toEqual(jasmine.objectContaining({ type: 'number' }));
     expect(component.detailsColumns.map(c => c.key)).toEqual(['id', 'created_at', 'event_type', 'module', 'description', 'author_label', 'origin', 'affected_label', 'changes_text', 'context_text']);
     expect(component.inputDefinitions.map(d => d.column_name)).toEqual(['event_type', 'module']);
   });
@@ -265,7 +265,8 @@ describe('AuditLogPageComponent', () => {
    * @input a row about User #3 by eva@x.cz from 10.0.0.1; without / with core-administrators-view;
    *   rendered; click on the author link; then showAllBy('origin').
    * @output account id null / 3 with the link /admin/core/administrators?record=3; filters
-   *   user_plain eva@x.cz, detail closed, panel open; filters origin 10.0.0.1.
+   *   user_plain eva@x.cz, detail closed, panel open; then also origin 10.0.0.1 - as conditions of the
+   *   filter builder ("=").
    */
   it('links the account, the author and the IP from the detail', () => {
     ctx.permissions.granted = new Set();
@@ -278,10 +279,10 @@ describe('AuditLogPageComponent', () => {
     expect(links.map(l => l.textContent!.trim())).toEqual(['audit-log.link_open_account', 'audit-log.link_author_rows', 'audit-log.link_ip_rows']);
     expect(links[0].getAttribute('href')).toBe('/admin/core/administrators?record=3');
     links[1].click();
-    expect(component.filters).toEqual(jasmine.objectContaining({ user_plain: 'eva@x.cz' }));
+    expect(JSON.parse(component.filters['conditions'] as string)).toEqual([{ f: 'user_plain', o: 'eq', v: 'eva@x.cz' }]);
     expect([component.showDetails, component.isFilterVisible]).toEqual([false, true]);
     component.showAllBy('origin', '10.0.0.1');
-    expect(component.filters).toEqual(jasmine.objectContaining({ origin: '10.0.0.1' }));
+    expect(JSON.parse(component.filters['conditions'] as string)).toEqual([{ f: 'user_plain', o: 'eq', v: 'eva@x.cz' }, { f: 'origin', o: 'eq', v: '10.0.0.1' }]);
   });
 
   /**

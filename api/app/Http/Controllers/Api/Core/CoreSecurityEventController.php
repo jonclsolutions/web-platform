@@ -39,6 +39,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Http\ListField;
+use App\Support\Http\ListFilter;
 
 class CoreSecurityEventController extends Controller
 {
@@ -49,6 +51,23 @@ class CoreSecurityEventController extends Controller
 
     /** Longest period of the volume chart (days). */
     private const MAX_STATS_DAYS = 90;
+
+    /**
+     * @description Fields the security events may be filtered by with the conditions of the filter builder
+     *   (ListFilter); the day of the event is the day it was last seen.
+     * @return array<string, ListField>
+     */
+    private function filterFields(): array
+    {
+        return [
+            'id'           => ListField::number('id'),
+            'event_type'   => ListField::choice('event_type'),
+            'severity'     => ListField::choice('severity'),
+            'status'       => ListField::choice('status', CoreSecurityEvent::STATUSES),
+            'ip_address'   => ListField::text('ip_address'),
+            'last_seen_at' => ListField::date('last_seen_at'),
+        ];
+    }
 
     /**
      * @description Paginated overview of security events with filters for triage.
@@ -84,6 +103,9 @@ class CoreSecurityEventController extends Controller
                 $query->where('last_seen_at', '<=', preg_match('/^\d{4}-\d{2}-\d{2}$/D', $dateTo) ? "{$dateTo} 23:59:59" : $dateTo);
             }
         }
+
+        // Conditions of the filter builder (field · operator · value, ListFilter).
+        ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'last_seen_at', 'desc');
 

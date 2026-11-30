@@ -162,17 +162,16 @@ export function createTableColumns(i18n: AdminLocalizationService): Core.ColumnD
 }
 
 export function createFilterColumns(i18n: AdminLocalizationService): Core.FilterColumns[] {
+  // Fields of the filter builder (CoreSecurityEventController::filterFields() of the API).
   return [
-    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
     { key: 'event_type', header: i18n.getValue(`${SECTION}.col_event_type`), type: 'select', options: eventTypeOptions(i18n), placeholder: i18n.getValue(`${SECTION}.filter_event_type_placeholder`), canSort: true },
     { key: 'severity', header: i18n.getValue(`${SECTION}.col_severity`), type: 'select', options: mapLabeledOptions(SECTION, SEVERITY_VALUES, SEVERITY_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_severity_placeholder`), canSort: true },
     { key: 'status', header: i18n.getValue(`${SECTION}.col_status`), type: 'select', options: mapLabeledOptions(SECTION, STATUS_VALUES, STATUS_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_status_placeholder`), canSort: true },
+    // "=" for exactly one address (a link "všechny události z této IP" uses it), "contains" for a part.
     { key: 'ip_address', header: i18n.getValue(`${SECTION}.col_ip`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_ip_placeholder`), canSort: true },
-    // The default sorting of the list (the newest first) - offered in the sorting, no field.
-    { key: 'last_seen_at', header: i18n.getValue(`${SECTION}.col_last_seen`), type: 'hidden', placeholder: '', canSort: true },
-    // Last occurrence from / to a day (a click on a chart day fills both).
-    { key: 'date_from', header: i18n.getValue(`${SECTION}.filter_date_from`), type: 'date', placeholder: i18n.getValue(`${SECTION}.filter_date_placeholder`), canSort: false },
-    { key: 'date_to', header: i18n.getValue(`${SECTION}.filter_date_to`), type: 'date', placeholder: i18n.getValue(`${SECTION}.filter_date_placeholder`), canSort: false },
+    // The day of the last occurrence (a click on a chart day sets "= that day"); the default sorting.
+    { key: 'last_seen_at', header: i18n.getValue(`${SECTION}.col_last_seen`), type: 'date', placeholder: '', canSort: true },
+    { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
   ];
 }
 

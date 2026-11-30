@@ -594,10 +594,6 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
 
   override refreshData(): void { this.forceFullRefresh(this.filters); }
 
-  override applyFilters(newFilters: any): void { this.filters = { ...newFilters }; this.refreshData(); }
-
-  override clearFilters(): void { this.filters = { sort_by: 'id', sort_direction: 'desc' }; this.refreshData(); }
-
   override handleCreateFormOpened(): void {
     this.selectedItemForEdit = null;
     this.recordHeading = '';

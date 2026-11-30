@@ -17,6 +17,30 @@
             "area": "core",
             "part": "public",
             "text": "Pages may load Google scripts only from www.googletagmanager.com (the analytics loader), no longer from any of its subdomains."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Filters of every admin table are now conditions Field · Operator · Value (=, ≠, >, ≥, <, ≤, contains, starts with): several \"=\" of one field mean or, the rest and; a new row takes a value not used yet. Opened by a visible Filters button with the number of filters; the panel has no explanatory texts."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Filters: a filter from a link (e.g. Errors only) no longer comes back after Clear, an emptied or removed filter is no longer sent again, and Clear restores the default order of the page."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Filters: an IP address or another exact value is found exactly with \"=\" instead of only by a part of it; % and _ in a search are taken literally."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Products can be sorted and filtered by price; filters by price, amount and day of orders, customers and coupons are checked by the API (an invalid value gives a clear error)."
         }
     ],
     "releases": [

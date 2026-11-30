@@ -53,6 +53,7 @@ describe('ExternalLinksComponent', () => {
    */
   it('sorts by name by default', () => {
     expect(component.filters).toEqual({ sort_by: 'name', sort_direction: 'asc' });
+    component.ngDoCheck(); // the first check of Angular remembers the defaults of the page
     component.filters = { sort_by: 'id', sort_direction: 'desc', name: 'x' };
     component.clearFilters();
     expect(component.filters).toEqual({ sort_by: 'name', sort_direction: 'asc' });
