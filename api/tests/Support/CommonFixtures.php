@@ -7,8 +7,8 @@
  * @author JS
  * @created 2026
  * @description Test helpers shared by the tests of the core and of the applications: stored
- *   attachments, the captcha of the public forms, fake / real upload files, import files and a
- *   broken mailer.
+ *   attachments, the captcha of the public forms, fake / real upload files, import files, a
+ *   broken mailer and a published legal document.
  * @dependencies
  * - App\Models\Core\CoreAttachment; Illuminate\Http\UploadedFile (fake files), Storage, Http.
  */
@@ -120,5 +120,24 @@ trait CommonFixtures
     protected function breakMailer(): void
     {
         config(['mail.default' => 'broken', 'mail.mailers.broken' => ['transport' => 'does-not-exist']]);
+    }
+
+    /**
+     * @description Publishes a one-section legal document (its type is created when missing) - the
+     *   version a consent of a public form points to.
+     * @param string $slug 'gdpr' | 'tos' | 'cookies'.
+     * @param string $lang Language of the version.
+     * @param string $text Wording of the section (another text = a new version).
+     * @return \App\Models\Legal\DocumentVersion
+     */
+    protected function publishLegalDocument(string $slug, string $lang = 'cz', string $text = 'Text'): \App\Models\Legal\DocumentVersion
+    {
+        $type = \App\Models\Legal\DocumentType::firstOrCreate(['slug' => $slug], ['title' => strtoupper($slug)]);
+        \App\Models\Legal\DocumentSection::updateOrCreate(
+            ['document_type_id' => $type->id, 'lang' => $lang, 'position' => 1],
+            ['heading' => 'Intro', 'content' => $text]
+        );
+
+        return \App\Support\Legal\LegalDocuments::publish($type->id, $lang, now()->toDateString(), null);
     }
 }

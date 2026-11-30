@@ -15,6 +15,7 @@
 
 namespace Tests\Apps\Web\Feature;
 
+use App\Apps\Web\Models\WebJob;
 use App\Apps\Web\Models\WebJobApplication;
 use App\Apps\Web\Models\WebLog;
 use Illuminate\Support\Facades\Storage;
@@ -41,6 +42,8 @@ class JobApplicationTest extends TestCase
         Storage::fake('private');
         Storage::fake('public');
         $this->fakeCaptcha();
+        // The open position of the public form (VP-24: the form sends its slug).
+        WebJob::create(['slug' => 'developer', 'title_i18n' => ['cz' => 'Developer', 'en' => 'Developer EN'], 'is_active' => true]);
     }
 
     /**
@@ -51,7 +54,7 @@ class JobApplicationTest extends TestCase
     private function payload(array $overrides = []): array
     {
         return array_merge([
-            'first_name' => 'Eva', 'last_name' => 'Kralova', 'email' => 'eva@example.com', 'position_name' => 'Developer',
+            'first_name' => 'Eva', 'last_name' => 'Kralova', 'email' => 'eva@example.com', 'job' => 'developer', 'lang' => 'en',
             'dataProcessingAgreement' => '1', 'cv_file' => $this->upload('cv.pdf'),
         ] + $this->captcha(), $overrides);
     }
@@ -59,15 +62,20 @@ class JobApplicationTest extends TestCase
     /**
      * @description The public form stores the application and its CV (folder web/cv_files).
      * @input POST /api/job_applications with cv.pdf.
-     * @output 201 {full_name 'Eva Kralova', 1 attachment}; file stored; web log 'create' naming the
-     *   position only - no name in the description, no personal field or CV name in the context (GDPR).
+     * @output 201 with the id only (no copy, no link to the CV - VP-23); the position is the Czech
+     *   title of the job (VP-24); the consent kept with its time (VP-13); file stored; web log
+     *   'create' naming the position only - no name in the description, no personal field or CV
+     *   name in the context (GDPR).
      */
     public function test_public_application(): void
     {
-        $this->post('/api/job_applications', $this->payload(), ['Accept' => 'application/json'])
-            ->assertCreated()->assertJsonPath('data.full_name', 'Eva Kralova')->assertJsonCount(1, 'data.attachments');
+        $response = $this->post('/api/job_applications', $this->payload(), ['Accept' => 'application/json'])->assertCreated();
 
-        $cv = WebJobApplication::sole()->attachments->sole();
+        $application = WebJobApplication::sole();
+        $this->assertSame(['data' => ['id' => $application->id]], $response->json());
+        $this->assertSame(['Eva', 'Kralova', 'Developer'], [$application->first_name, $application->last_name, $application->position_name]);
+        $this->assertNotNull($application->privacy_consent_at);
+        $cv = $application->attachments->sole();
         $this->assertStringStartsWith('web/cv_files/', $cv->path);
         Storage::disk('private')->assertExists($cv->path);
         $this->assertWebLog('create', 'New job application for position: Developer');
@@ -86,7 +94,7 @@ class JobApplicationTest extends TestCase
     public function test_public_application_validation_and_rate_limit(): void
     {
         $this->postJson('/api/job_applications', ['first_name' => 'Eva'] + $this->captcha())->assertStatus(422)
-            ->assertJsonPath('errors.cv_file.0', 'Please upload your CV.')->assertJsonValidationErrors(['dataProcessingAgreement', 'email']);
+            ->assertJsonPath('errors.cv_file.0', 'Please upload your CV.')->assertJsonValidationErrors(['dataProcessingAgreement', 'email', 'job']);
         $this->post('/api/job_applications', $this->payload(['cv_file' => $this->upload('cv.exe', 1, 'application/octet-stream')]), ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonPath('errors.cv_file.0', 'Allowed formats for the CV are PDF, Word, images, or archives.');
 
@@ -94,6 +102,31 @@ class JobApplicationTest extends TestCase
             $this->post('/api/job_applications', $this->payload(['email' => "eva{$i}@example.com"]), ['Accept' => 'application/json'])->assertCreated();
         }
         $this->post('/api/job_applications', $this->payload(['email' => 'eva4@example.com']), ['Accept' => 'application/json'])->assertStatus(429);
+    }
+
+    /**
+     * @description The position comes only from an open job (VP-24): a text from the browser, an
+     *   unknown or a closed position is refused; the privacy policy version of the page's language
+     *   is kept with the consent (VP-13).
+     * @input position_name 'CEO' without job; job 'ceo'; the job closed; GDPR published in en; a
+     *   valid application with lang en.
+     * @output 422 job ×3; then 201 with the en version id.
+     */
+    public function test_public_application_takes_only_an_open_position(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->post('/api/job_applications', $this->payload(['job' => null, 'position_name' => 'CEO']), ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors(['job']);
+        $this->post('/api/job_applications', $this->payload(['job' => 'ceo']), ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonPath('errors.job.0', 'The position is not open any more.');
+        WebJob::where('slug', 'developer')->update(['is_active' => false]);
+        $this->post('/api/job_applications', $this->payload(), ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors(['job']);
+        $this->assertSame(0, WebJobApplication::count());
+
+        WebJob::where('slug', 'developer')->update(['is_active' => true]);
+        $en = $this->publishLegalDocument('gdpr', 'en');
+        $this->post('/api/job_applications', $this->payload(), ['Accept' => 'application/json'])->assertCreated();
+        $this->assertSame($en->id, WebJobApplication::sole()->privacy_policy_version_id);
     }
 
     /**
@@ -161,7 +194,7 @@ class JobApplicationTest extends TestCase
     public function test_admin_store_show_update(): void
     {
         $this->signIn($this->userWith(self::ALL));
-        $this->post('/api/web/job_applications', $this->payload(), ['Accept' => 'application/json'])->assertCreated();
+        $this->post('/api/web/job_applications', $this->payload(['position_name' => 'Developer']), ['Accept' => 'application/json'])->assertCreated();
 
         $application = $this->jobApplication();
         $this->attach($application, 'web/cv_files/old.pdf');

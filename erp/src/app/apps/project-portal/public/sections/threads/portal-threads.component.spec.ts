@@ -4,23 +4,37 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of PortalThreadsComponent (Communication): the thread list (search,
- *   waiting labels, priorities), opening a thread (detail, unread badge, polling of new messages,
- *   older messages), the status change, attachment validation with the rules of the API, replies
- *   and new threads incl. send errors, message authors, a thread asked for by another section and
- *   the refresh of the header.
- * @dependencies ../../portal.testing (stubs, sample data); fakeAsync for timers.
+ * @description Unit tests of PortalThreadsComponent (Communication): the thread list (search on
+ *   the server - VP-10, waiting labels, priorities), opening a thread (detail, unread badge,
+ *   background polling of new messages only in a visible tab, older messages), the status change,
+ *   attachment validation with the rules of the API, replies and new threads incl. send errors and
+ *   the limit of the server, drafts kept for the tab (VP-17), message authors, a thread asked for
+ *   by another section and the refresh of the header.
+ * @dependencies ../../portal.testing (stubs, sample data); fakeAsync for timers; sessionStorage
+ *   (drafts, cleared around tests).
  */
 
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { PortalTestContext, failWith, fileEvent, setUpPortal, testFile, testThreadDetail } from '../../portal.testing';
-import { PortalThreadsComponent } from './portal-threads.component';
+import { PortalTestContext, failWith, fileEvent, setUpPortal, testFile, testProject, testThreadDetail } from '../../portal.testing';
+import { DRAFT_KEY_PREFIX } from '../../portal-session.service';
+import { MESSAGE_MAX_LENGTH, PortalThreadsComponent, THREAD_SEARCH_DEBOUNCE_MS } from './portal-threads.component';
+
+/** Removes the drafts of the portal from the tab storage. */
+function clearDrafts(): void {
+  for (let i = sessionStorage.length - 1; i >= 0; i--) {
+    const key = sessionStorage.key(i);
+    if (key?.startsWith(DRAFT_KEY_PREFIX)) sessionStorage.removeItem(key);
+  }
+}
 
 describe('PortalThreadsComponent', () => {
   let ctx: PortalTestContext;
   let fixture: ComponentFixture<PortalThreadsComponent>;
   let threads: PortalThreadsComponent;
+
+  beforeEach(clearDrafts);
+  afterEach(clearDrafts);
 
   /**
    * @description Sets up the portal (started session) and opens Communication - inside fakeAsync,
@@ -44,10 +58,13 @@ describe('PortalThreadsComponent', () => {
    * @description Opening a thread loads the detail, clears its unread badge (also against the
    *   polling of the list) and polls new messages immediately and every 15 s (appended with the
    *   new status; empty answers ignored; errors logged and the polling goes on); a failure of the
-   *   detail just stops the spinner; closing stops the polling.
-   * @input openThread(1); new message 11 + status 'closed'; error; message 12; detail of thread 2 failing; close.
-   * @output detail shown, unread 0, openThreadId 1; messages [10, 11], closed; console.error; [10, 11, 12];
-   *   loading false; selectedThread null, openThreadId null, no more polls.
+   *   detail just stops the spinner; closing stops the polling. The polls are background requests
+   *   (they do not extend the session) and a hidden tab does not ask (VP-10).
+   * @input openThread(1); new message 11 + status 'closed'; hidden tab 30 s; error; message 12;
+   *   detail of thread 2 failing; close.
+   * @output detail shown, unread 0, openThreadId 1, poll with { X-Portal-Background: '1' };
+   *   messages [10, 11], closed; no poll while hidden; console.error; [10, 11, 12]; loading false;
+   *   selectedThread null, openThreadId null, no more polls.
    */
   it('opens a thread and polls its new messages', fakeAsync(() => {
     create();
@@ -57,12 +74,18 @@ describe('PortalThreadsComponent', () => {
     expect(ctx.session.threads()[0].unread_count).toBe(0);
     expect(ctx.session.openThreadId).toBe(1);
     expect(threads.threadDetailLoading).toBeFalse();
-    expect(ctx.getWithMeta).toHaveBeenCalledWith(jasmine.stringMatching('/threads/1/new-messages\\?after_id=10$'));
+    expect(ctx.getWithMeta).toHaveBeenCalledWith(jasmine.stringMatching('/threads/1/new-messages\\?after_id=10$'), { 'X-Portal-Background': '1' });
 
     ctx.replies['/new-messages'] = () => of({ data: [{ id: 11, body: 'New', author_type: 'admin', author_label: 'PM', created_at: '' }], meta: { status: 'closed' } });
     tick(15000);
     expect(threads.selectedThread!.messages!.map(m => m.id)).toEqual([10, 11]);
     expect(threads.selectedThread!.status).toBe('closed');
+
+    const visibility = spyOnProperty(document, 'visibilityState', 'get').and.returnValue('hidden');
+    ctx.getWithMeta.calls.reset();
+    tick(30000);
+    expect(ctx.getWithMeta).not.toHaveBeenCalled();
+    visibility.and.returnValue('visible');
 
     spyOn(console, 'error');
     ctx.replies['/new-messages'] = failWith(500);
@@ -284,20 +307,95 @@ describe('PortalThreadsComponent', () => {
   }));
 
   /**
-   * @description Thread search matches the subject or a loaded message.
-   * @input ' hosting '; 'colours'; 'xyz'; ''.
-   * @output [2]; [1]; []; both.
+   * @description The search matches the subject at once and asks the server for the messages
+   *   after a pause (`threads?q=`, VP-10 - the list carries no messages); typing fast asks once; a
+   *   failed search keeps the subject matches; clearing shows all; the field has a limit.
+   * @input ' hosting '; 'colours' (server: thread 1) typed in two steps; 'xyz' (server fails); ''.
+   * @output [2] at once, no request before the pause; [] then [1] after the pause, one request
+   *   '…/threads?q=colours'; []; both; maxlength 100.
    */
   it('searches the threads', fakeAsync(() => {
     create();
-    threads.threadSearch = ' hosting ';
+    ctx.get.calls.reset();
+    threads.onSearchChange(' hosting ');
     expect(threads.filteredThreads.map(t => t.id)).toEqual([2]);
-    threads.threadSearch = 'colours';
-    expect(threads.filteredThreads.map(t => t.id)).toEqual([1]);
-    threads.threadSearch = 'xyz';
+    tick(THREAD_SEARCH_DEBOUNCE_MS);
+
+    ctx.replies['/threads?q=colours'] = () => of([{ id: 1 }]);
+    ctx.get.calls.reset();
+    threads.onSearchChange('colo');
+    tick(100);
+    threads.onSearchChange('colours');
     expect(threads.filteredThreads).toEqual([]);
-    threads.threadSearch = '';
+    tick(THREAD_SEARCH_DEBOUNCE_MS);
+    expect(ctx.get.calls.allArgs().map(a => a[0])).toEqual(['projects/public/tok/threads?q=colours']);
+    expect(threads.filteredThreads.map(t => t.id)).toEqual([1]);
+
+    ctx.replies['/threads?q=xyz'] = failWith(500);
+    threads.onSearchChange('xyz');
+    tick(THREAD_SEARCH_DEBOUNCE_MS);
+    expect(threads.filteredThreads).toEqual([]);
+    threads.onSearchChange('');
     expect(threads.filteredThreads.length).toBe(2);
+    expect(fixture.nativeElement.querySelector('.pp-search-input').getAttribute('maxlength')).toBe('100');
+    finish();
+  }));
+
+  /**
+   * @description Drafts (VP-17): a reply being written is kept per thread for the tab and comes
+   *   back when the thread opens again (also in a new view after a sign-in); sending removes it; a
+   *   new thread being written opens again with its texts; cancel removes it; the drafts belong to
+   *   the signed-in account; the text fields have the limit of the server.
+   * @input reply 'Draft 1' in thread 1; open thread 2; open thread 1; new view; send; new thread
+   *   draft; new view; cancel; reply draft of account 5 seen by account 6.
+   * @output '' in thread 2, 'Draft 1' back (also in the new view); storage empty after the send;
+   *   form open with 'Bug' / 'high' / 'Text'; removed by cancel; account 6 sees ''; textarea
+   *   maxlength 10000.
+   */
+  it('keeps the drafts of the tab', fakeAsync(() => {
+    create();
+    threads.openThread(ctx.session.threads()[0]);
+    tick();
+    threads.onReplyChange('Draft 1');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.pp-reply-box textarea').getAttribute('maxlength')).toBe(String(MESSAGE_MAX_LENGTH));
+    threads.openThread(ctx.session.threads()[1]);
+    tick();
+    expect(threads.replyBody).toBe('');
+    threads.openThread(ctx.session.threads()[0]);
+    tick();
+    expect(threads.replyBody).toBe('Draft 1');
+    finish();
+
+    TestBed.resetTestingModule();
+    create();
+    threads.openThread(ctx.session.threads()[0]);
+    tick();
+    expect(threads.replyBody).toBe('Draft 1');
+    threads.sendReply();
+    tick();
+    expect(sessionStorage.getItem(DRAFT_KEY_PREFIX + 'tok:5:1')).toBeNull();
+
+    threads.openNewThreadForm();
+    threads.newThreadSubject = 'Bug';
+    threads.newThreadPriority = 'high';
+    threads.newThreadBody = 'Text';
+    threads.onNewThreadChange();
+    finish();
+
+    TestBed.resetTestingModule();
+    create();
+    expect([threads.newThreadMode, threads.newThreadSubject, threads.newThreadPriority, threads.newThreadBody]).toEqual([true, 'Bug', 'high', 'Text']);
+    threads.cancelNewThread();
+    expect(sessionStorage.getItem(DRAFT_KEY_PREFIX + 'tok:5:new')).toBeNull();
+
+    threads.openThread(ctx.session.threads()[0]);
+    tick();
+    threads.onReplyChange('Only for Jana');
+    ctx.session.project.set({ ...testProject(), account: { id: 6, username: 'petr', display_name: 'Petr' } });
+    threads.openThread(ctx.session.threads()[0]);
+    tick();
+    expect(threads.replyBody).toBe('');
     finish();
   }));
 

@@ -146,7 +146,7 @@
               "steps": [
                 {
                   "label": "Form on the website",
-                  "text": "On the Contact page the visitor chooses a topic, fills in the contact e-mail, phone and a description of the request and confirms the consent to the processing of personal data. The form is protected against robots and flooding.",
+                  "text": "On the Contact page the visitor chooses a topic, fills in the contact e-mail, phone and a description of the request and confirms the consent to the processing of personal data - without the consent the server does not accept the inquiry. The form is protected against robots and flooding; a field the server refuses (e.g. a phone in an invalid format) is marked by the form right under it.",
                   "active": true
                 },
                 {
@@ -207,7 +207,7 @@
             },
             {
               "type": "text",
-              "content": "Filter by ID, topic, e-mail, status and priority. Open an inquiry by clicking its row (the topic is underlined on hover; with the keyboard Tab and Enter). One window opens with the whole inquiry - at the top the data that do not change (ID, when it arrived, the last change), below them the form with the phone, the full description, the internal note and the attachments (View / Download)."
+              "content": "Filter by ID, topic, e-mail, status and priority. Open an inquiry by clicking its row (the topic is underlined on hover; with the keyboard Tab and Enter). One window opens with the whole inquiry - at the top the data that do not change (ID, when it arrived, the last change), below them the form with the phone, the full description, the internal note and the attachments (View / Download). The window also shows the proof of the consent: when the visitor agreed and to which version of the privacy policy (\"not recorded\" for older and manually added inquiries)."
             },
             {
               "type": "text",
@@ -1018,7 +1018,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "On the detail of a job position the applicant fills in first name, last name, e-mail, phone, a cover message and attaches a CV (one file up to 20 MB - PDF, Word, ODT, Pages, RTF, TXT, an image or an archive). The application is saved with the status New applicant and the position applied for. Nothing is sent to the applicant automatically. The form is protected against robots; it does not work in the maintenance mode of the website."
+              "content": "On the detail of a job position the applicant fills in first name, last name, e-mail, phone, a cover message (at most 5,000 characters), attaches a CV (one file up to 20 MB - PDF, Word, ODT, Pages, RTF, TXT, an image or an archive) and confirms the consent to the processing of personal data. The application is saved with the status New applicant and the position applied for - the server takes it from the position on the website, so an application to a hidden or deleted position does not pass (the applicant gets an explanation). Nothing is sent to the applicant automatically. The form is protected against robots; it does not work in the maintenance mode of the website."
             }
           ]
         },
@@ -1052,7 +1052,7 @@
             },
             {
               "type": "text",
-              "content": "Filter by ID, last name, position name and status. Click a row to open the application: the full name, position, e-mail, phone, status, cover letter, internal HR note, the CV (View / Download) and the date received."
+              "content": "Filter by ID, last name, position name and status. Click a row to open the application: the full name, position, e-mail, phone, status, cover letter, internal HR note, the proof of the consent (when and to which version of the privacy policy; \"not recorded\" for older applications), the CV (View / Download) and the date received."
             }
           ]
         },

@@ -260,6 +260,8 @@
     "details_description": "Popis objednávky",
     "details_gdpr_agreement": "Souhlas se zpracováním údajů (GDPR)",
     "details_tos_agreement": "Souhlas s obchodními podmínkami",
+    "details_consent_privacy": "Souhlas se zpracováním údajů – záznam",
+    "details_consent_terms": "Souhlas s obchodními podmínkami – záznam",
     "details_attachments": "Přílohy / Smlouva",
     "details_created": "Datum vytvoření",
     "details_updated": "Poslední změna",
@@ -530,6 +532,10 @@
     "activity_title": "Co se v projektu děje",
     "activity_empty": "Za posledních 90 dní se nic nestalo.",
     "activity_client_message": "Klient napsal",
+    "activity_client_message_count": "Zprávy klienta ({count})",
+    "my_mail_client_messages": "Posílat mi e-mail o nových zprávách klientů",
+    "my_mail_approval_decisions": "Posílat mi e-mail o rozhodnutích klientů ke schválení",
+    "my_mail_hint": "Platí pro všechny projekty. Upozornění v administraci zůstávají; o jedné konverzaci přijde nejvýš jeden e-mail za 10 minut.",
     "activity_approval_approved": "Klient schválil",
     "activity_approval_changes_requested": "Klient chce změny",
     "activity_approval_requested": "Žádost o schválení",
@@ -818,7 +824,10 @@
     "event_unauthorized_maintenance_toggle_attempt": "Neautorizovaný pokus o změnu údržby",
     "event_thread_create": "Nové vlákno týmem",
     "event_account_sessions_end": "Odhlášení účtu ze všech zařízení",
-    "event_access_token_rotate": "Nová adresa portálu"
+    "event_access_token_rotate": "Nová adresa portálu",
+    "event_portal_email_changed": "Klient potvrdil nový e-mail",
+    "event_portal_email_change_cancelled": "Klient zrušil změnu e-mailu",
+    "event_team_email_preferences": "Nastavení e-mailů týmu"
   },
   "notifications": {
     "kind_portal_orders": "Nové objednávky projektového portálu",

@@ -84,6 +84,10 @@ final class ProjectPortalSchema
             $t->text('internal_note')->nullable();
             $t->boolean('data_processing_agreement')->default(false);
             $t->boolean('tos_agreement')->default(false);
+            // Proof of the consents (2026_11_30_000012_project_portal_public_audit).
+            $t->timestamp('consent_at')->nullable();
+            $t->unsignedInteger('privacy_policy_version_id')->nullable();
+            $t->unsignedInteger('terms_version_id')->nullable();
             $t->timestamp('created_at')->useCurrent();
             $t->timestamp('updated_at')->useCurrent();
             $t->timestamp('deleted_at')->nullable();
@@ -138,6 +142,9 @@ final class ProjectPortalSchema
             $t->string('display_name', 120);
             $t->string('email')->nullable();
             $t->timestamp('email_verified_at')->nullable();
+            // New address waiting for its confirmation (2026_11_30_000012).
+            $t->string('pending_email')->nullable();
+            $t->timestamp('pending_email_requested_at')->nullable();
             // Notification switches of migrations 2026_11_19_000000_web_project_account_notifications
             // and 2026_11_20_000000_web_project_portal_phase2.
             $t->boolean('notify_replies')->default(false);
@@ -259,6 +266,15 @@ final class ProjectPortalSchema
             $t->timestamp('created_at')->nullable();
             $t->foreign('approval_id')->references('id')->on('project_portal_project_approvals')->cascadeOnDelete();
             $t->foreign('account_id')->references('id')->on('project_portal_project_accounts')->nullOnDelete();
+        });
+
+        // E-mails of the administration users about the clients' activity (2026_11_30_000012).
+        Schema::create('project_portal_user_preferences', function (Blueprint $t) {
+            $t->unsignedInteger('user_id')->primary();
+            $t->boolean('notify_client_messages')->default(true);
+            $t->boolean('notify_approval_decisions')->default(true);
+            $t->timestamps();
+            $t->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
         });
 
         Schema::create('project_portal_project_templates', function (Blueprint $t) {

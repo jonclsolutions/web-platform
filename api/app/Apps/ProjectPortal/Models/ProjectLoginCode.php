@@ -10,7 +10,11 @@
  *   a 6-digit code + a link, valid 15 minutes). Only SHA-256 hashes are stored; each code / link
  *   works once, a code allows 5 wrong attempts; a new one of the same purpose makes the unused
  *   older ones expire. Using one proves the e-mail of the account (email_verified_at).
- * @security Codes and links never appear in logs or answers - only in the e-mail.
+ *   A third purpose confirms a new e-mail address the client typed (PURPOSE_EMAIL, a code + a link
+ *   sent to the NEW address, valid EMAIL_TTL_MINUTES) - it never signs anybody in (audit of the
+ *   public part 2026-11, VP-09).
+ * @security Codes and links never appear in logs or answers - only in the e-mail. Sign-in looks only
+ *   at SIGN_IN_PURPOSES - a confirmation link of a new address is no sign-in link.
  * @dependencies ProjectAccount
  */
 
@@ -30,6 +34,15 @@ class ProjectLoginCode extends Model
 
     public const PURPOSE_INVITE = 'invite';
     public const PURPOSE_LOGIN = 'login';
+
+    /** @description Confirmation of a new e-mail address of the account (never a sign-in). */
+    public const PURPOSE_EMAIL = 'email';
+
+    /** @description Purposes that sign a client in. */
+    public const SIGN_IN_PURPOSES = [self::PURPOSE_INVITE, self::PURPOSE_LOGIN];
+
+    /** @description Validity of the confirmation code / link of a new address (minutes). */
+    public const EMAIL_TTL_MINUTES = 24 * 60;
 
     /** @description Validity of an invitation link (minutes). */
     public const INVITE_TTL_MINUTES = 7 * 24 * 60;
@@ -60,7 +73,7 @@ class ProjectLoginCode extends Model
      * @description Issues a new code / link (the unused older ones of the same purpose stop
      *   working).
      * @param ProjectAccount $account Account to sign in.
-     * @param string $purpose PURPOSE_INVITE | PURPOSE_LOGIN.
+     * @param string $purpose PURPOSE_INVITE | PURPOSE_LOGIN | PURPOSE_EMAIL (the last two get a code too).
      * @param string|null $ip Address of the request.
      * @return array{code: string|null, link: string, expires_at: \Illuminate\Support\Carbon} Plaintext
      *   code (login only) and link token - for the e-mail only.
@@ -72,9 +85,9 @@ class ProjectLoginCode extends Model
         static::where('account_id', $account->id)->where('purpose', $purpose)->whereNull('used_at')
             ->where('expires_at', '>', now())->update(['expires_at' => now()->subSecond()]);
 
-        $code = $purpose === self::PURPOSE_LOGIN ? str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT) : null;
+        $code = $purpose === self::PURPOSE_INVITE ? null : str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $link = Str::random(64);
-        $expires = now()->addMinutes($purpose === self::PURPOSE_INVITE ? self::INVITE_TTL_MINUTES : self::LOGIN_TTL_MINUTES);
+        $expires = now()->addMinutes(self::ttlMinutes($purpose));
 
         static::create([
             'account_id' => $account->id,
@@ -100,14 +113,30 @@ class ProjectLoginCode extends Model
     }
 
     /**
-     * @description A valid (unused, not expired) link of a project.
+     * @description Validity of a code / link of a purpose (minutes).
+     * @param string $purpose PURPOSE_*.
+     * @return int
+     */
+    public static function ttlMinutes(string $purpose): int
+    {
+        return match ($purpose) {
+            self::PURPOSE_INVITE => self::INVITE_TTL_MINUTES,
+            self::PURPOSE_EMAIL  => self::EMAIL_TTL_MINUTES,
+            default              => self::LOGIN_TTL_MINUTES,
+        };
+    }
+
+    /**
+     * @description A valid (unused, not expired) link of a project and of the given purposes.
      * @param int $projectId Project of the portal.
      * @param string $link Plaintext link token.
+     * @param array<int, string> $purposes Purposes accepted (default: the sign-in ones).
      * @return static|null
      */
-    public static function findValidLink(int $projectId, string $link): ?self
+    public static function findValidLink(int $projectId, string $link, array $purposes = self::SIGN_IN_PURPOSES): ?self
     {
         return static::where('link_hash', hash('sha256', $link))
+            ->whereIn('purpose', $purposes)
             ->whereNull('used_at')
             ->where('expires_at', '>', now())
             ->whereHas('account', fn ($q) => $q->where('project_id', $projectId))
@@ -120,12 +149,13 @@ class ProjectLoginCode extends Model
      *   wrong try counts, after MAX_ATTEMPTS the code is spent.
      * @param ProjectAccount $account Account.
      * @param string $code Code as entered.
+     * @param string $purpose PURPOSE_LOGIN (default) | PURPOSE_EMAIL.
      * @return static|null The matching code, else null.
      */
-    public static function matchCode(ProjectAccount $account, string $code): ?self
+    public static function matchCode(ProjectAccount $account, string $code, string $purpose = self::PURPOSE_LOGIN): ?self
     {
         $row = static::where('account_id', $account->id)
-            ->where('purpose', self::PURPOSE_LOGIN)
+            ->where('purpose', $purpose)
             ->whereNull('used_at')
             ->where('expires_at', '>', now())
             ->where('attempts', '<', self::MAX_ATTEMPTS)
@@ -144,13 +174,14 @@ class ProjectLoginCode extends Model
     }
 
     /**
-     * @description Spends the code / link and marks the e-mail of the account as proven.
+     * @description Spends the code / link; a sign-in one also marks the e-mail of the account as
+     *   proven (the confirmation of a new address proves that address - ProjectAccountEmail).
      * @return void
      */
     public function consume(): void
     {
         $this->forceFill(['used_at' => now()])->save();
-        if ($this->account && $this->account->email_verified_at === null) {
+        if (in_array($this->purpose, self::SIGN_IN_PURPOSES, true) && $this->account && $this->account->email_verified_at === null) {
             $this->account->forceFill(['email_verified_at' => now()])->save();
         }
     }

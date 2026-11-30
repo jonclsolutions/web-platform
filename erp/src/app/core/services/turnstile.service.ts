@@ -68,15 +68,17 @@ export class TurnstileService {
    * @param onSuccess Callback with the generated token - sent to the backend on login.
    * @param onExpired Callback when the token expires (Turnstile tokens are short-lived).
    * @param options Theme / appearance of the widget (TurnstileRenderOptions).
+   * @param onError Callback when the check fails (network, blocked challenge) - defaults to
+   *   onExpired; Turnstile retries on its own and calls onSuccess later.
    * @returns ID of the widget, needed for a later reset() / remove().
    */
-  async render(container: HTMLElement, onSuccess: (token: string) => void, onExpired?: () => void, options: TurnstileRenderOptions = {}): Promise<string> {
+  async render(container: HTMLElement, onSuccess: (token: string) => void, onExpired?: () => void, options: TurnstileRenderOptions = {}, onError?: () => void): Promise<string> {
     await this.loadScript();
     return window.turnstile!.render(container, {
       sitekey: environment.turnstileSiteKey,
       callback: onSuccess,
       'expired-callback': () => onExpired?.(),
-      'error-callback': () => onExpired?.(),
+      'error-callback': () => (onError ?? onExpired)?.(),
       theme: options.theme ?? 'dark',
       appearance: options.appearance ?? 'always',
     });

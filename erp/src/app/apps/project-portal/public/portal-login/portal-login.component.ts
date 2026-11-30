@@ -9,6 +9,11 @@
  *   one-time link of an e-mail (`?access=`). After a successful sign-in it opens the portal
  *   (/projects/:token, with `?section=` when the e-mail asked for one). Rendered in the shared
  *   sign-in layout (AuthShellComponent) with the language switcher of the portal texts.
+ * @note Audit of the public part (2026-11): a failure of the server (5xx, no connection) says so
+ *   instead of "wrong login name or password" (VP-18); 429 of a locked login name says to wait
+ *   (VP-14); the tagline is the company's (brand tagline of the company profile, in the language
+ *   of the page - the portal text only when none is set); `?email=confirmed|invalid` (the
+ *   confirmation link of a new e-mail, VP-09) shows its result above the form.
  * @dependencies PublicDataService, ProjectPortalLocalizationService (texts, languages),
  *   AuthShellComponent, AuthLanguageSwitcherComponent, leaveOnMaintenance.
  */
@@ -23,6 +28,7 @@ import { ProjectPortalLocalizationService } from '../project-portal-localization
 import { AuthShellComponent } from '../../../../shared/components/auth-shell/auth-shell.component';
 import { AuthLanguageSwitcherComponent } from '../../../../shared/components/auth-language-switcher/auth-language-switcher.component';
 import { leaveOnMaintenance } from '../maintenance/portal-maintenance';
+import { keepPortalOutOfSearch } from '../portal-ui';
 
 /** How the login screen signs in: password, or a code e-mailed to the account. */
 export type PortalLoginMode = 'password' | 'code';
@@ -80,10 +86,33 @@ export class PortalLoginComponent implements OnInit, OnDestroy {
   loginError: string | null = null;
   loginLoading = false;
 
+  /** Company data of the configuration (brand tagline) - null until known. */
+  private siteSettings: any = null;
+
+  /** @description Tagline next to the form: the company's (language of the page), else the portal text. */
+  get tagline(): string {
+    const settings = this.siteSettings?.settings;
+    const own = settings?.brand_tagline_i18n?.[this.currentLanguage] ?? settings?.brand_tagline;
+    return typeof own === 'string' && own.trim() ? own : this.t('login_hero_title');
+  }
+
+  constructor() {
+    // Private links with the client's data - never in a search engine (VP-08).
+    keepPortalOutOfSearch();
+  }
+
   ngOnInit(): void {
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
     const query = this.route.snapshot.queryParamMap;
     this.section = query.get('section');
+    this.publicDataService.siteSettingsValue$.pipe(takeUntil(this.destroy$)).subscribe(data => {
+      this.siteSettings = data;
+      this.cdr.markForCheck();
+    });
+    // Result of the confirmation link of a new e-mail (VP-09).
+    const emailResult = query.get('email');
+    if (emailResult === 'confirmed') this.loginInfo = 'login_email_confirmed';
+    if (emailResult === 'invalid') this.loginError = 'login_email_link_invalid';
 
     this.portalI18n.translations$.pipe(takeUntil(this.destroy$)).subscribe(() => this.cdr.markForCheck());
 
@@ -131,7 +160,8 @@ export class PortalLoginComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => { this.codeRequested = true; this.loginInfo = 'login_code_sent'; },
         error: (err: any) => {
-          this.loginError = err?.status === 404 ? 'error_project_not_found' : err?.status === 429 ? 'error_too_many_attempts' : 'error_code_request_failed';
+          this.loginError = err?.status === 404 ? 'error_project_not_found' : err?.status === 429 ? 'error_too_many_attempts'
+            : PortalLoginComponent.serverDown(err) ? 'error_server' : 'error_code_request_failed';
         },
       });
   }
@@ -146,7 +176,9 @@ export class PortalLoginComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => { this.loginLoading = false; this.cdr.markForCheck(); }), takeUntil(this.destroy$))
       .subscribe({
         next: () => { this.loginInfo = null; this.enterPortal(); },
-        error: (err: any) => { this.loginError = err?.status === 429 ? 'error_too_many_attempts' : 'error_code_invalid'; },
+        error: (err: any) => {
+          this.loginError = err?.status === 429 ? 'error_too_many_attempts' : PortalLoginComponent.serverDown(err) ? 'error_server' : 'error_code_invalid';
+        },
       });
   }
 
@@ -162,9 +194,19 @@ export class PortalLoginComponent implements OnInit, OnDestroy {
         error: (err: any) => {
           this.loginError = err?.status === 404
             ? 'error_project_not_found'
-            : err?.status === 429 ? 'error_too_many_attempts' : 'error_invalid_login';
+            : err?.status === 429 ? 'error_too_many_attempts'
+            : PortalLoginComponent.serverDown(err) ? 'error_server' : 'error_invalid_login';
         }
       });
+  }
+
+  /**
+   * @description The server failed or could not be reached (5xx / status 0) - not a wrong entry.
+   * @param err Error of the request.
+   */
+  static serverDown(err: any): boolean {
+    const status = Number(err?.status ?? 0);
+    return status === 0 || status >= 500;
   }
 
   /**

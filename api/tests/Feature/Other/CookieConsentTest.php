@@ -23,6 +23,8 @@ use Tests\TestCase;
  */
 class CookieConsentTest extends TestCase
 {
+    use \Tests\Support\CommonFixtures;
+
     /** @var array<string, mixed> A valid decision of the cookie bar. */
     private const BODY = [
         'consent_id' => '0b6f6c2e-6f5e-4c55-9a3e-1d2f3a4b5c6d', 'version' => 1,
@@ -66,5 +68,30 @@ class CookieConsentTest extends TestCase
             $this->postJson('/api/cookie-consents', self::BODY)->assertNoContent();
         }
         $this->postJson('/api/cookie-consents', self::BODY)->assertStatus(429);
+    }
+
+    /**
+     * @description The consent names the published cookie policy it was given to (VP-13): the
+     *   public configuration answers the marker of the policy in effect - the newest version that
+     *   applies today in any language (a version for a later day does not count yet); the record
+     *   keeps it; an unknown version is refused.
+     * @input No cookie policy; publish cz; publish en; a cz version for tomorrow; POST with the
+     *   marker; POST with version 9999.
+     * @output marker null, cz id, en id, still en id; 204 with policy_version_id; 422.
+     */
+    public function test_consent_names_the_cookie_policy(): void
+    {
+        $this->getJson('/api/public/legal/config')->assertOk()->assertJsonPath('data.cookie_policy_version', null);
+        $cz = $this->publishLegalDocument('cookies', 'cz');
+        $this->getJson('/api/public/legal/config')->assertJsonPath('data.cookie_policy_version', $cz->id);
+        $en = $this->publishLegalDocument('cookies', 'en');
+        $type = \App\Models\Legal\DocumentType::where('slug', 'cookies')->sole();
+        \App\Models\Legal\DocumentSection::where('document_type_id', $type->id)->where('lang', 'cz')->update(['content' => 'Changed']);
+        \App\Support\Legal\LegalDocuments::publish($type->id, 'cz', now()->addDay()->toDateString(), null);
+        $this->getJson('/api/public/legal/config')->assertJsonPath('data.cookie_policy_version', $en->id);
+
+        $this->postJson('/api/cookie-consents', ['policy_version_id' => $en->id] + self::BODY)->assertNoContent();
+        $this->assertSame($en->id, CookieConsent::sole()->policy_version_id);
+        $this->postJson('/api/cookie-consents', ['policy_version_id' => 9999] + self::BODY)->assertStatus(422)->assertJsonValidationErrors('policy_version_id');
     }
 }

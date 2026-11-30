@@ -19,6 +19,7 @@ namespace App\Apps\ProjectPortal\Mail;
 use App\Apps\ProjectPortal\Models\Project;
 use App\Support\Mail\CompanyContactInfo;
 use App\Apps\ProjectPortal\Models\ProjectThread;
+use App\Apps\ProjectPortal\Services\ProjectNotifier;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -54,6 +55,8 @@ class ProjectThreadActivityMail extends Mailable
                 'isNewThread'  => $this->isNewThread,
                 // The conversations of the project in the administration.
                 'adminUrl'     => rtrim(config('app.frontend_url', ''), '/') . '/admin/project-portal/projects/' . $this->project->id . '/conversations',
+                // VP-16: at most one e-mail per thread within the pause; each user can switch them off.
+                'cooldownMinutes' => intdiv(ProjectNotifier::TEAM_MAIL_COOLDOWN_SECONDS, 60),
             ]),
         );
     }

@@ -24,16 +24,19 @@ use App\Apps\ProjectPortal\Http\Controllers\ProjectAccountController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectApprovalController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalAccessController;
+use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalAccountEmailController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalDashboardController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalLogController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalMaintenanceController;
+use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalPreferenceController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPublicController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectTemplateController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectThreadController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectUpdateController;
 use App\Apps\ProjectPortal\Http\Controllers\SalesLeadController;
 use App\Apps\ProjectPortal\Http\Controllers\SalesOrderController;
+use App\Apps\ProjectPortal\Models\Project;
 use App\Apps\ProjectPortal\Support\PortalCookie;
 use App\Http\Controllers\Api\Legal\PageTitleController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +61,9 @@ Route::middleware('project-portal.active')->group(function () {
         ->middleware('throttle:10,1,project-login');
     Route::post('projects/public/{token}/login/link', [ProjectPortalAccessController::class, 'loginWithLink'])
         ->middleware('throttle:10,1,project-login');
+    // The link of the e-mail confirming a new address - no session needed (VP-09).
+    Route::post('projects/public/{token}/account/email/confirm-link', [ProjectPortalAccountEmailController::class, 'confirmLink'])
+        ->middleware('throttle:10,1,project-email-confirm');
 
     Route::prefix('projects/public/{token}')
         ->middleware(['project.session', 'throttle:120,1,project-session'])
@@ -77,6 +83,12 @@ Route::middleware('project-portal.active')->group(function () {
             Route::get('files', [ProjectPublicController::class, 'files']);
             Route::post('account', [ProjectPublicController::class, 'updateAccount'])
                 ->middleware('throttle:20,1,project-account-settings');
+            // A new e-mail is used only after its confirmation (VP-09).
+            Route::post('account/email/confirm', [ProjectPortalAccountEmailController::class, 'confirm'])
+                ->middleware('throttle:10,1,project-email-confirm');
+            Route::post('account/email/resend', [ProjectPortalAccountEmailController::class, 'resend'])
+                ->middleware('throttle:5,1,project-email-resend');
+            Route::post('account/email/cancel', [ProjectPortalAccountEmailController::class, 'cancel']);
             Route::get('activity', [ProjectPortalController::class, 'activity']);
             Route::post('activity/seen', [ProjectPortalController::class, 'markActivitySeen']);
             Route::get('updates', [ProjectPortalController::class, 'updates']);
@@ -118,6 +130,12 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         // What needs attention (dashboard): counts with links to the lists showing those records.
         Route::get('/attention', [ProjectPortalDashboardController::class, 'attention'])
             ->middleware('permission:project-portal-view-dashboard');
+
+        // The user's own e-mails about the clients' activity (VP-16) - those who get them.
+        Route::get('/my-notifications', [ProjectPortalPreferenceController::class, 'show'])
+            ->middleware('permission:' . Project::ASSIGNEE_PERMISSION);
+        Route::put('/my-notifications', [ProjectPortalPreferenceController::class, 'update'])
+            ->middleware(['permission:' . Project::ASSIGNEE_PERMISSION, 'throttle:30,1,portal-preferences']);
 
         // Browser titles of the public pages of the portal (project-portal/settings).
         Route::get('/page-titles', [PageTitleController::class, 'index'])

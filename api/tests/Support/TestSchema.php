@@ -244,6 +244,8 @@ final class TestSchema
             $t->bigIncrements('id');
             $t->char('consent_id', 36)->index();
             $t->unsignedSmallInteger('version');
+            // Published cookie policy the consent was given to (2026_11_30_000010).
+            $t->unsignedInteger('policy_version_id')->nullable();
             $t->boolean('functional');
             $t->boolean('analytics');
             $t->boolean('marketing');

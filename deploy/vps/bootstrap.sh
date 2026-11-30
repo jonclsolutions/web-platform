@@ -15,12 +15,17 @@
 #     5. SSH hardening: keys only, root without password - ONLY when a key login is set up,
 #        otherwise skipped with a warning (no lockout)
 #     6. firewall ufw (22, 80, 443), fail2ban (SSH), automatic security updates
+#     7. limit of simultaneous connections of one IP address to the web (80 / 443) - one client
+#        cannot open thousands of connections and jam the server (audit of the public part 2026-11)
 #   Safe to run again: every step checks its state first.
 # @usage On your computer (the public key must already be on the server - deploy/setup_hosting.md):
 #     scp deploy/vps/bootstrap.sh root@<IP>:/root/
 #     ssh root@<IP> 'bash /root/bootstrap.sh'
 #   Options (environment): DEPLOY_USER=deploy  SWAP_SIZE=2G  TIMEZONE=Europe/Prague
 #     AUTO_REBOOT=yes (reboot at 04:30 when a security update needs it; no = never)
+#     CONN_LIMIT=100 (simultaneous TCP connections of one IPv4 address / IPv6 /64 to ports 80 and
+#     443; 0 = no limit - REQUIRED when a proxy such as Cloudflare (orange cloud) is put in front:
+#     then every visitor comes from a few proxy addresses)
 # @security The `docker` group is root-equivalent on this host: only the deploy account is in it
 #   and it logs in with keys only. Docker publishes ports past ufw - the stack publishes only 80
 #   and 443 (deploy/compose.prod.yaml), the database never. No password or key is printed.
@@ -31,6 +36,7 @@ DEPLOY_USER="${DEPLOY_USER:-deploy}"
 SWAP_SIZE="${SWAP_SIZE:-2G}"
 TIMEZONE="${TIMEZONE:-Europe/Prague}"
 AUTO_REBOOT="${AUTO_REBOOT:-yes}"
+CONN_LIMIT="${CONN_LIMIT:-100}"
 APP_DIR=/srv/app
 export DEBIAN_FRONTEND=noninteractive
 
@@ -53,6 +59,7 @@ preflight() {
     [[ "${VERSION_ID:-}" == "24.04" ]] || warn "tested on Ubuntu 24.04, this is ${PRETTY_NAME}"
     [[ "$DEPLOY_USER" =~ ^[a-z][a-z0-9_-]{0,30}$ ]] || die "DEPLOY_USER '$DEPLOY_USER' is not a valid user name"
     [[ "$AUTO_REBOOT" == "yes" || "$AUTO_REBOOT" == "no" ]] || die "AUTO_REBOOT must be yes or no"
+    [[ "$CONN_LIMIT" =~ ^(0|[1-9][0-9]{1,4})$ ]] || die "CONN_LIMIT must be 0 (off) or a number of connections (10-99999)"
     info "$PRETTY_NAME, deploy user '$DEPLOY_USER'"
 }
 
@@ -234,6 +241,91 @@ CONF
 }
 
 # -----------------------------------------------------------------------------
+# @description Limit of simultaneous connections of one client to the web (ports 80 / 443 of the
+#   proxy container): more than CONN_LIMIT open TCP connections of one IPv4 address (IPv6: one
+#   /64) get a reset. A browser needs a few (HTTP/2: one); an attacker holding thousands of slow
+#   connections is cut off before Caddy and php-fpm (audit of the public part 2026-11). Docker
+#   publishes the ports past ufw, so the rule lives in the chain DOCKER-USER (Docker never changes
+#   it); a systemd unit puts it back after every start of Docker / reboot. Only traffic coming in
+#   on the interface of the default route is limited - the containers' own connections out are not.
+#   CONN_LIMIT=0 removes the rule and the unit.
+# -----------------------------------------------------------------------------
+connection_limit() {
+    step "Connection limit (ports 80 / 443)"
+    local script=/usr/local/sbin/web-platform-connlimit unit=/etc/systemd/system/web-platform-connlimit.service
+    if [[ "$CONN_LIMIT" == "0" ]]; then
+        if [[ -f "$unit" ]]; then
+            systemctl disable --now web-platform-connlimit.service >/dev/null 2>&1 || true
+            rm -f "$unit"
+            systemctl daemon-reload
+        fi
+        [[ -x "$script" ]] && "$script" remove
+        rm -f "$script"
+        info "off (CONN_LIMIT=0)"
+        return 0
+    fi
+    cat > "$script" <<'SCRIPT'
+#!/usr/bin/env bash
+# Written by deploy/vps/bootstrap.sh - limit of simultaneous connections of one client to the web.
+# Usage: web-platform-connlimit apply <limit> | remove
+set -euo pipefail
+TAG=web-platform-connlimit
+rules() { # $1 = iptables | ip6tables: delete every rule of this script in DOCKER-USER
+    local line
+    { "$1" -S DOCKER-USER 2>/dev/null || true; } | { grep -- "--comment $TAG" || true; } | while read -r line; do
+        read -ra rule <<< "${line/-A DOCKER-USER/-D DOCKER-USER}"
+        "$1" "${rule[@]}"
+    done
+}
+add() { # $1 = tool, $2 = address family (-4 / -6), $3 = mask, $4 = limit
+    local dev
+    dev="$(ip "$2" route show default 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}')"
+    [[ -n "$dev" ]] || return 0
+    "$1" -S DOCKER-USER >/dev/null 2>&1 || "$1" -N DOCKER-USER
+    "$1" -I DOCKER-USER -i "$dev" -p tcp -m multiport --dports 80,443 -m conntrack --ctstate NEW \
+        -m connlimit --connlimit-above "$4" --connlimit-mask "$3" \
+        -m comment --comment "$TAG" -j REJECT --reject-with tcp-reset
+}
+case "${1:-}" in
+    apply)
+        [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || { echo "usage: $0 apply <limit>" >&2; exit 2; }
+        rules iptables; add iptables -4 32 "$2"
+        if command -v ip6tables >/dev/null && ip6tables -S DOCKER-USER >/dev/null 2>&1; then
+            rules ip6tables; add ip6tables -6 64 "$2"
+        fi ;;
+    remove)
+        rules iptables
+        command -v ip6tables >/dev/null && rules ip6tables || true ;;
+    *) echo "usage: $0 apply <limit> | remove" >&2; exit 2 ;;
+esac
+SCRIPT
+    chmod 755 "$script"
+    cat > "$unit" <<UNIT
+# Written by deploy/vps/bootstrap.sh - CONN_LIMIT=$CONN_LIMIT (run bootstrap.sh again to change it).
+[Unit]
+Description=Limit of simultaneous connections of one client to ports 80 / 443 (web-platform)
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=$script apply $CONN_LIMIT
+ExecStop=$script remove
+
+[Install]
+WantedBy=docker.service
+UNIT
+    systemctl daemon-reload
+    systemctl enable web-platform-connlimit.service >/dev/null 2>&1
+    if systemctl restart web-platform-connlimit.service; then
+        info "at most $CONN_LIMIT connections of one address (IPv6: /64) - CONN_LIMIT=0 bash bootstrap.sh removes it"
+    else
+        warn "the connection limit could not be set (journalctl -u web-platform-connlimit) - the web works without it"
+    fi
+}
+
+# -----------------------------------------------------------------------------
 # @description Automatic security updates of the system (Docker images are updated by the
 # releases); optional reboot at 04:30 when an update needs it - the containers start again
 # by themselves (restart: unless-stopped).
@@ -281,5 +373,6 @@ app_dir
 ssh_hardening
 firewall
 fail2ban_ssh
+connection_limit
 auto_updates
 summary

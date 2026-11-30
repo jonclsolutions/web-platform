@@ -7,14 +7,17 @@
  * @description Unit tests of ProjectApprovalsSectionComponent (sub-page "Approvals" of a project):
  *   loading and the open / all filter, the form of a new and of a pending request (multipart with
  *   files and removed files), asking again / cancelling / deleting after a confirmation, the
- *   read-only mode and the rendered list with the history of decisions.
- * @dependencies testing/admin-test-helpers (DataHandler, i18n, confirm, upload rules doubles)
+ *   read-only mode and the rendered list with the history of decisions; the user's own e-mail
+ *   switch about the client's decisions (VP-16).
+ * @dependencies testing/admin-test-helpers (DataHandler, i18n, confirm, upload rules doubles);
+ *   MyPortalNotificationsService (normally provided by the project page).
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
 import { ProjectApproval, ProjectApprovalsSectionComponent } from './project-approvals-section.component';
+import { MyPortalNotificationsService } from './my-portal-notifications.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 
 describe('ProjectApprovalsSectionComponent', () => {
@@ -38,7 +41,7 @@ describe('ProjectApprovalsSectionComponent', () => {
   beforeEach(async () => {
     ctx = createAdminTestContext();
     dh().getCollection.and.returnValue(of(approvals()));
-    await TestBed.configureTestingModule({ imports: [ProjectApprovalsSectionComponent], providers: ctx.providers }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [ProjectApprovalsSectionComponent], providers: [...ctx.providers, MyPortalNotificationsService] }).compileComponents();
     fixture = TestBed.createComponent(ProjectApprovalsSectionComponent);
     component = fixture.componentInstance;
     component.projectId = 7;
@@ -190,5 +193,50 @@ describe('ProjectApprovalsSectionComponent', () => {
     expect(component.loading).toBeFalse();
     expect(component.approvals).toEqual([]);
     expect(component.formatFileSize(2048)).toBe('2 KB');
+  });
+
+  /**
+   * @description The user's own e-mails about the client's decisions: the switch is loaded once
+   *   (project-portal/my-notifications) and shown only to an editor; switching it saves only that
+   *   switch; a failed save puts the previous state back and reports the error.
+   * @input my-notifications { notify_client_messages true, notify_approval_decisions true }; click
+   *   (off) → answer; click again → failure; read-only.
+   * @output getQuietly('project-portal/my-notifications') once; .pd-my-mail checked;
+   *   putQuietly(…, { notify_approval_decisions: false }) and unchecked; reportError + still
+   *   unchecked; read-only: no switch, no request.
+   */
+  it('lets the user switch the e-mails about decisions', () => {
+    dh().getQuietly.and.returnValue(of({ notify_client_messages: true, notify_approval_decisions: true }));
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(dh().getQuietly).toHaveBeenCalledOnceWith('project-portal/my-notifications');
+    const box = () => fixture.nativeElement.querySelector('.pd-my-mail input') as HTMLInputElement;
+    expect(box().checked).toBeTrue();
+
+    dh().putQuietly.and.returnValue(of({ notify_client_messages: true, notify_approval_decisions: false }));
+    box().click();
+    fixture.detectChanges();
+    expect(dh().putQuietly).toHaveBeenCalledWith('project-portal/my-notifications', { notify_approval_decisions: false });
+    expect(box().checked).toBeFalse();
+
+    const failure = new Error('offline');
+    dh().putQuietly.and.returnValue(throwError(() => failure));
+    box().click();
+    fixture.detectChanges();
+    expect(dh().reportError).toHaveBeenCalledWith(failure);
+    expect(TestBed.inject(MyPortalNotificationsService).state()!.notify_approval_decisions).toBeFalse();
+    expect(box().checked).toBeFalse();
+  });
+
+  /**
+   * @description Without the right to edit the project the switch is neither loaded nor shown.
+   * @input canEdit false.
+   * @output no my-notifications request; no .pd-my-mail.
+   */
+  it('hides the e-mail switch from a reader', () => {
+    component.canEdit = false;
+    fixture.detectChanges();
+    expect(dh().getQuietly).not.toHaveBeenCalledWith('project-portal/my-notifications');
+    expect(fixture.nativeElement.querySelector('.pd-my-mail')).toBeNull();
   });
 });

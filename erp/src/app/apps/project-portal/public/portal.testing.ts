@@ -60,7 +60,7 @@ export const fileEvent = (...list: File[]) => ({ target: { files: list, value: '
 
 /** Stubs and spies of one test. */
 export interface PortalTestContext {
-  /** Answers by the end of the path (the longest matching key wins; unknown → {}). */
+  /** Answers by the end of the path or of the whole address with its query (the longest matching key wins; unknown → {}). */
   replies: Record<string, () => Observable<any>>;
   get: jasmine.Spy;
   getWithMeta: jasmine.Spy;
@@ -69,6 +69,8 @@ export interface PortalTestContext {
   navigate: jasmine.Spy;
   language$: BehaviorSubject<string>;
   translations$: BehaviorSubject<any>;
+  /** Cached public configuration (siteSettingsValue$) - null until a test sets it. */
+  siteSettings$: BehaviorSubject<any>;
   session: PortalSessionService;
 }
 
@@ -104,10 +106,12 @@ export function setUpPortal(options: { imports?: any[]; providers?: (Provider | 
     } as Record<string, () => Observable<any>>,
     language$: new BehaviorSubject('cz'),
     translations$: new BehaviorSubject<any>({}),
+    siteSettings$: new BehaviorSubject<any>(null),
   } as PortalTestContext;
   const route = (url: string) => {
     const path = url.split('?')[0];
-    const key = Object.keys(ctx.replies).filter(k => path.endsWith(k)).sort((a, b) => b.length - a.length)[0];
+    // A key with the query (e.g. '/threads?q=web') matches the whole address, the others its path.
+    const key = Object.keys(ctx.replies).filter(k => url.endsWith(k) || path.endsWith(k)).sort((a, b) => b.length - a.length)[0];
     return key ? ctx.replies[key]() : of({});
   };
   ctx.get = jasmine.createSpy('get').and.callFake(route);
@@ -121,11 +125,13 @@ export function setUpPortal(options: { imports?: any[]; providers?: (Provider | 
       PortalSessionService,
       // Every request of the portal goes without the admin session (SKIP_ADMIN_AUTH_CONTEXT).
       { provide: PublicDataService, useValue: {
-        get: (path: string, _p: unknown, _h: unknown, context?: HttpContext) => portalRequest(context, () => ctx.get(path)),
-        getWithMeta: (path: string, _p: unknown, _h: unknown, context?: HttpContext) => portalRequest(context, () => ctx.getWithMeta(path)),
+        // Headers are passed on only when given (a background refresh, VP-10).
+        get: (path: string, _p: unknown, h: unknown, context?: HttpContext) => portalRequest(context, () => (h ? ctx.get(path, h) : ctx.get(path))),
+        getWithMeta: (path: string, _p: unknown, h: unknown, context?: HttpContext) => portalRequest(context, () => (h ? ctx.getWithMeta(path, h) : ctx.getWithMeta(path))),
         post: (path: string, body: unknown, _h: unknown, context?: HttpContext) => portalRequest(context, () => ctx.post(path, body)),
         getFresh: () => of({ is_portal_active: true, maintenance_message: null }),
         getSiteSettings: () => ctx.getSiteSettings(),
+        siteSettingsValue$: ctx.siteSettings$,
       } },
       provideUploadRulesStub(),
       { provide: ProjectPortalLocalizationService, useValue: {

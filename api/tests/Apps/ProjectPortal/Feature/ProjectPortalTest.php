@@ -18,7 +18,9 @@
 
 namespace Tests\Apps\ProjectPortal\Feature;
 
+use App\Apps\ProjectPortal\Mail\ProjectAccessMail;
 use App\Apps\ProjectPortal\Mail\ProjectThreadActivityMail;
+use App\Apps\ProjectPortal\Services\ProjectNotifier;
 use App\Models\Core\CoreSecurityEvent;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use App\Apps\ProjectPortal\Models\Project;
@@ -170,14 +172,14 @@ class ProjectPortalTest extends TestCase
     }
 
     /**
-     * @description Login is limited to 10 attempts a minute per IP.
-     * @input 10 wrong passwords, then the right one.
+     * @description Login is limited to 10 attempts a minute per IP (whatever login names are tried).
+     * @input 10 wrong passwords of 10 login names, then the right one of `klient`.
      * @output 11th answers 429.
      */
     public function test_login_rate_limit(): void
     {
         foreach (range(1, 10) as $i) {
-            $this->postJson('/api/projects/public/portal-token/login', ['username' => 'klient', 'password' => 'wrong'])->assertStatus(401);
+            $this->postJson('/api/projects/public/portal-token/login', ['username' => "user{$i}", 'password' => 'wrong'])->assertStatus(401);
         }
         $this->postJson('/api/projects/public/portal-token/login', ['username' => 'klient', 'password' => $this->projectPassword])->assertStatus(429);
     }
@@ -387,6 +389,8 @@ class ProjectPortalTest extends TestCase
         Mail::assertQueued(ProjectThreadActivityMail::class, fn ($mail) => $mail->hasTo($colleague->user_email));
         Mail::assertNotQueued(ProjectThreadActivityMail::class, fn ($mail) => $mail->hasTo($blocked->user_email) || $mail->hasTo('pm@example.com'));
 
+        // After the pause of the thread's e-mails (VP-16) the assignee alone gets the next one.
+        $this->travel(ProjectNotifier::TEAM_MAIL_COOLDOWN_SECONDS + 1)->seconds();
         $this->portal->update(['assignee_id' => $admin->id]);
         $this->portal('POST', "/threads/{$thread->id}/messages", ['body' => 'Hello again'])->assertCreated();
         Mail::assertQueuedCount(3);
@@ -431,7 +435,8 @@ class ProjectPortalTest extends TestCase
         $this->attach($reply, 'web/project_threads/reply.pdf');
         $this->attach($note, 'web/project_threads/note.pdf');
 
-        $list = $this->portal('GET', '/threads')->assertOk()->assertJsonCount(2, 'data.0.messages')->assertJsonPath('data.0.unread_count', 1)
+        // The list carries no messages at all (VP-10) - the unread count still ignores the note.
+        $list = $this->portal('GET', '/threads')->assertOk()->assertJsonMissingPath('data.0.messages')->assertJsonPath('data.0.unread_count', 1)
             ->assertJsonPath('data.0.waiting_on', 'customer');
         $detail = $this->portal('GET', "/threads/{$thread->id}")->assertOk()->assertJsonCount(2, 'data.messages');
         $older = $this->portal('GET', "/threads/{$thread->id}/messages")->assertJsonCount(2, 'data');
@@ -515,16 +520,19 @@ class ProjectPortalTest extends TestCase
 
     /**
      * @description "My account": the client sets its own e-mail, e-mail language and each kind of
-     *   notification (all off by default); turning one on needs an e-mail; removing the e-mail turns
+     *   notification (all off by default); turning one on needs an e-mail (in use or waiting);
+     *   a new e-mail waits until the code sent to it confirms it (VP-09); removing the e-mail turns
      *   them all off; a colleague's account is never touched; the answer is the project with the
      *   updated account; the log names the changed fields, never the e-mail; login name / name /
      *   password cannot be changed here; an e-mail of the chosen kind then arrives.
      * @input me (defaults); POST {notify_replies: true} without e-mail; POST {email, language en,
-     *   notify_replies, notify_checkpoint_dates}; POST {username, display_name, password} (ignored);
-     *   bad e-mail / language; POST {email: ''}; then an admin reply with the notifications on.
-     * @output all false + email null; 422 email; 200 with the values, colleague untouched, log
-     *   "email, notify_replies, notify_checkpoint_dates, language" without the address; 200 unchanged;
-     *   422 email + language; all off + email null; one reply e-mail to the account.
+     *   notify_replies, notify_checkpoint_dates}; the code of the confirmation e-mail; POST
+     *   {username, display_name, password} (ignored); bad e-mail / language; then an admin reply
+     *   with the notifications on; POST {email: ''}.
+     * @output all false + email null; 422 email; 200 email still null, pending the address, meta
+     *   email_confirmation_sent, the confirmation e-mail to the NEW address; after the code the
+     *   address in use + proven; colleague untouched; log without the address; 200 unchanged; 422
+     *   email + language; one reply e-mail to the account; all off + email null.
      */
     public function test_account_settings(): void
     {
@@ -535,9 +543,18 @@ class ProjectPortalTest extends TestCase
 
         $this->portal('POST', '/account', ['notify_replies' => true])->assertStatus(422)->assertJsonValidationErrors(['email']);
         $this->portal('POST', '/account', ['email' => ' jana@client.cz ', 'language' => 'en', 'notify_replies' => true, 'notify_checkpoint_dates' => true])
-            ->assertOk()->assertJsonPath('data.account.email', 'jana@client.cz')->assertJsonPath('data.account.language', 'en')
+            ->assertOk()->assertJsonPath('data.account.email', null)->assertJsonPath('data.account.pending_email', 'jana@client.cz')
+            ->assertJsonPath('meta.email_confirmation_sent', true)->assertJsonPath('data.account.language', 'en')
             ->assertJsonPath('data.account.notify_replies', true)->assertJsonPath('data.account.notify_checkpoint_status', false)
             ->assertJsonPath('data.account.notify_checkpoint_dates', true)->assertJsonPath('data.name', 'Eshop');
+        $code = null;
+        Mail::assertSent(ProjectAccessMail::class, function (ProjectAccessMail $mail) use (&$code) {
+            $code = $mail->code;
+            return $mail->kind === ProjectAccessMail::KIND_EMAIL_CHANGE && $mail->hasTo('jana@client.cz');
+        });
+        $this->portal('POST', '/account/email/confirm', ['code' => $code])->assertOk()
+            ->assertJsonPath('data.account.email', 'jana@client.cz')->assertJsonPath('data.account.pending_email', null)
+            ->assertJsonPath('data.account.email_verified', true);
         $account = $this->portal->accounts()->where('username', 'klient')->sole();
         $this->assertTrue($account->notify_replies);
         $this->assertFalse($colleague->fresh()->notify_replies);

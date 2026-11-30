@@ -22,6 +22,7 @@ namespace App\Providers;
 
 use App\Support\Apps\AppRegistry;
 use App\Support\Audit\ModelChanges;
+use App\Support\Http\RequestText;
 use App\Support\Mail\DefaultReplyTo;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -103,7 +104,8 @@ class AppServiceProvider extends ServiceProvider
         // against one client trying many accounts, but enough for an office whose staff signs in
         // from one shared (NAT) address at the start of the day.
         RateLimiter::for('login', function ($request) {
-            $email = mb_strtolower(trim((string) $request->input('email')));
+            // RequestText: the limiter runs before the validation - `email[]=` must not end in a 500 (VP-28).
+            $email = mb_strtolower(trim(RequestText::of($request, 'email')));
 
             return [
                 Limit::perMinute(20)->by('login-ip:' . $request->ip()),

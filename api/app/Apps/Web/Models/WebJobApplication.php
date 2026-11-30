@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * * @property int $id Unique identifier.
  * @property string $email Candidate email address.
  * @property string|null $cv_path Legacy path to a CV uploaded before the attachments refactor.
+ * @property \Illuminate\Support\Carbon|null $privacy_consent_at When the applicant gave the consent (public form).
+ * @property int|null $privacy_policy_version_id Published privacy policy the consent was given to (document_versions.id).
  */
 class WebJobApplication extends Model
 {
@@ -46,7 +48,16 @@ protected $fillable = [
 'message',
 'cv_path',
 'state',
-'internal_note'
+'internal_note',
+// Proof of the consent - set by the server for the public form only (VP-13).
+'privacy_consent_at',
+'privacy_policy_version_id',
+    ];
+
+    /** @var array<string, string> Casts of the attributes. */
+    protected $casts = [
+        'privacy_consent_at'        => 'datetime',
+        'privacy_policy_version_id' => 'integer',
     ];
 
     /**

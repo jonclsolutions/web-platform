@@ -912,6 +912,7 @@ describe('ProjectDetailComponent', () => {
      */
     it('shows new messages of the open thread', fakeAsync(() => {
       init();
+      dh().getQuietly.calls.reset();
       const list = scrollList(100);
       component.messageList = { nativeElement: list.el } as any;
       list.el.scrollTop = 100;
@@ -1617,6 +1618,56 @@ describe('ProjectDetailComponent', () => {
       init();
       expect(component.activityLabel({ type: 'checkpoint', detail: 'done', title: 'Design', at: '', target: { section: 'checkpoints', id: 1 } } as any))
         .toBe('Step → projects.checkpoint_status_done');
+      discardPeriodicTasks();
+    }));
+  });
+
+  describe('own e-mails of the user (VP-16)', () => {
+    /**
+     * @description An editor sees the switch of the e-mails about client messages on Conversations
+     *   (loaded once for the page - the Approvals tab shares it); switching saves only that
+     *   switch; a reader neither loads nor sees it. Several client messages of one thread and day
+     *   are one item of the activity with their number (VP-15).
+     * @input my-notifications { notify_client_messages true, notify_approval_decisions false };
+     *   conversations; click (off); approvals tab; reader; activity item with count 3.
+     * @output getQuietly('project-portal/my-notifications') once, also after the Approvals tab;
+     *   checked → putQuietly(…, { notify_client_messages: false }), unchecked; reader: no request,
+     *   no .pd-my-mail; label 'projects.activity_client_message_count'.
+     */
+    it('lets an editor switch the e-mails about client messages', fakeAsync(() => {
+      dh().getQuietly.and.callFake((url: string) => of(url === 'project-portal/my-notifications'
+        ? { notify_client_messages: true, notify_approval_decisions: false } : {}));
+      init();
+      go('conversations');
+      const el = fixture.nativeElement as HTMLElement;
+      const box = () => el.querySelector('.pd-my-mail input') as HTMLInputElement;
+      expect(box().checked).toBeTrue();
+      dh().putQuietly.and.returnValue(of({ notify_client_messages: false, notify_approval_decisions: false }));
+      box().click();
+      fixture.detectChanges();
+      expect(dh().putQuietly).toHaveBeenCalledWith('project-portal/my-notifications', { notify_client_messages: false });
+      expect(box().checked).toBeFalse();
+      go('approvals');
+      expect(dh().getQuietly.calls.allArgs().filter((a: unknown[]) => a[0] === 'project-portal/my-notifications').length).toBe(1);
+
+      expect(component.activityLabel({ type: 'client_message', title: 'Launch', detail: null, at: '', target: { section: 'threads', id: 3 }, count: 3 }))
+        .toBe('projects.activity_client_message_count');
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+
+    /**
+     * @description A reader (no project-portal-projects-update) gets no switch and no request.
+     * @input permissions none; conversations.
+     * @output no my-notifications request; no .pd-my-mail.
+     */
+    it('hides the switch from a reader', fakeAsync(() => {
+      ctx.permissions.granted = new Set();
+      init();
+      go('conversations');
+      expect(dh().getQuietly).not.toHaveBeenCalledWith('project-portal/my-notifications');
+      expect((fixture.nativeElement as HTMLElement).querySelector('.pd-my-mail')).toBeNull();
+      fixture.destroy();
       discardPeriodicTasks();
     }));
   });

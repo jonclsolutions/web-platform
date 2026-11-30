@@ -6,7 +6,9 @@
  * @author JS
  * @created 2025
  * @description Manages raw commission request submissions, supporting multiple file
- * attachments, status tracking, and administrative audit logging.
+ * attachments, status tracking, and administrative audit logging. The public inquiry form of the
+ * website has its own action publicStore() (only the visitor's fields, the consent kept, the id
+ * answered - audit of the public part 2026-11).
  */
 
 namespace App\Apps\Web\Http\Controllers;
@@ -18,10 +20,12 @@ use App\Traits\HandlesAttachments;
 use App\Traits\HandlesImportBatches;
 use App\Traits\LogsActivity;
 use App\Apps\Web\Http\Resources\WebRawRequestCommissionResource;
+use App\Apps\Web\Http\Requests\WebRawRequestCommission\StorePublicRawRequestCommissionRequest;
 use App\Apps\Web\Http\Requests\WebRawRequestCommission\StoreWebRawRequestCommissionRequest;
 use App\Apps\Web\Http\Requests\WebRawRequestCommission\UpdateWebRawRequestCommissionRequest;
 use App\Services\Import\ImportFileParser;
 use App\Services\Import\ImportRowValidator;
+use App\Support\Legal\LegalDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -123,17 +127,64 @@ class WebRawRequestCommissionController extends Controller
     }
 
     /**
-     * Stores a new commission request, handling multiple optional file uploads.
+     * Stores a new commission request created in the administration, handling multiple optional
+     * file uploads (the team may set the status, priority and note).
      * @note The audit log rows of the request carry no copy of the contact data or the file names
      *   (LOG_PRIVATE_KEYS) - the changes are masked by the model (AUDIT_MASKED), so an erased
      *   request leaves no copy in the log.
      */
     public function store(StoreWebRawRequestCommissionRequest $request): JsonResponse
     {
+        $data = $request->safe()->except(['attachments']);
+        // No language = the default of the column (an explicit null used to end in a 500, VP-06).
+        if (($data['lang'] ?? null) === null) {
+            unset($data['lang']);
+        }
+        $commission = $this->createCommission($request, $data);
+
+        return $commission === null
+            ? response()->json(['message' => 'Request creation failed.'], 500)
+            : $this->respond(new WebRawRequestCommissionResource($commission->load('attachments')), 201);
+    }
+
+    /**
+     * @description The inquiry form of the website (public route, PublicFormGuard in front):
+     *   - only the visitor's fields; the request is always new / neutral without a note (VP-01);
+     *   - the consent is kept with its time and the privacy policy version of the page's language
+     *     (VP-13);
+     *   - the answer is only the id - the visitor gets no copy of the record (VP-23).
+     * @param StorePublicRawRequestCommissionRequest $request Validated public form.
+     * @return JsonResponse 201 {id} | 500
+     */
+    public function publicStore(StorePublicRawRequestCommissionRequest $request): JsonResponse
+    {
+        $data = array_filter(
+            $request->safe()->only(['thema', 'contact_email', 'contact_phone', 'order_description', 'lang']),
+            fn ($value) => $value !== null
+        );
+        $data['status'] = 'new';
+        $data['priority'] = 'neutral';
+        $data['privacy_consent_at'] = now();
+        $data['privacy_policy_version_id'] = LegalDocuments::versionIdFor('gdpr', $data['lang'] ?? null);
+
+        $commission = $this->createCommission($request, $data);
+
+        return $commission === null
+            ? response()->json(['message' => 'Request creation failed.'], 500)
+            : response()->json(['data' => ['id' => $commission->id]], 201);
+    }
+
+    /**
+     * @description Creates the request with its attachments, logs it and queues the confirmation
+     *   e-mail to the contact address.
+     * @param Request $request Request with the attachments.
+     * @param array<string, mixed> $data Columns of the new request.
+     * @return WebRawRequestCommission|null Null when the creation failed (reported and logged).
+     */
+    private function createCommission(Request $request, array $data): ?WebRawRequestCommission
+    {
         $private = self::LOG_PRIVATE_KEYS;
         try {
-            $data = $request->safe()->except(['attachments']);
-
             $commission = WebRawRequestCommission::create($data);
 
             $this->storeAttachments($request, $commission, self::ATTACHMENT_FOLDER);
@@ -148,11 +199,11 @@ class WebRawRequestCommissionController extends Controller
                 $this->logAction($request, WebLog::class, 'error', 'WebRawRequestCommission', "Failed to send confirmation email: " . $e->getMessage(), $commission->id, 'WebRawRequestCommission', $private);
             }
 
-            return $this->respond(new WebRawRequestCommissionResource($commission->load('attachments')), 201);
+            return $commission;
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, WebLog::class, 'error', 'WebRawRequestCommission', "Error creating request: " . $e->getMessage(), null, null, $private);
-            return response()->json(['message' => 'Request creation failed.'], 500);
+            return null;
         }
     }
 

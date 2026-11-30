@@ -5,9 +5,9 @@
  * @author JS
  * @created 2026
  * @description Unit tests of CaptchaComponent (invisible bot protection of the public forms):
- *   invisible Turnstile render, token on submit (immediate / awaited / unavailable / timeout),
- *   reset after a refusal, honeypot field, load error text and removal of the widget (also when
- *   it finishes rendering after the form was closed).
+ *   invisible Turnstile render, token on submit (immediate / awaited / unavailable / timeout /
+ *   failed check), reset after a refusal, honeypot field ignored by password managers, load error
+ *   text and removal of the widget (also when it finishes rendering after the form was closed).
  * @dependencies
  * - TurnstileService replaced by spies (no Cloudflare script in a test).
  */
@@ -43,10 +43,11 @@ describe('CaptchaComponent', () => {
   /**
    * @description Invisible widget; nextToken() waits for the background check and emits at once
    *   when it is done; expiry and reset() drop the token (reset also restarts the check); the
-   *   honeypot is hidden from people and its value is sent; destroy removes the widget.
+   *   honeypot (`jsw_hp`) is hidden from people, ignored by password managers and its value is
+   *   sent; destroy removes the widget.
    * @input render 'w1'; nextToken before / after the success callback; expired; reset; destroy.
    * @output render(container, …, {auto, interaction-only}); tokens 'tok' (awaited) and 'tok'
-   *   (immediate); no token after expiry / reset; reset('w1'); FormData captcha_token + website; the
+   *   (immediate); no token after expiry / reset; reset('w1'); FormData captcha_token + jsw_hp; the
    *   same two fields for a JSON body (fields()); remove('w1').
    */
   it('supplies the token of the invisible check', async () => {
@@ -72,16 +73,18 @@ describe('CaptchaComponent', () => {
     expect(turnstile.reset).toHaveBeenCalledWith('w1');
     sub.unsubscribe();
 
-    const trap = fixture.nativeElement.querySelector('input[name="website"]') as HTMLInputElement;
-    expect(HONEYPOT_FIELD).toBe('website');
+    const trap = fixture.nativeElement.querySelector('input[name="jsw_hp"]') as HTMLInputElement;
+    expect(HONEYPOT_FIELD).toBe('jsw_hp');
     expect(trap.tabIndex).toBe(-1);
     expect(trap.getAttribute('autocomplete')).toBe('off');
+    expect(['data-1p-ignore', 'data-lpignore', 'data-bwignore'].map(a => trap.getAttribute(a)))
+      .toEqual(['true', 'true', 'true']);
     expect(trap.closest('[aria-hidden="true"]')).not.toBeNull();
     trap.value = 'bot';
     const fd = new FormData();
     component.appendTo(fd, 'tok');
-    expect([fd.get('captcha_token'), fd.get('website')]).toEqual(['tok', 'bot']);
-    expect(component.fields('tok')).toEqual({ captcha_token: 'tok', website: 'bot' });
+    expect([fd.get('captcha_token'), fd.get('jsw_hp'), fd.get('website')]).toEqual(['tok', 'bot', null]);
+    expect(component.fields('tok')).toEqual({ captcha_token: 'tok', jsw_hp: 'bot' });
 
     fixture.destroy();
     expect(turnstile.remove).toHaveBeenCalledWith('w1');
@@ -108,6 +111,32 @@ describe('CaptchaComponent', () => {
     expect(errors.every(e => e instanceof CaptchaUnavailableError)).toBeTrue();
     component.reset();
     expect(turnstile.reset).not.toHaveBeenCalled();
+  });
+
+  /**
+   * @description A failed background check (Turnstile error callback) ends a waiting submit at
+   *   once with CaptchaUnavailableError - the visitor does not wait for the timeout (VP-26); a
+   *   token after the retry is supplied again.
+   * @input nextToken() waiting; error callback; nextToken() again; success callback 'tok2'.
+   * @output First: CaptchaUnavailableError without any timer; second: 'tok2'.
+   */
+  it('fails a waiting submit at once when the check fails', async () => {
+    create(Promise.resolve('w1'));
+    await fixture.whenStable();
+    const args = turnstile.render.calls.mostRecent().args;
+    const onSuccess = args[1] as (t: string) => void;
+    const onError = args[4] as () => void;
+    const errors: unknown[] = [];
+    component.nextToken().subscribe({ error: e => errors.push(e) });
+    onError();
+    expect(errors.length).toBe(1);
+    expect(errors[0] instanceof CaptchaUnavailableError).toBeTrue();
+
+    const got: string[] = [];
+    component.nextToken().subscribe(t => got.push(t));
+    onSuccess('tok2');
+    expect(got).toEqual(['tok2']);
+    fixture.destroy();
   });
 
   /**

@@ -38,7 +38,7 @@ describe('JobApplicationsComponent', () => {
   /**
    * @description The page configuration is built from the 'job-applications' translations.
    * @input  component created
-   * @output caption; row buttons details/edit/delete with web-job-applications-* permissions; 5 + 4 columns; 4 filters; 10 detail columns (attachments as files)
+   * @output caption; row buttons details/edit/delete with web-job-applications-* permissions; 5 + 4 columns; 4 filters; 11 detail columns (attachments as files, proof of the consent - VP-13)
    */
   it('builds the page configuration from translations', () => {
     expect(component.tableCaption).toBe('job-applications.table_header');
@@ -47,7 +47,8 @@ describe('JobApplicationsComponent', () => {
     expect(component.trashColumns.map(c => c.key)).toEqual(['id', 'full_name', 'position_name', 'deleted_at']);
     expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'last_name', 'position_name', 'state']);
     expect(component.detailsColumns.find(c => c.key === 'attachments')!.type).toBe('files');
-    expect(component.detailsColumns.length).toBe(10);
+    expect(component.detailsColumns.length).toBe(11);
+    expect(component.detailsColumns.find(c => c.key === 'consent_label')!.displayName).toBe('job-applications.details_consent');
     expect(component.t('btn_edit')).toBe('job-applications.btn_edit');
   });
 
@@ -186,4 +187,23 @@ describe('JobApplicationsComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('job-applications.table_header');
     discardPeriodicTasks();
   }));
+
+  /**
+   * @description The proof of the consent of the public form (VP-13) is shown with every row and
+   *   record: time + version of the privacy policy; "not recorded" for an older application.
+   * @input rows { privacy_consent_at, privacy_policy v4 en } and { nothing }; record view of the first.
+   * @output '30. 11. 2026 14:05 · v4 (en)'; 'shared.consent_not_recorded'; the record popup gets the
+   *   same label.
+   */
+  it('shows the proof of the consent', () => {
+    ctx.i18n.getValue.and.callFake((p: string) => (p === 'shared.consent_version' ? 'v{version} ({lang})' : p));
+    const row = { id: 3, privacy_consent_at: '2026-11-30 14:05:00', privacy_policy: { id: 4, document: 'privacy_policy', version: 4, lang: 'en', effective_from: '2026-11-01' } };
+    expect((component as any).mapListRow(row).consent_label).toBe('30. 11. 2026 14:05 · v4 (en)');
+    expect((component as any).mapListRow({ id: 4 }).consent_label).toBe('shared.consent_not_recorded');
+    // No record open from the address → not editable → the details popup.
+    const opened = spyOn(component, 'handleViewDetails');
+    expect(component.recordEditable).toBeFalse();
+    (component as any).openRecordView(row);
+    expect(opened.calls.mostRecent().args[0].consent_label).toBe('30. 11. 2026 14:05 · v4 (en)');
+  });
 });

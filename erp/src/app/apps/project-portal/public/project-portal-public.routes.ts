@@ -35,6 +35,8 @@ export const PROJECT_PORTAL_PUBLIC_ROUTES: Routes = [
   {
     path: 'projects/order/:token',
     title: 'project-portal.order-form',
+    // Private links with the client's data - never in a search engine (VP-08).
+    data: { [SEO_NOINDEX_DATA]: true },
     canActivate: [projectPortalMaintenanceGuard],
     loadComponent: () =>
       import('./order-form/order-form.component')
@@ -44,6 +46,7 @@ export const PROJECT_PORTAL_PUBLIC_ROUTES: Routes = [
   {
     path: 'projects/login/:token',
     title: 'project-portal.login',
+    data: { [SEO_NOINDEX_DATA]: true },
     canActivate: [projectPortalMaintenanceGuard],
     loadComponent: () =>
       import('./portal-login/portal-login.component')
@@ -55,6 +58,7 @@ export const PROJECT_PORTAL_PUBLIC_ROUTES: Routes = [
   {
     path: 'projects/:token',
     title: 'project-portal.portal',
+    data: { [SEO_NOINDEX_DATA]: true },
     canActivate: [projectPortalMaintenanceGuard],
     resolve: { project: projectPortalSessionResolver },
     loadComponent: () =>

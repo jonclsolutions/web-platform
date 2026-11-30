@@ -15,6 +15,7 @@
  */
 import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
+import { LegalVersionSummary, consentProofText } from '../../../../admin/shared-date/consent-proof';
 
 const SECTION = 'sales-orders';
 
@@ -174,23 +175,37 @@ export function createSalesOrderDetailsColumns(i18n: AdminLocalizationService): 
     { key: 'internal_note', displayName: i18n.getValue(`${SECTION}.details_internal_note`), type: 'lines' },
     { key: 'data_processing_agreement', displayName: i18n.getValue(`${SECTION}.details_gdpr_agreement`), type: 'boolean', chartable: true, chartPossibleValues: ['1', '0'] },
     { key: 'tos_agreement', displayName: i18n.getValue(`${SECTION}.details_tos_agreement`), type: 'boolean', chartable: true, chartPossibleValues: ['1', '0'] },
+    // Proof of the consents (VP-13): when + the version of the privacy policy / the terms.
+    { key: 'consent_privacy_label', displayName: i18n.getValue(`${SECTION}.details_consent_privacy`), type: 'text' },
+    { key: 'consent_terms_label', displayName: i18n.getValue(`${SECTION}.details_consent_terms`), type: 'text' },
     { key: 'attachments', displayName: i18n.getValue(`${SECTION}.details_attachments`), type: 'files' },
     { key: 'created_at', displayName: i18n.getValue(`${SECTION}.details_created`), type: 'date', format: 'medium' },
     { key: 'updated_at', displayName: i18n.getValue(`${SECTION}.details_updated`), type: 'date', format: 'medium' },
   ];
 }
 
+/** @description Proof of the consents kept with an order (API, VP-13). */
+export interface OrderConsentProof {
+  consent_at?: string | null;
+  privacy_policy?: LegalVersionSummary | null;
+  terms?: LegalVersionSummary | null;
+}
+
 /**
  * @description Display values of an order row (PP-04 / PP-17): the salesman, or "without a lead"
- *   when the order came without one, and the project of the order ("#12" / "none").
+ *   when the order came without one, the project of the order ("#12" / "none") and the proof of
+ *   both consents ("30. 11. 2026 14:05 · version 3 (cz)" / "not recorded", VP-13).
  * @param order Order of the API.
  * @param i18n Admin translations.
- * @returns The order with `salesman_label` and `project_label`.
+ * @returns The order with `salesman_label`, `project_label`, `consent_privacy_label`, `consent_terms_label`.
  */
-export function withOrderLabels<T extends { salesman_name?: string | null; project_id?: number | null }>(order: T, i18n: AdminLocalizationService): T & { salesman_label: string; project_label: string } {
+export function withOrderLabels<T extends { salesman_name?: string | null; project_id?: number | null } & OrderConsentProof>(order: T, i18n: AdminLocalizationService):
+  T & { salesman_label: string; project_label: string; consent_privacy_label: string; consent_terms_label: string } {
   return {
     ...order,
     salesman_label: order.salesman_name || i18n.getValue(`${SECTION}.salesman_without_lead`),
     project_label: order.project_id ? `#${order.project_id}` : i18n.getValue(`${SECTION}.project_none`),
+    consent_privacy_label: consentProofText(order.consent_at, order.privacy_policy, i18n, 'shared.consent_version', 'shared.consent_not_recorded'),
+    consent_terms_label: consentProofText(order.consent_at, order.terms, i18n, 'shared.consent_version', 'shared.consent_not_recorded'),
   };
 }

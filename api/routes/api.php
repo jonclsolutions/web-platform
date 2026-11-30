@@ -58,12 +58,18 @@ use App\Http\Controllers\Api\Legal\PageTitleController;
 | LANGUAGES — public access (frontend does not require a token)
 |--------------------------------------------------------------------------
 | Only GET for language lists and translations — no mutations without authorization.
+| `throttle:600,1,public-read` (audit of the public part 2026-11, VP-11): one shared per-IP bucket of
+| the public reads (languages, translations, legal documents, statuses) - a page load needs 10-20
+| of them (an office behind one address several times that), a flood from one address is stopped
+| before it reaches the database.
 */
-Route::get('languages', [TranslationController::class, 'getAllLanguages']);
-Route::get('languages/{module}', [TranslationController::class, 'getLanguages'])
-    ->where('module', TranslationController::MODULE_PATTERN);
-Route::get('translations/{module}/{lang}', [TranslationController::class, 'show'])
-    ->where(['module' => TranslationController::MODULE_PATTERN, 'lang' => TranslationController::LANG_PATTERN]);
+Route::middleware('throttle:600,1,public-read')->group(function () {
+    Route::get('languages', [TranslationController::class, 'getAllLanguages']);
+    Route::get('languages/{module}', [TranslationController::class, 'getLanguages'])
+        ->where('module', TranslationController::MODULE_PATTERN);
+    Route::get('translations/{module}/{lang}', [TranslationController::class, 'show'])
+        ->where(['module' => TranslationController::MODULE_PATTERN, 'lang' => TranslationController::LANG_PATTERN]);
+});
 
 // Attachment rules of every upload (allowed types, limits) - the same AttachmentPolicy the
 // requests validate with; the frontend uses it for the file picker and the hints.
@@ -84,7 +90,7 @@ Route::get('version', VersionController::class)->middleware('throttle:60,1');
 Route::get('public/releases/{app}', [CoreReleaseController::class, 'publicIndex'])
     ->where('app', '[a-z0-9-]+')->middleware('throttle:60,1');
 
-Route::prefix('public/legal')->group(function () {
+Route::prefix('public/legal')->middleware('throttle:600,1,public-read')->group(function () {
     Route::get('/config',      [SiteConfigurationController::class, 'publicShow']);
     Route::get('/page-titles', [PageTitleController::class, 'publicIndex']);
     Route::get('/{slug}',      [DocumentSectionController::class, 'publicShow']);

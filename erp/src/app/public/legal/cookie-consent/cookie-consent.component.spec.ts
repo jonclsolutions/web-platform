@@ -5,8 +5,9 @@
  * @author JS
  * @created 2026
  * @description Unit tests of the cookie consent banner (GDPR / ePrivacy): shown until a valid consent
- *   exists, accept all / necessary only / custom settings saved through CookieConsentService,
- *   the settings panel pre-filled with the current choice and re-opened on request.
+ *   exists (also again when a new cookie policy takes effect, VP-13), accept all / necessary only /
+ *   custom settings saved through CookieConsentService, the settings panel pre-filled with the
+ *   current choice and re-opened on request.
  * @dependencies
  * - createPublicPageContext; real CookieConsentService (localStorage key cleared around tests).
  */
@@ -21,12 +22,13 @@ import { createPublicPageContext } from '../../../../testing/public-test-helpers
 describe('CookieConsentComponent', () => {
   let fixture: ComponentFixture<CookieConsentComponent>;
   let consent: CookieConsentService;
+  let ctx: ReturnType<typeof createPublicPageContext>;
   const t = { title: 'Cookies', btn_accept_all: 'Accept all', btn_necessary_only: 'Necessary', btn_settings: 'Settings', btn_save_settings: 'Save', btn_back: 'Back' };
   const visible = () => !!fixture.nativeElement.textContent.includes('Cookies');
 
   /** Creates the banner after the storage was prepared. */
   function create(): void {
-    const ctx = createPublicPageContext({ translations: { cookie_consent: t } });
+    ctx = createPublicPageContext({ translations: { cookie_consent: t } });
     TestBed.configureTestingModule({ imports: [CookieConsentComponent], providers: ctx.providers });
     consent = TestBed.inject(CookieConsentService);
     fixture = TestBed.createComponent(CookieConsentComponent);
@@ -90,6 +92,32 @@ describe('CookieConsentComponent', () => {
     expect(consent.current!.analytics).toBeTrue();
     expect(banner.visible).toBeFalse();
     expect(banner.showSettings).toBeFalse();
+  });
+
+  /**
+   * @description A consent given to an older cookie policy: hidden while the configuration says
+   *   that policy; a newer policy published (configuration marker 2) shows the bar again,
+   *   pre-filled with the former choice; the new decision is stored with policy 2 and hides it.
+   * @input Stored {analytics true, policyVersion 1}; configuration cookie_policy_version 1 → 2;
+   *   acceptAll().
+   * @output hidden; visible + draft {analytics true}; stored policyVersion 2; hidden.
+   */
+  it('asks again after a new cookie policy took effect', () => {
+    localStorage.setItem('jsw_cookie_consent', JSON.stringify({ necessary: true, functional: false, analytics: true, marketing: false, timestamp: new Date().toISOString(), version: 1, policyVersion: 1 }));
+    create();
+    const banner = fixture.componentInstance;
+    ctx.publicData.siteSettingsValue$.next({ settings: {}, cookie_policy_version: 1 });
+    expect(banner.visible).toBeFalse();
+
+    ctx.publicData.siteSettingsValue$.next({ settings: {}, cookie_policy_version: 2 });
+    fixture.detectChanges();
+    expect(banner.visible).toBeTrue();
+    expect(visible()).toBeTrue();
+    expect(banner.draft).toEqual({ functional: false, analytics: true, marketing: false });
+
+    banner.acceptAll();
+    expect(consent.current!.policyVersion).toBe(2);
+    expect(banner.visible).toBeFalse();
   });
 
   /**

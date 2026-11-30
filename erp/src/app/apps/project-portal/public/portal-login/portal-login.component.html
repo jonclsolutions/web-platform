@@ -8,7 +8,7 @@
         shared sign-in layout (AuthShellComponent: logo + tagline left, this card right, language
         switcher of the portal texts top right).
 -->
-<app-auth-shell [tagline]="t('login_hero_title')">
+<app-auth-shell [tagline]="tagline">
 
   <app-auth-language-switcher authLang [languages]="languages" [current]="currentLanguage"
                               [label]="t('language_switcher_title')" (selected)="selectLanguage($event)" />

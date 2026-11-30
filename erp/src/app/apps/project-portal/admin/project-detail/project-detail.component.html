@@ -130,6 +130,15 @@
           </div>
         </div>
 
+        <!-- The user's own e-mails about client messages - for every project (VP-16). -->
+        @if (canEdit && myNotifications.state(); as mine) {
+          <label class="pd-my-mail">
+            <input #myMailBox type="checkbox" [checked]="mine.notify_client_messages" [disabled]="myNotifications.saving()"
+                   (change)="myNotifications.toggle('notify_client_messages', myMailBox)">
+            <span class="pd-my-mail-text">{{ t('my_mail_client_messages') }}<span class="pd-my-mail-hint">{{ t('my_mail_hint') }}</span></span>
+          </label>
+        }
+
         <div class="pd-conv-body" [class.pd-conv-body--open]="!!selectedThread || composingThread">
           <!-- Thread list -->
           <div class="pd-thread-list" role="list">
@@ -188,7 +197,7 @@
                   </div>
                   <label class="pd-field">
                     <span class="pd-label">{{ t('thread_new_body') }} *</span>
-                    <textarea class="pd-input pd-textarea" rows="4" name="newThreadBody" [(ngModel)]="newThread.body" required></textarea>
+                    <textarea class="pd-input pd-textarea" rows="4" name="newThreadBody" maxlength="10000" [(ngModel)]="newThread.body" required></textarea>
                   </label>
                   @if (replyFileError) { <p class="pd-error" role="alert">{{ replyFileError }}</p> }
                   @if (replyFiles.length > 0) {
@@ -284,7 +293,7 @@
                     <app-row-button-builder class="pd-reply-mode" size="sm" [items]="replyModeItems" [active]="replyInternal ? 'internal' : 'client'"
                                             [ariaLabel]="t('reply_mode_label')" (selected)="replyInternal = $event === 'internal'" />
                     @if (replyInternal) { <p class="pd-hint pd-hint--internal">{{ t('reply_internal_hint') }}</p> }
-                    <textarea class="pd-input pd-textarea" rows="3" [placeholder]="replyInternal ? t('reply_internal_placeholder') : t('reply_placeholder')" [(ngModel)]="replyBody" [attr.aria-label]="t('reply_placeholder')"></textarea>
+                    <textarea class="pd-input pd-textarea" rows="3" maxlength="10000" [placeholder]="replyInternal ? t('reply_internal_placeholder') : t('reply_placeholder')" [(ngModel)]="replyBody" [attr.aria-label]="t('reply_placeholder')"></textarea>
                     @if (replyFileError) { <p class="pd-error" role="alert">{{ replyFileError }}</p> }
                     @if (replyFiles.length > 0) {
                       <div class="pd-chips">

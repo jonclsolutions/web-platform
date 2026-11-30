@@ -146,7 +146,7 @@
               "steps": [
                 {
                   "label": "Formulář na webu",
-                  "text": "Návštěvník na stránce Kontakt vybere téma, vyplní kontaktní e-mail, telefon a popis požadavku a potvrdí souhlas se zpracováním osobních údajů. Formulář je chráněný proti robotům a proti zahlcení.",
+                  "text": "Návštěvník na stránce Kontakt vybere téma, vyplní kontaktní e-mail, telefon a popis požadavku a potvrdí souhlas se zpracováním osobních údajů – bez souhlasu server poptávku nepřijme. Formulář je chráněný proti robotům a proti zahlcení; pole, které server odmítne (třeba telefon v neplatném tvaru), formulář označí přímo pod ním.",
                   "active": true
                 },
                 {
@@ -207,7 +207,7 @@
             },
             {
               "type": "text",
-              "content": "Filtrovat můžete podle ID, tématu, e-mailu, stavu a priority. Poptávku otevřete kliknutím na její řádek (při najetí myší se podtrhne téma; klávesnicí Tab a Enter). Otevře se jedno okno s celou poptávkou - nahoře údaje, které se nemění (ID, kdy přišla, poslední změna), pod nimi formulář s telefonem, celým popisem, interní poznámkou a přílohami (Zobrazit / Stáhnout)."
+              "content": "Filtrovat můžete podle ID, tématu, e-mailu, stavu a priority. Poptávku otevřete kliknutím na její řádek (při najetí myší se podtrhne téma; klávesnicí Tab a Enter). Otevře se jedno okno s celou poptávkou - nahoře údaje, které se nemění (ID, kdy přišla, poslední změna), pod nimi formulář s telefonem, celým popisem, interní poznámkou a přílohami (Zobrazit / Stáhnout). Okno ukazuje i doklad souhlasu: kdy návštěvník souhlasil a s jakou verzí zásad ochrany osobních údajů (u starších a ručně přidaných poptávek „nezaznamenáno“)."
             },
             {
               "type": "text",
@@ -1018,7 +1018,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Uchazeč na detailu pracovní pozice vyplní jméno, příjmení, e-mail, telefon, průvodní zprávu a přiloží životopis (jeden soubor do 20 MB - PDF, Word, ODT, Pages, RTF, TXT, obrázek nebo archiv). Žádost se uloží se stavem Nový uchazeč a pozicí, na kterou reagoval. Uchazeči se automaticky nic neposílá. Formulář je chráněný proti robotům; v režimu údržby webu nefunguje."
+              "content": "Uchazeč na detailu pracovní pozice vyplní jméno, příjmení, e-mail, telefon, průvodní zprávu (nejvýš 5 000 znaků), přiloží životopis (jeden soubor do 20 MB - PDF, Word, ODT, Pages, RTF, TXT, obrázek nebo archiv) a potvrdí souhlas se zpracováním osobních údajů. Žádost se uloží se stavem Nový uchazeč a pozicí, na kterou reagoval – server ji bere z pozice na webu, takže na skrytou nebo smazanou pozici žádost neprojde (uchazeč dostane vysvětlení). Uchazeči se automaticky nic neposílá. Formulář je chráněný proti robotům; v režimu údržby webu nefunguje."
             }
           ]
         },
@@ -1052,7 +1052,7 @@
             },
             {
               "type": "text",
-              "content": "Filtrovat můžete podle ID, příjmení, názvu pozice a stavu. Kliknutím na řádek otevřete přihlášku: celé jméno, pozici, e-mail, telefon, stav, průvodní dopis, interní poznámku HR, životopis (Zobrazit / Stáhnout) a datum doručení."
+              "content": "Filtrovat můžete podle ID, příjmení, názvu pozice a stavu. Kliknutím na řádek otevřete přihlášku: celé jméno, pozici, e-mail, telefon, stav, průvodní dopis, interní poznámku HR, doklad souhlasu (kdy a s jakou verzí zásad ochrany osobních údajů; u starších žádostí „nezaznamenáno“), životopis (Zobrazit / Stáhnout) a datum doručení."
             }
           ]
         },

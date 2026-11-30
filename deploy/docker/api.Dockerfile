@@ -38,10 +38,12 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libfcgi-bin unzip \
  && rm -rf /var/lib/apt/lists/*
 
-# Same extensions as the development image (minus mysqli and pcov - tests only). OPcache is part
-# of PHP 8.5; on an older PHP it is installed here.
+# Same extensions as the development image (minus mysqli and pcov - tests only), plus redis
+# (phpredis - the client of the Laravel cache in the container `redis` of compose.prod.yaml,
+# audit of the public part 2026-11; local development keeps the file / database cache). OPcache
+# is part of PHP 8.5; on an older PHP it is installed here.
 COPY --from=php-ext /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions bcmath gd intl pdo_mysql zip pcntl exif \
+RUN install-php-extensions bcmath gd intl pdo_mysql zip pcntl exif redis \
  && (php -m | grep -qi '^Zend OPcache$' || install-php-extensions opcache) \
  && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 

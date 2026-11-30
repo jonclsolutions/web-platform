@@ -169,6 +169,19 @@ check_env() {
     # --- captcha ---
     [[ "$(env_get TURNSTILE_SITE_KEY)" =~ ^0x[A-Za-z0-9_-]{16,}$ ]] || errors+=("TURNSTILE_SITE_KEY is missing or a test key (expected 0x…)")
     [[ "$(env_get TURNSTILE_SECRET_KEY)" =~ ^0x[A-Za-z0-9_-]{16,}$ ]] || errors+=("TURNSTILE_SECRET_KEY is missing or a test key (expected 0x…)")
+    # Domains a captcha token may come from (default: the domain of APP_URL) - must include it.
+    v="$(env_get TURNSTILE_HOSTNAMES)"
+    [[ -n "$v" && ",${v// /}," != *",$domain,"* ]] && warnings+=("TURNSTILE_HOSTNAMES ('$v') does not contain $domain - every form on $domain would be refused as a robot")
+
+    # --- cache: Redis of the stack (compose.yaml sets CACHE_STORE=redis and REDIS_HOST) ---
+    v="$(env_get REDIS_PASSWORD)"
+    if [[ -z "$v" || "$v" == "null" ]]; then
+        warnings+=("REDIS_PASSWORD is empty - Redis runs without a password (internal network only); add one: deploy_workflow.md, chapter Redis")
+    elif [[ ! "$v" =~ ^[A-Za-z0-9]{24,}$ ]]; then
+        errors+=("REDIS_PASSWORD must be at least 24 letters / digits (openssl rand -hex 24)")
+    fi
+    v="$(env_get CACHE_STORE)"
+    [[ -n "$v" && "$v" != "redis" ]] && warnings+=("CACHE_STORE=$v in .env is ignored - compose.yaml uses Redis; remove the line")
 
     # --- shop ---
     [[ "$(env_get SHOP_PAYMENT_SIMULATION)" =~ ^(true|1|on|yes)$ ]] && errors+=("SHOP_PAYMENT_SIMULATION is on - anybody could mark orders as paid")

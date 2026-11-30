@@ -15,7 +15,10 @@
  *   LegalDocumentDialogComponent, PortalLanguageSwitcherComponent, leaveOnMaintenance (a 503 =
  *   the portal was switched off → maintenance page).
  * @security The lead is reached only by its random token (never by the internal id); the API
- *   checks the token again when the order is sent (SalesOrderController::store()).
+ *   checks the token again when the order is sent (SalesOrderController::store()) - without it no
+ *   order is accepted (audit of the public part 2026-11, VP-05).
+ * @note The phone follows the one rule of the server (phoneNumberValidator), the description has its
+ *   limit, a field the server refuses is marked under it (VP-07).
  */
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
@@ -29,11 +32,23 @@ import { MultiFileUploadComponent, MultiFileUploadTexts } from '../../../../shar
 import { CaptchaComponent } from '../../../../shared/components/captcha/captcha.component';
 import { UploadRulesService } from '../../../../shared/services/upload-rules.service';
 import { UploadRule, isAttachmentRejection } from '../../../../shared/utils/upload-rules';
-import { publicFormErrorKey } from '../../../../shared/utils/public-form-errors';
+import { markServerFieldErrors, publicFormErrorKey } from '../../../../shared/utils/public-form-errors';
+import { PHONE_MAX_LENGTH, phoneNumberValidator } from '../../../../shared/utils/phone-number';
 import { LegalDocumentDialogComponent } from '../../../../public/legal/legal-document-dialog/legal-document-dialog.component';
 import { ProjectPortalLocalizationService } from '../project-portal-localization.service';
 import { PortalLanguageSwitcherComponent } from '../language-switcher/portal-language-switcher.component';
 import { leaveOnMaintenance } from '../maintenance/portal-maintenance';
+import { keepPortalOutOfSearch } from '../portal-ui';
+
+/** @description Longest description of the order (the limit of the server). */
+export const ORDER_DESCRIPTION_MAX_LENGTH = 10000;
+
+/** @description API fields of the order → the controls of the form (markServerFieldErrors). */
+const SERVER_FIELDS: Record<string, string> = {
+  client_name: 'client_name', ico: 'ico', client_address: 'client_address', client_phone: 'client_phone',
+  client_email: 'client_email', order_description: 'order_description',
+  dataProcessingAgreement: 'dataProcessingAgreement', tosAgreement: 'tosAgreement',
+};
 
 /** State of the link - decides what the page shows. */
 export type OrderLinkState = 'loading' | 'valid' | 'invalid' | 'used' | 'expired';
@@ -78,9 +93,10 @@ export class OrderFormComponent implements OnInit {
     client_name: ['', Validators.required],
     ico: ['', Validators.pattern('^[0-9]*$')],
     client_address: [''],
-    client_phone: ['', [Validators.pattern('^\\+?[0-9 ]*$'), Validators.maxLength(20)]],
+    // The one phone rule of the server (VP-07) and its limits.
+    client_phone: ['', [phoneNumberValidator, Validators.maxLength(PHONE_MAX_LENGTH)]],
     client_email: ['', [Validators.required, Validators.email]],
-    order_description: ['', Validators.required],
+    order_description: ['', [Validators.required, Validators.maxLength(ORDER_DESCRIPTION_MAX_LENGTH)]],
     dataProcessingAgreement: [false, Validators.requiredTrue],
     tosAgreement: [false, Validators.requiredTrue],
   });
@@ -111,6 +127,11 @@ export class OrderFormComponent implements OnInit {
   }
 
   /** @description Loads the rules, the contact and the lead of the token; follows the language. */
+  constructor() {
+    // Private links with the client's data - never in a search engine (VP-08).
+    keepPortalOutOfSearch();
+  }
+
   ngOnInit(): void {
     this.portalI18n.translations$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck());
     this.uploadRules.rules('sales_order').pipe(takeUntilDestroyed(this.destroyRef))
@@ -140,6 +161,10 @@ export class OrderFormComponent implements OnInit {
         },
       });
   }
+
+  /** Limits of the server for the template. */
+  readonly phoneMaxLength = PHONE_MAX_LENGTH;
+  readonly descriptionMaxLength = ORDER_DESCRIPTION_MAX_LENGTH;
 
   /**
    * @description Whether the field shows its error - only after the user touched or changed it.
@@ -214,10 +239,13 @@ export class OrderFormComponent implements OnInit {
           this.linkState = goneState(err);
         } else {
           const kind = publicFormErrorKey(err);
+          // A field the server refused is marked under the field itself (VP-07).
+          const fields = kind || isAttachmentRejection(err) ? 0 : markServerFieldErrors(err, this.orderForm, SERVER_FIELDS);
           this.errorMessage = this.t(kind === 'captcha' ? 'order_error_captcha'
             : kind === 'email_limit' ? 'order_error_email_limit'
             : err?.status === 429 ? 'order_error_too_many'
             : isAttachmentRejection(err) ? 'order_error_attachment'
+            : fields > 0 ? 'order_error_check_fields'
             : 'order_error_submit');
         }
         this.cdr.markForCheck();

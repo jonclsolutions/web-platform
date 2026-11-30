@@ -6,15 +6,31 @@
  * @created 2026
  * @description Small helpers shared by the layout and the section components of the project
  *   portal: the texts of the portal language (re-rendered after a language switch) and the date /
- *   file size formats of the portal.
+ *   file size formats of the portal; `keepPortalOutOfSearch()` - the pages of the portal and of the
+ *   order form are never listed by search engines.
  * @usage `readonly t = portalTexts();` in a component (injection context), then `t('key')` in the
- *   template; `formatPortalDate(iso, lang)`, `formatFileSize(bytes)`.
- * @dependencies ProjectPortalLocalizationService
+ *   template; `formatPortalDate(iso, lang)`, `formatFileSize(bytes)`; `keepPortalOutOfSearch()` in
+ *   the constructor of an entry page (layout, login, order form).
+ * @dependencies ProjectPortalLocalizationService, Meta (@angular/platform-browser)
  */
 
 import { ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { Meta } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProjectPortalLocalizationService } from './project-portal-localization.service';
+
+/** @description Robots value of the portal pages (private links with the client's data). */
+export const PORTAL_ROBOTS = 'noindex, nofollow';
+
+/**
+ * @description Keeps the current page out of search engines (VP-08): `<meta name="robots"
+ *   content="noindex, nofollow">`. The portal has no public layout, so SeoService (which reads the
+ *   route data SEO_NOINDEX_DATA) may not run when a link of the portal is opened directly; the
+ *   server also sends `X-Robots-Tag` for these addresses. Call in an injection context.
+ */
+export function keepPortalOutOfSearch(): void {
+  inject(Meta).updateTag({ name: 'robots', content: PORTAL_ROBOTS });
+}
 
 /** Text lookup of the portal language. */
 export type PortalTexts = (key: string) => string;

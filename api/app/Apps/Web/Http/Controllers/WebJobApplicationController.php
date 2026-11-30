@@ -6,18 +6,24 @@
  * @author JS
  * @created 2025
  * @description Manages the lifecycle of job applications, including document handling (CVs), status updates, and soft-delete administrative workflows.
+ *   The application form of the website has its own action publicStore() (position by slug, the
+ *   consent kept, the id answered - audit of the public part 2026-11).
  */
 
 namespace App\Apps\Web\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Apps\Web\Models\WebJobApplication;
+use App\Apps\Web\Models\WebJob;
 use App\Apps\Web\Models\WebLog;
 use App\Apps\Web\Http\Resources\WebJobApplicationResource;
+use App\Apps\Web\Http\Requests\WebJobApplication\StorePublicJobApplicationRequest;
 use App\Apps\Web\Http\Requests\WebJobApplication\StoreWebJobApplicationRequest;
 use App\Apps\Web\Http\Requests\WebJobApplication\UpdateWebJobApplicationRequest;
 use App\Traits\HandlesAttachments;
 use App\Traits\LogsActivity;
+use App\Support\I18n\MissingTranslations;
+use App\Support\Legal\LegalDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -107,21 +113,67 @@ class WebJobApplicationController extends Controller
      */
     public function store(StoreWebJobApplicationRequest $request): JsonResponse
     {
-        try {
-            $validatedData = $request->validated();
-            unset($validatedData['cv_file']);
+        $validatedData = $request->validated();
+        unset($validatedData['cv_file']);
+        $application = $this->createApplication($request, $validatedData);
 
-            $application = WebJobApplication::create($validatedData);
+        return $application === null
+            ? response()->json(['message' => 'Creation failed.'], 500)
+            : $this->respond(new WebJobApplicationResource($application->load('attachments')), 201);
+    }
+
+    /**
+     * @description The job application of the website (public route, PublicFormGuard in front):
+     *   - the position comes from the slug of an open position, its title in the primary language
+     *     (VP-24) - never a text from the browser;
+     *   - the consent is kept with its time and the privacy policy version of the page's language
+     *     (VP-13);
+     *   - the answer is only the id - no copy of the record, no link to the CV (VP-23).
+     * @param StorePublicJobApplicationRequest $request Validated public form.
+     * @return JsonResponse 201 {id} | 500
+     */
+    public function publicStore(StorePublicJobApplicationRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $job = WebJob::where('slug', $validated['job'])->where('is_active', true)->firstOrFail();
+        $titles = array_filter((array) $job->title_i18n, fn ($title) => is_string($title) && trim($title) !== '');
+
+        $application = $this->createApplication($request, [
+            'first_name'                => $validated['first_name'],
+            'last_name'                 => $validated['last_name'],
+            'email'                     => $validated['email'],
+            'phone'                     => $validated['phone'] ?? null,
+            'message'                   => $validated['message'] ?? null,
+            'position_name'             => mb_substr((string) ($titles[MissingTranslations::PRIMARY] ?? reset($titles) ?: $job->slug), 0, 150),
+            'privacy_consent_at'        => now(),
+            'privacy_policy_version_id' => LegalDocuments::versionIdFor('gdpr', $validated['lang'] ?? null),
+        ]);
+
+        return $application === null
+            ? response()->json(['message' => 'Creation failed.'], 500)
+            : response()->json(['data' => ['id' => $application->id]], 201);
+    }
+
+    /**
+     * @description Creates the application with its CV and logs it (the position only).
+     * @param Request $request Request with the CV (`cv_file`).
+     * @param array<string, mixed> $data Columns of the new application.
+     * @return WebJobApplication|null Null when the creation failed (reported and logged).
+     */
+    private function createApplication(Request $request, array $data): ?WebJobApplication
+    {
+        try {
+            $application = WebJobApplication::create($data);
 
             $this->storeSingleAttachment($request, $application, self::CV_FOLDER, 'cv_file');
 
             $this->logAction($request, WebLog::class, 'create', 'WebJobApplication', "New job application for position: {$application->position_name}", $application->id, 'WebJobApplication', self::LOG_PRIVATE_KEYS);
 
-            return $this->respond(new WebJobApplicationResource($application->load('attachments')), 201);
+            return $application;
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, WebLog::class, 'error', 'WebJobApplication', "Error creating job application: " . $e->getMessage(), null, null, self::LOG_PRIVATE_KEYS);
-            return response()->json(['message' => 'Creation failed.'], 500);
+            return null;
         }
     }
 

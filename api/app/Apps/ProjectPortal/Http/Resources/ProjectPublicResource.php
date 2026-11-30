@@ -48,6 +48,8 @@ class ProjectPublicResource extends JsonResource
                     'notify_updates'           => (bool) $account->notify_updates,
                     'notify_approvals'         => (bool) $account->notify_approvals,
                     'email_verified'           => $account->email_verified_at !== null,
+                    // New address waiting for its confirmation (VP-09) - the client's own data.
+                    'pending_email'            => $account->pending_email,
                     'has_password'             => $account->hasPassword(),
                 ];
             }),

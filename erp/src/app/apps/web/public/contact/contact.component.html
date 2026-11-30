@@ -112,13 +112,13 @@ id="phone"
 type="tel"
 formControlName="phone"
 [placeholder]="t.placeholders?.phone"
-maxlength="20"
+[attr.maxlength]="phoneMaxLength"
 class="field-input"
 [class.is-error]="fieldInvalid('phone')"
 autocomplete="tel">
 @if (fieldInvalid('phone')) {
 <span class="field-error">
-@if (contactForm.get('phone')?.hasError('pattern')) { {{ t.errors?.phone_pattern }} }
+@if (contactForm.get('phone')?.hasError('pattern') || contactForm.get('phone')?.hasError('server')) { {{ t.errors?.phone_pattern }} }
 @else if (contactForm.get('phone')?.hasError('maxlength')) { {{ t.errors?.phone_max }} }
 </span>
               }
@@ -141,6 +141,7 @@ class="field-input textarea"
 @if (contactForm.get('message')?.hasError('required')) { {{ t.errors?.message_required }} }
 @else if (contactForm.get('message')?.hasError('minlength')) { {{ t.errors?.message_minlength }} }
 @else if (contactForm.get('message')?.hasError('maxlength')) { {{ t.errors?.message_maxlength }} }
+@else if (contactForm.get('message')?.hasError('server')) { {{ t.errors?.field_invalid }} }
 </span>
             }
 </div>
@@ -169,6 +170,11 @@ class="field-input textarea"
 </div>
 
 <app-captcha [loadErrorText]="t.errors?.captcha_load" />
+
+<!-- Reason of a refused submit - above the button, not as a toast over the navigation (VP-19). -->
+@if (submitError()) {
+<p class="submit-error" role="alert">{{ submitError() }}</p>
+}
 
 <button
 type="submit"

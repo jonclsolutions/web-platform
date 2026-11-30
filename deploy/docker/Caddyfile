@@ -14,11 +14,30 @@
 #   ACME_EMAIL   address Let's Encrypt writes to about the certificates (sysadmin@<domain>)
 # @note No access log: it would be a log of IP addresses (personal data) - the app records the
 #   security events it needs itself.
+# @note Audit of the public part (2026-11) - the API must not be jammed from outside:
+#   - timeouts of the server: the headers of a request within 10 s, its body within 5 min (an
+#     upload of 25 MB on a slow line), an idle keep-alive connection closed after 2 min;
+#   - /api bodies up to 256 KB (JSON, forms) are read whole BEFORE php-fpm gets them
+#     (request_buffers), so a slowly sent request does not hold one of its 10 workers; bigger
+#     uploads go on as a stream, limited by read_body and by request_terminate_timeout of php-fpm;
+#   - the pages of the client portal and of the order form carry X-Robots-Tag: noindex (private
+#     links - the SPA also sets the robots meta tag).
+#   Validate a change before a release (no Caddy on the development machine is needed):
+#     docker run --rm -e SITE_DOMAIN=example.com -e ACME_EMAIL=a@example.com \
+#       -v "$PWD/deploy/docker/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine \
+#       caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 # =============================================================================
 {
 	email {$ACME_EMAIL}
 	# Admin API only inside the container, never published.
 	admin localhost:2019
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 5m
+			idle 2m
+		}
+	}
 }
 
 # Security headers of the SPA, the public web and /storage. The API answers are left out - Laravel
@@ -99,10 +118,13 @@ www.{$SITE_DOMAIN} {
 		# Laravel API → php-fpm of the container `app`. Every /api request runs public/index.php of
 		# the app image (the proxy has no PHP files); REQUEST_URI keeps the original path.
 		# REMOTE_ADDR is the real client IP (no proxy header to trust).
+		# request_buffers: a body up to 256 KB (JSON, forms without files) is read here first,
+		# so php-fpm gets it whole - a slowly sent request never holds a worker (see @note).
 		@api path /api /api/*
 		handle @api {
 			rewrite * /index.php
 			reverse_proxy app:9000 {
+				request_buffers 256KB
 				transport fastcgi {
 					root /var/www/html/public
 					split .php
@@ -135,6 +157,13 @@ www.{$SITE_DOMAIN} {
 		handle {
 			import security_headers
 			root * /srv/www
+
+			# The client portal and the order form (with or without a language: /projects/…,
+			# /cs/projects/…, the old /order_form/…) - private links, never in a search engine.
+			@portal path /projects/* /order_form/*
+			header @portal X-Robots-Tag "noindex, nofollow"
+			@portalLang path_regexp portalLang ^/[A-Za-z]{2}(-[A-Za-z]{2,4})?/projects/
+			header @portalLang X-Robots-Tag "noindex, nofollow"
 
 			# Bundles with a content hash in the name never change → cached for a year.
 			@hashed path_regexp hashed -[A-Z0-9]{8}\.(js|css)$

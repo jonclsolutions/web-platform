@@ -52,6 +52,8 @@ export interface PortalActivityItem {
   actor?: string | null;
   target: { section: string; id: number | null };
   is_new: boolean;
+  /** Messages of one thread and day shown as this one item (reply items, VP-15). */
+  count?: number;
 }
 
 /** File attached to a message, an update or an approval request. */
@@ -154,6 +156,8 @@ export interface PublicProject {
     notify_approvals?: boolean;
     /** The e-mail was proven by a code / link. */
     email_verified?: boolean;
+    /** New address waiting for its confirmation by the code / link sent to it (VP-09). */
+    pending_email?: string | null;
     /** The account can sign in with a password. */
     has_password?: boolean;
   };

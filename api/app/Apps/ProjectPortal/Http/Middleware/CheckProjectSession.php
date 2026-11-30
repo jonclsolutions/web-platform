@@ -27,7 +27,9 @@
  * and the session's expiry is SLID FORWARD (not just checked) - see
  * ProjectSession::slideExpiry(), the concrete implementation of consultation
  * note 1's "24h of inactivity, not a hard wall-clock timer from login". The cookie is re-issued
- * with every answer, so it slides together with the session.
+ * with every answer, so it slides together with the session - except the automatic refreshes of
+ * an open page (header ProjectSession::BACKGROUND_HEADER): they neither extend the session nor
+ * re-issue the cookie, so an unattended tab signs out after 24 h (VP-10).
  *
  * @security The session token is accepted ONLY from the HttpOnly / Secure / SameSite=Strict cookie
  *   of PortalCookie (never a header, query or body value): JavaScript cannot read it (no theft by
@@ -87,7 +89,11 @@ class CheckProjectSession
                 ->withCookie(PortalCookie::forget($request, $token));
         }
 
-        $session->slideExpiry();
+        // Only what the client does extends the session - not the automatic refreshes (VP-10).
+        $background = $request->headers->get(ProjectSession::BACKGROUND_HEADER) === '1';
+        if (!$background) {
+            $session->slideExpiry();
+        }
 
         $request->attributes->set('current_project', $project);
         $request->attributes->set('current_project_session', $session);
@@ -95,10 +101,12 @@ class CheckProjectSession
 
         $response = $next($request);
 
-        // Slide the cookie with the session - unless the action replaced it (logout).
-        $response->headers->setCookie(
-            $request->attributes->get('project_session_cookie') ?? PortalCookie::issue($request, $token, $plainSession)
-        );
+        // Slide the cookie with the session - unless the action replaced it (logout) or it was an
+        // automatic refresh (the cookie keeps the expiry of the session).
+        $replaced = $request->attributes->get('project_session_cookie');
+        if ($replaced !== null || !$background) {
+            $response->headers->setCookie($replaced ?? PortalCookie::issue($request, $token, $plainSession));
+        }
 
         return $response;
     }

@@ -24,6 +24,11 @@
  *   while the API acts as another.
  * @note Every request goes through `leaveOnMaintenance()`: a 503 (the portal was switched off by
  *   the supplier) opens the maintenance page, which returns here once it is online.
+ * @note Audit of the public part (2026-11, VP-10 / VP-17): the automatic refreshes (polling) run
+ *   only while the page is visible and are sent as BACKGROUND requests (header
+ *   BACKGROUND_HEADER) - they do not extend the session, so an unattended tab signs out after
+ *   24 h; the list of threads carries no messages. After a 401 the login opens with the section
+ *   the client was in; an explicit logout removes the drafts of messages of the tab.
  * @dependencies PublicDataService, Router, maintenance/portal-maintenance (leaveOnMaintenance)
  */
 
@@ -35,11 +40,22 @@ import { SKIP_ADMIN_AUTH_CONTEXT } from '../../../core/interceptors/skip-admin-a
 import { ApiEnvelope } from '../../../shared/interfaces/api-envelope';
 import { leaveOnMaintenance } from './maintenance/portal-maintenance';
 import {
-  CompanySettings, PortalActivityItem, PortalApproval, PortalFile, PortalSection, PortalUpdate, ProjectThread, PublicProject,
+  CompanySettings, PortalActivityItem, PortalApproval, PortalFile, PortalSection, PortalUpdate, ProjectThread, PublicProject, isPortalSection,
 } from './portal.models';
 
 /** Interval of the thread list polling and of the polling of an open thread. */
 export const PORTAL_POLL_INTERVAL_MS = 15000;
+
+/** Header of an automatic refresh - the API does not extend the session for it (ProjectSession::BACKGROUND_HEADER). */
+export const PORTAL_BACKGROUND_HEADER = 'X-Portal-Background';
+
+/** Prefix of the drafts of messages kept for the tab (sessionStorage) - `<prefix><token>:<account id>:<thread id | new>`. */
+export const DRAFT_KEY_PREFIX = 'jsw_portal_draft:';
+
+/** @description Whether the page is visible (polling pauses in a hidden tab). */
+export function pageVisible(): boolean {
+  return typeof document === 'undefined' || document.visibilityState !== 'hidden';
+}
 
 @Injectable()
 export class PortalSessionService implements OnDestroy {
@@ -121,6 +137,16 @@ export class PortalSessionService implements OnDestroy {
     return this.guard(this.api.getWithMeta<T, M>(path, undefined, undefined, SKIP_ADMIN_AUTH_CONTEXT));
   }
 
+  /** GET of an automatic refresh - does not extend the session (VP-10). */
+  getBackground<T>(path: string): Observable<T> {
+    return this.guard(this.api.get<T>(path, undefined, { [PORTAL_BACKGROUND_HEADER]: '1' }, SKIP_ADMIN_AUTH_CONTEXT));
+  }
+
+  /** GET of an automatic refresh keeping the envelope (`meta`) - does not extend the session. */
+  getWithMetaBackground<T, M>(path: string): Observable<ApiEnvelope<T, M>> {
+    return this.guard(this.api.getWithMeta<T, M>(path, undefined, { [PORTAL_BACKGROUND_HEADER]: '1' }, SKIP_ADMIN_AUTH_CONTEXT));
+  }
+
   /** POST to a portal endpoint (the browser sends the session cookie). */
   post<T>(path: string, body: unknown): Observable<T> {
     return this.guard(this.api.post<T>(path, body, undefined, SKIP_ADMIN_AUTH_CONTEXT));
@@ -170,16 +196,33 @@ export class PortalSessionService implements OnDestroy {
     return this.hasSession;
   }
 
-  /** @description Opens the login of this project (no session / logged out); Back does not return here. */
-  goToLogin(): void {
+  /**
+   * @description Opens the login of this project (no session / logged out); Back does not return
+   *   here. After an ended session the section the client was in opens again after the sign-in
+   *   (VP-17); an explicit logout starts on the overview.
+   * @param keepSection Whether to come back to the current section (false for a logout).
+   */
+  goToLogin(keepSection = true): void {
     this.hasSession = false;
     this.stopGlobalPolling$.next();
-    this.router.navigate(['/projects/login', this.token], { replaceUrl: true });
+    const section = keepSection ? this.currentSection() : null;
+    this.router.navigate(['/projects/login', this.token], section ? { replaceUrl: true, queryParams: { section } } : { replaceUrl: true });
+  }
+
+  /**
+   * @description Section of the current address (`/…/projects/:token/<section>`), null for the overview.
+   * @returns PortalSection | null
+   */
+  private currentSection(): PortalSection | null {
+    const path = (this.router.url ?? '').split('?')[0].split('/').filter(Boolean);
+    const at = path.lastIndexOf(this.token);
+    const section = at >= 0 ? path[at + 1] : undefined;
+    return section && isPortalSection(section) && section !== 'overview' ? section : null;
   }
 
   /** @description Ends the session on the API (the cookie is dropped) and opens the login. */
   logout(): void {
-    if (!this.hasSession) { this.goToLogin(); return; }
+    if (!this.hasSession) { this.goToLogin(false); return; }
     this.post(this.path('logout'), {})
       .pipe(takeUntil(this.destroy$))
       .subscribe({ complete: () => this.finishLogout(), error: () => this.finishLogout() });
@@ -196,7 +239,22 @@ export class PortalSessionService implements OnDestroy {
     this.files.set([]);
     this.companySettings.set(null);
     this.expandedCheckpointIds.set(new Set());
-    this.goToLogin();
+    this.clearDrafts();
+    this.goToLogin(false);
+  }
+
+  /**
+   * @description Removes the drafts of messages of this project from the tab - an explicit logout
+   *   leaves nothing for the next person at the computer (a draft survives only an ended session).
+   */
+  private clearDrafts(): void {
+    try {
+      const prefix = `${DRAFT_KEY_PREFIX}${this.token}:`;
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key?.startsWith(prefix)) sessionStorage.removeItem(key);
+      }
+    } catch { /* storage unavailable - nothing kept */ }
   }
 
   /**
@@ -300,8 +358,10 @@ export class PortalSessionService implements OnDestroy {
   private startGlobalThreadsPolling(): void {
     this.stopGlobalPolling$.next();
     timer(PORTAL_POLL_INTERVAL_MS, PORTAL_POLL_INTERVAL_MS).pipe(
+      // Only a visible page asks, as a background request (VP-10).
+      filter(() => pageVisible()),
       // A failed poll is skipped - the next one tries again (a 401 has stopped the polling).
-      switchMap(() => this.get<ProjectThread[]>(this.path('threads')).pipe(catchError(() => EMPTY))),
+      switchMap(() => this.getBackground<ProjectThread[]>(this.path('threads')).pipe(catchError(() => EMPTY))),
       takeUntil(this.stopGlobalPolling$),
       takeUntil(this.destroy$)
     ).subscribe(threads => {

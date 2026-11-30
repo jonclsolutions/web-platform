@@ -15,7 +15,7 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pp-search-icon" aria-hidden="true">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
-        <input type="text" class="pp-search-input" [placeholder]="t('search_threads_placeholder')" [attr.aria-label]="t('search_threads_placeholder')" [(ngModel)]="threadSearch">
+        <input type="text" class="pp-search-input" [placeholder]="t('search_threads_placeholder')" [attr.aria-label]="t('search_threads_placeholder')" maxlength="100" [ngModel]="threadSearch" (ngModelChange)="onSearchChange($event)">
       </div>
       <button type="button" class="pp-btn-primary-small" (click)="openNewThreadForm()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -27,14 +27,14 @@
   @if (newThreadMode) {
     <div class="pp-card pp-new-thread-form">
       <div class="pp-card-title">{{ t('new_thread_button') }}</div>
-      <input type="text" class="pp-input" [placeholder]="t('subject_placeholder')" [attr.aria-label]="t('subject_placeholder')" [(ngModel)]="newThreadSubject">
-      <select class="pp-input" [(ngModel)]="newThreadPriority" [attr.aria-label]="t('priority_label')">
+      <input type="text" class="pp-input" maxlength="255" [placeholder]="t('subject_placeholder')" [attr.aria-label]="t('subject_placeholder')" [(ngModel)]="newThreadSubject" (ngModelChange)="onNewThreadChange()">
+      <select class="pp-input" [(ngModel)]="newThreadPriority" (ngModelChange)="onNewThreadChange()" [attr.aria-label]="t('priority_label')">
         <option value="low">{{ t('priority_low') }}</option>
         <option value="medium">{{ t('priority_medium') }}</option>
         <option value="high">{{ t('priority_high') }}</option>
         <option value="critic">{{ t('priority_critic') }}</option>
       </select>
-      <textarea class="pp-textarea" rows="4" [placeholder]="t('describe_request_placeholder')" [attr.aria-label]="t('describe_request_placeholder')" [(ngModel)]="newThreadBody"></textarea>
+      <textarea class="pp-textarea" rows="4" [placeholder]="t('describe_request_placeholder')" [attr.aria-label]="t('describe_request_placeholder')" [attr.maxlength]="messageMaxLength" [(ngModel)]="newThreadBody" (ngModelChange)="onNewThreadChange()"></textarea>
 
       <div class="pp-file-attach-row">
         <label class="pp-file-attach-btn">
@@ -156,7 +156,7 @@
         </div>
 
         <div class="pp-reply-box">
-          <textarea class="pp-textarea" rows="3" [placeholder]="t('write_reply_placeholder')" [attr.aria-label]="t('write_reply_placeholder')" [(ngModel)]="replyBody"></textarea>
+          <textarea class="pp-textarea" rows="3" [placeholder]="t('write_reply_placeholder')" [attr.aria-label]="t('write_reply_placeholder')" [attr.maxlength]="messageMaxLength" [ngModel]="replyBody" (ngModelChange)="onReplyChange($event)"></textarea>
 
           <div class="pp-reply-actions">
             <label class="pp-file-attach-btn">

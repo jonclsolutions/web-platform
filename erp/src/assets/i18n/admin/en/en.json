@@ -1,5 +1,7 @@
 {
   "shared": {
+    "consent_not_recorded": "not recorded (sent before the proof was kept)",
+    "consent_version": "version {version} ({lang})",
     "confirm": "Confirm",
     "cancel": "Cancel",
     "inactive_language_title": "Switched off language – visitors do not see it. Fill it in completely, then switch it on in the Languages window.",

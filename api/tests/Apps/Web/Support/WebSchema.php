@@ -147,6 +147,9 @@ final class WebSchema
             $t->timestamp('deleted_at')->nullable();
             $t->text('note')->nullable();
             $t->string('lang', 5)->default('cz');
+            // Proof of the consent (2026_11_30_000011_web_form_consents).
+            $t->timestamp('privacy_consent_at')->nullable();
+            $t->unsignedInteger('privacy_policy_version_id')->nullable();
         });
 
         Schema::create('web_job_applications', function (Blueprint $t) {
@@ -164,6 +167,9 @@ final class WebSchema
             $t->timestamp('created_at')->useCurrent();
             $t->timestamp('updated_at')->useCurrent();
             $t->timestamp('deleted_at')->nullable();
+            // Proof of the consent (2026_11_30_000011_web_form_consents).
+            $t->timestamp('privacy_consent_at')->nullable();
+            $t->unsignedInteger('privacy_policy_version_id')->nullable();
         });
 
     }

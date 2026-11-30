@@ -1,4 +1,21 @@
-// public contact
+/**
+ * @file contact.component.ts
+ * @path src/app/apps/web/public/contact/contact.component.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2025
+ * @description Contact / inquiry form of the website (POST raw_request_commissions): subject,
+ *   e-mail, phone, message, attachments, the consent with the processing of personal data and the
+ *   invisible captcha. Audit of the public part (2026-11):
+ *   - the consent is sent (`privacy_consent`) - the server keeps it with its time and the privacy
+ *     policy version (VP-13);
+ *   - the phone follows the one rule of the server (phoneNumberValidator, VP-07); a field the
+ *     server refuses is marked under the field (markServerFieldErrors);
+ *   - a failed submit shows its reason above the button (no toast over the navigation) and a
+ *     successful one clears it (VP-19).
+ * @dependencies CaptchaComponent, MultiFileUploadComponent, UploadRulesService, public-form-errors,
+ *   phone-number
+ */
 import { Component, ChangeDetectionStrategy, ViewChild, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -8,10 +25,10 @@ import { MultiFileUploadComponent } from '../../../../shared/components/multi-fi
 import { CaptchaComponent } from '../../../../shared/components/captcha/captcha.component';
 import { UploadRulesService } from '../../../../shared/services/upload-rules.service';
 import { UploadRule, isAttachmentRejection } from '../../../../shared/utils/upload-rules';
-import { publicFormErrorKey } from '../../../../shared/utils/public-form-errors';
+import { markServerFieldErrors, publicFormErrorKey } from '../../../../shared/utils/public-form-errors';
+import { PHONE_MAX_LENGTH, phoneNumberValidator } from '../../../../shared/utils/phone-number';
 import { switchMap } from 'rxjs';
 import * as Web from '../web-providers';
-import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
 import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
 
@@ -34,6 +51,10 @@ protected override readonly loadSiteSettings = true;
 contactForm!: FormGroup;
 isSubmitted = signal(false);
 isLoading   = signal(false);
+/** Reason of the last refused submit, shown above the button (null = none). */
+submitError = signal<string | null>(null);
+/** Longest phone number (the rule of the server). */
+readonly phoneMaxLength = PHONE_MAX_LENGTH;
 selectedFiles: File[] = [];
 stats: { value: string; label: string }[] = [];
 
@@ -43,8 +64,6 @@ stats: { value: string; label: string }[] = [];
 /** Current language of the public page when the form was loaded. */
 currentLang = 'cz';
 
-/** Error dialog of a failed submit (was `window.alert()`, finding #45). */
-private alertDialogService = inject(AlertDialogService);
 
 constructor(private fb: FormBuilder) {
 super();
@@ -81,7 +100,7 @@ this.stats = [
 this.contactForm = this.fb.group({
 subject: ['new_project', Validators.required],
 email: ['', [Validators.required, Validators.email]],
-phone: ['', [Validators.pattern('^\\+?[0-9 ]*$'), Validators.maxLength(20)]],
+phone: ['', [phoneNumberValidator, Validators.maxLength(PHONE_MAX_LENGTH)]],
 message: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(10000)]],
 gdpr: [false, Validators.requiredTrue],
     });
@@ -127,6 +146,7 @@ onSubmit(): void {
 if (this.contactForm.invalid || this.isLoading()) return;
 
 this.isLoading.set(true);
+this.submitError.set(null);
 this.cdr.markForCheck();
 
 const formData = new FormData();
@@ -139,6 +159,8 @@ formData.append('contact_phone', formValues.phone);
     }
 formData.append('order_description', formValues.message);
 formData.append('lang', this.currentLang);
+// The consent of the checkbox - the server requires it and keeps its proof (VP-13).
+formData.append('privacy_consent', formValues.gdpr ? '1' : '0');
 
 this.selectedFiles.forEach(file => {
 formData.append('attachments[]', file, file.name);
@@ -158,23 +180,33 @@ Web.takeUntil(this.destroy$),
       )
       .subscribe({
 next: () => {
+this.submitError.set(null);
 this.isSubmitted.set(true);
 this.cdr.markForCheck();
         },
 error: (err) => {
 // The token is single-use - the server consumed it, the next attempt needs a new one.
 this.captcha.reset();
-// Translated text by status, never the (English) API message (findings #45 / #53).
+// Translated text by status, never the (English) API message (findings #45 / #53); a refused
+// field is marked under the field itself (VP-07).
 const kind = publicFormErrorKey(err);
+const fields = kind ? 0 : markServerFieldErrors(err, this.contactForm, ContactComponent.SERVER_FIELDS);
 const msg = kind === 'captcha' ? (this.t?.errors?.captcha_failed ?? this.t?.errors?.submit_error)
   : kind === 'email_limit' ? (this.t?.errors?.email_limit ?? this.t?.errors?.too_many_requests)
   : err?.status === 429 ? this.t?.errors?.too_many_requests
   : isAttachmentRejection(err) ? (this.t?.errors?.attachment_rejected ?? this.t?.errors?.submit_error)
+  : fields > 0 ? (this.t?.errors?.check_fields ?? this.t?.errors?.submit_error)
   : this.t?.errors?.submit_error;
-this.alertDialogService.open(this.t?.errors?.submit_error_title, msg, 'danger');
+this.submitError.set(msg ?? null);
+this.cdr.markForCheck();
         },
       });
   }
+
+/** @description API fields of the form → its controls (markServerFieldErrors). */
+private static readonly SERVER_FIELDS: Record<string, string> = {
+  thema: 'subject', contact_email: 'email', contact_phone: 'phone', order_description: 'message', privacy_consent: 'gdpr',
+};
 
 fieldInvalid(name: string): boolean {
 const ctrl = this.contactForm.get(name);

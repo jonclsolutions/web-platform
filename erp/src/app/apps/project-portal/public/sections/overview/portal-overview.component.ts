@@ -79,6 +79,8 @@ export class PortalOverviewComponent implements OnInit, OnDestroy {
   activityLabel(item: PortalActivityItem): string {
     if (item.type === 'checkpoint') return this.t('news_checkpoint').replace('{status}', this.checkpointStatusLabel(item.detail ?? ''));
     if (item.type === 'approval_decided') return this.t('news_approval_' + item.detail);
+    // Several replies of one thread and day are one item with their number (VP-15).
+    if (item.type === 'reply' && (item.count ?? 1) > 1) return this.t('news_reply_count').replace('{count}', String(item.count));
     return this.t('news_' + item.type);
   }
 

@@ -16,7 +16,12 @@
  * @security The portal session travels only in the HttpOnly / Secure / SameSite=Strict cookie of
  * PortalCookie (Path = the routes of this project) - it is never in a body or in JavaScript. A wrong
  * login name and a wrong password answer the same and take the same time (a dummy hash check),
- * so login names cannot be probed.
+ * so login names cannot be probed. Wrong passwords of one login name of a project are limited
+ * (LOGIN_FAILURES_PER_ACCOUNT within LOGIN_LOCK_SECONDS) on top of the per-IP limit of the route, so
+ * a password cannot be guessed from many addresses (VP-14).
+ * @note Audit of the public part (2026-11): the list of threads carries no messages (unread counts
+ *   from the database, `?q=` searches the subjects and the client-visible messages - VP-10); a new
+ *   e-mail address is used only after its confirmation (ProjectAccountEmail, VP-09).
  * @dependencies CheckProjectSession (current_project / current_project_account), ProjectNotifier,
  *   HandlesAttachments, LogsActivity
  */
@@ -38,7 +43,10 @@ use App\Apps\ProjectPortal\Models\Project;
 use App\Apps\ProjectPortal\Models\ProjectAccount;
 use App\Apps\ProjectPortal\Models\ProjectThread;
 use App\Apps\ProjectPortal\Models\ProjectThreadMessage;
+use App\Apps\ProjectPortal\Services\ProjectAccountEmail;
 use App\Apps\ProjectPortal\Services\ProjectNotifier;
+use App\Support\Database\Like;
+use App\Support\Http\RequestText;
 use App\Apps\ProjectPortal\Support\PortalCookie;
 use App\Traits\HandlesAttachments;
 use App\Apps\ProjectPortal\Http\Controllers\Concerns\StartsPortalSession;
@@ -46,6 +54,7 @@ use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 class ProjectPublicController extends Controller
 {
@@ -55,6 +64,15 @@ class ProjectPublicController extends Controller
 
     /** Module of the portal log rows of the client portal. */
     private const LOG_MODULE = 'ProjectPortal';
+
+    /** @description Wrong passwords of one login name of a project before a pause (VP-14). */
+    public const LOGIN_FAILURES_PER_ACCOUNT = 5;
+
+    /** @description The pause after LOGIN_FAILURES_PER_ACCOUNT wrong passwords (seconds). */
+    public const LOGIN_LOCK_SECONDS = 900;
+
+    /** @description Longest search text of the list of threads. */
+    private const THREAD_SEARCH_MAX = 100;
 
     /**
      * @description Bcrypt hash (cost 12, as BCRYPT_ROUNDS) of a random value nobody knows - checked
@@ -68,7 +86,10 @@ class ProjectPublicController extends Controller
     /** Storage folder for thread message attachments within the private disk - shared with ProjectThreadController. */
     private const ATTACHMENT_FOLDER = 'web/project_threads';
 
-    public function __construct(private readonly ProjectNotifier $notifier) {}
+    public function __construct(
+        private readonly ProjectNotifier $notifier,
+        private readonly ProjectAccountEmail $accountEmail,
+    ) {}
 
     /**
      * @description Sign-in of a client account. Unknown project / private project → 404; wrong
@@ -85,7 +106,15 @@ class ProjectPublicController extends Controller
         }
 
         $validated = $request->validated();
-        $account = $project->accounts()->where('username', mb_strtolower(trim($validated['username'])))->first();
+        $username = mb_strtolower(trim($validated['username']));
+        $lockKey = 'portal-login-account:' . hash('sha256', $project->id . '|' . $username);
+        if (RateLimiter::tooManyAttempts($lockKey, self::LOGIN_FAILURES_PER_ACCOUNT)) {
+            $this->recordFailedSignIn($request, $project, 'password_locked');
+            $retry = RateLimiter::availableIn($lockKey);
+
+            return response()->json(['message' => 'Too many attempts. Please try again later.', 'retry_after' => $retry], 429, ['Retry-After' => $retry]);
+        }
+        $account = $project->accounts()->where('username', $username)->first();
         // Without an account the password is checked against a dummy hash of the same cost, so the
         // answer takes the same time (login names cannot be probed by timing).
         if ($account === null) {
@@ -94,9 +123,11 @@ class ProjectPublicController extends Controller
         $valid = $account !== null && $account->verifyPassword($validated['password']);
 
         if (!$valid) {
+            RateLimiter::hit($lockKey, self::LOGIN_LOCK_SECONDS);
             $this->recordFailedSignIn($request, $project, 'password');
             return response()->json(['message' => 'Invalid login name or password.'], 401);
         }
+        RateLimiter::clear($lockKey);
 
         return $this->startPortalSession($request, $project, $account, $token, 'password');
     }
@@ -114,20 +145,45 @@ class ProjectPublicController extends Controller
 
     /**
      * @description The client changes the settings of its own account ("My account"): e-mail,
-     *   e-mail language and the notifications it wants. A notification turned on needs an e-mail
-     *   (422 otherwise); removing the e-mail turns all of them off. The log names only the changed
-     *   fields, never the e-mail.
+     *   e-mail language and the notifications it wants. A notification turned on needs an e-mail -
+     *   in use or waiting for its confirmation (422 otherwise); removing the e-mail turns all of
+     *   them off at once. A NEW address is not used before it is confirmed (VP-09): it waits in
+     *   `pending_email` and a code + link go to it (ProjectAccountEmail) - typing the address in use
+     *   again cancels a waiting change. The log names only the changed fields, never an address.
      * @param UpdatePortalAccountRequest $request
-     * @return JsonResponse The project with the updated account.
+     * @return JsonResponse The project with the updated account (+ meta `email_confirmation_sent`)
+     *   | 422 | 429 EMAIL_CHANGE_LIMIT | 503 EMAIL_SEND_FAILED.
      */
     public function updateAccount(UpdatePortalAccountRequest $request): JsonResponse
     {
         $project = $request->attributes->get('current_project');
         /** @var ProjectAccount $account */
         $account = $request->attributes->get('current_project_account');
-        $account->fill($request->validated());
+        $validated = $request->validated();
 
-        if (empty($account->email)) {
+        $newEmail = null;
+        $dropWaiting = false;
+        if (array_key_exists('email', $validated)) {
+            $typed = $validated['email'] === null ? null : trim((string) $validated['email']);
+            unset($validated['email']);
+            if ($typed === null || $typed === '') {
+                // No e-mail at all: nothing is sent anywhere, so no confirmation is needed.
+                $account->email = null;
+                $dropWaiting = $account->pending_email !== null;
+            } elseif (mb_strtolower($typed) === mb_strtolower((string) $account->email)) {
+                $dropWaiting = $account->pending_email !== null;
+            } elseif (mb_strtolower($typed) !== mb_strtolower((string) $account->pending_email)) {
+                $newEmail = $typed;
+            }
+        }
+        $account->fill($validated);
+        if ($dropWaiting) {
+            $account->pending_email = null;
+            $account->pending_email_requested_at = null;
+        }
+
+        $hasAddress = !empty($account->email) || $newEmail !== null || !empty($account->pending_email);
+        if (!$hasAddress) {
             $turnedOn = collect(ProjectAccount::NOTIFICATIONS)->contains(fn (string $column) => $request->boolean($column));
             if ($turnedOn) {
                 return response()->json([
@@ -138,8 +194,27 @@ class ProjectPublicController extends Controller
             $account->disableNotifications();
         }
 
-        $changed = array_keys(array_diff_key($account->getDirty(), array_flip(['updated_at'])));
+        $changed = array_keys(array_diff_key($account->getDirty(), array_flip(['updated_at', 'pending_email', 'pending_email_requested_at'])));
         $account->save();
+        if ($dropWaiting) {
+            $this->accountEmail->cancel($account);
+            $changed[] = 'email change cancelled';
+        }
+
+        $sent = false;
+        if ($newEmail !== null) {
+            $error = $this->accountEmail->request($project, $account, $newEmail, $request->ip());
+            if ($error !== null) {
+                return response()->json([
+                    'message'    => $error === ProjectAccountEmail::LIMIT
+                        ? 'Too many e-mail changes. Please try again later.'
+                        : 'The confirmation e-mail could not be sent. Please check the address.',
+                    'error_code' => $error,
+                ], $error === ProjectAccountEmail::LIMIT ? 429 : 503);
+            }
+            $sent = true;
+            $changed[] = 'email (waiting for confirmation)';
+        }
 
         if ($changed !== []) {
             $this->logAction($request, ProjectPortalLog::class, 'portal_account_settings', self::LOG_MODULE,
@@ -147,7 +222,7 @@ class ProjectPublicController extends Controller
                 $project->id, 'Project', ['email']);
         }
 
-        return $this->respond(new ProjectPublicResource($project->load('checkpoints')));
+        return $this->respond(new ProjectPublicResource($project->load('checkpoints')), 200, ['email_confirmation_sent' => $sent]);
     }
 
     public function logout(Request $request, string $token): JsonResponse
@@ -167,16 +242,27 @@ class ProjectPublicController extends Controller
     }
 
     /**
-     * @description Threads of the project with their client-visible messages (no internal notes).
-     * @param Request $request
+     * @description Threads of the project WITHOUT their messages - the list of the portal is asked
+     *   for every 15 s, so it stays small (VP-10): subject, state, whose turn, the number of unread
+     *   supplier messages (counted by the database). `?q=` keeps the threads whose subject or a
+     *   client-visible message contains the text (never the internal notes).
+     * @param Request $request Optional `q` (search, at most THREAD_SEARCH_MAX characters).
      * @return JsonResponse
      */
     public function threadsIndex(Request $request): JsonResponse
     {
         $project = $request->attributes->get('current_project');
-        $threads = $project->threads()->with(['messages' => fn ($q) => $q->visibleToClient(), 'messages.attachments'])->get();
+        $query = $project->threads()->withClientUnreadCount();
 
-        return $this->respond(ProjectThreadResource::collection($threads));
+        $search = mb_substr(trim(RequestText::of($request, 'q')), 0, self::THREAD_SEARCH_MAX);
+        if ($search !== '') {
+            $query->where(function ($w) use ($search) {
+                Like::contains($w, 'subject', $search);
+                $w->orWhereHas('clientMessages', fn ($m) => Like::contains($m, 'body', $search));
+            });
+        }
+
+        return $this->respond(ProjectThreadResource::collection($query->get()));
     }
 
     /**
@@ -225,10 +311,11 @@ class ProjectPublicController extends Controller
             return response()->json(['message' => 'Thread not found.'], 404);
         }
 
-        $beforeId = $request->input('before_message_id');
-        $limit = min((int) $request->input('limit', ProjectThread::DEFAULT_MESSAGE_PAGE_SIZE), 100);
+        $beforeId = (int) RequestText::of($request, 'before_message_id');
+        // 1-100: a zero / negative limit used to load the whole thread (VP-27).
+        $limit = max(1, min((int) RequestText::of($request, 'limit', (string) ProjectThread::DEFAULT_MESSAGE_PAGE_SIZE), 100));
 
-        [$messages, $hasMore] = $thread->pagedMessages($beforeId ? (int) $beforeId : null, $limit);
+        [$messages, $hasMore] = $thread->pagedMessages($beforeId > 0 ? $beforeId : null, $limit);
 
         return $this->respond(ProjectThreadMessageResource::collection($messages), 200, ['has_more_older_messages' => $hasMore]);
     }

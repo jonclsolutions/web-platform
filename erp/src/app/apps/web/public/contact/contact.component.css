@@ -280,6 +280,18 @@
   color: var(--clr-error);
 }
 
+/* Reason of a refused submit, above the button (VP-19). */
+.submit-error {
+  margin: 4px 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--clr-error);
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--clr-error);
+  background: color-mix(in srgb, var(--clr-error) 8%, transparent);
+}
+
 /* Select with custom arrow */
 .select-wrap {
   position: relative;

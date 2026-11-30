@@ -12,7 +12,10 @@
  *     approval requests, supplier replies (never internal notes or cancelled requests);
  *   - team (administration overview): the client's side - client messages / new threads and
  *     approval decisions - plus updates and checkpoint changes.
- *   Each item: type, at, title, detail, target {section, id}.
+ *   Each item: type, at, title, detail, target {section, id}; message items carry `count` - the
+ *   messages of one thread on one day are ONE item (the newest time, its author, how many), so a
+ *   busy conversation does not push the other news out of the feed (audit of the public part
+ *   2026-11, VP-15).
  * @dependencies Project and its threads, messages, checkpoints, updates, approvals
  */
 
@@ -32,6 +35,9 @@ class ProjectActivityFeed
 
     /** @description How far back the feed looks (days). */
     public const WINDOW_DAYS = 90;
+
+    /** @description Most messages read to build the grouped message items. */
+    public const MESSAGE_SCAN_LIMIT = 300;
 
     /** Internal key of a client-view decision item: id of the deciding account (never sent out). */
     public const DECIDED_BY_KEY = 'decided_by_account';
@@ -76,9 +82,13 @@ class ProjectActivityFeed
             ->where('author_type', $client ? 'admin' : 'customer')
             ->where('created_at', '>=', $since)
             ->with('thread:id,subject')
-            ->latest('id')->limit($limit)->get();
-        foreach ($messages as $message) {
-            $items->push($this->item($client ? 'reply' : 'client_message', $message->created_at, $message->thread?->subject ?? '', $message->author_label, 'threads', $message->thread_id));
+            ->latest('id')->limit(self::MESSAGE_SCAN_LIMIT)->get();
+        // One item per thread and day: the newest message (time, author) + how many there were.
+        $groups = $messages->groupBy(fn (ProjectThreadMessage $message) => $message->thread_id . '|' . Carbon::parse($message->created_at)->toDateString());
+        foreach ($groups as $group) {
+            $newest = $group->first();
+            $items->push($this->item($client ? 'reply' : 'client_message', $newest->created_at, $newest->thread?->subject ?? '', $newest->author_label, 'threads', $newest->thread_id)
+                + ['count' => $group->count()]);
         }
 
         return $items->sortByDesc('at')->take($limit)->values();

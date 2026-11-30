@@ -54,7 +54,7 @@ describe('UserRequestComponent', () => {
   /**
    * @description The page configuration is built from the 'user-request' translations.
    * @input  component created
-   * @output caption; row buttons with web-user-requests-* permissions and labels; 6 + 4 columns; 5 filters; 11 detail columns
+   * @output caption; row buttons with web-user-requests-* permissions and labels; 6 + 4 columns; 5 filters; 12 detail columns (proof of the consent - VP-13)
    */
   it('builds the page configuration from translations', () => {
     expect(component.tableCaption).toBe('user-request.table_header');
@@ -64,7 +64,8 @@ describe('UserRequestComponent', () => {
     expect(component.userRequestColumns.map(c => c.key)).toEqual(['id', 'thema', 'contact_email', 'status', 'priority', 'created_at']);
     expect(component.trashUserRequestColumns.map(c => c.key)).toEqual(['id', 'thema', 'contact_email', 'deleted_at']);
     expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'thema', 'contact_email', 'status', 'priority']);
-    expect(component.detailsColumns.length).toBe(11);
+    expect(component.detailsColumns.length).toBe(12);
+    expect(component.detailsColumns.find(c => c.key === 'consent_label')!.displayName).toBe('user-request.details_consent');
     expect(component.t('btn_edit')).toBe('user-request.btn_edit');
   });
 
@@ -84,9 +85,11 @@ describe('UserRequestComponent', () => {
   });
 
   /**
-   * @description E-mail is required and checked; the phone is optional with a format check.
+   * @description E-mail is required and checked; the phone is optional with the one rule of the
+   *   public forms (VP-07) - every number a client could send stays editable.
    * @input  contact_email / contact_phone patterns; required fields
-   * @output 'a@b.cz' ok, 'a@b' rejected; '+420 123 456 789' ok, '12' rejected; required thema, contact_email, status, priority, order_description
+   * @output 'a@b.cz' ok, 'a@b' rejected; '+420 123 456 789', '00420 (777) 123-456' ok, '12', 'abc'
+   *   rejected; required thema, contact_email, status, priority, order_description
    */
   it('validates the request form', () => {
     const email = new RegExp(`^${field('contact_email').pattern}$`);
@@ -94,7 +97,9 @@ describe('UserRequestComponent', () => {
     expect(email.test('a@b.cz')).toBeTrue();
     expect(email.test('a@b')).toBeFalse();
     expect(phone.test('+420 123 456 789')).toBeTrue();
+    expect(phone.test('00420 (777) 123-456')).toBeTrue();
     expect(phone.test('12')).toBeFalse();
+    expect(phone.test('abc')).toBeFalse();
     expect(component.formFields.filter(f => f.required).map(f => f.column_name)).toEqual(['thema', 'contact_email', 'status', 'priority', 'order_description']);
     expect(field('attachments').type).toBe('files');
   });
@@ -359,14 +364,15 @@ describe('UserRequestComponent', () => {
      * @description Without the edit permission the record opens as the detail (with Delete only
      *   with the delete permission); a missing record only leaves the address.
      * @input permissions web-user-requests-view; record=12; then record=404.
-     * @output recordEditable false, detail shown, no edit form, actions []; for 404 navigate with
-     *   record null + replaceUrl.
+     * @output recordEditable false, detail shown with the proof of the consent ("not recorded"
+     *   for this record), no edit form, actions []; for 404 navigate with record null + replaceUrl.
      */
     it('opens the detail without the edit permission', fakeAsync(() => {
       setup(['web-user-requests-view']);
       openFromAddress('12');
       expect(component.recordEditable).toBeFalse();
       expect(component.showDetails).toBeTrue();
+      expect(component.selectedItemForDetails.consent_label).toBe('shared.consent_not_recorded');
       expect(component.showCreateForm).toBeFalse();
       expect(component.recordActions).toEqual([]);
       openFromAddress('404');

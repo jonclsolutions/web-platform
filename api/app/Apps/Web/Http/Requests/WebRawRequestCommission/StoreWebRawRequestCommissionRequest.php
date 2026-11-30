@@ -5,12 +5,16 @@
  * @project JS web-platform
  * @author JS
  * @created 2025
- * @description Validation logic for creating new commission requests from the web, including secure file attachment handling.
+ * @description Validation of an inquiry created in the administration (all fields, the team's
+ *   status / priority / note) - the public form of the website validates with
+ *   StorePublicRawRequestCommissionRequest (only what the visitor fills in, VP-01). Includes secure
+ *   file attachment handling.
  */
 
 namespace App\Apps\Web\Http\Requests\WebRawRequestCommission;
 
 use App\Rules\AttachmentsTotalSize;
+use App\Rules\PhoneNumber;
 use App\Apps\Web\WebApp;
 use App\Support\Uploads\AttachmentPolicy;
 use Illuminate\Foundation\Http\FormRequest;
@@ -45,11 +49,12 @@ class StoreWebRawRequestCommissionRequest extends FormRequest
         return [
             'thema'             => ['required', 'string', 'min:3', 'max:255', 'regex:/^[a-zA-Z0-9ěščřžýáíéóúůďťňĚŠČŘŽÝÁÍÉÚŮĎŤŇ\s\.\-_]+$/u'],
             'contact_email'     => ['required', 'email', 'max:255'],
-            'contact_phone'     => ['nullable', 'string', 'regex:/^(\+?[0-9]{1,3})?[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}$/'],
+            // One rule with the forms of the website (VP-07).
+            'contact_phone'     => ['nullable', 'string', new PhoneNumber()],
             'order_description' => ['required', 'string', 'max:10000'],
             'status'            => ['sometimes', 'string', 'in:new,in_progress,done,cancelled'],
             'priority'          => ['sometimes', 'string', 'in:low,neutral,high'],
-            'note'              => ['nullable', 'string'],
+            'note'              => ['nullable', 'string', 'max:5000'],
             'lang'              => ['sometimes', 'nullable', 'string', 'max:5'],
             'attachments'       => ['sometimes', 'nullable', 'array', 'max:' . self::LIMITS['max_files'], new AttachmentsTotalSize(self::LIMITS['max_total_bytes'])],
             'attachments.*'     => AttachmentPolicy::fileRules(WebApp::UPLOAD_RAW_REQUEST_COMMISSION),
@@ -81,7 +86,6 @@ class StoreWebRawRequestCommissionRequest extends FormRequest
             'thema.regex'                   => 'The subject contains invalid characters.',
             'contact_email.required'        => 'Please provide a valid email address.',
             'contact_email.email'           => 'Please provide a valid email address.',
-            'contact_phone.regex'           => 'Please provide a valid phone number.',
             'order_description.required'    => 'The description is required for processing.',
             'attachments.max'               => 'You can upload a maximum of ' . self::LIMITS['max_files'] . ' files at once.',
             'attachments.*.max'             => 'Each file may not be greater than 20 MB.',

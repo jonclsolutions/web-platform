@@ -64,9 +64,17 @@ export class CookieConsentComponent extends BasePublicComponent {
       this.visible = !!this.textEditor.banners;
       return;
     }
-    if (!this.consentService.hasValidConsent()) {
-      this.visible = true;
-    }
+    // Shown whenever no valid consent exists - also when a new cookie policy takes effect while
+    // the page is open (CookieConsentService.decisionNeeded$, VP-13).
+    this.consentService.decisionNeeded$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(needed => {
+        if (needed && !this.visible) {
+          this.visible = true;
+          this.syncDraftFromCurrent();
+          this.cdr.markForCheck();
+        }
+      });
     this.syncDraftFromCurrent();
 
     this.consentService.openSettingsRequested$

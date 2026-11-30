@@ -6,8 +6,10 @@
  * @created 2026
  * @description Unit tests of JobItemComponent (job detail + application form): the position of the
  *   route slug from the database (public/web/jobs, texts per language, missing ones 'Cannot load text'),
- *   form validation (Unicode names, e-mail, phone, consent), the CV size limit (20 MB) and the
- *   multipart submit with success / API error; a public page (BasePublicComponent, finding #47) with
+ *   form validation (Unicode names, e-mail, phone by the rule of the server, consent, message
+ *   length), the CV size limit (20 MB) and the multipart submit (position slug `job`, language,
+ *   consent, honeypot `jsw_hp`) with success / API error - a closed position and refused fields
+ *   have their own texts (VP-07 / VP-24); a public page (BasePublicComponent, finding #47) with
  *   translated texts only (finding #44).
  * @dependencies
  * - createPublicPageContext (translations, site settings cache, public/web/jobs answered by the
@@ -31,7 +33,7 @@ describe('JobItemComponent', () => {
     slug: 'dev', title: { cz: 'Developer', en: 'Developer EN' }, summary: { cz: 'Code' }, type: { cz: 'Full-time' }, location: {},
     sections: [{ heading: {}, body: { cz: 'Intro\n• one' } }, { heading: { cz: 'Tasks:', en: 'Tasks EN:' }, body: { cz: 'Write code' } }],
   }];
-  const jobs = { not_found: 'Position not found', form_error_generic: 'Try again', form_too_many_requests: 'Slow down', form_captcha_failed: 'Robot?', form_email_limit: 'Enough for this address', form_cv_type_error: 'Typ nelze. Povolené: {types}' };
+  const jobs = { not_found: 'Position not found', form_error_generic: 'Try again', form_too_many_requests: 'Slow down', form_captcha_failed: 'Robot?', form_email_limit: 'Enough for this address', form_cv_type_error: 'Typ nelze. Povolené: {types}', form_position_closed: 'Closed', form_check_fields: 'Check the fields' };
 
   /** Creates the page for the job id in the route. */
   function create(id: string | null = 'dev'): void {
@@ -95,9 +97,11 @@ describe('JobItemComponent', () => {
 
   /**
    * @description Validation: Unicode names with apostrophe / hyphen accepted, digits refused;
-   *   invalid e-mail / phone refused; consent required.
-   * @input Valid application; first_name 'Jan2'; email 'x'; phone 'abc'; consent false.
-   * @output valid; each invalid.
+   *   invalid e-mail / phone refused (the rule of the server: '00420 (777) 123-456' passes, 5
+   *   digits do not); consent required; the message at most JOB_MESSAGE_MAX_LENGTH characters.
+   * @input Valid application; first_name 'Jan2'; email 'x'; phone 'abc' / '12345' /
+   *   '00420 (777) 123-456'; consent false; message of 5000 / 5001 characters.
+   * @output valid; each invalid except the long phone format and the 5000-character message.
    */
   it('validates the application form', () => {
     create();
@@ -111,7 +115,11 @@ describe('JobItemComponent', () => {
     expect(invalid('first_name', 'Jan2')).toBeTrue();
     expect(invalid('email', 'x')).toBeTrue();
     expect(invalid('phone', 'abc')).toBeTrue();
+    expect(invalid('phone', '12345')).toBeTrue();
+    expect(invalid('phone', '00420 (777) 123-456')).toBeFalse();
     expect(invalid('dataProcessingAgreement', false)).toBeTrue();
+    expect(invalid('message', 'x'.repeat(5000))).toBeFalse();
+    expect(invalid('message', 'x'.repeat(5001))).toBeTrue();
   });
 
   /**
@@ -187,10 +195,15 @@ describe('JobItemComponent', () => {
 
   /**
    * @description Submit: invalid form or missing CV only marks the fields; a valid application
-   *   is posted as FormData (consent '1', position name, CV); success shows the thank-you state;
-   *   errors show the translated text (never the English API message, findings #44 / #53).
-   * @input Submit empty; valid without CV; valid + CV ok; API error with message; without message; 429.
-   * @output No post + touched; no post; post job_applications with fields; isSubmitted; 'Try again' twice; 'Slow down'.
+   *   is posted as FormData (consent '1', the position by its slug - not its translated name -,
+   *   the language, CV); success shows the thank-you state; errors show the translated text (never
+   *   the English API message, findings #44 / #53); a position closed meanwhile (422 errors.job)
+   *   and fields refused by the server (marked under the field) have their own texts.
+   * @input Submit empty; valid without CV; valid + CV ok (language en); API error with message;
+   *   without message; 429; 422 errors.job; 422 errors.phone.
+   * @output No post + touched; no post; post job_applications with fields, job 'dev', lang 'en', no
+   *   position_name; isSubmitted; 'Try again' twice; 'Slow down'; 'Closed'; 'Check the fields' +
+   *   phone control error 'server'.
    */
   it('submits the application', () => {
     create();
@@ -202,12 +215,13 @@ describe('JobItemComponent', () => {
     expect(ctx.publicData.post).not.toHaveBeenCalled();
 
     component.onFileSelected({ target: { files: [cv()] } });
+    ctx.localization.currentLanguage$.next('en');
     send();
     const [endpoint, fd] = ctx.publicData.post.calls.mostRecent().args as [string, FormData];
     expect(endpoint).toBe('job_applications');
     expect(fd.get('first_name')).toBe('Žofie');
     expect(fd.get('dataProcessingAgreement')).toBe('1');
-    expect(fd.get('position_name')).toBe('Developer');
+    expect([fd.get('job'), fd.get('lang'), fd.get('position_name')]).toEqual(['dev', 'en', null]);
     expect((fd.get('cv_file') as File).name).toBe('cv.pdf');
     expect(fd.get('captcha_token')).toBe('captcha-token');
     expect(component.isSubmitted).toBeTrue();
@@ -221,6 +235,13 @@ describe('JobItemComponent', () => {
     ctx.publicData.post.and.returnValue(throwError(() => ({ status: 429 })));
     send();
     expect(component.errorMessage).toBe('Slow down');
+    ctx.publicData.post.and.returnValue(throwError(() => ({ status: 422, error: { errors: { job: ['closed'] } } })));
+    send();
+    expect(component.errorMessage).toBe('Closed');
+    ctx.publicData.post.and.returnValue(throwError(() => ({ status: 422, error: { errors: { phone: ['bad'] } } })));
+    send();
+    expect(component.errorMessage).toBe('Check the fields');
+    expect(component.applicationForm.get('phone')!.hasError('server')).toBeTrue();
   });
 
   /**
@@ -249,7 +270,7 @@ describe('JobItemComponent', () => {
    *   (422 captcha_required) and the quota of the address (429 error_code RECIPIENT_LIMIT) have
    *   their own texts (general ones without them); after every refusal the widget is reset.
    * @input Valid application + CV, submit before the token; token; 422; 429; texts removed: 429, 422.
-   * @output No post until the token, then captcha_token + website ''; 'Robot?' + reset('widget-1');
+   * @output No post until the token, then captcha_token + jsw_hp '' (no 'website'); 'Robot?' + reset('widget-1');
    *   'Enough for this address'; 'Slow down'; 'Try again'.
    */
   it('waits for the invisible captcha and reports its refusals', async () => {
@@ -261,7 +282,7 @@ describe('JobItemComponent', () => {
     expect(ctx.publicData.post).not.toHaveBeenCalled();
     solve();
     const fd = ctx.publicData.post.calls.mostRecent().args[1] as FormData;
-    expect([fd.get('captcha_token'), fd.get('website')]).toEqual(['captcha-token', '']);
+    expect([fd.get('captcha_token'), fd.get('jsw_hp'), fd.get('website')]).toEqual(['captcha-token', '', null]);
 
     component.isSubmitted = false;
     fixture.detectChanges();

@@ -11,6 +11,7 @@
 namespace App\Apps\ProjectPortal\Http\Resources;
 
 use App\Http\Resources\Core\CoreAttachmentResource;
+use App\Support\Legal\LegalDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -40,6 +41,11 @@ class SalesOrderResource extends JsonResource
             'order_description'          => $this->order_description,
             'data_processing_agreement'  => (bool) $this->data_processing_agreement,
             'tos_agreement'              => (bool) $this->tos_agreement,
+            // Proof of the consents (VP-13): when + the versions of the privacy policy and the terms
+            // the client agreed to (null = not recorded - an order sent before the audit).
+            'consent_at'                 => $this->consent_at?->format('Y-m-d H:i:s'),
+            'privacy_policy'             => LegalDocuments::versionSummary($this->privacy_policy_version_id),
+            'terms'                      => LegalDocuments::versionSummary($this->terms_version_id),
             'internal_note'              => $this->internal_note,
             // Project created from the order (null = none yet) - list column and filter of the admin.
             'project_id'                 => $this->whenLoaded('project', fn () => $this->project?->id),

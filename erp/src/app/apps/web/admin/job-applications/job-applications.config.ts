@@ -13,6 +13,7 @@ import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { mapLabeledOptions } from '../../../../admin/components/builders/labeled-options';
 import { BadgeTones } from '../../../../admin/components/builders/badge-tones';
+import { LegalVersionSummary, consentProofText } from '../../../../admin/shared-date/consent-proof';
 
 const SECTION = 'job-applications';
 
@@ -129,7 +130,21 @@ export function createJobApplicationDetailsColumns(i18n: AdminLocalizationServic
     { key: 'state', displayName: i18n.getValue(`${SECTION}.details_state`), type: 'text', chartable: true, chartPossibleValues: JOB_APPLICATION_STATE_VALUES },
     { key: 'message', displayName: i18n.getValue(`${SECTION}.details_message`), type: 'text' },
     { key: 'internal_note', displayName: i18n.getValue(`${SECTION}.details_internal_note`), type: 'text' },
+    // Proof of the consent of the public form (VP-13): when + the privacy policy version.
+    { key: 'consent_label', displayName: i18n.getValue(`${SECTION}.details_consent`), type: 'text' },
     { key: 'attachments', displayName: i18n.getValue(`${SECTION}.details_attachments`), type: 'files' },
     { key: 'created_at', displayName: i18n.getValue(`${SECTION}.details_created`), type: 'date', format: 'medium' },
   ];
+}
+
+/**
+ * @description Display value of the consent kept with a record of the public form (VP-13):
+ *   "30. 11. 2026 14:05 · version 3 (cz)", or "not recorded" (older records, records created in
+ *   the administration).
+ * @param record Record of the API.
+ * @param i18n Admin translations.
+ * @returns The record with `consent_label`.
+ */
+export function withConsentLabel<T extends { privacy_consent_at?: string | null; privacy_policy?: LegalVersionSummary | null }>(record: T, i18n: AdminLocalizationService): T & { consent_label: string } {
+  return { ...record, consent_label: consentProofText(record.privacy_consent_at, record.privacy_policy, i18n, 'shared.consent_version', 'shared.consent_not_recorded') };
 }

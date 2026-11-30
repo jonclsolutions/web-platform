@@ -81,7 +81,10 @@ class SalesOrderEmailTemplateTest extends TestCase
         $body = ['client_name' => 'Acme', 'client_email' => 'order@acme.cz', 'order_description' => 'Shop', 'ico' => '123',
             'dataProcessingAgreement' => '1', 'tosAgreement' => '1'] + $this->captcha();
 
-        $this->postJson('/api/project-portal/public/sales-orders', ['lang' => 'en'] + $body)->assertCreated()->assertJsonPath('data.lang', 'en');
+        $this->lead(['public_token' => 'link-en']);
+        $this->lead(['public_token' => 'link-cz']);
+        $this->postJson('/api/project-portal/public/sales-orders', ['lang' => 'en', 'lead_token' => 'link-en'] + $body)->assertCreated();
+        $this->assertSame('en', SalesOrder::latest('id')->first()->lang);
         Mail::assertQueued(SalesOrderReceivedMail::class, function (SalesOrderReceivedMail $mail) {
             $html = $mail->render();
             return $mail->envelope()->subject === 'Order received'
@@ -89,7 +92,7 @@ class SalesOrderEmailTemplateTest extends TestCase
                 && str_contains($html, '<html lang="en">') && str_contains($html, 'IČO');
         });
 
-        $czech = $this->postJson('/api/project-portal/public/sales-orders', ['client_email' => 'cz@acme.cz'] + $body)->assertCreated()->json('data.id');
+        $czech = $this->postJson('/api/project-portal/public/sales-orders', ['client_email' => 'cz@acme.cz', 'lead_token' => 'link-cz'] + $body)->assertCreated()->json('data.id');
         $mail = new SalesOrderReceivedMail(SalesOrder::find($czech));
         $this->assertSame('Objednávka přijata', $mail->envelope()->subject);
         $this->assertStringContainsString('<html lang="cs">', $mail->render());

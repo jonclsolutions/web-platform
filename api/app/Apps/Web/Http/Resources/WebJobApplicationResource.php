@@ -11,6 +11,7 @@
 namespace App\Apps\Web\Http\Resources;
 
 use App\Http\Resources\Core\CoreAttachmentResource;
+use App\Support\Legal\LegalDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -39,6 +40,9 @@ return [
 'attachments'   => CoreAttachmentResource::collection($this->whenLoaded('attachments')),
 'state'         => $this->state,
 'internal_note' => $this->internal_note,
+// Proof of the consent of the public form (VP-13): when + the privacy policy version (null = not recorded).
+'privacy_consent_at' => $this->privacy_consent_at?->format('Y-m-d H:i:s'),
+'privacy_policy'     => LegalDocuments::versionSummary($this->privacy_policy_version_id),
 'created_at'    => $this->created_at?->format('Y-m-d H:i:s'),
 'updated_at'    => $this->updated_at?->format('Y-m-d H:i:s'),
 'deleted_at'    => $this->deleted_at?->format('Y-m-d H:i:s'),

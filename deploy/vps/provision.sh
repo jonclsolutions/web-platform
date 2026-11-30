@@ -11,9 +11,10 @@
 #     2. alias in ~/.ssh/config
 #     3. bootstrap.sh on the server (Docker, user deploy, SSH keys only, firewall, updates)
 #        and a reboot when the system asks for one
-#     4. /srv/app: compose.yaml, deploy.sh and .env - the secrets of the database and APP_KEY
-#        are generated, the e-mail password and the Turnstile keys are asked for (hidden input);
-#        then deploy.sh check
+#     4. /srv/app: compose.yaml, deploy.sh and .env - the secrets of the database, of Redis and
+#        APP_KEY are generated, the e-mail password and the Turnstile keys are asked for (hidden
+#        input); a kept .env without REDIS_PASSWORD gets one (generated on the server); then
+#        deploy.sh check
 #     5. deploy key of GitHub (forced command deploy.sh ci on the server) and the environment
 #        `production` of the repository (variables DEPLOY_HOST / DEPLOY_KNOWN_HOSTS, secret
 #        DEPLOY_SSH_KEY, rules tag v* + branch main) through the GitHub CLI
@@ -281,10 +282,29 @@ app_files() {
 
     if dep_ssh 'grep -qE "^APP_KEY=base64:" /srv/app/.env 2>/dev/null' && [[ $NEW_ENV -eq 0 ]]; then
         info ".env exists - kept (--new-env writes it again)"
+        ensure_redis_password
     else
         write_env
     fi
     dep_ssh '/srv/app/deploy.sh check' || die "fix the values (ssh $ALIAS, nano /srv/app/.env) and run provision.sh again"
+}
+
+# -----------------------------------------------------------------------------
+# @description An .env older than the Redis of the stack (2026-11) gets REDIS_PASSWORD: generated
+#   ON THE SERVER (never printed, never on this computer), an empty line replaced, else appended.
+#   Takes effect with the next start of the stack (deploy.sh release).
+# -----------------------------------------------------------------------------
+ensure_redis_password() {
+    if dep_ssh 'grep -qE "^REDIS_PASSWORD=[A-Za-z0-9]{24,}" /srv/app/.env'; then
+        info "REDIS_PASSWORD set"
+        return 0
+    fi
+    dep_ssh 'set -e; f=/srv/app/.env; p="$(openssl rand -hex 24)"
+        if grep -q "^REDIS_PASSWORD=" "$f"; then sed -i "s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=$p/" "$f"
+        else printf "\n# Redis of the stack (compose.yaml)\nREDIS_PASSWORD=%s\n" "$p" >> "$f"; fi
+        chmod 600 "$f"'
+    info "REDIS_PASSWORD added to .env (used from the next release)"
+    warn "update the copy of .env in Bitwarden: ssh $ALIAS cat /srv/app/.env"
 }
 
 write_env() {
@@ -317,7 +337,8 @@ write_env() {
 
     export PV_IMAGE_PREFIX PV_RELEASE PV_SITE_DOMAIN PV_ACME_EMAIL PV_DB_ROOT_PASSWORD PV_APP_NAME \
         PV_APP_KEY PV_APP_URL PV_FRONTEND_URL PV_DB_PASSWORD PV_MAIL_USERNAME PV_MAIL_PASSWORD \
-        PV_MAIL_FROM_ADDRESS PV_MAIL_REPLY_TO_ADDRESS PV_TURNSTILE_SITE_KEY PV_TURNSTILE_SECRET_KEY
+        PV_MAIL_FROM_ADDRESS PV_MAIL_REPLY_TO_ADDRESS PV_TURNSTILE_SITE_KEY PV_TURNSTILE_SECRET_KEY \
+        PV_REDIS_PASSWORD
     PV_IMAGE_PREFIX="$IMAGE_PREFIX"
     PV_RELEASE=""
     PV_SITE_DOMAIN="$DOMAIN"
@@ -328,6 +349,7 @@ write_env() {
     PV_APP_URL="https://$DOMAIN"
     PV_FRONTEND_URL="https://$DOMAIN"
     PV_DB_PASSWORD="$(openssl rand -hex 24)"
+    PV_REDIS_PASSWORD="$(openssl rand -hex 24)"
     PV_MAIL_USERNAME="$(env_quote "$mail_user")"
     PV_MAIL_PASSWORD="$(env_quote "$mail_password")"
     PV_MAIL_FROM_ADDRESS="$(env_quote "$mail_user")"
@@ -336,9 +358,9 @@ write_env() {
     PV_TURNSTILE_SECRET_KEY="$secret_key"
     render_env "$TEMPLATE" IMAGE_PREFIX RELEASE SITE_DOMAIN ACME_EMAIL DB_ROOT_PASSWORD APP_NAME APP_KEY \
         APP_URL FRONTEND_URL DB_PASSWORD MAIL_USERNAME MAIL_PASSWORD MAIL_FROM_ADDRESS \
-        MAIL_REPLY_TO_ADDRESS TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY \
+        MAIL_REPLY_TO_ADDRESS TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY REDIS_PASSWORD \
         | dep_ssh 'umask 077 && cat > /srv/app/.env.new && mv /srv/app/.env.new /srv/app/.env && chmod 600 /srv/app/.env'
-    unset PV_DB_ROOT_PASSWORD PV_APP_KEY PV_DB_PASSWORD PV_MAIL_PASSWORD PV_TURNSTILE_SECRET_KEY
+    unset PV_DB_ROOT_PASSWORD PV_APP_KEY PV_DB_PASSWORD PV_MAIL_PASSWORD PV_TURNSTILE_SECRET_KEY PV_REDIS_PASSWORD
     info ".env written (mode 600)"
     warn "copy it into Bitwarden now (secure note \"$DOMAIN - .env\"): ssh $ALIAS cat /srv/app/.env"
 }

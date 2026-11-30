@@ -1,6 +1,90 @@
 {
     "unreleased": [
         {
+            "type": "security",
+            "area": "core",
+            "part": "public",
+            "text": "Server: slow or stalled requests can no longer block the API (time limits, small requests read whole before PHP, a limit of connections per address), the cache runs in Redis and the client portal is also marked noindex by a header."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "public",
+            "text": "Cookie bar: a consent counts only for the cookie policy in effect and the bar asks again after a new one; Google Analytics now really receives the consent mode, its cookies are removed after a refusal and each decision is recorded with the policy version."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Website forms: a refused submission is explained above the button and the refused field is marked under it; the phone accepts the usual formats (+420 777 123 456, 00420 …); password managers no longer fill the hidden anti-bot field; a failed bot check ends the wait at once."
+        },
+        {
+            "type": "added",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Client portal: a new e-mail is confirmed with the code in My account or the link of the e-mail; after a sign-out the client returns to the same part with the message being written; a server failure is no longer shown as a wrong password."
+        },
+        {
+            "type": "added",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Administration: the details of inquiries, job applications and orders show the proof of the consents (time and version of the document); Conversations and Approvals of a project have the user's own switches of the e-mails about clients."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "public",
+            "text": "Legal pages and cookie bar: the categories describe what each one really stores (the language and the cookie choice are necessary), the heading of the privacy policy is written correctly and the portal pages are kept out of search engines."
+        },
+        {
+            "type": "security",
+            "area": "web",
+            "part": "public",
+            "text": "Website: the inquiry form takes only what the visitor fills in - the status, priority and internal note of the team can no longer be set from outside, and the form answers only the number of the request."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Website: the inquiry and the job application keep the consent with its time and the version of the privacy policy shown; the position of an application is taken from the open job, not from the browser."
+        },
+        {
+            "type": "security",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Project portal: an order is accepted only from the link of a lead, and both consents are kept with their time and the versions of the privacy policy and the terms."
+        },
+        {
+            "type": "security",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Client portal: a new e-mail address is used only after the code or link sent to it confirms it, and the previous address gets a notice. Wrong passwords of one login name lock it for 15 minutes."
+        },
+        {
+            "type": "security",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Client portal: the session ends 24 hours after the client's last action (automatic refreshes of an open page do not count) and at the latest 30 days after signing in."
+        },
+        {
+            "type": "fixed",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Client portal: the list of conversations loads without the messages and searches on the server; 'What is new' shows the messages of one conversation and day as one row with their number."
+        },
+        {
+            "type": "changed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: e-mails about client messages pause for 10 minutes per conversation, and each user can switch off the e-mails about client messages and approval decisions for all projects."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "public",
+            "text": "Public API: one rate limit for the public reads, a short timeout and stricter checks of the captcha, limits of text lengths, one phone rule for the forms, and no server error for unexpected values."
+        },
+        {
             "type": "fixed",
             "area": "project-portal",
             "part": "admin",

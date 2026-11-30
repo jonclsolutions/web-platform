@@ -79,6 +79,23 @@ class ProjectThread extends Model
     }
 
     /**
+     * @description Adds `client_unread_count` - public supplier messages newer than the client's last
+     *   reading - so the client's list of threads needs no messages (audit of the public part
+     *   2026-11, VP-10).
+     * @param \Illuminate\Database\Eloquent\Builder $query Thread query.
+     * @return void
+     */
+    public function scopeWithClientUnreadCount($query): void
+    {
+        $query->withCount(['messages as client_unread_count' => function ($q): void {
+            $q->where('project_portal_project_thread_messages.author_type', 'admin')
+                ->where('project_portal_project_thread_messages.is_internal', false)
+                ->where(fn ($w) => $w->whereNull('project_portal_project_threads.customer_last_read_at')
+                    ->orWhereColumn('project_portal_project_thread_messages.created_at', '>', 'project_portal_project_threads.customer_last_read_at'));
+        }]);
+    }
+
+    /**
      * @description Marks the thread read by the administration (opened or answered by an admin);
      *   no change of `updated_at`.
      * @return void

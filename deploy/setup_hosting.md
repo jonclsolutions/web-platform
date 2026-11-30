@@ -21,7 +21,8 @@ deploy/vps/provision.sh <IP> <doména>              # např. 185.33.145.230 jonc
 
 Skript se zeptá jen na: potvrzení otisku serveru, **heslo roota** (jednou, do `ssh-copy-id`),
 **heslo `noreply@`** a **Turnstile klíče** (skrytě), případně `APP_KEY` přenášené instalace.
-Hesla databáze a `APP_KEY` vygeneruje sám; nic tajného se neukládá na tvůj disk ani nevypisuje.
+Hesla databáze, heslo Redisu a `APP_KEY` vygeneruje sám (u ponechaného `.env` jen doplní chybějící
+`REDIS_PASSWORD`); nic tajného se neukládá na tvůj disk ani nevypisuje.
 Pak: bootstrap + restart, `/srv/app` + `deploy.sh check`, deploy klíč a prostředí `production`
 na GitHubu, kontrola DNS, tag prvního vydání, první sysadmin, noční zálohy. Spuštěný znovu
 přeskočí hotové kroky (bezpečné i na běžící instalaci; nic nerestartuje). Možnosti:
@@ -212,7 +213,9 @@ Klíč je tvůj **osobní** přístup na servery (jeden pro všechny klienty). G
 Jednorázově, jako root. Skript: aktualizace systému, časová zóna, swap, **Docker** z oficiálního
 repozitáře, uživatel **`deploy`** (bez sudo, ve skupině docker, s tvým klíčem), adresář
 **`/srv/app`**, **SSH jen klíčem** (root bez hesla), firewall **ufw** (22, 80, 443),
-**fail2ban**, **automatické bezpečnostní aktualizace** (restart ve 04:30, když je potřeba).
+**fail2ban**, **limit spojení z jedné IP** na 80 / 443 (`CONN_LIMIT`, výchozí 100 – před serverem
+Cloudflare / jiná proxy → `CONN_LIMIT=0`, viz deploy_workflow.md kapitola 16),
+**automatické bezpečnostní aktualizace** (restart ve 04:30, když je potřeba).
 
 ```bash
 scp -i ~/.ssh/id_ed25519_server deploy/vps/bootstrap.sh root@<IP>:/root/
@@ -238,6 +241,7 @@ ssh klient-vps 'uname -r'                         # přihlášení jako deploy k
 ssh klient-vps 'docker run --rm hello-world'      # deploy smí používat Docker („Hello from Docker!“)
 ssh -o PubkeyAuthentication=no root@<IP>          # musí skončit: Permission denied (publickey)
 ssh -i ~/.ssh/id_ed25519_server root@<IP> ufw status   # 22, 80, 443 ALLOW
+ssh -i ~/.ssh/id_ed25519_server root@<IP> 'iptables -S DOCKER-USER | grep connlimit'   # limit spojení
 ```
 
 ---
@@ -269,6 +273,7 @@ a v Bitwardenu.
    echo "APP_KEY=base64:$(openssl rand -base64 32)"
    echo "DB_PASSWORD=$(openssl rand -hex 24)"
    echo "DB_ROOT_PASSWORD=$(openssl rand -hex 24)"
+   echo "REDIS_PASSWORD=$(openssl rand -hex 24)"
    ```
 3. `nano /srv/app/.env` a vyplň. V nano: vložení ze schránky **Ctrl+Shift+V** (v terminálu,
    na macOS Cmd+V), kopírování výstupu v terminálu **Ctrl+Shift+C**, hledání Ctrl+W, smazání
@@ -282,12 +287,13 @@ a v Bitwardenu.
    | `SITE_DOMAIN` | doména **bez** www, např. `jonclsolutions.com` |
    | `ACME_EMAIL` | `sysadmin@<domena>` |
    | `APP_URL`, `FRONTEND_URL` | `https://<domena>` (obě stejné) |
-   | `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD` | z bodu 2 |
+   | `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `REDIS_PASSWORD` | z bodu 2 |
    | `DB_DATABASE`, `DB_USERNAME` | nech `app` / `app` (nikdy `root`) |
    | `MAIL_USERNAME`, `MAIL_FROM_ADDRESS` | `noreply@<domena>` |
    | `MAIL_PASSWORD` | heslo `noreply@` (krok 5) |
    | `MAIL_REPLY_TO_ADDRESS` | `info@<domena>` |
    | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | krok 11 |
+   | `TURNSTILE_HOSTNAMES` | nech zakomentované – výchozí je doména z `APP_URL`; jen když formuláře běží i na jiné doméně (musí obsahovat i `SITE_DOMAIN`) |
    | `RELEASE` | nech prázdné – vyplní nasazení |
 
 4. Celý obsah `.env` ulož do Bitwardenu jako zabezpečenou poznámku „<klient> – .env“.
@@ -402,7 +408,8 @@ Přístup do Search Console (účet) zapiš do Bitwardenu ke klientovi.
 **Server**
 - [ ] klíč rootovi (`ssh-copy-id`), `bootstrap.sh` bez varování
 - [ ] `ssh deploy@<IP>` klíčem funguje, root heslem ne
-- [ ] `/srv/app/compose.yaml`, `/srv/app/.env` (600) vyplněný, kopie `.env` v Bitwardenu
+- [ ] `/srv/app/compose.yaml`, `/srv/app/.env` (600) vyplněný včetně `REDIS_PASSWORD`, kopie `.env` v Bitwardenu
+- [ ] limit spojení z jedné IP aktivní (`iptables -S DOCKER-USER`), nebo vědomě vypnutý (Cloudflare)
 - [ ] Turnstile widget, klíče v `.env`
 
 **DNS webu** (podle kroku 12)

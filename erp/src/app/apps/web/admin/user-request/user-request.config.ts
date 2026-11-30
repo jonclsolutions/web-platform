@@ -30,6 +30,8 @@ import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { mapLabeledOptions } from '../../../../admin/components/builders/labeled-options';
 import { BadgeTones, IMPORTANCE_TONES } from '../../../../admin/components/builders/badge-tones';
+import { LegalVersionSummary, consentProofText } from '../../../../admin/shared-date/consent-proof';
+import { PHONE_FORM_PATTERN } from '../../../../shared/utils/phone-number';
 
 const SECTION = 'user-request';
 
@@ -113,7 +115,8 @@ export function createUserRequestFormFields(i18n: AdminLocalizationService): Cor
       placeholder: '+420 123 456 789',
       type: 'tel',
       required: false,
-      pattern: '^(\\+?[0-9]{1,3})?[\\s.-]?[0-9]{3,4}[\\s.-]?[0-9]{3,4}[\\s.-]?[0-9]{3,4}$',
+      // The one phone rule of the public forms and the API (VP-07) - a number the client typed stays editable.
+      pattern: PHONE_FORM_PATTERN,
       errorMessage: i18n.getValue(`${SECTION}.field_phone_error`),
       editable: true, show_in_edit: true, show_in_create: true
     },
@@ -210,8 +213,22 @@ export function createUserRequestDetailsColumns(i18n: AdminLocalizationService):
     { key: 'priority', displayName: i18n.getValue(`${SECTION}.details_priority`), type: 'text', importable: true, chartable: true, chartPossibleValues: USER_REQUEST_PRIORITY_VALUES },
     { key: 'order_description', displayName: i18n.getValue(`${SECTION}.details_description`), type: 'text', importable: true },
     { key: 'note', displayName: i18n.getValue(`${SECTION}.details_note`), type: 'text', importable: true },
+    // Proof of the consent of the public form (VP-13): when + the privacy policy version.
+    { key: 'consent_label', displayName: i18n.getValue(`${SECTION}.details_consent`), type: 'text' },
     { key: 'attachments', displayName: i18n.getValue(`${SECTION}.details_attachments`), type: 'files' },
     { key: 'created_at', displayName: i18n.getValue(`${SECTION}.details_created`), type: 'date', format: 'medium' },
     { key: 'updated_at', displayName: i18n.getValue(`${SECTION}.details_updated`), type: 'date', format: 'medium' },
   ];
+}
+
+/**
+ * @description Display value of the consent kept with a record of the public form (VP-13):
+ *   "30. 11. 2026 14:05 · version 3 (cz)", or "not recorded" (older records, records created in
+ *   the administration).
+ * @param record Record of the API.
+ * @param i18n Admin translations.
+ * @returns The record with `consent_label`.
+ */
+export function withConsentLabel<T extends { privacy_consent_at?: string | null; privacy_policy?: LegalVersionSummary | null }>(record: T, i18n: AdminLocalizationService): T & { consent_label: string } {
+  return { ...record, consent_label: consentProofText(record.privacy_consent_at, record.privacy_policy, i18n, 'shared.consent_version', 'shared.consent_not_recorded') };
 }

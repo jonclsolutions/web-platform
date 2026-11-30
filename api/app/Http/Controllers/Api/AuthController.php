@@ -17,6 +17,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\Http\RequestText;
 use App\Http\Requests\Auth\VerifyTwoFactorRequest;
 use App\Http\Requests\Auth\ResendTwoFactorRequest;
 use App\Mail\Auth\TwoFactorCodeMail;
@@ -94,7 +95,7 @@ class AuthController extends Controller
         $identifier = $this->loggedIdentifier($email, $targetUser);
 
         if ($captchaRequired) {
-            $captchaToken = (string) $request->input('captcha_token');
+            $captchaToken = RequestText::of($request, 'captcha_token');
             $context = CoreSecurityEvent::contextFromRequest($request, $identifier);
 
             if (!$this->captcha->verify($captchaToken, $request->ip(), $context)) {

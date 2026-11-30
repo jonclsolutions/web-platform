@@ -22,6 +22,7 @@ use App\Models\Core\CoreLog;
 use App\Http\Controllers\Api\TranslationController;
 use App\Support\I18n\I18nText;
 use App\Support\I18n\MissingTranslations;
+use App\Support\Legal\LegalDocuments;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -133,9 +134,12 @@ class SiteConfigurationController extends Controller
      * @note The base columns of the translated fields hold the text of the requested language or
      *   null (missing) - no fallback to Czech; the `*_i18n` maps are sent for the language switch
      *   of the page (null = the field is switched off).
+     * @note `cookie_policy_version` = marker of the cookie policy in effect
+     *   (LegalDocuments::cookiePolicyMarker()) - the cookie bar keeps it with the consent and asks
+     *   again when it changes (audit of the public part 2026-11, VP-13).
      *
      * @param Request $request Optional query param ?lang=xx (defaults to 'cz').
-     * @return JsonResponse Publicly exposed settings and links.
+     * @return JsonResponse Publicly exposed settings, links and the cookie policy marker.
      */
     public function publicShow(Request $request): JsonResponse
     {
@@ -160,8 +164,9 @@ class SiteConfigurationController extends Controller
 
         return $this->respond([
             // Switched-off fields are null.
-            'settings'     => $public,
-            'social_links' => $socialLinks,
+            'settings'              => $public,
+            'social_links'          => $socialLinks,
+            'cookie_policy_version' => LegalDocuments::cookiePolicyMarker(),
         ]);
     }
 

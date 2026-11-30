@@ -38,9 +38,12 @@ describe('TurnstileService', () => {
   /**
    * @description Script injected once for concurrent renders; after load render() gets the site
    *   key, dark theme, visible widget and callbacks; expired / error callbacks call onExpired
-   *   (optional); the theme / appearance options are passed on.
-   * @input Two render() calls before the script loads; script onload; callbacks invoked.
-   * @output 1 async/defer script with the Cloudflare URL; both resolve 'widget-1'; callbacks wired.
+   *   (optional) unless an own onError is given (a failed check ends a waiting submit at once,
+   *   VP-26); the theme / appearance options are passed on.
+   * @input Two render() calls before the script loads; script onload; callbacks invoked; a render
+   *   with onError.
+   * @output 1 async/defer script with the Cloudflare URL; both resolve 'widget-1'; callbacks wired;
+   *   the error callback calls onError, not onExpired.
    */
   it('loads the script once and renders the widget', async () => {
     const onSuccess = jasmine.createSpy('onSuccess');
@@ -71,6 +74,13 @@ describe('TurnstileService', () => {
     expect(scripts.length).toBe(1);
     expect(api.render.calls.mostRecent().args[1].theme).toBe('auto');
     expect(api.render.calls.mostRecent().args[1].appearance).toBe('interaction-only');
+
+    const onError = jasmine.createSpy('onError');
+    onExpired.calls.reset();
+    await service.render(document.body, onSuccess, onExpired, {}, onError);
+    api.render.calls.mostRecent().args[1]['error-callback']();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onExpired).not.toHaveBeenCalled();
   });
 
   /**

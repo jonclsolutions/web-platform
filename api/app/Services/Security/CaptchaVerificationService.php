@@ -16,6 +16,11 @@
  *   script calling the endpoint without the widget, or an old token.
  * - `{prefix}_captcha_service_error` (warning) - an exception talking to the Cloudflare API
  *   (outage, network): a provider / connectivity problem to check, not an attack.
+ * @security (audit of the public part 2026-11, VP-12) The call to Cloudflare has a short timeout
+ *   (TIMEOUT_SECONDS / CONNECT_TIMEOUT_SECONDS) - a slow provider must not hold the PHP workers; a
+ *   token longer than MAX_TOKEN_LENGTH is refused without a call (Turnstile tokens have at most
+ *   2048 characters); the `hostname` of the answer must be one of `services.turnstile.hostnames`
+ *   when that list is set (a token solved on another site is refused).
  */
 
 namespace App\Services\Security;
@@ -26,6 +31,15 @@ use Illuminate\Support\Facades\Log;
 
 class CaptchaVerificationService
 {
+    /** @description Longest token accepted (Cloudflare: at most 2048 characters). */
+    public const MAX_TOKEN_LENGTH = 2048;
+
+    /** @description Whole call to Cloudflare, seconds. */
+    public const TIMEOUT_SECONDS = 5;
+
+    /** @description Connecting to Cloudflare, seconds. */
+    public const CONNECT_TIMEOUT_SECONDS = 3;
+
     /**
      * @description Verifies a Turnstile token against the Cloudflare API. EVERY failure (empty
      * token, rejected, provider outage) is recorded as a security event.
@@ -48,12 +62,24 @@ class CaptchaVerificationService
             return false;
         }
 
+        if (strlen($token) > self::MAX_TOKEN_LENGTH) {
+            if (!empty($context)) {
+                CoreSecurityEvent::record($eventPrefix . '_captcha_failed', 'warning', $remoteIp, array_merge($context, [
+                    'reason' => 'token_too_long',
+                ]));
+            }
+            return false;
+        }
+
         try {
-            $response = Http::asForm()->post(config('services.turnstile.verify_url'), [
-                'secret'   => config('services.turnstile.secret_key'),
-                'response' => $token,
-                'remoteip' => $remoteIp,
-            ]);
+            $response = Http::asForm()
+                ->timeout(self::TIMEOUT_SECONDS)
+                ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
+                ->post(config('services.turnstile.verify_url'), [
+                    'secret'   => config('services.turnstile.secret_key'),
+                    'response' => $token,
+                    'remoteip' => $remoteIp,
+                ]);
 
             $success = (bool) ($response->json('success') ?? false);
 
@@ -63,6 +89,18 @@ class CaptchaVerificationService
                     'reason'       => 'rejected_by_provider',
                     'error_codes'  => is_array($errorCodes) ? implode(',', $errorCodes) : (string) $errorCodes,
                 ]));
+            }
+
+            $hostnames = (array) config('services.turnstile.hostnames', []);
+            $hostname = mb_strtolower((string) $response->json('hostname'));
+            if ($success && $hostnames !== [] && !in_array($hostname, array_map('mb_strtolower', $hostnames), true)) {
+                if (!empty($context)) {
+                    CoreSecurityEvent::record($eventPrefix . '_captcha_failed', 'warning', $remoteIp, array_merge($context, [
+                        'reason'   => 'foreign_hostname',
+                        'hostname' => mb_substr($hostname, 0, 255),
+                    ]));
+                }
+                return false;
             }
 
             return $success;

@@ -20,6 +20,7 @@ import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { DataHandler } from '../../../../core/services/data-handler.service';
+import { MyPortalNotificationsService } from './my-portal-notifications.service';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { UploadRulesService } from '../../../../shared/services/upload-rules.service';
@@ -69,6 +70,8 @@ export class ProjectApprovalsSectionComponent implements OnInit {
   private readonly uploadRules = inject(UploadRulesService);
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  /** The user's own e-mails about the client's decisions (switch of this tab, VP-16). */
+  readonly myNotifications = inject(MyPortalNotificationsService);
 
   /** Project of the page. */
   @Input({ required: true }) projectId!: number;
@@ -108,6 +111,7 @@ export class ProjectApprovalsSectionComponent implements OnInit {
     this.uploadRules.rules('project_thread').pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(rules => { this.rules = rules; this.cd.markForCheck(); });
     this.load();
+    if (this.canEdit) this.myNotifications.load();
   }
 
   /** @description Requests shown by the filter: open = waiting + changes requested. */

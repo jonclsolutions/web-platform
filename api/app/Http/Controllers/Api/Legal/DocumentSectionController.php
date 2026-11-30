@@ -29,6 +29,7 @@ use App\Http\Resources\Legal\DocumentSectionResource;
 use App\Http\Requests\Legal\DocumentSection\StoreDocumentSectionRequest;
 use App\Http\Requests\Legal\DocumentSection\UpdateDocumentSectionRequest;
 use App\Support\Legal\LegalDocuments;
+use App\Support\Http\RequestText;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -244,7 +245,7 @@ class DocumentSectionController extends Controller
         if (!$documentType) {
             return response()->json(['message' => 'Document not found.'], 404);
         }
-        $lang = (string) $request->input('lang', LegalDocuments::FALLBACK_LANG);
+        $lang = RequestText::of($request, 'lang', LegalDocuments::FALLBACK_LANG);
         if (!preg_match('/^[a-z]{2}$/', $lang)) {
             $lang = LegalDocuments::FALLBACK_LANG;
         }

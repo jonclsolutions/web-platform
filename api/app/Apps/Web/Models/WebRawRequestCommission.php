@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property int $id Unique identifier.
  * @property string $thema Subject of the commission.
  * @property string $lang Language the form was sent in (language of the confirmation e-mail).
+ * @property \Illuminate\Support\Carbon|null $privacy_consent_at When the visitor gave the consent (public form).
+ * @property int|null $privacy_policy_version_id Published privacy policy the consent was given to (document_versions.id).
  */
 class WebRawRequestCommission extends Model
 {
@@ -42,9 +44,14 @@ protected $fillable = [
 'priority',
 'note',
 'lang',
+// Proof of the consent - set by the server for the public form only (VP-13).
+'privacy_consent_at',
+'privacy_policy_version_id',
     ];
 
 protected $casts = [
+'privacy_consent_at' => 'datetime',
+'privacy_policy_version_id' => 'integer',
 'created_at' => 'datetime',
 'updated_at' => 'datetime',
 'deleted_at' => 'datetime',

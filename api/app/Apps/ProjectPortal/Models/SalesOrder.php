@@ -31,6 +31,9 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * submission time.
  * @property string|null $salesman_name Salesman of the lead (null = order without a lead).
  * @property string|null $internal_note Note of the team, never shown to the client.
+ * @property \Illuminate\Support\Carbon|null $consent_at When the client gave both consents (the form was sent).
+ * @property int|null $privacy_policy_version_id Privacy policy version agreed to (document_versions.id).
+ * @property int|null $terms_version_id Terms version agreed to (document_versions.id).
  */
 class SalesOrder extends Model
 {
@@ -58,11 +61,18 @@ class SalesOrder extends Model
         'internal_note',
         'data_processing_agreement',
         'tos_agreement',
+        // Proof of the consents (VP-13) - set by the server when the client sends the form.
+        'consent_at',
+        'privacy_policy_version_id',
+        'terms_version_id',
     ];
 
     protected $casts = [
         'data_processing_agreement' => 'boolean',
         'tos_agreement'              => 'boolean',
+        'consent_at'                 => 'datetime',
+        'privacy_policy_version_id'  => 'integer',
+        'terms_version_id'           => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',

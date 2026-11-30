@@ -33,7 +33,8 @@ use Illuminate\Support\Facades\Route;
 | PUBLIC WEB STATUS
 |--------------------------------------------------------------------------
 */
-Route::get('web/public/status', [WebPublicController::class, 'getStatus']);
+// The shared per-IP bucket of the public reads (routes/api.php, VP-11).
+Route::get('web/public/status', [WebPublicController::class, 'getStatus'])->middleware('throttle:600,1,public-read');
 
 /*
 |--------------------------------------------------------------------------
@@ -50,9 +51,10 @@ Route::prefix('public/web')->middleware(['web.active', 'throttle:60,1,public-web
 // Public web forms - per-IP limit (named limiter `public-form`), then the quota per recipient
 // e-mail and the Turnstile captcha (PublicFormGuard). The admin creates the same records through
 // the authenticated routes below (web/...), which have none of these checks.
-Route::post('raw_request_commissions', [WebRawRequestCommissionController::class, 'store'])
+// publicStore(): only the visitor's fields, the consent kept, the id answered (VP-01 / VP-13 / VP-23).
+Route::post('raw_request_commissions', [WebRawRequestCommissionController::class, 'publicStore'])
     ->middleware(['web.active', 'throttle:public-form', 'public.form:raw_request,contact_email']);
-Route::post('job_applications',        [WebJobApplicationController::class, 'store'])
+Route::post('job_applications',        [WebJobApplicationController::class, 'publicStore'])
     ->middleware(['web.active', 'throttle:public-form', 'public.form:job_application,email']);
 
 /*

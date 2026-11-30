@@ -91,11 +91,12 @@ describe('PortalLayoutComponent', () => {
    *   total of Progress) with My account, Help and logout at the bottom; a menu item opens its
    *   section as a child route and the title follows.
    * @input /projects/tok/overview (account Jana Nová, 3 unread, 1 of 3 steps done); click on "Progress".
-   * @output 'header_client: Jana Nová', 'header_project: Web', no avatar / title icon; 10 items; badge 3; '1/3'; overview active and shown;
+   * @output meta robots 'noindex, nofollow' (VP-08); 'header_client: Jana Nová', 'header_project: Web', no avatar / title icon; 10 items; badge 3; '1/3'; overview active and shown;
    *   URL /projects/tok/checkpoints, title tab_checkpoints, Progress shown; no account → ''.
    */
   it('renders the header and the menu like the administration', fakeAsync(() => {
     open('/projects/tok/overview');
+    expect(document.querySelector('meta[name="robots"]')!.getAttribute('content')).toBe('noindex, nofollow');
     expect(el().querySelector('.pp-header-user-name')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('header_client: Jana Nová');
     expect(el().querySelector('.pp-header-project')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('header_project: Web');
     expect(el().querySelector('.pp-avatar')).toBeNull();

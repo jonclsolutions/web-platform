@@ -11,6 +11,11 @@
  *    (suspicious traffic). Nothing to click for an ordinary visitor.
  * 2) Honeypot - a text field hidden from people (off-screen, no tab stop, hidden from screen
  *    readers, no autofill). Simple bots fill every field; the server then drops the submission.
+ *    Its name and label mean nothing to a password manager, and it carries the "ignore me"
+ *    attributes of the common ones - a person's autofill must never drop a real submission
+ *    (audit of the public part 2026-11, VP-25).
+ * A failed check (error of Turnstile) ends a waiting submit at once with the captcha error - the
+ * visitor never waits for the timeout (VP-26); Turnstile retries in the background.
  * The form calls `nextToken()` on submit (immediate when the background check is done, otherwise
  * it waits for it) and `appendTo(formData)`; after every refused submission it calls `reset()` -
  * a token is single-use. The server verifies both on every submission (PublicFormGuard).
@@ -36,7 +41,7 @@ import { TurnstileService, TurnstileTheme } from '../../../core/services/turnsti
 import { PublicTextEditorService } from '../../../public/text-editor/public-text-editor.service';
 
 /** @description Name of the honeypot field - must match PublicFormGuard::HONEYPOT_FIELD. */
-export const HONEYPOT_FIELD = 'website';
+export const HONEYPOT_FIELD = 'jsw_hp';
 
 /** @description Longest wait for the token on submit (an interactive challenge included), ms. */
 export const CAPTCHA_TOKEN_TIMEOUT_MS = 60000;
@@ -46,7 +51,8 @@ export const CAPTCHA_TOKEN_TIMEOUT_MS = 60000;
   standalone: true,
   template: `
     <div class="captcha-trap" aria-hidden="true">
-      <label>Website <input #trap type="text" [attr.name]="trapName" tabindex="-1" autocomplete="off"></label>
+      <label>Nevyplňujte / leave empty <input #trap type="text" [attr.name]="trapName" tabindex="-1" autocomplete="off"
+        data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other"></label>
     </div>
     <div #container class="captcha-widget"></div>
     @if (loadFailed()) {
@@ -95,7 +101,9 @@ export class CaptchaComponent implements AfterViewInit, OnDestroy {
       this.container.nativeElement,
       (token) => this.token$.next(token),
       () => this.token$.next(null),
-      { theme: this.theme, appearance: 'interaction-only' }
+      { theme: this.theme, appearance: 'interaction-only' },
+      // A failed check ends a waiting submit at once (no 60 s wait, VP-26).
+      () => { this.token$.next(null); this.failed$.next(); }
     ).then((id) => {
       if (this.destroyed) {
         this.turnstile.remove(id);
@@ -140,7 +148,7 @@ export class CaptchaComponent implements AfterViewInit, OnDestroy {
    * @description The captcha token and the honeypot value as fields of a JSON body - for a form
    * that sends JSON instead of multipart (e.g. the e-shop checkout).
    * @param token Token from nextToken().
-   * @returns `{ captcha_token, website }`.
+   * @returns `{ captcha_token, jsw_hp }` (HONEYPOT_FIELD).
    */
   fields(token: string): Record<string, string> {
     return { captcha_token: token, [HONEYPOT_FIELD]: this.trap.nativeElement.value };

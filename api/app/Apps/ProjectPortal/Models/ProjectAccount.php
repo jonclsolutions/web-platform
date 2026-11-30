@@ -23,6 +23,9 @@
  * @property bool $notify_approvals E-mail about a new approval request (opt-in by the client).
  * @property string $language Language of those e-mails ('cz' | 'en').
  * @property \Illuminate\Support\Carbon|null $email_verified_at The e-mail was proven by a code / link.
+ * @property string|null $pending_email New address the client typed, used only after the code / link
+ *   sent to it confirms it (audit of the public part 2026-11, VP-09).
+ * @property \Illuminate\Support\Carbon|null $pending_email_requested_at When the change was asked for.
  * @property \Illuminate\Support\Carbon|null $news_seen_at Until when the client has seen the news.
  * @dependencies Project, ProjectSession
  */
@@ -44,7 +47,7 @@ class ProjectAccount extends Model
      * @description Personal data: the audit log notes that these attributes changed, never their
      *   values (App\Support\Audit\ModelChanges) - an erased / purged record leaves no copy in the logs.
      */
-    public const AUDIT_MASKED = ['display_name', 'email'];
+    public const AUDIT_MASKED = ['display_name', 'email', 'pending_email'];
 
     /** @description Languages of the notification e-mails. */
     public const LANGUAGES = ['cz', 'en'];
@@ -88,6 +91,7 @@ class ProjectAccount extends Model
         'notify_updates'           => 'boolean',
         'notify_approvals'         => 'boolean',
         'email_verified_at'        => 'datetime',
+        'pending_email_requested_at' => 'datetime',
         'invited_at'               => 'datetime',
         'news_seen_at'             => 'datetime',
         'password_set_at' => 'datetime',
@@ -95,14 +99,22 @@ class ProjectAccount extends Model
     ];
 
     /**
-     * @description A changed e-mail is not proven any more (a code / link proves it again).
+     * @description A changed e-mail is not proven any more (a code / link proves it again); a new
+     *   address set otherwise (the administration) drops a change the client is still confirming.
      * @return void
      */
     protected static function booted(): void
     {
         static::saving(function (self $account) {
-            if ($account->exists && $account->isDirty('email') && !$account->isDirty('email_verified_at')) {
+            // The waiting address that was just confirmed (ProjectAccountEmail::confirm()) is proven.
+            $confirmed = $account->getOriginal('pending_email') !== null
+                && mb_strtolower((string) $account->getOriginal('pending_email')) === mb_strtolower((string) $account->email);
+            if ($account->exists && $account->isDirty('email') && !$account->isDirty('email_verified_at') && !$confirmed) {
                 $account->email_verified_at = null;
+            }
+            if ($account->exists && $account->isDirty('email') && !$account->isDirty('pending_email')) {
+                $account->pending_email = null;
+                $account->pending_email_requested_at = null;
             }
         });
     }

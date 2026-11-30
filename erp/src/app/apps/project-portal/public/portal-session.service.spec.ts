@@ -5,16 +5,20 @@
  * @author JS
  * @created 2026
  * @description Unit tests of PortalSessionService (state of one portal session): start (threads,
- *   news, approvals), requests without the admin session, a 401 opening the login, the 15 s
- *   polling of the thread list (the open thread stays read), refresh, logout, "What is new"
+ *   news, approvals), requests without the admin session, a 401 opening the login (back to the
+ *   section the client was in, VP-17), the 15 s polling of the thread list (the open thread stays
+ *   read; only in a visible tab, as a background request that does not extend the session - VP-10),
+ *   refresh, logout, "What is new"
  *   (seen at once on the overview, highlight), loaders of approvals / updates / files / company
  *   data, expanded steps and the navigation between sections.
  * @dependencies portal.testing (stubs, sample data); fakeAsync for timers.
  */
 
 import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { PortalTestContext, failWith, setUpPortal, testProject, testThreads } from './portal.testing';
+import { DRAFT_KEY_PREFIX } from './portal-session.service';
 
 describe('PortalSessionService', () => {
   let ctx: PortalTestContext;
@@ -48,18 +52,29 @@ describe('PortalSessionService', () => {
   }));
 
   /**
-   * @description The thread list is polled every 15 s; the open thread keeps 0 unread; errors are
-   *   silent; a 401 (session ended) opens the login of the project and stops the polling.
-   * @input open thread 1; poll with unread 5 for thread 1; failing poll (500); poll answering 401.
-   * @output thread 1 unread 0, total 1; still active; navigate(['/projects/login', 'tok'], replaceUrl), inactive, no more polls.
+   * @description The thread list is polled every 15 s as a background request (header
+   *   X-Portal-Background - the API does not extend the session); a hidden tab does not ask; the
+   *   open thread keeps 0 unread; errors are silent; a 401 (session ended) opens the login of the
+   *   project and stops the polling.
+   * @input open thread 1; poll with unread 5 for thread 1; hidden tab for 30 s; failing poll (500);
+   *   poll answering 401.
+   * @output poll GET with { X-Portal-Background: '1' }; thread 1 unread 0, total 1; no request while
+   *   hidden; still active; navigate(['/projects/login', 'tok'], replaceUrl), inactive, no more polls.
    */
   it('polls the thread list and leaves on an ended session', fakeAsync(() => {
     ctx = setUpPortal();
     ctx.session.openThreadId = 1;
     ctx.replies['/tok/threads'] = () => of([{ ...testThreads()[0], unread_count: 5 }, testThreads()[1]]);
     tick(15000);
+    expect(ctx.get).toHaveBeenCalledWith('projects/public/tok/threads', { 'X-Portal-Background': '1' });
     expect(ctx.session.threads()[0].unread_count).toBe(0);
     expect(ctx.session.totalUnreadCount()).toBe(1);
+
+    const visibility = spyOnProperty(document, 'visibilityState', 'get').and.returnValue('hidden');
+    ctx.get.calls.reset();
+    tick(30000);
+    expect(ctx.get).not.toHaveBeenCalled();
+    visibility.and.returnValue('visible');
 
     ctx.replies['/tok/threads'] = failWith(500);
     tick(15000);
@@ -77,9 +92,13 @@ describe('PortalSessionService', () => {
   }));
 
   /**
-   * @description Any request answering 401 opens the login (the error still reaches the caller).
-   * @input post answering 401.
-   * @output navigate to the login; the subscriber's error handler runs.
+   * @description Any request answering 401 opens the login (the error still reaches the caller);
+   *   the login returns to the section the client was in (VP-17) - not to the overview or an
+   *   unknown path.
+   * @input post answering 401 on '/'; then on '/en/projects/tok/threads?x=1'; then on
+   *   '/projects/tok/overview' and '/projects/tok/unknown'.
+   * @output navigate to the login (no query); the subscriber's error handler runs; login with
+   *   queryParams { section: 'threads' }; login without a section twice.
    */
   it('opens the login on any 401', fakeAsync(() => {
     ctx = setUpPortal();
@@ -88,6 +107,16 @@ describe('PortalSessionService', () => {
     ctx.session.post(ctx.session.path('account'), {}).subscribe({ error: () => (failed = true) });
     expect(failed).toBeTrue();
     expect(ctx.navigate).toHaveBeenCalledWith(['/projects/login', 'tok'], { replaceUrl: true });
+
+    const url = spyOnProperty(TestBed.inject(Router), 'url', 'get').and.returnValue('/en/projects/tok/threads?x=1');
+    ctx.session.post(ctx.session.path('account'), {}).subscribe({ error: () => undefined });
+    expect(ctx.navigate).toHaveBeenCalledWith(['/projects/login', 'tok'], { replaceUrl: true, queryParams: { section: 'threads' } });
+    for (const other of ['/projects/tok/overview', '/projects/tok/unknown']) {
+      url.and.returnValue(other);
+      ctx.navigate.calls.reset();
+      ctx.session.post(ctx.session.path('account'), {}).subscribe({ error: () => undefined });
+      expect(ctx.navigate).toHaveBeenCalledWith(['/projects/login', 'tok'], { replaceUrl: true });
+    }
     discardPeriodicTasks();
   }));
 
@@ -127,14 +156,22 @@ describe('PortalSessionService', () => {
 
   /**
    * @description Logout ends the session on the API (also when that fails) and clears the
-   *   state; without a session it only opens the login.
+   *   state and the drafts of messages of this project in the tab (not those of another project);
+   *   without a session it only opens the login; the login does not return to the section (an
+   *   explicit logout starts on the overview).
    * @input logout ok; new session with a failing logout; logout again.
    * @output post('…/logout'); project null, threads [], expanded steps empty; login opened.
    */
   it('logs out', fakeAsync(() => {
     ctx = setUpPortal();
+    spyOnProperty(TestBed.inject(Router), 'url', 'get').and.returnValue('/projects/tok/files');
+    sessionStorage.setItem(DRAFT_KEY_PREFIX + 'tok:5:1', 'Draft');
+    sessionStorage.setItem(DRAFT_KEY_PREFIX + 'other:5:1', 'Other');
     ctx.session.toggleCheckpoint(1);
     ctx.session.logout();
+    expect(sessionStorage.getItem(DRAFT_KEY_PREFIX + 'tok:5:1')).toBeNull();
+    expect(sessionStorage.getItem(DRAFT_KEY_PREFIX + 'other:5:1')).toBe('Other');
+    sessionStorage.removeItem(DRAFT_KEY_PREFIX + 'other:5:1');
     expect(ctx.post).toHaveBeenCalledWith('projects/public/tok/logout', {});
     expect(ctx.session.project()).toBeNull();
     expect(ctx.session.threads()).toEqual([]);

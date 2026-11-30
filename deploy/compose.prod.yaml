@@ -11,8 +11,11 @@
 #     queue      php artisan queue:work (e-mails, imports)
 #     scheduler  php artisan schedule:work (GDPR clean-up, reminders)
 #     db         MariaDB 10.11 - only on the internal network, no published port
+#     redis      Redis 8 - the cache of Laravel (rate limits, sign-in locks, e-mail cooldowns,
+#                cache locks); memory only, no persistence, only on the internal network
 #   Volumes (the data - kept across releases): db-data, storage (uploads, logs), caddy-data
-#   (certificates), caddy-config.
+#   (certificates), caddy-config. Redis has no volume: its content is a cache - a restart empties
+#   it (counters of rate limits / sign-in locks start again, nothing else is lost).
 # @usage On the server (the deploy script of patch 0109 does this; it keeps RELEASE in .env):
 #   docker compose up -d
 #   Locally (images built by hand from deploy/docker/*.Dockerfile with the tag `local`): copy this
@@ -25,10 +28,18 @@
 #   reaches the server with the next release. Keep the version (10.11) equal to MARIADB_VERSION
 #   of dev/.env.example; a new major version is a planned change (backup first).
 # @note Memory limits keep the whole stack within the 4 GB of the FORPSI VPS 2-4 with room for
-#   the system and the backups: db 768 MB, app 512 MB, queue 256 MB, scheduler 192 MB, proxy 128 MB.
-# @security The database is on the network `data` (internal: no way out, no published port).
-#   The API containers get the whole .env as their environment, except DB_ROOT_PASSWORD (only the
-#   db container needs it). No container has more Linux capabilities than it needs.
+#   the system and the backups: db 768 MB, app 512 MB, queue 256 MB, scheduler 192 MB, proxy 128 MB,
+#   redis 96 MB (Redis itself at most 64 MB, the oldest keys are dropped first).
+# @note Redis (audit of the public part 2026-11): CACHE_STORE / REDIS_HOST are set here, not in
+#   .env. REDIS_PASSWORD of .env protects it (written by provision.sh; on an older installation add
+#   it before the release - deploy/deploy_workflow.md, chapter "Redis"); without it Redis still
+#   runs, reachable only on the internal network, and deploy.sh check warns. The image is pinned
+#   by tag until its digest is added (same rule as MariaDB). Redis 8 is licensed AGPLv3 / RSALv2 /
+#   SSPLv1 - used unmodified as a separate service here.
+# @security The database and Redis are on the network `data` (internal: no way out, no published
+#   port); Redis also asks for REDIS_PASSWORD when it is set. The API containers get the whole .env as their
+#   environment, except DB_ROOT_PASSWORD (only the db container needs it). No container has more
+#   Linux capabilities than it needs.
 # =============================================================================
 
 name: web-platform
@@ -41,10 +52,17 @@ x-api: &api
     DB_HOST: db
     DB_PORT: "3306"
     DB_ROOT_PASSWORD: ""
+    # The cache of Laravel is the redis container of this stack (phpredis of the image); a
+    # CACHE_STORE / REDIS_HOST left in .env from an older template is overridden here.
+    CACHE_STORE: redis
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
   volumes:
     - storage:/var/www/html/storage
   depends_on:
     db: { condition: service_healthy }
+    redis: { condition: service_healthy }
   networks: [web, data]
   restart: unless-stopped
   security_opt: ["no-new-privileges:true"]
@@ -125,6 +143,38 @@ services:
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     mem_limit: 768m
+
+  redis:
+    # Pin the digest like MariaDB (deploy_workflow.md, chapter "Redis"):
+    #   docker buildx imagetools inspect redis:8-alpine  → redis:8-alpine@sha256:<digest>
+    image: redis:8-alpine
+    environment:
+      # Empty (an installation older than 2026-11) = no password; Laravel then sends none either.
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    # The password goes into a config file inside the container - never into the command line
+    # (visible in `ps`). Memory only: no RDB snapshots, no AOF; at 64 MB the least recently used
+    # keys are dropped (every key of the cache can be rebuilt). protected-mode off: the only
+    # clients are the API containers on the internal network `data`.
+    user: redis
+    command:
+      - sh
+      - -c
+      - >-
+        umask 077 && : > /tmp/redis.conf &&
+        case "$$REDIS_PASSWORD" in ""|null) ;; *) printf 'requirepass %s\n' "$$REDIS_PASSWORD" > /tmp/redis.conf ;; esac &&
+        exec redis-server /tmp/redis.conf --protected-mode no --maxmemory 64mb
+        --maxmemory-policy allkeys-lru --save "" --appendonly no
+    healthcheck:
+      test: ["CMD-SHELL", "case \"$$REDIS_PASSWORD\" in ''|null) ;; *) export REDISCLI_AUTH=\"$$REDIS_PASSWORD\" ;; esac; redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks: [data]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 96m
 
 networks:
   # Containers that talk to the internet (HTTPS, SMTP, Turnstile).

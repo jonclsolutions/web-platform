@@ -26,6 +26,7 @@ Obsah:
 13. [Nový klient (kopie platformy)](#13-nový-klient-kopie-platformy)
 14. [Bezpečnost – shrnutí](#14-bezpečnost--shrnutí)
 15. [Když něco nejde](#15-když-něco-nejde)
+16. [Redis a ochrana proti zahlcení (audit 2026-11)](#16-redis-a-ochrana-proti-zahlcení-audit-2026-11)
 
 ---
 
@@ -59,6 +60,10 @@ Obsah:
 | tvůj osobní SSH klíč | jen tvůj počítač | ty |
 
 Výpadek API při vydání: desítky sekund (stránky běží dál, volání API vrací 502).
+
+Kontejnery na serveru (`deploy/compose.prod.yaml`): `proxy` (Caddy), `app` (PHP-FPM + Laravel),
+`queue`, `scheduler`, `db` (MariaDB) a od vydání s auditem veřejné části (2026-11) **`redis`** –
+cache Laravelu ([kapitola 16](#16-redis-a-ochrana-proti-zahlcení-audit-2026-11)).
 
 ---
 
@@ -186,7 +191,7 @@ Repozitář → **Settings → Environments → New environment** → název `pr
 ```bash
 ssh klient-vps '/srv/app/deploy.sh status'
 ```
-`running: v2026.11.1`, kontejnery `proxy app queue scheduler db` *Up (healthy)*.
+`running: v2026.11.1`, kontejnery `proxy app queue scheduler db redis` *Up (healthy)*.
 Konec logu v Actions: `Release v2026.11.1 is live`.
 
 Smoke test zkouší aplikaci uvnitř serveru, takže první vydání projde i **před přepnutím DNS**.
@@ -435,6 +440,11 @@ organizace a soukromý fork by GitHub smazal spolu s originálem.
 - **Zálohy** 600 / 700, retence 14 dní, kopie mimo VPS jen přes `rrsync` do jedné složky (GDPR:
   osobní údaje se nedrží déle, než je potřeba).
 - Databáze nemá port ven; firewall pustí jen 22, 80, 443; SSH jen klíčem (bootstrap.sh).
+- **Redis** jen na interní síti `data` (bez portu ven), chráněný `REDIS_PASSWORD`; obsah je jen
+  cache (restart nic důležitého neztratí).
+- **Proti zahlcení**: Caddy čeká na hlavičky max. 10 s a na tělo požadavku max. 5 min, malé
+  požadavky API načte celé dřív, než je předá PHP; php-fpm ukončí požadavek po 5 min; jedna IP
+  adresa smí mít max. `CONN_LIMIT` (100) spojení na 80 / 443 – [kapitola 16](#16-redis-a-ochrana-proti-zahlcení-audit-2026-11).
 
 ---
 
@@ -455,3 +465,92 @@ organizace a soukromý fork by GitHub smazal spolu s originálem.
 | Plný disk | `deploy.sh status`; `docker system df`; staré zálohy (`BACKUP_KEEP_DAYS`), `docker image prune` |
 | `copy to BACKUP_REMOTE failed` | otisk záložního serveru nepotvrzený (krok 9.3), klíč / `rrsync` řádek na záložním serveru |
 | Zaseklý zámek `another deployment step is still running` | běží jiné vydání / záloha; jinak `ls -l /srv/app/.deploy.lock` a počkej (max. 15 min) |
+| API vrací 500, v logu `Connection refused` / `redis` | `docker compose ps redis`, `docker compose logs --tail=50 redis`, `docker compose up -d redis` – kapitola 16 |
+| V logu `NOAUTH` / `WRONGPASS` | heslo Redisu v `.env` se změnilo jen pro část kontejnerů: `docker compose up -d --force-recreate redis app queue scheduler` |
+| Nahrání velkého souboru skončí chybou po 5 minutách | limit `read_body` Caddyfile / `request_terminate_timeout` php-fpm – velmi pomalá linka; kapitola 16 |
+| Návštěvníci z jedné firmy (jedna veřejná IP) dostávají „connection reset“ | víc než `CONN_LIMIT` spojení z jedné adresy – zvyš limit nebo vypni (Cloudflare před serverem): kapitola 16 |
+
+---
+
+## 16. Redis a ochrana proti zahlcení (audit 2026-11)
+
+Vydání s auditem veřejné části (patche 0333–0335) přidává do stacku kontejner **`redis`** a
+zpřísňuje limity web serveru. **Před prvním takovým vydáním na už běžícím serveru udělej krok
+16.1** – jinak Redis poběží bez hesla (funguje to, jen `deploy.sh check` varuje).
+
+### 16.1 Před vydáním – heslo Redisu do `.env`
+
+Nová instalace ho má od `provision.sh` (vygeneruje ho). U běžící instalace buď spusť
+`deploy/vps/provision.sh` znovu (stávající `.env` ponechá a heslo jen doplní), nebo ho doplň
+ručně – heslo se vygeneruje **na serveru** a nikde se nevypíše:
+
+```bash
+ssh klient-vps 'grep -qE "^REDIS_PASSWORD=[A-Za-z0-9]{24,}" /srv/app/.env || printf "\n# Redis of the stack (compose.yaml)\nREDIS_PASSWORD=%s\n" "$(openssl rand -hex 24)" >> /srv/app/.env'
+ssh klient-vps '/srv/app/deploy.sh check'
+```
+
+Pak aktualizuj kopii `.env` v Bitwardenu. Řádek `CACHE_STORE=database` ze starší šablony může
+v `.env` zůstat – `compose.yaml` ho přepíše na `redis` (`deploy.sh check` jen upozorní, že je
+zbytečný).
+
+### 16.2 Co Redis dělá a co se může pokazit
+
+| | |
+|---|---|
+| K čemu | cache Laravelu: limity požadavků (rate limit), zámek přihlášení po chybných pokusech, odstup e-mailů týmu, zámky plánovaných úloh, krátké cache nastavení – dřív v tabulkách databáze |
+| Paměť | Redis max. 64 MB (kontejner 96 MB); při zaplnění zahodí nejdéle nepoužité klíče |
+| Data | jen v paměti – **bez zálohy a bez persistence**. Restart Redisu vynuluje počítadla limitů a zámků; nic jiného se neztratí (fronta e-mailů, session a data jsou v MariaDB) |
+| Síť | jen interní síť `data`, bez portu ven; heslo `REDIS_PASSWORD` |
+| Výpadek | každý požadavek API používá rate limit → **bez Redisu API vrací 500**. Kontejner má `restart: unless-stopped` a API startuje až po zdravém Redisu |
+| Licence | Redis 8 (AGPLv3 / RSALv2 / SSPLv1) – používá se beze změn jako samostatná služba |
+
+Kontrola na serveru:
+
+```bash
+cd /srv/app
+docker compose ps redis                                             # Up (healthy)
+docker compose exec redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli info memory | grep used_memory_human'
+docker compose logs --tail=50 redis
+```
+
+**Nouzově bez Redisu** (Redis nejde spustit a web musí běžet): v `/srv/app/compose.yaml` změň
+v bloku `x-api` řádek `CACHE_STORE: redis` na `CACHE_STORE: database` a spusť
+`docker compose up -d`. Další vydání `compose.yaml` přepíše zpět – příčinu je potřeba opravit.
+
+**Digest image.** Redis je zatím připnutý jen tagem `redis:8-alpine` (digest se při přípravě
+patche nedal ověřit). Připni ho stejně jako MariaDB – digest zjistí
+`docker buildx imagetools inspect redis:8-alpine` (řádek `Digest:`), v `deploy/compose.prod.yaml`
+pak `image: redis:8-alpine@sha256:<digest>`; nové digesty pak navrhuje Dependabot.
+
+### 16.3 Limity web serveru a php-fpm
+
+| Limit | Kde | Hodnota | Co může rozbít |
+|---|---|---|---|
+| hlavičky požadavku | Caddyfile `read_header` | 10 s | nic běžného |
+| tělo požadavku | Caddyfile `read_body` | 5 min | nahrání 25 MB na lince pomalejší než ~0,7 Mbit/s |
+| nečinné spojení | Caddyfile `idle` | 2 min | nic (prohlížeč otevře nové) |
+| tělo API do 256 KB | Caddyfile `request_buffers` | načte se celé před PHP | nic – větší požadavky jdou proudem jako dřív |
+| doba jednoho požadavku | php-fpm `request_terminate_timeout` | 300 s | synchronní operace delší než 5 min (patří do fronty) |
+| spojení z jedné IP | `bootstrap.sh` `CONN_LIMIT` (iptables, řetězec `DOCKER-USER`) | 100 | firma s mnoha uživateli za jednou IP; **Cloudflare / jiná proxy před serverem** (všichni přicházejí z pár adres) → `CONN_LIMIT=0` |
+| `X-Robots-Tag: noindex` | Caddyfile | `/projects/*`, `/<jazyk>/projects/*`, `/order_form/*` | nic – klientský portál a formulář objednávky nemají být ve vyhledávačích |
+
+Caddyfile a php-fpm přijdou s vydáním (jsou v image). **Limit spojení je nastavení serveru** –
+na běžícím serveru ho zapne nový běh `bootstrap.sh` (bezpečný, každý krok nejdřív zjistí stav):
+
+```bash
+scp -i ~/.ssh/id_ed25519_server deploy/vps/bootstrap.sh root@<IP>:/root/
+ssh -i ~/.ssh/id_ed25519_server root@<IP> 'bash /root/bootstrap.sh'                 # limit 100
+ssh -i ~/.ssh/id_ed25519_server root@<IP> 'CONN_LIMIT=300 bash /root/bootstrap.sh'  # jiný limit
+ssh -i ~/.ssh/id_ed25519_server root@<IP> 'CONN_LIMIT=0 bash /root/bootstrap.sh'    # vypnout
+ssh -i ~/.ssh/id_ed25519_server root@<IP> 'iptables -S DOCKER-USER; systemctl status web-platform-connlimit --no-pager'
+```
+
+Změnu Caddyfile ověř před vydáním (Caddy na počítači nepotřebuješ, stačí Docker):
+
+```bash
+docker run --rm -e SITE_DOMAIN=example.com -e ACME_EMAIL=a@example.com \
+  -v "$PWD/deploy/docker/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine \
+  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+Po vydání: `curl -sI https://<domena>/cs/projects/login/x | grep -i x-robots` → `noindex, nofollow`.

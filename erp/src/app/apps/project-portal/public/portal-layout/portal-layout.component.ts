@@ -25,7 +25,7 @@ import { filter } from 'rxjs';
 import { PortalLanguageSwitcherComponent } from '../language-switcher/portal-language-switcher.component';
 import { PortalSessionService } from '../portal-session.service';
 import { PORTAL_SECTIONS, PortalSection, PublicProject, isPortalSection } from '../portal.models';
-import { portalTexts } from '../portal-ui';
+import { portalTexts, keepPortalOutOfSearch } from '../portal-ui';
 
 /** localStorage key of the collapsed menu (a per-browser convenience only). */
 export const PORTAL_SIDEBAR_STORAGE_KEY = 'pp_sidebar_collapsed';
@@ -61,6 +61,11 @@ export class PortalLayoutComponent implements OnInit {
   sidebarCollapsed = false;
   /** Mobile: the left menu slid in over the content. */
   mobileNavOpen = false;
+
+  constructor() {
+    // Private links with the client's data - never in a search engine (VP-08).
+    keepPortalOutOfSearch();
+  }
 
   ngOnInit(): void {
     const token = this.route.snapshot.paramMap.get('token') ?? '';

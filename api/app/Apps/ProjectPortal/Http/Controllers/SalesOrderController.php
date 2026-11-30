@@ -5,8 +5,8 @@
  * @project JS web-platform
  * @author JS
  * @created 2025
- * @description Orders of the project portal: the public order form (store() with the token of a
- * sales lead), the admin list with attachments and audit log, and the editable confirmation
+ * @description Orders of the project portal: the public order form (store() - only with the token
+ * of a sales lead, VP-05; both consents kept with their document versions, VP-13), the admin list with attachments and audit log, and the editable confirmation
  * e-mail (emailTemplate() / updateEmailTemplate()).
  *
  * Decisions of the audit (PP-04 / 06 / 07 / 08 / 10 / 11, 2026-11):
@@ -16,8 +16,9 @@
  *   lead are never changed. The team corrects the contact data (rectification of personal data,
  *   the log names the changed fields, never their values), sets the salesman, adds files (the
  *   contract) and keeps an internal note;
- * - a lead whose form was sent gets the state `order_received`; an order without a lead has no
- *   salesman (null - the admin shows "without a lead");
+ * - a lead whose form was sent gets the state `order_received`; an order without a lead (older
+ *   records - the form needs a lead since the audit of the public part) has no salesman (null -
+ *   the admin shows "without a lead");
  * - deleting for good only from the trash (422 MOVE_TO_TRASH_FIRST); page size capped and typed
  *   text escaped (ListQuery); a full list (`no_pagination`) is not logged here - a real export is
  *   logged by the LogDataExport middleware.
@@ -37,6 +38,7 @@ use App\Apps\ProjectPortal\Models\SalesLead;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
 use App\Apps\ProjectPortal\Support\ListQuery;
+use App\Support\Legal\LegalDocuments;
 use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
 use App\Http\Controllers\Api\TranslationController;
 use App\Traits\HandlesAttachments;
@@ -118,56 +120,58 @@ class SalesOrderController extends Controller
     }
 
     /**
-     * Stores a new sales order and, if a valid lead token is provided, atomically links it
-     * to the corresponding lead while marking that lead's public link as consumed.
+     * Stores a new sales order of the public form - only with the token of a lead's link (VP-05):
+     * atomically links it to the lead and marks the link as used. Both consents are kept with their
+     * time and the privacy policy / terms versions of the page's language (VP-13); the answer is
+     * only the id (VP-23).
      */
     public function store(StoreSalesOrderRequest $request): JsonResponse
     {
-        $leadToken = $request->input('lead_token');
+        $leadToken = (string) $request->validated('lead_token');
 
         try {
-            $validated = $request->safe()->except(['attachments', 'lead_id']);
+            $validated = $request->safe()->except(['attachments', 'lead_id', 'lead_token']);
+            if (($validated['lang'] ?? null) === null) {
+                unset($validated['lang']);
+            }
 
             $validated['data_processing_agreement'] = (bool) ($validated['dataProcessingAgreement'] ?? false);
             $validated['tos_agreement'] = (bool) ($validated['tosAgreement'] ?? false);
             unset($validated['dataProcessingAgreement'], $validated['tosAgreement']);
+            $validated['consent_at'] = now();
+            $validated['privacy_policy_version_id'] = LegalDocuments::versionIdFor('gdpr', $validated['lang'] ?? null);
+            $validated['terms_version_id'] = LegalDocuments::versionIdFor('tos', $validated['lang'] ?? null);
 
-            if ($leadToken) {
-                $order = DB::transaction(function () use ($leadToken, $validated) {
-                    $lead = SalesLead::where('public_token', $leadToken)
-                        ->lockForUpdate()
-                        ->first();
+            $order = DB::transaction(function () use ($leadToken, $validated) {
+                $lead = SalesLead::where('public_token', $leadToken)
+                    ->lockForUpdate()
+                    ->first();
 
-                    if (!$lead) {
-                        abort(404, 'The link is invalid or has expired.');
-                    }
+                if (!$lead) {
+                    abort(404, 'The link is invalid or has expired.');
+                }
 
-                    if ($lead->public_token_used_at) {
-                        abort(410, 'This form has already been submitted once and the link cannot be used again.');
-                    }
+                if ($lead->public_token_used_at) {
+                    abort(410, 'This form has already been submitted once and the link cannot be used again.');
+                }
 
-                    if ($lead->publicTokenExpired()) {
-                        throw new \Illuminate\Http\Exceptions\HttpResponseException(
-                            response()->json(['message' => 'The link has expired.', 'error_code' => 'LINK_EXPIRED'], 410)
-                        );
-                    }
+                if ($lead->publicTokenExpired()) {
+                    throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                        response()->json(['message' => 'The link has expired.', 'error_code' => 'LINK_EXPIRED'], 410)
+                    );
+                }
 
-                    $validated['lead_id'] = $lead->id;
-                    $validated['salesman_name'] = $lead->salesman_name;
+                $validated['lead_id'] = $lead->id;
+                $validated['salesman_name'] = $lead->salesman_name;
 
-                    $order = SalesOrder::create($validated);
-
-                    $lead->status = SalesLead::STATUS_ORDER_RECEIVED;
-                    $lead->public_token_used_at = now();
-                    $lead->save();
-
-                    return $order;
-                });
-            } else {
-                // No lead = no salesman (the admin shows "without a lead"); never an English text in the data.
-                $validated['salesman_name'] = null;
                 $order = SalesOrder::create($validated);
-            }
+
+                $lead->status = SalesLead::STATUS_ORDER_RECEIVED;
+                $lead->public_token_used_at = now();
+                $lead->save();
+
+                return $order;
+            });
 
             $this->storeAttachments($request, $order, self::ATTACHMENT_FOLDER);
 
@@ -181,7 +185,7 @@ class SalesOrderController extends Controller
                 $this->logAction($request, ProjectPortalLog::class, 'error', 'SalesOrder', "Failed to send confirmation email: " . $e->getMessage(), $order->id, 'SalesOrder', self::LOG_PRIVATE_KEYS);
             }
 
-            return $this->respond(new SalesOrderResource($order->load(['lead', 'attachments'])), 201);
+            return response()->json(['data' => ['id' => $order->id]], 201);
         } catch (HttpException $e) {
             $this->logAction($request, ProjectPortalLog::class, 'error', 'SalesOrder', "Sales order creation rejected (token): " . $e->getMessage(), null, null, self::LOG_PRIVATE_KEYS);
             return response()->json(['message' => $e->getMessage()], $e->getStatusCode());

@@ -22,6 +22,14 @@
   </div>
   <div class="pd-card-body">
     <p class="pd-hint">{{ t('approvals_lead') }}</p>
+    <!-- The user's own e-mails about the client's decisions - for every project (VP-16). -->
+    @if (canEdit && myNotifications.state(); as mine) {
+      <label class="pd-my-mail">
+        <input #myMailBox type="checkbox" [checked]="mine.notify_approval_decisions" [disabled]="myNotifications.saving()"
+               (change)="myNotifications.toggle('notify_approval_decisions', myMailBox)">
+        <span class="pd-my-mail-text">{{ t('my_mail_approval_decisions') }}<span class="pd-my-mail-hint">{{ t('my_mail_hint') }}</span></span>
+      </label>
+    }
 
     @if (canEdit && formMode) {
       <form class="ps-form" (ngSubmit)="save()">

@@ -64,7 +64,7 @@ class PublicFormGuardTest extends TestCase
     {
         $data = array_merge([
             'thema' => 'New website', 'contact_email' => 'client@example.com', 'contact_phone' => '+420 777 123 456',
-            'order_description' => 'Please call me.', 'lang' => 'en',
+            'order_description' => 'Please call me.', 'lang' => 'en', 'privacy_consent' => '1',
         ] + $this->captcha(), $overrides);
 
         return $this->withServerVariables(['REMOTE_ADDR' => $ip])->postJson('/api/raw_request_commissions', $data);
@@ -110,6 +110,50 @@ class PublicFormGuardTest extends TestCase
         $this->assertSame('raw_request', $events->first()->context_data['form'] ?? null);
 
         $this->submit([PublicFormGuard::HONEYPOT_FIELD => ''], '10.0.7.1')->assertCreated();
+    }
+
+    /**
+     * @description The honeypot of a page opened before the release (`website`) still catches bots,
+     *   and no field the guard reads before the validation crashes on an array (VP-25 / VP-28).
+     * @input website 'x'; website[] ['x']; captcha_token[] ['x']; contact_email[] ['x'].
+     * @output 204, 204, 422 captcha_required, 422 - never 500; nothing stored.
+     */
+    public function test_legacy_honeypot_and_array_values(): void
+    {
+        $this->submit([PublicFormGuard::LEGACY_HONEYPOT_FIELD => 'x'], '10.0.8.1')->assertNoContent();
+        $this->submit([PublicFormGuard::LEGACY_HONEYPOT_FIELD => ['x']], '10.0.8.2')->assertNoContent();
+        $this->submit(['captcha_token' => ['x']], '10.0.8.3')->assertStatus(422)->assertJsonPath('captcha_required', true);
+        $this->submit(['contact_email' => ['x']], '10.0.8.4')->assertStatus(422);
+
+        $this->assertSame(0, WebRawRequestCommission::count());
+    }
+
+    /**
+     * @description The check at Cloudflare is hardened (VP-12): a token longer than 2048
+     *   characters is refused without a call; with `services.turnstile.hostnames` set, a token
+     *   solved on another site is refused; a short timeout is used.
+     * @input Token of 2049 characters; hostnames ['example.org'] and Cloudflare answering
+     *   hostname 'evil.example'; then hostname 'example.org'.
+     * @output 422 (reason token_too_long, no request sent); 422 (reason foreign_hostname); 201.
+     */
+    public function test_captcha_token_length_and_hostname(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake([config('services.turnstile.verify_url') => Http::response(['success' => true, 'hostname' => 'evil.example'])]);
+
+        $this->submit(['captcha_token' => str_repeat('a', 2049)], '10.0.9.1')->assertStatus(422);
+        Http::assertNothingSent();
+        $this->assertSame('token_too_long', CoreSecurityEvent::where('event_type', 'form_captcha_failed')->sole()->context_data['reason'] ?? null);
+
+        config(['services.turnstile.hostnames' => ['example.org']]);
+        $this->submit([], '10.0.9.2')->assertStatus(422)->assertJsonPath('captcha_required', true);
+        $this->assertTrue(CoreSecurityEvent::where('event_type', 'form_captcha_failed')->get()
+            ->contains(fn ($event) => ($event->context_data['reason'] ?? null) === 'foreign_hostname'));
+
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake([config('services.turnstile.verify_url') => Http::response(['success' => true, 'hostname' => 'Example.org'])]);
+        $this->submit([], '10.0.9.3')->assertCreated();
+        $this->assertSame(1, WebRawRequestCommission::count());
     }
 
     /**

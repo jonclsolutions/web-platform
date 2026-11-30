@@ -44,7 +44,7 @@ describe('SalesOrdersComponent', () => {
    * @input  component created
    * @output caption; row buttons details / project (project-portal-projects-create) / edit / delete;
    *   6 columns (salesman label, project - PP-17) + 4 trash columns; 5 filters (preset without a
-   *   project); 15 detail columns (project, internal note)
+   *   project); 17 detail columns (project, internal note, proof of both consents - VP-13)
    */
   it('builds the page configuration from translations', () => {
     expect(component.tableCaption).toBe('sales-orders.table_header');
@@ -56,7 +56,8 @@ describe('SalesOrdersComponent', () => {
     expect(component.trashColumns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_name', 'deleted_at']);
     expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_name', 'ico', 'preset']);
     expect((component.filterColumns[4] as any).options).toEqual([{ value: 'without_project', label: 'sales-orders.filter_without_project' }]);
-    expect(component.detailsColumns.length).toBe(15);
+    expect(component.detailsColumns.length).toBe(17);
+    expect(component.detailsColumns.filter(c => c.key.startsWith('consent_')).map(c => c.key)).toEqual(['consent_privacy_label', 'consent_terms_label']);
     expect(component.t('btn_edit')).toBe('sales-orders.btn_edit');
   });
 
@@ -239,16 +240,25 @@ describe('SalesOrdersComponent', () => {
 
   /**
    * @description Display values of a row (PP-04 / PP-17): the salesman or "without a lead", the
-   *   project of the order; the record popup heading names the order and its client.
-   * @input  rows { salesman 'Petr', project 9 } and { salesman null, project null }; record { id 5, client 'ACME' }
-   * @output labels 'Petr' / '#9' and 'sales-orders.salesman_without_lead' / 'sales-orders.project_none';
+   *   project of the order, the proof of both consents (VP-13: time + version of the privacy
+   *   policy / the terms, "not recorded" for an older order); the record popup heading names the
+   *   order and its client.
+   * @input  rows { salesman 'Petr', project 9, consent_at + privacy v3 cz + terms v2 cz } and
+   *   { salesman null, project null, no consent }; record { id 5, client 'ACME' }
+   * @output labels 'Petr' / '#9' / '30. 11. 2026 14:05 · v3 (cz)' / '… · v2 (cz)' and
+   *   'sales-orders.salesman_without_lead' / 'sales-orders.project_none' / 'shared.consent_not_recorded' ×2;
    *   heading 'sales-orders.record_heading' with {id} / {client} replaced; '' without a record
    */
   it('labels the salesman and the project of an order', () => {
-    ctx.i18n.getValue.and.callFake((p: string) => (p === 'sales-orders.record_heading' ? 'Order #{id} {client}' : p));
+    ctx.i18n.getValue.and.callFake((p: string) => (p === 'sales-orders.record_heading' ? 'Order #{id} {client}' : p === 'shared.consent_version' ? 'v{version} ({lang})' : p));
     const map = (row: any) => (component as any).mapListRow(row);
-    expect(map({ id: 1, salesman_name: 'Petr', project_id: 9 })).toEqual(jasmine.objectContaining({ salesman_label: 'Petr', project_label: '#9' }));
-    expect(map({ id: 2, salesman_name: null, project_id: null })).toEqual(jasmine.objectContaining({ salesman_label: 'sales-orders.salesman_without_lead', project_label: 'sales-orders.project_none' }));
+    const version = (document: string, v: number) => ({ id: v, document, version: v, lang: 'cz', effective_from: '2026-11-01' });
+    expect(map({ id: 1, salesman_name: 'Petr', project_id: 9, consent_at: '2026-11-30 14:05:00', privacy_policy: version('privacy_policy', 3), terms: version('terms', 2) }))
+      .toEqual(jasmine.objectContaining({ salesman_label: 'Petr', project_label: '#9', consent_privacy_label: '30. 11. 2026 14:05 · v3 (cz)', consent_terms_label: '30. 11. 2026 14:05 · v2 (cz)' }));
+    expect(map({ id: 2, salesman_name: null, project_id: null })).toEqual(jasmine.objectContaining({
+      salesman_label: 'sales-orders.salesman_without_lead', project_label: 'sales-orders.project_none',
+      consent_privacy_label: 'shared.consent_not_recorded', consent_terms_label: 'shared.consent_not_recorded',
+    }));
     expect(component.recordHeading({ id: 5, client_name: 'ACME' })).toBe('Order #5 ACME');
     expect(component.recordHeading(null)).toBe('');
   });

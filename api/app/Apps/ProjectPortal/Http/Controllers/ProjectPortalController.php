@@ -127,14 +127,15 @@ class ProjectPortalController extends Controller
         if (!$approval) {
             return response()->json(['message' => 'Approval not found.'], 404);
         }
-        if ($approval->status !== ProjectApproval::STATUS_PENDING) {
-            return response()->json([
-                'message' => 'This approval is not waiting for a decision.',
-                'errors'  => ['decision' => ['This approval is not waiting for a decision.']],
-            ], 422);
-        }
 
-        DB::transaction(function () use ($approval, $account, $validated) {
+        // Read again under a row lock: two decisions sent at the same moment (a double click, two
+        // accounts) record only one - the second sees the decided state (VP-27).
+        $decided = DB::transaction(function () use ($approval, $account, $validated) {
+            $locked = ProjectApproval::whereKey($approval->id)->lockForUpdate()->first();
+            if (!$locked || $locked->status !== ProjectApproval::STATUS_PENDING) {
+                return false;
+            }
+            $approval->setRawAttributes($locked->getAttributes(), true);
             $approval->decisions()->create([
                 'decision'     => $validated['decision'],
                 'comment'      => isset($validated['comment']) ? trim($validated['comment']) ?: null : null,
@@ -142,7 +143,15 @@ class ProjectPortalController extends Controller
                 'author_label' => $account->display_name,
             ]);
             $approval->update(['status' => $validated['decision'], 'decided_at' => now()]);
+
+            return true;
         });
+        if (!$decided) {
+            return response()->json([
+                'message' => 'This approval is not waiting for a decision.',
+                'errors'  => ['decision' => ['This approval is not waiting for a decision.']],
+            ], 422);
+        }
 
         $this->logAction($request, ProjectPortalLog::class, 'portal_approval_decision', 'ProjectPortal',
             "Client account #{$account->id} decided '{$validated['decision']}' on approval #{$approval->id} of project #{$project->id}",

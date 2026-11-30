@@ -7,6 +7,11 @@
  * @description Job detail page with the public application form (CV upload). The position
  *   (title, type, place of work and the blocks of the description) comes from the database
  *   (admin: web/edit-website, tab Jobs) in all languages; the static texts from `jobs`.
+ * @note Audit of the public part (2026-11): the form sends the SLUG of the position (`job`) and
+ *   the language of the page - the server writes the position's title and keeps the consent with
+ *   the privacy policy version (VP-24 / VP-13); the phone follows the one rule of the server
+ *   (phoneNumberValidator, VP-07); the message has the limit of the server; fields the server
+ *   refuses are marked under them.
  * @note A text missing in the current language shows 'Cannot load text'; an optional field (type,
  *   place, heading of a block) empty in every language is not shown. Texts are plain text - their
  *   line breaks are kept (CSS `white-space: pre-line`), never HTML.
@@ -25,7 +30,8 @@ import { BasePublicComponent } from '../../../../../public/base-public.component
 import { LoadingService } from '../../../../../core/services/loading.service';
 import { UploadRulesService } from '../../../../../shared/services/upload-rules.service';
 import { UploadRule, extensionsLabel, isAttachmentRejection, isExtensionAllowed } from '../../../../../shared/utils/upload-rules';
-import { publicFormErrorKey } from '../../../../../shared/utils/public-form-errors';
+import { markServerFieldErrors, publicFormErrorKey } from '../../../../../shared/utils/public-form-errors';
+import { PHONE_MAX_LENGTH, phoneNumberValidator } from '../../../../../shared/utils/phone-number';
 import { CaptchaComponent } from '../../../../../shared/components/captcha/captcha.component';
 import { combineLatest, switchMap } from 'rxjs';
 import { WebContentService, localizedText, optionalText } from '../../web-content.service';
@@ -50,13 +56,14 @@ export interface JobDetail {
  */
 const NAME_PATTERN = /^[\p{L}\s'-]+$/u;
 
-/**
- * @description Allowed characters of the phone number - digits, spaces, +, brackets and hyphens
- *              (covers common forms like "+420 733 188 328", "(420) 733-188-328").
- *              At least 6 characters, so even a very short test number passes, but not an
- *              empty / 1-character value.
- */
-const PHONE_PATTERN = /^[0-9+()\s-]{6,20}$/;
+/** @description Longest message of the application (the limit of the server). */
+export const JOB_MESSAGE_MAX_LENGTH = 5000;
+
+/** @description API fields of the application → the controls of the form (markServerFieldErrors). */
+const SERVER_FIELDS: Record<string, string> = {
+  first_name: 'first_name', last_name: 'last_name', email: 'email', phone: 'phone', message: 'message',
+  dataProcessingAgreement: 'dataProcessingAgreement',
+};
 
 /**
  * @description Fallback size limit of the CV (20 MB) while the rules of the API are not loaded -
@@ -95,6 +102,13 @@ export class JobItemComponent extends BasePublicComponent {
   cvRules: UploadRule | null = null;
   /** Translated error of a failed submit (null = none). */
   errorMessage: string | null = null;
+  /** Slug of the position of the route - sent with the application (VP-24). */
+  private slug = '';
+  /** Language of the page - the server keeps the privacy policy version of it (VP-13). */
+  private currentLang = 'cz';
+  /** Limits of the server for the template. */
+  readonly phoneMaxLength = PHONE_MAX_LENGTH;
+  readonly messageMaxLength = JOB_MESSAGE_MAX_LENGTH;
   /** Invisible bot protection (Turnstile + honeypot) - supplies the token on submit. */
   @ViewChild(CaptchaComponent) captcha!: CaptchaComponent;
 
@@ -127,8 +141,8 @@ export class JobItemComponent extends BasePublicComponent {
       first_name: ['', [Validators.required, Validators.pattern(NAME_PATTERN)]],
       last_name: ['', [Validators.required, Validators.pattern(NAME_PATTERN)]],
       email: ['', [Validators.required, Validators.email]],
-      phone: ['', [Validators.pattern(PHONE_PATTERN)]],
-      message: [''],
+      phone: ['', [phoneNumberValidator, Validators.maxLength(PHONE_MAX_LENGTH)]],
+      message: ['', [Validators.maxLength(JOB_MESSAGE_MAX_LENGTH)]],
       dataProcessingAgreement: [false, Validators.requiredTrue]
     });
   }
@@ -174,8 +188,11 @@ export class JobItemComponent extends BasePublicComponent {
       }
     });
 
-    if (this.job) formData.append('position_name', this.job.title);
+    // The position by its slug, the language of the page (VP-24 / VP-13).
+    formData.append('job', this.slug);
+    formData.append('lang', this.currentLang);
     formData.append('cv_file', this.selectedFile, this.selectedFile.name);
+    this.errorMessage = null;
 
     this.loadingService.show();
     // The token of the background captcha check is usually ready already; otherwise it is awaited.
@@ -204,9 +221,13 @@ export class JobItemComponent extends BasePublicComponent {
             this.selectedFile = null;
             this.errorMessage = null;
           } else {
+            const closed = err?.status === 422 && !!err?.error?.errors?.job;
+            const fields = kind ? 0 : markServerFieldErrors(err, this.applicationForm, SERVER_FIELDS);
             this.errorMessage = (kind === 'captcha' ? (this.t?.form_captcha_failed ?? this.t?.form_error_generic)
               : kind === 'email_limit' ? (this.t?.form_email_limit ?? this.t?.form_too_many_requests)
               : err?.status === 429 ? this.t?.form_too_many_requests
+              : closed ? (this.t?.form_position_closed ?? this.t?.form_error_generic)
+              : fields > 0 ? (this.t?.form_check_fields ?? this.t?.form_error_generic)
               : this.t?.form_error_generic) ?? null;
           }
           this.loadingService.hide();
@@ -220,9 +241,11 @@ export class JobItemComponent extends BasePublicComponent {
    */
   private loadJobData(): void {
     const slug = this.route.snapshot.paramMap.get('id');
+    this.slug = slug ?? '';
     combineLatest([this.webContent.jobs(), this.currentLanguage$])
       .pipe(takeUntil(this.destroy$))
       .subscribe(([jobs, lang]) => {
+        this.currentLang = lang;
         const job = (Array.isArray(jobs) ? jobs : []).find(j => j.slug === slug);
         this.job = job ? {
           title: localizedText(job.title, lang),

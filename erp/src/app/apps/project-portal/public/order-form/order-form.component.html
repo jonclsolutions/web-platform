@@ -56,7 +56,7 @@
                 </label>
                 <label class="of-field">
                   <span>{{ t('order_phone_label') }}</span>
-                  <input class="of-input" type="tel" formControlName="client_phone" maxlength="20" autocomplete="tel"
+                  <input class="of-input" type="tel" formControlName="client_phone" [attr.maxlength]="phoneMaxLength" autocomplete="tel"
                          [placeholder]="t('order_phone_placeholder')" [class.of-input--error]="fieldInvalid('client_phone')">
                   @if (fieldInvalid('client_phone')) { <small class="of-error">{{ t('order_phone_error') }}</small> }
                 </label>
@@ -64,7 +64,8 @@
 
               <label class="of-field">
                 <span>{{ t('order_description_label') }} <span class="of-req">*</span></span>
-                <textarea class="of-input of-textarea" rows="5" formControlName="order_description" [class.of-input--error]="fieldInvalid('order_description')"></textarea>
+                <textarea class="of-input of-textarea" rows="5" formControlName="order_description" [attr.maxlength]="descriptionMaxLength" [class.of-input--error]="fieldInvalid('order_description')"></textarea>
+                @if (fieldInvalid('order_description')) { <small class="of-error">{{ t('order_description_error') }}</small> }
               </label>
 
               <app-multi-file-upload

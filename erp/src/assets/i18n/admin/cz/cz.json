@@ -1,5 +1,7 @@
 {
   "shared": {
+    "consent_not_recorded": "nezaznamenáno (odesláno před zavedením záznamu)",
+    "consent_version": "verze {version} ({lang})",
     "confirm": "Potvrdit",
     "cancel": "Zrušit",
     "inactive_language_title": "Vypnutý jazyk – návštěvníci ho nevidí. Doplňte ho celý, pak ho v okně Jazyky zapnete.",

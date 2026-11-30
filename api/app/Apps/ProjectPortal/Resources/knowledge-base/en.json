@@ -306,12 +306,12 @@
                 },
                 {
                   "label": "Form",
-                  "text": "At the address /projects/order/<code> the client fills in the order in the language of the page and sends it. Older links /order_form/<code> still work.",
+                  "text": "At the address /projects/order/<code> the client fills in the order in the language of the page and sends it. Older links /order_form/<code> still work. Without a valid link of a lead the server does not accept the order.",
                   "active": false
                 },
                 {
                   "label": "Saving",
-                  "text": "An order is created with the salesperson of the lead; the lead gets the status Order received. An order without a lead has no salesperson (\"without a lead\" in the table). Only the client creates an order - the administration cannot, nobody records the client's consents on their behalf.",
+                  "text": "An order is created with the salesperson of the lead; the lead gets the status Order received. Older orders without a lead have no salesperson (\"without a lead\" in the table). Only the client creates an order - the administration cannot create one, nobody records the client's consents for them.",
                   "active": false
                 },
                 {
@@ -333,7 +333,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Columns: ID, Client, Salesperson, Company ID, Project (the number of the project from the order, or \"no project\"), Created; filters by ID, client, salesperson, company ID and Without a project. The details show the e-mail, phone, address, the order description, the internal note, the data processing consent (GDPR), the terms and conditions consent, attachments (View / Download) and the dates of creation and the last change."
+              "content": "Columns: ID, Client, Salesperson, Company ID, Project (the number of the project from the order, or \"no project\"), Created; filters by ID, client, salesperson, company ID and Without a project. The detail shows the e-mail, phone, address, order description, internal note, the consent to the processing of personal data (GDPR), the consent to the terms and conditions, the proof of both consents (time and version of the privacy policy / the terms the client agreed to; \"not recorded\" for older orders), attachments (View / Download) and the dates of creation and the last change."
             },
             {
               "type": "alert",
@@ -672,6 +672,10 @@
                 {
                   "title": "Read by the client",
                   "text": "Your messages show Not read yet or Read by the client."
+                },
+                {
+                  "title": "My e-mails about client messages",
+                  "text": "The switch above the thread list (only with the right to answer clients) turns the e-mails about new client messages on and off - for you and for all projects at once. It is on by default. Even when it is on, an e-mail about one thread comes at most once in 10 minutes, so a client writing several messages in a row does not flood you. Whoever does not want the e-mails, e.g. with 15 conversations at once, turns the switch off; the messages are still in the administration."
                 }
               ]
             }
@@ -707,6 +711,10 @@
             {
               "type": "text",
               "content": "Use an approval request when you need a binding consent from the client - for a design, texts or the hand-over of a finished part. A request has a title, description, files, optionally a project step and the date by which the client should respond. Users with the notification switched on get an e-mail."
+            },
+            {
+              "type": "text",
+              "content": "The switch E-mails about the client's decisions above the list of requests (only with the right to edit the project) turns your e-mails about a client approving a request or asking for changes on and off - for all projects at once, on by default. The same switch for the e-mails about client messages is in Conversations."
             },
             {
               "type": "flow",
@@ -781,7 +789,7 @@
                 },
                 {
                   "title": "My account",
-                  "text": "Name and login name (read-only), the sign-in method and the e-mail verification, e-mail, e-mail language and five notification switches (all off by default, they cannot be switched on without an e-mail)."
+                  "text": "Name and login name (read-only), how the account signs in and whether the e-mail is verified, e-mail, language of the e-mails and five notification switches (all off by default, they cannot be turned on without an e-mail). A new e-mail is not used at once: a code and a link are sent to it and until the client confirms it (with the code in My account or with the link of the e-mail) the e-mails still go to the former address. The waiting address can be sent again or the change cancelled; once confirmed, the new address is verified."
                 }
               ]
             },
@@ -798,7 +806,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The sign-in of a client is held by the server only: after a successful sign-in the API sets a cookie (HttpOnly, Secure, SameSite=Strict) valid only for the addresses of that project. The JavaScript of the portal cannot see it and nothing is stored in localStorage, so a script cannot steal it. The session ends after 24 hours of inactivity, with a logout (deleted on the server), a password reset or when the user is removed. The API checks it on every request; as soon as it answers 401 the portal sends the client to the sign-in page of the project."
+              "content": "The sign-in of a client is held by the server only: after a successful sign-in the API sets a cookie (HttpOnly, Secure, SameSite=Strict) valid only for the addresses of that project. The JavaScript of the portal cannot see it and nothing is stored in localStorage, so a script cannot steal it. The session ends after 24 hours without any action of the client (the automatic refreshes of the portal do not extend it, so a forgotten open tab signs out), 30 days after the sign-in at the latest, with a logout (deleted on the server), a password reset or when the user is removed. The API checks it on every request; as soon as it answers 401 the portal sends the client to the sign-in page of the project and after the sign-in back to the part the client was in."
             },
             {
               "type": "flow",
@@ -818,11 +826,11 @@
                 },
                 {
                   "label": "Working in the portal",
-                  "text": "The thread list (badges) refreshes every 15 s, so does an open thread. A failed refresh is just skipped; a 401 ends the work and opens the sign-in."
+                  "text": "The thread list (badges) is refreshed every 15 s, the open thread too - only in a visible tab and without extending the session. A failed refresh is just skipped; 401 ends the work and opens the sign-in. A message being written stays in the browser tab and comes back after a new sign-in."
                 },
                 {
                   "label": "Logout",
-                  "text": "Log out ends the session on the server; the same cookie is no longer valid anywhere."
+                  "text": "The Log out button ends the session on the server; the same cookie is not valid anywhere any more. Messages being written are removed from the tab."
                 }
               ]
             },
@@ -836,6 +844,10 @@
                 {
                   "title": "One account per browser",
                   "text": "A browser holds only one session per project. When another user of the same project signs in in it (e.g. with the link of their e-mail), the cookie is replaced. Open tabs notice it when the window is used again: they ask the API who is signed in and switch to the new account (header, sides of the messages, My account). So the portal never shows another account than the one the API saves the messages for. Two users at once = two browsers or a private window."
+                },
+                {
+                  "title": "Protection of the sign-in",
+                  "text": "After 5 wrong sign-in attempts of one account (password or code) the sign-in of that account stops for 15 minutes - even when the attempts come from different addresses; the client sees that they should wait a moment. A failure of the server has its own message for the client, not \"wrong password\". The pages of the portal and of the order form are not shown in search engines."
                 },
                 {
                   "title": "Portal maintenance",
@@ -924,11 +936,11 @@
               "cards": [
                 {
                   "title": "Administration",
-                  "text": "Creations, edits, deletions and restorations; status and order of milestones; new, edited, applied and deleted templates; new, edited and deleted client accounts, new password and invitation; approval requests (new, edit, reopening, cancelation, deletion); updates; assigning, closing and reopening a thread; generating a lead link; imports, exports and reports."
+                  "text": "Creations, edits, deletions and restorations; status and order of milestones; new, edited, applied and deleted templates; new, edited and deleted client accounts, new password and invitation; approval requests (new, edit, reopening, cancelation, deletion); updates; assigning, closing and reopening a thread; generating a lead link; imports, exports and reports. A change of the user's own e-mail switches (client messages, decisions)."
                 },
                 {
                   "title": "Client portal",
-                  "text": "Sign-in and logout of a client, a sent sign-in code, account settings by the client, a new thread and a change of its status, an approval decision, an attachment download."
+                  "text": "Sign-in and logout of a client, a sent sign-in code, account settings by the client, a change of the e-mail by the client (confirmed / cancelled, the addresses are not logged), a new thread and a change of its status, an approval decision, an attachment download."
                 },
                 {
                   "title": "Operation",

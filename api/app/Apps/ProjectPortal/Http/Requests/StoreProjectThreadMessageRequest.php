@@ -24,7 +24,8 @@ class StoreProjectThreadMessageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body'           => ['required', 'string', 'max:20000'],
+            // 10 000 characters fit a TEXT column of MariaDB (64 KB) even in 4-byte characters (VP-06).
+            'body'           => ['required', 'string', 'max:10000'],
             'is_internal'    => ['sometimes', 'boolean'],
             'attachments'    => ['nullable', 'array', 'max:' . ProjectPortalApp::UPLOAD_PROFILES[ProjectPortalApp::UPLOAD_PROJECT_THREAD]['max_files']],
             'attachments.*'  => AttachmentPolicy::fileRules(ProjectPortalApp::UPLOAD_PROJECT_THREAD),

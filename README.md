@@ -385,7 +385,9 @@ The scheduler currently contains only nightly GDPR clean-up jobs (see `api/route
 
 Every installation runs on its own VPS (one client = one repository = one VPS) as the Docker
 stack of `deploy/compose.prod.yaml`: Caddy (HTTPS with Let's Encrypt, Angular, `/api`), PHP-FPM +
-Laravel, queue, scheduler and MariaDB. The images are built once per release by GitHub Actions
+Laravel, queue, scheduler, MariaDB and **Redis** (the Laravel cache - rate limits, sign-in locks,
+e-mail cooldowns, locks; memory only, internal network, `REDIS_PASSWORD`; since the public audit
+2026-11, see below). Local development keeps the file / database cache - no Redis needed. The images are built once per release by GitHub Actions
 and serve every client - the settings of an installation, including the Turnstile site key, come
 from `/srv/app/.env` on its server at run time.
 
@@ -433,6 +435,34 @@ Rollback / status: Actions → Release → Run workflow, or on the server
 `/srv/app/deploy.sh check` refuses a production `.env` that would break production or open a hole
 (debug on, http URLs, missing / invalid `APP_KEY`, `log` mailer, test Turnstile keys, payment
 simulation, `root` database user, readable `.env` …).
+
+### Release notes of the public audit 2026-11 (patches 0333–0335)
+
+Apply 0333 (API) and 0334 (UI) together - the public forms change their contract: the inquiry
+and the job application send `privacy_consent` (required), the job application sends the slug
+`job` instead of the position name, the honeypot field is `jsw_hp` (the API still refuses a
+filled legacy `website`), an order needs the token of its lead. Migrations and the translation
+sync run with the release by themselves. **Before the first release on a running server** (all
+in [deploy/deploy_workflow.md](deploy/deploy_workflow.md), chapter 16):
+
+- add `REDIS_PASSWORD` to `/srv/app/.env` (one command, generated on the server; or run
+  `deploy/vps/provision.sh` again) - without it Redis runs without a password and
+  `deploy.sh check` warns. `compose.yaml` sets `CACHE_STORE=redis` itself; the API image gets
+  phpredis. Redis down = API answers 500 (every request uses the rate limiter) - the chapter
+  has the checks and an emergency switch back to the database cache;
+- pin the digest of `redis:8-alpine` in `deploy/compose.prod.yaml` (the patch pins the tag only);
+- validate the Caddyfile with the `docker run … caddy validate` command of the chapter - new
+  server timeouts (headers 10 s, body 5 min, idle 2 min), API bodies up to 256 KB read before
+  php-fpm, `X-Robots-Tag: noindex` for the client portal and the order form; php-fpm ends a
+  request after 300 s;
+- run `deploy/vps/bootstrap.sh` again as root to limit simultaneous connections of one IP to
+  80 / 443 (`CONN_LIMIT`, default 100) - **`CONN_LIMIT=0` when Cloudflare or another proxy is
+  in front of the server**;
+- optional `TURNSTILE_HOSTNAMES` (default: the domain of `APP_URL`; an empty value counts as not set).
+
+Local installation: `php artisan migrate` and `php artisan translations:sync` (`./dev.sh up`
+does both). The first sync of an installation only adds the new keys; changed texts of earlier
+patches follow once the server remembers the previous seed.
 
 ### One-time steps of the November 2026 modular refactor (patches 0101–0107)
 

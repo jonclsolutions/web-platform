@@ -54,34 +54,65 @@ class SalesOrderTest extends TestCase
     {
         return array_merge([
             'client_name' => 'Acme s.r.o.', 'client_email' => 'order@acme.cz', 'order_description' => 'An e-shop',
-            'dataProcessingAgreement' => '1', 'tosAgreement' => '1',
+            'dataProcessingAgreement' => '1', 'tosAgreement' => '1', 'lead_token' => $this->leadLink(),
         ] + $this->captcha(), $overrides);
     }
 
     /**
-     * @description Without a lead link the order is stored with the agreements, no salesman (the
-     *   admin shows "without a lead" - no English text in the data, PP-04) and its attachments; the
-     *   confirmation e-mail is queued.
-     * @input POST /api/project-portal/public/sales-orders with one attachment (and a salesman_name
-     *   sent by the form).
-     * @output 201 {salesman_name null, agreements true, 1 attachment}; mail queued;
-     *   portal log 'create' by the order id, without a copy of the client's data or the file names (GDPR).
+     * @description Token of the order-form link of a new lead (each link works once - VP-05: no
+     *   order without one).
+     * @param array<string, mixed> $attributes Lead attributes.
+     * @return string
      */
-    public function test_public_order_without_lead(): void
+    private function leadLink(array $attributes = []): string
+    {
+        static $n = 0;
+        $token = 'lead-link-' . (++$n) . '-' . bin2hex(random_bytes(4));
+        $this->lead(['public_token' => $token] + $attributes);
+
+        return $token;
+    }
+
+    /**
+     * @description No order without the link of a lead (VP-05): the form is refused before anything
+     *   is stored. With the link the order keeps both consents with their time and the privacy
+     *   policy / terms versions of the page's language (VP-13); the salesman typed by a script is
+     *   ignored (the lead's); the answer is the id only (VP-23); the attachment is stored; the
+     *   confirmation e-mail is queued.
+     * @input POST without lead_token; GDPR + terms published in cz; POST with the link of a lead of
+     *   salesman Petr, salesman_name 'Me', one attachment.
+     * @output 422 lead_token, no order; 201 {id}; consent_at, both version ids, salesman Petr,
+     *   1 attachment; mail queued; portal log 'create' by the order id, without a copy of the
+     *   client's data or the file names (GDPR); admin detail shows the versions.
+     */
+    public function test_public_order_needs_a_lead_link_and_keeps_the_consents(): void
     {
         Mail::fake();
+        $this->postJson('/api/project-portal/public/sales-orders', $this->payload(['lead_token' => null]))
+            ->assertStatus(422)->assertJsonValidationErrors(['lead_token']);
+        $this->assertSame(0, SalesOrder::count());
 
-        $this->post('/api/project-portal/public/sales-orders', $this->payload(['attachments' => [$this->upload('spec.pdf')], 'salesman_name' => 'Me']), ['Accept' => 'application/json'])
-            ->assertCreated()
-            ->assertJsonPath('data.salesman_name', null)
-            ->assertJsonPath('data.data_processing_agreement', true)
-            ->assertJsonPath('data.tos_agreement', true)
-            ->assertJsonCount(1, 'data.attachments');
+        $gdpr = $this->publishLegalDocument('gdpr');
+        $tos = $this->publishLegalDocument('tos');
+        $response = $this->post('/api/project-portal/public/sales-orders', $this->payload([
+            'attachments' => [$this->upload('spec.pdf')], 'salesman_name' => 'Me', 'lead_token' => $this->leadLink(['salesman_name' => 'Petr']),
+        ]), ['Accept' => 'application/json'])->assertCreated();
 
+        $order = SalesOrder::sole();
+        $this->assertSame(['data' => ['id' => $order->id]], $response->json());
+        $this->assertSame(['Petr', true, true, $gdpr->id, $tos->id], [$order->salesman_name, $order->data_processing_agreement, $order->tos_agreement,
+            $order->privacy_policy_version_id, $order->terms_version_id]);
+        $this->assertNotNull($order->consent_at);
+        $this->assertCount(1, $order->attachments);
         Mail::assertQueued(SalesOrderReceivedMail::class, fn ($mail) => $mail->hasTo('order@acme.cz'));
-        $this->assertPortalLog('create', 'Created sales order ID: ' . SalesOrder::sole()->id);
+        $this->assertPortalLog('create', 'Created sales order ID: ' . $order->id);
         $context = ProjectPortalLog::latest('id')->first()->context_data;
         $this->assertSame([], array_values(array_intersect(array_keys($context), [...SalesOrder::AUDIT_MASKED, 'attachments'])));
+
+        $this->signIn($this->userWith(['project-portal-sales-orders-view']));
+        $this->getJson("/api/project-portal/sales_orders/{$order->id}")->assertOk()
+            ->assertJsonPath('data.privacy_policy.document', 'gdpr')->assertJsonPath('data.terms.document', 'tos')
+            ->assertJsonPath('data.terms.version', 1);
     }
 
     /**
@@ -97,8 +128,8 @@ class SalesOrderTest extends TestCase
         Mail::fake();
         $lead = $this->lead(['public_token' => 'lead-token', 'salesman_name' => 'Petr']);
 
-        $this->postJson('/api/project-portal/public/sales-orders', $this->payload(['lead_token' => 'lead-token']))
-            ->assertCreated()->assertJsonPath('data.lead_id', $lead->id)->assertJsonPath('data.salesman_name', 'Petr');
+        $this->postJson('/api/project-portal/public/sales-orders', $this->payload(['lead_token' => 'lead-token']))->assertCreated();
+        $this->assertSame([$lead->id, 'Petr'], [SalesOrder::sole()->lead_id, SalesOrder::sole()->salesman_name]);
         $lead->refresh();
         $this->assertSame(SalesLead::STATUS_ORDER_RECEIVED, $lead->status);
         $this->assertSame(0, SalesLead::needsFollowUp()->whereKey($lead->id)->count());
@@ -115,15 +146,19 @@ class SalesOrderTest extends TestCase
     /**
      * @description The public form ignores a `lead_id` (no existence check that could be used to
      *   probe lead ids, finding #2) - only the lead_token binds an order to a lead.
-     * @input POST with lead_id of an existing lead; POST with an unknown lead_id 999999.
-     * @output both 201 with lead_id null (same answer for existing / unknown ids).
+     * @input POST with the link of lead A and lead_id of another existing lead B; POST with an
+     *   unknown lead_id 999999.
+     * @output both 201, each order bound to the lead of its link (same answer for existing /
+     *   unknown ids).
      */
     public function test_public_order_ignores_lead_id(): void
     {
         Mail::fake();
-        $lead = $this->lead();
-        $this->postJson('/api/project-portal/public/sales-orders', $this->payload(['lead_id' => $lead->id]))->assertCreated()->assertJsonPath('data.lead_id', null);
-        $this->postJson('/api/project-portal/public/sales-orders', $this->payload(['lead_id' => 999999]))->assertCreated()->assertJsonPath('data.lead_id', null);
+        $other = $this->lead();
+        $this->postJson('/api/project-portal/public/sales-orders', $this->payload(['lead_id' => $other->id]))->assertCreated();
+        $this->postJson('/api/project-portal/public/sales-orders', $this->payload(['lead_id' => 999999]))->assertCreated();
+        $this->assertSame(0, SalesOrder::where('lead_id', $other->id)->count());
+        $this->assertSame(2, SalesOrder::whereNotNull('lead_id')->count());
     }
 
     /**
@@ -137,7 +172,7 @@ class SalesOrderTest extends TestCase
         $this->post('/api/project-portal/public/sales-orders', [
             'client_name' => 'A', 'client_email' => 'a@b.cz', 'order_description' => 'x', 'attachments' => [$this->upload('x.exe', 1, 'application/octet-stream')],
         ] + $this->captcha(), ['Accept' => 'application/json'])->assertStatus(422)
-            ->assertJsonValidationErrors(['dataProcessingAgreement', 'tosAgreement', 'attachments.0']);
+            ->assertJsonValidationErrors(['dataProcessingAgreement', 'tosAgreement', 'attachments.0', 'lead_token']);
 
         $this->post('/api/project-portal/public/sales-orders', $this->payload(['attachments' => [$this->uploadWithContent('logo.svg', self::SVG_XSS)]]), ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonValidationErrors(['attachments.0']);

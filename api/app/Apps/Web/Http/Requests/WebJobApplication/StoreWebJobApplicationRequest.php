@@ -5,7 +5,9 @@
  * @project JS web-platform
  * @author JS
  * @created 2025
- * @description Validation logic for incoming job applications, including file type constraints for CVs.
+ * @description Validation of a job application created in the administration, including file type
+ *   constraints for CVs - the public form of the website validates with
+ *   StorePublicJobApplicationRequest (the position by its slug, the consent recorded, VP-13 / VP-24).
  */
 
 namespace App\Apps\Web\Http\Requests\WebJobApplication;
@@ -41,7 +43,8 @@ class StoreWebJobApplicationRequest extends FormRequest
             'email'         => 'required|email|max:150',
             'phone'         => 'nullable|string|max:30',
             'position_name' => 'required|string|max:150',
-            'message'       => 'nullable|string',
+            // Within a TEXT column of MariaDB (64 KB) - VP-06.
+            'message'       => 'nullable|string|max:5000',
             
             'cv_file'       => ['required', ...AttachmentPolicy::fileRules(WebApp::UPLOAD_JOB_APPLICATION)],
             'dataProcessingAgreement' => 'required|accepted',

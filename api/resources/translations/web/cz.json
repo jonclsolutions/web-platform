@@ -540,13 +540,16 @@
         "success_back_btn": "Zpět na výpis pozic",
         "form_first_name_pattern_error": "Jméno nesmí obsahovat čísla ani speciální znaky.",
         "form_last_name_pattern_error": "Příjmení nesmí obsahovat čísla ani speciální znaky.",
-        "form_phone_pattern_error": "Telefon smí obsahovat jen číslice a běžné oddělovače (+, mezera, závorky, pomlčka).",
+        "form_phone_pattern_error": "Zadejte platné telefonní číslo, např. +420 777 123 456 nebo 00420 777 123 456 (číslice, mezery, +, závorky, pomlčka).",
         "form_cv_size_error": "Soubor je příliš velký. Maximální velikost je 20 MB.",
         "form_cv_type_error": "Tento typ souboru nelze nahrát. Povolené typy: {types}",
         "form_too_many_requests": "Příliš mnoho pokusů. Zkuste to prosím za chvíli znovu.",
         "form_captcha_failed": "Ověření, že nejste robot, se nezdařilo nebo vypršelo. Potvrďte ho prosím znovu a odešlete formulář.",
         "form_captcha_load": "Ověření, že nejste robot, se nepodařilo načíst. Obnovte prosím stránku, případně povolte obsah z challenges.cloudflare.com.",
-        "form_email_limit": "Pro tuto e-mailovou adresu jsme v poslední době přijali už několik přihlášek. Další můžete odeslat později, případně nás kontaktujte e-mailem."
+        "form_email_limit": "Pro tuto e-mailovou adresu jsme v poslední době přijali už několik přihlášek. Další můžete odeslat později, případně nás kontaktujte e-mailem.",
+        "form_check_fields": "Zkontrolujte prosím zvýrazněná pole a odešlete přihlášku znovu.",
+        "form_position_closed": "Tato pozice už není otevřená. Podívejte se prosím na ostatní pozice.",
+        "form_message_max_error": "Zpráva nesmí mít více než 5 000 znaků."
     },
     "contact": {
         "attachment_uploader": {
@@ -591,8 +594,8 @@
         "errors": {
             "subject_required": "Vyberte prosím téma zprávy.",
             "email_invalid": "Zadejte platný e-mail.",
-            "phone_pattern": "Zadejte platný formát čísla (např. +420123456789, jen číslice a volitelné + na začátku).",
-            "phone_max": "Telefonní číslo je příliš dlouhé (max. 20 znaků).",
+            "phone_pattern": "Zadejte platné telefonní číslo, např. +420 777 123 456 nebo 00420 777 123 456 (číslice, mezery, +, závorky, pomlčka).",
+            "phone_max": "Telefonní číslo je příliš dlouhé (max. 25 znaků).",
             "message_required": "Zpráva je povinná.",
             "message_minlength": "Zpráva musí mít alespoň 10 znaků.",
             "message_maxlength": "Zpráva nesmí mít více než 10 000 znaků.",
@@ -602,7 +605,9 @@
             "attachment_rejected": "Některou z příloh server odmítl (nepovolený typ nebo velikost). Zkontrolujte přílohy a odešlete formulář znovu.",
             "captcha_failed": "Ověření, že nejste robot, se nezdařilo nebo vypršelo. Potvrďte ho prosím znovu a odešlete formulář.",
             "captcha_load": "Ověření, že nejste robot, se nepodařilo načíst. Obnovte prosím stránku, případně povolte obsah z challenges.cloudflare.com.",
-            "email_limit": "Pro tuto e-mailovou adresu jsme v poslední době přijali už několik zpráv. Další můžete odeslat později, případně nás kontaktujte telefonicky."
+            "email_limit": "Pro tuto e-mailovou adresu jsme v poslední době přijali už několik zpráv. Další můžete odeslat později, případně nás kontaktujte telefonicky.",
+            "check_fields": "Zkontrolujte prosím zvýrazněná pole a odešlete formulář znovu.",
+            "field_invalid": "Zkontrolujte prosím tuto hodnotu."
         },
         "buttons": {
             "send": "Odeslat poptávku",
@@ -620,7 +625,7 @@
         "button": "Zpět na hlavní stránku"
     },
     "privacy_policy": {
-        "header_main": "Zásady Ochrany Osobních Údajů",
+        "header_main": "Zásady ochrany osobních údajů",
         "last_update_text": "Poslední aktualizace:",
         "effective_from_text": "Tyto zásady jsou účinné od {date}.",
         "fallback_text": "Tento dokument zatím není k dispozici ve vašem jazyce. Zobrazujeme jeho znění v jazyce {lang}.",
@@ -649,11 +654,11 @@
         "settings_desc": "Vyberte, které kategorie cookies chcete povolit. Nezbytné cookies nelze vypnout, protože bez nich by web nefungoval správně.",
         "cat_necessary": {
             "label": "Nezbytné",
-            "desc": "Nutné pro základní fungování webu (např. zapamatování vašich předvoleb). Bez těchto cookies web nemůže správně fungovat."
+            "desc": "Nutné pro základní fungování webu (např. zvolený jazyk a vaše volba cookies). Bez těchto cookies web nemůže správně fungovat."
         },
         "cat_functional": {
             "label": "Funkční",
-            "desc": "Umožňují si web zapamatovat vaše nastavení (např. zvolený jazyk) a nabídnout vám pohodlnější prohlížení."
+            "desc": "Umožňují doplňkové funkce webu a pohodlnější prohlížení. Zvolený jazyk webu se ukládá vždy – patří k nezbytným."
         },
         "cat_analytics": {
             "label": "Analytické",

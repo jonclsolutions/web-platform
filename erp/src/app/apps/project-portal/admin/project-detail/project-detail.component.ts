@@ -60,6 +60,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import * as Config from '../projects/projects.config';
 import { ProjectApprovalsSectionComponent } from './project-approvals-section.component';
 import { ProjectUpdatesSectionComponent } from './project-updates-section.component';
+import { MyPortalNotificationsService } from './my-portal-notifications.service';
 import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
 
 /** @description Checkpoint of a project. */
@@ -152,6 +153,8 @@ export interface ProjectActivityItem {
   detail: string | null;
   actor?: string | null;
   target: { section: string; id: number | null };
+  /** Messages of one thread and day shown as this one item (VP-15). */
+  count?: number;
 }
 
 /** @description Template of a project (Progress: add its checkpoints). */
@@ -258,6 +261,8 @@ const PROJECTS_ENDPOINT = 'project-portal/projects';
   templateUrl: './project-detail.component.html',
   styleUrls: ['./project-detail.component.css', './project-sections.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The user's own e-mail switches - one state for the page and its Approvals tab (VP-16).
+  providers: [MyPortalNotificationsService],
 })
 export class ProjectDetailComponent implements OnInit {
   @ViewChild('messageList') messageList?: ElementRef<HTMLDivElement>;
@@ -268,6 +273,8 @@ export class ProjectDetailComponent implements OnInit {
   private readonly alert = inject(AlertDialogService);
   private readonly confirm = inject(ConfirmDialogService);
   private readonly permissions = inject(PermissionService);
+  /** The user's own e-mails about client messages / decisions (switch on Conversations, VP-16). */
+  readonly myNotifications = inject(MyPortalNotificationsService);
   private readonly uploadRulesService = inject(UploadRulesService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -425,6 +432,7 @@ export class ProjectDetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.projectId = Number(this.route.snapshot.paramMap.get('id'));
+    if (this.canEdit) this.myNotifications.load();
     // The sub-page changes without a new component (same project) - follow the address.
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => this.showSection(params.get('section')));
     this.i18n.translations$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
@@ -523,6 +531,10 @@ export class ProjectDetailComponent implements OnInit {
     // A step change names its new state (PP-22): "Step changed to Done".
     if (item.type === 'checkpoint' && item.detail && this.checkpointStatusLabels[item.detail]) {
       return this.t('activity_checkpoint_to').replace('{status}', this.checkpointStatusLabels[item.detail]);
+    }
+    // Several client messages of one thread and day are one item with their number (VP-15).
+    if (item.type === 'client_message' && (item.count ?? 1) > 1) {
+      return this.t('activity_client_message_count').replace('{count}', String(item.count));
     }
     return this.t(key);
   }

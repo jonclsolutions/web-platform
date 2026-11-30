@@ -7,13 +7,14 @@
  * @description Unit tests of projectPortalSessionResolver: a valid session gives the project, no
  *   session (or the one-time `access` link) redirects to the login of the project keeping
  *   `access` and the section (`?section=` or the section of the address), maintenance (503)
- *   leaves the navigation to the maintenance page.
+ *   leaves the navigation to the maintenance page; the confirmation link of a new e-mail
+ *   (`?confirm-email=`, VP-09) is confirmed without a session and opens My account with its result.
  * @dependencies portal.testing (PublicDataService stub); TestBed.runInInjectionContext.
  */
 
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, RedirectCommand, Router, RouterStateSnapshot, UrlTree, convertToParamMap } from '@angular/router';
-import { Observable, isObservable } from 'rxjs';
+import { Observable, isObservable, of } from 'rxjs';
 import { projectPortalSessionResolver } from './project-portal-session.resolver';
 import { failWith, setUpPortal } from './portal.testing';
 
@@ -59,5 +60,32 @@ describe('projectPortalSessionResolver', () => {
     ctx.replies['/tok'] = failWith(503);
     expect(resolve(snapshot('files'))).toBe('nothing');
     expect(ctx.navigate).toHaveBeenCalledWith(['/projects/maintenance'], jasmine.anything());
+  });
+
+  /**
+   * @description `?confirm-email=` is sent to the API first (no session needed) and opens My
+   *   account with `?email=confirmed`; a refused link gives `?email=invalid`; maintenance (503)
+   *   leaves it to the maintenance page; without a session the login keeps the result and the
+   *   section.
+   * @input ?confirm-email=L1 (200); (422); (503); /projects/tok/account?email=confirmed with 401.
+   * @output POST projects/public/tok/account/email/confirm-link { link: 'L1' } without a project GET;
+   *   /projects/tok/account?email=confirmed; ?email=invalid; nothing;
+   *   /projects/login/tok?email=confirmed&section=account.
+   */
+  it('confirms a new e-mail by its link', () => {
+    const ctx = setUpPortal({ start: false });
+    ctx.replies['/confirm-link'] = () => of({});
+    ctx.get.calls.reset();
+    expect(target(resolve(snapshot(null, { 'confirm-email': 'L1' })))).toBe('/projects/tok/account?email=confirmed');
+    expect(ctx.post).toHaveBeenCalledWith('projects/public/tok/account/email/confirm-link', { link: 'L1' });
+    expect(ctx.get).not.toHaveBeenCalled();
+
+    ctx.replies['/confirm-link'] = failWith(422);
+    expect(target(resolve(snapshot(null, { 'confirm-email': 'L1' })))).toBe('/projects/tok/account?email=invalid');
+    ctx.replies['/confirm-link'] = failWith(503);
+    expect(resolve(snapshot(null, { 'confirm-email': 'L1' }))).toBe('nothing');
+
+    ctx.replies['/tok'] = failWith(401);
+    expect(target(resolve(snapshot('account', { email: 'confirmed' })))).toBe('/projects/login/tok?email=confirmed&section=account');
   });
 });

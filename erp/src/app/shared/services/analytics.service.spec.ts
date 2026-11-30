@@ -5,12 +5,13 @@
  * @author JS
  * @created 2026
  * @description Unit tests of AnalyticsService (Google Consent Mode v2): everything denied by
- *   default, consent updates mirrored to the dataLayer, gtag loaded only once and only when a
- *   measurement id exists AND analytics consent was given (GDPR - no tracking script before
- *   consent).
+ *   default, consent updates mirrored to the dataLayer as `arguments` objects (what gtag.js
+ *   reads, VP-04), gtag loaded only once and only when a measurement id exists AND a VALID
+ *   analytics consent was given (GDPR - no tracking script before consent, VP-02), Google
+ *   Analytics cookies removed on a refused consent (VP-23).
  * @dependencies
- * - PublicDataService / CookieConsentService stubs with Subjects; document.head.appendChild
- *   spied (no real script request); window.dataLayer reset per test.
+ * - PublicDataService / CookieConsentService stubs with Subjects (validConsent$ / validConsent());
+ *   document.head.appendChild spied (no real script request); window.dataLayer reset per test.
  */
 
 import { TestBed } from '@angular/core/testing';
@@ -26,7 +27,8 @@ describe('AnalyticsService', () => {
   let settings$: BehaviorSubject<any>;
   let consent$: BehaviorSubject<CookieConsentState | null>;
   let scripts: HTMLScriptElement[];
-  const layer = () => (window as any).dataLayer as unknown[][];
+  /** dataLayer entries as plain arrays (the service pushes `arguments` objects, like gtag()). */
+  const layer = () => ((window as any).dataLayer as ArrayLike<unknown>[]).map(e => Array.from(e));
   const consent = (analytics: boolean, marketing = false): CookieConsentState =>
     ({ necessary: true, functional: false, analytics, marketing, timestamp: '', version: 1 });
 
@@ -36,7 +38,7 @@ describe('AnalyticsService', () => {
     consent$ = new BehaviorSubject<CookieConsentState | null>(null);
     scripts = [];
     spyOn(document.head, 'appendChild').and.callFake(<T extends Node>(n: T) => { scripts.push(n as any); return n; });
-    const cookieStub = { consent$, get current() { return consent$.value; } };
+    const cookieStub = { validConsent$: consent$, validConsent: () => consent$.value };
     TestBed.configureTestingModule({
       providers: [
         { provide: PublicDataService, useValue: { siteSettingsValue$: settings$ } },
@@ -51,7 +53,8 @@ describe('AnalyticsService', () => {
    * @description Default state denies all storage; without consent no script is loaded even with
    *   a measurement id; init() twice subscribes once.
    * @input init() ×2; settings with google_analytics_id; no consent.
-   * @output One 'consent default' entry with all denied + wait 500; no script.
+   * @output One 'consent default' entry (an Arguments object, not an array) with all denied +
+   *   wait 500; no script.
    */
   it('denies everything by default and loads nothing without consent', () => {
     service.init();
@@ -59,6 +62,9 @@ describe('AnalyticsService', () => {
     settings$.next({ settings: { google_analytics_id: 'G-1' } });
 
     expect(layer().length).toBe(1);
+    const raw = (window as any).dataLayer[0];
+    expect(Array.isArray(raw)).toBeFalse();
+    expect(Object.prototype.toString.call(raw)).toBe('[object Arguments]');
     expect(layer()[0]).toEqual(['consent', 'default', {
       analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500
     }]);
@@ -102,6 +108,28 @@ describe('AnalyticsService', () => {
     consent$.next(consent(false));
     expect(scripts.length).toBe(0);
     expect(layer()[layer().length - 1]).toEqual(['consent', 'update', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }]);
+  });
+
+  /**
+   * @description A refused (or withdrawn) analytics consent removes the Google Analytics cookies
+   *   of the site; other cookies stay.
+   * @input Cookies _ga, _ga_ABC, _gid, keep; consent analytics false.
+   * @output _ga / _ga_ABC / _gid gone; keep still set.
+   */
+  it('removes the analytics cookies when the consent is refused', () => {
+    const names = ['_ga', '_ga_ABC', '_gid', 'keep_me'];
+    names.forEach(n => (document.cookie = `${n}=1; path=/`));
+    try {
+      service.init();
+      consent$.next(consent(false));
+      const left = document.cookie.split(';').map(p => p.split('=')[0].trim());
+      expect(left).not.toContain('_ga');
+      expect(left).not.toContain('_ga_ABC');
+      expect(left).not.toContain('_gid');
+      expect(left).toContain('keep_me');
+    } finally {
+      names.forEach(n => (document.cookie = `${n}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`));
+    }
   });
 
   /**

@@ -38,7 +38,11 @@ class ProjectThreadResource extends JsonResource
             'customer_last_read_at'  => $this->customer_last_read_at?->format('Y-m-d H:i:s'),
             // Client messages the administration has not read yet (admin list only).
             'admin_unread_count'     => $this->when(isset($this->admin_unread_count), fn () => (int) $this->admin_unread_count),
-            'unread_count'           => $this->when($this->relationLoaded('messages'), function () {
+            // Client list (VP-10): counted by the database (withClientUnreadCount), no messages loaded.
+            'unread_count'           => $this->when(isset($this->client_unread_count) || $this->relationLoaded('messages'), function () {
+                if (isset($this->client_unread_count)) {
+                    return (int) $this->client_unread_count;
+                }
                 $adminMessages = $this->messages->where('author_type', 'admin')->where('is_internal', false);
                 if (!$this->customer_last_read_at) {
                     return $adminMessages->count();

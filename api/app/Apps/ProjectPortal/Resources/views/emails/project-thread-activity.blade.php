@@ -24,4 +24,7 @@
 <a href="{{ $adminUrl }}" style="display:inline-block;padding:11px 22px;background:#18181b;color:#ffffff;text-decoration:none;border-radius:999px;font-size:14px;font-weight:600;">
 Open in the administration
 </a>
+<p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#71717a;">
+Further messages of this thread within {{ $cooldownMinutes }} minutes come without another e-mail. You can switch off these e-mails in the project, tab Conversations ("E-mail me new client messages").
+</p>
 @endsection

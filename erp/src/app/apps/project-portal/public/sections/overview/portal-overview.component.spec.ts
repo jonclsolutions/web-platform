@@ -97,8 +97,8 @@ describe('PortalOverviewComponent', () => {
    *   highlighted), labelled per type and opening its section (a thread directly - also one no
    *   longer in the list); pending approvals show a banner; leaving drops the highlight.
    * @input overview with 5 news (1 unseen) and 1 pending approval; openActivity of each kind; destroy.
-   * @output post('…/activity/seen'); unseen 0; 5 items, 1 highlighted; banner; labels;
-   *   navigation to approvals / checkpoints; thread 1 and stub thread 9 requested in Communication;
+   * @output post('…/activity/seen'); unseen 0; 5 items, 1 highlighted; banner; labels (several
+   *   replies of a thread and day: news_reply_count); navigation to approvals / checkpoints; thread 1 and stub thread 9 requested in Communication;
    *   highlight cleared and overviewOpen false after leaving.
    */
   it('shows what is new and opens it', fakeAsync(() => {
@@ -120,6 +120,9 @@ describe('PortalOverviewComponent', () => {
     expect(overview.checkpointStatusLabel('odd')).toBe('odd');
     expect(overview.activityLabel(decided)).toBe('news_approval_changes_requested');
     expect(overview.activityLabel(reply)).toBe('news_reply');
+    // Several replies of one thread and day are one item with their number (VP-15).
+    expect(overview.activityLabel({ ...reply, count: 1 })).toBe('news_reply');
+    expect(overview.activityLabel({ ...reply, count: 3 })).toBe('news_reply_count');
 
     overview.openActivity(checkpoint);
     expect(ctx.navigate).toHaveBeenCalledWith(['/projects', 'tok', 'checkpoints']);

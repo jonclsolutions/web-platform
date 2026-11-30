@@ -12,6 +12,12 @@
  *   ("You" for the own ones).
  * @note A thread asked for by another section (a news item, a file) opens at once
  *   (PortalSessionService.requestedThread).
+ * @note Audit of the public part (2026-11): the list carries no messages - the search asks the
+ *   server (subjects and the client-visible messages, `?q=`, VP-10); the polling of an open thread
+ *   runs only while the page is visible and does not extend the session; the text of a reply / new
+ *   thread being written is kept for the tab (sessionStorage, per account; an explicit logout
+ *   removes it), so an ended session in the middle loses nothing (VP-17); texts have the limit of
+ *   the server (MESSAGE_MAX_LENGTH).
  * @dependencies PortalSessionService (provided by PortalLayoutComponent), UploadRulesService
  *   (attachment rules, profile project_thread), shared/utils/upload-rules
  */
@@ -19,12 +25,18 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { EMPTY, Subject, catchError, filter, finalize, switchMap, takeUntil, timer } from 'rxjs';
-import { PORTAL_POLL_INTERVAL_MS, PortalSessionService } from '../../portal-session.service';
+import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, filter, finalize, of, switchMap, takeUntil, timer } from 'rxjs';
+import { DRAFT_KEY_PREFIX, PORTAL_POLL_INTERVAL_MS, PortalSessionService, pageVisible } from '../../portal-session.service';
 import { ProjectThread, ProjectThreadMessage } from '../../portal.models';
 import { formatFileSize, portalTexts } from '../../portal-ui';
 import { UploadRulesService } from '../../../../../shared/services/upload-rules.service';
 import { UploadRule, extensionsLabel, fileExtension, isExtensionAllowed } from '../../../../../shared/utils/upload-rules';
+
+/** Longest message / first message of a thread (the limit of the server). */
+export const MESSAGE_MAX_LENGTH = 10000;
+
+/** Pause after typing before the search asks the server (ms). */
+export const THREAD_SEARCH_DEBOUNCE_MS = 300;
 
 /** Fallback limits of the thread attachments while the rules of the API (`GET upload-rules`, profile project_thread) are not loaded. */
 const DEFAULT_MAX_ATTACHMENTS = 5;
@@ -50,6 +62,10 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
   @ViewChild('ppMessageListEl') ppMessageListEl?: ElementRef<HTMLDivElement>;
 
   threadSearch = '';
+  /** Ids of the threads the server found for the search (null = no search / not answered yet). */
+  searchMatches: ReadonlySet<number> | null = null;
+  private readonly searchInput$ = new Subject<string>();
+  readonly messageMaxLength = MESSAGE_MAX_LENGTH;
   selectedThread: ProjectThread | null = null;
   threadDetailLoading = false;
   olderMessagesLoading = false;
@@ -91,6 +107,74 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
       this.session.requestedThread.set(null);
       this.openThread(requested);
     }
+    // Search on the server: subjects and client-visible messages (VP-10).
+    this.searchInput$.pipe(
+      debounceTime(THREAD_SEARCH_DEBOUNCE_MS),
+      distinctUntilChanged(),
+      switchMap(q => q.trim()
+        ? this.session.get<ProjectThread[]>(this.session.path('threads?q=' + encodeURIComponent(q.trim()))).pipe(catchError(() => of(null)))
+        : of(null)),
+      takeUntil(this.destroy$)
+    ).subscribe(found => {
+      this.searchMatches = found ? new Set(found.map(t => t.id)) : null;
+      this.cdr.markForCheck();
+    });
+    this.restoreNewThreadDraft();
+  }
+
+  /**
+   * @description The search text changed - the matches of the former text are dropped at once (the
+   *   subjects still match), the server is asked after a pause.
+   */
+  onSearchChange(value: string): void {
+    if (value.trim() !== this.threadSearch.trim()) this.searchMatches = null;
+    this.threadSearch = value;
+    this.searchInput$.next(value.trim());
+  }
+
+  // ── Drafts (kept for the tab, VP-17) ──────────────────────────────────
+
+  /** @description Storage key of a draft of this project and signed-in account (another account never sees it). */
+  private draftKey(thread: number | 'new'): string {
+    return `${DRAFT_KEY_PREFIX}${this.session.token}:${this.session.project()?.account?.id ?? 0}:${thread}`;
+  }
+
+  /** @description Reads a draft ('' / null when none or storage unavailable). */
+  private readDraft(thread: number | 'new'): string | null {
+    try { return sessionStorage.getItem(this.draftKey(thread)); } catch { return null; }
+  }
+
+  /** @description Keeps a draft (an empty text removes it). */
+  private writeDraft(thread: number | 'new', value: string): void {
+    try {
+      if (value.trim()) sessionStorage.setItem(this.draftKey(thread), value);
+      else sessionStorage.removeItem(this.draftKey(thread));
+    } catch { /* storage unavailable - the draft lives only in the page */ }
+  }
+
+  /** @description The reply being written changed - kept for the tab. */
+  onReplyChange(value: string): void {
+    this.replyBody = value;
+    if (this.selectedThread) this.writeDraft(this.selectedThread.id, value);
+  }
+
+  /** @description The new thread being written changed - subject and text kept for the tab. */
+  onNewThreadChange(): void {
+    this.writeDraft('new', JSON.stringify({ subject: this.newThreadSubject, priority: this.newThreadPriority, body: this.newThreadBody }));
+  }
+
+  /** @description A new thread written before a sign-out opens again with its texts. */
+  private restoreNewThreadDraft(): void {
+    const raw = this.readDraft('new');
+    if (!raw) return;
+    try {
+      const draft = JSON.parse(raw) as { subject?: string; priority?: string; body?: string };
+      if (!draft.subject?.trim() && !draft.body?.trim()) return;
+      this.newThreadMode = true;
+      this.newThreadSubject = draft.subject ?? '';
+      this.newThreadPriority = draft.priority ?? 'medium';
+      this.newThreadBody = draft.body ?? '';
+    } catch { this.writeDraft('new', ''); }
   }
 
   ngOnDestroy(): void {
@@ -103,15 +187,12 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
 
   // ── Thread list ───────────────────────────────────────────────────────
 
-  /** @description Threads matching the search (subject or a loaded message). */
+  /** @description Threads matching the search: the subject at once, the messages by the answer of the server. */
   get filteredThreads(): ProjectThread[] {
     const threads = this.session.threads();
     const q = this.threadSearch.trim().toLowerCase();
     if (!q) return threads;
-    return threads.filter(thread => {
-      if (thread.subject?.toLowerCase().includes(q)) return true;
-      return (thread.messages || []).some(msg => msg.body?.toLowerCase().includes(q));
-    });
+    return threads.filter(thread => thread.subject?.toLowerCase().includes(q) || !!this.searchMatches?.has(thread.id));
   }
 
   /**
@@ -163,7 +244,8 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
     this.selectedThread = thread;
     this.session.openThreadId = thread.id;
     this.threadDetailLoading = true;
-    this.replyBody = '';
+    // A reply written before (a sign-out, another thread) comes back (VP-17).
+    this.replyBody = this.readDraft(thread.id) ?? '';
     this.replyFiles = [];
     this.replyFileError = null;
     this.cdr.markForCheck();
@@ -202,10 +284,11 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
   private startPollingNewMessages(): void {
     this.stopPolling$.next();
     timer(0, PORTAL_POLL_INTERVAL_MS).pipe(
-      filter(() => !!this.selectedThread),
+      // Only a visible page asks, as a background request - it does not extend the session (VP-10).
+      filter(() => !!this.selectedThread && pageVisible()),
       switchMap(() => {
         const lastId = this.selectedThread?.messages?.[this.selectedThread.messages.length - 1]?.id ?? 0;
-        return this.session.getWithMeta<ProjectThreadMessage[], { status: string; waiting_on?: ProjectThread['waiting_on'] }>(
+        return this.session.getWithMetaBackground<ProjectThreadMessage[], { status: string; waiting_on?: ProjectThread['waiting_on'] }>(
           this.session.path(`threads/${this.selectedThread!.id}/new-messages?after_id=${lastId}`)
         ).pipe(catchError(err => {
           // Logged and skipped - the next poll tries again.
@@ -389,6 +472,7 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: () => {
+        this.writeDraft(this.selectedThread!.id, '');
         this.replyBody = '';
         this.replyFiles = [];
         this.openThread(this.selectedThread!);
@@ -408,6 +492,7 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
   }
 
   cancelNewThread(): void {
+    this.writeDraft('new', '');
     this.newThreadMode = false;
     this.newThreadFiles = [];
     this.newThreadFileError = null;
@@ -428,6 +513,7 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: () => {
+        this.writeDraft('new', '');
         this.newThreadMode = false;
         this.newThreadFiles = [];
         this.session.loadThreads();

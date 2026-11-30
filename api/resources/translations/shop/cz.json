@@ -227,7 +227,7 @@
         "unpublished_text": "Dokument se připravuje. Zkuste to prosím později."
     },
     "privacy_policy": {
-        "header_main": "Zásady Ochrany Osobních Údajů",
+        "header_main": "Zásady ochrany osobních údajů",
         "last_update_text": "Poslední aktualizace:",
         "effective_from_text": "Tyto zásady jsou účinné od {date}.",
         "fallback_text": "Tento dokument zatím není k dispozici ve vašem jazyce. Zobrazujeme jeho znění v jazyce {lang}.",
@@ -252,11 +252,11 @@
         "settings_desc": "Vyberte, které kategorie cookies chcete povolit. Nezbytné cookies nelze vypnout, protože bez nich by e-shop nefungoval správně.",
         "cat_necessary": {
             "label": "Nezbytné",
-            "desc": "Nutné pro základní fungování e-shopu (např. košík a zapamatování vašich předvoleb). Bez těchto cookies e-shop nemůže správně fungovat."
+            "desc": "Nutné pro základní fungování e-shopu (např. košík, zvolený jazyk a vaše volba cookies). Bez těchto cookies e-shop nemůže správně fungovat."
         },
         "cat_functional": {
             "label": "Funkční",
-            "desc": "Umožňují si e-shop zapamatovat vaše nastavení (např. zvolený jazyk) a nabídnout vám pohodlnější nakupování."
+            "desc": "Umožňují doplňkové funkce e-shopu a pohodlnější nakupování. Zvolený jazyk e-shopu se ukládá vždy – patří k nezbytným."
         },
         "cat_analytics": {
             "label": "Analytické",

@@ -4,8 +4,9 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: My account: read-only account data and the e-mail notifications form (e-mail,
-        language, one switch per kind - disabled without an e-mail).
+    @description: My account: read-only account data, a new e-mail waiting for its confirmation
+        (code, send again, cancel - VP-09) and the e-mail notifications form (e-mail, language, one
+        switch per kind - disabled without an e-mail).
 -->
 @if (session.project(); as project) {
   <section class="pp-tab-panel">
@@ -21,6 +22,31 @@
       <p class="pp-account-note">{{ t('account_managed_by_supplier') }}</p>
     </div>
 
+    <!-- A new e-mail waits for its confirmation (VP-09): code from the e-mail, send again, cancel. -->
+    @if (pendingEmail) {
+      <form class="pp-card pp-account-pending" (ngSubmit)="confirmEmail()" autocomplete="off">
+        <div class="pp-card-title">{{ t('account_email_pending_title') }}</div>
+        <p class="pp-section-lead">{{ t(project.account?.email ? 'account_email_pending_text' : 'account_email_pending_text_first').replace('{email}', pendingEmail).replace('{current}', project.account?.email ?? '') }}</p>
+        <label class="pp-login-field">
+          <span>{{ t('account_email_code_label') }}</span>
+          <input type="text" class="pp-input pp-code-input" name="emailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7"
+                 placeholder="000000" [(ngModel)]="emailCode" [disabled]="emailBusy">
+        </label>
+        @if (resultInPendingCard) {
+          @if (resultIsError) {
+            <p class="pp-file-error" role="alert">{{ resultText }}</p>
+          } @else {
+            <p class="pp-account-saved" role="status">{{ resultText }}</p>
+          }
+        }
+        <div class="pp-form-actions">
+          <button type="button" class="pp-btn-small" [disabled]="emailBusy" (click)="cancelEmailChange()">{{ t('account_email_cancel') }}</button>
+          <button type="button" class="pp-btn-small" [disabled]="emailBusy" (click)="resendEmail()">{{ t('account_email_resend') }}</button>
+          <button type="submit" class="pp-btn-primary-small" [disabled]="emailBusy || !emailCodeReady">{{ t('account_email_confirm') }}</button>
+        </div>
+      </form>
+    }
+
     <form class="pp-card pp-account-form" (ngSubmit)="saveAccountSettings()" autocomplete="on">
       <div class="pp-card-title">{{ t('notifications_title') }}</div>
       <p class="pp-section-lead">{{ t('notifications_lead') }}</p>
@@ -29,6 +55,7 @@
         <span>{{ t('notifications_email_label') }}</span>
         <input type="email" class="pp-input" name="email" autocomplete="email" maxlength="255"
                [(ngModel)]="accountSettings.email" (ngModelChange)="onAccountEmailChange()">
+        <small class="pp-account-note">{{ t('account_email_change_hint') }}</small>
       </label>
       <label class="pp-login-field">
         <span>{{ t('notifications_language_label') }}</span>
@@ -38,7 +65,7 @@
         </select>
       </label>
 
-      <fieldset class="pp-switches" [disabled]="!accountSettings.email.trim()">
+      <fieldset class="pp-switches" [disabled]="!accountSettings.email.trim() && !pendingEmail">
         <legend class="pp-switches-legend">{{ t('notifications_kinds_label') }}</legend>
         @for (kind of notificationKinds; track kind) {
           <label class="pp-switch">
@@ -49,17 +76,17 @@
             </span>
           </label>
         }
-        @if (!accountSettings.email.trim()) {
+        @if (!accountSettings.email.trim() && !pendingEmail) {
           <p class="pp-account-note">{{ t('notifications_need_email') }}</p>
         }
       </fieldset>
 
-      @if (accountSaveResult === 'saved') {
-        <p class="pp-account-saved" role="status">{{ t('notifications_saved') }}</p>
-      } @else if (accountSaveResult === 'error') {
-        <p class="pp-file-error" role="alert">{{ t('notifications_save_failed') }}</p>
-      } @else if (accountSaveResult === 'email_required') {
-        <p class="pp-file-error" role="alert">{{ t('notifications_need_email') }}</p>
+      @if (accountSaveResult && !resultInPendingCard) {
+        @if (resultIsError) {
+          <p class="pp-file-error" role="alert">{{ resultText }}</p>
+        } @else {
+          <p class="pp-account-saved" role="status">{{ resultText }}</p>
+        }
       }
 
       <div class="pp-form-actions">

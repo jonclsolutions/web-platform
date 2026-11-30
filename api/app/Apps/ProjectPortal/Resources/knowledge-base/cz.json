@@ -306,12 +306,12 @@
                 },
                 {
                   "label": "Formulář",
-                  "text": "Klient na adrese /projects/order/<kód> vyplní objednávku v jazyce stránky a odešle ji. Starší odkazy /order_form/<kód> fungují dál.",
+                  "text": "Klient na adrese /projects/order/<kód> vyplní objednávku v jazyce stránky a odešle ji. Starší odkazy /order_form/<kód> fungují dál. Bez platného odkazu leadu server objednávku nepřijme.",
                   "active": false
                 },
                 {
                   "label": "Uložení",
-                  "text": "Vznikne objednávka s obchodníkem leadu; lead dostane stav Objednávka přijata. Objednávka bez leadu obchodníka nemá (v tabulce „bez leadu“). Objednávku vytváří jen klient – administrace ji založit neumí, souhlasy klienta za něj nikdo nezaznamená.",
+                  "text": "Vznikne objednávka s obchodníkem leadu; lead dostane stav Objednávka přijata. Starší objednávky bez leadu obchodníka nemají (v tabulce „bez leadu“). Objednávku vytváří jen klient – administrace ji založit neumí, souhlasy klienta za něj nikdo nezaznamená.",
                   "active": false
                 },
                 {
@@ -333,7 +333,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Sloupce: ID, Klient, Obchodník, IČO, Projekt (číslo projektu z objednávky, nebo „bez projektu“), Vytvořeno; filtry podle ID, klienta, obchodníka, IČO a Bez projektu. Detail ukáže e-mail, telefon, adresu, popis objednávky, interní poznámku, souhlas se zpracováním údajů (GDPR), souhlas s obchodními podmínkami, přílohy (Zobrazit / Stáhnout) a data vytvoření a poslední změny."
+              "content": "Sloupce: ID, Klient, Obchodník, IČO, Projekt (číslo projektu z objednávky, nebo „bez projektu“), Vytvořeno; filtry podle ID, klienta, obchodníka, IČO a Bez projektu. Detail ukáže e-mail, telefon, adresu, popis objednávky, interní poznámku, souhlas se zpracováním údajů (GDPR), souhlas s obchodními podmínkami, doklad obou souhlasů (čas a verze zásad ochrany osobních údajů / obchodních podmínek, kterým klient souhlasil; u starších objednávek „nezaznamenáno“), přílohy (Zobrazit / Stáhnout) a data vytvoření a poslední změny."
             },
             {
               "type": "alert",
@@ -672,6 +672,10 @@
                 {
                   "title": "Přečteno klientem",
                   "text": "Pod vašimi zprávami je stav Zatím nepřečteno nebo Přečteno klientem."
+                },
+                {
+                  "title": "Moje e-maily o zprávách klientů",
+                  "text": "Přepínač nad seznamem vláken (jen s oprávněním odpovídat klientům): zapíná a vypíná e-maily o nových zprávách klientů – pro vás a pro všechny projekty najednou. Výchozí stav je zapnuto. I se zapnutým přepínačem přijde e-mail o jednom vláknu nejvýš jednou za 10 minut, ať vás klient, který píše víc zpráv za sebou, nezahltí. Kdo e-maily nechce, třeba u 15 souběžných konverzací, přepínač vypne; zprávy dál vidí v administraci."
                 }
               ]
             }
@@ -707,6 +711,10 @@
             {
               "type": "text",
               "content": "Žádost o schválení použijete, když potřebujete od klienta závazný souhlas – s návrhem, texty nebo předáním hotové části. Žádost má nadpis, popis, přílohy, nepovinně krok projektu a termín, do kdy se má klient vyjádřit. Uživatelé se zapnutým upozorněním dostanou e-mail."
+            },
+            {
+              "type": "text",
+              "content": "Přepínač E-maily o rozhodnutích klienta nad seznamem žádostí (jen s oprávněním upravovat projekt) zapíná a vypíná vaše e-maily o tom, že klient žádost schválil nebo vyžádal změny – pro všechny projekty najednou, výchozí stav je zapnuto. Stejný přepínač e-mailů o zprávách klientů najdete v Konverzacích."
             },
             {
               "type": "flow",
@@ -781,7 +789,7 @@
                 },
                 {
                   "title": "Můj účet",
-                  "text": "Jméno a přihlašovací jméno (jen pro čtení), způsob přihlášení a stav ověření e-mailu, e-mail, jazyk e-mailů a pět přepínačů upozornění (vše výchozím stavem vypnuté, bez e-mailu nejdou zapnout)."
+                  "text": "Jméno a přihlašovací jméno (jen pro čtení), způsob přihlášení a stav ověření e-mailu, e-mail, jazyk e-mailů a pět přepínačů upozornění (vše výchozím stavem vypnuté, bez e-mailu nejdou zapnout). Nový e-mail se nepoužije hned: přijde na něj kód a odkaz a dokud ho klient nepotvrdí (kódem v Můj účet nebo odkazem z e-mailu), e-maily chodí dál na původní adresu. Čekající adresu jde poslat znovu nebo změnu zrušit; potvrzením se nová adresa stane ověřenou."
                 }
               ]
             },
@@ -798,7 +806,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Přihlášení klienta drží výhradně server: po úspěšném přihlášení API nastaví cookie (HttpOnly, Secure, SameSite=Strict) platnou jen pro adresy daného projektu. JavaScript portálu ji nevidí a nic se neukládá do localStorage, takže ji nejde ukrást skriptem. Session vyprší po 24 hodinách nečinnosti, odhlášením (smaže se na serveru), resetem hesla nebo odebráním uživatele. Každý požadavek API kontroluje znovu; jakmile odpoví 401, portál klienta pošle na přihlašovací stránku projektu."
+              "content": "Přihlášení klienta drží výhradně server: po úspěšném přihlášení API nastaví cookie (HttpOnly, Secure, SameSite=Strict) platnou jen pro adresy daného projektu. JavaScript portálu ji nevidí a nic se neukládá do localStorage, takže ji nejde ukrást skriptem. Session vyprší po 24 hodinách bez činnosti klienta (automatické obnovování portálu ji neprodlužuje, takže zapomenutá otevřená záložka se odhlásí), nejpozději 30 dní od přihlášení, odhlášením (smaže se na serveru), resetem hesla nebo odebráním uživatele. Každý požadavek API kontroluje znovu; jakmile odpoví 401, portál klienta pošle na přihlašovací stránku projektu a po přihlášení ho vrátí do části, ve které byl."
             },
             {
               "type": "flow",
@@ -818,11 +826,11 @@
                 },
                 {
                   "label": "Práce v portálu",
-                  "text": "Seznam vláken (odznaky) se obnovuje každých 15 s, otevřené vlákno také. Neúspěšné obnovení se jen přeskočí; 401 ukončí práci a otevře přihlášení."
+                  "text": "Seznam vláken (odznaky) se obnovuje každých 15 s, otevřené vlákno také – jen na viditelné záložce a bez prodloužení session. Neúspěšné obnovení se jen přeskočí; 401 ukončí práci a otevře přihlášení. Rozepsaná zpráva zůstane v záložce prohlížeče a po novém přihlášení se vrátí."
                 },
                 {
                   "label": "Odhlášení",
-                  "text": "Tlačítko Odhlásit se ukončí session na serveru; stejná cookie už nikde neplatí."
+                  "text": "Tlačítko Odhlásit se ukončí session na serveru; stejná cookie už nikde neplatí. Rozepsané zprávy se ze záložky smažou."
                 }
               ]
             },
@@ -836,6 +844,10 @@
                 {
                   "title": "Jeden účet v prohlížeči",
                   "text": "Prohlížeč drží pro jeden projekt jen jednu session. Když se v něm přihlásí jiný uživatel téhož projektu (třeba odkazem ze svého e-mailu), přepíše cookie. Otevřené záložky to poznají při návratu do okna: zeptají se API, kdo je přihlášený, a přepnou se na nový účet (hlavička, strany zpráv, Můj účet). Portál tedy nikdy neukazuje jiný účet, než pod kterým API zprávy ukládá. Dva uživatelé najednou = dva prohlížeče nebo anonymní okno."
+                },
+                {
+                  "title": "Ochrana přihlášení",
+                  "text": "Po 5 chybných pokusech o přihlášení jednoho účtu (heslo nebo kód) se přihlášení tohoto účtu na 15 minut zastaví – i když pokusy přicházejí z různých adres; klient vidí, že má chvíli počkat. Výpadek serveru klient pozná podle vlastní hlášky, ne jako „špatné heslo“. Stránky portálu a objednávkového formuláře se nezobrazují ve vyhledávačích."
                 },
                 {
                   "title": "Údržba portálu",
@@ -924,11 +936,11 @@
               "cards": [
                 {
                   "title": "Administrace",
-                  "text": "Vytvoření, úpravy, mazání a obnovy; stav a pořadí milníků; nová, upravená, použitá a smazaná šablona; nový, upravený a smazaný účet klienta, nové heslo a pozvánka; žádosti o schválení (nová, úprava, znovuotevření, zrušení, smazání); aktuality; přiřazení, uzavření a znovuotevření vlákna; vygenerování odkazu leadu; importy, exporty a reporty."
+                  "text": "Vytvoření, úpravy, mazání a obnovy; stav a pořadí milníků; nová, upravená, použitá a smazaná šablona; nový, upravený a smazaný účet klienta, nové heslo a pozvánka; žádosti o schválení (nová, úprava, znovuotevření, zrušení, smazání); aktuality; přiřazení, uzavření a znovuotevření vlákna; vygenerování odkazu leadu; importy, exporty a reporty. Změna vlastních e-mailových přepínačů uživatele (zprávy klientů, rozhodnutí)."
                 },
                 {
                   "title": "Klientský portál",
-                  "text": "Přihlášení a odhlášení klienta, odeslaný přihlašovací kód, nastavení účtu klientem, nové vlákno a změna jeho stavu, rozhodnutí o schválení, stažení přílohy."
+                  "text": "Přihlášení a odhlášení klienta, odeslaný přihlašovací kód, nastavení účtu klientem, změna e-mailu klientem (potvrzená / zrušená, adresy se do logu nezapisují), nové vlákno a změna jeho stavu, rozhodnutí o schválení, stažení přílohy."
                 },
                 {
                   "title": "Provoz",

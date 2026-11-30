@@ -76,7 +76,7 @@
                   @if (applicationForm.get('first_name')?.dirty || applicationForm.get('first_name')?.touched) {
                     @if (applicationForm.get('first_name')?.errors?.['required']) {
                       <span class="field-error">{{ t?.form_first_name_error }}</span>
-                    } @else if (applicationForm.get('first_name')?.errors?.['pattern']) {
+                    } @else if (applicationForm.get('first_name')?.errors?.['pattern'] || applicationForm.get('first_name')?.errors?.['server']) {
                       <span class="field-error">{{ t?.form_first_name_pattern_error }}</span>
                     }
                   }
@@ -96,7 +96,7 @@
                   @if (applicationForm.get('last_name')?.dirty || applicationForm.get('last_name')?.touched) {
                     @if (applicationForm.get('last_name')?.errors?.['required']) {
                       <span class="field-error">{{ t?.form_last_name_error }}</span>
-                    } @else if (applicationForm.get('last_name')?.errors?.['pattern']) {
+                    } @else if (applicationForm.get('last_name')?.errors?.['pattern'] || applicationForm.get('last_name')?.errors?.['server']) {
                       <span class="field-error">{{ t?.form_last_name_pattern_error }}</span>
                     }
                   }
@@ -118,7 +118,7 @@
                 @if (applicationForm.get('email')?.dirty || applicationForm.get('email')?.touched) {
                   @if (applicationForm.get('email')?.errors?.['required']) {
                     <span class="field-error">{{ t?.form_email_required_error }}</span>
-                  } @else if (applicationForm.get('email')?.errors?.['email']) {
+                  } @else if (applicationForm.get('email')?.errors?.['email'] || applicationForm.get('email')?.errors?.['server']) {
                     <span class="field-error">{{ t?.form_email_invalid_error }}</span>
                   }
                 }
@@ -131,10 +131,11 @@
                   type="tel"
                   formControlName="phone"
                   [placeholder]="t?.form_phone_placeholder"
+                  [attr.maxlength]="phoneMaxLength"
                   class="field-input"
                   [class.is-error]="applicationForm.get('phone')?.invalid && (applicationForm.get('phone')?.dirty || applicationForm.get('phone')?.touched)"
                   autocomplete="tel">
-                @if (applicationForm.get('phone')?.errors?.['pattern'] && (applicationForm.get('phone')?.dirty || applicationForm.get('phone')?.touched)) {
+                @if ((applicationForm.get('phone')?.errors?.['pattern'] || applicationForm.get('phone')?.errors?.['server'] || applicationForm.get('phone')?.errors?.['maxlength']) && (applicationForm.get('phone')?.dirty || applicationForm.get('phone')?.touched)) {
                   <span class="field-error">{{ t?.form_phone_pattern_error }}</span>
                 }
               </div>
@@ -146,8 +147,13 @@
                   formControlName="message"
                   rows="4"
                   [placeholder]="t?.form_message_placeholder"
-                  class="field-input textarea">
+                  [attr.maxlength]="messageMaxLength"
+                  class="field-input textarea"
+                  [class.is-error]="applicationForm.get('message')?.invalid && (applicationForm.get('message')?.dirty || applicationForm.get('message')?.touched)">
                 </textarea>
+                @if (applicationForm.get('message')?.invalid && (applicationForm.get('message')?.dirty || applicationForm.get('message')?.touched)) {
+                  <span class="field-error">{{ t?.form_message_max_error }}</span>
+                }
               </div>
 
               <div class="field-group">

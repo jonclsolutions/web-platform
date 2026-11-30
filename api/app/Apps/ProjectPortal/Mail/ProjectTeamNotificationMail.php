@@ -82,6 +82,10 @@ class ProjectTeamNotificationMail extends Mailable
                 'itemTitle'   => $this->itemTitle,
                 'adminUrl'    => rtrim((string) config('app.frontend_url', ''), '/') . '/admin/project-portal/projects/' . $this->project->id
                     . '/' . (self::SECTIONS[$this->kind] ?? 'overview'),
+                // Approval decisions can be switched off by each user (VP-16); an assignment cannot.
+                'optOutHint'  => $this->kind === self::KIND_APPROVAL_DECIDED
+                    ? 'You can switch off these e-mails in the project, tab Approvals ("E-mail me client decisions").'
+                    : null,
             ]),
         );
     }

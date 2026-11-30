@@ -260,6 +260,8 @@
     "details_description": "Order description",
     "details_gdpr_agreement": "Data processing consent (GDPR)",
     "details_tos_agreement": "Terms and conditions consent",
+    "details_consent_privacy": "Consent to data processing – record",
+    "details_consent_terms": "Consent to the terms – record",
     "details_attachments": "Attachments / Contract",
     "details_created": "Date created",
     "details_updated": "Last modified",
@@ -530,6 +532,10 @@
     "activity_title": "What is going on",
     "activity_empty": "Nothing happened in the last 90 days.",
     "activity_client_message": "Client wrote",
+    "activity_client_message_count": "Client messages ({count})",
+    "my_mail_client_messages": "E-mail me new client messages",
+    "my_mail_approval_decisions": "E-mail me client decisions on approvals",
+    "my_mail_hint": "Applies to all projects. The notifications in the administration stay; one conversation sends at most one e-mail per 10 minutes.",
     "activity_approval_approved": "Client approved",
     "activity_approval_changes_requested": "Client requested changes",
     "activity_approval_requested": "Approval requested",
@@ -818,7 +824,10 @@
     "event_unauthorized_maintenance_toggle_attempt": "Unauthorized attempt to change maintenance",
     "event_thread_create": "Thread opened by the team",
     "event_account_sessions_end": "Account signed out of every device",
-    "event_access_token_rotate": "New portal address"
+    "event_access_token_rotate": "New portal address",
+    "event_portal_email_changed": "Client confirmed a new e-mail",
+    "event_portal_email_change_cancelled": "Client cancelled an e-mail change",
+    "event_team_email_preferences": "Team e-mail settings"
   },
   "notifications": {
     "kind_portal_orders": "New project portal orders",

@@ -54,7 +54,7 @@ class RawRequestCommissionTest extends TestCase
     {
         return array_merge([
             'thema' => 'New website', 'contact_email' => 'client@example.com', 'contact_phone' => '+420 777 123 456',
-            'order_description' => 'Please call me.', 'lang' => 'en',
+            'order_description' => 'Please call me.', 'lang' => 'en', 'privacy_consent' => '1',
         ] + $this->captcha(), $overrides);
     }
 
@@ -62,8 +62,9 @@ class RawRequestCommissionTest extends TestCase
      * @description The public form stores the request with its attachments (private disk) and
      *   queues the confirmation e-mail in the chosen language - no sign-in needed.
      * @input POST /api/raw_request_commissions with 2 PDF attachments, lang 'en'.
-     * @output 201 with 2 attachments (signed download URLs); files stored; mail queued to the
-     *   client; web log 'create' without a copy of the contact data or the file names (GDPR).
+     * @output 201 with the id only (no copy of the record, no attachment links - VP-23); 2 files
+     *   stored; mail queued to the client; web log 'create' without a copy of the contact data or
+     *   the file names (GDPR).
      */
     public function test_public_form_stores_request_and_attachments(): void
     {
@@ -71,12 +72,11 @@ class RawRequestCommissionTest extends TestCase
 
         $response = $this->post('/api/raw_request_commissions', $this->payload([
             'attachments' => [$this->upload('brief.pdf'), $this->upload('logo.png', 5, 'image/png')],
-        ]), ['Accept' => 'application/json'])->assertCreated()
-            ->assertJsonPath('data.thema', 'New website')
-            ->assertJsonCount(2, 'data.attachments');
+        ]), ['Accept' => 'application/json'])->assertCreated();
 
-        $this->assertStringContainsString('/api/attachments/download/', $response->json('data.attachments.0.download_url'));
         $request = WebRawRequestCommission::sole();
+        $this->assertSame(['data' => ['id' => $request->id]], $response->json());
+        $this->assertCount(2, $request->attachments);
         $this->assertSame('en', $request->lang);
         foreach ($request->attachments as $attachment) {
             Storage::disk('private')->assertExists($attachment->path);
@@ -118,6 +118,56 @@ class RawRequestCommissionTest extends TestCase
             ->assertStatus(422)->assertJsonPath('errors.attachments.0', 'You can upload a maximum of 10 files at once.');
 
         $this->assertSame(0, WebRawRequestCommission::count());
+    }
+
+    /**
+     * @description The public form takes only what the visitor fills in (VP-01): the team's
+     *   status, priority and internal note sent by a script are ignored; an empty language gives the
+     *   default of the column (it used to end in a 500, VP-06); a number with the `00` prefix of a
+     *   country code is accepted (VP-07).
+     * @input POST with status done, priority high, note 'Fake', lang '' and phone '00420 777 123 456'.
+     * @output 201; stored new / neutral / note null / lang cz / the phone as typed.
+     */
+    public function test_public_form_ignores_team_fields(): void
+    {
+        Mail::fake();
+
+        $this->postJson('/api/raw_request_commissions', $this->payload([
+            'status' => 'done', 'priority' => 'high', 'note' => 'Fake', 'lang' => '', 'contact_phone' => '00420 777 123 456',
+        ]))->assertCreated();
+
+        $request = WebRawRequestCommission::sole();
+        $this->assertSame(['new', 'neutral', null, 'cz', '00420 777 123 456'],
+            [$request->status, $request->priority, $request->note, $request->lang, $request->contact_phone]);
+    }
+
+    /**
+     * @description The consent is required and kept as its proof (VP-13): the time and the
+     *   privacy policy version the page's language showed; the admin detail shows both.
+     * @input POST without privacy_consent; GDPR published in cz (v1) and en; POST with lang en;
+     *   detail for a viewer.
+     * @output 422 privacy_consent; then 201 with privacy_consent_at now and the en version id;
+     *   detail privacy_policy {document gdpr, version 1, lang en}.
+     */
+    public function test_public_form_keeps_the_consent(): void
+    {
+        Mail::fake();
+        $this->postJson('/api/raw_request_commissions', $this->payload(['privacy_consent' => null]))
+            ->assertStatus(422)->assertJsonValidationErrors(['privacy_consent']);
+
+        $this->freezeTime();
+        $this->publishLegalDocument('gdpr', 'cz');
+        $en = $this->publishLegalDocument('gdpr', 'en');
+        $this->postJson('/api/raw_request_commissions', $this->payload())->assertCreated();
+
+        $request = WebRawRequestCommission::sole();
+        $this->assertSame(now()->toDateTimeString(), $request->privacy_consent_at->toDateTimeString());
+        $this->assertSame($en->id, $request->privacy_policy_version_id);
+        $this->signIn($this->userWith(['web-user-requests-view']));
+        $this->getJson("/api/web/raw_request_commissions/{$request->id}")->assertOk()
+            ->assertJsonPath('data.privacy_policy.document', 'gdpr')
+            ->assertJsonPath('data.privacy_policy.version', 1)
+            ->assertJsonPath('data.privacy_policy.lang', 'en');
     }
 
     /**

@@ -158,6 +158,37 @@ export class UserRequestComponent extends BaseDataComponent<any> implements Core
     if (actions[action]) actions[action]();
   }
 
+  /**
+   * @description Row of the table with the proof of the consent (VP-13).
+   * @param row Row of the API.
+   */
+  protected override mapListRow(row: any): any {
+    return Config.withConsentLabel(row, this.i18n);
+  }
+
+  /**
+   * @description Opens the record popup with the proof of the consent.
+   * @param record Loaded record.
+   */
+  protected override openRecordView(record: any): void | Promise<unknown> {
+    return super.openRecordView(Config.withConsentLabel(record, this.i18n));
+  }
+
+  /**
+   * @description Detail of a record (no edit permission) with the proof of the consent.
+   * @param item Table row; rows without id are ignored.
+   */
+  override handleViewDetails(item: any): void {
+    if (!item?.id) return;
+    this.getItemDetails(item.id).subscribe({
+      next: (details) => {
+        this.selectedItemForDetails = details ? Config.withConsentLabel(details, this.i18n) : details;
+        this.showDetails = true;
+        this.cd.markForCheck();
+      },
+    });
+  }
+
   override ngOnInit(): void {
     super.ngOnInit();
     this.initWithAuthCheck(this.router);

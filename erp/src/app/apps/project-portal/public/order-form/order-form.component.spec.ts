@@ -5,9 +5,10 @@
  * @author JS
  * @created 2026
  * @description Unit tests of the order form of the project portal: link states (valid with the
- *   prefill of the lead, unknown, used, expired), the multipart submit with the lead token,
- *   attachments, language and invisible captcha, the error texts, the upload rules, the legal
- *   documents in a window and the contact line.
+ *   prefill of the lead, unknown, used, expired), the multipart submit with the lead token, the
+ *   consents, attachments, language and invisible captcha, the error texts (fields refused by the
+ *   server marked under them - VP-07), the phone rule of the server and the limit of the
+ *   description, the upload rules, the legal documents in a window and the contact line.
  * @dependencies
  * - createPublicPageContext (PublicDataService / TurnstileService stubs, upload rules stub);
  *   ProjectPortalLocalizationService stub (getValue returns the key); ActivatedRoute with the token.
@@ -64,6 +65,7 @@ describe('OrderFormComponent (project portal)', () => {
    *   form (person → company name fallback); 410 = used, 410 LINK_EXPIRED = expired, else unknown.
    * @input token 'abc' with lead; person 'Eva' + phone; 410; 410 LINK_EXPIRED; 404.
    * @output GET project-portal/public/sales-leads/abc (SKIP_ADMIN_AUTH); 'valid' + ACME / e-mail;
+   *   meta robots 'noindex, nofollow' (VP-08);
    *   'Eva' / '777'; 'used' with its title; 'expired'; 'invalid'.
    */
   it('resolves the order link', () => {
@@ -74,6 +76,8 @@ describe('OrderFormComponent (project portal)', () => {
     expect(component.linkState).toBe('valid');
     expect(component.orderForm.getRawValue()).toEqual(jasmine.objectContaining({ client_name: 'ACME', client_email: 'a@acme.cz', client_phone: '' }));
     expect(el().querySelector('form.of-form')).not.toBeNull();
+    // A private link - never in a search engine (VP-08).
+    expect(document.querySelector('meta[name="robots"]')!.getAttribute('content')).toBe('noindex, nofollow');
 
     TestBed.resetTestingModule();
     create('abc', of({ ...lead, contact_person: 'Eva', subject_name: null, contact_phone: '777' }));
@@ -98,7 +102,8 @@ describe('OrderFormComponent (project portal)', () => {
    *   the thank-you state; a used / expired link on submit shows its state.
    * @input Empty description; filled form + 1 file; 410; 410 LINK_EXPIRED.
    * @output No post; post project-portal/public/sales-orders with ACME / 123 / abc / en / captcha /
-   *   brief.pdf; isSubmitted + thank-you title; 'used'; 'expired'.
+   *   both consents / empty honeypot jsw_hp / brief.pdf; isSubmitted + thank-you title; 'used';
+   *   'expired'.
    */
   it('submits the order', () => {
     create('abc');
@@ -113,6 +118,7 @@ describe('OrderFormComponent (project portal)', () => {
     expect(endpoint).toBe('project-portal/public/sales-orders');
     expect(context.get(SKIP_ADMIN_AUTH)).toBeTrue();
     expect([fd.get('client_name'), fd.get('ico'), fd.get('lead_token'), fd.get('lang'), fd.get('captcha_token')]).toEqual(['ACME', '123', 'abc', 'en', 'captcha-token']);
+    expect([fd.get('dataProcessingAgreement'), fd.get('tosAgreement'), fd.get('jsw_hp')]).toEqual(['true', 'true', '']);
     expect((fd.get('attachments[]') as File).name).toBe('brief.pdf');
     expect(component.isSubmitted).toBeTrue();
     expect(component.isLoading).toBeFalse();
@@ -156,6 +162,32 @@ describe('OrderFormComponent (project portal)', () => {
     expect(ctx.turnstile.reset).toHaveBeenCalledWith('widget-1');
     fixture.detectChanges();
     expect(el().querySelector('.of-form-error')!.textContent).toContain('order_error_submit');
+  });
+
+  /**
+   * @description The phone follows the rule of the server (VP-07), the description has the limit
+   *   of the server (both also as maxlength of the fields); fields refused by the server (422
+   *   errors) are marked under them with the "check the fields" text.
+   * @input Phones '00420 (777) 123-456', '12345', 'abc'; description of 10000 / 10001 characters;
+   *   422 errors { client_phone, order_description }.
+   * @output valid, invalid, invalid; valid, invalid; maxlength 25 / 10000; both controls with
+   *   error 'server'; order_error_check_fields.
+   */
+  it('checks the fields like the server', () => {
+    create('abc');
+    const control = (name: string, value: string) => { component.orderForm.get(name)!.setValue(value); return component.orderForm.get(name)!.valid; };
+    expect([control('client_phone', '00420 (777) 123-456'), control('client_phone', '12345'), control('client_phone', 'abc')]).toEqual([true, false, false]);
+    expect([control('order_description', 'x'.repeat(10000)), control('order_description', 'x'.repeat(10001))]).toEqual([true, false]);
+    expect(el().querySelector('input[formControlName="client_phone"]')!.getAttribute('maxlength')).toBe('25');
+    expect(el().querySelector('textarea[formControlName="order_description"]')!.getAttribute('maxlength')).toBe('10000');
+
+    fill();
+    component.orderForm.patchValue({ client_phone: '' });
+    ctx.publicData.post.and.returnValue(throwError(() => ({ status: 422, error: { errors: { client_phone: ['x'], order_description: ['y'] } } })));
+    send();
+    expect(component.orderForm.get('client_phone')!.hasError('server')).toBeTrue();
+    expect(component.orderForm.get('order_description')!.hasError('server')).toBeTrue();
+    expect(component.errorMessage).toBe('order_error_check_fields');
   });
 
   /**

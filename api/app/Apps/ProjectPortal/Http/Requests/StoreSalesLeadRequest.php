@@ -11,6 +11,7 @@
 namespace App\Apps\ProjectPortal\Http\Requests;
 
 use App\Apps\ProjectPortal\Models\SalesLead;
+use App\Rules\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -46,7 +47,8 @@ class StoreSalesLeadRequest extends FormRequest
             'salesman_name'      => ['nullable', 'string', 'max:255'],
             'contact_person'     => ['nullable', 'string', 'max:255'],
             'contact_email'      => ['nullable', 'email', 'max:255'],
-            'contact_phone'      => ['nullable', 'string', 'regex:/^(\+?[0-9]{1,3})?[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}$/'],
+            // The rule of the order form, which the lead's contact prefills (VP-07).
+            'contact_phone'      => ['nullable', 'string', new PhoneNumber()],
             'contact_other'      => ['nullable', 'string', 'max:255'],
             'location'           => ['nullable', 'string', 'max:100'],
             'source_url'         => ['nullable', 'url', 'max:500'],
@@ -76,7 +78,6 @@ class StoreSalesLeadRequest extends FormRequest
             'source_channel.required'   => 'Please select a source channel.',
             'source_channel.in'         => 'The selected source channel is invalid.',
             'contact_email.email'       => 'Please provide a valid email address.',
-            'contact_phone.regex'       => 'Please provide a valid phone number.',
             'source_url.url'            => 'Please provide a valid URL address.',
             'priority.required'         => 'Please select the lead priority.',
             'priority.in'               => 'The selected priority is invalid.',

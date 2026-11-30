@@ -11,6 +11,7 @@
 namespace App\Apps\Web\Http\Requests\WebRawRequestCommission;
 
 use App\Rules\AttachmentsTotalSize;
+use App\Rules\PhoneNumber;
 use App\Apps\Web\WebApp;
 use App\Support\Uploads\AttachmentPolicy;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,11 +36,11 @@ public function rules(): array
 return [
 'thema'             => ['required', 'string', 'min:3', 'max:255', 'regex:/^[a-zA-Z0-9ěščřžýáíéóúůďťňĚŠČŘŽÝÁÍÉÚŮĎŤŇ\s\.\-_]+$/u'],
 'contact_email'              => ['sometimes', 'email', 'max:255'],
-'contact_phone'              => ['nullable', 'string', 'regex:/^(\+?[0-9]{1,3})?[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}$/'],
+'contact_phone'              => ['nullable', 'string', new PhoneNumber()],
 'order_description'          => ['sometimes', 'string', 'max:10000'],
 'status'   => ['sometimes', 'string', 'in:new,in_progress,done,cancelled'],
 'priority' => ['sometimes', 'string', 'in:low,neutral,high'],
-'note'                       => ['sometimes', 'nullable', 'string'],
+'note'                       => ['sometimes', 'nullable', 'string', 'max:5000'],
 'attachments'                => ['sometimes', 'nullable', 'array', 'max:' . self::LIMITS['max_files'], new AttachmentsTotalSize(self::LIMITS['max_total_bytes'])],
 'attachments.*'              => AttachmentPolicy::fileRules(WebApp::UPLOAD_RAW_REQUEST_COMMISSION),
 'attachments_removed_ids'    => ['sometimes', 'array'],
@@ -65,7 +66,6 @@ return [
 'thema.max'                          => 'The subject must be between 3 and 255 characters.',
 'thema.regex'                        => 'The subject contains invalid characters.',
 'contact_email.email'                => 'Please provide a valid email address.',
-'contact_phone.regex'                => 'Please provide a valid phone number.',
 'order_description.max'              => 'The request description is too long.',
 'attachments.max'                    => 'You can upload a maximum of ' . self::LIMITS['max_files'] . ' files at once.',
 'attachments.*.max'                  => 'Each file may not be greater than 20 MB.',
