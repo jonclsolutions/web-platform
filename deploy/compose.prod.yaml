@@ -34,8 +34,10 @@
 #   .env. REDIS_PASSWORD of .env protects it (written by provision.sh; on an older installation add
 #   it before the release - deploy/deploy_workflow.md, chapter "Redis"); without it Redis still
 #   runs, reachable only on the internal network, and deploy.sh check warns. The image is pinned
-#   by tag until its digest is added (same rule as MariaDB). Redis 8 is licensed AGPLv3 / RSALv2 /
-#   SSPLv1 - used unmodified as a separate service here.
+#   by digest (same rule as MariaDB). Redis 8 is licensed AGPLv3 / RSALv2 / SSPLv1 - used
+#   unmodified as a separate service here.
+# @note ./dev.sh verify (deploy/vps/verify.sh) checks the running stack read-only from outside and
+#   inside - containers, Redis, backups, headers, firewall (deploy_workflow.md, chapter 17).
 # @security The database and Redis are on the network `data` (internal: no way out, no published
 #   port); Redis also asks for REDIS_PASSWORD when it is set. The API containers get the whole .env as their
 #   environment, except DB_ROOT_PASSWORD (only the db container needs it). No container has more
@@ -145,8 +147,8 @@ services:
     mem_limit: 768m
 
   redis:
-    # Pin the digest like MariaDB (deploy_workflow.md, chapter "Redis"):
-    #   docker buildx imagetools inspect redis:8-alpine  → redis:8-alpine@sha256:<digest>
+    # Pinned by digest like MariaDB; Dependabot (docker-compose) proposes new digests. A new
+    # major version is a planned change: docker buildx imagetools inspect redis:<tag>
     image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     environment:
       # Empty (an installation older than 2026-11) = no password; Laravel then sends none either.

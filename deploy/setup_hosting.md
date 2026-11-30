@@ -418,6 +418,9 @@ Přístup do Search Console (účet) zapiš do Bitwardenu ke klientovi.
 **Vyhledávače** (podle kroku 13, až web běží)
 - [ ] Search Console: doména ověřená TXT záznamem, `sitemap.xml` odeslaná, stav *Úspěch*
 
+**Po prvním vydání**
+- [ ] `./dev.sh verify` bez `FAIL` (kontrola celé instalace – deploy_workflow.md, kapitola 17)
+
 **Dál**: `deploy/deploy_workflow.md` – GitHub Actions, první nasazení, zálohy.
 
 Do Bitwardenu k záznamu klienta: přihlášení FORPSI, IP VPS, heslo roota, `postmaster@`,

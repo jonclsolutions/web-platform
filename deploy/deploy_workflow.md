@@ -27,6 +27,7 @@ Obsah:
 14. [Bezpečnost – shrnutí](#14-bezpečnost--shrnutí)
 15. [Když něco nejde](#15-když-něco-nejde)
 16. [Redis a ochrana proti zahlcení (audit 2026-11)](#16-redis-a-ochrana-proti-zahlcení-audit-2026-11)
+17. [Kontrola serveru – verify.sh](#17-kontrola-serveru--verifysh)
 
 ---
 
@@ -386,6 +387,7 @@ Podrobně pro vývojáře (přidání / přejmenování / smazání klíče): `a
 
 ```bash
 /srv/app/deploy.sh status                    # verze, kontejnery, zálohy, disk
+# celková kontrola z tvého počítače (jen čte): ./dev.sh verify – kapitola 17
 /srv/app/deploy.sh rollback [--with-db]
 /srv/app/deploy.sh backup manual
 /srv/app/deploy.sh restore-db <složka v backups/>   # potvrzení doménou, před tím záloha pre-restore
@@ -517,10 +519,10 @@ docker compose logs --tail=50 redis
 v bloku `x-api` řádek `CACHE_STORE: redis` na `CACHE_STORE: database` a spusť
 `docker compose up -d`. Další vydání `compose.yaml` přepíše zpět – příčinu je potřeba opravit.
 
-**Digest image.** Redis je zatím připnutý jen tagem `redis:8-alpine` (digest se při přípravě
-patche nedal ověřit). Připni ho stejně jako MariaDB – digest zjistí
-`docker buildx imagetools inspect redis:8-alpine` (řádek `Digest:`), v `deploy/compose.prod.yaml`
-pak `image: redis:8-alpine@sha256:<digest>`; nové digesty pak navrhuje Dependabot.
+**Digest image.** Redis je připnutý na digest stejně jako MariaDB
+(`image: redis:8-alpine@sha256:…` v `deploy/compose.prod.yaml`, od vydání v2026.11.7). Nové
+digesty téže verze navrhuje Dependabot (ekosystém `docker-compose`); nová hlavní verze je plánovaná
+změna – digest zjistí `docker buildx imagetools inspect redis:<tag>` (řádek `Digest:`).
 
 ### 16.3 Limity web serveru a php-fpm
 
@@ -554,3 +556,33 @@ docker run --rm -e SITE_DOMAIN=example.com -e ACME_EMAIL=a@example.com \
 ```
 
 Po vydání: `curl -sI https://<domena>/cs/projects/login/x | grep -i x-robots` → `noindex, nofollow`.
+
+---
+
+## 17. Kontrola serveru – verify.sh
+
+Jeden příkaz **z tvého počítače** (z kořene repozitáře) projde celou instalaci a vypíše na každý
+bod jeden řádek `PASS` / `WARN` / `FAIL`, na konci součet. Skript **jen čte** – na serveru nic
+nemění, nerestartuje ani neinstaluje a nevypisuje žádné heslo (heslo Redisu použije jen uvnitř
+jeho kontejneru, z `.env` přečte jen `SITE_DOMAIN` a `RELEASE`).
+
+```bash
+./dev.sh verify                                  # zkratka klient-vps, doména ze serveru
+./dev.sh verify --alias jonclsolutions-vps       # jiná zkratka z ~/.ssh/config
+./dev.sh verify --skip-root                      # bez kontrol jako root
+./dev.sh verify --skip-server --domain example.com   # jen pohled návštěvníka
+```
+
+| Část | Jak | Co kontroluje |
+|---|---|---|
+| `server` | SSH jako `deploy` (zkratka z `~/.ssh/config`) | `deploy.sh check`, `.env` 600, všechny kontejnery běží / healthy, Redis odpovídá s heslem, aplikace se k Redisu dostane, cache Laravelu = redis, paměť Redisu, poslední záloha < 26 h, noční záloha v cronu, kopie záloh mimo VPS, disk, ven publikuje porty jen proxy (80, 443) |
+| `external` | `curl` / `openssl` z tvého počítače | stránka 200, certifikát (WARN < 21 dní, FAIL < 7), `http` → `https`, `www` → doména, bezpečnostní hlavičky, web bez `noindex`, portál s `noindex`, `/.env`, `/.git`, `/composer.json` = 404, `/api/version` = `RELEASE` z `.env`, CSP odpovědí API, `robots.txt` se sitemapou |
+| `root` | SSH jako root tvým klíčem (`--key`, výchozí `~/.ssh/id_ed25519_server`) | ufw aktivní a jen 22/80/443, limit spojení na IP + jeho služba, fail2ban, SSH bez hesel, root jen klíčem, automatické aktualizace, čekající restart, porty naslouchající ven |
+
+- **Návratový kód** 0 = žádný `FAIL` (varování nevadí), 1 = aspoň jeden `FAIL`, 2 = špatné
+  parametry – skript jde později pustit i automaticky.
+- `WARN` není chyba, ale stojí za přečtení (např. `BACKUP_REMOTE` prázdné = zálohy jen na VPS,
+  restart systému čeká na 04:30, certifikát se brzy obnoví).
+- Může se jednou zeptat na passphrase klíče (zvlášť pro `deploy` a pro root), pokud ji nemáš
+  v `ssh-agent`.
+- Doporučení: po každém vydání a jednou týdně.

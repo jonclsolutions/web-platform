@@ -432,6 +432,12 @@ seconds. After a successful deploy the GitHub Release of the tag is created with
 Rollback / status: Actions → Release → Run workflow, or on the server
 `/srv/app/deploy.sh rollback | status`.
 
+`./dev.sh verify` (`deploy/vps/verify.sh`, patch 0336) checks a running installation read-only
+from your computer - as `deploy` (containers, Redis, backups, disk), as a visitor (certificate,
+redirects, headers, noindex of the portal, hidden files, version) and as root (firewall, connection
+limit, fail2ban, SSH) - one line PASS / WARN / FAIL per check, exit code 1 on a FAIL
+([deploy/deploy_workflow.md](deploy/deploy_workflow.md), chapter 17).
+
 `/srv/app/deploy.sh check` refuses a production `.env` that would break production or open a hole
 (debug on, http URLs, missing / invalid `APP_KEY`, `log` mailer, test Turnstile keys, payment
 simulation, `root` database user, readable `.env` …).
@@ -450,7 +456,7 @@ in [deploy/deploy_workflow.md](deploy/deploy_workflow.md), chapter 16):
   `deploy.sh check` warns. `compose.yaml` sets `CACHE_STORE=redis` itself; the API image gets
   phpredis. Redis down = API answers 500 (every request uses the rate limiter) - the chapter
   has the checks and an emergency switch back to the database cache;
-- pin the digest of `redis:8-alpine` in `deploy/compose.prod.yaml` (the patch pins the tag only);
+- `redis:8-alpine` is pinned by digest in `deploy/compose.prod.yaml` (since v2026.11.7);
 - validate the Caddyfile with the `docker run … caddy validate` command of the chapter - new
   server timeouts (headers 10 s, body 5 min, idle 2 min), API bodies up to 256 KB read before
   php-fpm, `X-Robots-Tag: noindex` for the client portal and the order form; php-fpm ends a
