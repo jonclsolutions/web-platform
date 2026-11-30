@@ -43,9 +43,9 @@
   line-height: 1.5;
 }
 
-/* 'lines' column: a note or "key: value" lines keep their line breaks. */
+/* 'lines' column: a note or "key: value" lines keep their line breaks and indentation. */
 .details-lines {
-  white-space: pre-line;
+  white-space: pre-wrap;
 }
 
 .text-muted {

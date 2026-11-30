@@ -10,6 +10,12 @@
  *   buttons and columns. The labels of the columns, filters and toolbar are the same for every log
  *   (core translation section `audit-log`); the page section holds only the table header and the
  *   labels of its event types (`event_<value>`) and modules (`module_<value>`).
+ * @note Logs audit (2026-11-30, LG-08 - LG-10): every log also lists the types and modules the
+ *   core writes into any log (the application log `log_*`, exports, reports, attachments - texts
+ *   in `audit-log`); the table, the filter, the chart and the detail show the labels (a value
+ *   without a text stays as it is). Filters of the day (Od / Do) and sorting by the time. The
+ *   detail is readable: who, what it concerns, the changes "old → new" and the other details
+ *   as lines; "deleted account #id" of an account deleted for good is translated.
  * @usage Route `{ path: 'logs', loadComponent: () => import('…/audit-log-page.component')…,
  *   data: { help, permission, auditLog: SHOP_AUDIT_LOG } }`.
  * @dependencies AdminLocalizationService (texts).
@@ -23,6 +29,30 @@ export const AUDIT_LOG_ROUTE_DATA = 'auditLog';
 
 /** @description Translation section of the labels shared by every log page. */
 export const AUDIT_LOG_SECTION = 'audit-log';
+
+/**
+ * @description Event types the core writes into the log of any module: the application log
+ *   (DatabaseLogHandler, `log_<level>`), the exports and reports (LogDataExport) and the
+ *   downloads of attachments (AttachmentDownloadController). Their texts are in `audit-log`.
+ */
+export const AUDIT_LOG_COMMON_EVENT_TYPES: readonly string[] = [
+  'log_emergency', 'log_alert', 'log_critical', 'log_error', 'log_warning', 'log_notice', 'log_info',
+  'export_csv', 'export_xlsx', 'export_json', 'export_txt',
+  'export_raw_csv', 'export_raw_xlsx', 'export_raw_json', 'export_raw_txt', 'generate_report',
+  'attachment_download', 'attachment_view',
+];
+
+/** @description Modules the core writes into the log of any module (texts in `audit-log`). */
+export const AUDIT_LOG_COMMON_MODULES: readonly string[] = ['Application', 'Export', 'Attachment'];
+
+/** @description Largest export offered by default (the newest records) - all on purpose (LG-03). */
+export const AUDIT_LOG_EXPORT_LIMIT = 50000;
+
+/** @description Rows of one page of an export of the log (the server allows at most 5000). */
+export const AUDIT_LOG_EXPORT_PAGE_SIZE = 5000;
+
+/** @description Author of a row of an account deleted for good (AuditLogPseudonymizer of the API). */
+const DELETED_ACCOUNT_PATTERN = /^deleted account #(\d+)$/;
 
 /** @description What one log page differs in. */
 export interface AuditLogPageConfig {
@@ -71,8 +101,65 @@ function shared(i18n: AdminLocalizationService, key: string): string {
  * @param values Stored values.
  * @param i18n Admin localization service.
  */
-function options(config: AuditLogPageConfig, prefix: 'event_' | 'module_', values: string[], i18n: AdminLocalizationService): { value: string; label: string }[] {
-  return values.map(value => ({ value, label: i18n.getValue(`${config.section}.${auditLogLabelKey(prefix, value)}`) }));
+function options(config: AuditLogPageConfig, prefix: 'event_' | 'module_', values: readonly string[], i18n: AdminLocalizationService): { value: string; label: string }[] {
+  return values.map(value => ({ value, label: auditLogLabel(config, prefix, value, i18n) }));
+}
+
+/**
+ * @description Label of a stored value: the text of the page section, then the shared one
+ *   (`audit-log`), otherwise the value itself (a type without a text is still readable).
+ * @param config Page configuration.
+ * @param prefix 'event_' or 'module_'.
+ * @param value Stored value.
+ * @param i18n Admin localization service.
+ */
+export function auditLogLabel(config: AuditLogPageConfig, prefix: 'event_' | 'module_', value: string, i18n: AdminLocalizationService): string {
+  const key = auditLogLabelKey(prefix, value);
+  const own = i18n.getMergedSection(config.section)?.[key];
+  if (typeof own === 'string' && own !== '') return own;
+  const common = i18n.getMergedSection(AUDIT_LOG_SECTION)?.[key];
+  return typeof common === 'string' && common !== '' ? common : value;
+}
+
+/**
+ * @description Event types of a log page: its own, then the common ones of the core (once each).
+ * @param config Page configuration.
+ */
+export function auditLogEventTypes(config: AuditLogPageConfig): string[] {
+  return [...new Set([...config.eventTypes, ...AUDIT_LOG_COMMON_EVENT_TYPES])];
+}
+
+/**
+ * @description Modules of a log page: its own, then the common ones of the core (once each).
+ * @param config Page configuration.
+ */
+export function auditLogModules(config: AuditLogPageConfig): string[] {
+  return [...new Set([...config.modules, ...AUDIT_LOG_COMMON_MODULES])];
+}
+
+/**
+ * @description Select definitions of the event type and the module - the table, the detail and
+ *   the export show their labels instead of the stored values.
+ * @param config Page configuration.
+ * @param i18n Admin localization service.
+ */
+export function createAuditLogInputDefinitions(config: AuditLogPageConfig, i18n: AdminLocalizationService): Core.InputDefinition[] {
+  return [
+    { column_name: 'event_type', type: 'select', options: options(config, 'event_', auditLogEventTypes(config), i18n) },
+    { column_name: 'module', type: 'select', options: options(config, 'module_', auditLogModules(config), i18n) },
+  ] as unknown as Core.InputDefinition[];
+}
+
+/**
+ * @description Author of a row for people: "Smazaný účet #5" for an account deleted for good
+ *   (stored in English by the API), otherwise as stored.
+ * @param value `user_plain` of the row.
+ * @param i18n Admin localization service.
+ */
+export function auditLogAuthor(value: unknown, i18n: AdminLocalizationService): string {
+  const text = typeof value === 'string' ? value : '';
+  const deleted = DELETED_ACCOUNT_PATTERN.exec(text);
+  return deleted ? shared(i18n, 'deleted_account').replace('{id}', deleted[1]) : text;
 }
 
 /**
@@ -122,21 +209,28 @@ export function createAuditLogTableColumns(i18n: AdminLocalizationService): Core
 export function createAuditLogFilterColumns(config: AuditLogPageConfig, i18n: AdminLocalizationService): Core.FilterColumns[] {
   return [
     { key: 'id', header: shared(i18n, 'col_id'), type: 'text', placeholder: shared(i18n, 'filter_id_placeholder'), canSort: true },
+    // The default sorting (the newest first) - offered in the sorting, no field.
+    { key: 'created_at', header: shared(i18n, 'col_time'), type: 'hidden', placeholder: '', canSort: true },
     { key: 'user_plain', header: shared(i18n, 'col_user'), type: 'text', placeholder: shared(i18n, 'filter_user_placeholder'), canSort: true },
     {
       key: 'event_type', header: shared(i18n, 'filter_event_label'), type: 'select',
-      options: options(config, 'event_', config.eventTypes, i18n), placeholder: shared(i18n, 'filter_event_placeholder'), canSort: true,
+      options: options(config, 'event_', auditLogEventTypes(config), i18n), placeholder: shared(i18n, 'filter_event_placeholder'), canSort: true,
     },
     {
       key: 'module', header: shared(i18n, 'col_module'), type: 'select',
-      options: options(config, 'module_', config.modules, i18n), placeholder: shared(i18n, 'filter_module_placeholder'), canSort: true,
+      options: options(config, 'module_', auditLogModules(config), i18n), placeholder: shared(i18n, 'filter_module_placeholder'), canSort: true,
     },
     { key: 'origin', header: shared(i18n, 'col_ip'), type: 'text', placeholder: shared(i18n, 'filter_ip_placeholder'), canSort: true },
+    // The day of the event (LG-09).
+    { key: 'date_from', header: shared(i18n, 'filter_date_from'), type: 'date', placeholder: '', canSort: false },
+    { key: 'date_to', header: shared(i18n, 'filter_date_to'), type: 'date', placeholder: '', canSort: false },
   ];
 }
 
 /**
- * @description Detail / chart columns of a log entry (event type and module chartable).
+ * @description Detail / chart columns of a log entry (event type and module chartable): readable
+ *   names, who did it, what it concerns, the changes and the other details as lines (prepared by
+ *   toAuditLogDetailsView()).
  * @param config Page configuration.
  * @param i18n Admin localization service.
  */
@@ -144,14 +238,86 @@ export function createAuditLogDetailsColumns(config: AuditLogPageConfig, i18n: A
   return [
     { key: 'id', displayName: shared(i18n, 'details_id'), type: 'text' },
     { key: 'created_at', displayName: shared(i18n, 'details_time'), type: 'date', format: 'medium' },
+    { key: 'event_type', displayName: shared(i18n, 'details_event_type'), type: 'text', chartable: true, chartPossibleValues: auditLogEventTypes(config) },
+    { key: 'module', displayName: shared(i18n, 'details_module'), type: 'text', chartable: true, chartPossibleValues: auditLogModules(config) },
+    { key: 'description', displayName: shared(i18n, 'details_description'), type: 'lines' },
+    { key: 'author_label', displayName: shared(i18n, 'details_user'), type: 'text' },
     { key: 'origin', displayName: shared(i18n, 'details_ip'), type: 'text' },
-    { key: 'event_type', displayName: shared(i18n, 'details_event_type'), type: 'text', chartable: true, chartPossibleValues: config.eventTypes },
-    { key: 'module', displayName: shared(i18n, 'details_module'), type: 'text', chartable: true, chartPossibleValues: config.modules },
-    { key: 'description', displayName: shared(i18n, 'details_description'), type: 'text' },
-    { key: 'affected_entity_type', displayName: shared(i18n, 'details_entity_type'), type: 'text' },
-    { key: 'affected_entity_id', displayName: shared(i18n, 'details_entity_id'), type: 'text' },
-    { key: 'user_id_plain', displayName: shared(i18n, 'details_user_id'), type: 'text' },
-    { key: 'user_plain', displayName: shared(i18n, 'details_user'), type: 'text' },
-    { key: 'context_data', displayName: shared(i18n, 'details_context_data'), type: 'text' },
+    { key: 'affected_label', displayName: shared(i18n, 'details_affected'), type: 'text' },
+    { key: 'changes_text', displayName: shared(i18n, 'details_changes'), type: 'lines' },
+    { key: 'context_text', displayName: shared(i18n, 'details_context_data'), type: 'lines' },
   ];
+}
+
+/**
+ * @description A log row prepared for its detail: the author for people, what it concerns
+ *   ("User #3"), the changes "old → new" by record and the other details as "key: value" lines.
+ * @param item Row of the log (AuditLogResource).
+ * @param i18n Admin localization service.
+ */
+export function toAuditLogDetailsView(item: any, i18n: AdminLocalizationService): any {
+  if (!item) return item;
+  const context = item.context_data && typeof item.context_data === 'object' ? { ...item.context_data } : null;
+  const changes = context?.changes;
+  if (context) delete context.changes;
+  const affected = item.affected_entity_type
+    ? `${item.affected_entity_type}${item.affected_entity_id != null ? ` #${item.affected_entity_id}` : ''}`
+    : null;
+  return {
+    ...item,
+    author_label: auditLogAuthor(item.user_plain, i18n) || null,
+    affected_label: affected,
+    changes_text: changeLines(changes, i18n),
+    context_text: valueLines(context),
+  };
+}
+
+/**
+ * @description The recorded changes (ModelChanges of the API) as lines: a heading per record
+ *   ("User #3 · upraveno") and its attributes ("full_name: Eva Malá → Eva Hlavní").
+ * @param changes `context_data.changes`.
+ * @param i18n Admin localization service.
+ */
+export function changeLines(changes: unknown, i18n: AdminLocalizationService): string | null {
+  if (!Array.isArray(changes) || changes.length === 0) return null;
+  const lines: string[] = [];
+  for (const entry of changes) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (typeof entry._more === 'number') {
+      lines.push(shared(i18n, 'change_more').replace('{count}', String(entry._more)));
+      continue;
+    }
+    const eventKey = `change_${entry.event}`;
+    const eventText = i18n.getMergedSection(AUDIT_LOG_SECTION)?.[eventKey] ?? entry.event;
+    lines.push(`${entry.model ?? '?'}${entry.id != null ? ` #${entry.id}` : ''} · ${eventText}`);
+    for (const [attribute, pair] of Object.entries(entry.changes ?? {})) {
+      const [before, after] = Array.isArray(pair) ? pair : [undefined, pair];
+      lines.push(`  ${attribute}: ${plain(before)} → ${plain(after)}`);
+    }
+    for (const [attribute, value] of Object.entries(entry.values ?? {})) {
+      lines.push(`  ${attribute}: ${plain(value)}`);
+    }
+  }
+  return lines.length ? lines.join('\n') : null;
+}
+
+/**
+ * @description An object as "key: value" lines (a nested value as compact JSON); null when empty.
+ * @param data Object.
+ */
+export function valueLines(data: Record<string, unknown> | null): string | null {
+  if (!data) return null;
+  const lines = Object.entries(data)
+    .filter(([, value]) => value !== null && value !== undefined && value !== '')
+    .map(([key, value]) => `${key}: ${plain(value)}`);
+  return lines.length ? lines.join('\n') : null;
+}
+
+/**
+ * @description One value as text ("-" for nothing, JSON for an object).
+ * @param value Value.
+ */
+function plain(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '-';
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }

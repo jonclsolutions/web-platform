@@ -4,8 +4,9 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Template of the audit log page: toolbar, filter panel, table with pagination,
-        detail of a row and the report (graph) builder.
+    @description: Template of the audit log page: toolbar, filter panel, table with pagination
+        (labels of the types / modules, export by pages with its real size), detail of a row
+        (headed by its event, links to the account / the author / the IP) and the report builder.
 -->
 
 <div class="container mx-auto p-4">
@@ -39,12 +40,17 @@
             [openOnRowClick]="true"
             (rowOpened)="openRecord($event)"
             [buttons]="buttons"
-            [data]="data"
+            [data]="viewRows"
             [currentFilters]="filters"
             [linkFilterLabel]="linkFilterLabel" (linkFilterCleared)="clearLinkPreset()"
             [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
             (refreshRequested)="forceFullRefresh(filters)"
             [columns]="tableColumns"
+            [inputDefinitions]="inputDefinitions"
+            [exportTotal]="totalItems"
+            [exportPageSize]="exportPageSize"
+            [exportLimit]="exportLimit"
+            [exportRowMap]="exportRowMap"
             [detailsColumns]="detailsColumns"
             [isFullWidth]="isTableFullWidth"
             [tableCaption]="tableCaption"
@@ -70,11 +76,27 @@
 
 @if (showDetails) {
   <app-details-builder
+    [heading]="detailsHeading"
     [recordActions]="recordActions"
     (recordAction)="onRecordAction($event)"
     [itemDetailColumns]="detailsColumns"
+    [inputDefinitions]="inputDefinitions"
     [itemData]="selectedItemForDetails"
     (closeDetails)="handleCloseDetails()">
+    <!-- Above the values: where to go on from the row. -->
+    @if (selectedItemForDetails) {
+      <div details-before class="log-details-links">
+        @if (detailsAccountId !== null) {
+          <a class="log-link" routerLink="/admin/core/administrators" [queryParams]="{ record: detailsAccountId }">{{ text('link_open_account') }}</a>
+        }
+        @if (selectedItemForDetails.user_plain && selectedItemForDetails.user_plain !== 'system') {
+          <button type="button" class="log-link" (click)="showAllBy('user_plain', selectedItemForDetails.user_plain)">{{ text('link_author_rows') }}</button>
+        }
+        @if (selectedItemForDetails.origin) {
+          <button type="button" class="log-link" (click)="showAllBy('origin', selectedItemForDetails.origin)">{{ text('link_ip_rows') }}</button>
+        }
+      </div>
+    }
   </app-details-builder>
 }
 

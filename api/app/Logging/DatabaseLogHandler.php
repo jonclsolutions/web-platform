@@ -16,11 +16,22 @@
  *   Keys naming a secret (password / token / secret / authorization / cookie) are removed, values
  *   are cut, the whole context is capped. The write never throws and never logs itself (a failing
  *   database must not hide the original error or loop).
- * @dependencies core_logs table, Monolog 3.
+ * @note Personal data (2026-11-30, audit LG-02): the values a database error quotes (the SQL with
+ *   its bindings, a duplicate entry - QueryValues::strip()) and every e-mail address
+ *   (an error of a mail quotes its recipient) are replaced by `[masked]` in the description, the
+ *   exception and the context.
+ * @note Where (LG-07): a record of a request of an application (`api/<application>/…`) goes to the
+ *   log of that application (AppRegistry::logModel()) - its viewers see its errors, the status of
+ *   the applications counts them; anything else (the core, the console, queue jobs) to core_logs.
+ * @dependencies core_logs table and the logs of the applications (AppRegistry), QueryValues,
+ *   ModelChanges::MASK, Monolog 3.
  */
 
 namespace App\Logging;
 
+use App\Support\Apps\AppRegistry;
+use App\Support\Audit\ModelChanges;
+use App\Support\Audit\QueryValues;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -39,6 +50,9 @@ class DatabaseLogHandler extends AbstractProcessingHandler
     /** @description Longest stored context (JSON bytes) - the column is a TEXT. */
     private const CONTEXT_MAX_BYTES = 60000;
 
+    /** @description An e-mail address in a text (masked - LG-02). */
+    private const EMAIL_PATTERN = '/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/';
+
     /** @description Application stack frames kept of an exception. */
     private const TRACE_FRAMES = 15;
 
@@ -46,7 +60,7 @@ class DatabaseLogHandler extends AbstractProcessingHandler
     private static bool $writing = false;
 
     /**
-     * @description Writes one log record to core_logs.
+     * @description Writes one log record to core_logs or the log of the application of the request.
      * @param LogRecord $record Monolog record.
      * @return void
      */
@@ -82,12 +96,12 @@ class DatabaseLogHandler extends AbstractProcessingHandler
                 $data['context'] = $this->scrub($context);
             }
 
-            DB::table('core_logs')->insert([
+            DB::table($this->table($request?->path()))->insert([
                 'created_at'           => now(),
                 'origin'               => $request?->ip() ?? 'console',
                 'event_type'           => Str::limit('log_' . $data['level'], 50, ''),
                 'module'               => self::MODULE,
-                'description'          => Str::limit($record->message !== '' ? $record->message : ($data['exception']['message'] ?? '-'), 990, '...'),
+                'description'          => Str::limit(self::masked($record->message !== '' ? $record->message : ($data['exception']['message'] ?? '-')), 990, '...'),
                 'affected_entity_type' => null,
                 'affected_entity_id'   => null,
                 'user_id'              => $user?->id,
@@ -137,16 +151,48 @@ class DatabaseLogHandler extends AbstractProcessingHandler
 
         $described = [
             'class'   => $e::class,
-            'message' => Str::limit($e->getMessage(), 2000),
+            'message' => Str::limit(self::masked($e->getMessage()), 2000),
             'code'    => $e->getCode(),
             'file'    => $this->relative($e->getFile()) . ':' . $e->getLine(),
             'trace'   => $frames,
         ];
         if ($e->getPrevious() !== null) {
-            $described['previous'] = $e->getPrevious()::class . ': ' . Str::limit($e->getPrevious()->getMessage(), 500);
+            $described['previous'] = $e->getPrevious()::class . ': ' . Str::limit(self::masked($e->getPrevious()->getMessage()), 500);
         }
 
         return $described;
+    }
+
+    /**
+     * @description A text without personal data: the values quoted by a database error and every
+     *   e-mail address replaced by `[masked]`.
+     * @param string $text Message / value.
+     * @return string
+     */
+    public static function masked(string $text): string
+    {
+        return (string) preg_replace(self::EMAIL_PATTERN, ModelChanges::MASK, QueryValues::strip($text));
+    }
+
+    /**
+     * @description Table of a record: the log of the application whose API the request called,
+     *   otherwise core_logs.
+     * @param string|null $path Path of the request (`api/shop/orders`), null in the console.
+     * @return string
+     */
+    private function table(?string $path): string
+    {
+        $segment = $path !== null ? (explode('/', (string) preg_replace('#^api/#', '', $path))[0] ?? '') : '';
+        try {
+            $model = $segment !== '' ? AppRegistry::logModel($segment) : null;
+            if (is_string($model) && class_exists($model)) {
+                return (new $model())->getTable();
+            }
+        } catch (Throwable) {
+            // The registry is not available (early boot): the core log.
+        }
+
+        return 'core_logs';
     }
 
     /**
@@ -162,9 +208,9 @@ class DatabaseLogHandler extends AbstractProcessingHandler
             } elseif (is_array($value)) {
                 $data[$key] = $this->scrub($value);
             } elseif (is_string($value)) {
-                $data[$key] = Str::limit($value, 2000);
+                $data[$key] = Str::limit(self::masked($value), 2000);
             } elseif (is_object($value)) {
-                $data[$key] = $value instanceof Throwable ? $value::class . ': ' . Str::limit($value->getMessage(), 500) : $value::class;
+                $data[$key] = $value instanceof Throwable ? $value::class . ': ' . Str::limit(self::masked($value->getMessage()), 500) : $value::class;
             }
         }
 

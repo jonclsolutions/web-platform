@@ -202,8 +202,8 @@ class RetentionTest extends TestCase
 
     /**
      * @description "Run now" in the admin runs the same purge, answers the counts and logs the run;
-     *   it needs the update permission.
-     * @input An inquiry 800 days old; POST purge as editor; as viewer.
+     *   it needs the update permission and the password (scope retention-purge).
+     * @input An inquiry 800 days old; POST purge as editor after the password; as viewer.
      * @output 200 deleted.raw_requests 1, failed [], settings included; core log 'retention_purge'; 403.
      */
     public function test_manual_purge(): void
@@ -212,6 +212,7 @@ class RetentionTest extends TestCase
         $this->age($old, 800);
 
         $this->signIn($this->userWith(['core-legal-config-view', 'core-legal-config-update']));
+        $this->confirmPassword('retention-purge');
         $this->postJson('/api/core/retention_settings/purge')->assertOk()
             ->assertJsonPath('data.deleted.raw_requests', 1)
             ->assertJsonPath('data.deleted.expired_portal_sessions', 0)
@@ -251,6 +252,7 @@ class RetentionTest extends TestCase
         \Illuminate\Support\Facades\Log::shouldHaveReceived('error')->withArgs(fn ($message, $context = []) => $message === 'Retention purge failed' && $context['data_key'] === 'raw_requests');
 
         $this->signIn($this->userWith(['core-legal-config-view', 'core-legal-config-update']));
+        $this->confirmPassword('retention-purge');
         $this->postJson('/api/core/retention_settings/purge')->assertOk()
             ->assertJsonPath('data.failed', ['raw_requests'])
             ->assertJsonPath('data.deleted.raw_requests', null);

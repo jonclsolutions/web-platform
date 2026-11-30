@@ -7,7 +7,9 @@
  * @description Unit tests of AuditLogPageComponent and audit-log-page.config.ts - the read-only
  *   audit log page shared by the core and the applications: configuration from the route, shared
  *   and page texts, toolbar by permission and filter state, toolbar actions, loading and the
- *   detail view; every log route of the admin (core + installed applications) is configured.
+ *   detail view; every log route of the admin (core + installed applications) is configured;
+ *   the common types of the core, the label fallback, filters of the day, the readable detail with
+ *   its links, "deleted account #id" for people and the export by pages with its real size.
  * @dependencies
  * - src/testing/admin-test-helpers.ts (all admin doubles), ADMIN_ROUTES (route tables).
  */
@@ -17,7 +19,10 @@ import { ActivatedRoute, Route, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 
 import { AuditLogPageComponent } from './audit-log-page.component';
-import { AUDIT_LOG_ROUTE_DATA, AuditLogPageConfig, auditLogLabelKey } from './audit-log-page.config';
+import {
+  AUDIT_LOG_COMMON_EVENT_TYPES, AUDIT_LOG_COMMON_MODULES, AUDIT_LOG_ROUTE_DATA, AuditLogPageConfig, auditLogLabel,
+  auditLogLabelKey, changeLines,
+} from './audit-log-page.config';
 import { ADMIN_ROUTES } from '../../admin-routing.module';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 
@@ -52,7 +57,8 @@ describe('AuditLogPageComponent', () => {
    *   are shared (`audit-log`), the caption is the page's.
    * @input  route data { auditLog: CONFIG }
    * @output apiEndpoint 'demo/logs'; sort created_at desc; caption 'demo-logs.table_header';
-   *   column header 'audit-log.col_time'; details button only; 7 columns, 5 filters, 11 details
+   *   column header 'audit-log.col_time'; details button only; 7 columns; filters incl. the hidden
+   *   time sorting and the days; 10 readable details; labels of type and module (2 definitions)
    */
   it('is configured by its route', () => {
     expect(component.apiEndpoint).toBe('demo/logs');
@@ -61,8 +67,11 @@ describe('AuditLogPageComponent', () => {
     expect(component.tableColumns.map(c => c.key)).toEqual(['id', 'created_at', 'user_plain', 'event_type', 'module', 'description', 'origin']);
     expect(component.tableColumns[1].header).toBe('audit-log.col_time');
     expect(component.buttons.map(b => [b.action, b.header_name])).toEqual([['details', 'audit-log.btn_details']]);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'user_plain', 'event_type', 'module', 'origin']);
-    expect(component.detailsColumns.length).toBe(11);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'created_at', 'user_plain', 'event_type', 'module', 'origin', 'date_from', 'date_to']);
+    expect(component.filterColumns.find(c => c.key === 'created_at')).toEqual(jasmine.objectContaining({ type: 'hidden', canSort: true }));
+    expect(component.filterColumns.filter(c => c.type === 'date').map(c => c.key)).toEqual(['date_from', 'date_to']);
+    expect(component.detailsColumns.map(c => c.key)).toEqual(['id', 'created_at', 'event_type', 'module', 'description', 'author_label', 'origin', 'affected_label', 'changes_text', 'context_text']);
+    expect(component.inputDefinitions.map(d => d.column_name)).toEqual(['event_type', 'module']);
   });
 
   /**
@@ -89,17 +98,18 @@ describe('AuditLogPageComponent', () => {
    * @description Event types and modules are labelled from the page section (snake case keys)
    *   and can be charted.
    * @input  filter options; graphColumns
-   * @output 'demo-logs.event_create' / 'demo-logs.event_password_changed';
-   *   'demo-logs.module_demo_thing' / 'demo-logs.module_translation_demo'; chart columns
-   *   event_type and module with the configured values
+   * @output 'demo-logs.event_create' / 'demo-logs.event_password_changed' first, then the
+   *   common types of the core; modules likewise; chart columns event_type and module with all
+   *   the values
    */
   it('labels event types and modules from the page section', () => {
     const options = (key: string) => component.filterColumns.find(c => c.key === key)!.options!.map(o => (o as { label: string }).label);
-    expect(options('event_type')).toEqual(['demo-logs.event_create', 'demo-logs.event_password_changed']);
-    expect(options('module')).toEqual(['demo-logs.module_demo_thing', 'demo-logs.module_translation_demo']);
+    expect(options('event_type').slice(0, 2)).toEqual(['demo-logs.event_create', 'demo-logs.event_password_changed']);
+    expect(options('event_type').length).toBe(2 + AUDIT_LOG_COMMON_EVENT_TYPES.length);
+    expect(options('module').slice(0, 2)).toEqual(['demo-logs.module_demo_thing', 'demo-logs.module_translation_demo']);
     expect(component.graphColumns.map(g => [g.key, g.aggregation, g.possibleValues])).toEqual([
-      ['event_type', 'count', CONFIG.eventTypes],
-      ['module', 'count', CONFIG.modules],
+      ['event_type', 'count', [...CONFIG.eventTypes, ...AUDIT_LOG_COMMON_EVENT_TYPES]],
+      ['module', 'count', [...CONFIG.modules, ...AUDIT_LOG_COMMON_MODULES]],
     ]);
     expect(auditLogLabelKey('module_', 'ShopOrder (Checkout)')).toBe('module_shop_order_checkout');
   });
@@ -141,15 +151,16 @@ describe('AuditLogPageComponent', () => {
    * @description The detail of a row is loaded by its id; a row without id opens nothing;
    *   closing clears it.
    * @input  handleViewDetails({ id: 5 }); ({}); handleCloseDetails()
-   * @output getOne('demo/logs/5') once; detail shown, then cleared
+   * @output getOne('demo/logs/5') once; detail shown (headed by the event), then cleared
    */
   it('opens and closes the detail of a row', () => {
-    (ctx.dataHandler as any).getOne.and.returnValue(of({ id: 5 }));
+    (ctx.dataHandler as any).getOne.and.returnValue(of({ id: 5, event_type: 'create' }));
     component.handleViewDetails({ id: 5 });
     component.handleViewDetails({});
     expect((ctx.dataHandler as any).getOne.calls.allArgs()).toEqual([['demo/logs/5']]);
     expect(component.showDetails).toBeTrue();
-    expect(component.selectedItemForDetails).toEqual({ id: 5 });
+    expect(component.selectedItemForDetails).toEqual(jasmine.objectContaining({ id: 5 }));
+    expect(component.detailsHeading).toBe('demo-logs.event_create');
     component.handleCloseDetails();
     expect(component.showDetails).toBeFalse();
     expect(component.selectedItemForDetails).toBeNull();
@@ -197,5 +208,112 @@ describe('AuditLogPageComponent', () => {
       expect(config.modules.length).withContext(path).toBeGreaterThan(0);
       expect(config.reportPermission).withContext(path).toBe(data!['permission']);
     }
+  });
+
+  /**
+   * @description A label comes from the page section, then from the shared one, otherwise the
+   *   stored value itself stays (a type without a text is still readable).
+   * @input getMergedSection: page has event_create, audit-log has event_log_error; values create,
+   *   log_error, unknown_type.
+   * @output 'Vytvoření', 'Chyba aplikace', 'unknown_type'.
+   */
+  it('falls back from the page label to the shared one and to the value', () => {
+    ctx.i18n.getMergedSection.and.callFake((section: string) =>
+      section === 'demo-logs' ? { event_create: 'Vytvoření' } : section === 'audit-log' ? { event_log_error: 'Chyba aplikace' } : {});
+    expect(['create', 'log_error', 'unknown_type'].map(v => auditLogLabel(CONFIG, 'event_', v, ctx.i18n as any)))
+      .toEqual(['Vytvoření', 'Chyba aplikace', 'unknown_type']);
+  });
+
+  /**
+   * @description The detail is readable: the author for people (an account deleted for good
+   *   translated), what it concerns, the changes "old → new" by record (also created, deleted and
+   *   the dropped rest) and the other details as lines without the changes.
+   * @input a row of 'deleted account #7' about User #3 with changes (updated, created,
+   *   force_deleted, _more 2) and context {email, remember}.
+   * @output author 'audit-log.deleted_account' with 7; affected 'User #3'; change lines; context
+   *   lines without `changes`.
+   */
+  it('shows a readable detail', () => {
+    ctx.i18n.getValue.and.callFake((key: string) => key === 'audit-log.deleted_account' ? 'Smazaný účet #{id}' : key);
+    component.showLogDetails({
+      id: 9, event_type: 'update', user_plain: 'deleted account #7', affected_entity_type: 'User', affected_entity_id: 3,
+      context_data: {
+        email: 'eva@x.cz', remember: false,
+        changes: [
+          { model: 'User', id: 3, event: 'updated', changes: { full_name: ['Eva Malá', 'Eva Hlavní'], internal_note: ['[masked]', '[masked]'] } },
+          { model: 'CoreRole', id: 2, event: 'created', values: { role_name: 'editor' } },
+          { model: 'User', id: 4, event: 'force_deleted' },
+          { _more: 2 },
+        ],
+      },
+    });
+    const view = component.selectedItemForDetails as any;
+    expect([view.author_label, view.affected_label]).toEqual(['Smazaný účet #7', 'User #3']);
+    expect(view.changes_text.split('\n')).toEqual([
+      'User #3 · audit-log.change_updated', '  full_name: Eva Malá → Eva Hlavní', '  internal_note: [masked] → [masked]',
+      'CoreRole #2 · audit-log.change_created', '  role_name: editor',
+      'User #4 · audit-log.change_force_deleted',
+      'audit-log.change_more',
+    ]);
+    expect(view.context_text).toBe('email: eva@x.cz\nremember: false');
+    expect(changeLines([], ctx.i18n as any)).toBeNull();
+  });
+
+  /**
+   * @description The detail links: "Otevřít účet" for a row about an account (only with access to
+   *   the Accounts page), "Vše od tohoto uživatele" / "Vše z této IP" filter the table and close it.
+   * @input a row about User #3 by eva@x.cz from 10.0.0.1; without / with core-administrators-view;
+   *   rendered; click on the author link; then showAllBy('origin').
+   * @output account id null / 3 with the link /admin/core/administrators?record=3; filters
+   *   user_plain eva@x.cz, detail closed, panel open; filters origin 10.0.0.1.
+   */
+  it('links the account, the author and the IP from the detail', () => {
+    ctx.permissions.granted = new Set();
+    component.showLogDetails({ id: 9, event_type: 'update', user_plain: 'eva@x.cz', origin: '10.0.0.1', affected_entity_type: 'User', affected_entity_id: 3 });
+    expect(component.detailsAccountId).toBeNull();
+    ctx.permissions.granted = new Set(['core-administrators-view']);
+    expect(component.detailsAccountId).toBe(3);
+    fixture.detectChanges();
+    const links = Array.from(document.querySelectorAll('.log-details-links .log-link')) as HTMLElement[];
+    expect(links.map(l => l.textContent!.trim())).toEqual(['audit-log.link_open_account', 'audit-log.link_author_rows', 'audit-log.link_ip_rows']);
+    expect(links[0].getAttribute('href')).toBe('/admin/core/administrators?record=3');
+    links[1].click();
+    expect(component.filters).toEqual(jasmine.objectContaining({ user_plain: 'eva@x.cz' }));
+    expect([component.showDetails, component.isFilterVisible]).toEqual([false, true]);
+    component.showAllBy('origin', '10.0.0.1');
+    expect(component.filters).toEqual(jasmine.objectContaining({ origin: '10.0.0.1' }));
+  });
+
+  /**
+   * @description The table shows an account deleted for good for people; the rows are mapped once
+   *   per loaded list.
+   * @input data [{user_plain 'deleted account #7'}, {user_plain 'jan@x.cz'}]; viewRows twice.
+   * @output 'Smazaný účet #7', 'jan@x.cz'; the same array both times.
+   */
+  it('shows a deleted account for people in the table', () => {
+    ctx.i18n.getValue.and.callFake((key: string) => key === 'audit-log.deleted_account' ? 'Smazaný účet #{id}' : key);
+    component.data = [{ id: 1, user_plain: 'deleted account #7' }, { id: 2, user_plain: 'jan@x.cz' }];
+    const rows = component.viewRows;
+    expect(rows.map(r => r['user_plain'])).toEqual(['Smazaný účet #7', 'jan@x.cz']);
+    expect(component.viewRows).toBe(rows);
+  });
+
+  /**
+   * @description The export of a log names its real size, loads it by pages of 5000 and offers the
+   *   newest 50 000 records or all of them.
+   * @input rendered page; totalItems 48211.
+   * @output table inputs exportTotal 48211, exportPageSize 5000, exportLimit 50000; exportRowMap
+   *   gives the readable columns of the detail.
+   */
+  it('exports the log by pages with its real size', () => {
+    fixture.detectChanges();
+    component.totalItems = 48211;
+    (component as any).cd.markForCheck();
+    fixture.detectChanges();
+    const table = component.activeTable as any;
+    expect([table.exportTotal, table.exportPageSize, table.exportLimit]).toEqual([48211, 5000, 50000]);
+    // The export holds the readable columns of the detail.
+    expect(table.exportRowMap({ id: 1, user_plain: 'jan@x.cz', affected_entity_type: 'User', affected_entity_id: 3 }))
+      .toEqual(jasmine.objectContaining({ author_label: 'jan@x.cz', affected_label: 'User #3' }));
   });
 });

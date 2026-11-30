@@ -7,7 +7,8 @@
  * @description Unit tests of RetentionSettingsComponent ("Data retention" tab, VT-10): loading and
  *   its error / retry, the period options and labels, read-only mode without the update
  *   permission, saving the periods and the confirmed immediate clean-up, the link to the own
- *   retention of the security monitoring.
+ *   retention of the security monitoring, the protected period of the audit logs (at least a
+ *   year, shorter only with core-logs-delete after the number of deleted rows).
  * @dependencies
  * - src/testing/admin-test-helpers.ts (DataHandler spy, i18n / permission stubs, alert / confirm spies).
  */
@@ -233,5 +234,85 @@ describe('RetentionSettingsComponent', () => {
     create(['core-legal-config-view']);
     fixture.detectChanges();
     expect(link()).toBeNull();
+  });
+
+  /** Rows with the audit logs (730 days). */
+  const withLogs: RetentionSetting[] = [...rows, { data_key: 'audit_logs', retention_days: 730, last_run_at: null, last_deleted_count: null }];
+
+  /**
+   * @description The audit logs are kept at least a year and never switched off; an account
+   *   without core-logs-delete is offered only the stored period and longer, with a hint.
+   * @input editor without core-logs-delete; then with it.
+   * @output options 730…3650 + hint logs_locked_hint; then 365…3650; never null.
+   */
+  it('protects the period of the audit logs', () => {
+    create(['core-legal-config-view', 'core-legal-config-update'], of(withLogs));
+    const logs = component.settings[3];
+    expect(component.optionsFor(logs)).toEqual([730, 1095, 1825, 3650]);
+    expect(component.isLogsLocked(logs)).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('retention-settings.logs_locked_hint');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+
+    create(['core-legal-config-view', 'core-legal-config-update', 'core-logs-delete'], of(withLogs));
+    expect(component.optionsFor(component.settings[3])).toEqual([365, 730, 1095, 1825, 3650]);
+    expect(component.isLogsLocked(component.settings[3])).toBeFalse();
+    expect(component.optionsFor(component.settings[0])).toContain(null);
+  });
+
+  /**
+   * @description A shorter period of the audit logs first says how many log rows go and saves only
+   *   after the confirmation (the API then asks for the password); a failed count saves nothing; a
+   *   longer period saves at once.
+   * @input stored 730 → 365: impact {deleted_count 1234}, confirm false, then true; impact failing;
+   *   1095.
+   * @output get impact?retention_days=365; confirm logs_shorten_title with the count; one PUT; none
+   *   after the failure; 1095 without the count.
+   */
+  it('asks before a shorter period of the audit logs', async () => {
+    create('all', of(withLogs));
+    ctx.i18n.getValue.and.callFake((p: string) => p === 'retention-settings.logs_shorten_message' ? '{count}/{days}' : p);
+    ctx.i18n.getDateLocale.and.returnValue('en-US');
+    dh().get.and.callFake((url: string) => url.startsWith('core/retention_settings/impact') ? of({ retention_days: 365, deleted_count: 1234 }) : of(withLogs));
+    dh().put.and.returnValue(of(withLogs.map(r => r.data_key === 'audit_logs' ? { ...r, retention_days: 365 } : r)));
+    component.settings[3].retention_days = 365;
+
+    ctx.confirm.open.and.returnValue(Promise.resolve(false));
+    await component.save();
+    expect(dh().get).toHaveBeenCalledWith('core/retention_settings/impact?retention_days=365');
+    expect(ctx.confirm.open).toHaveBeenCalledWith('retention-settings.logs_shorten_title', '1,234/365', { confirm: 'retention-settings.logs_shorten_confirm' });
+    expect(dh().put).not.toHaveBeenCalled();
+
+    ctx.confirm.open.and.returnValue(Promise.resolve(true));
+    await component.save();
+    expect(dh().put).toHaveBeenCalledTimes(1);
+
+    component.settings[3].retention_days = 365;
+    (component as any).stored = { audit_logs: 730 };
+    dh().get.and.returnValue(throwError(() => new Error('x')));
+    await component.save();
+    expect(dh().put).toHaveBeenCalledTimes(1);
+
+    dh().get.calls.reset();
+    component.settings[3].retention_days = 1095;
+    await component.save();
+    expect(dh().get).not.toHaveBeenCalled();
+    expect(dh().put).toHaveBeenCalledTimes(2);
+  });
+
+  /**
+   * @description The immediate clean-up names the audit log rows it deletes (by the stored period).
+   * @input impact {retention_days 730, deleted_count 12}; confirm false.
+   * @output confirm message purge_confirm_message + ' ' + the note with 12 / 730.
+   */
+  it('names the log rows the immediate clean-up deletes', async () => {
+    create('all', of(withLogs));
+    ctx.i18n.getValue.and.callFake((p: string) => p === 'retention-settings.purge_confirm_logs' ? '{count}/{days}' : p);
+    ctx.i18n.getDateLocale.and.returnValue('en-US');
+    dh().get.and.returnValue(of({ retention_days: 730, deleted_count: 12 }));
+    ctx.confirm.open.and.returnValue(Promise.resolve(false));
+    await component.purgeNow();
+    expect(dh().get).toHaveBeenCalledWith('core/retention_settings/impact');
+    expect(ctx.confirm.open).toHaveBeenCalledWith('retention-settings.purge_confirm_title', 'retention-settings.purge_confirm_message 12/730');
   });
 });

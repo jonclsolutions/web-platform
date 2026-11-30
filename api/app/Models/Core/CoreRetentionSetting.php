@@ -37,6 +37,12 @@ class CoreRetentionSetting extends Model
     /** @description Shortest allowed period - a typo must not delete fresh records. */
     public const MIN_DAYS = 30;
 
+    /**
+     * @description Shortest period of the audit logs (2026-11-30, LG-01): the history of the
+     *   changes must survive at least a year (an audit, a dispute); they cannot be switched off.
+     */
+    public const AUDIT_LOGS_MIN_DAYS = 365;
+
     /** @description Longest allowed period (15 years). */
     public const MAX_DAYS = 5475;
 

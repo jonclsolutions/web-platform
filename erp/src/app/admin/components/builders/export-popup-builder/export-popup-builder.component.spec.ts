@@ -65,7 +65,7 @@ describe('ExportPopupBuilderComponent', () => {
     let sel: ExportSelection | undefined;
     component.formatSelected.subscribe(s => (sel = s));
     component.onSelect('csv');
-    expect(sel).toEqual({ format: 'csv', columnKeys: ['id', 'name'], rawFormat: false });
+    expect(sel).toEqual({ format: 'csv', columnKeys: ['id', 'name'], rawFormat: false, limit: null });
   });
 
   /**
@@ -78,7 +78,7 @@ describe('ExportPopupBuilderComponent', () => {
     let sel: ExportSelection | undefined;
     component.formatSelected.subscribe(s => (sel = s));
     component.onSelect('json');
-    expect(sel).toEqual({ format: 'json', columnKeys: null, rawFormat: false });
+    expect(sel).toEqual({ format: 'json', columnKeys: null, rawFormat: false, limit: null });
   });
 
   /**
@@ -221,5 +221,39 @@ describe('ExportPopupBuilderComponent', () => {
     fixture.destroy();
     expect(scrollLock.lock).toHaveBeenCalledTimes(1);
     expect(scrollLock.unlock).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * @description A larger export than the limit offers the newest N records (default) or all of
+   *   them; the choice goes with the format; a smaller one offers nothing; the numbers are written
+   *   in the admin format; the progress of the loading is shown.
+   * @input  strings limit_newest / limit_all; limit 50000; itemCount 60000 → onSelect; "all" →
+   *   onSelect; itemCount 1000 → onSelect; rendered while exporting with a progress text.
+   * @output limit 50000, then null; no choice and limit null for 1000; labels with '50,000' /
+   *   '60,000'; two radios; progress text rendered.
+   */
+  it('offers the newest records or all of a large export', () => {
+    ctx.i18n.getMergedSection.and.returnValue({ limit_newest: 'Newest {limit}', limit_all: 'All {count}', subtitle_with_count: '{count}' });
+    ctx.i18n.getDateLocale.and.returnValue('en-US');
+    const sent: any[] = [];
+    component.formatSelected.subscribe(s => sent.push(s));
+    component.limit = 50000;
+    component.itemCount = 60000;
+    expect(component.hasLimitChoice).toBeTrue();
+    expect([component.limitNewestLabel, component.limitAllLabel]).toEqual(['Newest 50,000', 'All 60,000']);
+    component.onSelect('csv');
+    component.limitToNewest = false;
+    component.onSelect('csv');
+    component.itemCount = 1000;
+    expect(component.hasLimitChoice).toBeFalse();
+    component.onSelect('csv');
+    expect(sent.map(s => s.limit)).toEqual([50000, null, null]);
+
+    component.itemCount = 60000;
+    component.isExporting = true;
+    component.progressText = 'Loaded 5,000 of 60,000';
+    fixture.detectChanges();
+    expect(document.querySelectorAll('.export-limit input[type=radio]').length).toBe(2);
+    expect(document.querySelector('.export-popup-progress')?.textContent).toContain('Loaded 5,000 of 60,000');
   });
 });

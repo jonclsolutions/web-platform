@@ -13,6 +13,10 @@
  * the path, the number of records served and the filters (request payload of LogsActivity).
  * @note An unknown `export` value is not logged (no free text from the browser in the log). The
  *   browser never writes the log itself - only what the server really served is recorded.
+ * @note An export loaded by pages (a large audit log, `page` + `per_page`) is one row: written for
+ *   its first page with the number of records of the whole export (`meta.total`, at most the
+ *   `export_limit` the admin asked for), the next pages are not logged. Module of the row:
+ *   `Export` (the path is in the description).
  * @dependencies LogsActivity, CoreLog, AppRegistry.
  */
 
@@ -29,6 +33,9 @@ use Symfony\Component\HttpFoundation\Response;
 class LogDataExport
 {
     use LogsActivity;
+
+    /** @description Module of the export rows (one value the admin can filter and name). */
+    public const MODULE = 'Export';
 
     /** @description Accepted values of the `export` parameter. */
     private const FORMAT_PATTERN = '/^(?:(raw_)?(csv|xlsx|json|txt)|report)$/';
@@ -63,8 +70,21 @@ class LogDataExport
      */
     private function logExport(Request $request, Response $response, string $format): void
     {
-        $data = $response instanceof JsonResponse ? $response->getData(true)['data'] ?? null : null;
+        $body = $response instanceof JsonResponse ? $response->getData(true) : [];
+        $data = $body['data'] ?? null;
         $count = is_array($data) ? count($data) : 0;
+        $meta = is_array($body['meta'] ?? null) ? $body['meta'] : [];
+        if (isset($meta['current_page'], $meta['total'])) {
+            // An export by pages: one row for its first page, with the size of the whole export.
+            if ((int) $meta['current_page'] > 1) {
+                return;
+            }
+            $count = (int) $meta['total'];
+            $limit = filter_var($request->query('export_limit'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($limit !== false) {
+                $count = min($count, $limit);
+            }
+        }
         $segment = explode('/', preg_replace('#^api/#', '', $request->path()))[0] ?? '';
         $path = $request->path();
 
@@ -72,6 +92,6 @@ class LogDataExport
             ? ['generate_report', "Generated a report of {$count} records from {$path}"]
             : ["export_{$format}", "Exported {$count} records (" . strtoupper(str_replace('raw_', 'raw ', $format)) . ") from {$path}"];
 
-        $this->logAction($request, AppRegistry::logModel($segment) ?? CoreLog::class, $event, $path, $description, null, 'collection');
+        $this->logAction($request, AppRegistry::logModel($segment) ?? CoreLog::class, $event, self::MODULE, $description, null, 'collection');
     }
 }

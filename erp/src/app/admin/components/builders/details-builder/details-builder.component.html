@@ -23,7 +23,7 @@
 <div class="value-cell">
 @switch (column.type) {
 @case ('lines') {
-<!-- Line breaks kept (pre-line) - no whitespace of the template inside the element. -->
+<!-- Line breaks kept (pre-wrap) - no whitespace of the template inside the element. -->
 @let lines = getFormattedValue(itemData, column.key, column);
 <div class="details-lines">{{ lines ?? '-' }}</div>
                   }

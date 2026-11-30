@@ -311,7 +311,9 @@
 
 @if (showExportPopup) {
 <app-export-popup-builder
-[itemCount]="exportSelectedOnly ? selectedIds.size : data.length"
+[itemCount]="exportSelectedOnly ? selectedIds.size : (exportTotal ?? 0)"
+[limit]="exportSelectedOnly ? null : exportLimit"
+[progressText]="exportProgressText"
 [isExporting]="isExporting"
 [columns]="exportableColumnOptions"
 [importableColumns]="importableColumnOptions"

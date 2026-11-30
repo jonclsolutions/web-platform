@@ -1577,8 +1577,8 @@
                   "text": "An anonymous proof of the visitor's consent (without the IP address). Usually 3 years."
                 },
                 {
-                  "title": "Audit logs (core, web, e-shop)",
-                  "text": "History of changes with the e-mail and IP address of who made them, and the history of imports. Usually 1-2 years."
+                  "title": "Audit logs (core and applications)",
+                  "text": "History of changes with the e-mail and IP address of who made them, and the history of imports. At least 1 year, usually 2 years; cannot be switched off. A shorter period is set only by a sysadmin or the permission core-logs-delete - with the number of deleted entries and the password."
                 },
                 {
                   "title": "Web inquiries",
@@ -1611,7 +1611,7 @@
               "ordered": true,
               "items": [
                 "Set the periods and press Save periods in the header of the card (it stays at the top while you scroll).",
-                "The clean-up runs at night by itself. To run it at once, press Run clean-up now and confirm - records older than the SAVED periods are deleted."
+                "The clean-up runs at night by itself. To run it at once, press Run clean-up now and confirm - records older than the SAVED periods are deleted. The immediate clean-up (Run clean-up now) asks for the password."
               ]
             },
             {
@@ -3418,12 +3418,12 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The system log is the unchangeable history of what happened in Core: who signed in and out when, who created, edited or deleted an account, a role or a legal document, who exported what and which actions the system refused. It serves for checking, for tracing errors and as evidence for an audit."
+              "content": "The system log is the unchangeable history of what happened in Core: who signed in and out when, who created, edited or deleted an account, a role or a legal document, who exported what, which actions the system refused and where an application failed. It serves for checking, for tracing errors and as evidence for an audit."
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Log entries cannot be edited or deleted by hand. Old entries are deleted only by the nightly clean-up according to the retention set in Legal documents → Data retention."
+              "content": "Log entries cannot be edited or deleted by hand. Old entries are deleted only by the nightly clean-up according to the retention in Legal documents → Data retention - after 1 year at the earliest."
             }
           ]
         },
@@ -3435,7 +3435,7 @@
               "cards": [
                 {
                   "title": "ID",
-                  "text": "The sequence number of the entry."
+                  "text": "Sequence number of the entry."
                 },
                 {
                   "title": "Time",
@@ -3443,29 +3443,29 @@
                 },
                 {
                   "title": "User",
-                  "text": "Who performed the action (e-mail). System actions have no user."
+                  "text": "Who performed the action (e-mail). System actions show “system”, an account deleted for good “Deleted account #ID”."
                 },
                 {
                   "title": "Action",
-                  "text": "The type of the event - for example Created, Updated, Soft deleted, Permanently deleted, Restored, Login, Failed login, Logout, Password changed, Exported, Error."
+                  "text": "Type of the event - for example Sign-in, Invalid verification code, Edit, Permanent deletion, Export Excel, Application error."
                 },
                 {
                   "title": "Module",
-                  "text": "Which part the event concerns: Authentication, Users, Roles, Legal documents, Core (general)."
+                  "text": "Which part the event concerns: Authentication, Users, Roles, Legal documents, Languages, External links, Calendar, Data export, Attachments, Application (system log)…"
                 },
                 {
                   "title": "Event description",
-                  "text": "A human-readable description of what happened."
+                  "text": "What happened, as written by the server (in English)."
                 },
                 {
-                  "title": "IP address / origin",
-                  "text": "Where the action came from."
+                  "title": "IP address / Origin",
+                  "text": "Where the action came from; “console” for server commands."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Actions ending with denied (for example Update denied) mean someone tried the action but the system refused it - typically because of a missing permission."
+              "content": "Actions with the suffix refused (for example Edit refused) mean someone tried the action but the system refused it - typically because of a missing permission."
             }
           ]
         },
@@ -3477,14 +3477,14 @@
               "ordered": true,
               "items": [
                 "In the Actions menu choose Filters.",
-                "Filter by ID, user or e-mail, action type, module or IP address. Choose the order in Sort by.",
+                "Filter by ID, user, action type, module, IP address or day (From, To). The field Search in all columns also searches the description. Choose the sorting in Sort by (default: Time, newest first).",
                 "Press Apply filters."
               ]
             },
             {
               "type": "note",
               "highlight": "Typical questions",
-              "content": "Who deleted an account? - action Soft deleted, module Users. Who signed in at night? - action Login and sorting by time. What did a particular user do? - filter User."
+              "content": "What happened on 12 Nov? - From and To 12 Nov. Who deleted an account? - Action Permanent deletion, module Users. Why does an application report an error? - Action Application error (or the preset Errors only from the Applications page). What did a particular user do? - Everything of this user in the details of their entry."
             }
           ]
         },
@@ -3493,7 +3493,15 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Click a row to open all data of the entry: time, IP address, event type, module, the detailed description, the table and ID of the affected record, the ID and e-mail of the user and the technical data (JSON) - for example which values changed."
+              "content": "Click a row to open its details headed by the name of the event: time, type, module, description, who did it and from where, what it concerns (for example User #3), the changes per record as old value → new value and the other details line by line."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Open the account - on an entry about an account opens its page (only with access to the Accounts page).",
+                "Everything of this user, Everything from this IP - closes the details and filters the log."
+              ]
             }
           ]
         },
@@ -3502,12 +3510,12 @@
           "blocks": [
             {
               "type": "text",
-              "content": "You can export the log (Actions → export data) and evaluate it in charts (Actions → Charts & reports) - for example the number of sign-ins over time or the breakdown of action types. The procedure is in the introductory chapter."
+              "content": "You can export the log (Actions → Export data) and evaluate it in charts (Actions → Charts and reports). The export window shows the real number of exported entries by the filters. Above 50 000 entries it offers The newest 50 000 or All - a large log is loaded in parts and you see the progress in the window. Every export is written to the log (action Export…, module Data export) as one row with the number of entries."
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "The log contains e-mails and IP addresses - these are personal data. Protect exported files and delete them after use. Personal data of customers, applicants, inquiries and other records is not stored in the log: in the changes and in the copy of the submitted form the value shows as [masked] - the log tells that a field changed, not its content."
+              "content": "The log contains e-mails and IP addresses - they are personal data. Protect exported files and delete them after use. Personal data of customers, applicants, inquiries and other records are not stored in the log: changes and the copy of a submitted form show [masked] instead of the value. In application errors e-mails and values of database queries are [masked] too."
             }
           ]
         },
@@ -3516,7 +3524,30 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The page requires the permission View the core log (core-logs-view) - the log holds the e-mail and IP addresses of every account, so not everybody who sees the Core section has it. A failed sign-in names the e-mail only for an existing account; any other typed text (a typo, a password typed by mistake) is written only as “unknown account” with a code it cannot be read back from. The logs of the individual applications (website, e-shop, project portal) have their own pages in those applications."
+              "content": "The page requires the permission View the Core log (core-logs-view) - the log contains e-mail and IP addresses of all accounts, so not everyone who sees the Core section has it automatically. For a failed sign-in the log names the e-mail only of an existing account; any other typed text (a typo, a password typed by mistake) is written only as “unknown account” with a code from which it cannot be read."
+            },
+            {
+              "type": "text",
+              "content": "The logs of the applications (web, e-shop, project portal, Creator) have their own pages in those applications. Application errors (a crashed page, an e-mail not sent) are written to the log of the application where they happened - whoever sees its log sees them. Errors of Core and of server commands are here."
+            }
+          ]
+        },
+        {
+          "key": "retention",
+          "heading": "06. How long the log is kept",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Set the period in Legal documents → Data retention, row Audit logs (core and applications). It applies to the Core log and the logs of all applications: at least 1 year, usually 2 years; it cannot be switched off."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Only a sysadmin or an account with the permission core-logs-delete (Shorten the retention of the audit logs) may set a shorter period. Before saving the system shows how many entries go and asks for the password.",
+                "The immediate clean-up (Run clean-up now) asks for the password too and its confirmation says how many log entries it deletes.",
+                "When an account is deleted for good, its e-mail disappears from the logs - the User column, the descriptions and the details show Deleted account #ID instead. By the ID you still find it in the history."
+              ]
             }
           ]
         }

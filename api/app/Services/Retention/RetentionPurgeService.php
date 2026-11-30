@@ -16,6 +16,8 @@
  * skipped, its settings are no longer listed. Each kind of data runs on its own - a failure is
  * logged and the others still run. The result of every run is stored on the setting
  * (`last_run_at`, `last_deleted_count`) and in the application log - counts only, no personal data.
+ * @dependencies CoreRetentionSetting, AppRegistry (retention sources), PurgesRecords, CoreLog,
+ *   CookieConsent, CoreImportBatch.
  */
 
 namespace App\Services\Retention;
@@ -152,6 +154,37 @@ class RetentionPurgeService
     }
 
     /**
+     * @description How many rows of the core log and of the audit logs of the registered modules
+     *   were created before the cut-off (what the `audit_logs` retention would delete; the
+     *   finished import batches are not counted - they are no history of changes).
+     * @param Carbon $cutoff Cut-off.
+     * @return int
+     */
+    public function countAuditLogs(Carbon $cutoff): int
+    {
+        $count = 0;
+        foreach (self::auditLogModels() as $model) {
+            $count += $model::where('created_at', '<', $cutoff)->count();
+        }
+
+        return $count;
+    }
+
+    /**
+     * @description The core log and the audit log models of the registered modules.
+     * @return array<int, class-string>
+     */
+    private static function auditLogModels(): array
+    {
+        $models = [CoreLog::class];
+        foreach (self::sources() as $source) {
+            array_push($models, ...$source->auditLogModels());
+        }
+
+        return $models;
+    }
+
+    /**
      * @description Deletes the rows of the core log, of the audit logs of the registered modules
      * and the finished import batches (their temporary file is already gone) created before the
      * cut-off.
@@ -160,13 +193,8 @@ class RetentionPurgeService
      */
     private function purgeAuditLogs(Carbon $cutoff): int
     {
-        $models = [CoreLog::class];
-        foreach (self::sources() as $source) {
-            array_push($models, ...$source->auditLogModels());
-        }
-
         $count = 0;
-        foreach ($models as $model) {
+        foreach (self::auditLogModels() as $model) {
             $count += $this->deleteInBatches($model::where('created_at', '<', $cutoff));
         }
 

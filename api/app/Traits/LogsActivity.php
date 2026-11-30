@@ -20,6 +20,7 @@
 namespace App\Traits;
 
 use App\Support\Audit\ModelChanges;
+use App\Support\Audit\QueryValues;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -173,9 +174,7 @@ trait LogsActivity
      */
     public static function withoutQueryValues(string $description): string
     {
-        $description = (string) preg_replace('/\s*\(Connection: .*SQL: .*\)/s', ' (SQL omitted)', $description);
-
-        return (string) preg_replace("/Duplicate entry '.*?' for key/s", "Duplicate entry '" . ModelChanges::MASK . "' for key", $description);
+        return QueryValues::strip($description);
     }
 
     /**

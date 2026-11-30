@@ -18,7 +18,11 @@
  * @note A kind the user has never looked at starts at the first request (a first look is stored),
  *   so a new account or a new kind does not count old records.
  * @note Only numbers and links are returned - never names, e-mails or other content of the records.
- * @dependencies NotificationSource / NotificationContext, AppRegistry, CoreNotificationMark.
+ * @note A failing source (e.g. a table its patch adds is not migrated yet) is skipped: the kinds
+ *   of the other modules are still returned, and the failure is logged at most once per module
+ *   in FAILURE_LOG_SECONDS - it used to answer 500 to every poll and write an error each time.
+ * @dependencies NotificationSource / NotificationContext, AppRegistry, CoreNotificationMark, Cache
+ *   (throttle of the failure log).
  */
 
 namespace App\Http\Controllers\Api\Core;
@@ -30,6 +34,9 @@ use App\Services\Notifications\CoreNotificationSource;
 use App\Services\Notifications\NotificationContext;
 use App\Services\Notifications\NotificationSource;
 use App\Support\Apps\AppRegistry;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -38,6 +45,9 @@ class CoreNotificationController extends Controller
 {
     /** @description Tab permission of the core module (frontend CORE_TAB_PERMISSION). */
     private const CORE_TAB_PERMISSION = 'view-core';
+
+    /** @description A failing source is logged at most once in this time (per module). */
+    public const FAILURE_LOG_SECONDS = 600;
 
     /** @description Most kinds one "seen" request may mark. */
     private const MAX_SEEN_KINDS = 20;
@@ -92,7 +102,16 @@ class CoreNotificationController extends Controller
         foreach ($this->sources() as [$module, $tabPermission, $source]) {
             /** @var NotificationSource $source */
             $context = new NotificationContext($module, $tabPermission, $permissions, $seen, $now);
-            foreach ($source->kinds($context) as $kind) {
+            try {
+                $sourceKinds = $source->kinds($context);
+            } catch (Throwable $e) {
+                // One broken module must not hide the numbers of the others (and not flood the log).
+                if (Cache::add("notification-source-failed:{$module}", true, self::FAILURE_LOG_SECONDS)) {
+                    Log::error("Notification source of the module {$module} failed - its numbers are skipped", ['exception' => $e]);
+                }
+                continue;
+            }
+            foreach ($sourceKinds as $kind) {
                 $kinds[$kind['kind']] ??= $kind;
             }
             array_push($firstLooks, ...$context->firstLooks());

@@ -6,7 +6,8 @@
     @created: 2026
     @description: "Data retention" tab (legal documents page) - period per kind of personal data,
         last clean-up; the save / run-now actions are in the card header, which sticks to the top
-        while the card is scrolled. A link leads to the own period of the security monitoring.
+        while the card is scrolled. A link leads to the own period of the security monitoring. The
+        audit logs show a hint when this account cannot shorten their period.
 -->
 
 <div class="rs-card">
@@ -41,6 +42,10 @@
             <div class="rs-row-text">
               <span class="rs-row-title">{{ t('key_' + setting.data_key) }}</span>
               <span class="rs-row-hint">{{ t('hint_' + setting.data_key) }}</span>
+              <!-- The audit logs: a shorter period only with the permission to delete them. -->
+              @if (isLogsLocked(setting)) {
+                <span class="rs-row-hint">{{ t('logs_locked_hint') }}</span>
+              }
               @if (setting.last_run_at) {
                 <span class="rs-row-last">
                   {{ t('last_run') }} {{ setting.last_run_at | adminDate:'datetime' }} · {{ t('last_deleted').replace('{count}', '' + (setting.last_deleted_count ?? 0)) }}

@@ -30,6 +30,7 @@ class CorePermission extends Model
     public const SENSITIVE_KEYS = [
         'view-deleted',
         'core-logs-view',
+        'core-logs-delete',
         'core-administrators-view',
         'core-administrators-create',
         'core-administrators-update',

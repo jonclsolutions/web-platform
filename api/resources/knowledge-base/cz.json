@@ -1577,8 +1577,8 @@
                   "text": "Anonymní doklad souhlasu návštěvníka (bez IP adresy). Obvykle 3 roky."
                 },
                 {
-                  "title": "Auditní logy (core, web, e-shop)",
-                  "text": "Historie změn s e-mailem a IP adresou toho, kdo je provedl, a historie importů. Obvykle 1-2 roky."
+                  "title": "Auditní logy (core a aplikace)",
+                  "text": "Historie změn s e-mailem a IP adresou toho, kdo je provedl, a historie importů. Nejméně 1 rok, obvykle 2 roky; vypnout nejde. Kratší dobu nastaví jen sysadmin nebo oprávnění core-logs-delete - s počtem mazaných záznamů a heslem."
                 },
                 {
                   "title": "Poptávky z webu",
@@ -1611,7 +1611,7 @@
               "ordered": true,
               "items": [
                 "Nastavte lhůty a stiskněte Uložit lhůty v záhlaví karty (při posouvání zůstává nahoře).",
-                "Úklid proběhne v noci sám. Chcete-li ho spustit hned, stiskněte Spustit úklid nyní a potvrďte - smažou se záznamy starší než ULOŽENÉ lhůty."
+                "Úklid proběhne v noci sám. Chcete-li ho spustit hned, stiskněte Spustit úklid nyní a potvrďte - smažou se záznamy starší než ULOŽENÉ lhůty. Okamžitý úklid (Spustit úklid nyní) požádá o heslo."
               ]
             },
             {
@@ -3418,12 +3418,12 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Log systému je nezměnitelná historie toho, co se v Core stalo: kdo se kdy přihlásil a odhlásil, kdo vytvořil, upravil nebo smazal účet, roli či právní dokument, kdo co exportoval a které akce systém zamítl. Slouží ke kontrole, k dohledání chyb a jako důkaz pro audit."
+              "content": "Log systému je nezměnitelná historie toho, co se v Core stalo: kdo se kdy přihlásil a odhlásil, kdo vytvořil, upravil nebo smazal účet, roli či právní dokument, kdo co exportoval, které akce systém zamítl a kde aplikace selhala. Slouží ke kontrole, k dohledání chyb a jako důkaz pro audit."
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Záznamy logu nejde upravit ani smazat ručně. Staré záznamy maže jen noční úklid podle retence nastavené v Právní dokumenty → Retence dat."
+              "content": "Záznamy logu nejde upravit ani smazat ručně. Staré záznamy maže jen noční úklid podle retence v Právní dokumenty → Retence dat - nejméně po 1 roce."
             }
           ]
         },
@@ -3443,23 +3443,23 @@
                 },
                 {
                   "title": "Uživatel",
-                  "text": "Kdo akci provedl (e-mail). Systémové akce nemají uživatele."
+                  "text": "Kdo akci provedl (e-mail). Systémové akce mají „system“, účet smazaný natrvalo „Smazaný účet #ID“."
                 },
                 {
                   "title": "Akce",
-                  "text": "Typ události - například Vytvoření, Úprava, Smazání (do koše), Trvalé smazání, Obnova, Přihlášení, Neúspěšné přihlášení, Odhlášení, Heslo změněno, Export, Chyba."
+                  "text": "Typ události česky - například Přihlášení, Neplatný ověřovací kód, Úprava, Trvalé smazání, Export Excel, Chyba aplikace."
                 },
                 {
                   "title": "Modul",
-                  "text": "Které části se událost týká: Autentizace, Uživatelé, Role, Právní dokumenty, Core (obecné)."
+                  "text": "Které části se událost týká: Autentizace, Uživatelé, Role, Právní dokumenty, Jazyky, Externí odkazy, Kalendář, Export dat, Přílohy, Aplikace (systémový log)…"
                 },
                 {
                   "title": "Popis události",
-                  "text": "Lidsky čitelný popis toho, co se stalo."
+                  "text": "Popis toho, co se stalo, jak ho zapsal server (anglicky)."
                 },
                 {
                   "title": "IP adresa / Původ",
-                  "text": "Odkud akce přišla."
+                  "text": "Odkud akce přišla; „console“ u příkazů serveru."
                 }
               ]
             },
@@ -3477,14 +3477,14 @@
               "ordered": true,
               "items": [
                 "V nabídce Akce zvolte Filtry.",
-                "Filtrujte podle ID, uživatele nebo e-mailu, typu akce, modulu nebo IP adresy. Řazení zvolíte v poli Seřadit podle.",
+                "Filtrujte podle ID, uživatele, typu akce, modulu, IP adresy nebo dne (Od, Do). Pole Hledat ve všech sloupcích prohledá i popis. Řazení zvolíte v poli Seřadit podle (výchozí je Čas od nejnovějšího).",
                 "Stiskněte Použít filtry."
               ]
             },
             {
               "type": "note",
               "highlight": "Typické dotazy",
-              "content": "Kdo smazal účet? - Akce Smazání, modul Uživatelé. Kdo se přihlašoval v noci? - akce Přihlášení a seřazení podle času. Co dělal konkrétní uživatel? - filtr Uživatel."
+              "content": "Co se stalo 12. 11.? - Od i Do 12. 11. Kdo smazal účet? - Akce Trvalé smazání, modul Uživatelé. Proč aplikace hlásí chybu? - Akce Chyba aplikace (nebo předvolba Jen chyby ze stránky Aplikace). Co dělal konkrétní uživatel? - v detailu jeho záznamu Vše od tohoto uživatele."
             }
           ]
         },
@@ -3493,7 +3493,15 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Kliknutím na řádek otevřete všechny údaje záznamu: čas, IP adresu, typ události, modul, podrobný popis, tabulku a ID dotčeného záznamu, ID a e-mail uživatele a technická data (JSON) - například které hodnoty se změnily."
+              "content": "Kliknutím na řádek otevřete detail s názvem události v nadpisu: čas, typ, modul, popis, kdo akci provedl a odkud, čeho se týká (například User #3), změny po záznamech ve tvaru stará hodnota → nová hodnota a ostatní podrobnosti řádek po řádku."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Otevřít účet - u záznamu o účtu otevře jeho stránku (jen s přístupem ke stránce Účty).",
+                "Vše od tohoto uživatele, Vše z této IP - zavře detail a vyfiltruje log."
+              ]
             }
           ]
         },
@@ -3502,12 +3510,12 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Log můžete exportovat (Akce → Exportovat data) a vyhodnotit v grafech (Akce → Grafy a reporty) - například počet přihlášení v čase nebo rozložení typů akcí. Postup je v úvodní kapitole."
+              "content": "Log můžete exportovat (Akce → Exportovat data) a vyhodnotit v grafech (Akce → Grafy a reporty). Okno exportu ukazuje skutečný počet exportovaných záznamů podle filtrů. Nad 50 000 záznamů nabídne Nejnovějších 50 000, nebo Všech - velký log se načítá po částech a průběh vidíte v okně. Každý export se zapíše do logu (Akce Export…, modul Export dat) jedním řádkem s počtem záznamů."
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Log obsahuje e-maily a IP adresy - jsou to osobní údaje. Exportované soubory chraňte a po použití smažte. Osobní údaje zákazníků, uchazečů, poptávek a dalších záznamů se do logu neukládají: u změn i v kopii odeslaného formuláře je místo hodnoty [masked] - log ukáže, že se pole změnilo, ale ne jeho obsah."
+              "content": "Log obsahuje e-maily a IP adresy - jsou to osobní údaje. Exportované soubory chraňte a po použití smažte. Osobní údaje zákazníků, uchazečů, poptávek a dalších záznamů se do logu neukládají: u změn i v kopii odeslaného formuláře je místo hodnoty [masked]. V chybách aplikace jsou e-maily a hodnoty z databázových dotazů také [masked]."
             }
           ]
         },
@@ -3516,7 +3524,30 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Stránka vyžaduje oprávnění Zobrazit log Core (core-logs-view) - log obsahuje e-mailové a IP adresy všech účtů, proto ho nemá automaticky každý, kdo vidí sekci Core. U neúspěšného přihlášení log uvádí e-mail jen u existujícího účtu; jiný zadaný text (překlep, omylem napsané heslo) se zapíše jen jako „unknown account“ s kódem, ze kterého ho nelze přečíst. Logy jednotlivých aplikací (web, e-shop, projektový portál) mají vlastní stránky v těchto aplikacích."
+              "content": "Stránka vyžaduje oprávnění Zobrazit log Core (core-logs-view) - log obsahuje e-mailové a IP adresy všech účtů, proto ho nemá automaticky každý, kdo vidí sekci Core. U neúspěšného přihlášení log uvádí e-mail jen u existujícího účtu; jiný zadaný text (překlep, omylem napsané heslo) se zapíše jen jako „unknown account“ s kódem, ze kterého ho nelze přečíst."
+            },
+            {
+              "type": "text",
+              "content": "Logy aplikací (web, e-shop, projektový portál, Creator) mají vlastní stránky v těchto aplikacích. Chyby aplikace (pád stránky, neodeslaný e-mail) se zapisují do logu té aplikace, kde k nim vedla - vidí je ten, kdo vidí její log. Chyby Core a příkazů serveru jsou zde."
+            }
+          ]
+        },
+        {
+          "key": "retention",
+          "heading": "06. Jak dlouho se log uchovává",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Dobu nastavíte v Právní dokumenty → Retence dat, řádek Auditní logy (core a aplikace). Platí pro log Core i logy všech aplikací: nejméně 1 rok, obvykle 2 roky; vypnout ji nejde."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Kratší dobu smí nastavit jen sysadmin nebo účet s oprávněním core-logs-delete (Zkrátit dobu uchování auditních logů). Před uložením systém ukáže, kolik záznamů se smaže, a požádá o heslo.",
+                "Okamžitý úklid (Spustit úklid nyní) také požádá o heslo a v potvrzení řekne, kolik záznamů logu smaže.",
+                "Když se účet smaže natrvalo, jeho e-mail z logů zmizí - ve sloupci Uživatel, v popisech i v podrobnostech je místo něj Smazaný účet #ID. Podle ID ho stále dohledáte v historii."
+              ]
             }
           ]
         }
@@ -3754,7 +3785,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Záznamy obsahují IP adresy, proto se automaticky mažou. Na záložce Přehled v kartě Retenční doba (GDPR) nastavíte, po kolika dnech se záznamy mažou (7 až 365 dní), a uložíte tlačítkem Uložit retenci. Úklid běží každou noc. Ostatní osobní údaje mají vlastní doby v Právní dokumenty → Uchovávání dat (odkaz je pod kartou)."
+              "content": "Záznamy obsahují IP adresy, proto se automaticky mažou. Na záložce Přehled v kartě Retenční doba (GDPR) nastavíte, po kolika dnech se záznamy mažou (7 až 365 dní), a uložíte tlačítkem Uložit retenci. Úklid běží každou noc. Ostatní osobní údaje mají vlastní doby v Právní dokumenty → Retence dat (odkaz je pod kartou)."
             },
             {
               "type": "list",

@@ -22,7 +22,10 @@
  *   - an e-mail of an account in the trash: 422 EMAIL_IN_TRASH (restore it or delete it there).
  *   - (security monitoring audit) e-mails about critical security events are the own choice of the
  *     account (`notify_security_alerts`, off for a new account, 403 OWN_CHOICE_ONLY for another one).
- * @dependencies AccountAuthority, PasswordResetLink, TwoFactorDisabledNotification (+ the mails above).
+ *   - (logs audit LG-04) an account deleted for good leaves its id in the logs, not its e-mail
+ *     (AuditLogPseudonymizer: "deleted account #id").
+ * @dependencies AccountAuthority, PasswordResetLink, TwoFactorDisabledNotification (+ the mails above),
+ *   AuditLogPseudonymizer.
  */
 
 namespace App\Http\Controllers\Api;
@@ -40,6 +43,7 @@ use App\Models\Core\CoreRole;
 use App\Models\Core\CoreLog;
 use App\Models\Core\CoreSecurityEvent;
 use App\Mail\Auth\TwoFactorDisabledNotification;
+use App\Support\Audit\AuditLogPseudonymizer;
 use App\Support\Auth\AccountAuthority;
 use App\Support\Auth\PasswordResetLink;
 use App\Support\Auth\UserSessions;
@@ -744,6 +748,10 @@ class UserController extends Controller
             }
 
             $this->logAction($request, CoreLog::class, $force ? 'hard_delete' : 'soft_delete', 'User', "Deleted ID: $id", (int) $id, 'User');
+            if ($force) {
+                // Deleted for good: the logs keep the id, not the e-mail (GDPR art. 17, LG-04).
+                AuditLogPseudonymizer::forgetAccount((int) $user->id, (string) $user->user_email);
+            }
             return response()->json(null, 204);
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
@@ -783,10 +791,15 @@ class UserController extends Controller
 
             $count = $query->count();
             $avatars = (clone $query)->whereNotNull('avatar_path')->pluck('avatar_path');
+            $forgotten = (clone $query)->pluck('user_email', 'id');
             $query->forceDelete();
             $avatars->each(fn (string $path) => UserAvatar::deleteFile($path));
 
             $this->logAction(request(), CoreLog::class, 'force_delete_all', 'User', "Trash emptied. Deleted: $count" . ($skipped ? ", kept (more permissions than the caller): $skipped" : ''));
+            // The logs keep the ids of the deleted accounts, not their e-mails (LG-04).
+            foreach ($forgotten as $forgottenId => $email) {
+                AuditLogPseudonymizer::forgetAccount((int) $forgottenId, (string) $email);
+            }
             // Partly kept: the same answer as the other trashes (the admin says how many stayed).
             return $skipped
                 ? $this->respond(['deleted_count' => $count, 'skipped_count' => $skipped])

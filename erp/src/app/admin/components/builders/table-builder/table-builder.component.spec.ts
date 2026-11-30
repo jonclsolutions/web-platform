@@ -476,6 +476,77 @@ describe('TableBuilderComponent', () => {
     });
 
     /**
+     * @description A large export (the audit log) loads page by page with the export parameter and
+     *   the filters, names its progress and stops at the limit the admin chose (sent to the server
+     *   as export_limit for its log); without a limit it loads every page. The popup names the
+     *   real size of the export (exportTotal), not the rows of the page.
+     * @input  exportPageSize 2, filters {event_type: 'login_failed', page: 4}; getWithMeta answers
+     *   3 pages of 2 rows (total 5); JSON export with limit 3; then without a limit; rendered popup.
+     * @output 2 requests ?per_page=2&export=json&event_type=…&sort_by=id&sort_direction=desc&export_limit=3&page=1/2,
+     *   3 rows downloaded; then 3 requests, 5 rows; progress text reset; popup itemCount 5.
+     */
+    it('loads a large export by pages up to the chosen limit', async () => {
+      component.apiEndpoint = 'core/logs';
+      component.exportPageSize = 2;
+      component.currentFilters = { event_type: 'login_failed', page: 4 };
+      const pages = [[{ id: 5 }, { id: 4 }], [{ id: 3 }, { id: 2 }], [{ id: 1 }]];
+      (ctx.dataHandler as any).getWithMeta.and.callFake((url: string) => {
+        const page = Number(new URLSearchParams(url.split('?')[1]).get('page'));
+        return of({ data: pages[page - 1], meta: { last_page: 3, total: 5 } });
+      });
+
+      await component.handleExportFormatSelected({ format: 'json', columnKeys: ['id'], rawFormat: false, limit: 3 });
+      const urls = (ctx.dataHandler as any).getWithMeta.calls.allArgs().map((a: string[]) => a[0]);
+      expect(urls).toEqual([
+        'core/logs?per_page=2&export=json&event_type=login_failed&sort_by=id&sort_direction=desc&export_limit=3&page=1',
+        'core/logs?per_page=2&export=json&event_type=login_failed&sort_by=id&sort_direction=desc&export_limit=3&page=2',
+      ]);
+      expect(JSON.parse(await downloads[0].blob.text()).length).toBe(3);
+
+      (ctx.dataHandler as any).getWithMeta.calls.reset();
+      await component.handleExportFormatSelected({ format: 'json', columnKeys: ['id'], rawFormat: false, limit: null });
+      expect((ctx.dataHandler as any).getWithMeta.calls.count()).toBe(3);
+      expect(JSON.parse(await downloads[1].blob.text()).length).toBe(5);
+      expect(component.exportProgressText).toBe('');
+      expect((ctx.dataHandler as any).getCollection).not.toHaveBeenCalled();
+    });
+
+    /**
+     * @description `exportRowMap` prepares every exported record like its detail (the readable
+     *   columns of a log row); a raw (import) export keeps the records of the API.
+     * @input  exportRowMap adds `label`; JSON export of columns id + label; then a raw JSON export.
+     * @output the file holds label 'row 1'; the raw file has no label.
+     */
+    it('prepares the exported records like their detail', async () => {
+      component.exportRowMap = (row: any) => ({ ...row, label: `row ${row.id}` });
+      component.detailsColumns = [{ key: 'id', displayName: 'ID', importable: true }, { key: 'label', displayName: 'Label' }];
+      (ctx.dataHandler as any).getCollection.and.returnValue(of([{ id: 1 }]));
+      await component.handleExportFormatSelected({ format: 'json', columnKeys: ['id', 'label'], rawFormat: false });
+      expect(JSON.parse(await downloads[0].blob.text())[0]).toEqual(jasmine.objectContaining({ Label: 'row 1' }));
+      await component.handleExportFormatSelected({ format: 'json', columnKeys: null, rawFormat: true });
+      expect(await downloads[1].blob.text()).not.toContain('row 1');
+    });
+
+    /**
+     * @description The export popup names the real size: the selected rows, the total of the list,
+     *   or no number when the table does not know it (the rows of one page were misleading).
+     * @input  data 2 rows; exportTotal null, then 48211 with exportLimit 50000; popup rendered.
+     * @output itemCount 0 → 48211; limit 50000.
+     */
+    it('names the real size of the export', () => {
+      component.data = [{ id: 1 }, { id: 2 }] as any;
+      component.showExportPopup = true;
+      fixture.detectChanges();
+      const popup = () => fixture.debugElement.query(sel => sel.name === 'app-export-popup-builder')!.componentInstance;
+      expect(popup().itemCount).toBe(0);
+      component.exportTotal = 48211;
+      component.exportLimit = 50000;
+      (component as any).cd.markForCheck();
+      fixture.detectChanges();
+      expect([popup().itemCount, popup().limit]).toEqual([48211, 50000]);
+    });
+
+    /**
      * @description An empty result shows a warning and downloads nothing.
      * @input  API returns []
      * @output alert ('table-builder.export_no_data_title', …, 'warning'); no download; popup closed

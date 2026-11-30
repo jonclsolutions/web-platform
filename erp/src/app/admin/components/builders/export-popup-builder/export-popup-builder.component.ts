@@ -9,6 +9,11 @@
  * user's choice back to the caller - contains no export logic itself (file building/
  * downloading stays in TableBuilderComponent, which already owns column/cell-value
  * resolution), so this component can be dropped into any table-based admin screen.
+ * @note Size (2026-11-30): the subtitle names the number of records the export really holds
+ *   (`itemCount` - the selected rows, or the total of the list given by the table; without it no
+ *   number - the rows of one page were misleading). With a `limit` smaller than the number the
+ *   admin chooses "the newest <limit>" (default) or "all" - `ExportSelection.limit`;
+ *   `progressText` shows how far the loading by pages is.
  * @dependencies
  * - CommonModule: @if/@for control flow.
  * - AdminIconComponent: the icons of the formats (drawn by its template, no HTML inserted).
@@ -46,6 +51,8 @@ export interface ExportSelection {
   format: ExportFormat;
   columnKeys: string[] | null;
   rawFormat: boolean;
+  /** Most records to export (the newest ones), null = all of them. */
+  limit?: number | null;
 }
 
 /**
@@ -96,6 +103,14 @@ export class ExportPopupBuilderComponent implements OnChanges {
    */
   @Input() showRawFormatOption: boolean = false;
 
+  /**
+   * Largest export offered by default - with more records (`itemCount`) the admin chooses the
+   * newest `limit` records or all of them. null = no choice.
+   */
+  @Input() limit: number | null = null;
+  /** Progress of a long export ("Načteno 10 000 z 48 211"), shown under the spinner. */
+  @Input() progressText: string = '';
+
   @Output() formatSelected = new EventEmitter<ExportSelection>();
   @Output() closed = new EventEmitter<void>();
 
@@ -108,6 +123,35 @@ export class ExportPopupBuilderComponent implements OnChanges {
   public readonly i18n = inject(AdminLocalizationService);
   /** @description State of the "Export in raw format" toggle. */
   rawFormat = false;
+  /** @description The "the newest `limit` / all" choice - true = only the newest `limit` records. */
+  limitToNewest = true;
+
+  /** @description Whether the size choice is offered (more records than the limit). */
+  get hasLimitChoice(): boolean {
+    return this.limit !== null && this.limit > 0 && this.itemCount > this.limit;
+  }
+
+  /** @description "Nejnovějších 50 000" with the number in the admin format. */
+  get limitNewestLabel(): string {
+    return String(this.strings.limit_newest ?? '').replace('{limit}', this.formatCount(this.limit ?? 0));
+  }
+
+  /** @description "Všech 123 456 (může trvat déle)". */
+  get limitAllLabel(): string {
+    return String(this.strings.limit_all ?? '').replace('{count}', this.formatCount(this.itemCount));
+  }
+
+  /**
+   * @description A number with the thousands separator of the admin language.
+   * @param value Number.
+   */
+  private formatCount(value: number): string {
+    try {
+      return new Intl.NumberFormat(this.i18n.getDateLocale()).format(value);
+    } catch {
+      return String(value);
+    }
+  }
 
 
   private get formatOptions(): ExportFormatOption[] {
@@ -129,7 +173,7 @@ export class ExportPopupBuilderComponent implements OnChanges {
    */
   get subtitleText(): string {
     return this.itemCount > 0
-      ? this.strings.subtitle_with_count.replace('{count}', String(this.itemCount))
+      ? String(this.strings.subtitle_with_count ?? '{count}').replace('{count}', this.formatCount(this.itemCount))
       : this.strings.subtitle_no_count;
   }
   /**
@@ -225,6 +269,7 @@ export class ExportPopupBuilderComponent implements OnChanges {
 
     const source = this.activeColumnSource;
     const columnKeys = source.length > 0 ? Array.from(this.selectedColumnKeys) : null;
-    this.formatSelected.emit({ format, columnKeys, rawFormat: this.rawFormat });
+    const limit = this.hasLimitChoice && this.limitToNewest ? this.limit : null;
+    this.formatSelected.emit({ format, columnKeys, rawFormat: this.rawFormat, limit });
   }
 }

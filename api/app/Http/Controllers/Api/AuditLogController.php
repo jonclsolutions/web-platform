@@ -10,10 +10,15 @@
  * detail. The tables have the same columns, so a log controller only names its model.
  * @note Read only: every row is written by the server itself (LogsActivity, the database log
  *   channel, LogDataExport) - the browser cannot write the audit log.
+ * @note Limits (2026-11-30): a page has at most 100 rows - an export loads pages of up to
+ *   EXPORT_PAGE_MAX rows (`export` parameter, LogDataExport logs it once); the list without pages
+ *   (`no_pagination`) is cut to EXPORT_LIMIT rows (`meta.limited`). `%` and `_` typed into the
+ *   text filters are plain characters; `date_from` / `date_to` filter the day of `created_at`
+ *   (a day without a time = the whole day); "errors only" covers every error type (ERROR_EVENTS).
  * @dependencies
  * - App\Traits\AppliesSafeSorting: whitelisted sort column / direction.
  * - Controller::respond() / respondPaginated(): the API envelope.
- * - AuditLog (the model of the log), AuditLogResource (one row).
+ * - AuditLog (the model of the log), AuditLogResource (one row), Like (escaped LIKE).
  */
 
 namespace App\Http\Controllers\Api;
@@ -21,6 +26,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Core\AuditLogResource;
 use App\Models\Core\AuditLog;
+use App\Support\Database\Like;
 use App\Traits\AppliesSafeSorting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +35,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
 abstract class AuditLogController extends Controller
 {
     use AppliesSafeSorting;
+
+    /** @description Most rows of a page of the list. */
+    public const PER_PAGE_MAX = 100;
+
+    /** @description Most rows of a page loaded by an export (the admin loads the pages one by one). */
+    public const EXPORT_PAGE_MAX = 5000;
+
+    /** @description Most rows of the list without pages (`no_pagination`). */
+    public const EXPORT_LIMIT = 50000;
 
     /**
      * @description Model of the log table (e.g. CoreLog::class).
@@ -47,16 +62,17 @@ abstract class AuditLogController extends Controller
 
     /**
      * @description Paginated list of audit events with optional filters.
-     * @param Request $request Filters (id, event_type, module, user_plain, origin), `search`,
-     *   `preset=errors` (only errors - the link of the page Applications), sorting, `per_page`
-     *   and `no_pagination`.
+     * @param Request $request Filters (id, event_type, module, user_plain, origin, date_from,
+     *   date_to), `search`, `preset=errors` (only errors - the link of the page Applications),
+     *   sorting, `per_page` (≤ 100, ≤ 5000 for an export) and `no_pagination` (≤ 50 000 rows).
      * @return JsonResponse
      * @note `search` is wrapped in its own `where(function ($q) { ... })`, so a future scope
      * condition cannot be bypassed by the OR; it narrows together with the column filters (AND).
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->input('per_page', 15);
+        $max = $request->filled('export') ? self::EXPORT_PAGE_MAX : self::PER_PAGE_MAX;
+        $perPage = max(1, min((int) $request->input('per_page', 15), $max));
         $query = $this->model()::query();
 
         // Exact match - the ID is numeric.
@@ -66,7 +82,7 @@ abstract class AuditLogController extends Controller
 
         // Link preset of the page Applications ("errors" of an application -> its log, errors only).
         if ($request->input('preset') === 'errors') {
-            $query->where('event_type', AuditLog::EVENT_ERROR);
+            $query->whereIn('event_type', AuditLog::ERROR_EVENTS);
         }
 
         if ($request->filled('event_type')) {
@@ -79,20 +95,26 @@ abstract class AuditLogController extends Controller
 
         // Partial match - users usually know only a part of the e-mail.
         if ($request->filled('user_plain')) {
-            $query->where('user_plain', 'like', '%' . $request->input('user_plain') . '%');
+            Like::contains($query, 'user_plain', (string) $request->input('user_plain'));
         }
 
         if ($request->filled('origin')) {
-            $query->where('origin', 'like', '%' . $request->input('origin') . '%');
+            Like::contains($query, 'origin', (string) $request->input('origin'));
         }
 
-        if ($search = $request->input('search')) {
+        // Day of the event (the date filters of the admin); a day without a time = the whole day.
+        if ($request->filled('date_from')) {
+            $query->where('created_at', '>=', $this->dayBound((string) $request->input('date_from'), '00:00:00'));
+        }
+        if ($request->filled('date_to')) {
+            $query->where('created_at', '<=', $this->dayBound((string) $request->input('date_to'), '23:59:59'));
+        }
+
+        if (is_string($search = $request->input('search')) && $search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('event_type', 'like', "%{$search}%")
-                  ->orWhere('module', 'like', "%{$search}%")
-                  ->orWhere('user_plain', 'like', "%{$search}%")
-                  ->orWhere('origin', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                foreach (['event_type', 'module', 'user_plain', 'origin', 'description'] as $column) {
+                    Like::contains($q, $column, $search, 'or');
+                }
             });
         }
 
@@ -104,10 +126,27 @@ abstract class AuditLogController extends Controller
         }
 
         if (filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN)) {
-            return $this->respond($this->resource()::collection($query->get()));
+            // A whole log can have hundreds of thousands of rows - the admin exports a larger
+            // one by pages; this list is cut and says so.
+            $total = (clone $query)->count();
+            $rows = $query->limit(self::EXPORT_LIMIT)->get();
+
+            return $this->respond($this->resource()::collection($rows), 200, $total > self::EXPORT_LIMIT ? ['total' => $total, 'limited' => true] : []);
         }
 
         return $this->respondPaginated($query->paginate($perPage), $this->resource());
+    }
+
+    /**
+     * @description A date filter value: a day alone gets the time of the bound, anything else is
+     *   used as it is.
+     * @param string $value `YYYY-MM-DD` or a date with a time.
+     * @param string $time Time of the bound of the day.
+     * @return string
+     */
+    private function dayBound(string $value, string $time): string
+    {
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) ? "{$value} {$time}" : $value;
     }
 
     /**

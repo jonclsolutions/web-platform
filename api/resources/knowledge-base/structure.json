@@ -123,7 +123,7 @@
       "group": "core",
       "order": 25,
       "permission": "core-logs-view",
-      "devNote": "AuditLogPageComponent with CORE_AUDIT_LOG (core-pages/logs/logs.config.ts), route 'core/logs', permission 'core-logs-view'. A failed sign-in names only the e-mail of an existing account, any other typed value is a keyed hash (unknown-…)."
+      "devNote": "AuditLogPageComponent with CORE_AUDIT_LOG (core-pages/logs/logs.config.ts), route 'core/logs', permission 'core-logs-view'. Labels of every written type (+ the common log_*/export_*/attachment_* of audit-log), date filters, readable detail, export by pages (50 000 / all). A failed sign-in names only the e-mail of an existing account, any other typed value is a keyed hash (unknown-…)."
     },
     {
       "id": "security-events",

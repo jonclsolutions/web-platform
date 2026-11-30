@@ -9,14 +9,19 @@
  *   endpoint, translation section, report permission, event types and modules. The page lists
  *   the rows with filters, opens the detail of a row, charts event types / modules and exports
  *   the table.
+ * @note Logs audit (2026-11-30): the labels of the types and modules (also the common ones of the
+ *   core) in the table, the filter, the detail and the export; filters of the day; a readable
+ *   detail headed by the event with links "Otevřít účet" (a row about an account), "Vše od tohoto
+ *   uživatele" and "Vše z této IP"; the export names its real size, loads the log by pages and
+ *   offers the newest 50 000 records or all of them.
  * @dependencies
  * - BaseDataComponent: loading, pagination, filters, export, graph builder state.
  * - audit-log-page.config: buttons and columns.
- * - SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent.
+ * - SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, RouterLink (the account link).
  */
 
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as Core from '../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../shared/imports/shared-ui-builders';
@@ -25,9 +30,13 @@ import { GraphBuilderComponent } from '../builders/graph-builder/graph-builder.c
 import { GraphColumnOption, graphColumnsOf } from '../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import {
-  AUDIT_LOG_ROUTE_DATA, AUDIT_LOG_SECTION, AuditLogPageConfig, createAuditLogButtons, createAuditLogDetailsColumns,
-  createAuditLogFilterColumns, createAuditLogTableColumns, createAuditLogToolbarButtons,
+  AUDIT_LOG_EXPORT_LIMIT, AUDIT_LOG_EXPORT_PAGE_SIZE, AUDIT_LOG_ROUTE_DATA, AUDIT_LOG_SECTION, AuditLogPageConfig,
+  auditLogAuthor, auditLogLabel, createAuditLogButtons, createAuditLogDetailsColumns, createAuditLogFilterColumns,
+  createAuditLogInputDefinitions, createAuditLogTableColumns, createAuditLogToolbarButtons, toAuditLogDetailsView,
 } from './audit-log-page.config';
+
+/** @description Accounts of the core - a row about one links its page. */
+const ACCOUNT_ENTITY = 'User';
 
 /**
  * @description Audit log page configured by its route.
@@ -36,9 +45,9 @@ import {
 @Component({
   selector: 'app-audit-log-page',
   standalone: true,
-  imports: [SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent],
+  imports: [SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, RouterLink],
   templateUrl: './audit-log-page.component.html',
-  styleUrls: ['../../shared-styles/page.css'],
+  styleUrls: ['../../shared-styles/page.css', './audit-log-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuditLogPageComponent extends BaseDataComponent<Record<string, unknown>> implements Core.OnInit {
@@ -57,6 +66,18 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
   tableCaption: string = '';
   tableColumns: Core.ColumnDefinition[] = [];
   graphColumns: GraphColumnOption[] = [];
+  /** Labels of the event types and modules (table, detail, export). */
+  inputDefinitions: Core.InputDefinition[] = [];
+  /** Heading of the open detail - the label of its event. */
+  detailsHeading = '';
+  readonly exportPageSize = AUDIT_LOG_EXPORT_PAGE_SIZE;
+  /** The export holds the same readable columns as the detail (who, what it concerns, changes…). */
+  readonly exportRowMap = (row: any) => toAuditLogDetailsView(row, this.i18n);
+  readonly exportLimit = AUDIT_LOG_EXPORT_LIMIT;
+
+  /** Rows of the table with the author for people (cached per loaded list). */
+  private viewRowsSource: unknown[] | null = null;
+  private viewRowsCache: Record<string, unknown>[] = [];
 
   constructor(
     protected override dataHandler: Core.DataHandler,
@@ -72,6 +93,8 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
       this.tableColumns = createAuditLogTableColumns(this.i18n);
       this.filterColumns = createAuditLogFilterColumns(this.config, this.i18n);
       this.detailsColumns = createAuditLogDetailsColumns(this.config, this.i18n);
+      this.inputDefinitions = createAuditLogInputDefinitions(this.config, this.i18n);
+      this.viewRowsSource = null;
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.filterColumns);
       this.cd.markForCheck();
     });
@@ -86,6 +109,17 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
     const name = this.filters?.[BaseDataComponent.PRESET_PARAM];
     if (typeof name !== 'string' || !this.linkPresets.includes(name)) return null;
     return this.text(`preset_${name}`) || name;
+  }
+
+  /**
+   * @description Rows of the table: an account deleted for good shows as "Smazaný účet #5".
+   */
+  get viewRows(): Record<string, unknown>[] {
+    if (this.viewRowsSource !== this.data) {
+      this.viewRowsSource = this.data;
+      this.viewRowsCache = (this.data ?? []).map(row => ({ ...row, user_plain: auditLogAuthor(row['user_plain'], this.i18n) }));
+    }
+    return this.viewRowsCache;
   }
 
   /**
@@ -153,19 +187,57 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
   override handleViewDetails(item: { id?: number }): void {
     if (!item.id) return;
     this.getItemDetails(item.id).subscribe({
-      next: details => {
-        this.selectedItemForDetails = details;
-        this.showDetails = true;
-        this.cd.markForCheck();
-      },
+      next: details => this.showLogDetails(details),
       complete: () => this.cd.markForCheck(),
     });
+  }
+
+  /** @description A row (or `?record=ID`) opens its detail - the record is already loaded. */
+  protected override openRecordView(record: any): void {
+    this.showLogDetails(record);
+  }
+
+  /**
+   * @description Shows the detail of a loaded row, readable and headed by its event.
+   * @param row Row of the log.
+   */
+  showLogDetails(row: any): void {
+    this.selectedItemForDetails = toAuditLogDetailsView(row, this.i18n);
+    this.detailsHeading = row?.event_type ? auditLogLabel(this.config, 'event_', String(row.event_type), this.i18n) : '';
+    this.showDetails = !!row;
+    this.cd.markForCheck();
   }
 
   /** @description Closes the detail. */
   override handleCloseDetails(): void {
     this.selectedItemForDetails = null;
+    this.detailsHeading = '';
     this.showDetails = false;
     this.cd.markForCheck();
+  }
+
+  /**
+   * @description Id of the account the open row is about (an account of the core), when the user
+   *   may open the Accounts page; null otherwise.
+   */
+  get detailsAccountId(): number | null {
+    const row = this.selectedItemForDetails as any;
+    if (!row || row.affected_entity_type !== ACCOUNT_ENTITY || row.affected_entity_id == null) return null;
+    const mayOpen = this.authService.getUserRole() === 'sysadmin' || this.permissionService.hasPermission('core-administrators-view');
+    return mayOpen ? Number(row.affected_entity_id) : null;
+  }
+
+  /**
+   * @description "Vše od tohoto uživatele" / "Vše z této IP": closes the detail and filters the
+   *   table by the value.
+   * @param key `user_plain` or `origin`.
+   * @param value Value of the open row.
+   */
+  showAllBy(key: 'user_plain' | 'origin', value: string): void {
+    this.handleCloseDetails();
+    this.filters = { ...this.filters, [key]: value };
+    this.isFilterVisible = true;
+    this.currentPage = 1;
+    this.refreshData();
   }
 }

@@ -1,0 +1,34 @@
+/*
+    @file: audit-log-page.component.css
+    @path: /src/app/admin/components/audit-log-page/audit-log-page.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The links above the values of the detail of a log row (the account, everything
+        of the author / of the IP). The rest of the page is admin/shared-styles/page.css.
+*/
+
+.log-details-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 14px;
+}
+
+.log-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-zinc-900);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.log-link:hover {
+  color: var(--color-black);
+  text-decoration-thickness: 2px;
+}

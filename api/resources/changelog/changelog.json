@@ -4,6 +4,54 @@
             "type": "fixed",
             "area": "core",
             "part": "admin",
+            "text": "Notifications: a failing module (e.g. a table of an update not migrated yet) no longer breaks the numbers of the whole menu; its error is logged at most once in 10 minutes instead of at every poll."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Logs: every event type and module has a Czech / English name in the table, the filter, the detail and the export (also application errors, exports and attachments); filters of the day and sorting by time."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Logs: a readable detail headed by the event - who, what it concerns, the changes \"old → new\" and the details line by line, with links Open the account, Everything of this user and Everything from this IP."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Export: the window names the real number of exported records (not the rows of the page); a large log is loaded by pages with progress and offers the newest 50 000 records or all of them."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Data retention: the audit logs offer at least 365 days and no \"off\"; a shorter period only with core-logs-delete, after the number of deleted rows; the immediate clean-up names the log rows it deletes."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Audit logs: a shorter retention needs the new permission core-logs-delete and the password and shows how many rows go; the logs are kept at least 365 days and cannot be switched off; the manual retention purge asks for the password."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Application log: SQL values of database errors and e-mail addresses are masked; crashes of an application go to the log of that application. An account deleted for good stays in the logs as \"deleted account #id\" without its e-mail."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Logs API: \"errors only\" and the status of the applications count crashes too; pages of at most 100 rows; % and _ in filters are plain characters; date filters; an export by pages is logged once with its real size (module Export)."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
             "text": "Security monitoring: the cross in the corner of the filter panel closes it (the page did not listen to it)."
         },
         {

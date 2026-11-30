@@ -33,6 +33,14 @@ abstract class AuditLog extends Model
     /** @description Event type of an error (a failed e-mail, payment, import…) - counted by the status of the applications. */
     public const EVENT_ERROR = 'error';
 
+    /**
+     * @description Every event type of an error: a handled error of an action (`error`) and the
+     *   serious records of the application log (DatabaseLogHandler: an unhandled exception = HTTP
+     *   500, a failed job / e-mail) - the "errors only" preset and the status of the applications
+     *   count them all (a crash used to count as no error).
+     */
+    public const ERROR_EVENTS = ['error', 'log_error', 'log_critical', 'log_alert', 'log_emergency'];
+
     /** @description Rows carry only `created_at` (database default). */
     public $timestamps = false;
 

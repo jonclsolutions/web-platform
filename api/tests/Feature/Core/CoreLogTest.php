@@ -156,8 +156,8 @@ class CoreLogTest extends TestCase
      * @input POST core/logs; GET core/logs?export=csv&search=x, ?export=raw_xlsx, ?export=report,
      *   ?export=<script>; GET without permission with ?export=csv.
      * @output 405, no row written by it; rows export_csv "Exported 0 records (CSV) from api/core/logs"
-     *   with the filter search=x, export_raw_xlsx, generate_report; nothing for the unknown value
-     *   and the 403.
+     *   (module Export) with the filter search=x, export_raw_xlsx, generate_report; nothing for the
+     *   unknown value and the 403.
      */
     public function test_browser_cannot_write_and_exports_are_logged_by_the_server(): void
     {
@@ -176,7 +176,7 @@ class CoreLogTest extends TestCase
         $rows = CoreLog::orderBy('id')->get();
         $this->assertSame(['export_csv', 'export_raw_xlsx', 'generate_report'], $rows->pluck('event_type')->all());
         $this->assertSame('Exported 0 records (CSV) from api/core/logs', $rows[0]->description);
-        $this->assertSame(['api/core/logs', 'collection'], [$rows[0]->module, $rows[0]->affected_entity_type]);
+        $this->assertSame(['Export', 'collection'], [$rows[0]->module, $rows[0]->affected_entity_type]);
         $this->assertSame('x', $rows[0]->context_data['search']);
         $this->assertSame('Exported 1 records (RAW XLSX) from api/core/logs', $rows[1]->description);
     }

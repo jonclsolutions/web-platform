@@ -7,8 +7,8 @@
  * @created 2026
  * @description Admin reading/triage of security monitoring (core_security_events).
  * Writing (`CoreSecurityEvent::record()`) happens exclusively internally from the backend (captcha,
- * throttle, scanning, ...) - this controller DOES NOT have `store()` and no public POST route,
- * unlike CoreLogController (where POST /core/logs serves for self-audit from the frontend).
+ * throttle, scanning, ...) - this controller DOES NOT have `store()` and no public POST route
+ * (like the audit logs, which the browser cannot write either).
  *
  * @note Without the trash/restore concept - these records are diagnostics, not a business entity
  * that makes sense to restore. Deletion (`destroy`/`purge`) is therefore directly permanent.

@@ -5,11 +5,26 @@
     @author: JS
     @created: 2026
     @description: Format-picker popup shown when the admin clicks "Export" on any table - in the
-        shared popup frame (AdminModalComponent, size md): raw-format toggle, columns, formats,
-        progress; cancel in the footer.
+        shared popup frame (AdminModalComponent, size md): size choice (the newest N / all) of a
+        large export, raw-format toggle, columns, formats, progress; cancel in the footer.
 -->
 
 <app-admin-modal size="md" [heading]="strings.title" [subheading]="subtitleText" [closeDisabled]="isExporting" (dismissed)="onClose()">
+
+    <!-- A large export: the newest `limit` records (default) or all of them. -->
+    @if (hasLimitChoice) {
+      <fieldset class="export-limit">
+        <legend class="export-columns-title">{{ strings.limit_title }}</legend>
+        <label class="export-limit-option">
+          <input type="radio" name="export_limit" [checked]="limitToNewest" [disabled]="isExporting" (change)="limitToNewest = true">
+          <span>{{ limitNewestLabel }}</span>
+        </label>
+        <label class="export-limit-option">
+          <input type="radio" name="export_limit" [checked]="!limitToNewest" [disabled]="isExporting" (change)="limitToNewest = false">
+          <span>{{ limitAllLabel }}</span>
+        </label>
+      </fieldset>
+    }
 
     @if (showRawFormatOption) {
       <label class="export-raw-toggle">
@@ -74,6 +89,9 @@
       <div class="export-popup-loading">
         <div class="export-popup-spinner"></div>
         <span>{{ strings.preparing_file }}</span>
+        @if (progressText) {
+          <span class="export-popup-progress" aria-live="polite">{{ progressText }}</span>
+        }
       </div>
     }
 

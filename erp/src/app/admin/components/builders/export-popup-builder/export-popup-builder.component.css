@@ -4,7 +4,7 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Format-picker popup styling - the content (raw toggle, columns, format tiles,
+    @description: Format-picker popup styling - the content (size choice, raw toggle, columns, format tiles,
         progress); the frame is AdminModalComponent, the footer button admin/shared-styles/modal.css.
 */
 
@@ -263,4 +263,26 @@ grid-template-columns: 1fr;
   grid-template-columns: 1fr;
   max-height: 140px;
   }
+}
+
+/* Size of a large export: the newest N / all records. */
+.export-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.export-limit-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--color-zinc-700);
+  cursor: pointer;
+}
+.export-popup-progress {
+  font-size: 0.78rem;
+  color: var(--color-zinc-500);
 }

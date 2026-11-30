@@ -10,6 +10,11 @@
  * @note `openOnRowClick` (2026-11): the rows open the record popup of the page (`rowOpened`) -
  *   no row button columns; the popup takes its actions from `recordActions()` /
  *   `canEditRecord()`, so the rules of the row buttons stay in one place.
+ * @note Export size (2026-11-30): the export popup names the number of records the export holds
+ *   - the selected rows, or `exportTotal` (the total of the list) - never the rows of one page.
+ *   With `exportPageSize` the data is loaded page by page (a large audit log; the server logs the
+ *   export once) and with `exportLimit` the admin chooses the newest N records or all of them;
+ *   `exportRowMap` gives the exported records the readable columns of the detail (not to a raw export).
  *
  * @dependencies
  * - EntityCrudService: CRUD calls (row delete). Exports are audited by the server: the export
@@ -31,7 +36,7 @@ import {
   ChangeDetectorRef, OnDestroy, OnChanges, SimpleChanges, HostListener, inject, TemplateRef } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
 
 import { DataHandler } from '../../../../core/services/data-handler.service';
@@ -109,6 +114,17 @@ export class TableBuilderComponent implements OnDestroy, OnChanges {
   @Input() isAdminTable: boolean = false;
   @Input() isFullWidth: boolean = true;
   @Input() currentFilters: any = {};
+  /** Number of all records of the list (its pagination) - the export popup names it. */
+  @Input() exportTotal: number | null = null;
+  /** Rows of one page of an export loaded by pages (null = the whole list at once). */
+  @Input() exportPageSize: number | null = null;
+  /** Largest export offered by default (the newest records) - more only on purpose. */
+  @Input() exportLimit: number | null = null;
+  /**
+   * Prepares a loaded record for the export (the same view as its detail - e.g. the readable
+   * columns of a log row); null = the records as the API sends them.
+   */
+  @Input() exportRowMap: ((row: any) => any) | null = null;
 
   @Input() excludeFromExport: string[] = [];
 
@@ -196,6 +212,8 @@ export class TableBuilderComponent implements OnDestroy, OnChanges {
 
   showExportPopup = false;
   isExporting = false;
+  /** Progress of an export loaded by pages ("Načteno 10 000 z 48 211"). */
+  exportProgressText = '';
   exportSelectedOnly = false;
 
   /** Controls the visibility of the import popup (opened by importData()). */
@@ -822,10 +840,52 @@ get importEnumHints(): ImportEnumHint[] {
    *   export it serves - LogDataExport); "selected only" keeps the selected rows of that answer.
    * @param exportParam `<format>` or `raw_<format>`.
    */
-  private async resolveExportData(exportParam: string): Promise<any[]> {
+  private async resolveExportData(exportParam: string, limit: number | null = null): Promise<any[]> {
+    if (this.exportPageSize && !this.exportSelectedOnly) {
+      return this.loadExportPages(exportParam, this.exportPageSize, limit);
+    }
     const responseData = await firstValueFrom(this.loadDataAsCollection(exportParam));
     const rows = Array.isArray(responseData) ? responseData : [];
     return this.exportSelectedOnly ? rows.filter(item => this.selectedIds.has(item.id)) : rows;
+  }
+
+  /**
+   * @description Loads the records of an export page by page (newest first unless the list is
+   *   sorted otherwise) up to the limit; the server logs the export once, for its first page,
+   *   with the number the admin asked for (`export_limit`).
+   * @param exportParam Value of `export` (format of the server log).
+   * @param pageSize Rows of one page.
+   * @param limit Most records, null = all.
+   * @returns The records.
+   */
+  private async loadExportPages(exportParam: string, pageSize: number, limit: number | null): Promise<any[]> {
+    const rows: any[] = [];
+    const params: Record<string, string> = { per_page: String(pageSize), export: exportParam };
+    for (const [key, value] of Object.entries(this.currentFilters ?? {})) {
+      if (value !== null && value !== undefined && value !== '' && key !== 'page' && key !== 'per_page') params[key] = String(value);
+    }
+    params['sort_by'] ??= 'id';
+    params['sort_direction'] ??= 'desc';
+    if (limit) params['export_limit'] = String(limit);
+
+    let page = 1;
+    let lastPage = 1;
+    let total = 0;
+    do {
+      const query = new HttpParams({ fromObject: { ...params, page: String(page) } }).toString();
+      const res = await firstValueFrom(this.dataHandler.getWithMeta<any[], { last_page?: number; total?: number }>(`${this.apiEndpoint}?${query}`));
+      rows.push(...(Array.isArray(res?.data) ? res.data : []));
+      lastPage = Number(res?.meta?.last_page) || 1;
+      total = Number(res?.meta?.total) || rows.length;
+      const goal = limit ? Math.min(limit, total) : total;
+      this.exportProgressText = this.t('export_progress')
+        .replace('{loaded}', Math.min(rows.length, goal).toLocaleString(this.i18n.getDateLocale()))
+        .replace('{total}', goal.toLocaleString(this.i18n.getDateLocale()));
+      this.cd.markForCheck();
+      page++;
+    } while (page <= lastPage && (!limit || rows.length < limit));
+
+    return limit ? rows.slice(0, limit) : rows;
   }
 
   async handleExportFormatSelected(selection: ExportSelection): Promise<void> {
@@ -837,7 +897,8 @@ get importEnumHints(): ImportEnumHint[] {
     const { format, columnKeys, rawFormat } = selection;
 
     try {
-      const allData = await this.resolveExportData(rawFormat ? `raw_${format}` : format);
+      const loaded = await this.resolveExportData(rawFormat ? `raw_${format}` : format, selection.limit ?? null);
+      const allData = this.exportRowMap && !rawFormat ? loaded.map(row => this.exportRowMap!(row)) : loaded;
 
       if (allData.length === 0) {
         this.alertDialogService.open(this.t('export_no_data_title'), this.t('export_no_data_message'), 'warning');
@@ -867,6 +928,7 @@ get importEnumHints(): ImportEnumHint[] {
       }
     } finally {
       this.isExporting = false;
+      this.exportProgressText = '';
       this.showExportPopup = false;
       this.exportSelectedOnly = false;
       this.cd.markForCheck();

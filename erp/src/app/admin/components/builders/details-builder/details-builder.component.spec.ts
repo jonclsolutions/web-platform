@@ -344,7 +344,7 @@ describe('DetailsBuilderComponent', () => {
    * @description A 'lines' column keeps the line breaks of its value (a note, "key: value" lines)
    *   in an element without template whitespace; an empty one is "-".
    * @input embedded values {context: 'a: 1\nb: 2', none: ''} with two 'lines' columns.
-   * @output .details-lines texts 'a: 1\nb: 2' and '-'; white-space pre-line.
+   * @output .details-lines texts 'a: 1\nb: 2' and '-'; white-space pre-wrap (indentation kept).
    */
   it('keeps the line breaks of a lines column', () => {
     fixture.componentRef.setInput('embedded', true);
@@ -356,7 +356,7 @@ describe('DetailsBuilderComponent', () => {
     fixture.detectChanges();
     const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.details-lines')) as HTMLElement[];
     expect(cells.map(c => c.textContent)).toEqual(['a: 1\nb: 2', '-']);
-    expect(getComputedStyle(cells[0]).whiteSpace).toBe('pre-line');
+    expect(getComputedStyle(cells[0]).whiteSpace).toBe('pre-wrap');
   });
 
   /**

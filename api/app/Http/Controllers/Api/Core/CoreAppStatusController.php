@@ -59,7 +59,8 @@ class CoreAppStatusController extends Controller
 
     /**
      * @description Availability and diagnosis of one application; a failing read gives `error`
-     *   (the reason only goes to the server log).
+     *   (the reason only goes to the server log). Errors are all AuditLog::ERROR_EVENTS of its
+     *   log - also its crashes (the application log writes them there since 2026-11-30).
      * @param AppManifest $app
      * @return array<string, mixed>
      */
@@ -70,11 +71,11 @@ class CoreAppStatusController extends Controller
             $log = $app->logModel();
             $since = now()->subDay();
             $activity = $log::query()->where('created_at', '>=', $since)->count();
-            $errors = $log::query()->where('event_type', AuditLog::EVENT_ERROR)->where('created_at', '>=', $since)->count();
-            $recentErrors = $errors === 0 ? 0 : $log::query()->where('event_type', AuditLog::EVENT_ERROR)
+            $errors = $log::query()->whereIn('event_type', AuditLog::ERROR_EVENTS)->where('created_at', '>=', $since)->count();
+            $recentErrors = $errors === 0 ? 0 : $log::query()->whereIn('event_type', AuditLog::ERROR_EVENTS)
                 ->where('created_at', '>=', now()->subMinutes(self::RECENT_ERROR_MINUTES))->count();
             $lastActivity = $log::query()->max('created_at');
-            $lastError = $log::query()->where('event_type', AuditLog::EVENT_ERROR)->max('created_at');
+            $lastError = $log::query()->whereIn('event_type', AuditLog::ERROR_EVENTS)->max('created_at');
         } catch (Throwable $e) {
             Log::warning('Application status check failed', ['app' => $app->id(), 'error' => $e->getMessage()]);
 

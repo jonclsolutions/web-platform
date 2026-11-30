@@ -231,7 +231,8 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         Route::put('/calendar-events/{id}', [CoreCalendarEventController::class, 'update'])->middleware('throttle:60,1');
         Route::delete('/calendar-events/{id}', [CoreCalendarEventController::class, 'destroy'])->middleware('throttle:60,1');
 
-        // POST without a permission middleware - writes an audit entry of the user's own action (see
+        // Read only - every row of the log is written by the server itself (LogsActivity,
+        // DatabaseLogHandler, LogDataExport); there is no write endpoint.
         Route::prefix('logs')->group(function () {
             // Own permission, not the Core tab: the log holds e-mail and IP addresses of every account.
             Route::get('/',     [CoreLogController::class, 'index'])
@@ -273,6 +274,9 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         // Periods of the personal data + an immediate run of the daily `retention:purge`.
         Route::prefix('retention_settings')->group(function () {
             Route::get('/', [CoreRetentionSettingController::class, 'index'])
+                ->middleware('permission:core-legal-config-view');
+            // How many audit log rows a period would delete (shown before a shorter one / the purge).
+            Route::get('/impact', [CoreRetentionSettingController::class, 'impact'])
                 ->middleware('permission:core-legal-config-view');
             Route::put('/', [CoreRetentionSettingController::class, 'update'])
                 ->middleware('permission:core-legal-config-update');

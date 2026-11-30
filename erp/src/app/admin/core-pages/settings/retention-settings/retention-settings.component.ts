@@ -13,8 +13,13 @@
  * read-only. A destructive run is always confirmed first.
  * @note The security monitoring keeps its records for its own period (Security monitoring →
  * Overview); an account that sees it gets a link there.
+ * @note Audit logs (2026-11-30, LG-01 / LG-05): at least 365 days, never off. A shorter period
+ * deletes their history - only a sysadmin or an account with `core-logs-delete` gets the shorter
+ * choices, the save first shows how many log rows go (GET impact) and the API asks for the
+ * password; the immediate clean-up names the log rows it deletes and asks for the password too
+ * (the step-up prompt of app.config.ts).
  * @dependencies
- * - DataHandler: `core/retention_settings` (GET / PUT) and `core/retention_settings/purge` (POST).
+ * - DataHandler: `core/retention_settings` (GET / PUT), `…/impact` (GET) and `…/purge` (POST).
  * - ResourceCacheService: the settings are kept 3 min (switching tabs / pages makes no request);
  *   a save and a clean-up drop them.
  * - AdminLocalizationService: texts of the section `retention-settings`; a language switch
@@ -36,6 +41,7 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 import { PermissionService } from '../../../../core/auth/services/permission.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { AdminDatePipe } from '../../../shared-date/admin-date.pipe';
 
 /** @description One retention setting of the API (core_retention_settings). */
@@ -57,6 +63,18 @@ interface PurgeResult {
 
 /** @description Periods offered in the select (days); null = off. A custom value of the API is added. */
 export const RETENTION_OPTIONS: (number | null)[] = [null, 30, 90, 180, 365, 730, 1095, 1825, 3650];
+
+/** @description Kind of data of the audit logs (core + applications). */
+export const AUDIT_LOGS_KEY = 'audit_logs';
+
+/** @description Shortest period of the audit logs (CoreRetentionSetting::AUDIT_LOGS_MIN_DAYS of the API). */
+export const AUDIT_LOGS_MIN_DAYS = 365;
+
+/** @description What a period of the audit logs deletes now (GET core/retention_settings/impact). */
+interface AuditLogImpact {
+  retention_days: number | null;
+  deleted_count: number;
+}
 
 /** Key of the cached settings (ResourceCacheService, default 3 min) - dropped after a save / clean-up. */
 export const RETENTION_CACHE_KEY = 'core:retention_settings';
@@ -88,6 +106,11 @@ export class RetentionSettingsComponent implements OnInit {
   readonly canEdit = this.permissions.hasPermission('core-legal-config-update');
   /** The account sees the security monitoring - the link to its own retention is offered. */
   readonly canViewSecurity = inject(AuthService).getUserRole() === 'sysadmin' || this.permissions.hasPermission('core-security-view');
+  /** The account may shorten the period of the audit logs (it deletes their history). */
+  readonly canDeleteLogs = inject(AuthService).getUserRole() === 'sysadmin' || this.permissions.hasPermission('core-logs-delete');
+
+  /** The stored periods by kind of data - a lower choice shortens the period. */
+  private stored: Record<string, number | null> = {};
 
   constructor() {
     this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => this.cd.markForCheck());
@@ -121,9 +144,19 @@ export class RetentionSettingsComponent implements OnInit {
    */
   optionsFor(setting: RetentionSetting): (number | null)[] {
     const custom = setting.retention_days;
-    if (RETENTION_OPTIONS.includes(custom)) return RETENTION_OPTIONS;
-    const days = [...RETENTION_OPTIONS.filter((d): d is number => d !== null), custom as number].sort((x, y) => x - y);
-    return [null, ...days];
+    const all = RETENTION_OPTIONS.includes(custom)
+      ? RETENTION_OPTIONS
+      : [null, ...[...RETENTION_OPTIONS.filter((d): d is number => d !== null), custom as number].sort((x, y) => x - y)];
+    if (setting.data_key !== AUDIT_LOGS_KEY) return all;
+    // The audit logs: at least a year, never off; shorter than stored only with core-logs-delete.
+    const stored = this.stored[AUDIT_LOGS_KEY];
+    const floor = !this.canDeleteLogs && typeof stored === 'number' ? Math.max(stored, AUDIT_LOGS_MIN_DAYS) : AUDIT_LOGS_MIN_DAYS;
+    return all.filter((d): d is number => d !== null && (d >= floor || d === custom));
+  }
+
+  /** @description Whether the period of the audit logs cannot be shortened by this account (hint). */
+  isLogsLocked(setting: RetentionSetting): boolean {
+    return setting.data_key === AUDIT_LOGS_KEY && this.canEdit && !this.canDeleteLogs;
   }
 
   /**
@@ -136,9 +169,24 @@ export class RetentionSettingsComponent implements OnInit {
     return RETENTION_OPTIONS.includes(days) ? this.t(`option_${days}`) : this.t('option_days').replace('{n}', String(days));
   }
 
-  /** @description Stores all periods. */
-  save(): void {
+  /**
+   * @description Stores all periods. A shorter period of the audit logs first says how many log
+   *   rows go and saves only after the confirmation (the API then asks for the password).
+   */
+  async save(): Promise<void> {
     if (this.saving || !this.canEdit) return;
+    const logs = this.settings.find(row => row.data_key === AUDIT_LOGS_KEY);
+    const storedLogs = this.stored[AUDIT_LOGS_KEY];
+    if (logs && typeof logs.retention_days === 'number' && typeof storedLogs === 'number' && logs.retention_days < storedLogs) {
+      const impact = await this.loadLogImpact(logs.retention_days);
+      if (impact === null) return;
+      const confirmed = await this.confirm.open(
+        this.t('logs_shorten_title'),
+        this.t('logs_shorten_message').replace('{count}', this.count(impact.deleted_count)).replace('{days}', String(logs.retention_days)),
+        { confirm: this.t('logs_shorten_confirm') }
+      );
+      if (!confirmed) return;
+    }
     this.saving = true;
     this.cd.markForCheck();
     const payload = { settings: this.settings.map(s => ({ data_key: s.data_key, retention_days: s.retention_days })) };
@@ -160,7 +208,12 @@ export class RetentionSettingsComponent implements OnInit {
    */
   async purgeNow(): Promise<void> {
     if (this.purging || !this.canEdit) return;
-    const confirmed = await this.confirm.open(this.t('purge_confirm_title'), this.t('purge_confirm_message'));
+    // How many log rows go now (by the stored period) - named in the confirmation.
+    const impact = await this.loadLogImpact(null);
+    const logsNote = impact && impact.deleted_count > 0
+      ? ' ' + this.t('purge_confirm_logs').replace('{count}', this.count(impact.deleted_count)).replace('{days}', String(impact.retention_days ?? ''))
+      : '';
+    const confirmed = await this.confirm.open(this.t('purge_confirm_title'), this.t('purge_confirm_message') + logsNote);
     if (!confirmed) return;
 
     this.purging = true;
@@ -187,6 +240,32 @@ export class RetentionSettingsComponent implements OnInit {
     });
   }
 
+  /**
+   * @description How many log rows a period of the audit logs would delete now.
+   * @param days The period, null = the stored one.
+   * @returns The impact, null when it could not be loaded (the data handler shows the error).
+   */
+  private async loadLogImpact(days: number | null): Promise<AuditLogImpact | null> {
+    const query = days === null ? '' : `?retention_days=${days}`;
+    try {
+      return await firstValueFrom(this.dataHandler.get<AuditLogImpact>(`core/retention_settings/impact${query}`));
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * @description A number with the thousands separator of the admin language.
+   * @param value Number.
+   */
+  private count(value: number): string {
+    try {
+      return new Intl.NumberFormat(this.i18n.getDateLocale()).format(value);
+    } catch {
+      return String(value);
+    }
+  }
+
   /** @description Label of a kind of data; the key itself when it has no label (e.g. portal sessions). */
   private keyLabel(key: string): string {
     const label = this.t(`key_${key}`);
@@ -195,6 +274,9 @@ export class RetentionSettingsComponent implements OnInit {
 
   /** @description Copies the rows, so the form edits never change the API answer. */
   private copy(rows: RetentionSetting[] | null | undefined): RetentionSetting[] {
-    return (rows ?? []).map(r => ({ ...r }));
+    const copied = (rows ?? []).map(r => ({ ...r }));
+    // Every answer of the API is the stored state.
+    this.stored = Object.fromEntries(copied.map(row => [row.data_key, row.retention_days]));
+    return copied;
   }
 }
