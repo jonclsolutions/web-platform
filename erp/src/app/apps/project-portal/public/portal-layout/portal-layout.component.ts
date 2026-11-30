@@ -14,10 +14,11 @@
  *   session.
  * @security See PortalSessionService - the session is an HttpOnly cookie, any 401 opens the login.
  * @dependencies PortalSessionService (provided here - one per opened portal), ProjectPortalLocalizationService,
- *   PortalLanguageSwitcherComponent
+ *   PortalLanguageSwitcherComponent, UiThemeService (the colour mode of the client account - dark
+ *   only while the portal is shown)
  */
 
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, effect, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -26,6 +27,7 @@ import { PortalLanguageSwitcherComponent } from '../language-switcher/portal-lan
 import { PortalSessionService } from '../portal-session.service';
 import { PORTAL_SECTIONS, PortalSection, PublicProject, isPortalSection } from '../portal.models';
 import { portalTexts, keepPortalOutOfSearch } from '../portal-ui';
+import { UiThemeService } from '../../../../core/services/ui-theme.service';
 
 /** localStorage key of the collapsed menu (a per-browser convenience only). */
 export const PORTAL_SIDEBAR_STORAGE_KEY = 'pp_sidebar_collapsed';
@@ -51,6 +53,8 @@ export class PortalLayoutComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   readonly session = inject(PortalSessionService);
+  /** Colour mode the client account chose (portal My account) - applies while the portal is shown. */
+  private readonly uiTheme = inject(UiThemeService);
   readonly t = portalTexts();
 
   /** Items of the upper part of the left menu. */
@@ -65,6 +69,11 @@ export class PortalLayoutComponent implements OnInit {
   constructor() {
     // Private links with the client's data - never in a search engine (VP-08).
     keepPortalOutOfSearch();
+    // The mode of the signed-in account (also after it is changed in My account).
+    effect(() => {
+      const account = this.session.project()?.account;
+      if (account) this.uiTheme.setTheme('portal', account.ui_theme);
+    });
   }
 
   ngOnInit(): void {
@@ -83,6 +92,10 @@ export class PortalLayoutComponent implements OnInit {
     // The resolver of the route already asked the API (session valid); without a project it
     // redirected to the login, so this is only a safety net.
     const project = this.route.snapshot.data['project'] as PublicProject | undefined;
+    // The colour mode of the account from the first frame; light again when the portal is left.
+    if (project?.account) this.uiTheme.setTheme('portal', project.account.ui_theme);
+    this.uiTheme.attach('portal');
+    this.destroyRef.onDestroy(() => this.uiTheme.detach('portal'));
     this.session.token = token;
     if (project) this.session.start(token, project); else this.session.goToLogin();
   }

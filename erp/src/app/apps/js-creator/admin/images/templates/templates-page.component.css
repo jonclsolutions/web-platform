@@ -18,7 +18,7 @@
   padding: 7px 10px;
   border: 1px solid var(--color-zinc-200);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-white);
   font: inherit;
   font-size: 0.8rem;
   color: var(--color-zinc-800);
@@ -58,7 +58,7 @@
   align-items: center;
   justify-content: center;
   width: min(100%, calc(196px * var(--tp-ratio, 1)));
-  background: #fff;
+  background: var(--color-white);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
   overflow: hidden;
 }
@@ -81,7 +81,7 @@
 
 /* A block usually has a transparent background: its frame shows the checkerboard of transparency. */
 .tp-card--block .tp-frame {
-  background-color: #fff;
+  background-color: var(--color-white);
   background-image:
     linear-gradient(45deg, var(--color-zinc-100) 25%, transparent 25%),
     linear-gradient(-45deg, var(--color-zinc-100) 25%, transparent 25%),
@@ -117,7 +117,7 @@
   height: 30px;
   border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
+  background: color-mix(in srgb, var(--color-white) 92%, transparent);
   color: var(--color-zinc-500);
   font-size: 1.05rem;
   line-height: 30px;
@@ -143,7 +143,7 @@
   padding: 4px 10px 4px 4px;
   border: 1px solid var(--color-zinc-200);
   border-radius: 10px;
-  background: #fff;
+  background: var(--color-white);
   cursor: pointer;
   font-size: 0.78rem;
   color: var(--color-zinc-800);

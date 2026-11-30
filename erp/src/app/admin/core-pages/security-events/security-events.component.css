@@ -152,7 +152,7 @@
 .sec-tooltip-total {
   margin-top: 5px;
   padding-top: 5px;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  border-top: 1px solid color-mix(in srgb, var(--color-white) 18%, transparent);
   font-weight: 700;
 }
 .sec-chart-bar {
@@ -170,7 +170,7 @@
 .sec-bar-seg { width: 100%; transition: height 0.2s ease; }
 .sec-bar-info     { background: var(--color-zinc-400); }
 .sec-bar-warning  { background: var(--color-amber-600); }
-.sec-bar-critical { background: #dc2626; }
+.sec-bar-critical { background: var(--color-red-600); }
 .sec-chart-label {
   margin-top: 6px;
   font-size: 0.62rem;
@@ -297,7 +297,7 @@
 .sec-btn-primary { background: var(--color-zinc-900); color: var(--color-white); }
 .sec-btn-primary:hover:not(:disabled) { background: var(--color-black); }
 .sec-btn-danger { background: var(--color-rose-50); color: var(--color-rose-700); border-color: var(--color-rose-200); }
-.sec-btn-danger:hover:not(:disabled) { background: #ffe4e6; border-color: var(--color-rose-700); }
+.sec-btn-danger:hover:not(:disabled) { background: var(--color-rose-100); border-color: var(--color-rose-700); }
 .sec-mini-spin { display: inline-block; animation: sec-spin 0.8s linear infinite; }
 @keyframes sec-spin { to { transform: rotate(360deg); } }
 
@@ -401,7 +401,7 @@
   color: var(--color-amber-800);
 }
 .sec-explanation-recommendation .sec-explanation-text {
-  color: #78350f;
+  color: var(--color-amber-900);
 }
 
 @media (max-width: 640px) {

@@ -41,9 +41,10 @@
  * - PermissionService: Synchronizes user permissions within the application.
  * - GenericTableService, ResourceCacheService: Their caches are dropped when the logged-in user
  *   changes or signs out - no circular dependency, neither depends on AuthService.
+ * - UiThemeService: the colour mode of the account (`user.ui_theme` of every session answer).
  */
 
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, BehaviorSubject, NEVER, of, throwError, timer, Subject, distinctUntilChanged } from 'rxjs';
 import { tap, catchError, switchMap, takeUntil, map, finalize, shareReplay } from 'rxjs/operators';
@@ -52,6 +53,7 @@ import { ApiEnvelope } from '../../shared/interfaces/api-envelope';
 import { PermissionService } from './services/permission.service';
 import { GenericTableService } from '../services/generic-table.service';
 import { ResourceCacheService } from '../services/resource-cache.service';
+import { UiThemeService } from '../services/ui-theme.service';
 
 /** Translation key (login.errors.*) of an auth error the backend sent no message for. */
 export type AuthErrorKey = 'too_many_attempts' | 'login_failed' | 'verification_failed' | 'request_failed';
@@ -91,7 +93,7 @@ export interface AuthSessionResponse {
   /** Slot of the account's refresh cookie - this tab sends it with every refresh. */
   session_slot?: string;
   token: string;
-  user: { id?: number | string; user_login_id?: number | string; user_email: string; full_name?: string | null; avatar_url?: string | null };
+  user: { id?: number | string; user_login_id?: number | string; user_email: string; full_name?: string | null; avatar_url?: string | null; ui_theme?: string | null };
   user_roles?: string[];
   user_permissions?: string[];
   /** "Remember me" of the login (also on every refresh) - where the session hint is kept. */
@@ -201,6 +203,9 @@ export class AuthService implements OnDestroy {
 
   /** Reloads the page - a property so that the unit tests can replace it. */
   public reloadPage: () => void = () => window.location.reload();
+
+  /** Colour mode of the administration - the account's choice comes with every session answer. */
+  private readonly uiTheme = inject(UiThemeService);
 
   /** Opens the login page (full page load) - a property so that the unit tests can replace it. */
   public openLoginPage: () => void = () => window.location.assign('/auth/login');
@@ -550,6 +555,8 @@ export class AuthService implements OnDestroy {
     this._userEmailSubject.next(this.session.email);
     this._userNameSubject.next(this.session.fullName);
     this._avatarUrlSubject.next(response.user.avatar_url ?? null);
+    // The colour mode the account chose (My account → Preferences) - in every browser it signs in.
+    this.uiTheme.setTheme('admin', response.user.ui_theme);
     this._isLoggedIn.next(true);
     this.startTokenRefreshTimer();
   }

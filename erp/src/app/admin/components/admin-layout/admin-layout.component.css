@@ -894,7 +894,7 @@
 .global-loading-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(255, 255, 255, 0.75);
+  background: color-mix(in srgb, var(--color-white) 75%, transparent);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1023,4 +1023,13 @@
 
 @media (max-width: 480px) {
   .header-brand { display: none; }
+}
+
+/* Dark mode (0344): the selected item is a dark grey pill with light text - no large bright area. */
+:host-context(html[data-theme='dark']) .module-switcher .apps-switcher-btn.active,
+:host-context(html[data-theme='dark']) .module-current-pill,
+:host-context(html[data-theme='dark']) .apps-menu-item.active,
+:host-context(html[data-theme='dark']) .admin-nav li a.active {
+  background: var(--color-zinc-200);
+  color: var(--color-zinc-900);
 }

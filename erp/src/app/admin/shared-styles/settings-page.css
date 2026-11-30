@@ -253,8 +253,8 @@
   justify-content: center;
   width: 20px;
   height: 20px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: color-mix(in srgb, var(--color-white) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-white) 25%, transparent);
   border-radius: 999px;
   cursor: pointer;
   color: inherit;
@@ -269,7 +269,7 @@
 
 .ew-tab-action-btn:hover { background: var(--border); color: var(--text); }
 
-.ew-lang-tab--active .ew-tab-action-btn:hover { background: rgba(255, 255, 255, 0.3); color: var(--color-white); }
+.ew-lang-tab--active .ew-tab-action-btn:hover { background: color-mix(in srgb, var(--color-white) 30%, transparent); color: var(--color-white); }
 
 .ew-tab-action-btn--danger:hover { background: var(--error-dim); color: var(--error); border-color: var(--error-mid); }
 
@@ -463,6 +463,7 @@
 .ew-row--missing .ew-td-key { background: var(--warn-dim); }
 
 .ew-row--missing .ew-td-val { background: #fffef7; }
+:host-context(html[data-theme='dark']) .ew-row--missing .ew-td-val { background: #2a2614; } /* dark mode */
 
 .ew-key-text {
   font-family: var(--ff-mono);

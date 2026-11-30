@@ -136,6 +136,12 @@
   color: #842029;
 }
 
+/* Dark mode (2026-11-30): this file keeps its own light colours - their dark values. */
+:host-context(html[data-theme='dark']) .success-dialog { background-color: #12372a; color: #a7f3d0; }
+:host-context(html[data-theme='dark']) .info-dialog { background-color: #0c2a3a; color: #93c5fd; }
+:host-context(html[data-theme='dark']) .warning-dialog { background-color: #3a2c10; color: #fcd34d; }
+:host-context(html[data-theme='dark']) .danger-dialog { background-color: #3a1719; color: #fecaca; }
+
 /* Slide-in animation from the right */
 @keyframes slideInRight {
   from {

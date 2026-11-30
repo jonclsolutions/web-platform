@@ -135,6 +135,27 @@ background: var(--color-emerald-50);
 - A colour used in only one look (e.g. the violet `#a67dff` of the public web) belongs to that
   look's `theme.css`, not here.
 
+### 4.1a Dark mode – `:root[data-theme='dark']`
+
+The administration (every application, the manual) and the client project portal have a dark mode
+the account chooses for itself (My account → Preferences; portal My account). It is **only colours**:
+`tokens.css` gives the same `--color-*` names dark values under `:root[data-theme='dark']` (the scale
+turns over – 50 = darkest surface, 900 = lightest text) and `color-scheme: dark`. `UiThemeService`
+(`core/services/ui-theme.service.ts`) puts `data-theme="dark"` on `<html>` only while the admin layout,
+the manual or the portal layout is shown – the public web, the e-shop and the sign-in pages never get it.
+
+Rules for admin / portal CSS:
+
+- Use `--color-*` tokens (or a theme token built on them) – then nothing else is needed. A literal
+  `#fff` or `#18181b` does not follow the mode.
+- A translucent white / black surface: `color-mix(in srgb, var(--color-white) 75%, transparent)`
+  instead of `rgba(255, 255, 255, 0.75)` (identical in the light mode).
+- A colour of its own (a pastel badge, an alert) keeps its light value and adds its dark value:
+  `:host-context(html[data-theme='dark']) .x { background: …; color: …; }`.
+- White text **on a photo** (an overlay) stays a literal `#fff` – it must stay white in both modes.
+- A canvas (charts) reads the tokens at drawing time (`getComputedStyle(document.documentElement)`);
+  an export that must look printed (PDF) draws in the light mode (`UiThemeService.suspend()`).
+
 ### 4.2 Looks (themes) – `theme.css`
 
 The app has four looks that use the **same token names with different values**:

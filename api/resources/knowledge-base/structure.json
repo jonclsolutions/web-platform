@@ -57,7 +57,7 @@
       "group": "core",
       "order": 19,
       "permission": null,
-      "devNote": "PersonalInfoComponent, route 'core/personal-info' (label Můj účet), no permission (every signed-in user; ACCOUNT_PAGES at the bottom of every sidebar + the account panel of the header). Tabs Profil / Zabezpečení / Předvolby (?tab=security|preferences): photo + own name/e-mail, self-service 2FA + změna hesla, jazyk administrace (prohlížeč) + vyskakovací upozornění + e-maily o kritických bezpečnostních událostech (notify_security_alerts, jen sysadmin / core-security-view).",
+      "devNote": "PersonalInfoComponent, route 'core/personal-info' (label Můj účet), no permission (every signed-in user; ACCOUNT_PAGES at the bottom of every sidebar + the account panel of the header). Tabs Profil / Zabezpečení / Předvolby (?tab=security|preferences): photo + own name/e-mail, self-service 2FA + změna hesla, jazyk administrace (prohlížeč) + vyskakovací upozornění + e-maily o kritických bezpečnostních událostech (notify_security_alerts, jen sysadmin / core-security-view) + vzhled světlý / tmavý (users.ui_theme, PUT user/preferences, UiThemeService).",
       "sections": {
         "edit-profile": "core-administrators-update",
         "security-alerts": "core-security-view"

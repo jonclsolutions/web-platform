@@ -68,6 +68,9 @@
     "password_change_success_message": "Heslo bylo úspěšně změněno. Ostatní přihlášení tohoto účtu byla ukončena.",
     "password_change_error": "Chyba při změně hesla. Zkontrolujte prosím původní heslo.",
     "language_heading": "Jazyk administrace",
+    "appearance_heading": "Vzhled administrace",
+    "appearance_light": "Světlý",
+    "appearance_dark": "Tmavý",
     "notifications_heading": "Notifikace",
     "notifications_toasts_label": "Zobrazovat vyskakovací upozornění na nové záznamy",
     "notifications_toasts_hint": "Platí jen v tomto prohlížeči. Červená čísla nepřečtených záznamů v menu se zobrazují vždy."

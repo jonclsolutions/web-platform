@@ -20,6 +20,7 @@ import { throwError } from 'rxjs';
 
 import { AdminLayoutComponent, NAV_COLLAPSED_STORAGE_KEY } from './admin-layout.component';
 import { ScrollLockService } from '../../../core/services/scroll-lock.service';
+import { UiThemeService } from '../../../core/services/ui-theme.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 import { AdminModulesService } from '../../admin-modules.service';
 import { navOf } from '../../admin-navigation.config';
@@ -60,6 +61,22 @@ describe('AdminLayoutComponent', () => {
     expect(component.isLoggedIn).toBeTrue();
     expect(component.userRole).toBe('admin');
     expect(component.userEmail).toBe('admin@example.test');
+  });
+
+  /**
+   * @description The colour mode of the account applies while the administration is shown and
+   *   never outside it (the public web after leaving the admin).
+   * @input admin mode dark; ngOnInit(); ngOnDestroy().
+   * @output <html data-theme="dark">; no attribute after destroy.
+   */
+  it('shows the colour mode of the account only inside the administration', () => {
+    const theme = TestBed.inject(UiThemeService);
+    theme.setTheme('admin', 'dark');
+    component.ngOnInit();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    component.ngOnDestroy();
+    expect(document.documentElement.hasAttribute('data-theme')).toBeFalse();
+    theme.setTheme('admin', 'light');
   });
 
   /**

@@ -94,9 +94,9 @@
 .btn-action.view {
   background: var(--color-indigo-50);
   color: var(--color-indigo-700);
-  border-color: #c7d2fe;
+  border-color: var(--color-indigo-200);
 }
-.btn-action.view:hover { background: #e0e7ff; }
+.btn-action.view:hover { background: var(--color-indigo-100); }
 
 .btn-action.download {
   background: var(--color-emerald-50);

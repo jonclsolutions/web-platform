@@ -302,7 +302,7 @@
 
 .btn-add-product:hover {
   background: var(--color-emerald-100);
-  border-color: #6ee7b7;
+  border-color: var(--color-emerald-300);
 }
 
 .add-product-section {

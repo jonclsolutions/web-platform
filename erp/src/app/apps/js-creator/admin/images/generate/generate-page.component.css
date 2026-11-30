@@ -319,7 +319,7 @@
   padding: 5px 10px;
   border: 1px solid var(--color-zinc-300);
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-white);
   font: inherit;
   font-size: 0.75rem;
   color: var(--color-zinc-700);
@@ -327,7 +327,7 @@
 }
 
 .gen-tab:focus-visible { outline: 2px solid var(--color-amber-500); }
-.gen-tab--on { border-color: var(--color-zinc-900); background: var(--color-zinc-900); color: #fff; }
+.gen-tab--on { border-color: var(--color-zinc-900); background: var(--color-zinc-900); color: var(--color-white); }
 
 .gen-result + .gen-result { margin-top: 8px; }
 
@@ -337,7 +337,7 @@
     @usage: label.gen-zone-pick > span + select; ul.gen-zone-hits > li
 */
 .gen-zone-pick { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 0.75rem; color: var(--color-zinc-600); }
-.gen-zone-pick select { font: inherit; padding: 4px 8px; border: 1px solid var(--color-zinc-300); border-radius: 8px; background: #fff; }
+.gen-zone-pick select { font: inherit; padding: 4px 8px; border: 1px solid var(--color-zinc-300); border-radius: 8px; background: var(--color-white); }
 
 .gen-zone-hits {
   margin: 10px 0 0;
@@ -373,11 +373,11 @@
 
 .gen-limit { padding: 2px 8px; border-radius: 999px; background: var(--color-zinc-100); color: var(--color-zinc-600); font-size: 0.72rem; }
 
-.gen-limit--over { background: #ffe4e6; color: var(--color-rose-700); font-weight: 600; }
+.gen-limit--over { background: var(--color-rose-100); color: var(--color-rose-700); font-weight: 600; }
 
 .gen-hashtags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 
-.gen-hashtag { padding: 4px 10px; border: 1px solid var(--color-zinc-200); border-radius: 999px; background: #fff; font-size: 0.75rem; cursor: pointer; }
+.gen-hashtag { padding: 4px 10px; border: 1px solid var(--color-zinc-200); border-radius: 999px; background: var(--color-white); font-size: 0.75rem; cursor: pointer; }
 
 .gen-hashtag:focus-visible { outline: 2px solid var(--color-amber-500); }
 
@@ -387,4 +387,4 @@
 
 .gen-default-folder { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.78rem; color: var(--color-zinc-700); }
 
-.gen-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: #fffbeb; font-size: 0.8rem; color: var(--color-zinc-800); }
+.gen-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--color-amber-50); font-size: 0.8rem; color: var(--color-zinc-800); }

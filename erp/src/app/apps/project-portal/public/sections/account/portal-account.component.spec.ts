@@ -7,7 +7,8 @@
  * @description Unit tests of PortalAccountComponent (My account): account data and how it signs
  *   in, the client's own e-mail notifications (form from the saved settings, e-mail required,
  *   save, failure, reset) and the change of the e-mail confirmed by a code (VP-09: the new address
- *   waits, code / send again / cancel, limits, the result of the confirmation link).
+ *   waits, code / send again / cancel, limits, the result of the confirmation link), the colour
+ *   mode of the portal (applied at once, saved for the account, a failure puts it back).
  * @dependencies ../../portal.testing (stubs, sample data, Router spy); ActivatedRoute stub with
  *   the query of the address; fakeAsync for timers.
  */
@@ -17,6 +18,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PortalTestContext, failWith, setUpPortal, testProject } from '../../portal.testing';
 import { PortalAccountComponent } from './portal-account.component';
+import { UiThemeService } from '../../../../../core/services/ui-theme.service';
 
 describe('PortalAccountComponent', () => {
   /** Sets up the portal for the account section with the query of the address. */
@@ -215,6 +217,43 @@ describe('PortalAccountComponent', () => {
     ctx.replies['/tok/account'] = refuse(429, 'EMAIL_CHANGE_LIMIT');
     view.saveAccountSettings();
     expect(view.accountSaveResult).toBe('email_limit');
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The colour mode of the portal: two options at the end of My account; a click
+   *   applies it at once and saves it for the account (the answer replaces the project); the
+   *   active option is marked; a failed save puts the previous mode back with a note.
+   * @input light; click Tmavý (API answers the account dark); click Světlý (API fails).
+   * @output options appearance_light / appearance_dark; post {ui_theme: dark}, mode dark, account
+   *   dark, aria-checked on Tmavý; post {ui_theme: light}, mode dark again, the error note.
+   */
+  it('lets the client choose the colour mode of the portal', fakeAsync(() => {
+    const ctx = setUp();
+    const theme = TestBed.inject(UiThemeService);
+    theme.setTheme('portal', 'light');
+    const fixture = TestBed.createComponent(PortalAccountComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const options = () => Array.from(el.querySelectorAll('.pp-theme-option')) as HTMLButtonElement[];
+    expect(options().map(b => b.textContent!.trim())).toEqual(['appearance_light', 'appearance_dark']);
+
+    ctx.replies['/tok/account'] = () => of({ ...testProject(), account: { ...testProject().account!, ui_theme: 'dark' as const } });
+    options()[1].click();
+    fixture.detectChanges();
+    expect(ctx.post).toHaveBeenCalledWith('projects/public/tok/account', { ui_theme: 'dark' });
+    expect(theme.theme('portal')()).toBe('dark');
+    expect(ctx.session.project()!.account!.ui_theme).toBe('dark');
+    expect(options()[1].getAttribute('aria-checked')).toBe('true');
+
+    ctx.replies['/tok/account'] = failWith(500);
+    options()[0].click();
+    fixture.detectChanges();
+    expect(ctx.post).toHaveBeenCalledWith('projects/public/tok/account', { ui_theme: 'light' });
+    expect(theme.theme('portal')()).toBe('dark');
+    expect(el.querySelector('.pp-account-theme .pp-file-error')!.textContent!.trim()).toBe('appearance_error');
+    theme.setTheme('portal', 'light');
     fixture.destroy();
     discardPeriodicTasks();
   }));

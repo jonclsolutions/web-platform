@@ -12,7 +12,11 @@
  *   confirmed - the server keeps it waiting and sends a code + link to it; this page then shows the
  *   waiting address with the code field, "send again" and "cancel the change". The link of the
  *   e-mail is handled by the session resolver, which opens this page with `?email=confirmed|invalid`.
- * @dependencies PortalSessionService (provided by PortalLayoutComponent), ActivatedRoute, Router
+ * @note Appearance (2026-11-30): the client chooses the colour mode of the portal (light / dark)
+ *   for its account - it applies at once and is saved right away (`ui_theme`), a failed save puts
+ *   the previous mode back. Only the colours change.
+ * @dependencies PortalSessionService (provided by PortalLayoutComponent), ActivatedRoute, Router,
+ *   UiThemeService (the colour mode of the portal)
  */
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
@@ -22,6 +26,7 @@ import { Observable, Subject, finalize, takeUntil } from 'rxjs';
 import { PortalSessionService } from '../../portal-session.service';
 import { PORTAL_NOTIFICATIONS, PortalAccountSettings, PublicProject } from '../../portal.models';
 import { portalTexts } from '../../portal-ui';
+import { UI_THEMES, UiTheme, UiThemeService } from '../../../../../core/services/ui-theme.service';
 
 @Component({
   selector: 'app-portal-account',
@@ -36,6 +41,14 @@ export class PortalAccountComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
   readonly t = portalTexts();
+  private readonly uiTheme = inject(UiThemeService);
+
+  /** Colour modes offered (light, dark). */
+  readonly themes = UI_THEMES;
+  /** The mode is being saved. */
+  themeSaving = false;
+  /** The last save of the mode failed (the previous mode is back). */
+  themeError = false;
 
   /** Kinds of notifications offered. */
   readonly notificationKinds = PORTAL_NOTIFICATIONS;
@@ -109,6 +122,34 @@ export class PortalAccountComponent implements OnInit, OnDestroy {
   /** @description New address waiting for its confirmation (null = none). */
   get pendingEmail(): string | null {
     return this.session.project()?.account?.pending_email ?? null;
+  }
+
+  /** @description Colour mode of the portal of this account. */
+  get theme(): UiTheme {
+    return this.uiTheme.theme('portal')();
+  }
+
+  /**
+   * @description Switches the colour mode: shown at once and saved for the account (every browser
+   *   it signs in from); a failed save puts the previous mode back with a note.
+   * @param mode light | dark.
+   */
+  setTheme(mode: UiTheme): void {
+    if (mode === this.theme || this.themeSaving || !this.session.active) return;
+    const previous = this.theme;
+    this.uiTheme.setTheme('portal', mode);
+    this.themeSaving = true;
+    this.themeError = false;
+    this.cdr.markForCheck();
+    this.session.post<PublicProject>(this.session.path('account'), { ui_theme: mode })
+      .pipe(finalize(() => { this.themeSaving = false; this.cdr.markForCheck(); }), takeUntil(this.destroy$))
+      .subscribe({
+        next: (project) => { if (project) this.session.project.set(project); },
+        error: () => {
+          this.uiTheme.setTheme('portal', previous);
+          this.themeError = true;
+        },
+      });
   }
 
   ngOnDestroy(): void {

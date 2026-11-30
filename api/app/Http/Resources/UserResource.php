@@ -17,6 +17,7 @@
  * blocked - the "Stav" column), `activation_expires_at` (until when the activation link of a
  * pending account works) and `can_manage` (whether the signed-in account may change / delete it -
  * AccountAuthority; false = read-only for them). `dpp_hours_spent` is gone (AC-08).
+ * `ui_theme` (light / dark) - the colour mode the account chose, also in the session answers.
  * @dependencies App\Support\Images\UserAvatar (signed URL of the profile photo),
  *   App\Support\Auth\AccountAuthority (`can_manage`).
  */
@@ -25,6 +26,7 @@ namespace App\Http\Resources;
 
 use App\Support\Auth\AccountAuthority;
 use App\Support\Images\UserAvatar;
+use App\Support\Ui\UiTheme;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -67,6 +69,8 @@ class UserResource extends JsonResource
             'two_fa_forced_by_admin' => (bool) $this->two_fa_forced_by_admin,
             // own choice of the account (My account → Preferences): e-mails about critical security events
             'notify_security_alerts' => (bool) $this->notify_security_alerts,
+            // own choice of the account (My account → Preferences): colour mode of the administration
+            'ui_theme' => UiTheme::of($this->ui_theme),
             'is_blocked' => (bool) $this->is_blocked,
             'activated_at' => $this->activated_at,
             'last_login_at' => $this->last_login_at,

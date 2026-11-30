@@ -19,7 +19,7 @@
   padding: 5px 7px;
   border: 1px solid var(--color-zinc-200);
   border-radius: 6px;
-  background: #fff;
+  background: var(--color-white);
   font: inherit;
   font-size: 0.8rem;
   color: var(--color-zinc-800);
@@ -47,7 +47,7 @@
   padding: 1px;
   border: 1px solid var(--color-zinc-200);
   border-radius: 6px;
-  background: #fff;
+  background: var(--color-white);
   cursor: pointer;
 }
 
@@ -79,7 +79,7 @@
   height: 24px;
   border: 1px solid var(--color-zinc-200);
   border-radius: 6px;
-  background: #fff;
+  background: var(--color-white);
   color: var(--color-zinc-600);
   cursor: pointer;
 }
@@ -132,7 +132,7 @@
   height: 8px;
   border: 1.5px solid var(--color-zinc-400);
   border-radius: 2px;
-  background: #fff;
+  background: var(--color-white);
 }
 
 .jc-anchor-dot:focus-visible { outline: 2px solid var(--color-amber-500); }
@@ -158,9 +158,9 @@
   cursor: pointer;
 }
 
-.jc-swatch--on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--color-amber-500); }
+.jc-swatch--on { box-shadow: 0 0 0 2px var(--color-white), 0 0 0 3px var(--color-amber-500); }
 
-.jc-swatch--add { display: inline-flex; align-items: center; justify-content: center; background: #fff; color: var(--color-zinc-500); font-size: 0.8rem; line-height: 1; }
+.jc-swatch--add { display: inline-flex; align-items: center; justify-content: center; background: var(--color-white); color: var(--color-zinc-500); font-size: 0.8rem; line-height: 1; }
 
 .jc-swatch:focus-visible { outline: 2px solid var(--color-amber-500); outline-offset: 1px; }
 

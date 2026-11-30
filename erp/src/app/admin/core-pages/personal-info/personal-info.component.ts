@@ -28,6 +28,10 @@
  * @note Only the account itself switches the e-mails (the API refuses it for another account).
  * @note Language of the administration: kept in this browser (AdminLocalizationService), the
  * same choice as in the account panel of the header - not stored on the server on purpose.
+ * @note Appearance (2026-11-30): the colour mode of the administration (light / dark) is the
+ * account's choice - applied at once and saved for the account (`PUT user/preferences`), so it
+ * follows the account to every browser (UiThemeService, set again by every session answer). It
+ * applies to the whole administration of every application; the public web and shop stay as they are.
  * @dependencies
  * - RowButtonBuilderComponent: the page tabs and the languages; ActivatedRoute / Router: the tab
  *   in the address.
@@ -58,6 +62,7 @@ import { AdminNotificationsService } from '../../../core/services/admin-notifica
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RowButtonBuilderComponent } from '../../components/builders/row-button-builder/row-button-builder.component';
+import { UI_THEMES, UiTheme, UiThemeService, uiThemeOf } from '../../../core/services/ui-theme.service';
 import { RowButton, RowButtonItems, languageRowButtons } from '../../components/builders/row-button-builder/row-button';
 
 /** Tab of My account. */
@@ -132,6 +137,11 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
   /** Stable buttons of the page tabs and of the languages. */
   private readonly tabButtons = new RowButtonItems();
   private readonly languageButtons = new RowButtonItems();
+  private readonly themeButtons = new RowButtonItems();
+  /** Colour mode of the administration (the account's choice). */
+  private readonly uiTheme = inject(UiThemeService);
+  /** The colour mode is being saved. */
+  isSavingTheme = false;
 
   private crud: EntityCrudService<UserLogin>;
 
@@ -212,6 +222,50 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
   selectLanguage(code: string): void {
     this.i18n.setLanguage(code);
     this.cd.markForCheck();
+  }
+
+  /** @description The two colour modes (sun / moon + name). */
+  get themeItems(): RowButton[] {
+    return this.themeButtons.update(UI_THEMES.map(mode => ({
+      value: mode,
+      label: this.t(`appearance_${mode}`),
+      icon: mode === 'dark' ? 'moon' : 'sun',
+      disabled: this.isSavingTheme,
+    })));
+  }
+
+  /** @description Colour mode the administration is shown in. */
+  get currentTheme(): UiTheme {
+    return this.uiTheme.theme('admin')();
+  }
+
+  /**
+   * @description Switches the colour mode of the administration: shown at once and saved for the
+   *   account (`PUT user/preferences` - every browser it signs in from); a failed save puts the
+   *   previous mode back (the error is shown by the data handler).
+   * @param value light | dark.
+   */
+  selectTheme(value: string): void {
+    const mode = uiThemeOf(value);
+    if (mode === this.currentTheme || this.isSavingTheme) return;
+    const previous = this.currentTheme;
+    this.uiTheme.setTheme('admin', mode);
+    this.isSavingTheme = true;
+    this.cd.markForCheck();
+    this.dataHandler.put('user/preferences', { ui_theme: mode })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.isSavingTheme = false;
+          this.profileService.invalidate();
+          this.cd.markForCheck();
+        },
+        error: () => {
+          this.uiTheme.setTheme('admin', previous);
+          this.isSavingTheme = false;
+          this.cd.markForCheck();
+        },
+      });
   }
 
   ngOnDestroy(): void {

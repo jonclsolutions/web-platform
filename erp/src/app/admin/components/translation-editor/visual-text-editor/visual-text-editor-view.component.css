@@ -118,9 +118,9 @@
   align-items: center;
   gap: 8px 14px;
   padding: 8px 14px;
-  border-bottom: 1px solid #fed7aa;
-  background: #fff7ed;
-  color: #9a3412;
+  border-bottom: 1px solid var(--color-orange-200);
+  background: var(--color-orange-50);
+  color: var(--color-orange-800);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -452,7 +452,7 @@
 
 /* Browser title of the page: loading (the placeholder) / missing. */
 .te-ref--pending { color: var(--text-dim); font-style: italic; }
-.te-ref--missing { color: #c2410c; }
+.te-ref--missing { color: var(--color-orange-700); }
 
 /* Other texts of the page grouped by where they are. */
 .te-hidden-group {
@@ -526,9 +526,9 @@
 .te-changed-revert:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
 
 /* Texts missing in the language on the page (orange as their outline on the page). */
-.te-label--missing { color: #c2410c; }
-.te-missing-item { border-left: 3px solid #f97316; border-radius: 0 8px 8px 0; }
-.te-missing-item.te-hidden-item--on { border-color: #f97316; background: #fff7ed; }
+.te-label--missing { color: var(--color-orange-700); }
+.te-missing-item { border-left: 3px solid var(--color-orange-500); border-radius: 0 8px 8px 0; }
+.te-missing-item.te-hidden-item--on { border-color: var(--color-orange-500); background: var(--color-orange-50); }
 
 .te-modal-text { margin: 0; line-height: 1.5; }
 
@@ -568,3 +568,6 @@
 
 .te-phone-title { margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; }
 .te-phone-text { margin: 0 0 14px; color: var(--text-dim); line-height: 1.5; }
+
+/* Dark mode (2026-11-30): this file keeps its own light colours - their dark values. */
+:host-context(html[data-theme='dark']) .te-saved { color: #6ee7b7; }

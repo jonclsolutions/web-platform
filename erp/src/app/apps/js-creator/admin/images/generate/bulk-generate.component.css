@@ -32,7 +32,7 @@
 
 .bk-name { max-width: 260px; overflow-wrap: anywhere; }
 
-.bk-row--bad td { background: #fff7ed; }
+.bk-row--bad td { background: var(--color-orange-50); }
 
 .bk-problems { margin: 0; padding-left: 16px; color: var(--color-rose-700); }
 

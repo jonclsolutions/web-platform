@@ -50,7 +50,7 @@
   color: var(--color-rose-700);
   border-color: var(--color-rose-200);
 }
-.btn-trash:hover { background-color: #ffe4e6; }
+.btn-trash:hover { background-color: var(--color-rose-100); }
 
 .btn-create {
   background-color: var(--color-emerald-50);
@@ -62,9 +62,9 @@
 .btn-export {
   background-color: var(--color-indigo-50);
   color: var(--color-indigo-700);
-  border-color: #c7d2fe;
+  border-color: var(--color-indigo-200);
 }
-.btn-export:hover { background-color: #e0e7ff; }
+.btn-export:hover { background-color: var(--color-indigo-100); }
 
 /* Active state of toggles (e.g. an active filter) - the button "flips" to a solid color,
    the same pattern as the active tab of the module switcher in the header. */

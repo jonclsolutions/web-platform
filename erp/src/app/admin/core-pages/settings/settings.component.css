@@ -518,7 +518,7 @@
   position: absolute;
   bottom: 0; left: 0; right: 0;
   background: rgba(24, 24, 27, 0.75);
-  color: var(--color-white);
+  color: #fff; /* on a photo - white in both colour modes */
   font-size: 0.68rem;
   font-weight: 700;
   text-align: center;
@@ -556,7 +556,7 @@
 .ws-action-btn:hover:not(:disabled) { background: var(--color-zinc-100); border-color: var(--color-zinc-300); }
 .ws-action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .ws-btn-delete { background: var(--color-rose-50); border-color: var(--color-rose-200); color: var(--color-rose-700); }
-.ws-btn-delete:hover:not(:disabled) { background: #ffe4e6; border-color: var(--color-rose-700); }
+.ws-btn-delete:hover:not(:disabled) { background: var(--color-rose-100); border-color: var(--color-rose-700); }
 .ws-social-add-row {
   padding: 14px 18px;
   display: flex;

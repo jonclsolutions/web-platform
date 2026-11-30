@@ -77,6 +77,7 @@ final class TestSchema
             $t->timestamp('activated_at')->nullable();
             $t->boolean('two_fa_forced_by_admin')->default(false);
             $t->boolean('notify_security_alerts')->default(false);
+            $t->string('ui_theme', 5)->default('light');
             $t->text('internal_note')->nullable();
             $t->string('user_password_hash')->nullable();
             $t->string('user_password_salt')->nullable();

@@ -78,6 +78,7 @@ class ProjectAccount extends Model
         'notify_updates',
         'notify_approvals',
         'language',
+        'ui_theme',
     ];
 
     protected $hidden = [

@@ -139,7 +139,7 @@
   color: var(--color-rose-800);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  background: #ffe4e6;
+  background: var(--color-rose-100);
 }
 .import-error-row {
   display: flex;
@@ -150,7 +150,7 @@
   font-size: 0.76rem;
 }
 .import-error-row-num { font-weight: 700; color: var(--color-rose-800); }
-.import-error-row-text { color: #7f1d1d; display: flex; flex-direction: column; gap: 1px; }
+.import-error-row-text { color: var(--color-red-900); display: flex; flex-direction: column; gap: 1px; }
 
 .import-fatal-warning {
   margin: 0;

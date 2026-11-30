@@ -35,6 +35,8 @@
  * - AdminModalComponent: the shared popup frame - full screen, title + actions in its header
  *   (page scroll lock, Escape / close - not while the PDF is being created).
  * - AdminLocalizationService: Static i18n of the admin UI.
+ * - UiThemeService: the charts take their neutral colours (text, lines, grid) from the colour
+ *   tokens, so they follow the dark mode; the PDF is always drawn in the light mode (suspend()).
  */
 
 import {
@@ -50,6 +52,7 @@ import { DataHandler } from '../../../../core/services/data-handler.service';
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
+import { UiThemeService } from '../../../../core/services/ui-theme.service';
 import { AdminModalComponent } from '../../admin-modal/admin-modal.component';
 import { adminDateFormat } from '../../../shared-date/admin-date-format';
 import {
@@ -142,6 +145,19 @@ function localDay(value: string): Date {
 }
 
 /**
+ * @description Current value of a colour token (light or dark mode) for drawing on a canvas.
+ * @param name Token, e.g. `--color-zinc-900`.
+ * @param fallback Value without the token (the light value).
+ */
+function tokenColor(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
+/** Defaults of Chart.js 4 in the light mode (text, lines) - put back after the dark mode. */
+const CHART_LIGHT_DEFAULTS = { color: '#666', borderColor: 'rgba(0,0,0,0.1)' };
+
+/**
  * @description Custom Chart.js plugin drawing "leader line" callout labels OUTSIDE
  * pie/doughnut/polarArea slices instead of a bottom legend. Registered LOCALLY per
  * chart instance via `plugins: [...]` in `buildChartConfig()` (never globally), so it
@@ -202,7 +218,7 @@ const OUTSIDE_SLICE_LABELS_PLUGIN = {
     ctx.textBaseline = 'middle';
 
     pending.forEach(p => {
-      const color = colors[p.index] ?? '#71717a';
+      const color = colors[p.index] ?? tokenColor('--color-zinc-500', '#71717a');
 
       ctx.strokeStyle = color;
       ctx.lineWidth = 1.5;
@@ -217,7 +233,7 @@ const OUTSIDE_SLICE_LABELS_PLUGIN = {
       ctx.arc(p.edgeX, p.edgeY, 2.5, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#18181b';
+      ctx.fillStyle = tokenColor('--color-zinc-900', '#18181b');
       ctx.textAlign = p.isRight ? 'left' : 'right';
       ctx.fillText(labels[p.index] ?? '', p.endX + (p.isRight ? 4 : -4), p.endY);
     });
@@ -326,6 +342,10 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
 
   public alertDialogService = inject(AlertDialogService);
   public authService = inject(AuthService);
+  /** Colour mode - the PDF is drawn light, the charts follow the mode. */
+  private readonly uiTheme = inject(UiThemeService);
+  /** Charts drawn for the PDF: no animation (captured at once). */
+  private drawingForPdf = false;
 
   constructor(private dataHandler: DataHandler, private cd: ChangeDetectorRef) {
     // After switching the admin language, forces the OnPush component to re-evaluate
@@ -998,6 +1018,10 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
       this.ChartJS = (await import('chart.js/auto')).default;
     }
     this.destroyCharts();
+    // Axis texts and grid lines of the colour mode (the light values are the Chart.js defaults).
+    const dark = this.uiTheme.isDark;
+    this.ChartJS.defaults.color = dark ? tokenColor('--color-zinc-500', CHART_LIGHT_DEFAULTS.color) : CHART_LIGHT_DEFAULTS.color;
+    this.ChartJS.defaults.borderColor = dark ? 'rgba(255,255,255,0.1)' : CHART_LIGHT_DEFAULTS.borderColor;
 
     const descriptors = this.reportSections;
     this.chartCanvases.forEach((canvasRef, index) => {
@@ -1042,7 +1066,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
               label: section.columnLabel,
               data: section.values,
               backgroundColor: section.chartType === 'radar' ? 'rgba(67,56,202,0.25)' : polarBackground,
-              borderColor: section.chartType === 'radar' ? '#6f65d4ff' : (isRing ? '#ffffff' : section.colors),
+              borderColor: section.chartType === 'radar' ? '#6f65d4ff' : (isRing ? tokenColor('--color-white', '#ffffff') : section.colors),
               borderWidth: section.chartType === 'radar' ? 2 : (isRing ? 2 : 0),
               pointBackgroundColor: section.chartType === 'radar' ? section.colors : undefined,
             }],
@@ -1103,7 +1127,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
               label: this.t('title_overall_trend'),
               data: section.values,
               backgroundColor: 'rgba(24,24,27,0.5)',
-              borderColor: '#18181b',
+              borderColor: tokenColor('--color-zinc-900', '#18181b'),
               borderWidth: 2,
               fill: false,
               tension: 0,
@@ -1130,6 +1154,8 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     const base: any = {
       responsive: true,
       maintainAspectRatio: false,
+      // drawn for the PDF: complete at once (no animation to wait for)
+      ...(this.drawingForPdf ? { animation: false } : {}),
       plugins: {
         title: { display: false },
         legend: { display: false },
@@ -1158,15 +1184,15 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
         r: {
           beginAtZero: true,
           z: 1,
-          pointLabels: { font: { size: 10 }, color: '#18181b' },
+          pointLabels: { font: { size: 10 }, color: tokenColor('--color-zinc-900', '#18181b') },
           ticks: {
             z: 1,
             precision: 0,
-            color: '#000000',
+            color: tokenColor('--color-black', '#000000'),
             showLabelBackdrop: false,
           },
-          grid: { color: '#d4d4d8' },
-          angleLines: { color: '#d4d4d8' },
+          grid: { color: tokenColor('--color-zinc-300', '#d4d4d8') },
+          angleLines: { color: tokenColor('--color-zinc-300', '#d4d4d8') },
         },
       };
     }
@@ -1175,7 +1201,10 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
   }
 
   private categoryPalette(count: number): string[] {
-    const base = ['#18181b', '#4338ca', '#be123c', '#b45309', '#0f766e', '#6366f1', '#71717a', '#fb7185', '#a5b4fc', '#a1a1aa', '#d4d4d8', '#52525b'];
+    // The neutral ones follow the colour mode (black turns light in the dark mode), the rest stays.
+    const base = [tokenColor('--color-zinc-900', '#18181b'), '#4338ca', '#be123c', '#b45309', '#0f766e', '#6366f1',
+      tokenColor('--color-zinc-500', '#71717a'), '#fb7185', '#a5b4fc', tokenColor('--color-zinc-400', '#a1a1aa'),
+      tokenColor('--color-zinc-300', '#d4d4d8'), tokenColor('--color-zinc-600', '#52525b')];
     return Array.from({ length: count }, (_, i) => base[i % base.length]);
   }
 
@@ -1242,12 +1271,15 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
 
     this.isExportingPdf = true;
     this.cd.markForCheck();
+    // The PDF is a printed page - always the light mode (also the charts, drawn again for it).
+    const restoreTheme = this.uiTheme.isDark ? this.uiTheme.suspend() : null;
 
     try {
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
         import('html2canvas'),
         import('jspdf'),
       ]);
+      if (restoreTheme) await this.redrawCharts(true);
 
       const headerCanvas = await html2canvas(this.pdfHeaderRef.nativeElement, { scale: 2, backgroundColor: '#18181b', useCORS: true });
       const footerCanvas = await html2canvas(this.pdfFooterTitleRef.nativeElement, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
@@ -1314,8 +1346,26 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
     } catch {
       this.alertDialogService.open(this.t('export_error_title'), this.t('export_error_message'), 'danger');
     } finally {
+      if (restoreTheme) {
+        restoreTheme();
+        await this.redrawCharts(false);
+      }
       this.isExportingPdf = false;
       this.cd.markForCheck();
+    }
+  }
+
+  /**
+   * @description Draws the charts again after the colour mode changed for the PDF.
+   * @param forPdf true = without animation (captured right away).
+   */
+  private async redrawCharts(forPdf: boolean): Promise<void> {
+    this.drawingForPdf = forPdf;
+    this.cd.detectChanges();
+    try {
+      await this.renderCharts();
+    } finally {
+      this.drawingForPdf = false;
     }
   }
 

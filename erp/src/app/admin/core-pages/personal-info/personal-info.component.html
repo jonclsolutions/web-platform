@@ -7,7 +7,7 @@
     @description: Template of My account (route core/personal-info) in three tabs: Profile (photo,
         basic information with the own name and login e-mail editable for administrators),
         Security (2FA and password), Preferences (language of the administration, pop-up notices,
-        the e-mails about critical security events).
+        the e-mails about critical security events, the colour mode light / dark - 2026-11-30).
 -->
     
 <div class="personal-info-container">
@@ -116,6 +116,14 @@
             <p class="setting-hint">{{ strings.notifications_security_hint }}</p>
           </div>
         }
+      </div>
+
+      <!-- Appearance: the colour mode of the administration - the account's choice (saved for it,
+           every browser), only the colours change. -->
+      <div class="info-group">
+        <h3 class="group-title">{{ strings.appearance_heading }}</h3>
+        <app-row-button-builder size="sm" [items]="themeItems" [active]="currentTheme"
+                                [ariaLabel]="strings.appearance_heading" (selected)="selectTheme($event)" />
       </div>
     }
 

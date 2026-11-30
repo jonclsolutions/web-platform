@@ -1641,7 +1641,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Stránka vašeho vlastního účtu. Má tři záložky: Profil (profilová fotka a vaše údaje), Zabezpečení (dvoufázové ověření a změna hesla) a Předvolby (jazyk administrace, vyskakovací upozornění a e-maily o bezpečnostních událostech). Stránku má k dispozici každý přihlášený uživatel."
+              "content": "Stránka vašeho vlastního účtu. Má tři záložky: Profil (profilová fotka a vaše údaje), Zabezpečení (dvoufázové ověření a změna hesla) a Předvolby (jazyk administrace, vyskakovací upozornění, e-maily o bezpečnostních událostech a vzhled - světlý nebo tmavý). Stránku má k dispozici každý přihlášený uživatel."
             },
             {
               "type": "text",
@@ -1851,6 +1851,26 @@
               "items": [
                 "Nejvýš jeden e-mail za typ události a hodinu - všechny události ukáže [Bezpečnostní monitoring](kb:security-events).",
                 "Jak e-mail vypnout, je napsané i v jeho patičce."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "appearance",
+          "heading": "09. Předvolby - vzhled administrace",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Na záložce Předvolby v části Vzhled administrace zvolíte Světlý nebo Tmavý vzhled. Změna platí hned, bez ukládání, a ukládá se k vašemu účtu - platí tedy ve všech prohlížečích a zařízeních, kde se přihlásíte."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Tmavý vzhled mění jen barvy - rozložení stránek, tlačítka a jejich umístění zůstávají stejné.",
+                "Platí pro celou administraci včetně všech aplikací (web, e-shop, projektový portál, JS Creator) a nápovědy. Veřejný web a e-shop se nemění.",
+                "Každý uživatel si vzhled volí sám; jiným účtům ho nenastavíte.",
+                "Export grafů do PDF je vždy ve světlém vzhledu (pro tisk)."
               ]
             }
           ]

@@ -505,7 +505,7 @@ background-color: var(--color-rose-50);
 color: var(--color-rose-700);
 border-color: var(--color-rose-200);
 }
-.btn-trash:hover { background-color: #ffe4e6; }
+.btn-trash:hover { background-color: var(--color-rose-100); }
 
 .table-refresh-icon-btn {
 display: inline-flex;
@@ -624,6 +624,13 @@ background: var(--badge-dot);
 .table-badge[data-tone="success"] { --badge-bg: #edf6ef; --badge-fg: #3d6a4a; --badge-dot: #8cc29b; }
 .table-badge[data-tone="warning"] { --badge-bg: #fbf3e4; --badge-fg: #85581d; --badge-dot: #e0b56e; }
 .table-badge[data-tone="danger"]  { --badge-bg: #fbeeec; --badge-fg: #96413a; --badge-dot: #e29a91; }
+
+/* Dark mode (2026-11-30): this file keeps its own light colours - their dark values. */
+:host-context(html[data-theme='dark']) .table-badge { --badge-bg: #2a2a2f; --badge-fg: #c4c4ca; --badge-dot: #6b6b73; }
+:host-context(html[data-theme='dark']) .table-badge[data-tone="info"]    { --badge-bg: #172636; --badge-fg: #9cc0e6; --badge-dot: #4f7aa8; }
+:host-context(html[data-theme='dark']) .table-badge[data-tone="success"] { --badge-bg: #15291c; --badge-fg: #9fd3ae; --badge-dot: #4f8a60; }
+:host-context(html[data-theme='dark']) .table-badge[data-tone="warning"] { --badge-bg: #2e2412; --badge-fg: #e8c58a; --badge-dot: #a57a35; }
+:host-context(html[data-theme='dark']) .table-badge[data-tone="danger"]  { --badge-bg: #321a18; --badge-fg: #eba79f; --badge-dot: #a5564d; }
 
 /*
  * @module Clickable rows

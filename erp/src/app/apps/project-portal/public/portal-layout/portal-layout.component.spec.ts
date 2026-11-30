@@ -24,6 +24,7 @@ import { PortalSessionService } from '../portal-session.service';
 import { PublicProject } from '../portal.models';
 import { PortalTestContext, setUpPortal, testProject } from '../portal.testing';
 import { PORTAL_SIDEBAR_STORAGE_KEY, PortalLayoutComponent } from './portal-layout.component';
+import { UiThemeService } from '../../../../core/services/ui-theme.service';
 
 /** Stand-in of the sign-in page. */
 @Component({ selector: 'app-test-login', standalone: true, template: 'login' })
@@ -120,6 +121,29 @@ describe('PortalLayoutComponent', () => {
     session().project.set({ ...session().project()!, account: undefined });
     expect(layout().accountName).toBe('');
     finish();
+  }));
+
+  /**
+   * @description The colour mode of the client account applies while the portal is shown: dark
+   *   from the first frame for an account that chose it, it follows a change of the account, and
+   *   the page is light again when the portal is left.
+   * @input account ui_theme dark; the account changes to light and back; the view is destroyed.
+   * @output <html data-theme="dark">; none; dark; none after destroy.
+   */
+  it('shows the colour mode of the client account', fakeAsync(() => {
+    resolved = { ...testProject(), account: { ...testProject().account!, ui_theme: 'dark' } };
+    open('/projects/tok/overview');
+    const html = document.documentElement;
+    expect(html.getAttribute('data-theme')).toBe('dark');
+    session().project.set({ ...session().project()!, account: { ...session().project()!.account!, ui_theme: 'light' } });
+    harness.detectChanges();
+    expect(html.hasAttribute('data-theme')).toBeFalse();
+    session().project.set({ ...session().project()!, account: { ...session().project()!.account!, ui_theme: 'dark' } });
+    harness.detectChanges();
+    expect(html.getAttribute('data-theme')).toBe('dark');
+    finish();
+    expect(html.hasAttribute('data-theme')).toBeFalse();
+    TestBed.inject(UiThemeService).setTheme('portal', 'light');
   }));
 
   /**

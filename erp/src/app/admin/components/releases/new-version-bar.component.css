@@ -28,7 +28,7 @@
   padding: 4px 12px;
   border: 1px solid var(--color-rose-300, #fda4af);
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-white);
   color: var(--color-rose-800, #9f1239);
   font: inherit;
   font-size: 0.8rem;

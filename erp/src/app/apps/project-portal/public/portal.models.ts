@@ -149,6 +149,8 @@ export interface PublicProject {
     display_name: string;
     email?: string | null;
     language?: 'cz' | 'en';
+    /** Colour mode of the portal the client chose (My account) - light by default. */
+    ui_theme?: 'light' | 'dark';
     notify_replies?: boolean;
     notify_checkpoint_status?: boolean;
     notify_checkpoint_dates?: boolean;

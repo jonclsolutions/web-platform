@@ -40,7 +40,7 @@
 .cd-hero-caption {
   margin-top: 4px;
   font-size: 0.76rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: color-mix(in srgb, var(--color-white) 60%, transparent);
 }
 
 .cd-bar-icon.cd-bar-icon-urgent { background: var(--warning-dim, var(--color-amber-50)); color: var(--warning, var(--color-amber-600)); }

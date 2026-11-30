@@ -77,7 +77,7 @@
   font-weight: 600;
   color: var(--color-amber-700);
   background: var(--color-white);
-  border: 1px solid #fcd34d;
+  border: 1px solid var(--color-amber-300);
   border-radius: 999px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -200,8 +200,8 @@
   /* formatted text (paragraphs, lists, links) cut to a few lines, fading out */
   max-height: 9.2em;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
-  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-black) 70%, transparent);
+  mask-image: linear-gradient(to bottom, var(--color-black) 70%, transparent);
 }
 
 /* the paragraphs / lists are drawn by app-legal-text (its own view - reached with ::ng-deep) */
@@ -356,7 +356,7 @@
 }
 
 .delete-btn:hover:not(:disabled) {
-  background: #ffe4e6;
+  background: var(--color-rose-100);
   border-color: var(--color-rose-700);
 }
 

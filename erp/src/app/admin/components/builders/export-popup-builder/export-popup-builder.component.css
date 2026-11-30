@@ -128,6 +128,7 @@
 .export-column-item:hover {
   background: #f0f0ef;
 }
+:host-context(html[data-theme='dark']) .export-column-item:hover { background: #2a2a2f; } /* dark mode */
 
 .export-column-item span {
   overflow: hidden;

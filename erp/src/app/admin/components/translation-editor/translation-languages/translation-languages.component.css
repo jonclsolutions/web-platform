@@ -163,3 +163,7 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Dark mode (2026-11-30): this file keeps its own light colours - their dark values. */
+:host-context(html[data-theme='dark']) .ew-manage-note, :host-context(html[data-theme='dark']) .ew-manage-missing.is-on { color: #e8c58a; }
+:host-context(html[data-theme='dark']) .ew-manage-state:not(.is-off) { color: #9fd3ae; }

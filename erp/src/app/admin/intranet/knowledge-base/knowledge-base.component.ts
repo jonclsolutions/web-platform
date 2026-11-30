@@ -20,6 +20,7 @@
  * - AdminLocalizationService: Static i18n of the admin UI (section `knowledge-base`), current
  *   language, language switch (the same languages as the admin header).
  * - PublicDataService: site settings loaded at startup - the logo of the website (top left).
+ * - UiThemeService: the colour mode of the account applies here too (own layout of the admin).
  */
 
 import { Component, ChangeDetectorRef, ElementRef, HostListener, OnDestroy, ViewChild, inject } from '@angular/core';
@@ -27,6 +28,7 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, filter, of, switchMap } from 'rxjs';
 import { KbFooterComponent } from './substitutions/kb-footer/kb-footer.component';
 import { KnowledgeBaseService } from './knowledge-base.service';
+import { UiThemeService } from '../../../core/services/ui-theme.service';
 import { KBMenuItem, KBSearchResult } from '../../../shared/interfaces/kb-content';
 import { KNOWLEDGE_BASE_URL } from '../../components/page-help/page-help.component';
 import { AdminLanguageMeta, AdminLocalizationService } from '../../../core/services/admin-localization.service';
@@ -66,6 +68,8 @@ export class KnowledgeBaseComponent implements OnDestroy {
   public readonly i18n = inject(AdminLocalizationService);
   private readonly kb = inject(KnowledgeBaseService);
   private readonly publicData = inject(PublicDataService);
+  /** Colour mode of the account - the manual is a part of the administration. */
+  private readonly uiTheme = inject(UiThemeService);
   public get strings(): any { return this.i18n.getMergedSection('knowledge-base'); }
   public t(key: string): string { return this.i18n.getValue(`knowledge-base.${key}`); }
 
@@ -108,6 +112,7 @@ export class KnowledgeBaseComponent implements OnDestroy {
    *   rebuilds the group headings whenever the admin texts change.
    */
   constructor(private router: Router, private cd: ChangeDetectorRef) {
+    this.uiTheme.attach('admin');
     this.subscriptions.add(this.i18n.currentLanguage$
       .pipe(switchMap(lang => this.kb.menu(lang)))
       .subscribe(menu => {
@@ -308,6 +313,7 @@ export class KnowledgeBaseComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.uiTheme.detach('admin');
     this.subscriptions.unsubscribe();
   }
 

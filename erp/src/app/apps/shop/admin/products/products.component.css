@@ -103,7 +103,7 @@
   border-radius: 10px;
   font-size: 0.88rem;
   font-family: inherit;
-  background: white;
+  background: var(--color-white);
   box-sizing: border-box;
   transition: all 0.15s ease;
 }
@@ -202,7 +202,7 @@
   align-items: center;
 }
 
-.category-chip.is-primary .chip-remove-btn { color: rgba(255,255,255,0.6); }
+.category-chip.is-primary .chip-remove-btn { color: color-mix(in srgb, var(--color-white) 60%, transparent); }
 .chip-remove-btn:hover { color: var(--color-rose-600); }
 .category-chip.is-primary .chip-remove-btn:hover { color: var(--color-white); }
 
@@ -274,7 +274,7 @@
   border: 1px solid var(--color-sand-200);
   border-radius: 14px;
   margin-bottom: 12px;
-  background: white;
+  background: var(--color-white);
   overflow: hidden;
 }
 .image-card.deleted {
@@ -309,7 +309,7 @@
   border: 1px solid var(--color-sand-200);
   border-radius: 12px;
   overflow: hidden;
-  background: white;
+  background: var(--color-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -331,7 +331,7 @@
 .primary-badge-inline {
   font-size: 0.7rem;
   background: var(--color-emerald-600);
-  color: white;
+  color: var(--color-white);
   padding: 4px 9px;
   border-radius: 999px;
   display: inline-block;
@@ -400,7 +400,7 @@
   box-sizing: border-box;
   transition: all 0.15s ease;
   font-family: inherit;
-  background: white;
+  background: var(--color-white);
 }
 
 .form-input:focus {
@@ -615,7 +615,7 @@
   font-size: 0.65rem;
   padding: 2px 7px;
   background: var(--color-emerald-600);
-  color: white;
+  color: var(--color-white);
   border-radius: 999px;
   font-weight: 700;
 }
@@ -737,7 +737,7 @@
   font-size: 0.7rem;
   padding: 3px 8px;
   background: var(--color-emerald-600);
-  color: white;
+  color: var(--color-white);
   border-radius: 999px;
   font-weight: 700;
 }

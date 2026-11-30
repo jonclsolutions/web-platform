@@ -6,6 +6,9 @@
     @created: 2026
     @description: Global colour primitives shared by the admin and the public part. Raw palette values
         only – no meaning attached. Imported once by src/styles.css, so every component can use them.
+        Dark mode (2026-11-30): the same names get dark values under `:root[data-theme='dark']` - the
+        attribute is set only while the administration or the client project portal is shown and the
+        account chose the dark mode (UiThemeService); the public web and the e-shop never get it.
     @dependencies: none
 */
 
@@ -64,4 +67,176 @@
   --color-indigo-50: #eef2ff;
   --color-indigo-600: #4f46e5;
   --color-indigo-700: #4338ca;
+
+  /*
+      Further shades used by admin components (2026-11-30, dark mode): they were literals or
+      fallbacks of undefined tokens (`var(--color-red-200, #fecaca)`) - the same values, now named,
+      so the dark mode can change them. Tailwind palette names.
+  */
+  --color-rose-100: #ffe4e6;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-rose-500: #f43f5e;
+  --color-rose-900: #881337;
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-red-900: #7f1d1d;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-900: #78350f;
+  --color-orange-50: #fff7ed;
+  --color-orange-200: #fed7aa;
+  --color-orange-500: #f97316;
+  --color-orange-700: #c2410c;
+  --color-orange-800: #9a3412;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-800: #065f46;
+  --color-green-50: #f0fdf4;
+  --color-green-200: #bbf7d0;
+  --color-green-600: #16a34a;
+  --color-green-800: #166534;
+  --color-indigo-100: #e0e7ff;
+  --color-indigo-200: #c7d2fe;
+  --color-indigo-300: #a5b4fc;
+  --color-indigo-800: #3730a3;
+  --color-blue-50: #eff6ff;
+  --color-blue-200: #bfdbfe;
+  --color-blue-700: #1d4ed8;
+  --color-sky-50: #f0f9ff;
+  --color-sky-700: #0369a1;
+  --color-violet-50: #f5f3ff;
+  --color-violet-200: #ddd6fe;
+  --color-violet-800: #5b21b6;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-gray-200: #e5e7eb;
+  --color-gray-500: #6b7280;
+  --color-gray-700: #374151;
+}
+
+/*
+    @module: Dark mode
+    @description: Dark values of the same primitives. The scale turns over - 50 (lightest) becomes
+        the darkest surface, 900 (darkest text) the lightest text - so every rule written for the
+        light mode (`background: var(--color-white)`, `color: var(--color-zinc-900)`) stays right:
+        surfaces dark, text light, a dark button light with dark text. Status colours: the pale
+        backgrounds (50-200) become dark tints, the strong text shades (600-900) light tints, so a
+        coloured box keeps its meaning and its contrast (WCAG AA for text on its own background).
+        Tuned (2026-11-30, 0344): no pure white - the lightest text / fill is #e4e4e7 (13.4 : 1 on a
+        card, AAA), a light fill carries dark text at 11 : 1 or more; selected navigation is a dark
+        grey pill (components), so no large bright areas remain.
+    @usage: <html data-theme="dark"> - set by UiThemeService (core/services/ui-theme.service.ts)
+        only inside the administration and the client project portal. Nothing to do in a
+        component that uses the --color-* tokens; a literal colour has to become a token (or get a
+        `:host-context(html[data-theme='dark'])` rule) to follow the mode.
+    @note: `color-scheme: dark` makes the browser draw its own parts (selects, date pickers,
+        scrollbars, autofill) dark too.
+*/
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* neutrals: surfaces dark, text light */
+  --color-white: #1c1c1f;
+  --color-black: #f0f0f2;
+  --color-zinc-50: #232327;
+  --color-zinc-100: #2a2a2f;
+  --color-zinc-200: #36363c;
+  --color-zinc-300: #46464d;
+  --color-zinc-400: #7c7c86;
+  --color-zinc-500: #a1a1aa;
+  --color-zinc-600: #b0b0b8;
+  --color-zinc-700: #c6c6cc;
+  --color-zinc-800: #d6d6da;
+  --color-zinc-900: #e4e4e7;
+  --color-sand-50: #131315;
+  --color-sand-200: #2c2c31;
+  --color-sand-300: #3a3a40;
+  --color-slate-50: #202329;
+  --color-slate-100: #272b32;
+  --color-slate-400: #7f8796;
+  --color-slate-500: #9aa3b2;
+  --color-slate-700: #c2c9d3;
+  --color-slate-800: #d5dce6;
+  --color-slate-900: #e2e8f0;
+  --color-gray-200: #36363c;
+  --color-gray-500: #a1a1aa;
+  --color-gray-700: #c6c6cc;
+
+  /* error / danger */
+  --color-rose-50: #2b1418;
+  --color-rose-100: #3a1820;
+  --color-rose-200: #5b2330;
+  --color-rose-300: #8a2c40;
+  --color-rose-400: #fb7185;
+  --color-rose-500: #fb7185;
+  --color-rose-600: #f43f5e;
+  --color-rose-700: #fb7185;
+  --color-rose-800: #fda4af;
+  --color-rose-900: #ffe4e6;
+  --color-red-50: #2b1416;
+  --color-red-100: #3a1719;
+  --color-red-200: #5c1f22;
+  --color-red-300: #7f2a2d;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+
+  /* warning */
+  --color-amber-50: #2a210f;
+  --color-amber-100: #3a2c10;
+  --color-amber-200: #5c4514;
+  --color-amber-300: #8a6514;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fbbf24;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fef3c7;
+  --color-orange-50: #2b1d10;
+  --color-orange-200: #6b3a14;
+  --color-orange-500: #fb923c;
+  --color-orange-700: #fdba74;
+  --color-orange-800: #fed7aa;
+
+  /* success */
+  --color-emerald-50: #0f2a21;
+  --color-emerald-100: #12372a;
+  --color-emerald-200: #1b5e45;
+  --color-emerald-300: #047857;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-green-50: #0f2a1a;
+  --color-green-200: #14532d;
+  --color-green-600: #4ade80;
+  --color-green-800: #bbf7d0;
+
+  /* info */
+  --color-indigo-50: #1e1b3a;
+  --color-indigo-100: #26234d;
+  --color-indigo-200: #3b3880;
+  --color-indigo-300: #4f4fb0;
+  --color-indigo-600: #818cf8;
+  --color-indigo-700: #a5b4fc;
+  --color-indigo-800: #c7d2fe;
+  --color-blue-50: #14213d;
+  --color-blue-200: #1e3a8a;
+  --color-blue-700: #93c5fd;
+  --color-sky-50: #0c2233;
+  --color-sky-700: #7dd3fc;
+  --color-violet-50: #221a3d;
+  --color-violet-200: #43307a;
+  --color-violet-800: #ddd6fe;
 }

@@ -153,6 +153,7 @@ final class ProjectPortalSchema
             $t->boolean('notify_updates')->default(false);
             $t->boolean('notify_approvals')->default(false);
             $t->string('language', 5)->default('cz');
+            $t->string('ui_theme', 5)->default('light');
             $t->string('password_hash')->nullable();
             $t->timestamp('password_set_at')->nullable();
             $t->timestamp('invited_at')->nullable();

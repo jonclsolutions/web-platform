@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\AccountActivationController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Auth\PasswordConfirmationController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserPreferenceController;
 use App\Http\Controllers\Api\UserAvatarController;
 use App\Http\Controllers\Api\KnowledgeBaseController;
 use App\Http\Controllers\Api\TranslationController;
@@ -183,6 +184,10 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user',    [AuthController::class, 'user']);
+    // Display preferences of the own account (colour mode of the administration) - no permission,
+    // always the signed-in account.
+    Route::put('/user/preferences', [UserPreferenceController::class, 'update'])
+        ->middleware('throttle:30,1,user-preferences');
     // Step-up confirmation of the own password for one sensitive operation (sysadmin accounts,
     // e-mail access policy) - see App\Traits\RequiresPasswordConfirmation (2026-10-26).
     Route::post('/confirm-password', [PasswordConfirmationController::class, 'confirm'])

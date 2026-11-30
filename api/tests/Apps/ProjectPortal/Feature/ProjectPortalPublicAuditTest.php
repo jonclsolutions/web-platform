@@ -368,4 +368,24 @@ class ProjectPortalPublicAuditTest extends TestCase
         $this->assertSame([30, 2], $replies->pluck('count')->all());
         $this->assertTrue($items->contains(fn ($item) => $item['type'] === 'update'));
     }
+
+    /**
+     * @description The client sets the colour mode of the portal for its own account: the answer
+     *   and the next session answer bring it, nothing else changes, no line in the portal log; only
+     *   light / dark.
+     * @input POST account {ui_theme: dark}; GET the portal; POST {ui_theme: 'blue'}.
+     * @output account.ui_theme dark twice, e-mail unchanged, no portal_account_settings log; 422.
+     */
+    public function test_client_sets_the_colour_mode(): void
+    {
+        $this->portal('GET')->assertOk()->assertJsonPath('data.account.ui_theme', 'light');
+        $this->portal('POST', '/account', ['ui_theme' => 'dark'])->assertOk()
+            ->assertJsonPath('data.account.ui_theme', 'dark')
+            ->assertJsonPath('data.account.email', 'old@client.cz');
+        $this->portal('GET')->assertJsonPath('data.account.ui_theme', 'dark');
+        $this->assertSame('dark', $this->account->fresh()->ui_theme);
+        $this->assertFalse(ProjectPortalLog::where('event_type', 'portal_account_settings')->exists());
+
+        $this->portal('POST', '/account', ['ui_theme' => 'blue'])->assertStatus(422)->assertJsonValidationErrors('ui_theme');
+    }
 }

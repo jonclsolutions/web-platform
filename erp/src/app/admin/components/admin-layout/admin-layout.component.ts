@@ -25,6 +25,7 @@
  *   was deployed while the tab is open.
  * - ReleaseNoticeComponent: the notice after an update of the current module (the running
  *   version and the release notes are on the page Core → Releases).
+ * - UiThemeService: the colour mode of the account (attach / detach - dark only inside the admin).
  * - AdminNotificationsService + NavBadgeComponent: unread records - red numbers at the menu
  *   items, the sections and the module switcher; things needing attention (texts missing in a
  *   language …) - an orange dot at the same places; the label names what is behind them
@@ -56,6 +57,7 @@ import { KNOWLEDGE_BASE_URL } from '../page-help/page-help.component';
 import { ReleaseNoticeComponent } from '../releases/release-notice.component';
 import { NewVersionBarComponent } from '../releases/new-version-bar.component';
 import { AdminNotificationsService, NavBadge } from '../../../core/services/admin-notifications.service';
+import { UiThemeService } from '../../../core/services/ui-theme.service';
 import { AdminSearchComponent } from '../admin-search/admin-search.component';
 import { NavBadgeComponent } from '../nav-badge/nav-badge.component';
 
@@ -156,6 +158,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   /** Unread records of the signed-in admin (numbers in the menus). */
   readonly notifications = inject(AdminNotificationsService);
+  /** Colour mode of the account (light / dark) - applies while the administration is shown. */
+  private readonly uiTheme = inject(UiThemeService);
 
   /**
    * @description Whether THIS component currently holds a lock in ScrollLockService.
@@ -268,6 +272,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       this.isMobileViewport = window.innerWidth <= 768;
     }
     this.collapsedGroups = this.readCollapsedGroups();
+    // The colour mode of the account applies to the whole page while the administration is shown.
+    this.uiTheme.attach('admin');
 
     // Immediate sync with the REAL current URL - covers the first render
     // (NavigationEnd from the constructor may have fired before this component
@@ -748,6 +754,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.uiTheme.detach('admin');  // leaving the admin: the public web is never dark
     this.notifications.stop();
     this.authSubscription?.unsubscribe();
     this.userEmailSubscription?.unsubscribe();

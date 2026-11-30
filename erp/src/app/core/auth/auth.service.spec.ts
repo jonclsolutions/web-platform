@@ -28,6 +28,7 @@ import {
 import { PermissionService } from './services/permission.service';
 import { GenericTableService } from '../services/generic-table.service';
 import { ResourceCacheService } from '../services/resource-cache.service';
+import { UiThemeService } from '../services/ui-theme.service';
 import { environment } from '../../../environments/environment';
 
 describe('AuthService', () => {
@@ -179,6 +180,22 @@ describe('AuthService', () => {
       expect(service.getUserRole()).toBeNull();
       service.getUserPermissions().push('hack');
       expect(service.getUserPermissions()).toEqual(['view-web', 'view-eshop']);
+      service.clearAuthData();
+    });
+
+    /**
+     * @description The colour mode the account chose comes with every session answer and becomes
+     *   the mode of the administration (also when the answer has none - light).
+     * @input login answered with user.ui_theme 'dark'; then a session answer without ui_theme.
+     * @output theme('admin') dark, then light.
+     */
+    it('takes the colour mode of the account from the session', () => {
+      const theme = TestBed.inject(UiThemeService);
+      logIn(session({ user: { id: 42, user_email: 'a@b.cz', ui_theme: 'dark' } }));
+      expect(theme.theme('admin')()).toBe('dark');
+      service.clearAuthData();
+      logIn(session());
+      expect(theme.theme('admin')()).toBe('light');
       service.clearAuthData();
     });
 

@@ -60,7 +60,7 @@ legend { font-weight: 700; color: var(--color-zinc-600); padding: 0 8px; font-si
   box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
 }
 
-.btn-icon.danger:hover { background: #ffe4e6; border-color: var(--color-rose-700); }
+.btn-icon.danger:hover { background: var(--color-rose-100); border-color: var(--color-rose-700); }
 
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 

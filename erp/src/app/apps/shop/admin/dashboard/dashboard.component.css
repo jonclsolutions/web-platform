@@ -176,7 +176,7 @@
 
 .chart-tooltip-line { stroke: var(--border-mid, var(--color-zinc-300)); stroke-width: 1; stroke-dasharray: 3 3; }
 .chart-tooltip-bg { fill: var(--accent, var(--color-zinc-900)); }
-.chart-tooltip-label { font-size: 9px; fill: rgba(255,255,255,0.65); }
+.chart-tooltip-label { font-size: 9px; fill: color-mix(in srgb, var(--color-white) 65%, transparent); }
 .chart-tooltip-value { font-size: 11px; font-weight: 700; fill: var(--color-white); }
 
 .chart-hint {

@@ -107,6 +107,7 @@
     padding: 0;
     border-color: #3d8a5a;
     background: #3d8a5a;
+    color: #fff; /* white on the green in both colour modes */
   }
   .action-menu-primary:hover { background: #33744b; border-color: #33744b; }
   .action-menu-primary svg { width: 18px; height: 18px; }

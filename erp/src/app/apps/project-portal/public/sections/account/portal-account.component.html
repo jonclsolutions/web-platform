@@ -6,7 +6,8 @@
     @created: 2026
     @description: My account: read-only account data, a new e-mail waiting for its confirmation
         (code, send again, cancel - VP-09) and the e-mail notifications form (e-mail, language, one
-        switch per kind - disabled without an e-mail).
+        switch per kind - disabled without an e-mail); at the end the colour mode of the portal
+        (light / dark, saved at once - 2026-11-30).
 -->
 @if (session.project(); as project) {
   <section class="pp-tab-panel">
@@ -96,5 +97,21 @@
         </button>
       </div>
     </form>
+
+    <!-- Colour mode of the portal (only the colours change) - applied and saved at once. -->
+    <div class="pp-card pp-account-theme">
+      <div class="pp-card-title" id="ppThemeTitle">{{ t('appearance_title') }}</div>
+      <div class="pp-theme-switch" role="radiogroup" aria-labelledby="ppThemeTitle">
+        @for (mode of themes; track mode) {
+          <button type="button" class="pp-theme-option" role="radio" [class.active]="theme === mode"
+                  [attr.aria-checked]="theme === mode" [disabled]="themeSaving" (click)="setTheme(mode)">
+            {{ t('appearance_' + mode) }}
+          </button>
+        }
+      </div>
+      @if (themeError) {
+        <p class="pp-file-error" role="alert">{{ t('appearance_error') }}</p>
+      }
+    </div>
   </section>
 }

@@ -68,4 +68,6 @@
   color: #1a1d23;
   font-size: small;
 }
+:host-context(html[data-theme='dark']) .error-banner { color: #f87171; } /* dark mode */
+:host-context(html[data-theme='dark']) .info-banner { background: #14213d; border-color: #1e3a8a; color: #e4e4e7; } /* dark mode */
 

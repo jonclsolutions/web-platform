@@ -9,7 +9,8 @@
  *   (incl. 2FA forced by role or by an administrator), the change-password popup and the own
  *   name / login e-mail (only for sysadmin / core-administrators-update), the switch of the
  *   pop-up notices of new records (this browser only) and of the e-mails about critical security
- *   events (on the account, only with the security monitoring).
+ *   events (on the account, only with the security monitoring), the colour mode of the
+ *   administration (on the account).
  * @dependencies
  * - src/testing/admin-test-helpers.ts (DataHandler spy, auth stub, alert spy, i18n stub),
  *   CurrentUserProfileService (real, on top of the DataHandler spy)
@@ -24,6 +25,7 @@ import { AdminTestContext, createAdminTestContext } from '../../../../testing/ad
 import { AdminNotificationsService, NOTIFICATION_TOASTS_STORAGE_KEY } from '../../../core/services/admin-notifications.service';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
+import { UiThemeService } from '../../../core/services/ui-theme.service';
 
 describe('PersonalInfoComponent', () => {
   let ctx: AdminTestContext;
@@ -445,5 +447,40 @@ describe('PersonalInfoComponent', () => {
     fixture.detectChanges();
     expect(component.canReceiveSecurityAlerts).toBeFalse();
     expect(find()).toBeUndefined();
+  });
+
+  /**
+   * @description The colour mode of the administration: the two options in Preferences, a click
+   *   applies the mode at once and saves it for the account; a failed save puts the previous mode
+   *   back; the same mode again sends nothing.
+   * @input Preferences rendered; light; click Tmavý (save ok); click Tmavý again; click Světlý (save fails).
+   * @output options [light, dark]; dark + PUT user/preferences {ui_theme: dark} + cache invalidated;
+   *   no second PUT; light requested, back to dark, not saving.
+   */
+  it('switches the colour mode of the administration', () => {
+    const theme = TestBed.inject(UiThemeService);
+    theme.setTheme('admin', 'light');
+    load({ email: 'a@b.cz', enable_2fa: 0 });
+    component.activeTab = 'preferences';
+    fixture.detectChanges();
+    expect(component.themeItems.map(i => [i.value, i.label, i.icon])).toEqual([
+      ['light', 'personal-info.appearance_light', 'sun'], ['dark', 'personal-info.appearance_dark', 'moon'],
+    ]);
+    const invalidate = spyOn(TestBed.inject(CurrentUserProfileService), 'invalidate').and.callThrough();
+    const put = (ctx.dataHandler as any).put;
+    put.and.returnValue(of({ ui_theme: 'dark' }));
+
+    component.selectTheme('dark');
+    expect(theme.theme('admin')()).toBe('dark');
+    expect(put).toHaveBeenCalledWith('user/preferences', { ui_theme: 'dark' });
+    expect(invalidate).toHaveBeenCalled();
+    component.selectTheme('dark');
+    expect(put).toHaveBeenCalledTimes(1);
+
+    put.and.returnValue(throwError(() => new Error('x')));
+    component.selectTheme('light');
+    expect(put).toHaveBeenCalledWith('user/preferences', { ui_theme: 'light' });
+    expect([theme.theme('admin')(), component.isSavingTheme]).toEqual(['dark', false]);
+    theme.setTheme('admin', 'light');
   });
 });

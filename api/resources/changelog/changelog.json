@@ -41,6 +41,18 @@
             "area": "shop",
             "part": "admin",
             "text": "Products can be sorted and filtered by price; filters by price, amount and day of orders, customers and coupons are checked by the API (an invalid value gives a clear error)."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Dark mode of the administration: My account → Preferences → Appearance (light / dark). Only the colours change; it is stored with the account (every browser) and applies to the whole administration of every application and the manual. The public web and e-shop are not affected."
+        },
+        {
+            "type": "added",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Clients can switch the project portal to a dark appearance in My account (light / dark, stored with their account)."
         }
     ],
     "releases": [

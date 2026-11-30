@@ -201,7 +201,7 @@
 }
 
 .ew-missing-toggle.is-on .ew-missing-toggle-count {
-  background: rgba(255, 255, 255, 0.22);
+  background: color-mix(in srgb, var(--color-white) 22%, transparent);
   color: var(--color-white);
 }
 
@@ -224,8 +224,8 @@
     overflow-x: auto;
     scrollbar-width: none;
     padding-right: 24px;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--color-black) calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, var(--color-black) calc(100% - 24px), transparent);
   }
 
   .ew-lang-panel--compact .ew-lang-tabs::-webkit-scrollbar {
@@ -515,8 +515,8 @@
     overflow-x: auto;
     scrollbar-width: none;
     padding-right: 24px;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--color-black) calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, var(--color-black) calc(100% - 24px), transparent);
   }
 
   .ew-lang-panel--compact .ew-lang-tabs::-webkit-scrollbar {

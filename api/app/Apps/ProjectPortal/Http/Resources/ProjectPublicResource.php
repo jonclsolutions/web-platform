@@ -12,6 +12,7 @@
 
 namespace App\Apps\ProjectPortal\Http\Resources;
 
+use App\Support\Ui\UiTheme;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,6 +43,8 @@ class ProjectPublicResource extends JsonResource
                     'display_name'             => $account->display_name,
                     'email'                    => $account->email,
                     'language'                 => $account->language,
+                    // colour mode of the portal the client chose (light / dark)
+                    'ui_theme'                 => UiTheme::of($account->ui_theme),
                     'notify_replies'           => (bool) $account->notify_replies,
                     'notify_checkpoint_status' => (bool) $account->notify_checkpoint_status,
                     'notify_checkpoint_dates'  => (bool) $account->notify_checkpoint_dates,

@@ -1641,7 +1641,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The page of your own account. It has three tabs: Profile (profile photo and your details), Security (two-factor authentication and the password change) and Preferences (administration language, pop-up notices and e-mails about security events). Every signed-in user can open it."
+              "content": "The page of your own account. It has three tabs: Profile (profile photo and your details), Security (two-factor authentication and the password change) and Preferences (administration language, pop-up notices, e-mails about security events and the appearance - light or dark). Every signed-in user can open it."
             },
             {
               "type": "text",
@@ -1851,6 +1851,26 @@
               "items": [
                 "At most one e-mail per event type and hour - the [Security monitoring](kb:security-events) shows all the events.",
                 "The footer of the e-mail also says how to switch it off."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "appearance",
+          "heading": "09. Preferences - appearance of the administration",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "On the Preferences tab, in Appearance of the administration, choose the Light or Dark appearance. The change applies at once, without saving, and is stored with your account - so it applies in every browser and device you sign in on."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The dark appearance changes only the colours - the layout of the pages, the buttons and their places stay the same.",
+                "It applies to the whole administration including every application (web, e-shop, project portal, JS Creator) and the manual. The public web and e-shop do not change.",
+                "Every user chooses the appearance for themselves; you cannot set it for other accounts.",
+                "The PDF export of charts is always in the light appearance (for printing)."
               ]
             }
           ]

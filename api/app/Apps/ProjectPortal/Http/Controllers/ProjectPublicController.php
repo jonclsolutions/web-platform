@@ -194,7 +194,8 @@ class ProjectPublicController extends Controller
             $account->disableNotifications();
         }
 
-        $changed = array_keys(array_diff_key($account->getDirty(), array_flip(['updated_at', 'pending_email', 'pending_email_requested_at'])));
+        // The colour mode is a display choice - not worth a line in the portal log.
+        $changed = array_keys(array_diff_key($account->getDirty(), array_flip(['updated_at', 'pending_email', 'pending_email_requested_at', 'ui_theme'])));
         $account->save();
         if ($dropWaiting) {
             $this->accountEmail->cancel($account);

@@ -357,7 +357,7 @@ a.op-download { text-decoration: none; }
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(24, 24, 27, 0.78);
-  color: #fff;
+  color: #fff; /* on a photo - white in both colour modes */
   font-size: 0.7rem;
   font-weight: 600;
 }
