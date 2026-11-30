@@ -147,7 +147,7 @@ services:
   redis:
     # Pin the digest like MariaDB (deploy_workflow.md, chapter "Redis"):
     #   docker buildx imagetools inspect redis:8-alpine  → redis:8-alpine@sha256:<digest>
-    image: redis:8-alpine
+    image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     environment:
       # Empty (an installation older than 2026-11) = no password; Laravel then sends none either.
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
