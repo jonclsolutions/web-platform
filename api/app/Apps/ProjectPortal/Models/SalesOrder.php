@@ -16,6 +16,7 @@ use App\Models\Core\CoreAttachment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 
@@ -28,6 +29,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * processing consent at submission time.
  * @property bool $tos_agreement Whether the client accepted the terms of service at
  * submission time.
+ * @property string|null $salesman_name Salesman of the lead (null = order without a lead).
+ * @property string|null $internal_note Note of the team, never shown to the client.
  */
 class SalesOrder extends Model
 {
@@ -40,7 +43,7 @@ class SalesOrder extends Model
      * @description Personal data: the audit log notes that these attributes changed, never their
      *   values (App\Support\Audit\ModelChanges) - an erased / purged record leaves no copy in the logs.
      */
-    public const AUDIT_MASKED = ['client_name', 'client_address', 'client_phone', 'client_email', 'order_description'];
+    public const AUDIT_MASKED = ['client_name', 'client_address', 'client_phone', 'client_email', 'order_description', 'internal_note'];
 
     protected $fillable = [
         'lead_id',
@@ -52,6 +55,7 @@ class SalesOrder extends Model
         'lang',
         'order_description',
         'salesman_name',
+        'internal_note',
         'data_processing_agreement',
         'tos_agreement',
     ];
@@ -67,6 +71,15 @@ class SalesOrder extends Model
     public function lead(): BelongsTo
     {
         return $this->belongsTo(SalesLead::class, 'lead_id');
+    }
+
+    /**
+     * @description Project created from the order (also one in the trash - an order has at most one).
+     * @return HasOne
+     */
+    public function project(): HasOne
+    {
+        return $this->hasOne(Project::class, 'order_id')->withTrashed();
     }
 
     public function attachments(): MorphMany

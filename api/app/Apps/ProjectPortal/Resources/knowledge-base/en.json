@@ -8,7 +8,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The project portal dashboard is an overview of sales and projects: the numbers of sales leads, orders, projects and log entries, quick links, recent activity and the state of the public part of the portal."
+              "content": "The project portal dashboard is an overview of sales and projects: at the top what needs attention, then the numbers of sales leads, orders, projects and log entries, quick links, recent activity and the state of the public part of the portal."
             },
             {
               "type": "text",
@@ -40,6 +40,10 @@
             {
               "type": "grid",
               "cards": [
+                {
+                  "title": "Needs attention",
+                  "text": "The numbers of what someone has to do: the client waits for our answer, approvals wait for the client, projects with steps past their due date, projects past their planned completion, leads without contact 14+ days, orders without a project. A card opens the list of exactly those records; a number above zero is orange. You see only what you have the permission for."
+                },
                 {
                   "title": "Sales leads, Orders, Projects",
                   "text": "The number of records on those pages."
@@ -142,7 +146,7 @@
                 },
                 {
                   "title": "Current status",
-                  "text": "New, In communication, Preparing offer, Offer sent, Inquiry form sent, Negotiating, On hold, Handed to dev team, Closed - Won, Awaiting invoicing, Awaiting payment, Paid - Project started, Closed - Lost, Other."
+                  "text": "New, In communication, Preparing offer, Offer sent, Inquiry form sent, Order received (set by itself when the client sends the form - the lead no longer waits for contact), Negotiating, On hold, Handed to dev team, Closed - Won, Awaiting invoicing, Awaiting payment, Paid - Project started, Closed - Lost, Other."
                 },
                 {
                   "title": "Priority",
@@ -176,8 +180,8 @@
               "type": "flow",
               "steps": [
                 {
-                  "label": "Link",
-                  "text": "The Link button at the bottom left of the lead window (click its row) creates the link and copies it to the clipboard (message “Link copied” with the validity date).",
+                  "label": "Order form link",
+                  "text": "The Order form link button at the bottom left of the lead window (click its row) creates the link and copies it to the clipboard (message “Link copied” with the validity date). When the browser refuses the clipboard, the message shows the link to copy by hand.",
                   "active": true
                 },
                 {
@@ -197,7 +201,7 @@
               "ordered": false,
               "items": [
                 "The link is valid for 30 days; every new press of Link extends the validity by another 30 days from that moment.",
-                "Only one order can be sent from one lead - a used link tells the client they already sent the form.",
+                "Only one order can be sent from one lead. Once the client sent it, the button hands out no link and offers to open the order; on the old link the client sees they already sent the form.",
                 "An expired unused link is replaced by a new one on the next press of Link (the old one stops working).",
                 "The end of the link's validity is shown in the calendar (Form expires).",
                 "The link contains only a random code, never the internal number of the lead. Invalid attempts are written to the security monitoring."
@@ -297,7 +301,7 @@
               "steps": [
                 {
                   "label": "Link from a lead",
-                  "text": "The salesperson sends the client a link (page Sales leads, button Link).",
+                  "text": "The salesperson sends the client a link (page Sales leads, button Order form link).",
                   "active": true
                 },
                 {
@@ -307,7 +311,7 @@
                 },
                 {
                   "label": "Saving",
-                  "text": "An order is created with the salesperson of the lead; the lead is marked as sent.",
+                  "text": "An order is created with the salesperson of the lead; the lead gets the status Order received. An order without a lead has no salesperson (\"without a lead\" in the table). Only the client creates an order - the administration cannot, nobody records the client's consents on their behalf.",
                   "active": false
                 },
                 {
@@ -329,7 +333,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Columns: ID, Client, Salesperson, Company ID, Created; filters by ID, client, salesperson and company ID. The details show the e-mail, phone, address, the order description, the data processing consent (GDPR), the terms and conditions consent, attachments (View / Download) and the dates of creation and the last change."
+              "content": "Columns: ID, Client, Salesperson, Company ID, Project (the number of the project from the order, or \"no project\"), Created; filters by ID, client, salesperson, company ID and Without a project. The details show the e-mail, phone, address, the order description, the internal note, the data processing consent (GDPR), the terms and conditions consent, attachments (View / Download) and the dates of creation and the last change."
             },
             {
               "type": "alert",
@@ -365,8 +369,8 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Edit opens the form: Client name / Company (required), Company ID, Client e-mail, Phone, Client address, Order description (required) and Attachments / Contract - you can add more files (up to 10 files, 20 MB per file, 50 MB in total).",
-                "Delete moves an order to the trash (also in bulk); in the trash you restore it or delete it permanently.",
+                "Edit opens the form. What the client ordered stays as sent: the order description and the consents are read-only. You can correct the client contact (name / company, company ID, e-mail, phone, address - e.g. at the client's request), the salesperson and the internal note (seen by the team only) and add files to Attachments / Contract (up to 10 files, 20 MB per file, 50 MB in total). The log records which fields changed, not their values.",
+                "Delete moves an order to the trash (also in bulk); in the trash you restore it or delete it permanently. Only an order in the trash can be deleted for good.",
                 "The retention of orders is set in Legal documents → Data retention (row Orders) - accounting rules may require keeping them up to 10 years."
               ]
             }
@@ -383,7 +387,7 @@
                   "text": "project-portal-sales-orders-view"
                 },
                 {
-                  "title": "Editing and the confirmation e-mail",
+                  "title": "Correcting the contact, note, files and the confirmation e-mail",
                   "text": "project-portal-sales-orders-update"
                 },
                 {
@@ -460,6 +464,10 @@
             {
               "type": "text",
               "content": "Clients see an empty title as 'Cannot load text' - fill it in in all languages. Clients see the changes after the page loads."
+            },
+            {
+              "type": "text",
+              "content": "Below the titles are links to the other settings of the portal, kept on their own pages: portal maintenance (the Applications page), the order confirmation e-mail (Orders) and project templates (Projects) - you see only the ones you have the permission for."
             }
           ]
         },
@@ -515,8 +523,12 @@
                   "text": "New messages = client messages nobody in the administration has read yet (filter Unread messages). Waiting on us = open threads where the client wrote last and waits for a reply."
                 },
                 {
+                  "title": "Needs attention filter",
+                  "text": "Shows only the projects where the client waits for an answer, where an approval waits for the client, with steps past their due date or past the planned completion. The numbers on the portal dashboard open the same lists."
+                },
+                {
                   "title": "New project",
-                  "text": "The form lets you pick a template - the project then gets its checkpoints with dates counted from today. After creating, the Access sub-page opens: the project has no user yet, and without one nobody can sign in to the portal."
+                  "text": "The form lets you pick an order and a template. An order a project was already created from is marked in the list and cannot be picked (one order = one project); the client of the order becomes the client contact, the name of the project is yours to choose. A template gives the project its checkpoints with dates counted from today. After creating, the Access sub-page opens: the project has no user yet, and without one nobody can sign in to the portal."
                 },
                 {
                   "title": "Project templates",
@@ -543,11 +555,15 @@
                 },
                 {
                   "title": "Settings",
-                  "text": "Name, assignee, lead, contacts, dates, visibility and status are edited in the form - a change shows the Save changes / Discard changes bar. Leaving with unsaved changes or an uncopied password asks first."
+                  "text": "Name, assignee, client contact (their name, phone and e-mail), dates, visibility and status are edited in the form - a change shows the Save changes / Discard changes bar. Leaving with unsaved changes or an uncopied password asks first."
                 },
                 {
                   "title": "Who gets team e-mails",
-                  "text": "A client message goes to the thread assignee, otherwise the project assignee, otherwise the contact e-mail of the project. Client approval decisions are delivered the same way."
+                  "text": "A client message and a client decision on an approval go to the thread assignee, otherwise the project assignee, otherwise every administrator who may answer the client. The contact e-mail of the project is the client's - a team e-mail never goes there."
+                },
+                {
+                  "title": "Private project",
+                  "text": "The clients cannot open it: they cannot sign in and get no invitation or e-mail about changes. Switching to Private asks first and signs the signed-in clients out at once, so after the project is public again they sign in anew. The accounts and the data stay."
                 }
               ]
             }
@@ -605,6 +621,18 @@
                 {
                   "title": "What the e-mail contains",
                   "text": "Only the project name, the subject of the thread / step / update / request and a link to the portal - never the message text. The link opens the right part of the portal."
+                },
+                {
+                  "title": "Sign out of every device",
+                  "text": "The door icon of an account signed in somewhere: the user is signed out in every browser and device, the password stays. The other users of the project stay signed in - also in the same browser (a session always belongs to one account and one project)."
+                },
+                {
+                  "title": "New portal link",
+                  "text": "The New link button next to the portal address, when the link reached someone it should not: the old address stops working, every client of the project is signed out and the invitations and sign-in links sent before stop working. The accounts and passwords stay - send the new address to the clients."
+                },
+                {
+                  "title": "Private project",
+                  "text": "Access shows a warning, invitations cannot be sent (the envelope button and the invitation option are off). You can prepare the accounts and invite them once the project is public."
                 }
               ]
             },
@@ -620,7 +648,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Conversations show the threads of this project, split into Mine, Active, Closed and All. A thread with unread messages shows their number; opening it marks it read for the whole administration. An open thread shows Waiting on us or Waiting on the client and the thread assignee. The list refreshes itself every minute. An open thread adds its new messages every 15 s - from the client, replies of colleagues and their internal notes - and updates “read by the client”; new client messages are marked read by this. If you scrolled up in the messages, the position stays. A hidden browser tab checks nothing."
+              "content": "Conversations show the threads of this project, split into Mine, Active, Closed and All. A thread with unread messages shows their number; opening it marks it read for the whole administration - only when someone who may answer the client opens it (a read-only colleague does not hide the unread messages from the assignee). An open thread shows Waiting on us or Waiting on the client and the thread assignee. The list refreshes itself every minute. An open thread adds its new messages every 15 s - from the client, replies of colleagues and their internal notes - and updates “read by the client”; new client messages are marked read by this. If you scrolled up in the messages, the position stays. A hidden browser tab checks nothing."
             },
             {
               "type": "grid",
@@ -634,8 +662,12 @@
                   "text": "The message is signed with your name, the client sees it in the portal and users who switched on reply notifications get an e-mail."
                 },
                 {
+                  "title": "New conversation",
+                  "text": "The New conversation button in the header: subject, priority, message and attachments. The client sees the conversation in the portal and it waits for their answer; the users with reply notifications on get an e-mail (not for a private project). You become the assignee of the thread."
+                },
+                {
                   "title": "Internal note",
-                  "text": "The Internal note switch above the message field: the note (with attachments) is seen only by the team, marked yellow, never shown to the client and does not change Waiting on us / on the client."
+                  "text": "The Internal note switch above the message field: the note (with attachments) is seen only by the team, the field and the button are yellow, it is never shown to the client and does not change Waiting on us / on the client. The switch stays on after sending - a further note never goes to the client by mistake; a reply to the client comes back only when you open another thread or switch it."
                 },
                 {
                   "title": "Read by the client",

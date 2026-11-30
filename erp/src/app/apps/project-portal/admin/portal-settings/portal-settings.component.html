@@ -4,8 +4,9 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Page "Portal settings": header with the help button and the editor of the browser
-        tab titles of the public pages of the portal.
+    @description: Page "Portal settings": header with the help button, the editor of the browser
+        tab titles of the public pages of the portal and the places of the other settings of the
+        portal (maintenance switch, confirmation e-mail of orders - PP-21).
 -->
 <div class="pp-settings">
   <app-page-header [title]="t('header')" [subtitle]="t('subtitle')"></app-page-header>
@@ -17,4 +18,20 @@
     [labelSection]="section"
     (dirtyChange)="titlesDirty = $event">
   </app-page-titles-editor>
+
+  <!-- The other settings of the portal live where they are used - links to them. -->
+  <section class="pp-settings-more" aria-labelledby="pp-settings-more-title">
+    <h2 class="pp-settings-more-title" id="pp-settings-more-title">{{ t('more_title') }}</h2>
+    <ul class="pp-settings-links">
+      @if (canMaintain) {
+        <li><a routerLink="/admin/core/apps">{{ t('more_maintenance') }}</a><span>{{ t('more_maintenance_hint') }}</span></li>
+      }
+      @if (canEditOrderEmail) {
+        <li><a routerLink="/admin/project-portal/sales-orders" [queryParams]="{ 'email-template': 'cz' }">{{ t('more_order_email') }}</a><span>{{ t('more_order_email_hint') }}</span></li>
+      }
+      @if (canViewProjects) {
+        <li><a routerLink="/admin/project-portal/projects/templates">{{ t('more_templates') }}</a><span>{{ t('more_templates_hint') }}</span></li>
+      }
+    </ul>
+  </section>
 </div>

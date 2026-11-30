@@ -18,8 +18,14 @@
  *   (header, thread list) and the list refreshes every minute; the open thread asks for its new
  *   messages (client messages, replies and internal notes of colleagues, "read by the client")
  *   every 15 s while the browser tab is visible.
+ * Audit 2026-11 (PP-02 / 03 / 13 / 14 / 22): the reply mode stays after sending (a second internal
+ *   note never goes to the client); a private project warns in Access and Settings, offers no
+ *   invitation and switching to private asks first (the API signs its clients out); an account can
+ *   be signed out of every device and the portal can get a new address; the team opens a new
+ *   conversation with the client; a step change in the activity names its new state.
  * @note The texts are the admin language (section `projects`) - the project data itself is one
- *   language. Opening a thread marks it read for the administration (API). A password of a client
+ *   language. Opening a thread marks it read for the administration (API - only for someone who
+ *   can answer). A password of a client
  *   account is shown once after it was set (memory only, VT-08); leaving with an uncopied password
  *   or unsaved settings asks first. Internal notes and checkpoint notes never reach the client.
  * @dependencies DataHandler (project-portal/projects, …/projects/:id/accounts, …/projects/:id/files,
@@ -328,8 +334,22 @@ export class ProjectDetailComponent implements OnInit {
   replySending = false;
   replyFiles: File[] = [];
   replyFileError: string | null = null;
-  /** The reply is an internal note of the team (never shown to the client, no e-mail). */
+  /**
+   * The reply is an internal note of the team (never shown to the client, no e-mail). Kept after
+   * sending in the same thread (PP-02) - only opening another thread starts with a client reply.
+   */
   replyInternal = false;
+
+  /** The form of a new conversation with the client is shown instead of a thread (PP-14). */
+  composingThread = false;
+  /** Draft of the new conversation (its files are `replyFiles`). */
+  newThread = { subject: '', priority: 'medium', body: '' };
+  /** Priorities of a new conversation (the API values, labels `thread_priority_*`). */
+  readonly threadPriorities = ['low', 'medium', 'high', 'critic'];
+  /** Account being signed out of every device. */
+  endingSessionsAccountId: number | null = null;
+  /** The portal is getting a new address. */
+  rotatingLink = false;
 
   attachmentRules: UploadRule | null = null;
 
@@ -364,6 +384,11 @@ export class ProjectDetailComponent implements OnInit {
   /** @description May the user change the project (settings, accounts, checkpoints, replies)? */
   get canEdit(): boolean {
     return this.permissions.hasPermission('project-portal-projects-update');
+  }
+
+  /** @description The project is private - its clients cannot sign in, no e-mail reaches them (PP-03). */
+  get isPrivate(): boolean {
+    return this.project?.visibility === 'private';
   }
 
   /** @description Settings changed and not saved yet. */
@@ -455,6 +480,15 @@ export class ProjectDetailComponent implements OnInit {
     this.cd.markForCheck();
   }
 
+  /**
+   * @description Opens a sub-page (tab or its phone drop-down) - the address follows, so Back
+   *   and a reload keep it.
+   * @param section Tab.
+   */
+  openSection(section: ProjectSection): void {
+    this.router.navigate(['/admin/project-portal/projects', this.projectId, section]);
+  }
+
   /** @description Label of a tab. */
   sectionLabel(section: ProjectSection): string {
     return this.t('section_' + section);
@@ -486,6 +520,10 @@ export class ProjectDetailComponent implements OnInit {
    */
   activityLabel(item: ProjectActivityItem): string {
     const key = item.type === 'approval_decided' ? `activity_approval_${item.detail}` : `activity_${item.type}`;
+    // A step change names its new state (PP-22): "Step changed to Done".
+    if (item.type === 'checkpoint' && item.detail && this.checkpointStatusLabels[item.detail]) {
+      return this.t('activity_checkpoint_to').replace('{status}', this.checkpointStatusLabels[item.detail]);
+    }
     return this.t(key);
   }
 
@@ -570,8 +608,11 @@ export class ProjectDetailComponent implements OnInit {
     this.cd.markForCheck();
   }
 
-  /** @description Saves the changed settings (empty values as null; only the changed fields). */
-  saveSettings(): void {
+  /**
+   * @description Saves the changed settings (empty values as null; only the changed fields).
+   *   Switching to private asks first - the clients are signed out and get no e-mail (PP-03).
+   */
+  async saveSettings(): Promise<void> {
     if (!this.canEdit || !this.dirty || this.saving) return;
     // Required fields (name, visibility) must not be cleared - the API would refuse it anyway.
     if (this.fields.some(field => field.required && String(this.form[field.column_name] ?? '').trim() === '')) return;
@@ -579,16 +620,21 @@ export class ProjectDetailComponent implements OnInit {
     for (const [key, value] of Object.entries(this.form)) {
       if (value !== this.original[key]) payload[key] = typeof value === 'string' && value.trim() === '' ? null : value;
     }
+    if (payload['visibility'] === 'private'
+      && !(await this.confirm.open(this.t('visibility_private_confirm_title'), this.t('visibility_private_confirm_message')))) return;
     this.saving = true;
     this.cd.markForCheck();
-    this.dataHandler.put<any>(`project-portal/projects/${this.projectId}`, payload).subscribe({
-      next: (project) => {
+    this.dataHandler.putWithMeta<any, { ended_sessions?: number }>(`project-portal/projects/${this.projectId}`, payload).subscribe({
+      next: (res) => {
         this.saving = false;
-        this.applyProject({ ...project, unread_messages_count: this.project?.unread_messages_count });
+        this.applyProject({ ...res.data, unread_messages_count: this.project?.unread_messages_count });
         this.applyAssigneeOptions();
         // Name, state, assignee … are columns of the project list - its cached pages are stale.
         this.tables.invalidateEndpoint(PROJECTS_ENDPOINT);
-        this.alert.open(this.i18n.getValue('shared.success'), this.t('project_updated_message'), 'success');
+        const ended = res.meta?.ended_sessions ?? 0;
+        if (ended > 0) this.accounts = this.accounts.map(account => ({ ...account, active_sessions: 0 }));
+        this.alert.open(this.i18n.getValue('shared.success'), this.t('project_updated_message')
+          + (ended > 0 ? ' ' + this.t('visibility_private_sessions_ended').replace('{count}', String(ended)) : ''), 'success');
         this.cd.markForCheck();
       },
       error: () => {
@@ -628,6 +674,55 @@ export class ProjectDetailComponent implements OnInit {
     if (!url) return;
     navigator.clipboard?.writeText(url);
     this.alert.open(this.t('copied_title'), this.t('url_copied_message'), 'success');
+  }
+
+  /**
+   * @description New address of the client portal (a leaked link, PP-13) after a confirmation:
+   *   every client of the project is signed out, links sent before stop working; the accounts
+   *   and passwords stay. The unsaved settings of the page are kept.
+   */
+  async rotatePortalLink(): Promise<void> {
+    if (!this.canEdit || this.rotatingLink) return;
+    if (!(await this.confirm.open(this.t('link_rotate_confirm_title'), this.t('link_rotate_confirm_message')))) return;
+    this.rotatingLink = true;
+    this.cd.markForCheck();
+    this.dataHandler.postWithMeta<any, { ended_sessions: number }>(`project-portal/projects/${this.projectId}/access-token`, {}).subscribe({
+      next: (res) => {
+        this.rotatingLink = false;
+        this.project = { ...this.project, access_token: res.data?.access_token, public_url: res.data?.public_url };
+        this.accounts = this.accounts.map(account => ({ ...account, active_sessions: 0 }));
+        this.alert.open(this.i18n.getValue('shared.success'),
+          this.t('link_rotated_message').replace('{count}', String(res.meta?.ended_sessions ?? 0)), 'success');
+        this.cd.markForCheck();
+      },
+      error: () => { this.rotatingLink = false; this.cd.markForCheck(); },
+    });
+  }
+
+  /**
+   * @description Signs one client account out of every device after a confirmation (PP-13) - its
+   *   password stays; other accounts (also in the same browser) stay signed in.
+   * @param account Account of the row.
+   */
+  async endAccountSessions(account: ProjectAccount): Promise<void> {
+    if (!this.canEdit || this.endingSessionsAccountId !== null) return;
+    const confirmed = await this.confirm.open(this.t('account_end_sessions_confirm_title'),
+      this.t('account_end_sessions_confirm_message').replace('{name}', account.display_name));
+    if (!confirmed) return;
+    this.endingSessionsAccountId = account.id;
+    this.cd.markForCheck();
+    this.dataHandler.postWithMeta<ProjectAccount, { ended_sessions: number }>(
+      `project-portal/projects/${this.projectId}/accounts/${account.id}/sessions/end`, {},
+    ).subscribe({
+      next: (res) => {
+        this.endingSessionsAccountId = null;
+        this.accounts = this.accounts.map(a => (a.id === account.id ? { ...a, ...res.data, active_sessions: 0 } : a));
+        this.alert.open(this.i18n.getValue('shared.success'),
+          this.t('account_sessions_ended').replace('{name}', account.display_name).replace('{count}', String(res.meta?.ended_sessions ?? 0)), 'success');
+        this.cd.markForCheck();
+      },
+      error: () => { this.endingSessionsAccountId = null; this.cd.markForCheck(); },
+    });
   }
 
   /** @description Loads the client accounts of the project (oldest first). */
@@ -681,7 +776,7 @@ export class ProjectDetailComponent implements OnInit {
     const draft = this.accountDraft;
     const basics = draft.username.trim().length >= 3 && draft.display_name.trim() !== '';
     if (!basics || this.accountFormMode !== 'add') return basics;
-    const invite = !!draft.send_invitation && draft.email.trim() !== '';
+    const invite = !!draft.send_invitation && draft.email.trim() !== '' && !this.isPrivate;
     return !!draft.with_password || invite;
   }
 
@@ -725,7 +820,8 @@ export class ProjectDetailComponent implements OnInit {
 
     if (this.accountFormMode === 'add') {
       fields['with_password'] = !!draft.with_password;
-      fields['send_invitation'] = !!draft.send_invitation && !!fields['email'];
+      // A private project sends no invitation (the API refuses it, PP-03).
+      fields['send_invitation'] = !!draft.send_invitation && !!fields['email'] && !this.isPrivate;
       if (draft.with_password && draft.password) fields['password'] = draft.password;
       this.dataHandler.postWithMeta<ProjectAccount, { password: string | null; invited: boolean }>(`project-portal/projects/${this.projectId}/accounts`, fields).subscribe({
         next: (res) => {
@@ -866,7 +962,7 @@ export class ProjectDetailComponent implements OnInit {
    * @param account Account with an e-mail.
    */
   async inviteAccount(account: ProjectAccount): Promise<void> {
-    if (!this.canEdit || !account.email || this.invitingAccountId !== null) return;
+    if (!this.canEdit || !account.email || this.invitingAccountId !== null || this.isPrivate) return;
     const confirmed = await this.confirm.open(this.t('account_invite_confirm_title'),
       this.t('account_invite_confirm_message').replace('{name}', account.display_name).replace('{email}', account.email));
     if (!confirmed) return;
@@ -1234,11 +1330,10 @@ export class ProjectDetailComponent implements OnInit {
   private readonly threadFilterButtons = new RowButtonItems();
   private readonly replyModeButtons = new RowButtonItems();
 
-  /** @description Tabs of the project page (links to the sub-pages) with icon and badge. */
+  /** @description Tabs of the project page (sub-pages, openSection()) with icon and badge. */
   get sectionItems(): RowButton[] {
     return this.sectionButtons.update(this.sections.map(item => ({
       value: item, label: this.sectionLabel(item), icon: SECTION_ICONS[item],
-      link: ['/admin/project-portal/projects', this.projectId, item],
       count: this.sectionBadge(item) > 0 ? this.sectionBadge(item) : null, countTone: 'attention' as const,
     })));
   }
@@ -1269,15 +1364,18 @@ export class ProjectDetailComponent implements OnInit {
 
   /**
    * @description Opens a thread with its newest messages; the API marks it read for the
-   *   administration, so its unread badge goes away.
+   *   administration, so its unread badge goes away. Another thread starts with a reply to the
+   *   client; reloading the same thread (after sending) keeps the chosen mode (PP-02).
    */
   openThread(thread: ProjectThread): void {
+    const sameThread = this.selectedThread?.id === thread.id;
+    this.composingThread = false;
     this.selectedThread = thread;
     this.threadLoading = true;
     this.replyBody = '';
     this.replyFiles = [];
     this.replyFileError = null;
-    this.replyInternal = false;
+    if (!sameThread) this.replyInternal = false;
     this.cd.markForCheck();
     this.fetchThread(thread.id).subscribe({
       next: (full) => {
@@ -1293,7 +1391,69 @@ export class ProjectDetailComponent implements OnInit {
 
   closeThread(): void {
     this.selectedThread = null;
+    this.composingThread = false;
     this.cd.markForCheck();
+  }
+
+  // ── New conversation with the client (PP-14) ──────────────────────────
+
+  /** @description Opens the form of a new conversation (instead of the open thread). */
+  startNewThread(): void {
+    if (!this.canEdit) return;
+    this.selectedThread = null;
+    this.composingThread = true;
+    this.newThread = { subject: '', priority: 'medium', body: '' };
+    this.replyFiles = [];
+    this.replyFileError = null;
+    this.cd.markForCheck();
+  }
+
+  /** @description Closes the form of a new conversation without sending. */
+  cancelNewThread(): void {
+    this.composingThread = false;
+    this.replyFiles = [];
+    this.replyFileError = null;
+    this.cd.markForCheck();
+  }
+
+  /** @description Subject and first message are filled. */
+  get newThreadValid(): boolean {
+    return this.newThread.subject.trim() !== '' && this.newThread.body.trim() !== '';
+  }
+
+  /**
+   * @description Sends the new conversation: the client sees it in the portal (and gets an e-mail
+   *   when it wants replies, never for a private project); the thread opens.
+   */
+  async sendNewThread(): Promise<void> {
+    if (!this.canEdit || !this.newThreadValid || this.replySending) return;
+    const fields = { subject: this.newThread.subject.trim(), priority: this.newThread.priority, body: this.newThread.body.trim() };
+    let payload: FormData | typeof fields = fields;
+    if (this.replyFiles.length > 0) {
+      const formData = new FormData();
+      Object.entries(fields).forEach(([key, value]) => formData.append(key, value));
+      this.replyFiles.forEach(file => formData.append('attachments[]', file, file.name));
+      payload = formData;
+    }
+    const hadFiles = this.replyFiles.length > 0;
+    this.replySending = true;
+    this.cd.markForCheck();
+    try {
+      const thread = await firstValueFrom(this.dataHandler.post<ProjectThread>(`project-portal/projects/${this.projectId}/threads`, payload));
+      this.composingThread = false;
+      this.replyFiles = [];
+      this.threadFilter = 'active';
+      this.threads = [thread, ...this.threads.filter(t => t.id !== thread.id)];
+      this.openThread(thread);
+      this.loadThreads(true);
+      this.loadMyThreads();
+      if (hadFiles) this.loadFiles();
+    } catch {
+      // DataHandler.handleError() already showed the reason.
+    } finally {
+      this.replySending = false;
+      this.cd.markForCheck();
+    }
   }
 
   /**

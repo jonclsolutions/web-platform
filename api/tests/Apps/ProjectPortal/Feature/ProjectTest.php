@@ -168,9 +168,12 @@ class ProjectTest extends TestCase
     }
 
     /**
-     * @description Bulk delete (soft / permanent with cascade), restore, empty trash.
-     * @input Projects A, B (with a session), C; bulk soft [A, 999]; bulk force [B]; restore A; trash C; empty.
-     * @output {deleted 1, requested 2}; B and its session gone; A active; C gone; logs.
+     * @description Bulk delete (soft / permanent with cascade - permanent only from the trash, PP-06),
+     *   restore, empty trash.
+     * @input Projects A, B (with a session), C; bulk soft [A, 999]; bulk force [B] while active;
+     *   bulk soft [B]; bulk force [B]; restore A; trash C; empty.
+     * @output {deleted 1, requested 2}; {deleted 0, skipped 1} and B kept; B and its session gone;
+     *   A active; C gone; logs.
      */
     public function test_bulk_restore_and_trash(): void
     {
@@ -179,7 +182,12 @@ class ProjectTest extends TestCase
         $this->portalSession($b);
 
         $this->postJson('/api/project-portal/projects/bulk-delete', ['ids' => [$a->id, 999]])->assertOk()->assertJson(['data' => ['deleted_count' => 1, 'requested' => 2]]);
-        $this->postJson('/api/project-portal/projects/bulk-delete', ['ids' => [$b->id], 'force_delete' => true])->assertOk();
+        $this->postJson('/api/project-portal/projects/bulk-delete', ['ids' => [$b->id], 'force_delete' => true])->assertOk()
+            ->assertJson(['data' => ['deleted_count' => 0, 'skipped_count' => 1]]);
+        $this->assertNotNull(Project::find($b->id));
+        $this->postJson('/api/project-portal/projects/bulk-delete', ['ids' => [$b->id]])->assertOk();
+        $this->postJson('/api/project-portal/projects/bulk-delete', ['ids' => [$b->id], 'force_delete' => true])->assertOk()
+            ->assertJson(['data' => ['deleted_count' => 1, 'skipped_count' => 0]]);
         $this->assertNull(Project::withTrashed()->find($b->id));
         $this->assertSame(0, ProjectSession::count());
         $this->assertPortalLog('hard_delete_bulk');

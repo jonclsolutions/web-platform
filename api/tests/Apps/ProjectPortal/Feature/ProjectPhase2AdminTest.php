@@ -319,6 +319,8 @@ class ProjectPhase2AdminTest extends TestCase
         $this->getJson("/api/project-portal/projects/{$this->project->id}/files")->assertOk()
             ->assertJsonPath('data.0.source', 'update')->assertJsonPath('data.0.source_title', 'Draft');
 
+        $this->deleteJson("/api/project-portal/projects/{$this->project->id}?force_delete=true")->assertStatus(422)->assertJsonPath('error_code', 'MOVE_TO_TRASH_FIRST');
+        $this->deleteJson("/api/project-portal/projects/{$this->project->id}")->assertNoContent();
         $this->deleteJson("/api/project-portal/projects/{$this->project->id}?force_delete=true")->assertNoContent();
         $this->assertSame(0, ProjectUpdate::count() + ProjectApproval::count() + CoreAttachment::count());
         Storage::disk('private')->assertMissing('web/project_updates/d.pdf');

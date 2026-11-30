@@ -87,6 +87,16 @@ export interface DashboardNavSection {
   isAllowed: () => boolean;
 }
 
+/**
+ * @description One "needs attention" count of a module (e.g. API project-portal/attention): the
+ *   label is `attention_<key>` of the dashboard section, the link opens the list of those records.
+ */
+export interface DashboardAttentionItem {
+  key: string;
+  count: number;
+  link: string;
+}
+
 /** @description Row of a module audit log (core_logs / web_logs / shop_logs). */
 export interface ActivityLog {
   id: number;
@@ -157,6 +167,16 @@ export abstract class BaseDashboardComponent extends BaseDataComponent<UserLogin
 
   /** Application of the dashboard - its state and maintenance switch are in the header (null = core). */
   readonly appId: string | null = null;
+
+  /**
+   * "Needs attention" counts of the module, shown first (a module fills them in `refreshExtras()`
+   * / `ngOnInit()`); empty = no such section.
+   */
+  attentionItems: DashboardAttentionItem[] = [];
+  /** The attention counts are being loaded. */
+  loadingAttention = false;
+  /** The distribution bar of the metrics (off where the metrics are not parts of one whole). */
+  readonly showDistribution: boolean = true;
 
   /** Stat tiles of the module; only the allowed ones are requested. */
   protected abstract readonly statDefs: DashboardStatDef[];
@@ -322,6 +342,17 @@ export abstract class BaseDashboardComponent extends BaseDataComponent<UserLogin
 
   /** @description Hook of `refresh()` for module-specific sections (default: nothing). */
   protected refreshExtras(): void {}
+
+  /**
+   * @description Query parameters of an admin link ("/admin/x?preset=y" → {preset: 'y'}) for
+   *   `[queryParams]` - the path goes to `[routerLink]` alone.
+   * @param link Admin link with an optional query.
+   * @returns Parameters (empty without a query).
+   */
+  linkQuery(link: string): Record<string, string> {
+    const query = link.split('?')[1] ?? '';
+    return Object.fromEntries(new URLSearchParams(query).entries());
+  }
 
   toggleHeroDropdown(): void {
     this.heroDropdownOpen = !this.heroDropdownOpen;

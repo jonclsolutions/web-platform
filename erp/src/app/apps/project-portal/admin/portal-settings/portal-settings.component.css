@@ -23,3 +23,20 @@
   font-family: var(--ff, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
   color: var(--color-zinc-900);
 }
+
+/*
+    @module: Other settings of the portal
+    @description: Links to the settings kept on their own pages (maintenance, order e-mail, templates).
+    @usage: section.pp-settings-more > h2.pp-settings-more-title + ul.pp-settings-links > li > a + span
+*/
+.pp-settings-more {
+  padding: 16px 18px;
+  border: 1px solid var(--color-zinc-100);
+  border-radius: 14px;
+  background: var(--color-white);
+}
+.pp-settings-more-title { margin: 0 0 10px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-zinc-500); }
+.pp-settings-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pp-settings-links li { display: flex; flex-direction: column; gap: 2px; }
+.pp-settings-links a { font-size: 0.88rem; font-weight: 600; color: var(--color-zinc-900); }
+.pp-settings-links span { font-size: 0.78rem; color: var(--color-zinc-500); }

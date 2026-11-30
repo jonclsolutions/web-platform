@@ -42,7 +42,9 @@ describe('SalesOrdersComponent', () => {
   /**
    * @description The page configuration is built from the 'sales-orders' translations.
    * @input  component created
-   * @output caption; row buttons details / project (project-portal-projects-create) / edit / delete; 5 + 4 columns; 4 filters; 13 detail columns
+   * @output caption; row buttons details / project (project-portal-projects-create) / edit / delete;
+   *   6 columns (salesman label, project - PP-17) + 4 trash columns; 5 filters (preset without a
+   *   project); 15 detail columns (project, internal note)
    */
   it('builds the page configuration from translations', () => {
     expect(component.tableCaption).toBe('sales-orders.table_header');
@@ -50,20 +52,28 @@ describe('SalesOrdersComponent', () => {
       ['details', undefined], ['generate_form', 'project-portal-projects-create'],
       ['edit', 'project-portal-sales-orders-update'], ['delete', 'project-portal-sales-orders-delete']
     ]);
-    expect(component.columns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_name', 'ico', 'created_at']);
+    expect(component.columns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_label', 'ico', 'project_label', 'created_at']);
     expect(component.trashColumns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_name', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_name', 'ico']);
-    expect(component.detailsColumns.length).toBe(13);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_name', 'ico', 'preset']);
+    expect((component.filterColumns[4] as any).options).toEqual([{ value: 'without_project', label: 'sales-orders.filter_without_project' }]);
+    expect(component.detailsColumns.length).toBe(15);
     expect(component.t('btn_edit')).toBe('sales-orders.btn_edit');
   });
 
   /**
-   * @description Client name, e-mail and description are required; the e-mail must contain '@' and a domain.
+   * @description Client name and e-mail are required; the e-mail must contain '@' and a domain;
+   *   what the client ordered is read-only (PP-11), the salesman and the internal note editable.
    * @input  formFields; client_email pattern
-   * @output required ['client_name', 'client_email', 'order_description']; 'a@b.cz' ok, 'a@b' and 'ab.cz' rejected; attachments as files
+   * @output required ['client_name', 'client_email']; 'a@b.cz' ok, 'a@b' and 'ab.cz' rejected;
+   *   order_description editable false with a hint; salesman_name and internal_note (max 5000)
+   *   editable; attachments as files
    */
   it('validates the order form', () => {
-    expect(component.formFields.filter(f => f.required).map(f => f.column_name)).toEqual(['client_name', 'client_email', 'order_description']);
+    expect(component.formFields.filter(f => f.required).map(f => f.column_name)).toEqual(['client_name', 'client_email']);
+    expect(field('order_description').editable).toBeFalse();
+    expect(field('order_description').hint).toBe('sales-orders.field_description_readonly_hint');
+    expect(field('salesman_name').editable).toBeTrue();
+    expect([field('internal_note').type, field('internal_note').max, field('internal_note').editable]).toEqual(['textarea', 5000, true]);
     const re = new RegExp(`^${field('client_email').pattern}$`);
     expect(re.test('a@b.cz')).toBeTrue();
     expect(re.test('a@b')).toBeFalse();
@@ -225,5 +235,21 @@ describe('SalesOrdersComponent', () => {
       { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
     component.closeEmailTemplateEditor();
     expect(component.showEmailTemplateModal).toBeFalse();
+  });
+
+  /**
+   * @description Display values of a row (PP-04 / PP-17): the salesman or "without a lead", the
+   *   project of the order; the record popup heading names the order and its client.
+   * @input  rows { salesman 'Petr', project 9 } and { salesman null, project null }; record { id 5, client 'ACME' }
+   * @output labels 'Petr' / '#9' and 'sales-orders.salesman_without_lead' / 'sales-orders.project_none';
+   *   heading 'sales-orders.record_heading' with {id} / {client} replaced; '' without a record
+   */
+  it('labels the salesman and the project of an order', () => {
+    ctx.i18n.getValue.and.callFake((p: string) => (p === 'sales-orders.record_heading' ? 'Order #{id} {client}' : p));
+    const map = (row: any) => (component as any).mapListRow(row);
+    expect(map({ id: 1, salesman_name: 'Petr', project_id: 9 })).toEqual(jasmine.objectContaining({ salesman_label: 'Petr', project_label: '#9' }));
+    expect(map({ id: 2, salesman_name: null, project_id: null })).toEqual(jasmine.objectContaining({ salesman_label: 'sales-orders.salesman_without_lead', project_label: 'sales-orders.project_none' }));
+    expect(component.recordHeading({ id: 5, client_name: 'ACME' })).toBe('Order #5 ACME');
+    expect(component.recordHeading(null)).toBe('');
   });
 });

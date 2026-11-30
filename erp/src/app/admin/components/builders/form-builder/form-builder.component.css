@@ -49,6 +49,9 @@
   gap: 6px;
 }
 
+/* A hidden field (type 'hidden') keeps its value without an empty cell in the grid. */
+.form-row-item--hidden { display: none; }
+
 .full-width {
   grid-column: span 2;
 }

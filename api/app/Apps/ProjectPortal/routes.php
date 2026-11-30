@@ -25,6 +25,7 @@ use App\Apps\ProjectPortal\Http\Controllers\ProjectApprovalController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalAccessController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalController;
+use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalDashboardController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalLogController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalMaintenanceController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPublicController;
@@ -114,6 +115,10 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         Route::put('/maintenance', [ProjectPortalMaintenanceController::class, 'update'])
             ->middleware(['permission:project-portal-set-maintenance-mode', 'throttle:10,1,maintenance-toggle']);
 
+        // What needs attention (dashboard): counts with links to the lists showing those records.
+        Route::get('/attention', [ProjectPortalDashboardController::class, 'attention'])
+            ->middleware('permission:project-portal-view-dashboard');
+
         // Browser titles of the public pages of the portal (project-portal/settings).
         Route::get('/page-titles', [PageTitleController::class, 'index'])
             ->defaults('area', 'project-portal')
@@ -153,8 +158,9 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         });
 
         // ── project-portal/sales_orders ─────────────────────────────────────
-        // No import on purpose (SalesOrderController: atomic lead_token + GDPR consent cannot be
-        // imported retroactively).
+        // No import and no create on purpose: an order is created only by the client through the
+        // public form (SalesOrderController - the lead token and the client's GDPR / terms consent
+        // cannot be recorded by the administration on the client's behalf).
         Route::prefix('sales_orders')->group(function () {
             Route::get('/email-template', [SalesOrderController::class, 'emailTemplate'])
                 ->middleware('permission:project-portal-sales-orders-update');
@@ -166,8 +172,6 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
                 ->middleware('permission:project-portal-sales-orders-delete');
             Route::get('/',      [SalesOrderController::class, 'index'])
                 ->middleware('permission:project-portal-sales-orders-view');
-            Route::post('/',     [SalesOrderController::class, 'store'])
-                ->middleware('permission:project-portal-sales-orders-create');
             Route::get('/{id}',  [SalesOrderController::class, 'show'])
                 ->middleware('permission:project-portal-sales-orders-view');
             Route::put('/{id}',  [SalesOrderController::class, 'update'])
@@ -200,6 +204,9 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             // Administrators who can be responsible for a project (select of the project form).
             Route::get('/assignees', [ProjectController::class, 'assignees'])
                 ->middleware('permission:project-portal-projects-view');
+            // Orders for the order select of the create form (id, client, project) - no contact data.
+            Route::get('/order-options', [ProjectController::class, 'orderOptions'])
+                ->middleware('permission:project-portal-projects-create');
 
             // ── Project templates (before /{id}) ──────────────────────
             Route::get('/templates', [ProjectTemplateController::class, 'index'])
@@ -224,6 +231,12 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
                 ->middleware('permission:project-portal-projects-delete');
             Route::delete('/{id}', [ProjectController::class, 'destroy'])
                 ->middleware('permission:project-portal-projects-delete');
+            // New address of the portal (a leaked link) - every client session of the project ends.
+            Route::post('/{id}/access-token', [ProjectController::class, 'rotateAccessToken'])
+                ->middleware(['permission:project-portal-projects-update', 'throttle:10,1,project-access-token']);
+            // A new thread opened by the team (first message to the client).
+            Route::post('/{projectId}/threads', [ProjectThreadController::class, 'store'])
+                ->middleware(['permission:project-portal-projects-update', 'throttle:20,1,project-thread-admin-create']);
 
             // Files of the project (threads - also internal notes, flagged - updates, approvals).
             Route::get('/{id}/files', [ProjectController::class, 'files'])
@@ -274,6 +287,9 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             Route::post('/{projectId}/accounts/{accountId}/password', [ProjectAccountController::class, 'resetPassword'])
                 ->middleware('permission:project-portal-projects-update');
             Route::post('/{projectId}/accounts/{accountId}/invite', [ProjectAccountController::class, 'invite'])
+                ->middleware('permission:project-portal-projects-update');
+            // Sign the account out of every device (password stays).
+            Route::post('/{projectId}/accounts/{accountId}/sessions/end', [ProjectAccountController::class, 'endSessions'])
                 ->middleware('permission:project-portal-projects-update');
             Route::delete('/{projectId}/accounts/{accountId}', [ProjectAccountController::class, 'destroy'])
                 ->middleware('permission:project-portal-projects-update');

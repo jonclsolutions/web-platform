@@ -2,6 +2,78 @@
     "unreleased": [
         {
             "type": "fixed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: after sending an internal note the conversation stays in the internal mode (amber field and button), so a second note never goes to the client by mistake."
+        },
+        {
+            "type": "changed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: Access warns about a private project and offers no invitation; switching to private asks first. A client account can be signed out of every device and the portal can get a new link."
+        },
+        {
+            "type": "changed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: the order list shows the project of each order and filters the ones without one; an order keeps the client's text read-only and gets an internal note; lead and order windows are titled by their name."
+        },
+        {
+            "type": "changed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: asking for the order form link of a lead whose form was sent offers the order instead of copying a dead link, and a refused clipboard shows the link to copy by hand."
+        },
+        {
+            "type": "changed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: short visibility labels, 'client contact' instead of 'lead', a project from an order no longer takes the client's name as its name; the order select marks orders that already have a project."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Forms: hidden fields no longer leave an empty cell and a file field has one heading; the project page tabs become a drop-down on a phone and the conversation header no longer squeezes the subject."
+        },
+        {
+            "type": "security",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: team e-mails about client messages and decisions go to the thread or project assignee, else to every administrator who can answer - never to the project's contact e-mail, which is the client's."
+        },
+        {
+            "type": "security",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: a private project sends its clients no e-mails or invitations, and switching a project to private signs its clients out at once. A project can get a new portal address and a client account can be signed out of every device."
+        },
+        {
+            "type": "security",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: projects, leads and orders are deleted for good only from the trash; lists cap the page size and treat % and _ in searches literally; a full list is no longer logged as an export."
+        },
+        {
+            "type": "changed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: only the client creates an order. The team corrects its contact data, sets the salesman, adds files and keeps an internal note; the order text and the consents stay as sent."
+        },
+        {
+            "type": "fixed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: a lead whose order form was sent gets the valid state 'order received' (old records converted) and no longer counts as waiting for contact; an order without a lead has no salesman instead of an English text."
+        },
+        {
+            "type": "added",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal: the team can open a new conversation with the client; the dashboard counts what needs attention (waiting answers, approvals, late steps and projects, leads without contact, orders without a project)."
+        },
+        {
+            "type": "fixed",
             "area": "core",
             "part": "admin",
             "text": "Notifications: a failing module (e.g. a table of an update not migrated yet) no longer breaks the numbers of the whole menu; its error is logged at most once in 10 minutes instead of at every poll."

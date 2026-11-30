@@ -112,6 +112,43 @@ describe('FormBuilderComponent', () => {
     });
   });
 
+  describe('layout', () => {
+    /**
+     * @description A hidden field keeps its value without an empty cell in the grid; a files field
+     *   has the heading of its upload box only (its own label, no second label above it).
+     * @input  definitions + a hidden field 'owner'; rendered
+     * @output the row of 'owner' has .form-row-item--hidden; no .field-label with 'Files'; the upload
+     *   box gets the label 'Files'
+     */
+    it('hides hidden fields and labels files once', () => {
+      component.inputDefinitions = [...defs, { column_name: 'owner', label: '', type: 'hidden' }];
+      component.formDataToEdit = null;
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const hidden = el.querySelector('#owner')!.closest('.form-row-item')!;
+      expect(hidden.classList).toContain('form-row-item--hidden');
+      const labels = Array.from(el.querySelectorAll('.field-label')).map(l => l.textContent!.trim());
+      expect(labels).not.toContain('Files');
+      const upload = fixture.debugElement.query(d => d.name === 'app-multi-file-upload');
+      expect(upload.componentInstance.label).toBe('Files');
+    });
+
+    /**
+     * @description A select shows the options of disabledOptionValues but they cannot be picked
+     *   (e.g. an order that already has a project).
+     * @input  role select with disabledOptionValues ['2']; rendered
+     * @output option '2' disabled, option '1' enabled
+     */
+    it('disables the options of disabledOptionValues in a select', () => {
+      component.inputDefinitions = defs.map(d => d.column_name === 'role' ? { ...d, disabledOptionValues: ['2'] } : d);
+      component.formDataToEdit = null;
+      fixture.detectChanges();
+      const options = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('#role option')) as HTMLOptionElement[];
+      expect(options.find(o => o.value === '2')!.disabled).toBeTrue();
+      expect(options.find(o => o.value === '1')!.disabled).toBeFalse();
+    });
+  });
+
   describe('edit mode', () => {
     /**
      * @description Edit mode copies the record and hides show_in_edit: false fields.
@@ -593,7 +630,7 @@ describe('FormBuilderComponent', () => {
      *   to the close button) emitting their action, Save changes in the footer.
      * @input record 12; detail columns id, name, created_at; fields name, role; actions delete.
      * @output heading 'form-builder.record_header_with_id' with 12; infoColumns id + created_at
-     *   (lists / JSON values left out);
+     *   (lists / JSON values left out; a locked field of the form not repeated, a hidden one kept);
      *   one compact embedded details block; no button in .am-header-actions; footer action with
      *   the danger class emits 'delete';
      *   submit label 'form-builder.save_button'.
@@ -608,6 +645,10 @@ describe('FormBuilderComponent', () => {
       fixture.componentRef.setInput('detailColumns', [...details, { key: 'perms', displayName: 'P', type: 'text' }, { key: 'meta', displayName: 'M', type: 'text' }, { key: 'files', displayName: 'F', type: 'files' }]);
       component.formData['files'] = [];
       expect(component.infoColumns.map(c => c.key)).toEqual(['id', 'created_at', 'files']);
+      // A locked field shown in the form is not repeated above it; a hidden field's value is.
+      component.visibleInputDefinitions = [...component.visibleInputDefinitions,
+        { column_name: 'created_at', label: 'C', type: 'text', editable: false }, { column_name: 'id', label: '', type: 'hidden', editable: false }];
+      expect(component.infoColumns.map(c => c.key)).toEqual(['id', 'files']);
       fixture.componentRef.setInput('detailColumns', details);
       expect(el.querySelectorAll('app-details-builder').length).toBe(1);
       expect(el.querySelector('.details-embedded--compact')).not.toBeNull();

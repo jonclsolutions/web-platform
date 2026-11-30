@@ -536,6 +536,9 @@
 .pd-reply-mode { align-self: flex-start; }
 .pd-reply--internal { background: var(--color-amber-50); }
 .pd-hint--internal { color: var(--color-amber-800); }
+/* The internal mode is unmistakable (PP-02): amber field and button - it stays on after sending. */
+.pd-reply--internal .pd-textarea { border-color: var(--color-amber-500); }
+.pd-reply--internal .pd-btn--primary { background: var(--color-amber-700); border-color: var(--color-amber-700); }
 .pd-textarea--internal { background: var(--color-amber-50); border-color: var(--color-amber-200); }
 
 /*
@@ -629,8 +632,30 @@
         arrow), the form one column.
 */
 
+/*
+    @module: New conversation and private project
+    @description: Form of a new conversation of the team (instead of the open thread) and the
+        warning of a private project in Access (PP-03 / PP-14).
+    @usage: button.pd-new-thread; form.pd-new-thread-form > .pd-new-thread-row > .pd-field(--grow);
+        .pd-reply-spacer; p.pd-warning.pd-private-warning
+*/
+.pd-new-thread { white-space: nowrap; }
+.pd-new-thread-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.pd-field--grow { flex: 1 1 260px; }
+.pd-reply-spacer { flex: 1; }
+.pd-private-warning {
+  margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--color-amber-200); border-radius: 10px;
+  background: var(--color-amber-50); font-size: 0.82rem; color: var(--color-amber-800);
+}
+.pd-private-warning a { color: inherit; font-weight: 600; }
+
 @media (max-width: 720px) {
   .pd-form { grid-template-columns: minmax(0, 1fr); }
+  /* The open thread: back arrow + subject on one row, assignee and state below (PP-20). */
+  .pd-thread-head { flex-wrap: wrap; }
+  .pd-thread-title { flex: 1 1 calc(100% - 48px); }
+  .pd-thread-status { flex: 1 1 40%; min-width: 0; }
+  .pd-thread-status .pd-input { width: 100%; }
   .pd-conv-body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .pd-thread-list { border-right: 0; max-height: none; }
   .pd-conv-body--open .pd-thread-list { display: none; }

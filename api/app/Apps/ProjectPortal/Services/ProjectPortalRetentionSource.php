@@ -77,7 +77,8 @@ final class ProjectPortalRetentionSource implements RetentionSource
 
     /**
      * @description Projects without any activity since the cut-off - neither a change of the
-     * project nor a message in one of its threads - with everything that belongs to them.
+     * project, nor a message in one of its threads, nor a change of an approval / a decision of the
+     * client / an update / a step - with everything that belongs to them.
      * @param Carbon $cutoff Cut-off of the last activity.
      * @return int Number of deleted projects.
      */
@@ -86,6 +87,11 @@ final class ProjectPortalRetentionSource implements RetentionSource
         $query = Project::withTrashed()
             ->where('updated_at', '<', $cutoff)
             ->whereDoesntHave('threads.messages', fn (Builder $q) => $q->where('created_at', '>=', $cutoff))
+            // Approvals (and the client's decisions), updates and steps are activity too (PP-22).
+            ->whereDoesntHave('approvals', fn (Builder $q) => $q->where('updated_at', '>=', $cutoff))
+            ->whereDoesntHave('approvals.decisions', fn (Builder $q) => $q->where('created_at', '>=', $cutoff))
+            ->whereDoesntHave('updates', fn (Builder $q) => $q->where('updated_at', '>=', $cutoff))
+            ->whereDoesntHave('checkpoints', fn (Builder $q) => $q->where('updated_at', '>=', $cutoff))
             ->with('threads.messages.attachments');
 
         $count = 0;

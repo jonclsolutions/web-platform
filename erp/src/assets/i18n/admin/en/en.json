@@ -1622,6 +1622,8 @@
 },
 "data-handler": {
   "codes": {
+    "LEAD_LINK_USED": "The client already sent the form of this lead - the link cannot be used again.",
+    "PROJECT_PRIVATE": "The project is private - the clients cannot sign in, so no invitation can be sent. Make the project public first.",
     "RETENTION_NEEDS_LOG_DELETE": "A shorter retention deletes the audit logs - it needs the permission to delete the logs.",
     "ATTACK_STATUS_LOCKED": "A confirmed attack is evidence - it can only be closed, and a closed attack keeps its status.",
     "ATTACK_NOT_CONFIRMED": "Only a confirmed attack can be closed.",
@@ -1631,7 +1633,7 @@
     "ACCOUNT_ABOVE_YOU": "This account has permissions you do not have - only a sysadmin or an account with all of them may manage it.",
     "TWO_FA_OFF_SYSADMIN_ONLY": "Two-factor authentication of another account can be switched off only by a sysadmin.",
     "PASSWORD_OWN_ONLY": "Everyone sets their own password - send the account a link to a new password.",
-    "MOVE_TO_TRASH_FIRST": "Move the account to the trash first - only an account in the trash can be deleted for good.",
+    "MOVE_TO_TRASH_FIRST": "Move the record to the trash first - only a record in the trash can be deleted for good.",
     "ACCOUNT_NOT_ACTIVATED": "The account is not activated yet - send it the activation e-mail.",
     "ACCOUNT_BLOCKED": "The account is blocked - it could not sign in even with a new password.",
     "TOO_MANY_LINKS": "Too many e-mails were sent to this account. Try again in an hour.",

@@ -38,8 +38,11 @@ import { PageHeaderComponent } from '../../../../admin/components/page-header/pa
 })
 export class ProjectsComponent extends BaseDataComponent<any> implements Core.OnInit {
   protected override translationSection: string = 'projects';
-  /** List preset of the calendar link ("waiting for you"): `?preset=overdue` - see BaseDataComponent.linkPresets. */
-  protected override readonly linkPresets = ['overdue'];
+  /**
+   * List presets of links ("waiting for you" of the calendar, "needs attention" of the dashboard):
+   * `?preset=overdue|waiting|approvals_pending|checkpoints_overdue` - see BaseDataComponent.linkPresets.
+   */
+  protected override readonly linkPresets = Config.PROJECT_LINK_PRESETS;
 
   public override t(key: string): string {
     return this.i18n.getValue(`projects.${key}`);
@@ -176,19 +179,20 @@ export class ProjectsComponent extends BaseDataComponent<any> implements Core.On
   }
 
   /**
-   * @description Puts the orders into the order select of the create form.
+   * @description Puts the orders into the order select of the create form (GET
+   *   project-portal/projects/order-options: id, client, project - no contact data, no export log
+   *   row, the create permission of projects is enough; an order with a project is disabled - PP-09).
    * @param onLoaded Called with the loaded orders when done (an empty list on failure).
    */
   private loadOrderOptions(onLoaded: (orders: Config.ProjectOrder[]) => void): void {
-    this.dataHandler.getCollection<Config.ProjectOrder>('project-portal/sales_orders', { no_pagination: 'true', sort_by: 'id', sort_direction: 'desc' })
+    this.dataHandler.getCollection<Config.ProjectOrder>('project-portal/projects/order-options')
       .subscribe({
         next: (orders) => {
           const orderField = this.formFields.find(f => f.column_name === 'order_id');
           if (orderField) {
-            orderField.options = [
-              { value: '', label: Config.createNoOrderOptionLabel(this.i18n) },
-              ...(orders ?? []).map(o => ({ value: String(o.id), label: `#${o.id} — ${o.client_name}` })),
-            ];
+            const { options, disabled } = Config.orderSelectOptions(orders ?? [], this.i18n);
+            orderField.options = options;
+            orderField.disabledOptionValues = disabled;
           }
           onLoaded(orders ?? []);
         },
@@ -218,20 +222,33 @@ export class ProjectsComponent extends BaseDataComponent<any> implements Core.On
 
   /**
    * @description Opens the create form (never the edit form - the project does not exist yet).
-   *   With an order its select is preselected and the name and contact come from the order
+   *   With an order its select is preselected and the client becomes the contact person
    *   (Config.projectDefaultsFromOrder()); without one every field starts empty.
    * @param orderId Id of the order of the new project, or null.
    */
   private openCreateForm(orderId: string | null): void {
     this.loadTemplateOptions();
     this.loadOrderOptions((orders) => {
-      const order = orderId ? orders.find(o => String(o.id) === orderId) : undefined;
-      const defaults = order ? Config.projectDefaultsFromOrder(order) : {};
-      this.formFields.forEach(field => field.defaultValue = defaults[field.column_name]);
-      this.selectedItemForEdit = null;
-      this.showCreateForm = true;
-      this.cd.markForCheck();
+      const option = orderId ? orders.find(o => String(o.id) === orderId) : undefined;
+      if (!option) { this.showCreateFormWith({}); return; }
+      // The order of the link (orders page): its e-mail / phone come from the order itself - the
+      // options carry no contact data; without the orders' view only the client name is used.
+      this.dataHandler.getQuietly<Config.ProjectOrder>(`project-portal/sales_orders/${option.id}`).subscribe({
+        next: (order) => this.showCreateFormWith(Config.projectDefaultsFromOrder({ ...option, ...(order ?? {}) })),
+        error: () => this.showCreateFormWith(Config.projectDefaultsFromOrder(option)),
+      });
     });
+  }
+
+  /**
+   * @description Shows the create form with starting values.
+   * @param defaults Values by column name (empty = every field empty).
+   */
+  private showCreateFormWith(defaults: Record<string, string>): void {
+    this.formFields.forEach(field => field.defaultValue = defaults[field.column_name]);
+    this.selectedItemForEdit = null;
+    this.showCreateForm = true;
+    this.cd.markForCheck();
   }
 
   override handleFormSubmitted(formData: any): void {

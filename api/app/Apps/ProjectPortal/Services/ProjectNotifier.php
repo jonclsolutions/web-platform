@@ -7,14 +7,17 @@
  * @created 2026
  * @description E-mails of the client project portal, both directions:
  *   - notifyTeam(): client activity in a thread → the administrator of the thread (thread
- *     assignee), else of the project (project assignee), else the project's contact e-mail;
+ *     assignee), else of the project (project assignee), else every administrator who can answer
+ *     the client (Project::assignableUsers()) - never the project's contact e-mail, which is the
+ *     client's (PP-01, 2026-11);
  *   - notifyThreadAssigned() / notifyApprovalDecided(): a thread assigned to an administrator,
  *     a client decision on an approval → the team;
  *   - sendAccess(): an invitation / a requested sign-in code → the client account (sent at once,
  *     not queued - the client waits for it);
- *   - notifyClients(): a supplier reply / a checkpoint status change / a checkpoint due date change
- *     → every client account of the project that turned that kind on in the portal
- *     (ProjectAccount::NOTIFICATIONS, all off by default) and has an e-mail.
+ *   - notifyClients(): a supplier reply or new thread / a checkpoint status change / a checkpoint
+ *     due date change / an update / an approval request → every client account of the project that
+ *     turned that kind on in the portal (ProjectAccount::NOTIFICATIONS, all off by default) and has
+ *     an e-mail. Nothing goes out for a private project - its clients cannot sign in (PP-03).
  *   Queued; a failure to queue is reported and never breaks the request that caused it.
  * @note No message text is ever sent - only the thread subject / checkpoint title and a link.
  * @dependencies ProjectThreadActivityMail, ProjectClientUpdateMail, Mail (queue)
@@ -44,34 +47,30 @@ class ProjectNotifier
      */
     public function notifyTeam(Project $project, ProjectThread $thread, bool $isNewThread): void
     {
-        $recipient = $this->teamRecipient($project, $thread);
-        if (empty($recipient)) {
-            return;
-        }
-
-        try {
-            Mail::to($recipient)->queue(new ProjectThreadActivityMail($project, $thread, $isNewThread));
-        } catch (\Throwable $e) {
-            report($e);
+        foreach ($this->teamRecipients($project, $thread) as $recipient) {
+            $this->queueSafely($recipient, new ProjectThreadActivityMail($project, $thread, $isNewThread));
         }
     }
 
     /**
-     * @description Who in the team hears about a thread: its assignee, else the project's assignee,
-     *   else the project's contact e-mail (blocked administrators are skipped).
+     * @description Who in the team hears about a matter: the thread's assignee, else the project's
+     *   assignee, else every administrator who can answer the client (Project::assignableUsers()).
+     *   Blocked accounts and accounts without an e-mail are skipped. The project's contact e-mail
+     *   is the client's and never gets a team e-mail.
      * @param Project $project Project.
      * @param ProjectThread|null $thread Thread, if the matter belongs to one.
-     * @return string|null E-mail address.
+     * @return list<string> E-mail addresses (unique).
      */
-    public function teamRecipient(Project $project, ?ProjectThread $thread = null): ?string
+    public function teamRecipients(Project $project, ?ProjectThread $thread = null): array
     {
         foreach ([$thread?->assignee, $project->assignee] as $user) {
             if ($user && !$user->is_blocked && !empty($user->user_email)) {
-                return $user->user_email;
+                return [$user->user_email];
             }
         }
 
-        return $project->contact_email ?: null;
+        return Project::assignableUsers()->whereNotNull('user_email')->where('user_email', '!=', '')
+            ->pluck('user_email')->unique()->values()->all();
     }
 
     /**
@@ -94,8 +93,7 @@ class ProjectNotifier
     }
 
     /**
-     * @description The client decided on an approval → e-mail to the project's assignee (else its
-     *   contact e-mail).
+     * @description The client decided on an approval → e-mail to the team (teamRecipients()).
      * @param Project $project Project.
      * @param ProjectApproval $approval The approval.
      * @param string $decision approved | changes_requested.
@@ -103,10 +101,13 @@ class ProjectNotifier
      */
     public function notifyApprovalDecided(Project $project, ProjectApproval $approval, string $decision): bool
     {
-        $recipient = $this->teamRecipient($project);
+        $queued = false;
+        foreach ($this->teamRecipients($project) as $recipient) {
+            $queued = $this->queueSafely($recipient,
+                new ProjectTeamNotificationMail($project, ProjectTeamNotificationMail::KIND_APPROVAL_DECIDED, $approval->title, $decision)) || $queued;
+        }
 
-        return $recipient !== null && $this->queueSafely($recipient,
-            new ProjectTeamNotificationMail($project, ProjectTeamNotificationMail::KIND_APPROVAL_DECIDED, $approval->title, $decision));
+        return $queued;
     }
 
     /**
@@ -155,9 +156,10 @@ class ProjectNotifier
 
     /**
      * @description A change for the client → every client account of the project that turned this
-     *   kind of notification on and has an e-mail.
+     *   kind of notification on and has an e-mail. Nothing for a private project (its clients
+     *   cannot sign in, so the link of the e-mail would lead nowhere).
      * @param Project $project Project of the change.
-     * @param string $kind ProjectClientUpdateMail::KIND_* (reply, checkpoint, checkpoint_date, update, approval).
+     * @param string $kind ProjectClientUpdateMail::KIND_* (reply, thread, checkpoint, checkpoint_date, update, approval).
      * @param string $itemTitle Thread subject / checkpoint title.
      * @param string|null $status New checkpoint status (KIND_CHECKPOINT).
      * @param string|null $dueDate New due date, null = removed (KIND_CHECKPOINT_DATE).
@@ -165,8 +167,8 @@ class ProjectNotifier
      */
     public function notifyClients(Project $project, string $kind, string $itemTitle, ?string $status = null, ?string $dueDate = null): int
     {
-        $column = ProjectAccount::NOTIFICATIONS[$kind] ?? null;
-        if ($column === null) {
+        $column = ProjectAccount::NOTIFICATIONS[ProjectClientUpdateMail::PREFERENCES[$kind] ?? $kind] ?? null;
+        if ($column === null || $project->visibility !== 'public') {
             return 0;
         }
         $accounts = $project->accounts()->where($column, true)->whereNotNull('email')->where('email', '!=', '')->get();

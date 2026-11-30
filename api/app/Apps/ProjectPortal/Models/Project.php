@@ -185,10 +185,10 @@ class Project extends Model
     }
 
     /**
-     * @description Generates a fresh, unguessable permanent access token for the
-     * public URL. Called exactly once at project creation - see
-     * ProjectController::store() in a later phase. Loops on the (astronomically
-     * unlikely) chance of a collision rather than trusting uniqueness blindly.
+     * @description Generates a fresh, unguessable access token for the public URL - at project
+     * creation and when the team gives the portal a new address
+     * (ProjectController::rotateAccessToken()). Loops on the (astronomically unlikely) chance of a
+     * collision rather than trusting uniqueness blindly.
      */
     public static function generateAccessToken(): string
     {
@@ -208,5 +208,54 @@ class Project extends Model
     {
         return $query->where('status', '!=', 'finished')->whereNotNull('estimated_completion_to')
             ->where('estimated_completion_to', '<', now()->toDateString());
+    }
+
+    /**
+     * @description Unfinished projects with a step past its due date that is not done.
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeWithOverdueCheckpoints($query)
+    {
+        return $query->where('status', '!=', 'finished')->whereHas('checkpoints', fn ($q) => $q
+            ->where('status', '!=', 'done')->whereNotNull('due_date')->where('due_date', '<', now()->toDateString()));
+    }
+
+    /**
+     * @description Projects with an open thread whose last visible message is the client's - the
+     *   team owes an answer (the same threads as `waiting_threads_count`).
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeWaitingForTeam($query)
+    {
+        return $query->whereHas('threads', fn ($q) => $q->where('status', 'active')->where('last_public_author', 'customer'));
+    }
+
+    /**
+     * @description Projects with an approval request the client has not decided yet.
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeWithPendingApprovals($query)
+    {
+        return $query->whereHas('approvals', fn ($q) => $q->where('status', ProjectApproval::STATUS_PENDING));
+    }
+
+    /**
+     * @description Applies a list preset of a link (ProjectController::index(), dashboard counters).
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @param string $preset overdue | waiting | approvals_pending | checkpoints_overdue.
+     * @return void
+     */
+    public static function applyPreset($query, string $preset): void
+    {
+        match ($preset) {
+            'overdue'             => $query->overdue(),
+            'waiting'             => $query->waitingForTeam(),
+            'approvals_pending'   => $query->withPendingApprovals(),
+            'checkpoints_overdue' => $query->withOverdueCheckpoints(),
+            default               => null,
+        };
     }
 }

@@ -5,7 +5,8 @@
  * @author JS
  * @created 2026
  * @description Unit tests of PortalSettingsComponent: texts of its section, the editor of the
- *   browser titles bound to the area of the portal, and the leave warning with unsaved titles.
+ *   browser titles bound to the area of the portal, the leave warning with unsaved titles and the
+ *   links to the other settings of the portal by permission (PP-21).
  * @dependencies src/testing/admin-test-helpers.ts (admin doubles).
  */
 
@@ -17,9 +18,10 @@ import { createAdminTestContext } from '../../../../../testing/admin-test-helper
 describe('PortalSettingsComponent', () => {
   let fixture: ComponentFixture<PortalSettingsComponent>;
   let component: PortalSettingsComponent;
+  let ctx: ReturnType<typeof createAdminTestContext>;
 
   beforeEach(async () => {
-    const ctx = createAdminTestContext();
+    ctx = createAdminTestContext();
     await TestBed.configureTestingModule({ imports: [PortalSettingsComponent], providers: ctx.providers }).compileComponents();
     fixture = TestBed.createComponent(PortalSettingsComponent);
     component = fixture.componentInstance;
@@ -51,5 +53,22 @@ describe('PortalSettingsComponent', () => {
     component.titlesDirty = true;
     component.onBeforeUnload(event);
     expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  /**
+   * @description The other settings of the portal are linked where they live - only the ones the
+   *   user may open.
+   * @input  all permissions; then only the projects' view
+   * @output links /admin/core/apps, the order e-mail of the orders page (?email-template=cz) and
+   *   the project templates; then only the templates
+   */
+  it('links the other settings of the portal by permission', () => {
+    const hrefs = () => Array.from(fixture.nativeElement.querySelectorAll('.pp-settings-links a')).map((a: any) => a.getAttribute('href'));
+    expect(hrefs()).toEqual(['/admin/core/apps', '/admin/project-portal/sales-orders?email-template=cz', '/admin/project-portal/projects/templates']);
+    ctx.permissions.granted = new Set(['project-portal-projects-view']);
+    fixture.destroy();
+    fixture = TestBed.createComponent(PortalSettingsComponent);
+    fixture.detectChanges();
+    expect(hrefs()).toEqual(['/admin/project-portal/projects/templates']);
   });
 });

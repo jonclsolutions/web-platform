@@ -144,8 +144,15 @@ return $this->public_token;
     /** @description A lead without contact for this many days needs a follow-up. */
     public const FOLLOW_UP_DAYS = 14;
 
-    /** @description Lead states that need no follow-up (won, lost, handed over, paid). */
-    public const CLOSED_STATES = ['closed_won', 'closed_lost', 'handed_to_dev_team', 'paid_project_started'];
+    /**
+     * @description State set when the client sent the order form of the lead (the order exists -
+     *   the next step is a project, not a call). Former versions stored the text "Inquiry form
+     *   submitted", which no list knew (migration 2026_11_30_000009).
+     */
+    public const STATUS_ORDER_RECEIVED = 'order_received';
+
+    /** @description Lead states that need no follow-up (won, lost, handed over, paid, order received). */
+    public const CLOSED_STATES = ['closed_won', 'closed_lost', 'handed_to_dev_team', 'paid_project_started', self::STATUS_ORDER_RECEIVED];
 
     /**
      * @description Open leads without contact for FOLLOW_UP_DAYS (never contacted: created that long ago).

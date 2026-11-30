@@ -14,7 +14,9 @@
  */
 
 import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
 
 import { SalesLeadsComponent } from './sales-leads.component';
 import { SALES_LEAD_PRIORITY_VALUES, SALES_LEAD_SOURCE_CHANNEL_VALUES, SALES_LEAD_STATUS_VALUES } from './sales-leads.config';
@@ -56,7 +58,7 @@ describe('SalesLeadsComponent', () => {
   });
 
   /**
-   * @description Status (14), priority (5) and source channel (23) are offered with translated labels.
+   * @description Status (15, with order_received - PP-04), priority (5) and source channel (23) are offered with translated labels.
    * @input  status / priority / source_channel fields and status / priority filters
    * @output values equal the exported constants; labels 'sales-leads.status_closed_won', 'sales-leads.priority_critical', 'sales-leads.source_x_twitter'
    */
@@ -67,7 +69,8 @@ describe('SalesLeadsComponent', () => {
     expect(field('status').options.find((o: any) => o.value === 'closed_won').label).toBe('sales-leads.status_closed_won');
     expect(field('priority').options.find((o: any) => o.value === 'critical').label).toBe('sales-leads.priority_critical');
     expect(field('source_channel').options.find((o: any) => o.value === 'x_twitter').label).toBe('sales-leads.source_x_twitter');
-    expect(filter('status').options.length).toBe(14);
+    expect(filter('status').options.length).toBe(15);
+    expect(field('status').options.find((o: any) => o.value === 'order_received').label).toBe('sales-leads.status_order_received');
     expect(filter('priority').options.length).toBe(5);
     const all = [...field('status').options, ...field('priority').options, ...field('source_channel').options];
     expect(all.every((o: any) => !o.label.includes('undefined'))).toBeTrue();
@@ -186,16 +189,16 @@ describe('SalesLeadsComponent', () => {
   /**
    * @description The inquiry form link is generated and copied to the clipboard.
    * @input  handleGenerateFormLink({ id: 3, subject_name: 'ACME' }); API { url: 'https://x/form/t' }; link_copied_message '{subject}'
-   * @output post('project-portal/sales_leads/3/generate-link', {}); clipboard 'https://x/form/t'; alert ('sales-leads.link_copied_title', 'ACME', 'success')
+   * @output postQuietly('project-portal/sales_leads/3/generate-link', {}); clipboard 'https://x/form/t'; alert ('sales-leads.link_copied_title', 'ACME', 'success')
    */
   it('copies the generated inquiry form link', async () => {
     ctx.i18n.getValue.and.callFake((p: string) => (p === 'sales-leads.link_copied_message' ? '{subject}' : p));
-    (ctx.dataHandler as any).post.and.returnValue(of({ token: 't', url: 'https://x/form/t' }));
+    (ctx.dataHandler as any).postQuietly.and.returnValue(of({ token: 't', url: 'https://x/form/t' }));
     const write = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
     component.handleGenerateFormLink({ id: 3, subject_name: 'ACME' });
     await write.calls.mostRecent().returnValue;
     await Promise.resolve();
-    expect((ctx.dataHandler as any).post).toHaveBeenCalledWith('project-portal/sales_leads/3/generate-link', {});
+    expect((ctx.dataHandler as any).postQuietly).toHaveBeenCalledWith('project-portal/sales_leads/3/generate-link', {});
     expect(write).toHaveBeenCalledWith('https://x/form/t');
     expect(ctx.alert.open).toHaveBeenCalledWith('sales-leads.link_copied_title', 'ACME', 'success');
   });
@@ -207,7 +210,7 @@ describe('SalesLeadsComponent', () => {
    */
   it('tells until when the link is valid', async () => {
     ctx.i18n.getValue.and.callFake((p: string) => ({ 'sales-leads.link_copied_message': '{subject}', 'sales-leads.link_valid_until': 'until {date}' } as any)[p] ?? p);
-    (ctx.dataHandler as any).post.and.returnValue(of({ token: 't', url: 'u', expires_at: '2026-12-04T10:00:00+00:00' }));
+    (ctx.dataHandler as any).postQuietly.and.returnValue(of({ token: 't', url: 'u', expires_at: '2026-12-04T10:00:00+00:00' }));
     const write = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
     component.handleGenerateFormLink({ id: 3, subject_name: 'ACME' });
     await write.calls.mostRecent().returnValue;
@@ -216,16 +219,50 @@ describe('SalesLeadsComponent', () => {
   });
 
   /**
-   * @description When the clipboard is not available the user gets an error message.
-   * @input  writeText rejects
-   * @output alert ('shared.error', 'sales-leads.link_copy_failed_message', 'danger')
+   * @description When the clipboard is not available the link is shown to copy by hand (PP-19).
+   * @input  writeText rejects; link_copy_manual_message 'copy {url}'
+   * @output alert ('sales-leads.link_copy_manual_title', 'copy https://x/form/t', 'warning')
    */
-  it('reports a failed clipboard copy', async () => {
-    (ctx.dataHandler as any).post.and.returnValue(of({ token: 't', url: 'u' }));
+  it('shows the link when the clipboard refuses it', async () => {
+    ctx.i18n.getValue.and.callFake((p: string) => (p === 'sales-leads.link_copy_manual_message' ? 'copy {url}' : p));
+    (ctx.dataHandler as any).postQuietly.and.returnValue(of({ token: 't', url: 'https://x/form/t' }));
     spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.reject(new Error('denied')));
     component.handleGenerateFormLink({ id: 3, subject_name: 'ACME' });
     await new Promise(r => setTimeout(r));
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'sales-leads.link_copy_failed_message', 'danger');
+    expect(ctx.alert.open).toHaveBeenCalledWith('sales-leads.link_copy_manual_title', 'copy https://x/form/t', 'warning');
+  });
+
+  /**
+   * @description A lead whose form was already sent (409 LEAD_LINK_USED, PP-05): no "copied"
+   *   message - the user is told and may open the order; without the order (deleted) only told;
+   *   any other error gets the standard error dialog.
+   * @input  postQuietly fails 409 { error_code LEAD_LINK_USED, order_id 12 }, confirm yes; then
+   *   order_id null; then a 500
+   * @output confirm ('sales-leads.link_used_title', …) and navigate to sales-orders?record=12; alert
+   *   ('sales-leads.link_used_title', …, 'warning'); reportError(500 error); clipboard untouched
+   */
+  it('explains a used order form link', async () => {
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    const write = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+    const used = (orderId: number | null) => new HttpErrorResponse({ status: 409, error: { error_code: 'LEAD_LINK_USED', order_id: orderId } });
+    (ctx.dataHandler as any).postQuietly.and.returnValue(throwError(() => used(12)));
+    component.handleGenerateFormLink({ id: 3, subject_name: 'ACME' });
+    await new Promise(r => setTimeout(r));
+    expect(ctx.confirm.open).toHaveBeenCalledWith('sales-leads.link_used_title', 'sales-leads.link_used_message', { confirm: 'sales-leads.link_used_open_order' });
+    expect(navigate).toHaveBeenCalledWith(['/admin/project-portal/sales-orders'], { queryParams: { record: 12 } });
+
+    (ctx.dataHandler as any).postQuietly.and.returnValue(throwError(() => used(null)));
+    component.handleGenerateFormLink({ id: 3, subject_name: 'ACME' });
+    await new Promise(r => setTimeout(r));
+    expect(ctx.alert.open).toHaveBeenCalledWith('sales-leads.link_used_title', 'sales-leads.link_used_no_order', 'warning');
+
+    const failure = new HttpErrorResponse({ status: 500 });
+    (ctx.dataHandler as any).postQuietly.and.returnValue(throwError(() => failure));
+    component.handleGenerateFormLink({ id: 3, subject_name: 'ACME' });
+    await new Promise(r => setTimeout(r));
+    expect((ctx.dataHandler as any).reportError).toHaveBeenCalledWith(failure);
+    expect(write).not.toHaveBeenCalled();
   });
 
   /**

@@ -440,12 +440,17 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
 
   /**
    * @description Read-only values above the form of the record popup: the detail columns that
-   *   are not an editable field of the form (e.g. ID, created, updated).
+   *   are not a field of the form (e.g. ID, created, updated, the value of a hidden field) - a
+   *   locked field shown in the form is not repeated here.
    */
   get infoColumns(): ItemDetailsColumns[] {
     if (!this.recordMode || this.readOnly) return [];
-    const editable = new Set(this.visibleInputDefinitions.filter(input => input.editable !== false).map(input => input.column_name));
-    return this.detailColumns.filter(column => !editable.has(column.key) && !this.isStructuredValue(column));
+    // A field shown in the form (also a locked one, e.g. the text of a client's order) is not
+    // repeated above it; a hidden field's value is shown here.
+    const inForm = new Set(this.visibleInputDefinitions
+      .filter(input => input.editable !== false || input.type !== 'hidden')
+      .map(input => input.column_name));
+    return this.detailColumns.filter(column => !inForm.has(column.key) && !this.isStructuredValue(column));
   }
 
   /**

@@ -40,6 +40,9 @@ class SalesOrderResource extends JsonResource
             'order_description'          => $this->order_description,
             'data_processing_agreement'  => (bool) $this->data_processing_agreement,
             'tos_agreement'              => (bool) $this->tos_agreement,
+            'internal_note'              => $this->internal_note,
+            // Project created from the order (null = none yet) - list column and filter of the admin.
+            'project_id'                 => $this->whenLoaded('project', fn () => $this->project?->id),
             'attachments'                => CoreAttachmentResource::collection($this->whenLoaded('attachments')),
             'created_at'                 => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at'                 => $this->updated_at?->format('Y-m-d H:i:s'),

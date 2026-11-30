@@ -81,6 +81,7 @@ final class ProjectPortalSchema
             $t->string('client_email')->nullable();
             $t->string('lang', 5)->nullable();
             $t->text('order_description')->nullable();
+            $t->text('internal_note')->nullable();
             $t->boolean('data_processing_agreement')->default(false);
             $t->boolean('tos_agreement')->default(false);
             $t->timestamp('created_at')->useCurrent();

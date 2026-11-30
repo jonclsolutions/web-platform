@@ -61,8 +61,8 @@ describe('ProjectsComponent', () => {
      *   and the "only with unread" / "my projects" filters.
      * @input  component created
      * @output caption; row buttons open / edit / delete; 10 + 3 columns with assignee_name,
-     *   unread_messages_count and waiting_threads_count; 7 filters ending with unread and
-     *   assigned_to_me (one option '1' each); 14 details
+     *   unread_messages_count and waiting_threads_count; 8 filters - the "needs attention" presets
+     *   (PP-18) before unread and assigned_to_me (one option '1' each); 14 details
      */
     it('builds the configuration from translations', () => {
       expect(component.tableCaption).toBe('projects.table_header');
@@ -76,9 +76,10 @@ describe('ProjectsComponent', () => {
         { key: 'waiting_threads_count', header: 'projects.col_waiting', type: 'count' });
       expect(component.projectColumns.find(c => c.key === 'assignee_name')?.header).toBe('projects.col_assignee');
       expect(component.trashProjectColumns.map(c => c.key)).toEqual(['id', 'name', 'deleted_at']);
-      expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'name', 'visibility', 'status', 'platform', 'unread', 'assigned_to_me']);
-      expect((component.filterColumns[5] as any).options).toEqual([{ value: '1', label: 'projects.filter_unread_yes' }]);
-      expect((component.filterColumns[6] as any).options).toEqual([{ value: '1', label: 'projects.filter_mine_yes' }]);
+      expect(component.filterColumns.map(c => c.key)).toEqual(['id', 'name', 'visibility', 'status', 'platform', 'preset', 'unread', 'assigned_to_me']);
+      expect((component.filterColumns[5] as any).options.map((o: any) => o.value)).toEqual(['overdue', 'waiting', 'approvals_pending', 'checkpoints_overdue']);
+      expect((component.filterColumns[6] as any).options).toEqual([{ value: '1', label: 'projects.filter_unread_yes' }]);
+      expect((component.filterColumns[7] as any).options).toEqual([{ value: '1', label: 'projects.filter_mine_yes' }]);
       expect(component.detailsColumns.length).toBe(14);
       expect(component.t('btn_manage')).toBe('projects.btn_manage');
     });
@@ -198,25 +199,33 @@ describe('ProjectsComponent', () => {
 
     /**
      * @description ?order_id=5 of an order without a project opens the CREATE form (not the edit
-     *   form) with the order selected and the client name and contact of the order filled in; the
-     *   order select lists all orders; the toolbar create form afterwards starts empty.
-     * @input  query { order_id: '5' }; projects of the order []; orders [{ id: 5, ACME, a@acme.cz, 777 }]; ngOnInit()
+     *   form) with the order selected, its client as the contact person and its contact data (from
+     *   the order itself - the options carry none); the order select lists the order options, an
+     *   order with a project disabled (PP-09); the toolbar create form afterwards starts empty.
+     * @input  query { order_id: '5' }; projects of the order []; order options [5 ACME, 4 Beta
+     *   (project 9)]; order 5 { a@acme.cz, 777 }; ngOnInit()
      * @output getCollection('project-portal/projects', { order_id '5', no_pagination });
-     *   getCollection('project-portal/sales_orders', { no_pagination, sort id desc }); options [none,
-     *   '#5 — ACME']; form open, selectedItemForEdit null, defaults order_id '5' / name ACME / e-mail /
-     *   phone; then handleCreateFormOpened(): defaults undefined.
+     *   getCollection('project-portal/projects/order-options'); options [none, '#5 — ACME',
+     *   '#4 — Beta (projects.field_order_taken)'], disabled ['4']; getQuietly sales_orders/5; form
+     *   open, selectedItemForEdit null, defaults order_id '5' / project_lead ACME / e-mail / phone,
+     *   no name; then handleCreateFormOpened(): defaults undefined.
      */
     it('opens the create form of a new project from an order', fakeAsync(() => {
       route.snapshot.queryParamMap = convertToParamMap({ order_id: '5' });
       dh().getCollection.and.callFake((endpoint: string) => of(endpoint === 'project-portal/projects' ? []
-        : [{ id: 5, client_name: 'ACME', client_email: 'a@acme.cz', client_phone: '777' }]));
+        : [{ id: 5, client_name: 'ACME', project_id: null }, { id: 4, client_name: 'Beta', project_id: 9 }]));
+      dh().getQuietly.and.returnValue(of({ id: 5, client_name: 'ACME', client_email: 'a@acme.cz', client_phone: '777' }));
       component.ngOnInit();
       expect(dh().getCollection).toHaveBeenCalledWith('project-portal/projects', { order_id: '5', no_pagination: 'true' });
-      expect(dh().getCollection).toHaveBeenCalledWith('project-portal/sales_orders', { no_pagination: 'true', sort_by: 'id', sort_direction: 'desc' });
-      expect(field('order_id').options).toEqual([{ value: '', label: 'projects.field_order_none_option' }, { value: '5', label: '#5 — ACME' }]);
+      expect(dh().getCollection).toHaveBeenCalledWith('project-portal/projects/order-options');
+      expect(dh().getCollection).not.toHaveBeenCalledWith('project-portal/sales_orders', jasmine.anything());
+      expect(dh().getQuietly).toHaveBeenCalledWith('project-portal/sales_orders/5');
+      expect(field('order_id').options).toEqual([{ value: '', label: 'projects.field_order_none_option' }, { value: '5', label: '#5 — ACME' },
+        { value: '4', label: '#4 — Beta (projects.field_order_taken)' }]);
+      expect(field('order_id').disabledOptionValues).toEqual(['4']);
       expect(component.showCreateForm).toBeTrue();
       expect(component.selectedItemForEdit).toBeNull();
-      expect(['order_id', 'name', 'contact_email', 'contact_phone'].map(f => field(f).defaultValue)).toEqual(['5', 'ACME', 'a@acme.cz', '777']);
+      expect(['order_id', 'project_lead', 'contact_email', 'contact_phone', 'name'].map(f => field(f).defaultValue)).toEqual(['5', 'ACME', 'a@acme.cz', '777', undefined]);
       component.onCancelForm();
       expect(component.showCreateForm).toBeFalse();
       component.handleCreateFormOpened();
@@ -226,14 +235,31 @@ describe('ProjectsComponent', () => {
     }));
 
     /**
-     * @description The starting values of a project from an order; missing contact data are empty.
+     * @description The starting values of a project from an order: the client is the contact
+     *   person, the name of the project is left to the team (PP-15); missing contact data are empty.
      * @input  order { id 3, client_name 'Beta' }
-     * @output { order_id '3', name 'Beta', contact_email '', contact_phone '' }
+     * @output { order_id '3', project_lead 'Beta', contact_email '', contact_phone '' }
      */
     it('takes the starting values of a project from its order', () => {
       expect(projectDefaultsFromOrder({ id: 3, client_name: 'Beta' }))
-        .toEqual({ order_id: '3', name: 'Beta', contact_email: '', contact_phone: '' });
+        .toEqual({ order_id: '3', project_lead: 'Beta', contact_email: '', contact_phone: '' });
     });
+
+    /**
+     * @description The order of a link whose full order cannot be read (no orders' view) still
+     *   starts the form with its client as the contact person.
+     * @input  query { order_id: '5' }; options [5 ACME]; getQuietly fails
+     * @output defaults order_id '5' / project_lead ACME / e-mail ''
+     */
+    it('starts from the order option when the order cannot be read', fakeAsync(() => {
+      route.snapshot.queryParamMap = convertToParamMap({ order_id: '5' });
+      dh().getCollection.and.callFake((endpoint: string) => of(endpoint === 'project-portal/projects' ? [] : [{ id: 5, client_name: 'ACME', project_id: null }]));
+      dh().getQuietly.and.returnValue(throwError(() => new Error('403')));
+      component.ngOnInit();
+      expect(['order_id', 'project_lead', 'contact_email'].map(f => field(f).defaultValue)).toEqual(['5', 'ACME', '']);
+      expect(component.showCreateForm).toBeTrue();
+      discardPeriodicTasks();
+    }));
 
     /**
      * @description ?order_id=5 of an order that has a project opens that project; a failed lookup

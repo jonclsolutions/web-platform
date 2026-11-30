@@ -6,13 +6,14 @@
  * @created 2026
  * @description Unit tests of ProjectPortalDashboardComponent: tiles requested only for the
  *   allowed pages, shortcuts by permission, the recent activity of the portal log, the event
- *   labels and the state of the public portal in the header (status control of 'project-portal').
+ *   labels and the state of the public portal in the header (status control of 'project-portal');
+ *   the "needs attention" counts with their links and no distribution bar (PP-18).
  * @dependencies src/testing/admin-test-helpers.ts (DataHandler spy, permission stub, i18n stub).
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { ProjectPortalDashboardComponent } from './dashboard.component';
 import { AppStatusControlComponent } from '../../../../admin/components/app-status/app-status-control.component';
@@ -80,5 +81,41 @@ describe('ProjectPortalDashboardComponent', () => {
     expect(component.appId).toBe('project-portal');
     const control = fixture.debugElement.query(By.directive(AppStatusControlComponent)).componentInstance as AppStatusControlComponent;
     expect(control.appId).toBe('project-portal');
+  });
+
+  /**
+   * @description "Needs attention" (PP-18): the counts come first, each a link with its preset; a
+   *   count above zero is highlighted; refresh reloads them; a failure leaves the section out; no
+   *   distribution bar (leads, orders, projects and log rows are not parts of one whole).
+   * @input getQuietly('project-portal/attention') → [waiting 2, leads_follow_up 0]; render;
+   *   refresh(); then the request fails.
+   * @output 2 cards (1 highlighted) with labels 'project-portal-dashboard.attention_*', the first
+   *   linking to /admin/project-portal/projects?preset=waiting; linkQuery → {preset: 'waiting'};
+   *   two requests after refresh; no card after the failure; no .cd-distribution-card.
+   */
+  it('shows what needs attention', () => {
+    const getQuietly = (ctx.dataHandler as any).getQuietly;
+    getQuietly.and.callFake((url: string) => url === 'project-portal/attention'
+      ? of([{ key: 'waiting', count: 2, link: '/admin/project-portal/projects?preset=waiting' }, { key: 'leads_follow_up', count: 0, link: '/admin/project-portal/sales-leads?preset=follow_up' }])
+      : of({}));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const cards = Array.from(el.querySelectorAll('.cd-attention-card')) as HTMLAnchorElement[];
+    expect(cards.length).toBe(2);
+    expect(el.querySelectorAll('.cd-attention-card--on').length).toBe(1);
+    expect(cards[0].textContent).toContain('project-portal-dashboard.attention_waiting');
+    expect(cards[0].getAttribute('href')).toBe('/admin/project-portal/projects?preset=waiting');
+    expect(component.linkQuery('/admin/x?preset=waiting')).toEqual({ preset: 'waiting' });
+    expect(component.linkQuery('/admin/x')).toEqual({});
+    expect(el.querySelector('.cd-distribution-card')).toBeNull();
+
+    component.refresh();
+    expect(getQuietly.calls.allArgs().filter((a: any[]) => a[0] === 'project-portal/attention').length).toBe(2);
+    getQuietly.and.returnValue(throwError(() => new Error('x')));
+    component.attentionItems = [];
+    (component as any).loadAttention();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.cd-attention-card').length).toBe(0);
+    expect(component.loadingAttention).toBeFalse();
   });
 });

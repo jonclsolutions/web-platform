@@ -11,7 +11,10 @@
  *   password reset, invitation e-mail (one-time sign-in link, also resent), remove. The
  *   notifications are never turned on here.
  *   A password is returned in plaintext exactly once (meta `password`) - only its hash is stored.
- *   A reset and a removal end every session of the account at once.
+ *   A reset and a removal end every session of the account at once; endSessions() signs the
+ *   account out of every device without touching its password (PP-13).
+ *   No invitation goes out for a private project (422 PROJECT_PRIVATE, PP-03) - its clients cannot
+ *   sign in, the link would lead to "project not found".
  * @security Every account action checks that the account belongs to the project of the URL (IDOR
  *   guard). The audit log names accounts by id only (display name and e-mail are personal data,
  *   masked in the data changes - ProjectAccount::AUDIT_MASKED).
@@ -77,6 +80,9 @@ class ProjectAccountController extends Controller
         $project = Project::findOrFail($projectId);
         $validated = $request->validated();
         $invite = $request->boolean('send_invitation');
+        if ($invite && $project->visibility !== 'public') {
+            return $this->projectPrivate();
+        }
         $withPassword = $request->boolean('with_password', true) || !empty($validated['password']);
         if (!$withPassword && !$invite) {
             return response()->json([
@@ -121,6 +127,9 @@ class ProjectAccountController extends Controller
             return response()->json(['message' => 'The account has no e-mail.', 'errors' => ['email' => ['The account has no e-mail.']]], 422);
         }
         $project = Project::findOrFail($projectId);
+        if ($project->visibility !== 'public') {
+            return $this->projectPrivate();
+        }
         if (!$this->sendInvitation($request, $project, $account)) {
             return response()->json(['message' => 'The invitation could not be sent. Try again later.'], 503);
         }
@@ -204,6 +213,28 @@ class ProjectAccountController extends Controller
     }
 
     /**
+     * @description Signs the account out of every device (its portal sessions end; the password and
+     *   the account stay). Only this account - the other accounts of the project, also when they
+     *   are signed in in the same browser, keep their sessions.
+     * @param Request $request
+     * @param int|string $projectId
+     * @param int|string $accountId
+     * @return JsonResponse The account, meta {ended_sessions}.
+     */
+    public function endSessions(Request $request, $projectId, $accountId): JsonResponse
+    {
+        $account = $this->accountOf($projectId, $accountId);
+        $ended = $account->sessions()->delete();
+
+        $this->logAction($request, ProjectPortalLog::class, 'account_sessions_end', 'ProjectAccount',
+            "Portal account #{$account->id} of project #{$account->project_id} signed out of every device ({$ended} sessions ended)", (int) $account->project_id, 'Project');
+
+        return $this->respond(new ProjectAccountResource($account->loadCount([
+            'sessions as active_sessions_count' => fn ($q) => $q->where('expires_at', '>', now()),
+        ])), 200, ['ended_sessions' => $ended]);
+    }
+
+    /**
      * @description Removes the account and ends its sessions; its messages stay in the
      *   conversations under the stored name.
      * @param Request $request
@@ -221,6 +252,18 @@ class ProjectAccountController extends Controller
             "Portal account #{$account->id} removed from project #{$account->project_id}", (int) $account->project_id, 'Project');
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * @description 422 answer: the project is private, its clients cannot sign in.
+     * @return JsonResponse
+     */
+    private function projectPrivate(): JsonResponse
+    {
+        return response()->json([
+            'message'    => 'The project is private - its clients cannot sign in, so no invitation is sent. Make the project public first.',
+            'error_code' => 'PROJECT_PRIVATE',
+        ], 422);
     }
 
     /**

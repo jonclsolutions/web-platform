@@ -60,6 +60,49 @@ export class SalesOrdersComponent extends BaseDataComponent<any> implements Core
 
   override apiEndpoint: string = 'project-portal/sales_orders';
 
+  /**
+   * @description Display values of a list row: the salesman or "without a lead", the project of
+   *   the order (PP-04 / PP-17).
+   * @param row Order of the API.
+   * @returns The row with `salesman_label` and `project_label`.
+   */
+  protected override mapListRow(row: any): any {
+    return Config.withOrderLabels(row, this.i18n);
+  }
+
+  /**
+   * @description Opens the record popup with the display values (project of the order).
+   * @param record Loaded record.
+   */
+  protected override openRecordView(record: any): void | Promise<unknown> {
+    return super.openRecordView(Config.withOrderLabels(record, this.i18n));
+  }
+
+  /**
+   * @description Detail of an order (no edit permission) with the display values.
+   * @param item Table row; rows without id are ignored.
+   */
+  override handleViewDetails(item: any): void {
+    if (!item?.id) return;
+    this.getItemDetails(item.id).subscribe({
+      next: (details) => {
+        this.selectedItemForDetails = details ? Config.withOrderLabels(details, this.i18n) : details;
+        this.showDetails = true;
+        this.cd.markForCheck();
+      },
+    });
+  }
+
+  /**
+   * @description Heading of the record popup: "Order #5 – client" instead of "Record 5" (PP-16).
+   * @param record Open record (edit form / detail).
+   * @returns The heading, '' = the default one.
+   */
+  recordHeading(record: any): string {
+    if (!record?.id) return '';
+    return this.t('record_heading').replace('{id}', String(record.id)).replace('{client}', record.client_name ?? '');
+  }
+
   columns: Core.ColumnDefinition[] = [];
   trashColumns: Core.ColumnDefinition[] = [];
 

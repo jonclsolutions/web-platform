@@ -6,7 +6,7 @@
  * @author JS
  * @created 2026
  * @description Notification to a client account that something changed in the project portal: a
- *   new reply of the supplier in a thread, a checkpoint changed its status, a checkpoint got a
+ *   new reply of the supplier in a thread or a new thread opened by the supplier, a checkpoint changed its status, a checkpoint got a
  *   new / changed / removed due date, an update was published, an approval is requested. Sent only for the kinds the client turned on in the portal
  *   (ProjectAccount::NOTIFICATIONS). In the account's language (cz / en, built-in texts).
  * @note Contains only the project name, the title of the item (thread, checkpoint, update,
@@ -33,6 +33,8 @@ class ProjectClientUpdateMail extends Mailable
 
     /** @description What happened: a new reply in a thread / a checkpoint changed its status. */
     public const KIND_REPLY = 'reply';
+    /** @description The team opened a new thread with the client (the client's "replies" setting decides). */
+    public const KIND_THREAD = 'thread';
     public const KIND_CHECKPOINT = 'checkpoint';
     public const KIND_CHECKPOINT_DATE = 'checkpoint_date';
     public const KIND_UPDATE = 'update';
@@ -41,11 +43,18 @@ class ProjectClientUpdateMail extends Mailable
     /** @description Section of the portal the button opens, per kind. */
     private const SECTIONS = [
         self::KIND_REPLY           => 'threads',
+        self::KIND_THREAD          => 'threads',
         self::KIND_CHECKPOINT      => 'checkpoints',
         self::KIND_CHECKPOINT_DATE => 'checkpoints',
         self::KIND_UPDATE          => 'updates',
         self::KIND_APPROVAL        => 'approvals',
     ];
+
+    /**
+     * @description Kinds that follow the setting of another kind (ProjectAccount::NOTIFICATIONS) -
+     *   a new thread of the team is a message for the client like a reply.
+     */
+    public const PREFERENCES = [self::KIND_THREAD => self::KIND_REPLY];
 
     /**
      * @description Built-in texts per language. {project}, {status} and {date} are replaced.
@@ -55,6 +64,8 @@ class ProjectClientUpdateMail extends Mailable
             'subject_reply'      => 'Nová odpověď v projektu {project}',
             'subject_checkpoint' => 'Změna postupu v projektu {project}',
             'intro_reply'        => 'Dodavatel odpověděl ve vlákně:',
+            'subject_thread'     => 'Nová zpráva v projektu {project}',
+            'intro_thread'       => 'Dodavatel vám napsal novou zprávu:',
             'intro_checkpoint'   => 'Krok projektu změnil stav na „{status}“:',
             'subject_checkpoint_date' => 'Změna termínu v projektu {project}',
             'intro_checkpoint_date'   => 'Krok projektu má nový termín {date}:',
@@ -73,6 +84,8 @@ class ProjectClientUpdateMail extends Mailable
             'subject_reply'      => 'New reply in the project {project}',
             'subject_checkpoint' => 'Progress update in the project {project}',
             'intro_reply'        => 'The supplier replied in the thread:',
+            'subject_thread'     => 'New message in the project {project}',
+            'intro_thread'       => 'The supplier sent you a new message:',
             'intro_checkpoint'   => 'A project step changed its status to "{status}":',
             'subject_checkpoint_date' => 'Date change in the project {project}',
             'intro_checkpoint_date'   => 'A project step has a new due date {date}:',
@@ -92,7 +105,7 @@ class ProjectClientUpdateMail extends Mailable
     /**
      * @param Project $project Project of the change.
      * @param ProjectAccount $account Recipient account (language).
-     * @param string $kind KIND_REPLY | KIND_CHECKPOINT | KIND_CHECKPOINT_DATE | KIND_UPDATE | KIND_APPROVAL.
+     * @param string $kind KIND_REPLY | KIND_THREAD | KIND_CHECKPOINT | KIND_CHECKPOINT_DATE | KIND_UPDATE | KIND_APPROVAL.
      * @param string $itemTitle Thread subject / checkpoint title.
      * @param string|null $status New checkpoint status (KIND_CHECKPOINT).
      * @param string|null $dueDate New due date Y-m-d, null = removed (KIND_CHECKPOINT_DATE).

@@ -8,6 +8,10 @@
  *   `project-portal-view-dashboard`): tiles of the sales leads, orders, projects and log entries,
  *   shortcuts to the pages, the recent activity of the portal log, and in the header the state of
  *   the public portal with its maintenance switch. Same look as the web and core dashboards.
+ *   First "needs attention" (PP-18, 2026-11): answers owed to clients, approvals waiting, late
+ *   steps and projects, leads without contact, orders without a project - each a link to the list
+ *   of those records (GET project-portal/attention). No distribution bar: leads, orders, projects
+ *   and log rows are not parts of one whole.
  * @dependencies
  * - BaseDashboardComponent: stat tiles, hero, bars, activity feed, icons, refresh.
  * - DashboardViewComponent: the layout (with AppStatusControlComponent for `appId`).
@@ -17,7 +21,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 import {
-  BaseDashboardComponent, DashboardNavSection, DashboardStatDef
+  BaseDashboardComponent, DashboardAttentionItem, DashboardNavSection, DashboardStatDef
 } from '../../../../admin/components/base-dashboard/base-dashboard.component';
 import { DashboardViewComponent } from '../../../../admin/components/base-dashboard/dashboard-view.component';
 
@@ -34,6 +38,35 @@ export class ProjectPortalDashboardComponent extends BaseDashboardComponent {
 
   /** The header shows the state of the public portal with its maintenance switch. */
   override readonly appId = 'project-portal';
+
+  /** Leads, orders, projects and log rows are not parts of one whole - no distribution bar. */
+  override readonly showDistribution = false;
+
+  /** Endpoint of the "needs attention" counts. */
+  private readonly attentionEndpoint = 'project-portal/attention';
+
+  override ngOnInit(): void {
+    super.ngOnInit();
+    this.loadAttention();
+  }
+
+  /** @description The manual refresh reloads the counts too. */
+  protected override refreshExtras(): void {
+    this.loadAttention();
+  }
+
+  /** @description Loads the "needs attention" counts (only the allowed ones come back); quiet on failure. */
+  private loadAttention(): void {
+    this.loadingAttention = true;
+    this.dataHandler.getQuietly<DashboardAttentionItem[]>(this.attentionEndpoint).subscribe({
+      next: (items) => {
+        this.attentionItems = Array.isArray(items) ? items : [];
+        this.loadingAttention = false;
+        this.cd.markForCheck();
+      },
+      error: () => { this.loadingAttention = false; this.cd.markForCheck(); },
+    });
+  }
 
   protected readonly logsEndpoint = 'project-portal/logs';
   /** Permission key of the `project-portal/logs` endpoint. */

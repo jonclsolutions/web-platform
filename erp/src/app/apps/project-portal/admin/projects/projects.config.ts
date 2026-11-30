@@ -6,7 +6,12 @@
  * @created 2026
  * @description Static-turned-dynamic configuration for the customer Project management
  * list (table, filters, form). The project page itself lives in ../project-detail.
- * @note The order select is in the create form only (a project of an order).
+ * @note The order select is in the create form only (a project of an order); it offers the
+ *   orders of GET project-portal/projects/order-options - an order that has a project already is
+ *   shown but cannot be picked (PP-09).
+ * @note Audit 2026-11 (PP-15): short visibility labels (the meaning is the hint of the field),
+ *   "contact at the client" instead of "lead", a project of an order starts with the client as
+ *   the contact person, not as the project name; presets of the dashboard links.
  */
 import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
@@ -73,26 +78,56 @@ export function createNoOrderOptionLabel(i18n: AdminLocalizationService): string
   return i18n.getValue(`${SECTION}.field_order_none_option`);
 }
 
-/** @description Order as the projects page reads it (GET project-portal/sales_orders). */
+/**
+ * @description Order of the order select (GET project-portal/projects/order-options - id, client,
+ *   the project of the order; the full order only when the page opened it from the orders list).
+ */
 export interface ProjectOrder {
   id: number;
   client_name: string;
   client_email?: string | null;
   client_phone?: string | null;
+  /** Project created from the order (null = none) - such an order cannot be picked again. */
+  project_id?: number | null;
 }
 
+/** @description List presets of links (dashboard "needs attention", calendar) - API ProjectController::PRESETS. */
+export const PROJECT_LINK_PRESETS: string[] = ['overdue', 'waiting', 'approvals_pending', 'checkpoints_overdue'];
+
 /**
- * @description Starting values of a project created from an order: the order selected, the name
- *   and contact of its client (all editable in the form).
+ * @description Starting values of a project created from an order: the order selected, its client
+ *   as the contact person (PP-15 - the name of the project is the team's to choose) and the
+ *   client's e-mail / phone when known (all editable in the form).
  * @param order The order.
  * @returns Values by column name.
  */
 export function projectDefaultsFromOrder(order: ProjectOrder): Record<string, string> {
   return {
     order_id: String(order.id),
-    name: order.client_name ?? '',
+    project_lead: order.client_name ?? '',
     contact_email: order.client_email ?? '',
     contact_phone: order.client_phone ?? '',
+  };
+}
+
+/**
+ * @description Options of the order select: "no order" first, then the orders newest first; an
+ *   order with a project is labelled and disabled (one order = one project).
+ * @param orders Orders of order-options.
+ * @param i18n Admin translations.
+ * @returns The options and the values that cannot be picked.
+ */
+export function orderSelectOptions(orders: ProjectOrder[], i18n: AdminLocalizationService): { options: { value: string; label: string }[]; disabled: string[] } {
+  const taken = orders.filter(order => !!order.project_id);
+  return {
+    options: [
+      { value: '', label: createNoOrderOptionLabel(i18n) },
+      ...orders.map(order => ({
+        value: String(order.id),
+        label: `#${order.id} — ${order.client_name}` + (order.project_id ? ` (${i18n.getValue(`${SECTION}.field_order_taken`)})` : ''),
+      })),
+    ],
+    disabled: taken.map(order => String(order.id)),
   };
 }
 
@@ -107,7 +142,7 @@ export function createProjectFormFields(i18n: AdminLocalizationService): Core.In
       column_name: 'order_id',
       label: i18n.getValue(`${SECTION}.field_order_label`),
       type: 'select',
-      // Filled by the component from GET project-portal/sales_orders (create only).
+      // Filled by the component from GET project-portal/projects/order-options (create only).
       options: [{ value: '', label: createNoOrderOptionLabel(i18n) }],
       required: false,
       editable: true, show_in_edit: false, show_in_create: true,
@@ -134,11 +169,16 @@ export function createProjectFormFields(i18n: AdminLocalizationService): Core.In
     },
     { column_name: 'project_lead', label: i18n.getValue(`${SECTION}.field_lead_label`), type: 'text', required: false, editable: true, show_in_edit: true, show_in_create: true },
     { column_name: 'contact_phone', label: i18n.getValue(`${SECTION}.field_phone_label`), type: 'tel', required: false, editable: true, show_in_edit: true, show_in_create: true },
+    // The client's contact - never an address of the team's notifications (PP-01).
     { column_name: 'contact_email', label: i18n.getValue(`${SECTION}.field_email_label`), type: 'email', required: false, editable: true, show_in_edit: true, show_in_create: true },
     { column_name: 'technologies', label: i18n.getValue(`${SECTION}.field_technologies_label`), type: 'textarea', required: false, editable: true, show_in_edit: true, show_in_create: true },
     { column_name: 'estimated_completion_from', label: i18n.getValue(`${SECTION}.field_estimated_from_label`), type: 'date', required: false, editable: true, show_in_edit: true, show_in_create: true },
     { column_name: 'estimated_completion_to', label: i18n.getValue(`${SECTION}.field_estimated_to_label`), type: 'date', required: false, editable: true, show_in_edit: true, show_in_create: true },
-    { column_name: 'visibility', label: i18n.getValue(`${SECTION}.field_visibility_label`), type: 'select', options: mapLabeledOptions(SECTION, PROJECT_VISIBILITY_VALUES, VISIBILITY_LABEL_KEYS, i18n), required: true, editable: true, show_in_edit: true, show_in_create: true },
+    {
+      column_name: 'visibility', label: i18n.getValue(`${SECTION}.field_visibility_label`), type: 'select',
+      options: mapLabeledOptions(SECTION, PROJECT_VISIBILITY_VALUES, VISIBILITY_LABEL_KEYS, i18n), hint: i18n.getValue(`${SECTION}.field_visibility_hint`),
+      required: true, editable: true, show_in_edit: true, show_in_create: true,
+    },
     { column_name: 'status', label: i18n.getValue(`${SECTION}.field_status_label`), type: 'select', options: mapLabeledOptions(SECTION, PROJECT_STATUS_VALUES, STATUS_LABEL_KEYS, i18n), required: false, editable: true, show_in_edit: true, show_in_create: true },
   ];
 }
@@ -173,6 +213,7 @@ export function createProjectFilterColumns(i18n: AdminLocalizationService): Core
     { key: 'visibility', header: i18n.getValue(`${SECTION}.col_visibility`), type: 'select', options: mapLabeledOptions(SECTION, PROJECT_VISIBILITY_VALUES, VISIBILITY_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_visibility_placeholder`), canSort: true },
     { key: 'status', header: i18n.getValue(`${SECTION}.col_status`), type: 'select', options: mapLabeledOptions(SECTION, PROJECT_STATUS_VALUES, STATUS_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_status_placeholder`), canSort: true },
     { key: 'platform', header: i18n.getValue(`${SECTION}.col_platform`), type: 'select', options: mapLabeledOptions(SECTION, PROJECT_PLATFORM_VALUES, PLATFORM_LABEL_KEYS, i18n), placeholder: i18n.getValue(`${SECTION}.filter_platform_placeholder`), canSort: true },
+    { key: 'preset', header: i18n.getValue(`${SECTION}.filter_attention_label`), type: 'select', options: PROJECT_LINK_PRESETS.map(value => ({ value, label: i18n.getValue(`${SECTION}.preset_${value}`) })), placeholder: i18n.getValue(`${SECTION}.filter_attention_placeholder`), canSort: false },
     { key: 'unread', header: i18n.getValue(`${SECTION}.filter_unread_label`), type: 'select', options: [{ value: '1', label: i18n.getValue(`${SECTION}.filter_unread_yes`) }], placeholder: i18n.getValue(`${SECTION}.filter_unread_placeholder`), canSort: false },
     { key: 'assigned_to_me', header: i18n.getValue(`${SECTION}.filter_mine_label`), type: 'select', options: [{ value: '1', label: i18n.getValue(`${SECTION}.filter_mine_yes`) }], placeholder: i18n.getValue(`${SECTION}.filter_mine_placeholder`), canSort: false },
   ];

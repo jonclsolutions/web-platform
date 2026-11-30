@@ -13,7 +13,8 @@
  */
 
 import { formatDate } from '@angular/common';
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
@@ -24,6 +25,7 @@ import { GraphBuilderComponent } from '../../../../admin/components/builders/gra
 import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { adminDateFormat } from '../../../../admin/shared-date/admin-date-format';
+import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 
 /**
  * @description Manages the Sales Leads module.
@@ -51,6 +53,17 @@ export class SalesLeadsComponent extends BaseDataComponent<any> implements Core.
   }
 
   tableCaption: string = '';
+
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
+  /**
+   * @description Heading of the record popup: the name of the lead instead of "Record 3" (PP-16).
+   * @param record Open record (edit form / detail).
+   * @returns The subject name, '' = the default heading.
+   */
+  recordHeading(record: any): string {
+    return typeof record?.subject_name === 'string' ? record.subject_name : '';
+  }
 
   override apiEndpoint: string = 'project-portal/sales_leads';
 
@@ -135,29 +148,56 @@ export class SalesLeadsComponent extends BaseDataComponent<any> implements Core.
 
   /**
    * @description Requests (or reuses) the unique public link to the order form of the lead and
-   *              copies it to the clipboard; the message says until when the link is valid (every
-   *              request starts its validity again - VT-10, SalesLead::PUBLIC_TOKEN_TTL_DAYS).
+   *   copies it to the clipboard; the message says until when the link is valid (every request
+   *   starts its validity again - VT-10, SalesLead::PUBLIC_TOKEN_TTL_DAYS). When the clipboard
+   *   refuses, the link is shown to copy by hand (PP-19). A lead whose form was already sent has no
+   *   working link any more: the answer says so and offers the order it created (PP-05).
    * @param item The sales lead.
    * @note The token is generated / checked by the backend - the frontend never builds the URL itself.
    */
   handleGenerateFormLink(item: any): void {
-    this.dataHandler.post<{ token: string; url: string; expires_at: string | null }>(`project-portal/sales_leads/${item.id}/generate-link`, {})
+    this.dataHandler.postQuietly<{ token: string; url: string; expires_at: string | null }>(`project-portal/sales_leads/${item.id}/generate-link`, {})
       .subscribe({
         next: (res) => {
-          navigator.clipboard.writeText(res.url).then(() => {
-            const validity = res.expires_at
-              ? ' ' + this.t('link_valid_until').replace('{date}', formatDate(res.expires_at, adminDateFormat(this.i18n, 'date'), this.i18n.getDateLocale()))
-              : '';
+          const validity = res.expires_at
+            ? ' ' + this.t('link_valid_until').replace('{date}', formatDate(res.expires_at, adminDateFormat(this.i18n, 'date'), this.i18n.getDateLocale()))
+            : '';
+          const copied = navigator.clipboard?.writeText(res.url) ?? Promise.reject();
+          copied.then(() => {
             this.alertDialogService.open(
               this.t('link_copied_title'),
               this.t('link_copied_message').replace('{subject}', item.subject_name) + validity,
               'success'
             );
           }).catch(() => {
-            this.alertDialogService.open(this.i18n.getValue('shared.error'), this.t('link_copy_failed_message'), 'danger');
+            this.alertDialogService.open(this.t('link_copy_manual_title'),
+              this.t('link_copy_manual_message').replace('{url}', res.url) + validity, 'warning');
           });
-        }
+        },
+        error: (error: HttpErrorResponse) => this.onLinkRefused(error, item),
       });
+  }
+
+  /**
+   * @description A refused link: an already used one offers the order of the client (or says it
+   *   was deleted); any other error gets the standard error dialog.
+   * @param error Error of the request.
+   * @param item The sales lead.
+   */
+  private async onLinkRefused(error: HttpErrorResponse, item: any): Promise<void> {
+    if (error?.error?.error_code !== 'LEAD_LINK_USED') {
+      this.dataHandler.reportError(error);
+      return;
+    }
+    const orderId = error.error?.order_id;
+    if (!orderId) {
+      this.alertDialogService.open(this.t('link_used_title'), this.t('link_used_no_order').replace('{subject}', item.subject_name), 'warning');
+      return;
+    }
+    const open = await this.confirmDialog.open(this.t('link_used_title'),
+      this.t('link_used_message').replace('{subject}', item.subject_name).replace('{id}', String(orderId)),
+      { confirm: this.t('link_used_open_order') });
+    if (open) this.router.navigate(['/admin/project-portal/sales-orders'], { queryParams: { record: orderId } });
   }
 
   override refreshData(): void {

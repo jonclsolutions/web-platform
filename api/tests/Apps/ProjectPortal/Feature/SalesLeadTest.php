@@ -71,7 +71,12 @@ class SalesLeadTest extends TestCase
         $this->assertSame(['Gone'], array_column($this->getJson('/api/project-portal/sales_leads?only_trashed=1')->json('data'), 'subject_name'));
         $this->getJson('/api/project-portal/sales_leads?per_page=1')->assertJson(['meta' => ['total' => 2, 'last_page' => 2]]);
         $this->getJson('/api/project-portal/sales_leads?no_pagination=1')->assertOk()->assertJsonCount(2, 'data');
-        $this->assertPortalLog('export', 'Bulk export of sales leads.');
+        // A full list is not an export (PP-08): no log row; a real export is logged by LogDataExport.
+        $this->assertSame(0, \App\Apps\ProjectPortal\Models\ProjectPortalLog::where('event_type', 'export')->count());
+        // Page size capped, typed wildcards literal (PP-07).
+        $this->getJson('/api/project-portal/sales_leads?per_page=100000')->assertJsonPath('meta.per_page', 100);
+        $this->assertSame([], $ids('search=%25'));
+        $this->assertSame([], $ids('subject_name=_'));
     }
 
     /**
@@ -127,8 +132,9 @@ class SalesLeadTest extends TestCase
     }
 
     /**
-     * @description Delete, bulk delete, restore, empty trash, 404s and database errors.
-     * @input Leads A, B, C; actions in sequence; then failing writes.
+     * @description Delete, bulk delete, restore, empty trash, 404s and database errors; deleting for
+     *   good only from the trash (PP-06).
+     * @input Leads A, B, C; actions in sequence (force of an active lead refused / skipped); then failing writes.
      * @output As expected.
      */
     public function test_delete_restore_and_trash(): void
@@ -137,13 +143,17 @@ class SalesLeadTest extends TestCase
         [$a, $b, $c] = [$this->lead(), $this->lead(), $this->lead()];
 
         $this->deleteJson("/api/project-portal/sales_leads/{$a->id}")->assertNoContent();
+        $this->deleteJson("/api/project-portal/sales_leads/{$b->id}?force_delete=1")->assertStatus(422)->assertJsonPath('error_code', 'MOVE_TO_TRASH_FIRST');
+        $this->deleteJson("/api/project-portal/sales_leads/{$b->id}")->assertNoContent();
         $this->deleteJson("/api/project-portal/sales_leads/{$b->id}?force_delete=1")->assertNoContent();
         $this->assertNull(SalesLead::withTrashed()->find($b->id));
         $this->deleteJson('/api/project-portal/sales_leads/999')->assertStatus(404);
         $this->postJson("/api/project-portal/sales_leads/{$a->id}/restore")->assertOk();
         $this->postJson('/api/project-portal/sales_leads/999/restore')->assertStatus(404);
         $this->postJson('/api/project-portal/sales_leads/bulk-delete', ['ids' => [$a->id, 999]])->assertOk()->assertJsonPath('data.skipped_count', 1);
-        $this->postJson('/api/project-portal/sales_leads/bulk-delete', ['ids' => array_merge([$c->id], range(2000, 2060)), 'force_delete' => true])->assertOk();
+        $this->postJson('/api/project-portal/sales_leads/bulk-delete', ['ids' => [$c->id], 'force_delete' => true])->assertOk()->assertJsonPath('data.deleted_count', 0);
+        $c->delete();
+        $this->postJson('/api/project-portal/sales_leads/bulk-delete', ['ids' => array_merge([$c->id], range(2000, 2060)), 'force_delete' => true])->assertOk()->assertJsonPath('data.deleted_count', 1);
         $this->assertPortalLog('hard_delete_bulk', '...');
         $this->postJson('/api/project-portal/sales_leads/bulk-delete', [])->assertStatus(422);
         $this->deleteJson('/api/project-portal/sales_leads/force-delete-all')->assertNoContent();
@@ -212,11 +222,13 @@ class SalesLeadTest extends TestCase
      * @description VT-10: the order form link expires after SalesLead::PUBLIC_TOKEN_TTL_DAYS.
      *   Every "generate link" starts the validity again (same token while valid); after the expiry
      *   the lookup and the order are refused with LINK_EXPIRED (recorded, no contact data), and
-     *   the next "generate link" issues a NEW token; a used link keeps its token without expiry.
+     *   the next "generate link" issues a NEW token; a used link is not handed out again - the
+     *   answer names the order sent through it (PP-05).
      * @input generate-link; 10 days later again; 31 days later GET / POST of the order form; generate-link;
-     *        a used lead's generate-link.
+     *        a used lead (with its order) generate-link; a used lead whose order is gone.
      * @output expires_at now+30d, then moved by 10 days (same token); 410 LINK_EXPIRED ×2, event
-     *   reason expired, no order; a new token valid 30 days; the used token kept, expires_at null.
+     *   reason expired, no order; a new token valid 30 days; 409 LEAD_LINK_USED with the order id
+     *   and no token, the token unchanged; 409 with order_id null.
      */
     public function test_public_link_expires(): void
     {
@@ -249,8 +261,12 @@ class SalesLeadTest extends TestCase
         $this->getJson("/api/project-portal/public/sales-leads/{$renewed['token']}")->assertOk();
 
         $used = $this->lead(['public_token' => 'used-token', 'public_token_used_at' => now()]);
-        $kept = $this->postJson("/api/project-portal/sales_leads/{$used->id}/generate-link")->json('data');
-        $this->assertSame(['used-token', null], [$kept['token'], $kept['expires_at']]);
+        $order = \App\Apps\ProjectPortal\Models\SalesOrder::create(['lead_id' => $used->id, 'client_name' => 'Acme', 'client_email' => 'jan@acme.cz', 'order_description' => 'Shop']);
+        $this->postJson("/api/project-portal/sales_leads/{$used->id}/generate-link")->assertStatus(409)
+            ->assertJsonPath('error_code', 'LEAD_LINK_USED')->assertJsonPath('order_id', $order->id)->assertJsonMissingPath('data');
+        $this->assertSame('used-token', $used->fresh()->public_token);
+        $order->forceDelete();
+        $this->postJson("/api/project-portal/sales_leads/{$used->id}/generate-link")->assertStatus(409)->assertJsonPath('order_id', null);
     }
 
     /**

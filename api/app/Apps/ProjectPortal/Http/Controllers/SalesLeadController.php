@@ -6,6 +6,12 @@
  * @author JS
  * @created 2025
  * @description Controller responsible for managing sales lead lifecycle, including filtering, lifecycle state management (soft-delete), and comprehensive administrative audit logging.
+ * @note PP-05 / PP-06 / PP-07 / PP-08 (2026-11): the list caps the page size and escapes the
+ *   typed text (ListQuery); a full list (`no_pagination`) is not logged here - a real export is
+ *   logged by the LogDataExport middleware (`export` parameter); deleting for good only from the
+ *   trash (422 MOVE_TO_TRASH_FIRST); the link of a lead whose order form was already sent is not
+ *   handed out again (409 LEAD_LINK_USED with the order).
+ * @dependencies ListQuery, SalesOrder (order of a used link)
  */
 
 namespace App\Apps\ProjectPortal\Http\Controllers;
@@ -13,6 +19,8 @@ namespace App\Apps\ProjectPortal\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Apps\ProjectPortal\Models\SalesLead;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
+use App\Apps\ProjectPortal\Models\SalesOrder;
+use App\Apps\ProjectPortal\Support\ListQuery;
 use App\Models\Core\CoreSecurityEvent;
 use App\Traits\HandlesImportBatches;
 use App\Traits\LogsActivity;
@@ -51,30 +59,23 @@ class SalesLeadController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->input('per_page', 15);
+        $perPage = ListQuery::perPage($request);
         $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN);
 
         $query = SalesLead::query();
 
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
-        if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('subject_name', 'like', "%$s%")
-                ->orWhere('contact_person', 'like', "%$s%")
-                ->orWhere('contact_email', 'like', "%$s%")
-                ->orWhere('description', 'like', "%$s%")
-                ->orWhere('contact_phone', 'like', "%$s%")
-                ->orWhere('location', 'like', "%$s%")
-                ->orWhere('salesman_name', 'like', "%$s%"));
+        if ($request->filled('search')) {
+            ListQuery::search($query, ['subject_name', 'contact_person', 'contact_email', 'description', 'contact_phone', 'location', 'salesman_name'],
+                (string) $request->input('search'));
         }
 
         foreach (['id', 'status', 'priority', 'source_channel'] as $f) {
             if ($request->filled($f)) $query->where($f, $request->input($f));
         }
 
-        foreach (['subject_name', 'contact_person', 'contact_email', 'contact_phone', 'location', 'salesman_name'] as $f) {
-            if ($request->filled($f)) $query->where($f, 'like', '%' . $request->input($f) . '%');
-        }
+        ListQuery::containsFilters($query, $request, ['subject_name', 'contact_person', 'contact_email', 'contact_phone', 'location', 'salesman_name']);
 
         if ($request->filled('created_at')) $query->whereDate('created_at', $request->created_at);
         if ($request->filled('last_contact_date')) $query->whereDate('last_contact_date', $request->last_contact_date);
@@ -95,7 +96,6 @@ class SalesLeadController extends Controller
         $noPagination = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN);
 
         if ($noPagination) {
-            $this->logAction($request, ProjectPortalLog::class, 'export', 'SalesLead', "Bulk export of sales leads.");
             $data = $query->get();
             return $this->respond(SalesLeadResource::collection($data));
         }
@@ -172,6 +172,12 @@ class SalesLeadController extends Controller
 
         try {
             $forceDelete = filter_var($request->input('force_delete', false), FILTER_VALIDATE_BOOLEAN);
+            if ($forceDelete && !$item->trashed()) {
+                return response()->json([
+                    'message'    => 'Move the lead to the trash first - only a lead in the trash can be deleted for good.',
+                    'error_code' => 'MOVE_TO_TRASH_FIRST',
+                ], 422);
+            }
 
             $forceDelete ? $item->forceDelete() : $item->delete();
 
@@ -204,7 +210,8 @@ class SalesLeadController extends Controller
 
         try {
             DB::transaction(function () use ($ids, $forceDelete, &$deletedCount) {
-                $items = SalesLead::withTrashed()->whereIn('id', $ids)->get();
+                // Deleting for good takes only leads already in the trash; the others are skipped.
+                $items = $forceDelete ? SalesLead::onlyTrashed()->whereIn('id', $ids)->get() : SalesLead::whereIn('id', $ids)->get();
 
                 foreach ($items as $item) {
                     $forceDelete ? $item->forceDelete() : $item->delete();
@@ -432,12 +439,23 @@ class SalesLeadController extends Controller
     /**
      * @description Generates (or returns existing) public_token for the given lead and builds
      *              the full public URL for the order form from it. Every call starts the validity
-     *              of an unused link again (SalesLead::PUBLIC_TOKEN_TTL_DAYS).
+     *              of an unused link again (SalesLead::PUBLIC_TOKEN_TTL_DAYS). A used link: 409
+     *              LEAD_LINK_USED with `order_id` (the order sent through it, null when deleted).
      * @note ADMIN endpoint - must remain behind the auth:sanctum group of the portal routes.php.
      */
     public function generateLink(Request $request, $id): JsonResponse
     {
         $lead = SalesLead::findOrFail($id);
+
+        // The client already sent the form of this lead: the link is used up and is not handed out
+        // again as if it worked - the answer names the order instead.
+        if ($lead->public_token_used_at) {
+            return response()->json([
+                'message'    => 'The client already sent the order form of this lead - the link cannot be used again.',
+                'error_code' => 'LEAD_LINK_USED',
+                'order_id'   => SalesOrder::where('lead_id', $lead->id)->orderByDesc('id')->value('id'),
+            ], 409);
+        }
 
         try {
             $token = $lead->getOrCreatePublicToken();

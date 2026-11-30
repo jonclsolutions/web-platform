@@ -197,17 +197,21 @@ class ProjectThreadTest extends TestCase
      * @description New messages of an open thread for the administration: everything newer than
      *   the newest message the page has - client messages, replies and internal notes of
      *   colleagues - with the state of the thread; delivered client messages are read by the
-     *   administration, a poll without them changes nothing; permission, validation, 404.
+     *   administration - only when someone who can answer looked (PP-12), a poll without them
+     *   changes nothing; permission, validation, 404.
      * @input Thread read 1 hour ago: client "hi" (#1); client "still there?", colleague's internal
-     *   note, client read the thread; poll after #1; poll after the newest; no permission;
-     *   after_id=-1; unknown thread.
-     * @output admin unread 2 before; 2 messages (client + internal note) oldest first, status
+     *   note, client read the thread; a view-only colleague opens the thread and polls after #1;
+     *   an administrator with the update permission polls after #1; poll after the newest; no
+     *   permission; after_id=-1; unknown thread.
+     * @output admin unread 2 before and still 2 after the view-only colleague; 2 messages (client +
+     *   internal note) oldest first, status
      *   active, waiting on the supplier, customer_last_read_at set, admin unread 0 afterwards; then 0 messages and
      *   admin_last_read_at unchanged; 403; 422; 404.
      */
     public function test_new_messages_of_an_open_thread(): void
     {
-        $this->signIn($this->userWith(['project-portal-projects-view']));
+        $viewer = $this->userWith(['project-portal-projects-view']);
+        $this->signIn($this->userWith(['project-portal-projects-view', 'project-portal-projects-update']));
         $thread = $this->thread($this->project(), ['admin_last_read_at' => now()->subHour()], [['customer', 'hi']]);
         $first = $thread->messages()->first();
         $thread->messages()->create(['author_type' => 'customer', 'body' => 'still there?']);
@@ -215,6 +219,13 @@ class ProjectThreadTest extends TestCase
         $thread->update(['customer_last_read_at' => now()]);
         $url = "/api/project-portal/project-threads/{$thread->id}/new-messages";
         $unread = fn () => $this->getJson("/api/project-portal/project-threads?project_id={$thread->project_id}&no_pagination=1")->json('data.0.admin_unread_count');
+        $this->assertSame(2, $unread());
+
+        $answering = auth()->user();
+        $this->signIn($viewer);
+        $this->getJson("/api/project-portal/project-threads/{$thread->id}")->assertOk();
+        $this->getJson("{$url}?after_id={$first->id}")->assertOk()->assertJsonCount(2, 'data.messages');
+        $this->signIn($answering);
         $this->assertSame(2, $unread());
 
         $response = $this->getJson("{$url}?after_id={$first->id}")->assertOk()

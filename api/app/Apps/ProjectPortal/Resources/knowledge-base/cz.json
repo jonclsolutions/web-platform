@@ -8,7 +8,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Nástěnka projektového portálu je přehled obchodu a projektů: počty obchodních leadů, objednávek, projektů a záznamů v logu, rychlé odkazy, poslední aktivita a stav veřejné části portálu."
+              "content": "Nástěnka projektového portálu je přehled obchodu a projektů: nahoře co je potřeba řešit, pak počty obchodních leadů, objednávek, projektů a záznamů v logu, rychlé odkazy, poslední aktivita a stav veřejné části portálu."
             },
             {
               "type": "text",
@@ -40,6 +40,10 @@
             {
               "type": "grid",
               "cards": [
+                {
+                  "title": "Vyžaduje pozornost",
+                  "text": "Počty toho, co má někdo udělat: klient čeká na naši odpověď, schválení čeká na klienta, projekty s kroky po termínu, projekty po plánovaném dokončení, leady bez kontaktu 14+ dní, objednávky bez projektu. Karta otevře seznam přesně těchto záznamů; nenulový počet je oranžový. Vidíte jen to, k čemu máte oprávnění."
+                },
                 {
                   "title": "Obchodní leady, Objednávky, Projekty",
                   "text": "Počet záznamů na příslušných stránkách."
@@ -142,7 +146,7 @@
                 },
                 {
                   "title": "Aktuální stav",
-                  "text": "Nové, Probíhá komunikace, Příprava nabídky, Nabídka odeslána, Poptávkový formulář odeslán, Vyjednávání, Pozastaveno, Přebírá si dev team, Uzavřeno - Získáno, Čeká se na fakturaci, Čeká se na zaplacení, Uhrazeno - Projekt spuštěn, Uzavřeno - Ztraceno, Jiné."
+                  "text": "Nové, Probíhá komunikace, Příprava nabídky, Nabídka odeslána, Poptávkový formulář odeslán, Objednávka přijata (nastaví se sama, když klient formulář odešle – lead už nečeká na kontakt), Vyjednávání, Pozastaveno, Přebírá si dev team, Uzavřeno - Získáno, Čeká se na fakturaci, Čeká se na zaplacení, Uhrazeno - Projekt spuštěn, Uzavřeno - Ztraceno, Jiné."
                 },
                 {
                   "title": "Priorita",
@@ -176,8 +180,8 @@
               "type": "flow",
               "steps": [
                 {
-                  "label": "Link",
-                  "text": "Tlačítko Link vlevo dole v okně leadu (klik na řádek) vytvoří odkaz a zkopíruje ho do schránky (hláška „Odkaz zkopírován“ s datem platnosti).",
+                  "label": "Odkaz na formulář",
+                  "text": "Tlačítko Odkaz na formulář vlevo dole v okně leadu (klik na řádek) vytvoří odkaz a zkopíruje ho do schránky (hláška „Odkaz zkopírován“ s datem platnosti). Když prohlížeč schránku nepovolí, hláška ukáže odkaz ke zkopírování ručně.",
                   "active": true
                 },
                 {
@@ -197,7 +201,7 @@
               "ordered": false,
               "items": [
                 "Odkaz platí 30 dní; každé nové stisknutí Link platnost prodlouží o dalších 30 dní od této chvíle.",
-                "Z jednoho leadu jde odeslat jen jedna objednávka - použitý odkaz klientovi řekne, že formulář už odeslal.",
+                "Z jednoho leadu jde odeslat jen jedna objednávka. Když ji klient už odeslal, tlačítko odkaz nevydá a nabídne otevření objednávky; klient na starém odkazu uvidí, že formulář už odeslal.",
                 "Prošlý nepoužitý odkaz se při dalším stisknutí Link nahradí novým (starý přestane fungovat).",
                 "Konec platnosti odkazu ukazuje kalendář (Vyprší formulář).",
                 "Odkaz obsahuje jen náhodný kód, nikdy interní číslo leadu. Neplatné pokusy se zapisují do bezpečnostního monitoringu."
@@ -297,7 +301,7 @@
               "steps": [
                 {
                   "label": "Odkaz z leadu",
-                  "text": "Obchodník pošle klientovi odkaz (stránka Obchodní leady, tlačítko Link).",
+                  "text": "Obchodník pošle klientovi odkaz (stránka Obchodní leady, tlačítko Odkaz na formulář).",
                   "active": true
                 },
                 {
@@ -307,7 +311,7 @@
                 },
                 {
                   "label": "Uložení",
-                  "text": "Vznikne objednávka s obchodníkem leadu; lead se označí jako odeslaný.",
+                  "text": "Vznikne objednávka s obchodníkem leadu; lead dostane stav Objednávka přijata. Objednávka bez leadu obchodníka nemá (v tabulce „bez leadu“). Objednávku vytváří jen klient – administrace ji založit neumí, souhlasy klienta za něj nikdo nezaznamená.",
                   "active": false
                 },
                 {
@@ -329,7 +333,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Sloupce: ID, Klient, Obchodník, IČO, Vytvořeno; filtry podle ID, klienta, obchodníka a IČO. Detail ukáže e-mail, telefon, adresu, popis objednávky, souhlas se zpracováním údajů (GDPR), souhlas s obchodními podmínkami, přílohy (Zobrazit / Stáhnout) a data vytvoření a poslední změny."
+              "content": "Sloupce: ID, Klient, Obchodník, IČO, Projekt (číslo projektu z objednávky, nebo „bez projektu“), Vytvořeno; filtry podle ID, klienta, obchodníka, IČO a Bez projektu. Detail ukáže e-mail, telefon, adresu, popis objednávky, interní poznámku, souhlas se zpracováním údajů (GDPR), souhlas s obchodními podmínkami, přílohy (Zobrazit / Stáhnout) a data vytvoření a poslední změny."
             },
             {
               "type": "alert",
@@ -365,8 +369,8 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Upravit otevře formulář: Název klienta / Jméno (povinné), IČO, E-mail klienta, Telefon, Adresa klienta, Popis objednávky (povinný) a Přílohy / Smlouva - můžete přidat další soubory (až 10 souborů, 20 MB na soubor, 50 MB celkem).",
-                "Smazat přesune objednávku do koše (i hromadně); v koši ji obnovíte nebo trvale smažete.",
+                "Upravit otevře formulář. Co klient objednal, zůstává, jak to odeslal: popis objednávky a souhlasy jde jen číst. Opravit jde kontakt klienta (název / jméno, IČO, e-mail, telefon, adresa – např. na žádost klienta), obchodníka a interní poznámku (vidí jen tým) a přidat soubory do Příloh / Smlouvy (až 10 souborů, 20 MB na soubor, 50 MB celkem). Log zapíše, která pole se změnila, ne jejich hodnoty.",
+                "Smazat přesune objednávku do koše (i hromadně); v koši ji obnovíte nebo trvale smažete. Trvale smazat jde jen objednávku v koši.",
                 "Retence objednávek se nastavuje v Právní dokumenty → Retence dat (řádek Objednávky) - účetní předpisy mohou vyžadovat uchování až 10 let."
               ]
             }
@@ -383,7 +387,7 @@
                   "text": "project-portal-sales-orders-view"
                 },
                 {
-                  "title": "Úprava a potvrzovací e-mail",
+                  "title": "Oprava kontaktu, poznámka, přílohy a potvrzovací e-mail",
                   "text": "project-portal-sales-orders-update"
                 },
                 {
@@ -460,6 +464,10 @@
             {
               "type": "text",
               "content": "Prázdný název se klientům ukáže jako „Cannot load text“ - vyplňte ho ve všech jazycích. Změny se klientům projeví po načtení stránky."
+            },
+            {
+              "type": "text",
+              "content": "Pod názvy jsou odkazy na další nastavení portálu, která žijí na svých stránkách: údržba portálu (stránka Aplikace), e-mail potvrzení objednávky (Objednávky) a šablony projektů (Projekty) – vidíte jen ty, ke kterým máte oprávnění."
             }
           ]
         },
@@ -515,8 +523,12 @@
                   "text": "Nové zprávy = zprávy klienta, které ještě nikdo z administrace nečetl (filtr Nepřečtené zprávy). Čeká na nás = otevřená vlákna, kde poslední zprávu napsal klient a čeká na odpověď."
                 },
                 {
+                  "title": "Filtr Vyžaduje pozornost",
+                  "text": "Ukáže jen projekty, kde klient čeká na odpověď, kde schválení čeká na klienta, s kroky po termínu nebo po plánovaném dokončení. Stejné seznamy otevírají čísla na nástěnce portálu."
+                },
+                {
                   "title": "Nový projekt",
-                  "text": "Ve formuláři můžete vybrat šablonu – projekt pak rovnou dostane její checkpointy s termíny počítanými od dneška. Po vytvoření se otevře podstránka Přístupy: projekt zatím nemá žádného uživatele, bez něj se do portálu nikdo nepřihlásí."
+                  "text": "Ve formuláři můžete vybrat objednávku a šablonu. Objednávka, ze které už projekt vznikl, je v nabídce označená a nejde vybrat (jedna objednávka = jeden projekt); klient objednávky se předvyplní jako kontakt u klienta, název projektu zvolíte sami. Šablona dá projektu rovnou své checkpointy s termíny počítanými od dneška. Po vytvoření se otevře podstránka Přístupy: projekt zatím nemá žádného uživatele, bez něj se do portálu nikdo nepřihlásí."
                 },
                 {
                   "title": "Šablony projektů",
@@ -543,11 +555,15 @@
                 },
                 {
                   "title": "Nastavení",
-                  "text": "Název, řešitel, vedoucí, kontakty, termíny, viditelnost a stav upravíte ve formuláři – při změně se dole objeví lišta Uložit změny / Zahodit změny. Odchod s neuloženými změnami nebo s nezkopírovaným heslem stránka nejdřív potvrdí."
+                  "text": "Název, řešitel, kontakt u klienta (jeho jméno, telefon a e-mail), termíny, viditelnost a stav upravíte ve formuláři – při změně se dole objeví lišta Uložit změny / Zahodit změny. Odchod s neuloženými změnami nebo s nezkopírovaným heslem stránka nejdřív potvrdí."
                 },
                 {
                   "title": "Kdo dostává e-maily týmu",
-                  "text": "Zprávu klienta dostane řešitel vlákna, není-li, řešitel projektu, jinak kontaktní e-mail projektu. Stejně se doručuje upozornění na rozhodnutí klienta o schválení."
+                  "text": "Zprávu klienta a jeho rozhodnutí o schválení dostane řešitel vlákna, není-li, řešitel projektu, jinak všichni administrátoři, kteří smí klientovi odpovídat. Kontaktní e-mail projektu patří klientovi – e-mail pro tým na něj nikdy nechodí."
+                },
+                {
+                  "title": "Neveřejný projekt",
+                  "text": "Klienti ho neotevřou: nepřihlásí se, nedostanou pozvánku ani e-mail o změnách. Přepnutí na Neveřejný se potvrzuje a přihlášení klienti se hned odhlásí, takže po pozdějším zveřejnění se přihlásí znovu. Účty a data zůstávají."
                 }
               ]
             }
@@ -605,6 +621,18 @@
                 {
                   "title": "Co e-mail obsahuje",
                   "text": "Jen název projektu, předmět vlákna / kroku / aktuality / žádosti a odkaz do portálu – nikdy text zprávy. Odkaz otevře rovnou příslušnou část portálu."
+                },
+                {
+                  "title": "Odhlásit ze všech zařízení",
+                  "text": "Ikona dveří u účtu, který je někde přihlášený: uživatel se odhlásí ve všech prohlížečích a zařízeních, heslo mu zůstane. Ostatní uživatelé projektu zůstanou přihlášení – i když jsou ve stejném prohlížeči (relace patří vždy jednomu účtu a jednomu projektu)."
+                },
+                {
+                  "title": "Nový odkaz portálu",
+                  "text": "Tlačítko Nový odkaz vedle adresy portálu, když se odkaz dostal k někomu cizímu: stará adresa přestane fungovat, všichni klienti projektu se odhlásí a dříve poslané pozvánky a přihlašovací odkazy přestanou platit. Účty a hesla zůstanou – novou adresu pošlete klientům."
+                },
+                {
+                  "title": "Neveřejný projekt",
+                  "text": "Přístupy ukážou upozornění, pozvánky nejdou poslat (tlačítko obálky i volba pozvánky jsou vypnuté). Účty můžete připravit předem a pozvat je po zveřejnění."
                 }
               ]
             },
@@ -620,7 +648,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Konverzace ukazují vlákna tohoto projektu, rozdělená na Moje, Aktivní, Uzavřené a Vše. Vlákno s nepřečtenými zprávami má u sebe počet; otevřením se označí jako přečtené pro celou administraci. U otevřeného vlákna je štítek Čeká na nás nebo Čeká na klienta a jméno řešitele vlákna. Seznam se sám obnovuje každou minutu. Otevřené vlákno se každých 15 s doplní o nové zprávy – klienta, odpovědi kolegů i jejich interní poznámky – a aktualizuje se u něj „přečteno klientem“; nové zprávy klienta se tím označí jako přečtené. Pokud jste v seznamu zpráv odrolovali nahoru, pozice zůstane. Na skryté kartě prohlížeče se nic nekontroluje."
+              "content": "Konverzace ukazují vlákna tohoto projektu, rozdělená na Moje, Aktivní, Uzavřené a Vše. Vlákno s nepřečtenými zprávami má u sebe počet; otevřením se označí jako přečtené pro celou administraci – jen když ho otevře někdo, kdo smí klientovi odpovídat (kolega jen se čtením nepřečtené zprávy řešiteli neschová). U otevřeného vlákna je štítek Čeká na nás nebo Čeká na klienta a jméno řešitele vlákna. Seznam se sám obnovuje každou minutu. Otevřené vlákno se každých 15 s doplní o nové zprávy – klienta, odpovědi kolegů i jejich interní poznámky – a aktualizuje se u něj „přečteno klientem“; nové zprávy klienta se tím označí jako přečtené. Pokud jste v seznamu zpráv odrolovali nahoru, pozice zůstane. Na skryté kartě prohlížeče se nic nekontroluje."
             },
             {
               "type": "grid",
@@ -634,8 +662,12 @@
                   "text": "Zpráva se podepíše vaším jménem, klient ji uvidí v portálu a uživatelé, kteří si zapnuli upozornění na odpovědi, dostanou e-mail."
                 },
                 {
+                  "title": "Nová konverzace",
+                  "text": "Tlačítko Nová konverzace v záhlaví: předmět, priorita, zpráva a přílohy. Klient konverzaci uvidí v portálu a čeká se na jeho odpověď; uživatelé se zapnutým upozorněním na odpovědi dostanou e-mail (u neveřejného projektu ne). Řešitelem vlákna se stanete vy."
+                },
+                {
                   "title": "Interní poznámka",
-                  "text": "Přepínač Interní poznámka nad polem zprávy: poznámku (i s přílohami) vidí jen tým, je žlutě označená, klient ji nikdy neuvidí a nemění stav Čeká na nás / na klienta."
+                  "text": "Přepínač Interní poznámka nad polem zprávy: poznámku (i s přílohami) vidí jen tým, pole i tlačítko jsou žluté, klient ji nikdy neuvidí a nemění stav Čeká na nás / na klienta. Přepínač zůstane zapnutý i po odeslání – další poznámka tedy klientovi neodejde omylem; na odpověď klientovi se vrátí až otevřením jiného vlákna nebo přepnutím."
                 },
                 {
                   "title": "Přečteno klientem",

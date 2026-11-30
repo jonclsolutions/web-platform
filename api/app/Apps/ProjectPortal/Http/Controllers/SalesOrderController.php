@@ -9,6 +9,19 @@
  * sales lead), the admin list with attachments and audit log, and the editable confirmation
  * e-mail (emailTemplate() / updateEmailTemplate()).
  *
+ * Decisions of the audit (PP-04 / 06 / 07 / 08 / 10 / 11, 2026-11):
+ * - only the client creates an order (the public form) - the administration has no create route,
+ *   it would record the client's GDPR / terms consent on the client's behalf;
+ * - what the client ordered stays as sent: the description, the consents, the language and the
+ *   lead are never changed. The team corrects the contact data (rectification of personal data,
+ *   the log names the changed fields, never their values), sets the salesman, adds files (the
+ *   contract) and keeps an internal note;
+ * - a lead whose form was sent gets the state `order_received`; an order without a lead has no
+ *   salesman (null - the admin shows "without a lead");
+ * - deleting for good only from the trash (422 MOVE_TO_TRASH_FIRST); page size capped and typed
+ *   text escaped (ListQuery); a full list (`no_pagination`) is not logged here - a real export is
+ *   logged by the LogDataExport middleware.
+ *
  * @note This resource is NOT a good candidate for future bulk import - store() has
  * an atomic binding to lead_token (lockForUpdate transaction consuming a single-use
  * link) and requires explicit GDPR consent (data_processing_agreement/tos_agreement),
@@ -23,6 +36,7 @@ use App\Apps\ProjectPortal\Models\SalesOrder;
 use App\Apps\ProjectPortal\Models\SalesLead;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
+use App\Apps\ProjectPortal\Support\ListQuery;
 use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
 use App\Http\Controllers\Api\TranslationController;
 use App\Traits\HandlesAttachments;
@@ -63,24 +77,19 @@ class SalesOrderController extends Controller
      */
     public function index(Request $request)
     {
-        $perPage = $request->input('per_page', 15);
+        $perPage = ListQuery::perPage($request);
         $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN);
 
-        $query = SalesOrder::query()->with('lead');
+        $query = SalesOrder::query()->with(['lead', 'project']);
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
-        if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('client_name', 'like', "%$s%")
-                ->orWhere('salesman_name', 'like', "%$s%")
-                ->orWhere('ico', 'like', "%$s%")
-                ->orWhere('client_email', 'like', "%$s%"));
+        if ($request->filled('search')) {
+            ListQuery::search($query, ['client_name', 'salesman_name', 'ico', 'client_email'], (string) $request->input('search'));
         }
         foreach (['id', 'lead_id', 'ico'] as $f) {
             if ($request->filled($f)) $query->where($f, $request->input($f));
         }
-        foreach (['client_name', 'salesman_name', 'client_email'] as $f) {
-            if ($request->filled($f)) $query->where($f, 'like', '%' . $request->input($f) . '%');
-        }
+        ListQuery::containsFilters($query, $request, ['client_name', 'salesman_name', 'client_email']);
 
         if ($request->filled('created_at')) $query->whereDate('created_at', $request->created_at);
 
@@ -100,7 +109,6 @@ class SalesOrderController extends Controller
         $noPagination = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN);
 
         if ($noPagination) {
-            $this->logAction($request, ProjectPortalLog::class, 'export', 'SalesOrder', "Bulk export of sales orders.");
             return $this->respond(SalesOrderResource::collection($query->get()));
         }
 
@@ -149,16 +157,15 @@ class SalesOrderController extends Controller
 
                     $order = SalesOrder::create($validated);
 
-                    $lead->status = 'Inquiry form submitted';
+                    $lead->status = SalesLead::STATUS_ORDER_RECEIVED;
                     $lead->public_token_used_at = now();
                     $lead->save();
 
                     return $order;
                 });
             } else {
-                if (empty($validated['salesman_name'])) {
-                    $validated['salesman_name'] = 'Order without a lead';
-                }
+                // No lead = no salesman (the admin shows "without a lead"); never an English text in the data.
+                $validated['salesman_name'] = null;
                 $order = SalesOrder::create($validated);
             }
 
@@ -196,14 +203,14 @@ class SalesOrderController extends Controller
      */
     public function show($id): JsonResponse
     {
-        $sales_order = SalesOrder::withTrashed()->with(['lead', 'attachments'])->findOrFail($id);
+        $sales_order = SalesOrder::withTrashed()->with(['lead', 'attachments', 'project'])->findOrFail($id);
         return $this->respond(new SalesOrderResource($sales_order));
     }
 
     /**
-     * Updates an existing order record. Newly uploaded attachments are ADDED to the
-     * existing set (not replaced). Consent fields are intentionally untouched here (they
-     * are recorded once, by the customer, on the public form).
+     * Updates an existing order record: the contact data, the salesman and the internal note
+     * (UpdateSalesOrderRequest - what the client ordered, the consents and the lead cannot be
+     * changed). Newly uploaded attachments are ADDED to the existing set (not replaced).
      */
     public function update(UpdateSalesOrderRequest $request, $id): JsonResponse
     {
@@ -216,8 +223,10 @@ class SalesOrderController extends Controller
 
             $this->storeAttachments($request, $order, self::ATTACHMENT_FOLDER);
 
-            $this->logAction($request, ProjectPortalLog::class, 'update', 'SalesOrder', "Updated sales order ID: {$order->id}", $order->id, 'SalesOrder');
-            return $this->respond(new SalesOrderResource($order->fresh()->load(['lead', 'attachments'])));
+            $changed = array_keys(array_diff_key($order->getChanges(), array_flip(['updated_at'])));
+            $this->logAction($request, ProjectPortalLog::class, 'update', 'SalesOrder', "Updated sales order ID: {$order->id}"
+                . ($changed !== [] ? ' (' . implode(', ', $changed) . ')' : ''), $order->id, 'SalesOrder', self::LOG_PRIVATE_KEYS);
+            return $this->respond(new SalesOrderResource($order->fresh()->load(['lead', 'attachments', 'project'])));
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, ProjectPortalLog::class, 'error', 'SalesOrder', "Error updating sales order ID {$id}: " . $e->getMessage(), (int) $id, 'SalesOrder');
@@ -234,6 +243,12 @@ class SalesOrderController extends Controller
 
         try {
             $forceDelete = filter_var($request->input('force_delete', false), FILTER_VALIDATE_BOOLEAN);
+            if ($forceDelete && !$item->trashed()) {
+                return response()->json([
+                    'message'    => 'Move the order to the trash first - only an order in the trash can be deleted for good.',
+                    'error_code' => 'MOVE_TO_TRASH_FIRST',
+                ], 422);
+            }
 
             if ($forceDelete) {
                 $this->deleteAllAttachments($item);
@@ -274,7 +289,8 @@ class SalesOrderController extends Controller
 
         try {
             DB::transaction(function () use ($ids, $forceDelete, &$deletedCount) {
-                $items = SalesOrder::withTrashed()->with('attachments')->whereIn('id', $ids)->get();
+                // Deleting for good takes only orders already in the trash; the others are skipped.
+                $items = ($forceDelete ? SalesOrder::onlyTrashed() : SalesOrder::query())->with('attachments')->whereIn('id', $ids)->get();
 
                 foreach ($items as $item) {
                     if ($forceDelete) {

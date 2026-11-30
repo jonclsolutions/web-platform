@@ -334,6 +334,15 @@ export class DataHandler {
   }
 
   /**
+   * @description Shows the standard error dialog of a failed request the caller handled quietly
+   *   (`postQuietly` / `getQuietly`) and did not recognise - one place for the text of an error.
+   * @param error The error of the quiet request.
+   */
+  reportError(error: HttpErrorResponse): void {
+    this.handleError(error).subscribe({ error: () => { /* shown by handleError() */ } });
+  }
+
+  /**
    * @description POST of the payload WITHOUT the global error dialog - for background calls
    *   (e.g. marking notifications as seen), whose failure must not interrupt the user; the
    *   caller handles the error itself.

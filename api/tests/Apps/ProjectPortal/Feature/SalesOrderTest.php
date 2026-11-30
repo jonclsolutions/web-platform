@@ -16,6 +16,7 @@
 namespace Tests\Apps\ProjectPortal\Feature;
 
 use App\Apps\ProjectPortal\Mail\SalesOrderReceivedMail;
+use App\Apps\ProjectPortal\Models\SalesLead;
 use App\Apps\ProjectPortal\Models\SalesOrder;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use Illuminate\Support\Facades\Mail;
@@ -31,7 +32,7 @@ class SalesOrderTest extends TestCase
     use ProjectFixtures;
 
     /** @var string[] All sales order permissions. */
-    private const ALL = ['project-portal-sales-orders-view', 'project-portal-sales-orders-create', 'project-portal-sales-orders-update', 'project-portal-sales-orders-delete'];
+    private const ALL = ['project-portal-sales-orders-view', 'project-portal-sales-orders-update', 'project-portal-sales-orders-delete'];
 
     /**
      * @description Fake attachment disk.
@@ -58,19 +59,21 @@ class SalesOrderTest extends TestCase
     }
 
     /**
-     * @description Without a lead link the order is stored with the agreements, the default
-     *   salesman text and its attachments; the confirmation e-mail is queued.
-     * @input POST /api/project-portal/public/sales-orders with one attachment.
-     * @output 201 {salesman_name 'Order without a lead', agreements true, 1 attachment}; mail queued;
+     * @description Without a lead link the order is stored with the agreements, no salesman (the
+     *   admin shows "without a lead" - no English text in the data, PP-04) and its attachments; the
+     *   confirmation e-mail is queued.
+     * @input POST /api/project-portal/public/sales-orders with one attachment (and a salesman_name
+     *   sent by the form).
+     * @output 201 {salesman_name null, agreements true, 1 attachment}; mail queued;
      *   portal log 'create' by the order id, without a copy of the client's data or the file names (GDPR).
      */
     public function test_public_order_without_lead(): void
     {
         Mail::fake();
 
-        $this->post('/api/project-portal/public/sales-orders', $this->payload(['attachments' => [$this->upload('spec.pdf')]]), ['Accept' => 'application/json'])
+        $this->post('/api/project-portal/public/sales-orders', $this->payload(['attachments' => [$this->upload('spec.pdf')], 'salesman_name' => 'Me']), ['Accept' => 'application/json'])
             ->assertCreated()
-            ->assertJsonPath('data.salesman_name', 'Order without a lead')
+            ->assertJsonPath('data.salesman_name', null)
             ->assertJsonPath('data.data_processing_agreement', true)
             ->assertJsonPath('data.tos_agreement', true)
             ->assertJsonCount(1, 'data.attachments');
@@ -85,7 +88,8 @@ class SalesOrderTest extends TestCase
      * @description With a lead link the order is bound to the lead, takes over its salesman,
      *   marks the link as used and moves the lead status; the link works once only.
      * @input Lead (salesman Petr) with token T; POST with lead_token T twice; POST with an unknown token.
-     * @output 201 {lead_id, salesman 'Petr'}; lead status 'Inquiry form submitted', token used;
+     * @output 201 {lead_id, salesman 'Petr'}; lead status 'order_received' (a valid state that needs
+     *   no follow-up, PP-04), token used;
      *   then 410 and 404 (logged as rejected).
      */
     public function test_public_order_with_one_time_lead_link(): void
@@ -96,7 +100,8 @@ class SalesOrderTest extends TestCase
         $this->postJson('/api/project-portal/public/sales-orders', $this->payload(['lead_token' => 'lead-token']))
             ->assertCreated()->assertJsonPath('data.lead_id', $lead->id)->assertJsonPath('data.salesman_name', 'Petr');
         $lead->refresh();
-        $this->assertSame('Inquiry form submitted', $lead->status);
+        $this->assertSame(SalesLead::STATUS_ORDER_RECEIVED, $lead->status);
+        $this->assertSame(0, SalesLead::needsFollowUp()->whereKey($lead->id)->count());
         $this->assertNotNull($lead->public_token_used_at);
 
         $this->postJson('/api/project-portal/public/sales-orders', $this->payload(['lead_token' => 'lead-token']))
@@ -180,15 +185,25 @@ class SalesOrderTest extends TestCase
         $this->assertSame([$b->id], $ids('client_email=beta'));
         $this->assertSame([$a->id], $ids('created_at=' . now()->subDay()->toDateString()));
         $this->assertSame(['Gone'], array_column($this->getJson('/api/project-portal/sales_orders?only_trashed=1')->json('data'), 'client_name'));
-        $this->getJson("/api/project-portal/sales_orders?id={$a->id}")->assertJsonPath('data.0.lead.id', $lead->id)->assertJsonMissingPath('data.0.project_id');
+        $this->getJson("/api/project-portal/sales_orders?id={$a->id}")->assertJsonPath('data.0.lead.id', $lead->id)->assertJsonPath('data.0.project_id', null);
+        $project = $this->project(['order_id' => $a->id]);
+        $this->getJson("/api/project-portal/sales_orders?id={$a->id}")->assertJsonPath('data.0.project_id', $project->id);
         $this->assertCount(2, $this->getJson('/api/project-portal/sales_orders?no_pagination=1')->json('data'));
-        $this->assertPortalLog('export', 'Bulk export of sales orders.');
+        // A full list is not an export (PP-08); page size capped, wildcards literal (PP-07).
+        $this->assertSame(0, ProjectPortalLog::where('event_type', 'export')->count());
+        $this->getJson('/api/project-portal/sales_orders?per_page=500')->assertJsonPath('meta.per_page', 100);
+        $this->assertSame([], $ids('search=%25'));
     }
 
     /**
-     * @description Detail, edit (attachments added), 404s, database errors.
-     * @input Order: GET; PUT {client_name, attachments: [a.pdf]}; PUT /999; failing UPDATE.
-     * @output 200; 200 with the new attachment; 404; 500.
+     * @description Detail, edit (attachments added), 404s, database errors. What the client ordered
+     *   stays as sent (PP-11): the description, the consents, the language and the lead are ignored;
+     *   the contact data, the salesman and the internal note change; the log names the changed
+     *   fields without their values.
+     * @input Order: GET; PUT {client_name, internal_note, order_description, data_processing_agreement,
+     *   lead_id, lang, attachments: [a.pdf]}; PUT invalid e-mail; PUT /999; failing UPDATE.
+     * @output 200; 200 with the new name, note and attachment, description / consent / lead / language
+     *   unchanged, log "(client_name, internal_note)" without the values; 422; 404; 500.
      */
     public function test_show_and_update(): void
     {
@@ -197,9 +212,17 @@ class SalesOrderTest extends TestCase
 
         $this->getJson("/api/project-portal/sales_orders/{$order->id}")->assertOk()->assertJsonPath('data.client_name', 'Acme s.r.o.');
         $this->getJson('/api/project-portal/sales_orders/999')->assertStatus(404);
-        $this->post("/api/project-portal/sales_orders/{$order->id}", ['_method' => 'PUT', 'client_name' => 'Acme 2', 'attachments' => [$this->upload('a.pdf')]], ['Accept' => 'application/json'])
-            ->assertOk()->assertJsonPath('data.client_name', 'Acme 2')->assertJsonCount(1, 'data.attachments');
-        $this->assertPortalLog('update', "Updated sales order ID: {$order->id}");
+        $before = $order->fresh();
+        $lead = $this->lead();
+        $this->post("/api/project-portal/sales_orders/{$order->id}", ['_method' => 'PUT', 'client_name' => 'Acme 2', 'internal_note' => 'Call first',
+            'order_description' => 'Changed', 'data_processing_agreement' => '0', 'lead_id' => $lead->id, 'lang' => 'en', 'attachments' => [$this->upload('a.pdf')]], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('data.client_name', 'Acme 2')->assertJsonPath('data.internal_note', 'Call first')->assertJsonCount(1, 'data.attachments');
+        $after = $order->fresh();
+        $this->assertSame([$before->order_description, $before->data_processing_agreement, $before->lead_id, $before->lang],
+            [$after->order_description, $after->data_processing_agreement, $after->lead_id, $after->lang]);
+        $this->assertPortalLog('update', "Updated sales order ID: {$order->id} (client_name, internal_note)");
+        $this->assertStringNotContainsString('Call first', json_encode(ProjectPortalLog::latest('id')->first()->context_data));
+        $this->putJson("/api/project-portal/sales_orders/{$order->id}", ['client_email' => 'nope'])->assertStatus(422)->assertJsonValidationErrors(['client_email']);
         $this->putJson('/api/project-portal/sales_orders/999', ['client_name' => 'x'])->assertStatus(404);
 
         $this->failOn('project_portal_sales_orders', 'UPDATE');
@@ -207,9 +230,10 @@ class SalesOrderTest extends TestCase
     }
 
     /**
-     * @description Delete (permanent removes files), bulk delete, restore, empty trash,
-     *   404s and database errors.
-     * @input Orders A, B (attachment), C, D (attachment, trashed); actions in sequence; failures.
+     * @description Delete (permanent removes files - only from the trash, PP-06), bulk delete,
+     *   restore, empty trash, 404s and database errors.
+     * @input Orders A, B (attachment), C, D (attachment, trashed); actions in sequence (force of an
+     *   active order refused / skipped, files kept); failures.
      * @output As expected; files deleted.
      */
     public function test_delete_restore_and_trash(): void
@@ -221,13 +245,19 @@ class SalesOrderTest extends TestCase
         $this->attach($d, 'web/sales_orders/d.pdf');
 
         $this->deleteJson("/api/project-portal/sales_orders/{$a->id}")->assertNoContent();
+        $this->deleteJson("/api/project-portal/sales_orders/{$b->id}?force_delete=1")->assertStatus(422)->assertJsonPath('error_code', 'MOVE_TO_TRASH_FIRST');
+        Storage::disk('private')->assertExists('web/sales_orders/b.pdf');
+        $b->delete();
         $this->deleteJson("/api/project-portal/sales_orders/{$b->id}?force_delete=1")->assertNoContent();
         Storage::disk('private')->assertMissing('web/sales_orders/b.pdf');
         $this->deleteJson('/api/project-portal/sales_orders/999')->assertStatus(404);
         $this->postJson("/api/project-portal/sales_orders/{$a->id}/restore")->assertOk();
         $this->postJson('/api/project-portal/sales_orders/999/restore')->assertStatus(404);
         $this->postJson('/api/project-portal/sales_orders/bulk-delete', ['ids' => [$a->id, 999]])->assertOk()->assertJsonPath('data.deleted_count', 1);
-        $this->postJson('/api/project-portal/sales_orders/bulk-delete', ['ids' => array_merge([$c->id], range(3000, 3060)), 'force_delete' => true])->assertOk();
+        $this->postJson('/api/project-portal/sales_orders/bulk-delete', ['ids' => [$c->id], 'force_delete' => true])->assertOk()->assertJsonPath('data.deleted_count', 0);
+        Storage::disk('private')->assertExists('web/sales_orders/c.pdf');
+        $c->delete();
+        $this->postJson('/api/project-portal/sales_orders/bulk-delete', ['ids' => array_merge([$c->id], range(3000, 3060)), 'force_delete' => true])->assertOk()->assertJsonPath('data.deleted_count', 1);
         Storage::disk('private')->assertMissing('web/sales_orders/c.pdf');
         $this->postJson('/api/project-portal/sales_orders/bulk-delete', [])->assertStatus(422);
         $d->delete();

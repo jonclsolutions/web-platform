@@ -1622,6 +1622,8 @@
 },
 "data-handler": {
   "codes": {
+    "LEAD_LINK_USED": "Klient už formulář tohoto leadu odeslal – odkaz nejde použít znovu.",
+    "PROJECT_PRIVATE": "Projekt je neveřejný – klienti se nepřihlásí, pozvánka nejde poslat. Nejdřív projekt zveřejněte.",
     "RETENTION_NEEDS_LOG_DELETE": "Kratší retence maže auditní logy – potřebuje oprávnění mazat logy.",
     "ATTACK_STATUS_LOCKED": "Potvrzený útok je důkaz - jde jen uzavřít a uzavřený útok už stav nemění.",
     "ATTACK_NOT_CONFIRMED": "Uzavřít jde jen potvrzený útok.",
@@ -1631,7 +1633,7 @@
     "ACCOUNT_ABOVE_YOU": "Tento účet má oprávnění, která vy nemáte – spravovat ho může jen sysadmin nebo účet se všemi jeho oprávněními.",
     "TWO_FA_OFF_SYSADMIN_ONLY": "Dvoufázové ověření jiného účtu může vypnout jen sysadmin.",
     "PASSWORD_OWN_ONLY": "Heslo si každý nastavuje sám – pošlete účtu odkaz na nové heslo.",
-    "MOVE_TO_TRASH_FIRST": "Účet nejdřív přesuňte do koše – trvale smazat jde jen účet v koši.",
+    "MOVE_TO_TRASH_FIRST": "Záznam nejdřív přesuňte do koše – trvale smazat jde jen záznam v koši.",
     "ACCOUNT_NOT_ACTIVATED": "Účet ještě není aktivovaný – pošlete mu aktivační e-mail.",
     "ACCOUNT_BLOCKED": "Účet je zablokovaný – ani s novým heslem by se nepřihlásil.",
     "TOO_MANY_LINKS": "Tomuto účtu odešlo příliš mnoho e-mailů. Zkuste to znovu za hodinu.",

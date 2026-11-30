@@ -21,7 +21,7 @@
  *   Router.navigate (spy), navigator.clipboard (spy)
  */
 
-import { ComponentFixture, TestBed, fakeAsync, tick, flush, discardPeriodicTasks } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick, flush, discardPeriodicTasks, flushMicrotasks } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 
@@ -46,7 +46,7 @@ describe('ProjectDetailComponent', () => {
   const dh = () => ctx.dataHandler as any;
   const project = () => ({
     id: 7, name: 'Shop', description: null, platform: 'web', project_lead: 'Jan', contact_phone: null, contact_email: null,
-    technologies: null, estimated_completion_from: '2026-12-01', estimated_completion_to: null, visibility: 'private',
+    technologies: null, estimated_completion_from: '2026-12-01', estimated_completion_to: null, visibility: 'public',
     status: 'development', public_url: 'https://x/p/7', created_at: '2026-11-01 10:00:00', unread_messages_count: 3,
     assignee_id: 3, assignee_name: 'Jana', accounts_count: 2,
     checkpoints: [{ id: 1, label: 'Design', status: 'new', sort_order: 1 }]
@@ -212,17 +212,20 @@ describe('ProjectDetailComponent', () => {
      * @description Saving sends only the changed fields (cleared text as null), resets the dirty
      *   state and drops the cached pages of the project list (its columns changed).
      * @input  name 'Shop 2', project_lead '' ; saveSettings(); API answers the updated project
-     * @output put('project-portal/projects/7', { name: 'Shop 2', project_lead: null }); success alert;
-     *   invalidateEndpoint('project-portal/projects'); dirty false; saving false
+     * @output putWithMeta('project-portal/projects/7', { name: 'Shop 2', project_lead: null }); no
+     *   confirmation (still public); success alert; invalidateEndpoint('project-portal/projects');
+     *   dirty false; saving false
      */
     it('saves the changed settings', fakeAsync(() => {
       init();
       component.form['name'] = 'Shop 2';
       component.form['project_lead'] = '  ';
       expect(component.dirty).toBeTrue();
-      dh().put.and.returnValue(of({ ...project(), name: 'Shop 2', project_lead: null, checkpoints: undefined }));
+      dh().putWithMeta.and.returnValue(of({ data: { ...project(), name: 'Shop 2', project_lead: null, checkpoints: undefined }, meta: { ended_sessions: 0 } }));
       component.saveSettings();
-      expect(dh().put).toHaveBeenCalledWith('project-portal/projects/7', { name: 'Shop 2', project_lead: null });
+      flushMicrotasks();
+      expect(ctx.confirm.open).not.toHaveBeenCalled();
+      expect(dh().putWithMeta).toHaveBeenCalledWith('project-portal/projects/7', { name: 'Shop 2', project_lead: null });
       expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'projects.project_updated_message', 'success');
       expect(ctx.genericTable.invalidateEndpoint).toHaveBeenCalledWith('project-portal/projects');
       expect(component.dirty).toBeFalse();
@@ -248,11 +251,12 @@ describe('ProjectDetailComponent', () => {
       component.saving = false;
       ctx.permissions.granted = new Set();
       component.saveSettings();
-      expect(dh().put).not.toHaveBeenCalled();
+      expect(dh().putWithMeta).not.toHaveBeenCalled();
       ctx.permissions.granted = 'all';
-      dh().put.and.returnValue(throwError(() => new Error('x')));
+      dh().putWithMeta.and.returnValue(throwError(() => new Error('x')));
       component.saveSettings();
-      expect(dh().put).toHaveBeenCalledTimes(1);
+      flushMicrotasks();
+      expect(dh().putWithMeta).toHaveBeenCalledTimes(1);
       expect(component.dirty).toBeTrue();
       expect(component.saving).toBeFalse();
       discardPeriodicTasks();
@@ -1127,10 +1131,13 @@ describe('ProjectDetailComponent', () => {
     }));
 
     /**
-     * @description An internal note is sent with is_internal (JSON and FormData); opening another
-     *   thread switches back to a reply to the client; the switch is rendered.
-     * @input  thread 3; replyInternal true; body 'Check DNS'; then with a file; then openThread
-     * @output post({ body, is_internal: true }); FormData is_internal '1'; replyInternal false after opening; .pd-reply--internal
+     * @description An internal note is sent with is_internal (JSON and FormData); the mode stays
+     *   internal after sending in the same thread (PP-02 - a second note never goes to the client);
+     *   opening another thread switches back to a reply to the client; the switch is rendered.
+     * @input  thread 3; replyInternal true; body 'Check DNS'; then with a file (still internal);
+     *   then openThread(5)
+     * @output post({ body, is_internal: true }); replyInternal still true; FormData is_internal '1';
+     *   replyInternal false after opening thread 5; .pd-reply--internal
      */
     it('sends internal notes', fakeAsync(async () => {
       init();
@@ -1142,12 +1149,14 @@ describe('ProjectDetailComponent', () => {
       component.replyBody = 'Check DNS';
       await component.sendReply();
       expect(dh().post).toHaveBeenCalledWith('project-portal/project-threads/3/reply', { body: 'Check DNS', is_internal: true });
-      expect(component.replyInternal).toBeFalse();
-      component.replyInternal = true;
+      expect(component.replyInternal).toBeTrue();
       component.replyFiles = [file('dns.txt')];
       component.replyBody = 'Log';
       await component.sendReply();
       expect((dh().post.calls.mostRecent().args[1] as FormData).get('is_internal')).toBe('1');
+      expect(component.replyInternal).toBeTrue();
+      component.openThread(threads()[2]);
+      expect(component.replyInternal).toBeFalse();
       flush();
       discardPeriodicTasks();
     }));
@@ -1388,12 +1397,12 @@ describe('ProjectDetailComponent', () => {
 
   describe('rendering', () => {
     /**
-     * @description The page renders the header (name, unread badge, assignee) and the tabs with
-     *   their own address; each sub-page shows its part: the thread list with unread counts and
+     * @description The page renders the header (name, unread badge, assignee) and the tabs (a
+     *   click opens the address of the sub-page; a drop-down on a phone); each sub-page shows its part: the thread list with unread counts and
      *   "waiting on", the checkpoints, the accounts, the files and the settings with the save bar.
      * @input  project 7 with threads (2 + 1 unread); sub-pages overview → conversations → progress → access → files → settings
-     * @output name 'Shop'; unread chip; 8 tabs linking to /admin/project-portal/projects/7/<section>, overview
-     *   current, conversations badge 3; 2 activity items; 2 active threads, 1 with a count; 'Design';
+     * @output name 'Shop'; unread chip; 8 tabs, a click on Conversations navigates to
+     *   /admin/project-portal/projects/7/conversations, overview selected, conversations badge 3; 2 activity items; 2 active threads, 1 with a count; 'Design';
      *   2 accounts; 2 file rows, 1 internal; 12 settings inputs and the save bar
      */
     it('renders the project page', fakeAsync(() => {
@@ -1403,10 +1412,11 @@ describe('ProjectDetailComponent', () => {
       expect(el.querySelector('app-page-header h1')!.textContent).toContain('Shop');
       expect(el.querySelector('.pd-chip--unread')).not.toBeNull();
       expect(el.querySelector('app-page-header .ph-subtitle--rich')!.textContent).toContain('Jana');
-      const tabs = Array.from(el.querySelectorAll('.pd-tabs .rbb-btn')) as HTMLAnchorElement[];
+      const tabs = Array.from(el.querySelectorAll('.pd-tabs .rbb > .rbb-btn')) as HTMLButtonElement[];
       expect(tabs.length).toBe(8);
-      expect(tabs[1].getAttribute('href')).toBe('/admin/project-portal/projects/7/conversations');
-      expect(tabs[0].getAttribute('aria-current')).toBe('page');
+      tabs[1].click();
+      expect(navigate).toHaveBeenCalledWith(['/admin/project-portal/projects', 7, 'conversations']);
+      expect(tabs[0].getAttribute('aria-selected')).toBe('true');
       expect(tabs[1].querySelector('.rbb-count')!.textContent).toContain('3');
       expect(el.querySelectorAll('.pd-activity-item').length).toBe(2);
 
@@ -1464,6 +1474,149 @@ describe('ProjectDetailComponent', () => {
       const el = fixture.nativeElement as HTMLElement;
       expect(el.textContent).toContain('projects.detail_not_found');
       expect(el.querySelector('a[href="/admin/project-portal/projects"]')).not.toBeNull();
+      discardPeriodicTasks();
+    }));
+  });
+
+  describe('audit 2026-11', () => {
+    /**
+     * @description A private project (PP-03): Access warns, the invitation buttons and the
+     *   invitation option are disabled, the overview says nobody can sign in; switching to private
+     *   asks first (not saved when refused) and reports the signed-out devices.
+     * @input  project private; access sub-page; account form 'add'; overview; settings: visibility
+     *   'private' from public, confirm no, then yes with ended_sessions 3
+     * @output .pd-private-warning; invite button disabled; send_invitation checkbox disabled and
+     *   accountDraftValid false with only an invitation; 'projects.overview_accounts_private';
+     *   putWithMeta not called after "no", called after "yes"; success text with
+     *   'projects.visibility_private_sessions_ended'; active sessions 0
+     */
+    it('handles a private project', fakeAsync(async () => {
+      dh().get.and.callFake(() => of({ ...project(), visibility: 'private' }));
+      init();
+      go('access');
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.pd-private-warning')).not.toBeNull();
+      const invite = el.querySelector('.pd-account-actions button[title="projects.account_invite_private"]') as HTMLButtonElement;
+      expect(invite.disabled).toBeTrue();
+      await component.inviteAccount(accounts()[1] as any);
+      expect(ctx.confirm.open).not.toHaveBeenCalled();
+      component.openAddAccount();
+      component.accountDraft = { ...component.accountDraft, username: 'ota', display_name: 'Ota', email: 'o@x.cz', with_password: false, send_invitation: true };
+      (component as any).cd.markForCheck();
+      fixture.detectChanges();
+      tick(); // template-driven controls apply [disabled] asynchronously
+      fixture.detectChanges();
+      expect((el.querySelector('input[name="send_invitation"]') as HTMLInputElement).disabled).toBeTrue();
+      expect(component.accountDraftValid).toBeFalse();
+      component.cancelAccountForm();
+      go('overview');
+      expect(el.textContent).toContain('projects.overview_accounts_private');
+
+      dh().get.and.callFake(() => of(project()));
+      component.loadProject();
+      component.form['visibility'] = 'private';
+      ctx.confirm.open.and.returnValue(Promise.resolve(false));
+      await component.saveSettings();
+      expect(ctx.confirm.open).toHaveBeenCalledWith('projects.visibility_private_confirm_title', 'projects.visibility_private_confirm_message');
+      expect(dh().putWithMeta).not.toHaveBeenCalled();
+      ctx.confirm.open.and.returnValue(Promise.resolve(true));
+      dh().putWithMeta.and.returnValue(of({ data: { ...project(), visibility: 'private' }, meta: { ended_sessions: 3 } }));
+      await component.saveSettings();
+      expect(dh().putWithMeta).toHaveBeenCalledWith('project-portal/projects/7', { visibility: 'private' });
+      expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'projects.project_updated_message projects.visibility_private_sessions_ended', 'success');
+      expect(component.accounts.every(a => a.active_sessions === 0)).toBeTrue();
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    /**
+     * @description Signing one account out of every device and a new portal address (PP-13), each
+     *   after a confirmation; refused confirmations send nothing; the unsaved settings stay.
+     * @input  account klient (1 session) - confirm no, then yes (ended 1); rotatePortalLink - no, then
+     *   yes (new public_url, ended 2); name edited before
+     * @output postWithMeta …/accounts/11/sessions/end; klient active_sessions 0; alert
+     *   'projects.account_sessions_ended'; postWithMeta …/access-token; public_url new; form keeps
+     *   the edited name; the end-sessions button only for an account with a session
+     */
+    it('signs an account out and gives the portal a new address', fakeAsync(async () => {
+      init();
+      go('access');
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelectorAll('.pd-account-actions button[title="projects.account_end_sessions"]').length).toBe(1);
+      const klient = component.accounts[0];
+      ctx.confirm.open.and.returnValue(Promise.resolve(false));
+      await component.endAccountSessions(klient);
+      await component.rotatePortalLink();
+      expect(dh().postWithMeta).not.toHaveBeenCalled();
+
+      ctx.confirm.open.and.returnValue(Promise.resolve(true));
+      dh().postWithMeta.and.returnValue(of({ data: { ...klient, active_sessions: 0 }, meta: { ended_sessions: 1 } }));
+      await component.endAccountSessions(klient);
+      expect(dh().postWithMeta).toHaveBeenCalledWith('project-portal/projects/7/accounts/11/sessions/end', {});
+      expect(component.accounts[0].active_sessions).toBe(0);
+      expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'projects.account_sessions_ended', 'success');
+
+      component.form['name'] = 'Edited';
+      dh().postWithMeta.and.returnValue(of({ data: { ...project(), access_token: 'new', public_url: 'https://x/p/new' }, meta: { ended_sessions: 2 } }));
+      await component.rotatePortalLink();
+      expect(dh().postWithMeta).toHaveBeenCalledWith('project-portal/projects/7/access-token', {});
+      expect(component.project.public_url).toBe('https://x/p/new');
+      expect(component.form['name']).toBe('Edited');
+      expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'projects.link_rotated_message', 'success');
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    /**
+     * @description The team opens a new conversation (PP-14): the form replaces the open thread,
+     *   needs a subject and a message, is sent as JSON (FormData with files) and opens the new
+     *   thread; cancelling closes it.
+     * @input  startNewThread(); empty; subject 'Hosting' + body 'Details'; send; then with a file
+     * @output newThreadValid false then true; post('project-portal/projects/7/threads', {subject,
+     *   priority 'medium', body}); composingThread false; the new thread first and open; FormData
+     *   with attachments[]; cancelNewThread() closes
+     */
+    it('opens a new conversation with the client', fakeAsync(async () => {
+      init();
+      go('conversations');
+      component.startNewThread();
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.pd-new-thread-form')).not.toBeNull();
+      expect(component.newThreadValid).toBeFalse();
+      component.newThread = { subject: ' Hosting ', priority: 'medium', body: 'Details' };
+      expect(component.newThreadValid).toBeTrue();
+      const created = { id: 9, subject: 'Hosting', priority: 'medium', status: 'active', last_message_at: null, waiting_on: 'customer' as const };
+      dh().post.and.returnValue(of(created));
+      dh().getWithMeta.and.returnValue(of({ data: { ...created, messages: [] }, meta: {} }));
+      await component.sendNewThread();
+      expect(dh().post).toHaveBeenCalledWith('project-portal/projects/7/threads', { subject: 'Hosting', priority: 'medium', body: 'Details' });
+      expect(component.composingThread).toBeFalse();
+      expect(component.selectedThread?.id).toBe(9);
+
+      component.startNewThread();
+      component.newThread = { subject: 'Files', priority: 'high', body: 'See' };
+      component.replyFiles = [file('plan.pdf')];
+      await component.sendNewThread();
+      const form = dh().post.calls.mostRecent().args[1] as FormData;
+      expect([form.get('subject'), form.get('priority'), (form.getAll('attachments[]')[0] as File).name]).toEqual(['Files', 'high', 'plan.pdf']);
+      component.startNewThread();
+      component.cancelNewThread();
+      expect(component.composingThread).toBeFalse();
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    /**
+     * @description A step change in the activity names its new state (PP-22).
+     * @input  activity item { type 'checkpoint', detail 'done' }; activity_checkpoint_to 'Step → {status}'
+     * @output 'Step → projects.checkpoint_status_done'
+     */
+    it('names the new state of a step in the activity', fakeAsync(() => {
+      ctx.i18n.getValue.and.callFake((p: string) => (p === 'projects.activity_checkpoint_to' ? 'Step → {status}' : p));
+      init();
+      expect(component.activityLabel({ type: 'checkpoint', detail: 'done', title: 'Design', at: '', target: { section: 'checkpoints', id: 1 } } as any))
+        .toBe('Step → projects.checkpoint_status_done');
       discardPeriodicTasks();
     }));
   });

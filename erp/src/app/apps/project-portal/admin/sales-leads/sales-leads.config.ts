@@ -18,8 +18,12 @@ import { BadgeTones, IMPORTANCE_TONES } from '../../../../admin/components/build
 
 const SECTION = 'sales-leads';
 
+/**
+ * States of a lead (API StoreSalesLeadRequest). `order_received` is set by the API when the client
+ * sent the order form of the lead (PP-04, 2026-11).
+ */
 export const SALES_LEAD_STATUS_VALUES: string[] = [
-  'new', 'in_communication', 'preparing_offer', 'offer_sent', 'inquiry_form_sent',
+  'new', 'in_communication', 'preparing_offer', 'offer_sent', 'inquiry_form_sent', 'order_received',
   'negotiating', 'on_hold', 'handed_to_dev_team', 'closed_won', 'awaiting_invoicing',
   'awaiting_payment', 'paid_project_started', 'closed_lost', 'other',
 ];
@@ -36,6 +40,7 @@ export const SALES_LEAD_STATUS_TONES: BadgeTones = {
   preparing_offer: 'warning',
   offer_sent: 'warning',
   inquiry_form_sent: 'warning',
+  order_received: 'success',
   negotiating: 'warning',
   on_hold: 'neutral',
   handed_to_dev_team: 'success',
@@ -61,6 +66,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
   preparing_offer: 'status_preparing_offer',
   offer_sent: 'status_offer_sent',
   inquiry_form_sent: 'status_inquiry_form_sent',
+  order_received: 'status_order_received',
   negotiating: 'status_negotiating',
   on_hold: 'status_on_hold',
   handed_to_dev_team: 'status_handed_to_dev_team',

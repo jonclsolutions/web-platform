@@ -45,7 +45,10 @@
       <a class="pd-btn" routerLink="/admin/project-portal/projects">{{ t('detail_back') }}</a>
     </div>
   } @else {
-  <app-row-button-builder class="pd-tabs" kind="nav" [items]="sectionItems" [active]="section" [ariaLabel]="t('sections_label')" />
+  <!-- Tabs of the sub-pages; on a phone a drop-down (8 tabs do not fit, PP-20) - "+n" tells how
+       many other tabs wait (unread messages, pending approvals). -->
+  <app-row-button-builder class="pd-tabs" kind="tabs" [phoneSelect]="true" [items]="sectionItems" [active]="section"
+                          [ariaLabel]="t('sections_label')" [othersHint]="t('sections_others_waiting')" (selected)="openSection($any($event))" />
   <div class="pd-section" [attr.data-section]="section">
     @switch (section) {
       @case ('overview') {
@@ -66,10 +69,11 @@
           <span class="pd-stat-value">{{ checkpointsDone }} / {{ checkpoints.length }}</span>
           <span class="pd-stat-sub">{{ t('overview_progress_sub') }}</span>
         </a>
-        <a class="pd-stat" [routerLink]="['/admin/project-portal/projects', projectId, 'access']">
+        <a class="pd-stat" [class.pd-stat--attention]="isPrivate && accounts.length > 0" [routerLink]="['/admin/project-portal/projects', projectId, 'access']">
           <span class="pd-stat-label">{{ t('overview_accounts') }}</span>
           <span class="pd-stat-value">{{ accounts.length }}</span>
-          <span class="pd-stat-sub">{{ accounts.length === 0 ? t('overview_accounts_none') : t('overview_accounts_sub') }}</span>
+          <!-- A private project: the accounts exist, but nobody can sign in (PP-03). -->
+          <span class="pd-stat-sub">{{ isPrivate ? t('overview_accounts_private') : (accounts.length === 0 ? t('overview_accounts_none') : t('overview_accounts_sub')) }}</span>
         </a>
         <a class="pd-stat" [routerLink]="['/admin/project-portal/projects', projectId, 'updates']">
           <span class="pd-stat-label">{{ t('overview_updates') }}</span>
@@ -117,13 +121,16 @@
           <div class="pd-card-head-actions">
             <app-row-button-builder size="sm" [items]="threadFilterItems" [active]="threadFilter" [ariaLabel]="t('conversation_section_title')"
                                     (selected)="setThreadFilter($any($event))" />
+            @if (canEdit) {
+              <button type="button" class="pd-btn pd-new-thread" (click)="startNewThread()"><app-icon name="plus" [size]="14"></app-icon>{{ t('thread_new_button') }}</button>
+            }
             <button type="button" class="pd-icon-btn" [title]="t('detail_refresh')" [attr.aria-label]="t('detail_refresh')" [disabled]="threadsLoading" (click)="loadThreads()">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [class.pd-spin]="threadsLoading"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             </button>
           </div>
         </div>
 
-        <div class="pd-conv-body" [class.pd-conv-body--open]="!!selectedThread">
+        <div class="pd-conv-body" [class.pd-conv-body--open]="!!selectedThread || composingThread">
           <!-- Thread list -->
           <div class="pd-thread-list" role="list">
             @for (thread of visibleThreads; track thread.id) {
@@ -156,7 +163,59 @@
 
           <!-- Messages of the open thread -->
           <div class="pd-thread-detail">
-            @if (!selectedThread) {
+            @if (composingThread) {
+              <!-- New conversation of the team with the client (PP-14) -->
+              <form class="pd-new-thread-form" (ngSubmit)="sendNewThread()">
+                <div class="pd-thread-head">
+                  <button type="button" class="pd-icon-btn pd-thread-close" (click)="cancelNewThread()" [attr.aria-label]="t('back_to_list')">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                  </button>
+                  <h3 class="pd-thread-title">{{ t('thread_new_title') }}</h3>
+                </div>
+                <div class="pd-reply">
+                  <p class="pd-hint">{{ isPrivate ? t('thread_new_hint_private') : t('thread_new_hint') }}</p>
+                  <div class="pd-new-thread-row">
+                    <label class="pd-field pd-field--grow">
+                      <span class="pd-label">{{ t('thread_new_subject') }} *</span>
+                      <input class="pd-input" name="newThreadSubject" maxlength="255" [(ngModel)]="newThread.subject" required>
+                    </label>
+                    <label class="pd-field">
+                      <span class="pd-label">{{ t('thread_new_priority') }}</span>
+                      <select class="pd-input" name="newThreadPriority" [(ngModel)]="newThread.priority">
+                        @for (priority of threadPriorities; track priority) { <option [value]="priority">{{ threadPriorityLabel(priority) }}</option> }
+                      </select>
+                    </label>
+                  </div>
+                  <label class="pd-field">
+                    <span class="pd-label">{{ t('thread_new_body') }} *</span>
+                    <textarea class="pd-input pd-textarea" rows="4" name="newThreadBody" [(ngModel)]="newThread.body" required></textarea>
+                  </label>
+                  @if (replyFileError) { <p class="pd-error" role="alert">{{ replyFileError }}</p> }
+                  @if (replyFiles.length > 0) {
+                    <div class="pd-chips">
+                      @for (file of replyFiles; track file.name; let i = $index) {
+                        <span class="pd-file-chip">{{ file.name }}
+                          <button type="button" (click)="removeReplyFile(i)" [attr.aria-label]="file.name">✕</button>
+                        </span>
+                      }
+                    </div>
+                  }
+                  <div class="pd-reply-actions">
+                    <label class="pd-btn pd-btn--ghost pd-attach">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                      {{ t('attach_files_button') }}
+                      @if (replyFiles.length > 0) { ({{ replyFiles.length }}/{{ maxAttachments }}) }
+                      <input type="file" multiple hidden (change)="onReplyFilesSelected($event)">
+                    </label>
+                    <span class="pd-reply-spacer"></span>
+                    <button type="button" class="pd-btn" (click)="cancelNewThread()">{{ t('cancel_button') }}</button>
+                    <button type="submit" class="pd-btn pd-btn--primary" [disabled]="replySending || !newThreadValid">
+                      {{ replySending ? t('sending') : t('thread_new_send') }}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            } @else if (!selectedThread) {
               <div class="pd-thread-placeholder">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 <p>{{ t('detail_select_thread') }}</p>
@@ -463,9 +522,19 @@
           }
         </div>
         <div class="pd-card-body">
+          @if (isPrivate) {
+            <!-- PP-03: the accounts exist, but nobody can sign in and no e-mail reaches the clients. -->
+            <p class="pd-warning pd-private-warning" role="note">
+              <strong>{{ t('access_private_title') }}</strong> {{ t('access_private_message') }}
+              <a [routerLink]="['/admin/project-portal/projects', projectId, 'settings']">{{ t('access_private_link') }}</a>
+            </p>
+          }
           <div class="pd-url-row">
             <code class="pd-url">{{ project?.public_url }}</code>
             <button type="button" class="pd-btn pd-btn--ghost" (click)="copyPublicUrl()">{{ t('copy_link_button') }}</button>
+            @if (canEdit) {
+              <button type="button" class="pd-btn pd-btn--ghost" [disabled]="rotatingLink" [title]="t('link_rotate_hint')" (click)="rotatePortalLink()">{{ t('link_rotate_button') }}</button>
+            }
           </div>
 
           @if (revealedPassword) {
@@ -514,9 +583,15 @@
                       <app-icon name="edit" [size]="14"></app-icon>
                     </button>
                     @if (account.email) {
-                      <button type="button" class="pd-icon-btn" [title]="account.invited_at ? t('account_invite_again') : t('account_invite')"
-                              [attr.aria-label]="t('account_invite') + ': ' + account.display_name" [disabled]="invitingAccountId !== null" (click)="inviteAccount(account)">
+                      <button type="button" class="pd-icon-btn" [title]="isPrivate ? t('account_invite_private') : (account.invited_at ? t('account_invite_again') : t('account_invite'))"
+                              [attr.aria-label]="t('account_invite') + ': ' + account.display_name" [disabled]="invitingAccountId !== null || isPrivate" (click)="inviteAccount(account)">
                         <app-icon name="mail" [size]="14"></app-icon>
+                      </button>
+                    }
+                    @if ((account.active_sessions ?? 0) > 0) {
+                      <button type="button" class="pd-icon-btn" [title]="t('account_end_sessions')" [attr.aria-label]="t('account_end_sessions') + ': ' + account.display_name"
+                              [disabled]="endingSessionsAccountId !== null" (click)="endAccountSessions(account)">
+                        <app-icon name="logout" [size]="14"></app-icon>
                       </button>
                     }
                     <button type="button" class="pd-icon-btn" [title]="t('account_reset_password')" [attr.aria-label]="t('account_reset_password') + ': ' + account.display_name"
@@ -565,10 +640,10 @@
                 <fieldset class="pd-access-choice">
                   <legend>{{ t('account_access_label') }}</legend>
                   <label class="pd-access-option">
-                    <input type="checkbox" name="send_invitation" [(ngModel)]="accountDraft.send_invitation" [disabled]="!accountDraft.email.trim()">
+                    <input type="checkbox" name="send_invitation" [(ngModel)]="accountDraft.send_invitation" [disabled]="!accountDraft.email.trim() || isPrivate">
                     <span>
                       <strong>{{ t('account_send_invitation') }}</strong>
-                      <small>{{ accountDraft.email.trim() ? t('account_send_invitation_hint') : t('account_send_invitation_needs_email') }}</small>
+                      <small>{{ isPrivate ? t('account_invite_private') : (accountDraft.email.trim() ? t('account_send_invitation_hint') : t('account_send_invitation_needs_email')) }}</small>
                     </span>
                   </label>
                   <label class="pd-access-option">
@@ -662,6 +737,7 @@
                   <input class="pd-input" [type]="field.type" [name]="field.column_name" [(ngModel)]="form[field.column_name]" [required]="!!field.required" [disabled]="!canEdit || saving">
                 }
               }
+              @if (field.hint) { <small class="pd-hint">{{ field.hint }}</small> }
             </label>
           }
           @if (canEdit) {

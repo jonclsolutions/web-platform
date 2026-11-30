@@ -11,9 +11,14 @@
  * change notifies the client accounts that want it (ProjectNotifier). The client accounts of the
  * portal are managed by ProjectAccountController.
  *
+ * Also: the order options of the create form (orderOptions()), a new address of the portal
+ * (rotateAccessToken()) and ending the client sessions when a project becomes private.
+ *
  * @note SECURITY (consultation note 2): checkpoint mutations verify
  * `$checkpoint->project_id === $project->id` explicitly (IDOR guard).
- * @dependencies ProjectNotifier, LogsActivity, AppliesSafeSorting, HandlesAttachments
+ * @note Deleting for good only from the trash (422 MOVE_TO_TRASH_FIRST, PP-06) - one request must
+ *   never wipe an active project with its conversations, files and the client's decisions.
+ * @dependencies ProjectNotifier, LogsActivity, AppliesSafeSorting, HandlesAttachments, ListQuery
  */
 
 namespace App\Apps\ProjectPortal\Http\Controllers;
@@ -39,6 +44,8 @@ use App\Apps\ProjectPortal\Services\ProjectActivityFeed;
 use App\Apps\ProjectPortal\Models\ProjectApproval;
 use App\Apps\ProjectPortal\Models\ProjectTemplate;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
+use App\Apps\ProjectPortal\Models\SalesOrder;
+use App\Apps\ProjectPortal\Support\ListQuery;
 use App\Traits\HandlesAttachments;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
@@ -58,21 +65,25 @@ class ProjectController extends Controller
     private const LOGGED_VALUE_FIELDS = ['name', 'platform', 'visibility', 'status', 'assignee_id'];
     use HandlesAttachments;
 
+    /** @description Most orders offered by the order select of the create form (newest first). */
+    private const ORDER_OPTIONS_LIMIT = 500;
+
+    /** @description List presets of links ("waiting for you" counters - dashboard, calendar). */
+    private const PRESETS = ['overdue', 'waiting', 'approvals_pending', 'checkpoints_overdue'];
+
     public function __construct(private readonly ProjectNotifier $notifier) {}
 
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->input('per_page', 15);
+        $perPage = ListQuery::perPage($request);
         $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN);
 
         $query = Project::query()->withCount('checkpoints')->withUnreadMessagesCount()->withWaitingThreadsCount()
             ->with(['assignee:id,full_name']);
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
-        if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->where('name', 'like', "%$s%")
-                ->orWhere('project_lead', 'like', "%$s%")
-                ->orWhere('contact_email', 'like', "%$s%"));
+        if ($request->filled('search')) {
+            ListQuery::search($query, ['name', 'project_lead', 'contact_email'], (string) $request->input('search'));
         }
 
         // `order_id`: the project of an order (the order list opens it or prefills a new one).
@@ -94,11 +105,11 @@ class ProjectController extends Controller
 
         $this->applySorting($query, $request, 'id', 'desc');
 
-        // list preset of a calendar link ("waiting for you" - the same records as its counter)
-        match ($request->input('preset')) {
-            'overdue' => $query->overdue(),
-            default => null,
-        };
+        // list preset of a link ("waiting for you" - the same records as its counter)
+        $preset = $request->input('preset');
+        if (in_array($preset, self::PRESETS, true)) {
+            Project::applyPreset($query, $preset);
+        }
 
         // admin charts and reports: only the chart columns and the date of the chosen period
         if ($this->isReportRequest($request)) {
@@ -193,10 +204,18 @@ class ProjectController extends Controller
             $before = $project->only(self::LOGGED_VALUE_FIELDS);
             $project->update($request->validated());
 
-            $this->logAction($request, ProjectPortalLog::class, 'update', 'Project', $this->describeProjectUpdate($project, $before), $project->id, 'Project');
+            // A private project cannot be opened by its clients - their sessions end at once, so a
+            // later switch back to public does not bring them back signed in (PP-03).
+            $endedSessions = 0;
+            if ($before['visibility'] !== 'private' && $project->visibility === 'private') {
+                $endedSessions = ProjectSession::where('project_id', $project->id)->delete();
+            }
+
+            $this->logAction($request, ProjectPortalLog::class, 'update', 'Project', $this->describeProjectUpdate($project, $before)
+                . ($endedSessions ? " ({$endedSessions} client sessions ended)" : ''), $project->id, 'Project');
 
             $fresh = $project->fresh()->load(['checkpoints', 'assignee:id,full_name']);
-            return $this->respond((new ProjectResource($fresh))->resolve());
+            return $this->respond((new ProjectResource($fresh))->resolve(), 200, ['ended_sessions' => $endedSessions]);
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, ProjectPortalLog::class, 'error', 'Project', "Error updating project ID {$id}: " . $e->getMessage(), (int) $id, 'Project');
@@ -210,6 +229,9 @@ class ProjectController extends Controller
 
         try {
             $forceDelete = filter_var($request->input('force_delete', false), FILTER_VALIDATE_BOOLEAN);
+            if ($forceDelete && !$item->trashed()) {
+                return $this->moveToTrashFirst();
+            }
 
             if ($forceDelete) {
                 $this->cascadeDeleteProjectRelations($item);
@@ -240,7 +262,9 @@ class ProjectController extends Controller
         $deletedCount = 0;
 
         DB::transaction(function () use ($ids, $forceDelete, &$deletedCount) {
-            foreach (Project::withTrashed()->whereIn('id', $ids)->get() as $item) {
+            // Deleting for good takes only projects already in the trash; the others are skipped.
+            $items = $forceDelete ? Project::onlyTrashed()->whereIn('id', $ids)->get() : Project::whereIn('id', $ids)->get();
+            foreach ($items as $item) {
                 if ($forceDelete) {
                     $this->cascadeDeleteProjectRelations($item);
                     $item->forceDelete();
@@ -253,7 +277,7 @@ class ProjectController extends Controller
 
         $this->logAction($request, ProjectPortalLog::class, $forceDelete ? 'hard_delete_bulk' : 'soft_delete_bulk', 'Project', "Bulk deletion of {$deletedCount} projects.");
 
-        return $this->respond(['deleted_count' => $deletedCount, 'requested' => count($ids)]);
+        return $this->respond(['deleted_count' => $deletedCount, 'skipped_count' => count($ids) - $deletedCount, 'requested' => count($ids)]);
     }
 
     public function restore(Request $request, $id): JsonResponse
@@ -276,6 +300,65 @@ class ProjectController extends Controller
 
         $this->logAction($request, ProjectPortalLog::class, 'force_delete_all', 'Project', "Emptied project trash. Count: $count");
         return response()->json(null, 204);
+    }
+
+    /**
+     * @description Orders for the order select of the create form: id, client and whether a project
+     *   exists already (one order has at most one project) - nothing else of the order (no contact
+     *   data, no description) and no export log row (PP-08 / PP-09).
+     * @return JsonResponse [{id, client_name, created_at, project_id}]
+     */
+    public function orderOptions(): JsonResponse
+    {
+        $taken = Project::withTrashed()->whereNotNull('order_id')->pluck('id', 'order_id');
+        $orders = SalesOrder::query()->orderByDesc('id')->limit(self::ORDER_OPTIONS_LIMIT)->get(['id', 'client_name', 'created_at']);
+
+        return $this->respond($orders->map(fn (SalesOrder $order) => [
+            'id'          => $order->id,
+            'client_name' => $order->client_name,
+            'created_at'  => $order->created_at?->format('Y-m-d H:i:s'),
+            'project_id'  => isset($taken[$order->id]) ? (int) $taken[$order->id] : null,
+        ])->values());
+    }
+
+    /**
+     * @description New address of the client portal (a leaked link): a new access token, every
+     *   client session of the project ends and the sign-in links sent before stop working (they
+     *   carry the old address). The client accounts and their passwords stay. Other projects and
+     *   other browsers of the same client are not touched - sessions belong to one project.
+     * @param Request $request
+     * @param int|string $id Project id.
+     * @return JsonResponse The project (new public_url), meta {ended_sessions}.
+     */
+    public function rotateAccessToken(Request $request, $id): JsonResponse
+    {
+        $project = Project::findOrFail($id);
+
+        $ended = DB::transaction(function () use ($project) {
+            $project->access_token = Project::generateAccessToken();
+            $project->save();
+
+            return ProjectSession::where('project_id', $project->id)->delete();
+        });
+
+        $this->logAction($request, ProjectPortalLog::class, 'access_token_rotate', 'Project',
+            "New portal address of project #{$project->id} ({$ended} client sessions ended)", $project->id, 'Project');
+
+        $fresh = $project->fresh()->load(['checkpoints', 'assignee:id,full_name']);
+
+        return $this->respond((new ProjectResource($fresh))->resolve(), 200, ['ended_sessions' => $ended]);
+    }
+
+    /**
+     * @description 422 answer to deleting for good a project that is not in the trash.
+     * @return JsonResponse
+     */
+    private function moveToTrashFirst(): JsonResponse
+    {
+        return response()->json([
+            'message'    => 'Move the project to the trash first - only a project in the trash can be deleted for good.',
+            'error_code' => 'MOVE_TO_TRASH_FIRST',
+        ], 422);
     }
 
     /**

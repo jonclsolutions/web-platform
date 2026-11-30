@@ -87,6 +87,7 @@
 </div>
 @if (showCreateForm) {
 <app-form-builder #recordForm
+[headerText]="selectedItemForEdit ? recordHeading(selectedItemForEdit) : ''"
 [recordMode]="!!recordItem"
 [detailColumns]="detailsColumns"
 [recordActions]="recordActions"
@@ -99,6 +100,7 @@
 }
 @if (showDetails) {
 <app-details-builder
+[heading]="recordHeading(selectedItemForDetails)"
 [recordActions]="recordActions"
 (recordAction)="onRecordAction($event)"
 [itemDetailColumns]="detailsColumns"

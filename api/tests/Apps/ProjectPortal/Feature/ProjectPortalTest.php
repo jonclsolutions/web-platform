@@ -302,14 +302,17 @@ class ProjectPortalTest extends TestCase
 
     /**
      * @description New thread from the customer: first message + attachments, read marker set,
-     *   the project contact is e-mailed; validation.
-     * @input POST threads {subject, priority, body, attachments: [s.png]}; POST invalid priority.
+     *   the team is e-mailed - without an assignee every administrator who can answer, never the
+     *   project's contact e-mail (the client's, PP-01); validation.
+     * @input One administrator with the update permission; POST threads {subject, priority, body,
+     *   attachments: [s.png]}; POST invalid priority.
      * @output 201 {opened_by customer, status active, waiting on the supplier, 1 message of the
-     *   account with 1 attachment, unread 0}; ProjectThreadActivityMail queued to pm@example.com
-     *   (new thread, no assignee); 422.
+     *   account with 1 attachment, unread 0}; ProjectThreadActivityMail queued to the administrator
+     *   (new thread), none to pm@example.com; 422.
      */
     public function test_thread_store(): void
     {
+        $admin = $this->userWith(['project-portal-projects-update']);
         $this->withPortalSession($this->session)->post('/api/projects/public/portal-token/threads', [
             'subject' => 'Logo', 'priority' => 'high', 'body' => 'Please change it', 'attachments' => [$this->upload('s.png', 1, 'image/png')],
         ], ['Accept' => 'application/json'])->assertCreated()
@@ -319,7 +322,8 @@ class ProjectPortalTest extends TestCase
             ->assertJsonCount(1, 'data.messages.0.attachments');
 
         $this->assertStringStartsWith('web/project_threads/', ProjectThread::sole()->messages()->sole()->attachments->sole()->path);
-        Mail::assertQueued(ProjectThreadActivityMail::class, fn ($mail) => $mail->hasTo('pm@example.com') && $mail->isNewThread);
+        Mail::assertQueued(ProjectThreadActivityMail::class, fn ($mail) => $mail->hasTo($admin->user_email) && $mail->isNewThread);
+        Mail::assertNotQueued(ProjectThreadActivityMail::class, fn ($mail) => $mail->hasTo('pm@example.com'));
         $this->portal('POST', '/threads', ['subject' => 'X', 'priority' => 'urgent', 'body' => 'x'])->assertStatus(422)->assertJsonValidationErrors(['priority']);
     }
 
@@ -350,12 +354,15 @@ class ProjectPortalTest extends TestCase
 
     /**
      * @description New message in an own thread bumps activity and the read marker, makes it the
-     *   supplier's turn and notifies the team: the responsible administrator when set, else the
-     *   project contact; neither → no mail; foreign thread 404; validation.
-     * @input Own thread (last author admin): POST message; contact e-mail removed: POST message;
-     *   assignee set: POST message; foreign thread; POST {}.
-     * @output 201 {author_type customer, author_label Klient}; waiting on supplier; 1 mail (not new
-     *   thread); still 1 mail; mail to the assignee; 404; 422.
+     *   supplier's turn and notifies the team: the responsible administrator when set, else every
+     *   administrator who can answer (blocked ones skipped), never the project's contact e-mail
+     *   (PP-01); nobody to answer → no mail; foreign thread 404; validation.
+     * @input Own thread (last author admin), no administrator: POST message; two administrators with
+     *   the update permission + a blocked one: POST message; assignee set: POST message; foreign
+     *   thread; POST {}.
+     * @output 201 {author_type customer, author_label Klient}; waiting on supplier; no mail; one mail
+     *   to each active administrator (not new thread), none to the blocked one nor pm@example.com;
+     *   one more mail, to the assignee only; 404; 422.
      */
     public function test_message_store(): void
     {
@@ -368,15 +375,21 @@ class ProjectPortalTest extends TestCase
         $this->assertTrue($thread->fresh()->last_message_at->isToday());
         $this->assertNotNull($thread->fresh()->customer_last_read_at);
         $this->assertSame('supplier', $thread->fresh()->waitingOn());
-        Mail::assertQueued(ProjectThreadActivityMail::class, fn ($mail) => !$mail->isNewThread && $mail->hasTo('pm@example.com'));
-
-        $this->portal->update(['contact_email' => null]);
-        $this->portal('POST', "/threads/{$thread->id}/messages", ['body' => 'Hello?'])->assertCreated();
-        Mail::assertQueuedCount(1);
+        Mail::assertNothingQueued();
 
         $admin = $this->userWith(['project-portal-projects-update']);
+        $colleague = $this->userWith(['project-portal-projects-update']);
+        $blocked = $this->userWith(['project-portal-projects-update']);
+        $blocked->forceFill(['is_blocked' => true])->save();
+        $this->portal('POST', "/threads/{$thread->id}/messages", ['body' => 'Hello?'])->assertCreated();
+        Mail::assertQueuedCount(2);
+        Mail::assertQueued(ProjectThreadActivityMail::class, fn ($mail) => !$mail->isNewThread && $mail->hasTo($admin->user_email));
+        Mail::assertQueued(ProjectThreadActivityMail::class, fn ($mail) => $mail->hasTo($colleague->user_email));
+        Mail::assertNotQueued(ProjectThreadActivityMail::class, fn ($mail) => $mail->hasTo($blocked->user_email) || $mail->hasTo('pm@example.com'));
+
         $this->portal->update(['assignee_id' => $admin->id]);
         $this->portal('POST', "/threads/{$thread->id}/messages", ['body' => 'Hello again'])->assertCreated();
+        Mail::assertQueuedCount(3);
         Mail::assertQueued(ProjectThreadActivityMail::class, fn ($mail) => $mail->hasTo($admin->user_email));
 
         $this->portal('POST', "/threads/{$foreign->id}/messages", ['body' => 'x'])->assertStatus(404);
@@ -386,11 +399,12 @@ class ProjectPortalTest extends TestCase
     /**
      * @description A failing notification e-mail never fails the customer's message; the error is
      *   reported (core log with the stack trace).
-     * @input Mailer throws; POST message.
+     * @input An administrator to notify; mailer throws; POST message.
      * @output 201; RuntimeException reported.
      */
     public function test_notification_failure_is_reported(): void
     {
+        $this->userWith(['project-portal-projects-update']);
         $thread = $this->thread($this->portal);
         Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP down'));
         Exceptions::fake();

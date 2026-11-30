@@ -5,7 +5,8 @@
     @author: JS
     @created: 2026
     @description: Layout of a module dashboard (`d` = the dashboard, BaseDashboardComponent):
-        header with refresh (and the state + maintenance switch of the application `d.appId`), hero metric + comparison bars, distribution bar, quick navigation,
+        header with refresh (and the state + maintenance switch of the application `d.appId`), the
+        "needs attention" counts of a module, hero metric + comparison bars, distribution bar, quick navigation,
         recent activity of the module log with its breakdown; extra sections of the dashboard
         (e.g. the maintenance toggle of the web) are projected before the footer.
 -->
@@ -42,6 +43,23 @@
         <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
       </svg>
       {{ d.errorMessage }}
+    </div>
+  }
+
+  <!-- @component: Needs attention — counts of the matters someone has to act on, each a link to
+       the list of exactly those records (modules that fill `d.attentionItems`). -->
+  @if (d.attentionItems.length > 0) {
+    <div class="cd-section">
+      <div class="cd-section-label">{{ d.t('section_attention') }}</div>
+      <div class="cd-attention-grid">
+        @for (item of d.attentionItems; track item.key) {
+          <a class="cd-attention-card" [class.cd-attention-card--on]="item.count > 0" [routerLink]="item.link.split('?')[0]"
+             [queryParams]="d.linkQuery(item.link)">
+            <span class="cd-attention-count">{{ item.count }}</span>
+            <span class="cd-attention-label">{{ d.t('attention_' + item.key) }}</span>
+          </a>
+        }
+      </div>
     </div>
   }
 
@@ -124,7 +142,7 @@
 
   <!-- @component: Distribution bar — the allowed metrics side by side in one segmented bar
        (darkest = biggest); only with at least 2 metrics. -->
-  @if (!d.loadingStats && d.distributionSegments.length > 1) {
+  @if (d.showDistribution && !d.loadingStats && d.distributionSegments.length > 1) {
     <div class="cd-section">
       <div class="cd-distribution-card">
         <div class="cd-distribution-title">{{ d.t('distribution_card_title') }}</div>

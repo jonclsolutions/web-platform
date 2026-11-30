@@ -6,7 +6,12 @@
  * @created 2025
  * @description Configuration (buttons, form fields, table / filter / detail columns) of the
  * Sales Orders management page.
- * @note No "Add" button on purpose - orders come from the public order form of a Sales Lead.
+ * @note No "Add" button on purpose - orders come from the public order form of a Sales Lead
+ *   (the API has no create route: the client's consents cannot be recorded by the team).
+ * @note Audit 2026-11 (PP-11 / PP-17): what the client ordered (the description) is read-only, the
+ *   team corrects the contact data, sets the salesman and keeps an internal note; the list shows
+ *   the project of the order and filters the orders without one; an order without a lead has no
+ *   salesman ("without a lead").
  */
 import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
@@ -83,12 +88,29 @@ export function createSalesOrderFormFields(i18n: AdminLocalizationService): Core
       editable: true, show_in_edit: true, show_in_create: true,
     },
     {
+      column_name: 'salesman_name',
+      label: i18n.getValue(`${SECTION}.field_salesman_label`),
+      placeholder: i18n.getValue(`${SECTION}.field_salesman_placeholder`),
+      type: 'text',
+      required: false,
+      editable: true, show_in_edit: true, show_in_create: true,
+    },
+    {
+      // What the client ordered stays as sent (the API ignores a change).
       column_name: 'order_description',
       label: i18n.getValue(`${SECTION}.field_description_label`),
-      placeholder: i18n.getValue(`${SECTION}.field_description_placeholder`),
       type: 'textarea',
-      required: true,
-      errorMessage: i18n.getValue(`${SECTION}.field_description_error`),
+      required: false,
+      hint: i18n.getValue(`${SECTION}.field_description_readonly_hint`),
+      editable: false, show_in_edit: true, show_in_create: true,
+    },
+    {
+      column_name: 'internal_note',
+      label: i18n.getValue(`${SECTION}.field_internal_note_label`),
+      placeholder: i18n.getValue(`${SECTION}.field_internal_note_placeholder`),
+      type: 'textarea',
+      max: 5000,
+      required: false,
       editable: true, show_in_edit: true, show_in_create: true,
     },
     {
@@ -106,8 +128,9 @@ export function createSalesOrderColumns(i18n: AdminLocalizationService): Core.Co
   return [
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text' },
     { key: 'client_name', header: i18n.getValue(`${SECTION}.col_client`), type: 'text' },
-    { key: 'salesman_name', header: i18n.getValue(`${SECTION}.col_salesman`), type: 'text' },
+    { key: 'salesman_label', header: i18n.getValue(`${SECTION}.col_salesman`), type: 'text' },
     { key: 'ico', header: i18n.getValue(`${SECTION}.col_ico`), type: 'text', width: 'fit' },
+    { key: 'project_label', header: i18n.getValue(`${SECTION}.col_project`), type: 'text', width: 'fit' },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' },
   ];
 }
@@ -127,6 +150,7 @@ export function createSalesOrderFilterColumns(i18n: AdminLocalizationService): C
     { key: 'client_name', header: i18n.getValue(`${SECTION}.col_client`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_client_placeholder`), canSort: true },
     { key: 'salesman_name', header: i18n.getValue(`${SECTION}.col_salesman`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_salesman_placeholder`), canSort: true },
     { key: 'ico', header: i18n.getValue(`${SECTION}.col_ico`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_ico_placeholder`), canSort: true },
+    { key: 'preset', header: i18n.getValue(`${SECTION}.col_project`), type: 'select', options: [{ value: 'without_project', label: i18n.getValue(`${SECTION}.filter_without_project`) }], placeholder: i18n.getValue(`${SECTION}.filter_project_placeholder`), canSort: false },
   ];
 }
 
@@ -142,14 +166,31 @@ export function createSalesOrderDetailsColumns(i18n: AdminLocalizationService): 
     { key: 'client_name', displayName: i18n.getValue(`${SECTION}.details_client`), type: 'text' },
     { key: 'ico', displayName: i18n.getValue(`${SECTION}.details_ico`), type: 'text' },
     { key: 'salesman_name', displayName: i18n.getValue(`${SECTION}.details_salesman`), type: 'text', chartable: true },
+    { key: 'project_label', displayName: i18n.getValue(`${SECTION}.details_project`), type: 'text' },
     { key: 'client_email', displayName: i18n.getValue(`${SECTION}.details_email`), type: 'text' },
     { key: 'client_phone', displayName: i18n.getValue(`${SECTION}.details_phone`), type: 'text' },
     { key: 'client_address', displayName: i18n.getValue(`${SECTION}.details_address`), type: 'text' },
-    { key: 'order_description', displayName: i18n.getValue(`${SECTION}.details_description`), type: 'text' },
+    { key: 'order_description', displayName: i18n.getValue(`${SECTION}.details_description`), type: 'lines' },
+    { key: 'internal_note', displayName: i18n.getValue(`${SECTION}.details_internal_note`), type: 'lines' },
     { key: 'data_processing_agreement', displayName: i18n.getValue(`${SECTION}.details_gdpr_agreement`), type: 'boolean', chartable: true, chartPossibleValues: ['1', '0'] },
     { key: 'tos_agreement', displayName: i18n.getValue(`${SECTION}.details_tos_agreement`), type: 'boolean', chartable: true, chartPossibleValues: ['1', '0'] },
     { key: 'attachments', displayName: i18n.getValue(`${SECTION}.details_attachments`), type: 'files' },
     { key: 'created_at', displayName: i18n.getValue(`${SECTION}.details_created`), type: 'date', format: 'medium' },
     { key: 'updated_at', displayName: i18n.getValue(`${SECTION}.details_updated`), type: 'date', format: 'medium' },
   ];
+}
+
+/**
+ * @description Display values of an order row (PP-04 / PP-17): the salesman, or "without a lead"
+ *   when the order came without one, and the project of the order ("#12" / "none").
+ * @param order Order of the API.
+ * @param i18n Admin translations.
+ * @returns The order with `salesman_label` and `project_label`.
+ */
+export function withOrderLabels<T extends { salesman_name?: string | null; project_id?: number | null }>(order: T, i18n: AdminLocalizationService): T & { salesman_label: string; project_label: string } {
+  return {
+    ...order,
+    salesman_label: order.salesman_name || i18n.getValue(`${SECTION}.salesman_without_lead`),
+    project_label: order.project_id ? `#${order.project_id}` : i18n.getValue(`${SECTION}.project_none`),
+  };
 }

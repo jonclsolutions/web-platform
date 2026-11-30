@@ -31,13 +31,18 @@
         }
         <div class="form-grid-layout">
           @for (input of visibleInputDefinitions; track input) {
-            <div class="form-row-item" [class.full-width]="input.type === 'textarea' || input.type === 'files' || input.type === 'multiselect' || input.type === 'avatar'">
-              <label [for]="input.column_name" class="field-label">
-                {{ input.label }}
-                @if (input.required) {
-                  <span class="required-star">*</span>
-                }
-              </label>
+            <!-- A 'hidden' field keeps its value but takes no place in the grid (no empty cell). -->
+            <div class="form-row-item" [class.full-width]="input.type === 'textarea' || input.type === 'files' || input.type === 'multiselect' || input.type === 'avatar'"
+                 [class.form-row-item--hidden]="input.type === 'hidden'">
+              <!-- A files field has the heading of its upload box (with the limits) - no second label. -->
+              @if (input.type !== 'files') {
+                <label [for]="input.column_name" class="field-label">
+                  {{ input.label }}
+                  @if (input.required) {
+                    <span class="required-star">*</span>
+                  }
+                </label>
+              }
               <div class="field-value">
                 @switch (input.type) {
                   @case ('password') {
@@ -50,7 +55,7 @@
                   }
                   @case ('files') {
                     <app-multi-file-upload class="mfu--light"
-                      [label]="i18n.getValue('file-upload.attachments_label')"
+                      [label]="input.label || i18n.getValue('file-upload.attachments_label')"
                       [maxFiles]="rulesFor(input)?.max_files ?? 10"
                       [maxFileSizeMb]="rulesFor(input)?.max_file_size_mb ?? 20"
                       [maxTotalSizeMb]="rulesFor(input)?.max_total_size_mb ?? 50"
@@ -116,7 +121,8 @@
                       class="custom-input" [disabled]="input.editable === false">
                       <option value="" disabled selected>{{ strings.select_placeholder }}</option>
                       @for (option of input.options; track option) {
-                        <option [value]="option.value">{{ option.label }}</option>
+                        <!-- disabledOptionValues: shown but not selectable (e.g. an order that already has a project). -->
+                        <option [value]="option.value" [disabled]="isOptionDisabled(input, option.value)">{{ option.label }}</option>
                       }
                     </select>
                   }

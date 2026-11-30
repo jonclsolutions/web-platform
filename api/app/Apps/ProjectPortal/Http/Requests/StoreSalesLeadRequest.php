@@ -10,6 +10,7 @@
 
 namespace App\Apps\ProjectPortal\Http\Requests;
 
+use App\Apps\ProjectPortal\Models\SalesLead;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -53,7 +54,7 @@ class StoreSalesLeadRequest extends FormRequest
             'priority'           => ['required', 'string', 'max:255', 'in:low,below_average,neutral,high,critical'],
             'status'             => ['required', 'string', 'max:255', 'in:' . implode(',', [
                 'new', 'in_communication', 'preparing_offer', 'offer_sent', 'inquiry_form_sent',
-                'negotiating', 'on_hold', 'handed_to_dev_team', 'closed_won', 'awaiting_invoicing',
+                SalesLead::STATUS_ORDER_RECEIVED, 'negotiating', 'on_hold', 'handed_to_dev_team', 'closed_won', 'awaiting_invoicing',
                 'awaiting_payment', 'paid_project_started', 'closed_lost', 'other',
             ])],
             'last_contact_date'  => ['nullable', 'date'],

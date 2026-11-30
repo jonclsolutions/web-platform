@@ -135,6 +135,21 @@ describe('DataHandler', () => {
   });
 
   /**
+   * @description reportError shows the standard error dialog of an error a quiet request handled
+   *   itself and did not recognise (one place for the texts).
+   * @input postQuietly → 500 (error kept by the caller); reportError(error).
+   * @output no dialog before; alert opened once after reportError; nothing thrown.
+   */
+  it('reportError shows the dialog of a quietly handled error', () => {
+    let error: any;
+    service.postQuietly('q', {}).subscribe({ error: e => (error = e) });
+    http.expectOne(`${base}/q`).flush(null, { status: 500, statusText: 'Server Error' });
+    expect(alert.open).not.toHaveBeenCalled();
+    expect(() => service.reportError(error)).not.toThrow();
+    expect(alert.open).toHaveBeenCalledTimes(1);
+  });
+
+  /**
    * @description putQuietly sends a JSON PUT, returns the payload and passes an error on WITHOUT
    *   the error dialog (the caller explains e.g. a version conflict itself).
    * @input putQuietly({n: 1}) → {data: 'saved'}; putQuietly → 409.
