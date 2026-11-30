@@ -1,1189 +1,1194 @@
 {
-    "unreleased": [
-        {
-            "type": "security",
-            "area": "core",
-            "part": "public",
-            "text": "Server: slow or stalled requests can no longer block the API (time limits, small requests read whole before PHP, a limit of connections per address), the cache runs in Redis and the client portal is also marked noindex by a header."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "public",
-            "text": "Cookie bar: a consent counts only for the cookie policy in effect and the bar asks again after a new one; Google Analytics now really receives the consent mode, its cookies are removed after a refusal and each decision is recorded with the policy version."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "public",
-            "text": "Website forms: a refused submission is explained above the button and the refused field is marked under it; the phone accepts the usual formats (+420 777 123 456, 00420 …); password managers no longer fill the hidden anti-bot field; a failed bot check ends the wait at once."
-        },
-        {
-            "type": "added",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Client portal: a new e-mail is confirmed with the code in My account or the link of the e-mail; after a sign-out the client returns to the same part with the message being written; a server failure is no longer shown as a wrong password."
-        },
-        {
-            "type": "added",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Administration: the details of inquiries, job applications and orders show the proof of the consents (time and version of the document); Conversations and Approvals of a project have the user's own switches of the e-mails about clients."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "public",
-            "text": "Legal pages and cookie bar: the categories describe what each one really stores (the language and the cookie choice are necessary), the heading of the privacy policy is written correctly and the portal pages are kept out of search engines."
-        },
-        {
-            "type": "security",
-            "area": "web",
-            "part": "public",
-            "text": "Website: the inquiry form takes only what the visitor fills in - the status, priority and internal note of the team can no longer be set from outside, and the form answers only the number of the request."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "public",
-            "text": "Website: the inquiry and the job application keep the consent with its time and the version of the privacy policy shown; the position of an application is taken from the open job, not from the browser."
-        },
-        {
-            "type": "security",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Project portal: an order is accepted only from the link of a lead, and both consents are kept with their time and the versions of the privacy policy and the terms."
-        },
-        {
-            "type": "security",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Client portal: a new e-mail address is used only after the code or link sent to it confirms it, and the previous address gets a notice. Wrong passwords of one login name lock it for 15 minutes."
-        },
-        {
-            "type": "security",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Client portal: the session ends 24 hours after the client's last action (automatic refreshes of an open page do not count) and at the latest 30 days after signing in."
-        },
-        {
-            "type": "fixed",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Client portal: the list of conversations loads without the messages and searches on the server; 'What is new' shows the messages of one conversation and day as one row with their number."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: e-mails about client messages pause for 10 minutes per conversation, and each user can switch off the e-mails about client messages and approval decisions for all projects."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "public",
-            "text": "Public API: one rate limit for the public reads, a short timeout and stricter checks of the captcha, limits of text lengths, one phone rule for the forms, and no server error for unexpected values."
-        },
-        {
-            "type": "fixed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: after sending an internal note the conversation stays in the internal mode (amber field and button), so a second note never goes to the client by mistake."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: Access warns about a private project and offers no invitation; switching to private asks first. A client account can be signed out of every device and the portal can get a new link."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: the order list shows the project of each order and filters the ones without one; an order keeps the client's text read-only and gets an internal note; lead and order windows are titled by their name."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: asking for the order form link of a lead whose form was sent offers the order instead of copying a dead link, and a refused clipboard shows the link to copy by hand."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: short visibility labels, 'client contact' instead of 'lead', a project from an order no longer takes the client's name as its name; the order select marks orders that already have a project."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Forms: hidden fields no longer leave an empty cell and a file field has one heading; the project page tabs become a drop-down on a phone and the conversation header no longer squeezes the subject."
-        },
-        {
-            "type": "security",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: team e-mails about client messages and decisions go to the thread or project assignee, else to every administrator who can answer - never to the project's contact e-mail, which is the client's."
-        },
-        {
-            "type": "security",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: a private project sends its clients no e-mails or invitations, and switching a project to private signs its clients out at once. A project can get a new portal address and a client account can be signed out of every device."
-        },
-        {
-            "type": "security",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: projects, leads and orders are deleted for good only from the trash; lists cap the page size and treat % and _ in searches literally; a full list is no longer logged as an export."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: only the client creates an order. The team corrects its contact data, sets the salesman, adds files and keeps an internal note; the order text and the consents stay as sent."
-        },
-        {
-            "type": "fixed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: a lead whose order form was sent gets the valid state 'order received' (old records converted) and no longer counts as waiting for contact; an order without a lead has no salesman instead of an English text."
-        },
-        {
-            "type": "added",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal: the team can open a new conversation with the client; the dashboard counts what needs attention (waiting answers, approvals, late steps and projects, leads without contact, orders without a project)."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Notifications: a failing module (e.g. a table of an update not migrated yet) no longer breaks the numbers of the whole menu; its error is logged at most once in 10 minutes instead of at every poll."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Logs: every event type and module has a Czech / English name in the table, the filter, the detail and the export (also application errors, exports and attachments); filters of the day and sorting by time."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Logs: a readable detail headed by the event - who, what it concerns, the changes \"old → new\" and the details line by line, with links Open the account, Everything of this user and Everything from this IP."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Export: the window names the real number of exported records (not the rows of the page); a large log is loaded by pages with progress and offers the newest 50 000 records or all of them."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Data retention: the audit logs offer at least 365 days and no \"off\"; a shorter period only with core-logs-delete, after the number of deleted rows; the immediate clean-up names the log rows it deletes."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Audit logs: a shorter retention needs the new permission core-logs-delete and the password and shows how many rows go; the logs are kept at least 365 days and cannot be switched off; the manual retention purge asks for the password."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Application log: SQL values of database errors and e-mail addresses are masked; crashes of an application go to the log of that application. An account deleted for good stays in the logs as \"deleted account #id\" without its e-mail."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Logs API: \"errors only\" and the status of the applications count crashes too; pages of at most 100 rows; % and _ in filters are plain characters; date filters; an export by pages is logged once with its real size (module Export)."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Security monitoring: the cross in the corner of the filter panel closes it (the page did not listen to it)."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Security monitoring: every event type has a readable name and an explanation (17 more of the core, the Project portal types from its app), the detail explains the event and links its account and all events of its IP, and the triage offers only the allowed states."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Security monitoring: date filters From / To (a chart day fills them), a chart of 7, 14 or 30 days with the number of each day, and links between its retention and the data retention of the Legal documents."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Filter panels: the title is translated (was \"Filter Data\") and the sorting shows the one of the list (it showed ascending next to a list sorted from the newest); the security chart counts days in the local calendar."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "My account → Preferences: accounts that see the security monitoring switch the e-mails about critical security events on and off themselves (off by default)."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Security monitoring: a confirmed attack stays as evidence until it is closed (the retention counts from the closing), only reviewed events and false positives can be deleted, and a shorter retention needs the delete permission and the password."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Security monitoring: an e-mail about a critical event (brute force, stolen session, path traversal…) to the accounts that switch it on in My account, at most one per event type and hour; off for every account until switched on."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Security monitoring: informative events no longer wait for a triage (not in the calendar or the menu number), events remember who evaluated them and when, similar new events from one IP can be evaluated at once, and an event that goes on is new again."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Accounts: a coloured Status column (active, waiting for activation, blocked) with a filter, a 2FA column and the name of the account as the window heading. An account with more permissions than yours opens read-only, without a password prompt."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Accounts: extra permissions are grouped by module with their names (those of the role are not listed), a role change warns before saving, Link to a new password replaces setting another account's password, refusals of the API are in the admin language."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "E-mail access policy: before a change that takes the access from accounts the admin names them and asks first; after saving it says how many accounts were signed out. The manual now says the policy applies to every sign-in."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Accounts: an account with permissions you do not have is read-only for you (no change, 2FA off, deleting, restoring, photo or e-mails). Only an account in the trash can be deleted for good. Another account's 2FA is switched off only by a sysadmin and its owner gets an e-mail."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Accounts: nobody sets another account's password any more - an administrator sends a link to a new password (valid 24 hours) and the owner chooses it. At most 3 activation or password e-mails per account and hour."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Accounts: the role is required, the internal note has at most 2,000 characters and the unused DPP hours field was removed. An e-mail of an account in the trash gets its own message; lists show at most 100 rows per page."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "The administration no longer loads zoomed out on phones (it was about 5 px wider than the display): the page body was as wide as the window including the scrollbar."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Admin search in the top bar (Ctrl+K or /): finds the pages you may open by their name and everyday words in Czech and English (any form, no diacritics needed) and the chapters of the manual with an Open the page button."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Manual search understands word forms (jazyky / jazyků / jazykem, zákazníci / zákazník), matches words from their start, puts the page about the words first and shows at most three chapters of one page."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Manual: search over every chapter you may see (press / to search, diacritics ignored), links in the texts to other chapters, pages of the manual and admin pages, an \"Open the page in the administration\" button and the ? button opening the chapter of the open tab."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Central languages (Core → Languages): languages are added, renamed, given a flag and deleted in one place; the website and the e-shop choose from them in their Languages window, so removing an application never breaks the languages of the legal documents or the company profile."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Legal documents: a publishing panel (Publish a new version from a day, preview, version history), automatic numbering, moving sections, one edit at a time with a conflict question, unsaved-edit guard and formatting with paragraphs, bullets and links."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "public",
-            "text": "Legal pages number their sections, show bullets and links, note when a document is shown in another language and say it is being prepared while nothing is published."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Legal documents: the sections are a draft and visitors see a published version. Publishing (from a chosen day) fills the company profile into the placeholders, refuses unfilled ones and archives every version, so the wording an e-shop customer accepted can be shown."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Releases: a light red bar offers a reload when a new version was deployed while the admin is open. The notice after an update is per user and safe after a rollback. The page groups the changes of a release by type, compactly, and its filter is a drop-down on a phone."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Releases: a version is released only from a commit whose CI on main is green, the tag must be the next vYYYY.MM.N of the month (without a tag the next one is used) and the texts of the changelog must be English. The release notes waiting for the next version were translated to English."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Maintenance: the custom text entered when starting the maintenance is now shown on the maintenance page of the website and the e-shop too (before only in the project portal). Without one the page shows its default text in the visitor's language; old default sentences of the installation are cleared."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Applications: clear states (On, Maintenance, Admin only), buttons Start / End maintenance, the text of the maintenance page is edited right in the dialog, a link to the errors in the log, aligned cards, dates with the year and folded diagnostics on a phone."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Applications: the state no longer reports a false warning - orange means an error in the log in the last hour (the speed of reading the log no longer counts). The logs of all applications are indexed, so refreshing the state every 10 s does not load the server. Logs can link to errors only."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Calendar: a simpler toolbar - the module filter is in a folded Filter menu, back to today by clicking the month name, \"+N more\" opens the day. An event being written is not closed without asking. Lists opened from the calendar show a \"Showing: …\" bar with Show all."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Calendar: events link straight to their record and reminders to a pre-filtered list (new inquiries, open orders, overdue projects…). Undone personal events from the past are shown in the Waiting panel. Each module sets the icon of its events."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Help (wiki): pages in the menu are numbered 1, 2, 3… in the order shown. Before, the internal sort number (10, 80, 900) was shown and numbers repeated in other groups. The numbers have the same width, so the names are aligned."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Actions menu: items sometimes did not react to a click (mostly in Security monitoring). The menu was redrawn on every mouse move and the click got lost; now the items stay the same and every click goes through."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Charts and reports: the API sends only the selected columns and the date of the records of the chosen period, no other personal data. The period now works on every page with charts (most of them ignored it before)."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Charts and reports: on opening they are generated for the whole period, another period via Generate report. Values are translated, the time axis includes empty periods, lines are straight, the axis has whole numbers. Warnings for changed settings and an empty period; the PDF name keeps letters."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Roles and permissions: changing the required 2FA of a role needs confirmation with the password and is written to the log."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Roles and permissions: creating a new role no longer discards unsaved changes of another role, the list of roles works with the keyboard and on a phone the content no longer shows through above the sticky bar. Cancelling a password prompt anywhere in the admin no longer shows an error."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Roles and permissions: unsaved changes are guarded when leaving the page or closing the panel; only real changes count. Page actions tick its view permission, group checkboxes work while searching, translated page names, a badge for sensitive permissions. Changes of another admin are caught on save."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Roles and permissions: roles and permissions are read only by the sysadmin and account managers. Creating, deleting and changing a role need the password and the log lists added and removed permissions. The unused role trash was removed, the page size limited and the search sanitized."
-        },
-        {
-            "type": "added",
-            "area": "shop",
-            "part": "public",
-            "text": "The cookie bar of the website and the e-shop links to the cookie policy. The e-shop has its own Cookie policy page (/shop/cookies-policy) with a link in the footer and its own page title."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "A copyright hidden in the website or e-shop texts no longer counts as a missing text - it does not block switching a language on and shows no orange dot."
-        },
-        {
-            "type": "added",
-            "area": "shop",
-            "part": "public",
-            "text": "The e-shop has a cookie bar and measures Google Analytics with the same ID as the website (one ID for the whole domain in the Company profile). Measuring starts only after consent to analytics cookies; consent given on the website also applies in the e-shop."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "The footer copyright is no longer in the Company profile: it is a text of the website and the e-shop (website texts, e-shop texts, in every language) and the option Show copyright in the footer hides it per application. The e-shop footer text of the Company profile is gone - the e-shop has its own."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "The slogan in the Company profile is per language. A missing slogan is no longer replaced by Czech (visitors see \"Cannot load text\"); it counts in the check before switching a language of the website or the e-shop on and shows as a number at the language and a dot in the menu."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "The Company profile has three tabs: Company details, Brand (logo and slogan) and Social networks and measuring (order with arrows, address check, Google Analytics). Each tab has one Save and works on a phone too."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "The Company profile no longer loses unsaved changes: saving or deleting a social network, saving another tab or reloading the page does not overwrite them. A tab with unsaved changes has a dot and leaving the page asks first."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Dots and numbers of missing texts refresh right after switching a language on or off, adding or deleting one, and after saving FAQ, positions, references and help - before only at the next check (within a minute)."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Languages and e-mails unified: the dot in Actions of Inquiries and Orders matches the menu (orange / grey), notices of a switched-off language say \"fill in before switching the language on\" instead of \"visitors see Cannot load text\", and missing items in the visual editor are links."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Language tabs in Translations and in the visual editor: a switched-off language no longer has an orange dot (it looked like an error); it is dashed and greyer. The number at a language shows missing texts - grey when off, orange when on."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "A grey dot (menu, application switcher, tabs) shows what is still missing in switched-off languages being prepared; orange stays for missing texts of switched-on languages. In the Languages window each missing item links straight to where it is filled in."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "A language can be switched on only when its confirmation e-mails (inquiries, website and e-shop orders) are complete too. Missing e-mail texts also show as an orange dot at Inquiries and Orders in the menu."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Confirmation e-mails (inquiries, website and e-shop orders): Czech is the default language and must be complete, otherwise the e-mail cannot be saved. A missing text of another language uses Czech, never the built-in English wording. Empty Czech fields get the default text on update."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "The Actions menu of inquiries and orders shows an orange dot (also at \"Edit confirmation e-mail\") while the e-mail lacks texts in a switched-on language."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Confirmation e-mail: an empty (not missing) text in the customer's language now correctly uses the Czech text instead of the built-in wording."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Company profile: the Page titles tab is gone - the admin's browser tab title is not editable; it is \"Administrace | company name\" in the admin language (CZ/EN). Edited admin titles are deleted."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "The browser tab title of the admin follows the admin language, not the language chosen on the public website - after browsing the website e.g. in Polish the admin no longer shows \"Cannot load text\"."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "public",
-            "text": "About us page: the second heading and the story paragraph are filled in in English, Polish, French and German too - a fresh installation no longer shows \"Cannot load text\" there and the dashboard reports no missing texts."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Language editors (FAQ, positions, references, help, page titles, legal documents, e-mails, settings) also offer a switched-off language - a dashed greyer tab with an explanation, so it can be completed before switching it on. The help of page titles no longer promises a Czech title."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Texts and languages: a missing text shows as \"Cannot load text\" on the website and in the e-shop - never a text of another language (not even when a language fails to load, nor for page titles). The editor preview shows the same as visitors; the Czech source is only in the panel."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Languages: only a complete language (texts, page titles, website content) can be switched on. The Languages window says what a switched-off language lacks and offers the missing texts; the server refuses an incomplete one. A new language is created switched off. The \"Like CZ\" switch was removed."
-        },
-        {
-            "type": "changed",
-            "area": "shop",
-            "part": "admin",
-            "text": "E-shop texts: the page is the same as Website texts - Languages button in the header, a statistics row, the Missing switch, readable text names (Checkout › Field labels › Name), a save bar on a phone and a question before leaving with unsaved edits. The on-page editor is for the website only so far."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Texts and languages: when someone else (or another tab) saved the same text meanwhile, saving asks - Overwrite or Don't save (their version is shown as saved, your edits stay). A failed save shows one message only."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: the home page at /home (logo, menu) is named Home page in the list of pages, not \"Other page\"."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: a faster preview - texts are measured only after the page changes (not on every mouse move), frames are redrawn only when they change, a hidden tab does no work; the typing preview is sent after a short pause and missing texts only when they change."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Languages: the list of languages no longer stores the flag address sent by the browser (it contained the address of a local server) - the address is built on reading. Default data: language names Polski and Français."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: the browser Back button always closes the editor (asking about unsaved edits) - the preview no longer adds pages or languages to the browser history, so Back never shows another language in the preview than the one being edited."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: the language switcher in the preview footer switches the language of the whole editor (asking about unsaved edits) and does not store the choice in the browser. Switching a language on or off no longer reloads the preview - the switcher updates itself."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Texts and languages: adding a language or uploading the JSON of the open language no longer discards unsaved edits - the open language stays open, the edits stay unsaved on top of the uploaded texts. Agreeing to \"Leave\" applies to one navigation only."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Texts and languages: saving sends only the changed texts and the server merges them with the saved ones - texts saved meanwhile in another tab or by another admin are not overwritten. The file is written at once and under a lock. What you type while saving stays an unsaved change."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Texts and languages: when the texts of a language cannot be loaded (server or connection error), the editor does not show them as empty and does not allow editing or saving them, nor downloading an empty JSON. A late answer of a previously opened language no longer overwrites the open one."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: the production CSP header allows a frame of the own website (frame-src 'self') - without it the browser blocked the editor preview on the server."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Security: the icons of the overviews (core, website, e-shop) and of the export window are drawn by the icon component instead of inserted HTML - the application has no [innerHTML] and no disabled Angular check (bypassSecurityTrustHtml) anymore. The look is unchanged."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Texts and languages: after saving texts, uploading JSON or changing languages, the public website open in another tab of the same browser updates at once, without a reload. The message stays in the browser, nothing is sent out."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts and the text editor: pressing Back again while the question \"Leave without saving?\" is open no longer leaves the admin - the address stays on the page, the question stays and leaving happens only after confirming (Back and closing the editor)."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: switching a page in the list no longer reloads the whole website - the page changes inside the running preview (faster, no flicker, unsaved edits stay). It reloads only when the language or the languages change."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: the list of translations shows a readable path of each text (e.g. Home page › Intro › Heading) above the exact key, and the search uses it - \"heading\" finds headings."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: the panel shows a readable path of the text (e.g. Home page › Intro › Heading) above the key, built from group names and common words; the exact key stays below it for debugging and searching the list."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: for texts of the menu, footer, cookie bar and language menu the panel warns that the text is shared - it is on every page of the website and a change shows everywhere."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: form fields in the preview cannot be used - no typing, ticking, choosing or attaching files, so no form errors show and nothing can be sent; a click into a field only selects its text."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: texts in empty form fields (contact, job application) can be selected by clicking into the field and edited with a preview; after opening a position detail the list of pages shows \"Careers - position detail\" instead of \"Other page\"."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: form protection (Cloudflare Turnstile) is not loaded in the preview - forms are not sent in the editor, so the third-party service is not called and its error or challenge cannot show."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: Ctrl/Cmd+S and Esc shortcuts, a quiet \"Saved\" instead of a window over the bar, the field grows with the text, a note for read-only permission, page title \"Loading\" / \"has no own title\", further texts grouped and shortened, and labels no longer overlap."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: a Desktop / Mobile preview switch shows the page at phone width (mobile menu, layout) and texts can be edited the same way; the choice is remembered. Texts under the open mobile menu are no longer framed over it."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: one edited text can be reverted to its saved version without confirmation (a link in the editor, the ↺ icon in the list) and the editor lists Edited texts - newest on top, a text from another page marked. A text typed back to the saved one no longer counts as a change."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Website texts, legal documents and product descriptions are plain text: a new line instead of <br>, paragraphs with an empty line. The website prints them as text, never as HTML; tags are removed on saving and a migration converts the existing texts."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: the key label of a text at the right edge of the page (e.g. the FAQ button) is no longer hidden behind the edge - its label moves left to be fully visible."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: a new item of the page list \"Cookie bar and language menu\" shows the cookie bar (also its settings panel) and the language menu, so their texts can be edited by clicking; the buttons save nothing in the editor."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Adding a language: the language code has exactly 2 lowercase letters (e.g. sk, de, fr) like on the server - other characters cannot be typed. Before, the form allowed 2-5 letters and the server refused the code; the error also showed twice with a technical text."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "On-page text editor: missing texts of a language show orange with the Czech source and a list in the panel, missing content (Cannot load text) orange too; switched-off languages are offered with a Switch language on button and the whole Manage languages window."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "public",
-            "text": "Home page: the second story of the About section has its own heading and text (home.about.story_heading_2 / story_text_2) instead of repeating the first one; the look stays the same."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts and visual editor: leaving with unsaved changes asks first - Back of the browser, the menu, Open editor, closing the editor or a link to a part; a Back cancelled this way keeps the history in place."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website text editor: a text in a button that is not a link (the question of an FAQ accordion, tabs) is selected and the button still works - hidden answers can be opened and edited; a click beside a text of a paragraph selects it."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website text editor: options of drop-down lists (contact form topics) are listed in the panel as options of a list instead of hidden texts; the check of the pages shown in the editor frame got its own tests."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: new visual editor (Open editor) - the real pages of the website with every text outlined, click a text and edit it in the side panel with a live preview, then Save; content parts are linked. Not on a phone (a notice instead)."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "public",
-            "text": "Website: editor mode for the new visual text editor - inside the admin frame every text of the page is outlined with its key (content of the admin in blue), a click selects it, unsaved texts show live; no cookie bar or analytics there."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: on narrower (not phone) screens the page could be scrolled sideways - the hidden, measured row of the part tabs widened it. The row is now measured inside a zero-size clipping box."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: the Languages window stays open under Add language, Upload JSON and the delete confirmation - a cancelled delete or a closed form comes back to the list instead of closing it."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: on wide screens (Full HD) the part tabs could stay a drop-down after it was shown once - the tabs now take the whole width, so the row comes back whenever it fits."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: Translations is a card like the other parts - the heading on the left, Discard changes and Save on the right; the part tabs become the drop-down also on wider screens whenever they do not fit; the language tabs scroll without a scrollbar."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts and page titles: every part saves with the same Save and discards with Discard changes; short headings like the part names (Page titles, FAQ); on a phone the heading and Save share one row, without the unsaved badge."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: on a phone the parts of the page (Translations, Page titles, FAQ…) are a drop-down instead of a long scrolling row - the open part on top, every part with its missing count and unsaved dot, “+n” when other parts wait."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: the key column is narrower and long keys wrap at a dot; on a phone every text is a compact row - a small key above the text field over the whole width, a long key shortened from the left and shown whole while editing."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: the statistics of the language are one line, the search row has a Missing toggle (only the missing texts, together with the search) and next to Save changes is Discard changes with a confirmation."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: the language row only switches the language; adding a language is in the Languages window. The help of the page describes the new controls."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: language tabs show the flag or just the code (no letter stand-ins); on a phone they are one scrolling row with the statistics below, so nothing is cut off."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: a Languages button opens one window with every language - turn on/off, download and upload its JSON, delete. Download always gives the saved version; the open language warns about unsaved changes."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: language tabs only switch the language; turning languages on and off, uploading their JSON and deleting them is in Actions › Manage languages. The edited language shows in the save bar only while it floats."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Sticky save bars (texts editors, settings) reliably get their floating look (white, rounded, shadow) while stuck, in every browser and zoom level."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: JSON download and upload moved to the Actions menu; the sticky bar keeps only Save with the number of changes; on a phone Save is a bar at the bottom shown only with changes."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "All tables (and the trash): short columns (ID, dates, labels, codes, prices, yes/no) are as wide as their content and never cut; text columns share the rest of the width."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Inquiries table: short columns (ID, status, priority, date) are as wide as their content and never cut; topic and e-mail share the rest of the width."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "All tables on a phone: compact cards instead of the table (as in the inquiries); a tap opens the record, Select switches on bulk selection. In the trash a tap opens a window with Restore and Delete permanently. The trash shows translated values."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "All list pages: a visible Add button next to Actions (on a phone a round green +) where records can be added, with the permission; it hides in the trash. Adding is no longer in the Actions menu."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Inquiries: a visible Add button next to Actions (on a phone a round green +); adding a record is no longer hidden in the Actions menu."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Phone: the page title and its buttons share one row, and selecting cards is one row (count, bulk actions, Done) - more records fit on the screen."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Inquiries on a phone: compact cards instead of the table (title, date, coloured labels, e-mail); a tap opens the inquiry. Select switches on selecting for bulk actions."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Menu: the same margin left and right of the items (also of the highlighted one), with the scrollbar or without it; the thinner scrollbar sits at the edge of the panel, off the items."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Menu: no scrollbar when the menu fits the window again (items have their former height), and a thin, quiet scrollbar without arrows when it does not fit."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Menu: a module with up to 8 pages (by your permissions) is one simple list without section names; long page names wrap to two lines instead of being cut. The menu is at least 180 px wide, so names fit."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Update times (“Updated at” under tables, dashboards, application checks) show hours and minutes without seconds, like the header clock. Log out in the account panel has rounded corners like the other items."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Header: your name instead of the e-mail (the e-mail when no name is set), no role badge and a clock without seconds. Name, e-mail and role are in the account panel; a changed own name shows at once."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Tables page faster: after changing the number of rows per page (and in the trash) the next page is loaded in advance, so it opens at once. Old cached pages are released from memory."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Table footer in one row: update time on the left, record count and paging on the right. Page buttons only with more pages, page size only when useful; full width is an icon toggle (hidden on phones, like the page size)."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Tables show status, priority and severity as soft coloured labels: new is blue, waiting or in progress amber, done green, critical or failed red, normal and closed grey. The text stays; details and yes/no columns are unchanged."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Dates look the same everywhere in the administration: tables, details and the header show 24. 11. 2026 and 24. 11. 2026 22:51 (seconds only in details); English uses 24 Nov 2026. Tables no longer show a two-digit year."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "All tables: click a row to open the record. One window is both the detail and the edit form, its actions (Delete and others) are at the bottom left; no icon columns. An open record has its own link and Back closes it."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Czech texts cleaned up: Dashboard is now Nástěnka, Edit is Upravit, Status is Stav, priority Neutrální is Normální, E-Shop is E-shop, and number ranges use a dash (1–12). The manuals follow the new names."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Language flags are shown whole (no longer cut off). The save buttons of Company profile and Data retention are at the top of the card and follow you while scrolling, instead of a bar covering the form."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Settings is now called Company profile (logo, company details, social networks, page titles). Data retention moved to Legal documents as its last tab, next to the privacy documents it belongs to."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "The header is calmer: no language flag and no calendar button. Click your e-mail (on a phone your photo) to open the account panel with My account, the calendar, the administration language and Log out."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Personal information is now My account with the tabs Profile, Security and Preferences (administration language, pop-up notices). It is at the bottom of the menu in every module."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Page titles missing in a language are now flagged like missing texts: orange empty fields, a number at each language and on the Page titles tab, a warning above the list and the orange dot in the menu."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Deleting a language now removes all its texts everywhere (page titles, e-mail texts, slogan and copyright), and page titles are kept only for existing languages. The delete dialog says so."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Badges: a red number now counts only new records; work waiting for you (missing translations) is an orange dot at the page, the section, the module and the module switcher. Hover over a badge to see what it counts."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Text editors of the website and the e-shop show which language lacks how many texts, with a button that opens the language with only its missing texts."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "On a phone the header has the menu on the left, the module switcher in the middle and your photo on the right; the photo opens your account, calendar, language and Log out."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "One module switcher in the header: the button names the module you are in and its list holds Core and every application (also usable with the keyboard)."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Help moved from the header to the bottom of the left menu, above Log out; the question mark at a page title still opens the help of that page."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Tables without records no longer show the pagination and a second empty message under the table."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Security monitoring has two tabs: Events (the table) and Overview (the activity chart and the retention); a click on a chart day opens the events of that day."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Every administration page has the same space around its content: titles and tables line up at the same distance from the menu on all pages of the core and the applications."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "The manual page Website texts explains the language in the page address (/cs/, /en/, /fr/ …): how a new language gets its addresses, what visitors on the bare domain see and how to send someone a page in their language."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "public",
-            "text": "Search engines: sitemap.xml lists every public page in each active language, robots.txt keeps private pages (administration, sign-in, project portal) out of search results and every page names its other language versions. Old addresses without a language permanently lead to the Czech page."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "public",
-            "text": "The bare domain opens the home page in the visitor's language already on the server (browser language, otherwise English)."
-        },
-        {
-            "type": "added",
-            "area": "shop",
-            "part": "public",
-            "text": "The catalogue and every active product are listed in sitemap.xml in each e-shop language; cart and checkout stay out of search results."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Links in portal e-mails (access link, project updates) open the portal directly in the recipient's language."
-        },
-        {
-            "type": "fixed",
-            "area": "shop",
-            "part": "public",
-            "text": "Product cards in the catalogue opened a missing page instead of the product detail; the e-shop terms link in the order confirmation e-mail opens in the customer's language."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "public",
-            "text": "Page addresses start with the language (/cs/services, /en/services). Old addresses and links in e-mails open in the visitor's language; a shared link opens in its language, with a one-time offer to switch to the visitor's own language."
-        },
-        {
-            "type": "changed",
-            "area": "shop",
-            "part": "public",
-            "text": "E-shop addresses start with the language (/cs/shop/…, /en/shop/…); old addresses keep working. A shared link opens in its language, with a one-time offer to switch to the visitor's own language."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Portal and order-form addresses start with the language (/cs/projects/…); the portal follows the language of the website and its switcher changes the address. Links already sent to clients keep working."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "public",
-            "text": "The language switcher moved from the header to the bottom of the footer (languages by name, no flags). On a first visit the website is shown in the language of the visitor's browser if it has it, otherwise in English; a language picked in the footer is remembered."
-        },
-        {
-            "type": "changed",
-            "area": "shop",
-            "part": "public",
-            "text": "The language switcher moved from the header to the bottom of the footer. On a first visit the e-shop is shown in the language of the visitor's browser if it has it, otherwise in English; a language picked in the footer is remembered."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "public",
-            "text": "New home page: a pinned hero where the admin screen rises and lands flat, content sliding over it, tiles arriving row by row. All web pages get calm scroll motion, off with reduced motion."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "public",
-            "text": "The public order form has the dark look of the website (colours and fonts); fields and sending are unchanged."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "public",
-            "text": "Sign-in, 404 and legal pages of the website use the colours and fonts of the website; small grey texts have a readable contrast."
-        },
-        {
-            "type": "added",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "JS Creator helpers: starred and recent templates, a default folder per template, length limits and hashtag sets for the post, brand colours, output filters and a kept unfinished form."
-        },
-        {
-            "type": "added",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "JS Creator generating: saved presets of the form (texts, library images, crops, text of the post – never photos) and bulk generating from a CSV or XLSX table read only in the browser – one output per row, photos matched by file name or library images by name."
-        },
-        {
-            "type": "added",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "JS Creator: carousel templates with up to 20 slides – one output with a picture of each slide, downloaded as a ZIP – and safe zones of TikTok, Instagram, YouTube Shorts and Facebook Reels in the editor and when generating."
-        },
-        {
-            "type": "added",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "JS Creator library: images, own icons and fonts can be selected together, deleted, restored and downloaded – one file under its name, several as one ZIP."
-        },
-        {
-            "type": "added",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "JS Creator: templates, blocks and sets can be selected together and deleted, restored or exported as one JSON file; Import accepts only such a file, checks it strictly and gives a taken name “(2)”. Own icons (PNG / JPG) can be uploaded in the library."
-        },
-        {
-            "type": "fixed",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "JS Creator: an optional image field left empty no longer stops generating, characters the font lacks are refused, punctuation after a highlight stays on its line, no empty label, edits made during a save are kept, library popup buttons have texts, folder trash frees all space."
-        },
-        {
-            "type": "added",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "JS Creator, part 4: blocks (a logo, footer or label reused in templates - a change shows in all of them; fields in blocks, block from the selection, unpacking) and sets of templates in different sizes generated by one form, each size with its own crop."
-        },
-        {
-            "type": "added",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "JS Creator, part 3: generating posts from templates with a live preview - texts with highlights, photos from the computer (never uploaded) or the library with crop and zoom, text of the post; outputs in folders with a detail, copy, download, ZIP, moves and a trash."
-        },
-        {
-            "type": "added",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "JS Creator, part 2: templates of posts and their editor - texts with fields and highlights, fonts, images and image grids, shapes, gradients, icons, anchors, snapping guides, undo / redo, copies to other formats; library files used by a template cannot be deleted."
-        },
-        {
-            "type": "added",
-            "area": "js-creator",
-            "part": "admin",
-            "text": "New application JS Creator (social network posts from own templates, no AI), part 1: a private workspace per account, output folders with a trash, a library of images, own fonts, 25 fonts with Czech characters, icons, quotas and an audit log."
-        }
-    ],
+    "unreleased": [],
     "releases": [
+        {
+            "version": "v2026.11.7",
+            "date": "2026-11-30",
+            "changes": [
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Server: slow or stalled requests can no longer block the API (time limits, small requests read whole before PHP, a limit of connections per address), the cache runs in Redis and the client portal is also marked noindex by a header."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Cookie bar: a consent counts only for the cookie policy in effect and the bar asks again after a new one; Google Analytics now really receives the consent mode, its cookies are removed after a refusal and each decision is recorded with the policy version."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Website forms: a refused submission is explained above the button and the refused field is marked under it; the phone accepts the usual formats (+420 777 123 456, 00420 …); password managers no longer fill the hidden anti-bot field; a failed bot check ends the wait at once."
+                },
+                {
+                    "type": "added",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Client portal: a new e-mail is confirmed with the code in My account or the link of the e-mail; after a sign-out the client returns to the same part with the message being written; a server failure is no longer shown as a wrong password."
+                },
+                {
+                    "type": "added",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Administration: the details of inquiries, job applications and orders show the proof of the consents (time and version of the document); Conversations and Approvals of a project have the user's own switches of the e-mails about clients."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Legal pages and cookie bar: the categories describe what each one really stores (the language and the cookie choice are necessary), the heading of the privacy policy is written correctly and the portal pages are kept out of search engines."
+                },
+                {
+                    "type": "security",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Website: the inquiry form takes only what the visitor fills in - the status, priority and internal note of the team can no longer be set from outside, and the form answers only the number of the request."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Website: the inquiry and the job application keep the consent with its time and the version of the privacy policy shown; the position of an application is taken from the open job, not from the browser."
+                },
+                {
+                    "type": "security",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Project portal: an order is accepted only from the link of a lead, and both consents are kept with their time and the versions of the privacy policy and the terms."
+                },
+                {
+                    "type": "security",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Client portal: a new e-mail address is used only after the code or link sent to it confirms it, and the previous address gets a notice. Wrong passwords of one login name lock it for 15 minutes."
+                },
+                {
+                    "type": "security",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Client portal: the session ends 24 hours after the client's last action (automatic refreshes of an open page do not count) and at the latest 30 days after signing in."
+                },
+                {
+                    "type": "fixed",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Client portal: the list of conversations loads without the messages and searches on the server; 'What is new' shows the messages of one conversation and day as one row with their number."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: e-mails about client messages pause for 10 minutes per conversation, and each user can switch off the e-mails about client messages and approval decisions for all projects."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Public API: one rate limit for the public reads, a short timeout and stricter checks of the captcha, limits of text lengths, one phone rule for the forms, and no server error for unexpected values."
+                },
+                {
+                    "type": "fixed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: after sending an internal note the conversation stays in the internal mode (amber field and button), so a second note never goes to the client by mistake."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: Access warns about a private project and offers no invitation; switching to private asks first. A client account can be signed out of every device and the portal can get a new link."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: the order list shows the project of each order and filters the ones without one; an order keeps the client's text read-only and gets an internal note; lead and order windows are titled by their name."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: asking for the order form link of a lead whose form was sent offers the order instead of copying a dead link, and a refused clipboard shows the link to copy by hand."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: short visibility labels, 'client contact' instead of 'lead', a project from an order no longer takes the client's name as its name; the order select marks orders that already have a project."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Forms: hidden fields no longer leave an empty cell and a file field has one heading; the project page tabs become a drop-down on a phone and the conversation header no longer squeezes the subject."
+                },
+                {
+                    "type": "security",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: team e-mails about client messages and decisions go to the thread or project assignee, else to every administrator who can answer - never to the project's contact e-mail, which is the client's."
+                },
+                {
+                    "type": "security",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: a private project sends its clients no e-mails or invitations, and switching a project to private signs its clients out at once. A project can get a new portal address and a client account can be signed out of every device."
+                },
+                {
+                    "type": "security",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: projects, leads and orders are deleted for good only from the trash; lists cap the page size and treat % and _ in searches literally; a full list is no longer logged as an export."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: only the client creates an order. The team corrects its contact data, sets the salesman, adds files and keeps an internal note; the order text and the consents stay as sent."
+                },
+                {
+                    "type": "fixed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: a lead whose order form was sent gets the valid state 'order received' (old records converted) and no longer counts as waiting for contact; an order without a lead has no salesman instead of an English text."
+                },
+                {
+                    "type": "added",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal: the team can open a new conversation with the client; the dashboard counts what needs attention (waiting answers, approvals, late steps and projects, leads without contact, orders without a project)."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Notifications: a failing module (e.g. a table of an update not migrated yet) no longer breaks the numbers of the whole menu; its error is logged at most once in 10 minutes instead of at every poll."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Logs: every event type and module has a Czech / English name in the table, the filter, the detail and the export (also application errors, exports and attachments); filters of the day and sorting by time."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Logs: a readable detail headed by the event - who, what it concerns, the changes \"old → new\" and the details line by line, with links Open the account, Everything of this user and Everything from this IP."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Export: the window names the real number of exported records (not the rows of the page); a large log is loaded by pages with progress and offers the newest 50 000 records or all of them."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Data retention: the audit logs offer at least 365 days and no \"off\"; a shorter period only with core-logs-delete, after the number of deleted rows; the immediate clean-up names the log rows it deletes."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Audit logs: a shorter retention needs the new permission core-logs-delete and the password and shows how many rows go; the logs are kept at least 365 days and cannot be switched off; the manual retention purge asks for the password."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Application log: SQL values of database errors and e-mail addresses are masked; crashes of an application go to the log of that application. An account deleted for good stays in the logs as \"deleted account #id\" without its e-mail."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Logs API: \"errors only\" and the status of the applications count crashes too; pages of at most 100 rows; % and _ in filters are plain characters; date filters; an export by pages is logged once with its real size (module Export)."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security monitoring: the cross in the corner of the filter panel closes it (the page did not listen to it)."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security monitoring: every event type has a readable name and an explanation (17 more of the core, the Project portal types from its app), the detail explains the event and links its account and all events of its IP, and the triage offers only the allowed states."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security monitoring: date filters From / To (a chart day fills them), a chart of 7, 14 or 30 days with the number of each day, and links between its retention and the data retention of the Legal documents."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Filter panels: the title is translated (was \"Filter Data\") and the sorting shows the one of the list (it showed ascending next to a list sorted from the newest); the security chart counts days in the local calendar."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "My account → Preferences: accounts that see the security monitoring switch the e-mails about critical security events on and off themselves (off by default)."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security monitoring: a confirmed attack stays as evidence until it is closed (the retention counts from the closing), only reviewed events and false positives can be deleted, and a shorter retention needs the delete permission and the password."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security monitoring: an e-mail about a critical event (brute force, stolen session, path traversal…) to the accounts that switch it on in My account, at most one per event type and hour; off for every account until switched on."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security monitoring: informative events no longer wait for a triage (not in the calendar or the menu number), events remember who evaluated them and when, similar new events from one IP can be evaluated at once, and an event that goes on is new again."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Accounts: a coloured Status column (active, waiting for activation, blocked) with a filter, a 2FA column and the name of the account as the window heading. An account with more permissions than yours opens read-only, without a password prompt."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Accounts: extra permissions are grouped by module with their names (those of the role are not listed), a role change warns before saving, Link to a new password replaces setting another account's password, refusals of the API are in the admin language."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "E-mail access policy: before a change that takes the access from accounts the admin names them and asks first; after saving it says how many accounts were signed out. The manual now says the policy applies to every sign-in."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Accounts: an account with permissions you do not have is read-only for you (no change, 2FA off, deleting, restoring, photo or e-mails). Only an account in the trash can be deleted for good. Another account's 2FA is switched off only by a sysadmin and its owner gets an e-mail."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Accounts: nobody sets another account's password any more - an administrator sends a link to a new password (valid 24 hours) and the owner chooses it. At most 3 activation or password e-mails per account and hour."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Accounts: the role is required, the internal note has at most 2,000 characters and the unused DPP hours field was removed. An e-mail of an account in the trash gets its own message; lists show at most 100 rows per page."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "The administration no longer loads zoomed out on phones (it was about 5 px wider than the display): the page body was as wide as the window including the scrollbar."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Admin search in the top bar (Ctrl+K or /): finds the pages you may open by their name and everyday words in Czech and English (any form, no diacritics needed) and the chapters of the manual with an Open the page button."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Manual search understands word forms (jazyky / jazyků / jazykem, zákazníci / zákazník), matches words from their start, puts the page about the words first and shows at most three chapters of one page."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Manual: search over every chapter you may see (press / to search, diacritics ignored), links in the texts to other chapters, pages of the manual and admin pages, an \"Open the page in the administration\" button and the ? button opening the chapter of the open tab."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Central languages (Core → Languages): languages are added, renamed, given a flag and deleted in one place; the website and the e-shop choose from them in their Languages window, so removing an application never breaks the languages of the legal documents or the company profile."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Legal documents: a publishing panel (Publish a new version from a day, preview, version history), automatic numbering, moving sections, one edit at a time with a conflict question, unsaved-edit guard and formatting with paragraphs, bullets and links."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Legal pages number their sections, show bullets and links, note when a document is shown in another language and say it is being prepared while nothing is published."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Legal documents: the sections are a draft and visitors see a published version. Publishing (from a chosen day) fills the company profile into the placeholders, refuses unfilled ones and archives every version, so the wording an e-shop customer accepted can be shown."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Releases: a light red bar offers a reload when a new version was deployed while the admin is open. The notice after an update is per user and safe after a rollback. The page groups the changes of a release by type, compactly, and its filter is a drop-down on a phone."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Releases: a version is released only from a commit whose CI on main is green, the tag must be the next vYYYY.MM.N of the month (without a tag the next one is used) and the texts of the changelog must be English. The release notes waiting for the next version were translated to English."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Maintenance: the custom text entered when starting the maintenance is now shown on the maintenance page of the website and the e-shop too (before only in the project portal). Without one the page shows its default text in the visitor's language; old default sentences of the installation are cleared."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Applications: clear states (On, Maintenance, Admin only), buttons Start / End maintenance, the text of the maintenance page is edited right in the dialog, a link to the errors in the log, aligned cards, dates with the year and folded diagnostics on a phone."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Applications: the state no longer reports a false warning - orange means an error in the log in the last hour (the speed of reading the log no longer counts). The logs of all applications are indexed, so refreshing the state every 10 s does not load the server. Logs can link to errors only."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Calendar: a simpler toolbar - the module filter is in a folded Filter menu, back to today by clicking the month name, \"+N more\" opens the day. An event being written is not closed without asking. Lists opened from the calendar show a \"Showing: …\" bar with Show all."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Calendar: events link straight to their record and reminders to a pre-filtered list (new inquiries, open orders, overdue projects…). Undone personal events from the past are shown in the Waiting panel. Each module sets the icon of its events."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Help (wiki): pages in the menu are numbered 1, 2, 3… in the order shown. Before, the internal sort number (10, 80, 900) was shown and numbers repeated in other groups. The numbers have the same width, so the names are aligned."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Actions menu: items sometimes did not react to a click (mostly in Security monitoring). The menu was redrawn on every mouse move and the click got lost; now the items stay the same and every click goes through."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Charts and reports: the API sends only the selected columns and the date of the records of the chosen period, no other personal data. The period now works on every page with charts (most of them ignored it before)."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Charts and reports: on opening they are generated for the whole period, another period via Generate report. Values are translated, the time axis includes empty periods, lines are straight, the axis has whole numbers. Warnings for changed settings and an empty period; the PDF name keeps letters."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Roles and permissions: changing the required 2FA of a role needs confirmation with the password and is written to the log."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Roles and permissions: creating a new role no longer discards unsaved changes of another role, the list of roles works with the keyboard and on a phone the content no longer shows through above the sticky bar. Cancelling a password prompt anywhere in the admin no longer shows an error."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Roles and permissions: unsaved changes are guarded when leaving the page or closing the panel; only real changes count. Page actions tick its view permission, group checkboxes work while searching, translated page names, a badge for sensitive permissions. Changes of another admin are caught on save."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Roles and permissions: roles and permissions are read only by the sysadmin and account managers. Creating, deleting and changing a role need the password and the log lists added and removed permissions. The unused role trash was removed, the page size limited and the search sanitized."
+                },
+                {
+                    "type": "added",
+                    "area": "shop",
+                    "part": "public",
+                    "text": "The cookie bar of the website and the e-shop links to the cookie policy. The e-shop has its own Cookie policy page (/shop/cookies-policy) with a link in the footer and its own page title."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "A copyright hidden in the website or e-shop texts no longer counts as a missing text - it does not block switching a language on and shows no orange dot."
+                },
+                {
+                    "type": "added",
+                    "area": "shop",
+                    "part": "public",
+                    "text": "The e-shop has a cookie bar and measures Google Analytics with the same ID as the website (one ID for the whole domain in the Company profile). Measuring starts only after consent to analytics cookies; consent given on the website also applies in the e-shop."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "The footer copyright is no longer in the Company profile: it is a text of the website and the e-shop (website texts, e-shop texts, in every language) and the option Show copyright in the footer hides it per application. The e-shop footer text of the Company profile is gone - the e-shop has its own."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "The slogan in the Company profile is per language. A missing slogan is no longer replaced by Czech (visitors see \"Cannot load text\"); it counts in the check before switching a language of the website or the e-shop on and shows as a number at the language and a dot in the menu."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "The Company profile has three tabs: Company details, Brand (logo and slogan) and Social networks and measuring (order with arrows, address check, Google Analytics). Each tab has one Save and works on a phone too."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "The Company profile no longer loses unsaved changes: saving or deleting a social network, saving another tab or reloading the page does not overwrite them. A tab with unsaved changes has a dot and leaving the page asks first."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Dots and numbers of missing texts refresh right after switching a language on or off, adding or deleting one, and after saving FAQ, positions, references and help - before only at the next check (within a minute)."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Languages and e-mails unified: the dot in Actions of Inquiries and Orders matches the menu (orange / grey), notices of a switched-off language say \"fill in before switching the language on\" instead of \"visitors see Cannot load text\", and missing items in the visual editor are links."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Language tabs in Translations and in the visual editor: a switched-off language no longer has an orange dot (it looked like an error); it is dashed and greyer. The number at a language shows missing texts - grey when off, orange when on."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "A grey dot (menu, application switcher, tabs) shows what is still missing in switched-off languages being prepared; orange stays for missing texts of switched-on languages. In the Languages window each missing item links straight to where it is filled in."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "A language can be switched on only when its confirmation e-mails (inquiries, website and e-shop orders) are complete too. Missing e-mail texts also show as an orange dot at Inquiries and Orders in the menu."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Confirmation e-mails (inquiries, website and e-shop orders): Czech is the default language and must be complete, otherwise the e-mail cannot be saved. A missing text of another language uses Czech, never the built-in English wording. Empty Czech fields get the default text on update."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "The Actions menu of inquiries and orders shows an orange dot (also at \"Edit confirmation e-mail\") while the e-mail lacks texts in a switched-on language."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Confirmation e-mail: an empty (not missing) text in the customer's language now correctly uses the Czech text instead of the built-in wording."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Company profile: the Page titles tab is gone - the admin's browser tab title is not editable; it is \"Administrace | company name\" in the admin language (CZ/EN). Edited admin titles are deleted."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "The browser tab title of the admin follows the admin language, not the language chosen on the public website - after browsing the website e.g. in Polish the admin no longer shows \"Cannot load text\"."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "About us page: the second heading and the story paragraph are filled in in English, Polish, French and German too - a fresh installation no longer shows \"Cannot load text\" there and the dashboard reports no missing texts."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Language editors (FAQ, positions, references, help, page titles, legal documents, e-mails, settings) also offer a switched-off language - a dashed greyer tab with an explanation, so it can be completed before switching it on. The help of page titles no longer promises a Czech title."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Texts and languages: a missing text shows as \"Cannot load text\" on the website and in the e-shop - never a text of another language (not even when a language fails to load, nor for page titles). The editor preview shows the same as visitors; the Czech source is only in the panel."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Languages: only a complete language (texts, page titles, website content) can be switched on. The Languages window says what a switched-off language lacks and offers the missing texts; the server refuses an incomplete one. A new language is created switched off. The \"Like CZ\" switch was removed."
+                },
+                {
+                    "type": "changed",
+                    "area": "shop",
+                    "part": "admin",
+                    "text": "E-shop texts: the page is the same as Website texts - Languages button in the header, a statistics row, the Missing switch, readable text names (Checkout › Field labels › Name), a save bar on a phone and a question before leaving with unsaved edits. The on-page editor is for the website only so far."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Texts and languages: when someone else (or another tab) saved the same text meanwhile, saving asks - Overwrite or Don't save (their version is shown as saved, your edits stay). A failed save shows one message only."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: the home page at /home (logo, menu) is named Home page in the list of pages, not \"Other page\"."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: a faster preview - texts are measured only after the page changes (not on every mouse move), frames are redrawn only when they change, a hidden tab does no work; the typing preview is sent after a short pause and missing texts only when they change."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Languages: the list of languages no longer stores the flag address sent by the browser (it contained the address of a local server) - the address is built on reading. Default data: language names Polski and Français."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: the browser Back button always closes the editor (asking about unsaved edits) - the preview no longer adds pages or languages to the browser history, so Back never shows another language in the preview than the one being edited."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: the language switcher in the preview footer switches the language of the whole editor (asking about unsaved edits) and does not store the choice in the browser. Switching a language on or off no longer reloads the preview - the switcher updates itself."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Texts and languages: adding a language or uploading the JSON of the open language no longer discards unsaved edits - the open language stays open, the edits stay unsaved on top of the uploaded texts. Agreeing to \"Leave\" applies to one navigation only."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Texts and languages: saving sends only the changed texts and the server merges them with the saved ones - texts saved meanwhile in another tab or by another admin are not overwritten. The file is written at once and under a lock. What you type while saving stays an unsaved change."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Texts and languages: when the texts of a language cannot be loaded (server or connection error), the editor does not show them as empty and does not allow editing or saving them, nor downloading an empty JSON. A late answer of a previously opened language no longer overwrites the open one."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: the production CSP header allows a frame of the own website (frame-src 'self') - without it the browser blocked the editor preview on the server."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security: the icons of the overviews (core, website, e-shop) and of the export window are drawn by the icon component instead of inserted HTML - the application has no [innerHTML] and no disabled Angular check (bypassSecurityTrustHtml) anymore. The look is unchanged."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Texts and languages: after saving texts, uploading JSON or changing languages, the public website open in another tab of the same browser updates at once, without a reload. The message stays in the browser, nothing is sent out."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts and the text editor: pressing Back again while the question \"Leave without saving?\" is open no longer leaves the admin - the address stays on the page, the question stays and leaving happens only after confirming (Back and closing the editor)."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: switching a page in the list no longer reloads the whole website - the page changes inside the running preview (faster, no flicker, unsaved edits stay). It reloads only when the language or the languages change."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: the list of translations shows a readable path of each text (e.g. Home page › Intro › Heading) above the exact key, and the search uses it - \"heading\" finds headings."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: the panel shows a readable path of the text (e.g. Home page › Intro › Heading) above the key, built from group names and common words; the exact key stays below it for debugging and searching the list."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: for texts of the menu, footer, cookie bar and language menu the panel warns that the text is shared - it is on every page of the website and a change shows everywhere."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: form fields in the preview cannot be used - no typing, ticking, choosing or attaching files, so no form errors show and nothing can be sent; a click into a field only selects its text."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: texts in empty form fields (contact, job application) can be selected by clicking into the field and edited with a preview; after opening a position detail the list of pages shows \"Careers - position detail\" instead of \"Other page\"."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: form protection (Cloudflare Turnstile) is not loaded in the preview - forms are not sent in the editor, so the third-party service is not called and its error or challenge cannot show."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: Ctrl/Cmd+S and Esc shortcuts, a quiet \"Saved\" instead of a window over the bar, the field grows with the text, a note for read-only permission, page title \"Loading\" / \"has no own title\", further texts grouped and shortened, and labels no longer overlap."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: a Desktop / Mobile preview switch shows the page at phone width (mobile menu, layout) and texts can be edited the same way; the choice is remembered. Texts under the open mobile menu are no longer framed over it."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: one edited text can be reverted to its saved version without confirmation (a link in the editor, the ↺ icon in the list) and the editor lists Edited texts - newest on top, a text from another page marked. A text typed back to the saved one no longer counts as a change."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Website texts, legal documents and product descriptions are plain text: a new line instead of <br>, paragraphs with an empty line. The website prints them as text, never as HTML; tags are removed on saving and a migration converts the existing texts."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: the key label of a text at the right edge of the page (e.g. the FAQ button) is no longer hidden behind the edge - its label moves left to be fully visible."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: a new item of the page list \"Cookie bar and language menu\" shows the cookie bar (also its settings panel) and the language menu, so their texts can be edited by clicking; the buttons save nothing in the editor."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Adding a language: the language code has exactly 2 lowercase letters (e.g. sk, de, fr) like on the server - other characters cannot be typed. Before, the form allowed 2-5 letters and the server refused the code; the error also showed twice with a technical text."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "On-page text editor: missing texts of a language show orange with the Czech source and a list in the panel, missing content (Cannot load text) orange too; switched-off languages are offered with a Switch language on button and the whole Manage languages window."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Home page: the second story of the About section has its own heading and text (home.about.story_heading_2 / story_text_2) instead of repeating the first one; the look stays the same."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts and visual editor: leaving with unsaved changes asks first - Back of the browser, the menu, Open editor, closing the editor or a link to a part; a Back cancelled this way keeps the history in place."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website text editor: a text in a button that is not a link (the question of an FAQ accordion, tabs) is selected and the button still works - hidden answers can be opened and edited; a click beside a text of a paragraph selects it."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website text editor: options of drop-down lists (contact form topics) are listed in the panel as options of a list instead of hidden texts; the check of the pages shown in the editor frame got its own tests."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: new visual editor (Open editor) - the real pages of the website with every text outlined, click a text and edit it in the side panel with a live preview, then Save; content parts are linked. Not on a phone (a notice instead)."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Website: editor mode for the new visual text editor - inside the admin frame every text of the page is outlined with its key (content of the admin in blue), a click selects it, unsaved texts show live; no cookie bar or analytics there."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: on narrower (not phone) screens the page could be scrolled sideways - the hidden, measured row of the part tabs widened it. The row is now measured inside a zero-size clipping box."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: the Languages window stays open under Add language, Upload JSON and the delete confirmation - a cancelled delete or a closed form comes back to the list instead of closing it."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: on wide screens (Full HD) the part tabs could stay a drop-down after it was shown once - the tabs now take the whole width, so the row comes back whenever it fits."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: Translations is a card like the other parts - the heading on the left, Discard changes and Save on the right; the part tabs become the drop-down also on wider screens whenever they do not fit; the language tabs scroll without a scrollbar."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts and page titles: every part saves with the same Save and discards with Discard changes; short headings like the part names (Page titles, FAQ); on a phone the heading and Save share one row, without the unsaved badge."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: on a phone the parts of the page (Translations, Page titles, FAQ…) are a drop-down instead of a long scrolling row - the open part on top, every part with its missing count and unsaved dot, “+n” when other parts wait."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: the key column is narrower and long keys wrap at a dot; on a phone every text is a compact row - a small key above the text field over the whole width, a long key shortened from the left and shown whole while editing."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: the statistics of the language are one line, the search row has a Missing toggle (only the missing texts, together with the search) and next to Save changes is Discard changes with a confirmation."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: the language row only switches the language; adding a language is in the Languages window. The help of the page describes the new controls."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: language tabs show the flag or just the code (no letter stand-ins); on a phone they are one scrolling row with the statistics below, so nothing is cut off."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: a Languages button opens one window with every language - turn on/off, download and upload its JSON, delete. Download always gives the saved version; the open language warns about unsaved changes."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: language tabs only switch the language; turning languages on and off, uploading their JSON and deleting them is in Actions › Manage languages. The edited language shows in the save bar only while it floats."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Sticky save bars (texts editors, settings) reliably get their floating look (white, rounded, shadow) while stuck, in every browser and zoom level."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: JSON download and upload moved to the Actions menu; the sticky bar keeps only Save with the number of changes; on a phone Save is a bar at the bottom shown only with changes."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "All tables (and the trash): short columns (ID, dates, labels, codes, prices, yes/no) are as wide as their content and never cut; text columns share the rest of the width."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Inquiries table: short columns (ID, status, priority, date) are as wide as their content and never cut; topic and e-mail share the rest of the width."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "All tables on a phone: compact cards instead of the table (as in the inquiries); a tap opens the record, Select switches on bulk selection. In the trash a tap opens a window with Restore and Delete permanently. The trash shows translated values."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "All list pages: a visible Add button next to Actions (on a phone a round green +) where records can be added, with the permission; it hides in the trash. Adding is no longer in the Actions menu."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Inquiries: a visible Add button next to Actions (on a phone a round green +); adding a record is no longer hidden in the Actions menu."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Phone: the page title and its buttons share one row, and selecting cards is one row (count, bulk actions, Done) - more records fit on the screen."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Inquiries on a phone: compact cards instead of the table (title, date, coloured labels, e-mail); a tap opens the inquiry. Select switches on selecting for bulk actions."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Menu: the same margin left and right of the items (also of the highlighted one), with the scrollbar or without it; the thinner scrollbar sits at the edge of the panel, off the items."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Menu: no scrollbar when the menu fits the window again (items have their former height), and a thin, quiet scrollbar without arrows when it does not fit."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Menu: a module with up to 8 pages (by your permissions) is one simple list without section names; long page names wrap to two lines instead of being cut. The menu is at least 180 px wide, so names fit."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Update times (“Updated at” under tables, dashboards, application checks) show hours and minutes without seconds, like the header clock. Log out in the account panel has rounded corners like the other items."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Header: your name instead of the e-mail (the e-mail when no name is set), no role badge and a clock without seconds. Name, e-mail and role are in the account panel; a changed own name shows at once."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Tables page faster: after changing the number of rows per page (and in the trash) the next page is loaded in advance, so it opens at once. Old cached pages are released from memory."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Table footer in one row: update time on the left, record count and paging on the right. Page buttons only with more pages, page size only when useful; full width is an icon toggle (hidden on phones, like the page size)."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Tables show status, priority and severity as soft coloured labels: new is blue, waiting or in progress amber, done green, critical or failed red, normal and closed grey. The text stays; details and yes/no columns are unchanged."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Dates look the same everywhere in the administration: tables, details and the header show 24. 11. 2026 and 24. 11. 2026 22:51 (seconds only in details); English uses 24 Nov 2026. Tables no longer show a two-digit year."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "All tables: click a row to open the record. One window is both the detail and the edit form, its actions (Delete and others) are at the bottom left; no icon columns. An open record has its own link and Back closes it."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Czech texts cleaned up: Dashboard is now Nástěnka, Edit is Upravit, Status is Stav, priority Neutrální is Normální, E-Shop is E-shop, and number ranges use a dash (1–12). The manuals follow the new names."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Language flags are shown whole (no longer cut off). The save buttons of Company profile and Data retention are at the top of the card and follow you while scrolling, instead of a bar covering the form."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Settings is now called Company profile (logo, company details, social networks, page titles). Data retention moved to Legal documents as its last tab, next to the privacy documents it belongs to."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "The header is calmer: no language flag and no calendar button. Click your e-mail (on a phone your photo) to open the account panel with My account, the calendar, the administration language and Log out."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Personal information is now My account with the tabs Profile, Security and Preferences (administration language, pop-up notices). It is at the bottom of the menu in every module."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Page titles missing in a language are now flagged like missing texts: orange empty fields, a number at each language and on the Page titles tab, a warning above the list and the orange dot in the menu."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Deleting a language now removes all its texts everywhere (page titles, e-mail texts, slogan and copyright), and page titles are kept only for existing languages. The delete dialog says so."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Badges: a red number now counts only new records; work waiting for you (missing translations) is an orange dot at the page, the section, the module and the module switcher. Hover over a badge to see what it counts."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Text editors of the website and the e-shop show which language lacks how many texts, with a button that opens the language with only its missing texts."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "On a phone the header has the menu on the left, the module switcher in the middle and your photo on the right; the photo opens your account, calendar, language and Log out."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "One module switcher in the header: the button names the module you are in and its list holds Core and every application (also usable with the keyboard)."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Help moved from the header to the bottom of the left menu, above Log out; the question mark at a page title still opens the help of that page."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Tables without records no longer show the pagination and a second empty message under the table."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security monitoring has two tabs: Events (the table) and Overview (the activity chart and the retention); a click on a chart day opens the events of that day."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Every administration page has the same space around its content: titles and tables line up at the same distance from the menu on all pages of the core and the applications."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "The manual page Website texts explains the language in the page address (/cs/, /en/, /fr/ …): how a new language gets its addresses, what visitors on the bare domain see and how to send someone a page in their language."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Search engines: sitemap.xml lists every public page in each active language, robots.txt keeps private pages (administration, sign-in, project portal) out of search results and every page names its other language versions. Old addresses without a language permanently lead to the Czech page."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "The bare domain opens the home page in the visitor's language already on the server (browser language, otherwise English)."
+                },
+                {
+                    "type": "added",
+                    "area": "shop",
+                    "part": "public",
+                    "text": "The catalogue and every active product are listed in sitemap.xml in each e-shop language; cart and checkout stay out of search results."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Links in portal e-mails (access link, project updates) open the portal directly in the recipient's language."
+                },
+                {
+                    "type": "fixed",
+                    "area": "shop",
+                    "part": "public",
+                    "text": "Product cards in the catalogue opened a missing page instead of the product detail; the e-shop terms link in the order confirmation e-mail opens in the customer's language."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Page addresses start with the language (/cs/services, /en/services). Old addresses and links in e-mails open in the visitor's language; a shared link opens in its language, with a one-time offer to switch to the visitor's own language."
+                },
+                {
+                    "type": "changed",
+                    "area": "shop",
+                    "part": "public",
+                    "text": "E-shop addresses start with the language (/cs/shop/…, /en/shop/…); old addresses keep working. A shared link opens in its language, with a one-time offer to switch to the visitor's own language."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Portal and order-form addresses start with the language (/cs/projects/…); the portal follows the language of the website and its switcher changes the address. Links already sent to clients keep working."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "The language switcher moved from the header to the bottom of the footer (languages by name, no flags). On a first visit the website is shown in the language of the visitor's browser if it has it, otherwise in English; a language picked in the footer is remembered."
+                },
+                {
+                    "type": "changed",
+                    "area": "shop",
+                    "part": "public",
+                    "text": "The language switcher moved from the header to the bottom of the footer. On a first visit the e-shop is shown in the language of the visitor's browser if it has it, otherwise in English; a language picked in the footer is remembered."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "New home page: a pinned hero where the admin screen rises and lands flat, content sliding over it, tiles arriving row by row. All web pages get calm scroll motion, off with reduced motion."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "The public order form has the dark look of the website (colours and fonts); fields and sending are unchanged."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Sign-in, 404 and legal pages of the website use the colours and fonts of the website; small grey texts have a readable contrast."
+                },
+                {
+                    "type": "added",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "JS Creator helpers: starred and recent templates, a default folder per template, length limits and hashtag sets for the post, brand colours, output filters and a kept unfinished form."
+                },
+                {
+                    "type": "added",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "JS Creator generating: saved presets of the form (texts, library images, crops, text of the post – never photos) and bulk generating from a CSV or XLSX table read only in the browser – one output per row, photos matched by file name or library images by name."
+                },
+                {
+                    "type": "added",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "JS Creator: carousel templates with up to 20 slides – one output with a picture of each slide, downloaded as a ZIP – and safe zones of TikTok, Instagram, YouTube Shorts and Facebook Reels in the editor and when generating."
+                },
+                {
+                    "type": "added",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "JS Creator library: images, own icons and fonts can be selected together, deleted, restored and downloaded – one file under its name, several as one ZIP."
+                },
+                {
+                    "type": "added",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "JS Creator: templates, blocks and sets can be selected together and deleted, restored or exported as one JSON file; Import accepts only such a file, checks it strictly and gives a taken name “(2)”. Own icons (PNG / JPG) can be uploaded in the library."
+                },
+                {
+                    "type": "fixed",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "JS Creator: an optional image field left empty no longer stops generating, characters the font lacks are refused, punctuation after a highlight stays on its line, no empty label, edits made during a save are kept, library popup buttons have texts, folder trash frees all space."
+                },
+                {
+                    "type": "added",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "JS Creator, part 4: blocks (a logo, footer or label reused in templates - a change shows in all of them; fields in blocks, block from the selection, unpacking) and sets of templates in different sizes generated by one form, each size with its own crop."
+                },
+                {
+                    "type": "added",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "JS Creator, part 3: generating posts from templates with a live preview - texts with highlights, photos from the computer (never uploaded) or the library with crop and zoom, text of the post; outputs in folders with a detail, copy, download, ZIP, moves and a trash."
+                },
+                {
+                    "type": "added",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "JS Creator, part 2: templates of posts and their editor - texts with fields and highlights, fonts, images and image grids, shapes, gradients, icons, anchors, snapping guides, undo / redo, copies to other formats; library files used by a template cannot be deleted."
+                },
+                {
+                    "type": "added",
+                    "area": "js-creator",
+                    "part": "admin",
+                    "text": "New application JS Creator (social network posts from own templates, no AI), part 1: a private workspace per account, output folders with a trash, a library of images, own fonts, 25 fonts with Czech characters, icons, quotas and an audit log."
+                }
+            ]
+        },
         {
             "version": "v2026.11.6",
             "date": "2026-11-21",
