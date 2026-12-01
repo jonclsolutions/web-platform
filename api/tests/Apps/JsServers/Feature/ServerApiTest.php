@@ -44,11 +44,11 @@ class ServerApiTest extends TestCase
      * @description Adds a server as the signed-in account.
      * @param string $name Name.
      * @param string $domain Domain.
-     * @return array<string, mixed> The answer (data + credentials).
+     * @return array<string, mixed> `data` of the answer (server + credentials).
      */
     private function add(string $name = 'Klient A', string $domain = 'klient-a.cz'): array
     {
-        return $this->postJson('/api/js-servers/servers', ['name' => $name, 'domain' => $domain])->assertCreated()->json();
+        return $this->postJson('/api/js-servers/servers', ['name' => $name, 'domain' => $domain])->assertCreated()->json('data');
     }
 
     /**
@@ -95,10 +95,10 @@ class ServerApiTest extends TestCase
 
         $response = $this->postJson('/api/js-servers/servers', ['name' => ' Klient A ', 'domain' => ' Klient-A.CZ ']);
         $response->assertCreated()->assertHeader('Cache-Control', 'no-store, private')->assertHeader('Pragma', 'no-cache');
-        $data = $response->json('data');
-        $credentials = $response->json('credentials');
+        $data = $response->json('data.server');
+        $credentials = $response->json('data.credentials');
 
-        $this->assertSame(['Klient A', 'klient-a.cz', false], [$data['name'], $data['domain'], $data['is_blocked']]);
+        $this->assertSame(['Klient A', 'klient-a.cz', false, 'never'], [$data['name'], $data['domain'], $data['is_blocked'], $data['state']]);
         $this->assertArrayNotHasKey('secret', $data);
         $this->assertArrayNotHasKey('key', $data);
         $this->assertMatchesRegularExpression(JsServersServer::REPORT_ID_PATTERN, $credentials['report_id']);
@@ -156,15 +156,15 @@ class ServerApiTest extends TestCase
         $first = $this->add('A', 'a.cz');
         $this->add('B', 'b.cz');
 
-        $this->putJson("/api/js-servers/servers/{$first['data']['id']}", ['name' => 'A renamed', 'domain' => 'a.cz'])->assertOk()->assertJsonPath('data.name', 'A renamed');
-        $this->putJson("/api/js-servers/servers/{$first['data']['id']}", ['name' => 'A renamed', 'domain' => 'a.cz'])->assertOk();
+        $this->putJson("/api/js-servers/servers/{$first['server']['id']}", ['name' => 'A renamed', 'domain' => 'a.cz'])->assertOk()->assertJsonPath('data.name', 'A renamed');
+        $this->putJson("/api/js-servers/servers/{$first['server']['id']}", ['name' => 'A renamed', 'domain' => 'a.cz'])->assertOk();
         $this->assertSame(1, JsServersLog::where('event_type', 'update')->count());
-        $this->putJson("/api/js-servers/servers/{$first['data']['id']}", ['name' => 'A', 'domain' => 'b.cz'])->assertStatus(422)->assertJsonValidationErrors('domain');
+        $this->putJson("/api/js-servers/servers/{$first['server']['id']}", ['name' => 'A', 'domain' => 'b.cz'])->assertStatus(422)->assertJsonValidationErrors('domain');
         foreach (['999', 'abc', str_repeat('9', 19)] as $id) {
             $this->getJson("/api/js-servers/servers/{$id}")->assertNotFound();
             $this->putJson("/api/js-servers/servers/{$id}", ['name' => 'A', 'domain' => 'z.cz'])->assertNotFound();
         }
-        $server = JsServersServer::find($first['data']['id']);
+        $server = JsServersServer::find($first['server']['id']);
         $this->assertSame([$first['credentials']['report_id'], $first['credentials']['key']], [$server->report_id, $server->secret]);
     }
 
@@ -177,7 +177,7 @@ class ServerApiTest extends TestCase
     public function test_blocking(): void
     {
         $this->signIn($this->sysadmin());
-        $id = $this->add()['data']['id'];
+        $id = $this->add()['server']['id'];
 
         $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => true])->assertOk()->assertJsonPath('data.is_blocked', true);
         $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => true])->assertOk();
@@ -198,17 +198,17 @@ class ServerApiTest extends TestCase
     {
         $this->signIn($this->sysadmin());
         $added = $this->add();
-        $id = $added['data']['id'];
+        $id = $added['server']['id'];
 
         $this->postJson("/api/js-servers/servers/{$id}/key")->assertStatus(403)
             ->assertJsonPath('error_code', 'PASSWORD_CONFIRMATION_REQUIRED')->assertJsonPath('scope', "js-servers-key:{$id}");
         $this->confirmPassword("js-servers-key:{$id}");
         $response = $this->postJson("/api/js-servers/servers/{$id}/key")->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        $key = $response->json('credentials.key');
+        $key = $response->json('data.credentials.key');
 
         $this->assertNotSame($added['credentials']['key'], $key);
         $this->assertSame($key, JsServersServer::find($id)->secret);
-        $this->assertNotNull($response->json('data.secret_rotated_at'));
+        $this->assertNotNull($response->json('data.server.secret_rotated_at'));
         $this->assertStringNotContainsString($key, (string) JsServersLog::all()->toJson());
         $this->assertSame(1, JsServersLog::where('event_type', 'key_rotated')->count());
         $this->postJson("/api/js-servers/servers/{$id}/key")->assertStatus(403);
@@ -223,7 +223,7 @@ class ServerApiTest extends TestCase
     public function test_deleting(): void
     {
         $this->signIn($this->sysadmin());
-        $id = $this->add()['data']['id'];
+        $id = $this->add()['server']['id'];
 
         $this->deleteJson("/api/js-servers/servers/{$id}")->assertStatus(403)->assertJsonPath('scope', "js-servers-delete:{$id}");
         $this->confirmPassword("js-servers-delete:{$id}");
@@ -259,7 +259,7 @@ class ServerApiTest extends TestCase
     public function test_its_traces_in_the_core_log_are_hidden(): void
     {
         $sysadmin = $this->signIn($this->sysadmin());
-        $id = $this->add()['data']['id'];
+        $id = $this->add()['server']['id'];
         $this->confirmPassword("js-servers-key:{$id}");
         $this->confirmPassword('user:5');
         $confirmed = fn () => array_values(array_filter(array_column($this->getJson('/api/core/logs?no_pagination=1')->json('data'), 'description'),

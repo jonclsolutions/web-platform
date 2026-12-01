@@ -1,0 +1,32 @@
+/*
+    @file: js-servers-states.css
+    @path: /src/app/apps/js-servers/admin/js-servers-states.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The colours of the states of a server of JS Servery, shared by the list and the
+        detail: fail rose, silent rose (outlined dot), warn amber, never zinc, ok emerald, blocked
+        zinc (outlined dot). Only colour tokens.
+    @dependencies: admin/shared-styles/status.css (.ss-badge - the base of .jss-state)
+*/
+
+.jss-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-zinc-300);
+}
+
+.jss-dot--ok { background: var(--color-emerald-600); }
+.jss-dot--warn { background: var(--color-amber-500); }
+.jss-dot--fail { background: var(--color-rose-600); }
+.jss-dot--silent { background: transparent; border: 2px solid var(--color-rose-600); box-sizing: border-box; }
+.jss-dot--never { background: var(--color-zinc-400); }
+.jss-dot--blocked { background: transparent; border: 2px solid var(--color-zinc-400); box-sizing: border-box; }
+
+.jss-state--ok { background: var(--color-emerald-50); border-color: var(--color-emerald-200); color: var(--color-emerald-700); }
+.jss-state--warn { background: var(--color-amber-50); border-color: var(--color-amber-200); color: var(--color-amber-800); }
+.jss-state--fail,
+.jss-state--silent { background: var(--color-rose-50); border-color: var(--color-rose-200); color: var(--color-rose-700); }
+

@@ -11,8 +11,7 @@
  *   run; its results in one compact column (problems first, with the limits); the history of 7
  *   days as a grid of hours (colour = the worst result) - a click on an hour lists every run of
  *   that hour, so the one that failed can be found; the last runs; "Zkontrolovat teď" (once a
- *   minute - the button counts down; the API answers 429 with the seconds otherwise); the grid
- *   works with the keyboard (one cell in the tab order, the arrows move); the report
+ *   minute - the button counts down; the API answers 429 with the seconds otherwise); the report
  *   of the shown run as TXT or JSON from the "⋯" menu of its card (loaded with `?export=` so the
  *   server logs the download). A
  *   newest run older than the limit shows a notice that the checks stopped running. The own
@@ -23,7 +22,8 @@
  *   the texts are built from the admin i18n (system-status.models.ts).
  * @dependencies DataHandler (`core/system-status`), AdminLocalizationService (section
  *   `system-status`), PageHeaderComponent, AdminIconComponent, ActionMenuBuilderComponent (the "⋯"
- *   menu of the card), AdminDatePipe, system-status.models.
+ *   menu of the card), StatusChecksComponent (the results), StatusHistoryGridComponent (the grid
+ *   with its keyboard), AdminDatePipe, system-status.models, admin/shared-styles/status.css.
  */
 
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -36,12 +36,14 @@ import { AdminLocalizationService } from '../../../core/services/admin-localizat
 import { PageHeaderComponent } from '../../components/page-header/page-header.component';
 import { AdminIconComponent } from '../../components/admin-icon/admin-icon.component';
 import { ActionMenuBuilderComponent } from '../../components/builders/action-menu-builder/action-menu-builder.component';
+import { StatusChecksComponent } from '../../components/status-checks/status-checks.component';
+import { StatusHistoryGridComponent } from '../../components/status-history-grid/status-history-grid.component';
 import { Button } from '../../../shared/interfaces/button';
 import { AdminDatePipe } from '../../shared-date/admin-date.pipe';
 import { adminDateFormat } from '../../shared-date/admin-date-format';
 import {
-  CheckStatus, HistoryCell, HistoryDay, SystemCheckResult, SystemRun, SystemRunSummary, SystemStatusOverview,
-  checkLabel, fillPlaceholders, historyGrid, limitText, reportFileName, reportJson, reportText, resultText, sortChecks,
+  HistoryCell, SystemRun, SystemRunSummary, SystemStatusOverview,
+  fillPlaceholders, reportFileName, reportJson, reportText,
 } from './system-status.models';
 
 /** Fallback of the i18n service for a missing text. */
@@ -50,16 +52,14 @@ const MISSING_TEXT = 'Cannot load text';
 @Component({
   selector: 'app-system-status',
   standalone: true,
-  imports: [PageHeaderComponent, AdminIconComponent, AdminDatePipe, ActionMenuBuilderComponent],
+  imports: [PageHeaderComponent, AdminIconComponent, AdminDatePipe, ActionMenuBuilderComponent, StatusChecksComponent, StatusHistoryGridComponent],
   templateUrl: './system-status.component.html',
-  styleUrls: ['../../shared-styles/welcome-links.css', './system-status.component.css'],
+  styleUrls: ['../../shared-styles/welcome-links.css', '../../shared-styles/status.css', './system-status.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SystemStatusComponent implements OnInit {
   /** Interval of the quiet refresh (ms). */
   static readonly POLL_INTERVAL_MS = 60_000;
-  /** Hours labelled above the grid. */
-  static readonly HOUR_LABELS: readonly number[] = [0, 6, 12, 18];
 
   readonly i18n = inject(AdminLocalizationService);
   private readonly dataHandler = inject(DataHandler);
@@ -85,8 +85,6 @@ export class SystemStatusComponent implements OnInit {
   readonly hourCell = signal<HistoryCell | null>(null);
   /** Runs of the selected hour (null while loading or without an hour). */
   readonly hourRuns = signal<SystemRunSummary[] | null>(null);
-  /** Hour (start in ms) of the grid cell the keyboard is on (null = the default cell). */
-  readonly focusedHour = signal<number | null>(null);
 
   /** Number of the last request of the runs of an hour - an older answer is ignored. */
   private hourRequest = 0;
@@ -95,8 +93,6 @@ export class SystemStatusComponent implements OnInit {
 
   /** The shown run: the opened one of the history, else the newest. */
   readonly run = computed<SystemRun | null>(() => this.viewed() ?? this.overview()?.latest ?? null);
-  /** Its checks, problems first. */
-  readonly checks = computed(() => sortChecks(this.run()?.checks ?? []));
   /** Seconds until the button works again. */
   readonly retryIn = computed(() => Math.max(0, Math.ceil((this.retryUntil() - this.now()) / 1000)));
   /** Current minute (the grid follows the clock only once a minute). */
@@ -114,27 +110,8 @@ export class SystemStatusComponent implements OnInit {
     const interval = Math.max(1, overview.settings.interval_minutes);
     return new Date((Math.floor(this.minute() / interval) + 1) * interval * 60_000);
   });
-  /** The history grid (days × hours). */
-  readonly grid = computed<HistoryDay[]>(() => {
-    const overview = this.overview();
-    return overview ? historyGrid(overview.history, new Date(this.minute() * 60_000 + 59_999), overview.settings.retention_days) : [];
-  });
-  /**
-   * The one cell of the grid in the tab order (roving focus, the arrows move it): the cell the
-   * keyboard is on, else the selected hour, else the newest hour with a run.
-   */
-  readonly activeHour = computed<number | null>(() => {
-    const cells = this.grid().flatMap(day => day.cells).filter(cell => cell.runId !== null).map(cell => cell.start.getTime());
-    for (const wanted of [this.focusedHour(), this.hourCell()?.start.getTime() ?? null]) {
-      if (wanted !== null && cells.includes(wanted)) return wanted;
-    }
-    return cells.length ? cells[cells.length - 1] : null;
-  });
-
-  readonly hourLabels = SystemStatusComponent.HOUR_LABELS;
-  /** States of the legend under the grid. */
-  readonly legend: readonly HistoryCell['status'][] = ['ok', 'warn', 'fail', 'none'];
-  readonly hours = Array.from({ length: 24 }, (_, hour) => hour);
+  /** End of the current minute (ms) - the history grid follows the clock once a minute. */
+  readonly gridNow = computed(() => this.minute() * 60_000 + 59_999);
 
   /**
    * @description Loads the page, ticks the clock every second and refreshes quietly every minute
@@ -262,7 +239,6 @@ export class SystemStatusComponent implements OnInit {
    */
   selectHour(cell: HistoryCell): void {
     this.hourCell.set(cell);
-    this.focusedHour.set(cell.start.getTime());
     this.hourRuns.set(null);
     this.loadHour(cell, false);
   }
@@ -294,41 +270,6 @@ export class SystemStatusComponent implements OnInit {
     this.hourRequest++;
     this.hourCell.set(null);
     this.hourRuns.set(null);
-  }
-
-  /**
-   * @description Arrow keys in the grid of the history (roving focus over the hours with a run):
-   *   left / right = the previous / next such hour, up / down = the same hour of the day before /
-   *   after (the nearest day that has a run then), Home / End = the first / last one. Enter and
-   *   space open the hour (the cells are buttons).
-   * @param event Key pressed on a cell.
-   */
-  onGridKey(event: KeyboardEvent): void {
-    const from = Number((event.target as HTMLElement | null)?.dataset?.['hour']);
-    const days = this.grid().map(day => day.cells.filter(cell => cell.runId !== null).map(cell => cell.start.getTime()));
-    const all = days.flat();
-    const index = all.indexOf(from);
-    if (index < 0) return;
-
-    let target: number | undefined;
-    if (event.key === 'ArrowLeft') target = all[index - 1];
-    else if (event.key === 'ArrowRight') target = all[index + 1];
-    else if (event.key === 'Home') target = all[0];
-    else if (event.key === 'End') target = all[all.length - 1];
-    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      const step = event.key === 'ArrowUp' ? -1 : 1;
-      const hour = new Date(from).getHours();
-      const row = days.findIndex(cells => cells.includes(from));
-      for (let day = row + step; day >= 0 && day < days.length && target === undefined; day += step) {
-        target = days[day].find(start => new Date(start).getHours() === hour);
-      }
-    } else {
-      return;
-    }
-    event.preventDefault();
-    if (target === undefined) return;
-    this.focusedHour.set(target);
-    (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-hour="${target}"]`)?.focus();
   }
 
   /**
@@ -443,38 +384,6 @@ export class SystemStatusComponent implements OnInit {
     return fillPlaceholders(this.text(key) ?? '', values, this.locale);
   }
 
-  /**
-   * @description Name of a check.
-   * @param key Key of the check.
-   */
-  label(key: string): string {
-    return checkLabel(key, k => this.text(k));
-  }
-
-  /**
-   * @description Sentence of a result.
-   * @param check Result.
-   */
-  result(check: SystemCheckResult): string {
-    return resultText(check, k => this.text(k), this.locale);
-  }
-
-  /**
-   * @description Limits of a check (null without limits).
-   * @param key Key of the check.
-   */
-  limit(key: string): string | null {
-    return limitText(key, this.overview()?.settings.thresholds ?? {}, k => this.text(k), this.locale);
-  }
-
-  /**
-   * @description Name of a state.
-   * @param status State (of a check, a run or a cell).
-   */
-  statusLabel(status: CheckStatus | HistoryCell['status']): string {
-    return this.text(`status_${status}`) ?? status;
-  }
-
   /** @description Headline of the shown run: its overall state, or "no check yet". */
   get summaryTitle(): string {
     const run = this.run();
@@ -542,44 +451,11 @@ export class SystemStatusComponent implements OnInit {
   }
 
   /**
-   * @description Label of a day of the grid (short weekday and date).
-   * @param date Midnight of the day.
-   */
-  dayLabel(date: Date): string {
-    return this.format(date, 'EEE d. M.');
-  }
-
-  /**
-   * @description Accessible name / tooltip of a cell of the grid.
-   * @param cell Cell.
-   */
-  cellLabel(cell: HistoryCell): string {
-    return this.fill('history_cell', { time: this.hourRange(cell), status: this.statusLabel(cell.status), runs: cell.runs });
-  }
-
-  /**
-   * @description The cell is the hour whose runs are listed.
-   * @param cell Cell.
-   */
-  isSelectedHour(cell: HistoryCell): boolean {
-    return this.hourCell()?.start.getTime() === cell.start.getTime();
-  }
-
-  /**
    * @description A time of day ("17:00").
    * @param value Date.
    */
   formatClock(value: Date): string {
     return this.format(value, 'HH:mm');
-  }
-
-  /**
-   * @description Focus order of a cell: one cell of the grid is in the tab order (activeHour),
-   *   the arrows move between the others (onGridKey).
-   * @param cell Cell with a run.
-   */
-  cellTabIndex(cell: HistoryCell): number {
-    return cell.start.getTime() === this.activeHour() ? 0 : -1;
   }
 
   /**

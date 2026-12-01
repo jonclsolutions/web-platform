@@ -1,5 +1,130 @@
 {
   "pages": {
+    "js-servers-servers": {
+      "navLabel": "Servers",
+      "header": "JS Servery – servers of the clients",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The servers of the clients in one place: every registered installation sends a signed report after every check of its System status (every 10 minutes) and its state shows here."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "JS Servery is for the sysadmin role only and only on the central installation (JS_SERVERS_ENABLED=true). The central installation never connects to the servers of the clients and never runs anything there - it only receives the reports."
+            }
+          ]
+        },
+        {
+          "key": "chapter-01",
+          "heading": "01. Adding a server",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Add server",
+                  "text": "Fill in the name of the client and the domain of its installation (without https://).",
+                  "active": true
+                },
+                {
+                  "label": "Key",
+                  "text": "The window shows three STATUS_REPORT_* lines - only once. Copy them.",
+                  "active": false
+                },
+                {
+                  "label": ".env of the client",
+                  "text": "Put them into /srv/app/.env over SSH and restart the containers (docker compose up -d).",
+                  "active": false
+                },
+                {
+                  "label": "Done",
+                  "text": "The first report comes within 10 minutes and the server shows in the overview.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "A lost key cannot be shown again - make a New key in the detail of the server (it asks for the password) and put it into .env again."
+            }
+          ]
+        },
+        {
+          "key": "chapter-02",
+          "heading": "02. States of the servers",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Failure",
+                  "text": "The last report has a failure (a red check)."
+                },
+                {
+                  "title": "Silent",
+                  "text": "The last report is older than 30 minutes - the server, its scheduler or the connection is down."
+                },
+                {
+                  "title": "Warning",
+                  "text": "Something needs attention soon."
+                },
+                {
+                  "title": "Not reporting yet",
+                  "text": "The server is added but nothing came yet - check its .env."
+                },
+                {
+                  "title": "OK",
+                  "text": "The last report without a problem."
+                },
+                {
+                  "title": "Blocked",
+                  "text": "The reports of the server are refused."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The list puts the servers with a problem first; Problems only hides the others. The page refreshes itself every minute."
+            }
+          ]
+        },
+        {
+          "key": "chapter-03",
+          "heading": "03. Detail of a server",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The card of the last report: state, time (and how long ago), whether the check ran automatically, by hand or as a backup, the version and environment of the installation.",
+                "SSH commands to copy (user deploy, folder /srv/app).",
+                "The checks of the report - the same as Core → System status on the server of the client.",
+                "History of 7 days by hours; a click on an hour lists all reports of the hour, a click on a report opens it.",
+                "Menu ⋯: Edit (name, domain), New key, Block / Unblock, Delete. A new key and deleting are confirmed with the password."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-04",
+          "heading": "04. Security",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Every server has its own key; the central installation keeps it encrypted and shows it only once.",
+                "A report is signed (HMAC-SHA256), valid 5 minutes and accepted only once; an unsigned, foreign or repeated report is refused.",
+                "A report holds the technical state only - no personal data, passwords or addresses. Kept 7 days."
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "js-servers-logs": {
       "navLabel": "Logs – JS Servery",
       "header": "JS Servery – logs",

@@ -1,0 +1,80 @@
+<!--
+    @file: servers.component.html
+    @path: /src/app/apps/js-servers/admin/servers/servers.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page "Servery": header with "Přidat server", the counts of the states, the filter
+        "Jen problémy", one row per server (state, name, domain, last report, version, problems)
+        linking to its detail, the empty state; the windows of adding and of the key.
+    @dependencies: ServersComponent, ServerFormComponent, ServerCredentialsComponent
+-->
+<div class="wp-page ss-page">
+
+  <app-page-header [title]="strings.servers_title">
+    <div class="ss-actions">
+      <button type="button" class="ss-btn ss-btn--primary" (click)="adding.set(true)">
+        <app-admin-icon name="server" [size]="15" />
+        {{ strings.add_server }}
+      </button>
+    </div>
+  </app-page-header>
+
+  @if (loadFailed() && servers() === null) {
+    <div class="ss-note ss-note--fail" role="alert">
+      <span>{{ strings.load_failed }}</span>
+      <button type="button" class="ss-link" (click)="load()">{{ strings.retry }}</button>
+    </div>
+  } @else if (servers(); as all) {
+    @if (all.length) {
+      <div class="jss-bar">
+        <ul class="jss-counts" [attr.aria-label]="strings.counts_label">
+          @for (state of usedStates(); track state) {
+            <li class="jss-count"><span class="jss-dot jss-dot--{{ state }}" aria-hidden="true"></span>{{ stateLabel(state) }} {{ counts()[state] }}</li>
+          }
+        </ul>
+        <label class="jss-filter">
+          <input type="checkbox" [checked]="problemsOnly()" (change)="problemsOnly.set($any($event.target).checked)" />
+          {{ fill('problems_only', { count: problems() }) }}
+        </label>
+      </div>
+
+      @if (listed().length) {
+        <ul class="jss-list">
+          @for (server of listed(); track server.id) {
+            <li>
+              <a class="jss-row jss-row--{{ server.state }}" [routerLink]="[server.id]">
+                <span class="jss-dot jss-dot--{{ server.state }}" aria-hidden="true"></span>
+                <span class="jss-main">
+                  <span class="jss-name">{{ server.name }}</span>
+                  <span class="jss-domain">{{ server.domain }}</span>
+                </span>
+                <span class="jss-side">
+                  <span class="ss-badge jss-state jss-state--{{ server.state }}">{{ stateLabel(server.state) }}</span>
+                  <span class="jss-meta">{{ meta(server) }}</span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="ss-empty">{{ strings.no_problems }}</p>
+      }
+    } @else {
+      <div class="jss-empty">
+        <p class="jss-empty-title">{{ strings.empty_title }}</p>
+        <p class="jss-empty-text">{{ strings.empty_text }}</p>
+        <button type="button" class="ss-btn ss-btn--primary" (click)="adding.set(true)">{{ strings.add_server }}</button>
+      </div>
+    }
+  } @else {
+    <p class="ss-empty">{{ strings.loading }}</p>
+  }
+</div>
+
+@if (adding()) {
+  <app-js-server-form (saved)="onAdded($event)" (closed)="adding.set(false)" />
+}
+@if (created(); as result) {
+  <app-js-server-credentials [result]="result" (closed)="created.set(null)" />
+}

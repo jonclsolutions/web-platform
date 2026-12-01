@@ -1,0 +1,145 @@
+/**
+ * @file js-servers.models.ts
+ * @path src/app/apps/js-servers/admin/js-servers.models.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description Types of the API of JS Servery (js-servers/servers…) and pure helpers of its pages:
+ *   the state of a server, problems first, the counts of the states, the history in the shape of
+ *   the shared grid, the commands for SSH, the age of a report, the check of a domain (the same
+ *   rule as the API).
+ * @dependencies system-status.models of the core (RunStatus, SystemCheckResult, SystemHistoryHour).
+ */
+
+import type { RunStatus, SystemCheckResult, SystemHistoryHour } from '../../../admin/core-pages/system-status/system-status.models';
+
+/** State of a server in the overview (API JsServersServer::state()). */
+export type ServerState = 'blocked' | 'never' | 'silent' | 'ok' | 'warn' | 'fail';
+
+/** A registered server (never its key). */
+export interface JsServer {
+  id: number;
+  name: string;
+  domain: string;
+  report_id: string;
+  is_blocked: boolean;
+  state: ServerState;
+  secret_rotated_at: string | null;
+  last_report_at: string | null;
+  last_status: RunStatus | null;
+  last_version: string | null;
+  last_failed: number;
+  last_warnings: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+/** What a server needs - shown ONCE (adding, a new key). */
+export interface ServerCredentials {
+  report_id: string;
+  key: string;
+  url: string;
+  /** The three lines for the `.env` of the server. */
+  env: string;
+}
+
+/** Answer of adding a server and of a new key. */
+export interface ServerWithCredentials {
+  server: JsServer;
+  credentials: ServerCredentials;
+}
+
+/** A report without its checks. */
+export interface ServerReportSummary {
+  id: number;
+  status: RunStatus;
+  trigger: 'schedule' | 'manual' | 'watchdog';
+  received_at: string | null;
+  run_at: string | null;
+  duration_ms: number;
+  version: string;
+  environment: string;
+  failed: number;
+  warnings: number;
+}
+
+/** A report with its checks (a run of the system status of the server). */
+export interface ServerReport extends ServerReportSummary {
+  checks: SystemCheckResult[];
+}
+
+/** One hour of the history of a server. */
+export interface ServerHistoryHour {
+  hour: string;
+  status: RunStatus;
+  runs: number;
+  report_id: number;
+}
+
+/** Answer of `js-servers/servers/{id}/reports`. */
+export interface ServerOverview {
+  server: JsServer;
+  latest: ServerReport | null;
+  history: ServerHistoryHour[];
+  recent: ServerReportSummary[];
+  settings: { retention_days: number; silent_after_minutes: number };
+}
+
+/** Order of the states in the overview - problems first. */
+export const STATE_ORDER: readonly ServerState[] = ['fail', 'silent', 'warn', 'never', 'ok', 'blocked'];
+
+/** States that need the sysadmin (the filter "Jen problémy"). */
+export const PROBLEM_STATES: readonly ServerState[] = ['fail', 'silent', 'warn', 'never'];
+
+/** A host name - the same rule as the API (ServerRequest::DOMAIN_PATTERN). */
+export const DOMAIN_PATTERN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+/**
+ * @description The servers problems first (STATE_ORDER), then by name.
+ * @param servers Servers.
+ * @returns A new sorted array.
+ */
+export function sortServers(servers: readonly JsServer[]): JsServer[] {
+  return [...servers].sort((a, b) =>
+    STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state) || a.name.localeCompare(b.name) || a.id - b.id);
+}
+
+/**
+ * @description How many servers are in each state.
+ * @param servers Servers.
+ * @returns Count per state (every state present, also 0).
+ */
+export function stateCounts(servers: readonly JsServer[]): Record<ServerState, number> {
+  const counts = Object.fromEntries(STATE_ORDER.map(state => [state, 0])) as Record<ServerState, number>;
+  for (const server of servers) counts[server.state]++;
+  return counts;
+}
+
+/**
+ * @description The history of a server in the shape of the shared grid (StatusHistoryGridComponent).
+ * @param history Hours of the API.
+ * @returns Hours with `run_id` = the id of the report opened by a click.
+ */
+export function toGridHistory(history: readonly ServerHistoryHour[]): SystemHistoryHour[] {
+  return history.map(hour => ({ hour: hour.hour, status: hour.status, runs: hour.runs, run_id: hour.report_id }));
+}
+
+/**
+ * @description The commands to connect to the server and see its state (the user `deploy`, the
+ *   installation in /srv/app - deploy/setup_hosting.md).
+ * @param domain Domain of the server.
+ * @returns Two lines.
+ */
+export function sshCommands(domain: string): string {
+  return `ssh deploy@${domain}\ncd /srv/app && ./deploy.sh status`;
+}
+
+/**
+ * @description Whole minutes since a time (never below 0).
+ * @param iso ISO time (null = none).
+ * @param now Current time (ms).
+ * @returns Minutes, null without a time.
+ */
+export function minutesSince(iso: string | null, now: number): number | null {
+  return iso ? Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000)) : null;
+}

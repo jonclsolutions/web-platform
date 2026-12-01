@@ -10,7 +10,8 @@
  *   teď" (new run, countdown, 429 with the seconds, other errors); opening a run of the history
  *   and back; the report download (TXT / JSON with `?export=`); the quiet refresh every minute
  *   (with the list of a selected hour); the next run only with a running scheduler; the age of the
- *   run; only the answer of the last click; the notice gone with the countdown; the keyboard grid.
+ *   run; only the answer of the last click; the notice gone with the countdown. The results and the
+ *   grid are child components with their own specs (StatusChecksComponent, StatusHistoryGridComponent).
  * @dependencies src/testing/admin-test-helpers.ts (data handler, i18n stubs).
  */
 
@@ -20,7 +21,7 @@ import { provideRouter } from '@angular/router';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 
 import { SystemStatusComponent } from './system-status.component';
-import { SystemRun, SystemRunSummary, SystemStatusOverview } from './system-status.models';
+import { SystemRun, SystemRunSummary, SystemStatusOverview, historyGrid } from './system-status.models';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 
 describe('SystemStatusComponent', () => {
@@ -138,7 +139,7 @@ describe('SystemStatusComponent', () => {
   /**
    * @description A failed first load shows the error with "Zkusit znovu", which loads again.
    * @input getQuietly fails; helpers and "check now" without data; then answers; click retry.
-   * @output Error note (role alert), no summary; empty grid / checks, limits without numbers; a check run keeps
+   * @output Error note (role alert), no summary; a check run keeps
    *   no overview but counts a minute down; after retry the summary.
    */
   it('offers a retry when the page cannot be loaded', () => {
@@ -148,7 +149,6 @@ describe('SystemStatusComponent', () => {
     expect(el.querySelector('.ss-note--fail[role="alert"]')!.textContent).toContain('system-status.load_failed');
     expect(el.querySelector('.ss-summary')).toBeNull();
     const page = fixture.componentInstance;
-    expect([page.grid(), page.checks(), page.limit('database')]).toEqual([[], [], 'Varování nad ? ms']);
     (ctx.dataHandler as any).postQuietly.and.returnValue(of(latest));
     page.checkNow();
     expect(page.overview()).toBeNull();
@@ -201,7 +201,7 @@ describe('SystemStatusComponent', () => {
     expect(el.querySelector('.ss-note')).toBeNull();
     expect(el.querySelector('.ss-empty')!.textContent).toContain('system-status.recent_empty');
     expect(el.querySelectorAll('button.ss-cell').length).toBe(0);
-    expect(fixture.componentInstance.checks()).toEqual([]);
+    expect(el.querySelector('app-status-checks')).toBeNull();
   });
 
   /**
@@ -507,23 +507,16 @@ describe('SystemStatusComponent', () => {
   }));
 
   /**
-   * @description Small helpers: a missing text is null; the tab order of the cells (one cell - the
-   *   newest hour with a run); their label; the label of an unknown state; an empty time; a run
-   *   opened with a failing request stays closed.
-   * @input text('missing'); the newest cell, another one; statusLabel('future'); formatTime(null); get fails.
-   * @output null; 0 / -1; label with the state and runs; key; ''; viewed null.
+   * @description Small helpers: a missing text is null; an empty time; a run opened with a
+   *   failing request stays closed (the helpers of the grid: StatusHistoryGridComponent).
+   * @input text('missing'); formatTime(null); get fails.
+   * @output null; ''; viewed null.
    */
   it('has safe helpers', () => {
     render();
     const page = fixture.componentInstance;
     expect(page.text('missing')).toBeNull();
-    const cell = { start: new Date(2026, 11, 1, 10), hour: null, status: 'warn' as const, runs: 3, runId: 1 };
-    expect(page.cellTabIndex({ ...cell, start: new Date(hourStart(0)) })).toBe(0);
-    expect(page.cellTabIndex(cell)).toBe(-1);
-    expect(page.cellLabel({ ...cell, status: 'fail' })).toMatch(/^1\. 12\. 10:00–11:00: Chyba, kontrol: 3$/);
-    expect(page.statusLabel('future')).toBe('system-status.status_future');
     expect(page.formatTime(null)).toBe('');
-    expect(page.dayLabel(new Date(2026, 11, 1))).toContain('1. 12.');
 
     (ctx.dataHandler as any).get.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
     page.openRun(3);
@@ -589,7 +582,7 @@ describe('SystemStatusComponent', () => {
     const page = fixture.componentInstance;
     const answers: Record<string, Subject<unknown>> = {};
     (ctx.dataHandler as any).get.and.callFake((url: string) => (answers[url] = new Subject<unknown>()));
-    const cells = page.grid().flatMap(day => day.cells).filter(cell => cell.runId !== null);
+    const cells = historyGrid(page.overview()!.history, new Date(page.gridNow()), 7).flatMap(day => day.cells).filter(cell => cell.runId !== null);
     const url = (index: number) => `core/system-status/runs?hour=${encodeURIComponent(cells[index].start.toISOString())}`;
     const runA: SystemRunSummary[] = [{ id: 1, status: 'ok', trigger: 'schedule', created_at: older.created_at, duration_ms: 1, failed: 0, warnings: 0 }];
     const runB: SystemRunSummary[] = [{ id: 2, status: 'fail', trigger: 'watchdog', created_at: latest.created_at, duration_ms: 1, failed: 1, warnings: 0 }];
@@ -628,7 +621,7 @@ describe('SystemStatusComponent', () => {
   it('refreshes the list of the selected hour', fakeAsync(() => {
     render();
     const page = fixture.componentInstance;
-    const cell = page.grid().flatMap(day => day.cells).filter(c => c.runId !== null).pop()!;
+    const cell = historyGrid(page.overview()!.history, new Date(page.gridNow()), 7).flatMap(day => day.cells).filter(c => c.runId !== null).pop()!;
     const hourUrl = `core/system-status/runs?hour=${encodeURIComponent(cell.start.toISOString())}`;
     const one: SystemRunSummary[] = [{ id: 9, status: 'fail', trigger: 'schedule', created_at: latest.created_at, duration_ms: 1, failed: 1, warnings: 0 }];
     const two = [...one, { ...one[0], id: 10, status: 'ok' as const, failed: 0 }];
@@ -672,66 +665,6 @@ describe('SystemStatusComponent', () => {
   }));
 
   /**
-   * @description The grid works with the keyboard: exactly one cell (of all hours with a run, ok
-   *   ones too) is in the tab order - the newest, or the selected hour; the arrows move the focus
-   *   (left / right through the hours with a run, up / down the same hour of the nearest day with
-   *   a run, Home / End), at the edge it stays; other keys are left to the browser.
-   * @input History: now (fail), 3 h ago (ok), 24 h ago (ok), 27 h ago (warn); keys on the cells.
-   * @output 4 buttons, one tabindex 0 (now); ← = 3 h ago; ↑ from now = 24 h ago; ↓ = now; Home =
-   *   27 h ago; End = now; ↑ from 27 h ago stays (prevented); 'a' not prevented; selecting an hour
-   *   puts it in the tab order.
-   */
-  it('moves through the grid with the keyboard', () => {
-    document.body.appendChild(fixture.nativeElement);
-    render(overview({ history: [
-      { hour: hourStart(27), status: 'warn', runs: 6, run_id: 1 },
-      { hour: hourStart(24), status: 'ok', runs: 6, run_id: 2 },
-      { hour: hourStart(3), status: 'ok', runs: 6, run_id: 3 },
-      { hour: hourStart(0), status: 'fail', runs: 2, run_id: 9 },
-    ] }));
-    const page = fixture.componentInstance;
-    const cell = (hours: number) => el.querySelector(`button.ss-cell[data-hour="${new Date(hourStart(hours)).getTime()}"]`) as HTMLButtonElement;
-    const press = (from: HTMLElement, key: string) => {
-      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-      from.dispatchEvent(event);
-      fixture.detectChanges();
-      return event.defaultPrevented;
-    };
-
-    expect(el.querySelectorAll('button.ss-cell').length).toBe(4);
-    expect(Array.from(el.querySelectorAll('button.ss-cell[tabindex="0"]'))).toEqual([cell(0)]);
-
-    expect(press(cell(0), 'ArrowLeft')).toBeTrue();
-    expect(document.activeElement).toBe(cell(3));
-    expect(cell(3).getAttribute('tabindex')).toBe('0');
-    press(cell(3), 'ArrowRight');
-    expect(document.activeElement).toBe(cell(0));
-    press(cell(0), 'ArrowUp');
-    expect(document.activeElement).toBe(cell(24));
-    press(cell(24), 'ArrowDown');
-    expect(document.activeElement).toBe(cell(0));
-    press(cell(0), 'Home');
-    expect(document.activeElement).toBe(cell(27));
-    expect(press(cell(27), 'ArrowUp')).toBeTrue();
-    expect(document.activeElement).toBe(cell(27));
-    press(cell(27), 'End');
-    expect(document.activeElement).toBe(cell(0));
-    expect(press(cell(0), 'a')).toBeFalse();
-    expect(press(el.querySelector('.ss-heat th') as HTMLElement, 'ArrowLeft')).toBeFalse();
-
-    (ctx.dataHandler as any).get.and.returnValue(of([]));
-    page.focusedHour.set(null);
-    cell(24).click();
-    fixture.detectChanges();
-    expect(page.activeHour()).toBe(new Date(hourStart(24)).getTime());
-    page.focusedHour.set(123);
-    expect(page.activeHour()).toBe(new Date(hourStart(24)).getTime());
-    page.overview.set(overview({ history: [] }));
-    expect(page.activeHour()).toBeNull();
-    fixture.nativeElement.remove();
-  });
-
-  /**
    * @description In a time zone of half hours (e.g. +05:30) a local hour of the grid holds the
    *   hour of the API half an hour later: its runs are asked for that hour and the heading names it.
    * @input A cell starting 10:00 local whose API hour starts 10:30; a cell without the API hour.
@@ -748,6 +681,7 @@ describe('SystemStatusComponent', () => {
 
     expect((ctx.dataHandler as any).get).toHaveBeenCalledWith(`core/system-status/runs?hour=${encodeURIComponent(hour.toISOString())}`);
     expect(page.hourTitle(page.hourCell()!)).toBe('Kontroly 1. 12. 10:30–11:30');
+    expect(page.hourTitle({ start, hour: null, status: 'ok', runs: 1, runId: 4 })).toBe('Kontroly 1. 12. 10:00–11:00');
 
     page.selectHour({ start, hour: null, status: 'ok', runs: 1, runId: 4 });
     expect((ctx.dataHandler as any).get).toHaveBeenCalledWith(`core/system-status/runs?hour=${encodeURIComponent(start.toISOString())}`);

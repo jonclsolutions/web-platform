@@ -1,0 +1,126 @@
+<!--
+    @file: server-detail.component.html
+    @path: /src/app/apps/js-servers/admin/server-detail/server-detail.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Detail of a server: back to the list; the card of the shown report with the "⋯"
+        menu; the notice of a blocked / silent / new server; SSH; the results; the history grid;
+        the reports of the selected hour or the last reports; the windows of editing and of the key.
+    @dependencies: ServerDetailComponent, StatusChecksComponent, StatusHistoryGridComponent,
+        ServerFormComponent, ServerCredentialsComponent
+-->
+<div class="wp-page ss-page">
+  <a class="jsd-back" routerLink="/admin/js-servers/servers">← {{ strings.back_to_servers }}</a>
+
+  @if (notFound()) {
+    <div class="ss-note ss-note--fail" role="alert">{{ strings.not_found }}</div>
+  } @else if (loadFailed() && !overview()) {
+    <div class="ss-note ss-note--fail" role="alert">
+      <span>{{ strings.load_failed }}</span>
+      <button type="button" class="ss-link" (click)="load()">{{ strings.retry }}</button>
+    </div>
+  } @else if (overview(); as o) {
+    <app-page-header [title]="o.server.name" [subtitle]="o.server.domain" />
+
+    @if (o.server.state === 'blocked') {
+      <div class="ss-note" role="status">{{ strings.note_blocked }}</div>
+    } @else if (o.server.state === 'silent') {
+      <div class="ss-note ss-note--fail" role="alert">{{ fill('note_silent', { time: ago(o.server.last_report_at) }) }}</div>
+    } @else if (o.server.state === 'never') {
+      <div class="ss-note" role="status">{{ strings.note_never }}</div>
+    }
+
+    <!-- The shown report (the newest, or an older one of the history) -->
+    @let r = report();
+    <section class="ss-summary ss-summary--{{ r?.status ?? 'none' }}" [class.ss-summary--past]="viewed()" aria-live="polite">
+      <span class="jss-dot jss-dot--{{ viewed() ? r!.status : o.server.state }} jsd-dot" aria-hidden="true"></span>
+      <div class="ss-summary-text">
+        <p class="ss-summary-label">{{ viewed() ? strings.past_label : strings.latest_label }}</p>
+        <h2 class="ss-summary-title">
+          {{ title }}
+          @if (r && counts(r); as problems) { <span class="ss-summary-counts">· {{ problems }}</span> }
+        </h2>
+        @if (r) {
+          <p class="ss-summary-meta">
+            <span>{{ r.received_at | adminDate:'datetime_seconds' }} ({{ ago(r.received_at) }})</span>
+            <span>{{ triggerLabel(r) }}</span>
+            <span>{{ fill('version', { version: r.version }) }}</span>
+            <span>{{ r.environment }}</span>
+          </p>
+        } @else {
+          <p class="ss-summary-meta">{{ strings.no_report_yet }}</p>
+        }
+      </div>
+      @if (viewed()) {
+        <div class="ss-summary-side">
+          <button type="button" class="ss-btn" (click)="showLatest()">{{ strings.back_to_latest }}</button>
+        </div>
+      }
+      <app-action-menu-builder class="ss-summary-menu" [configs]="actions" [compact]="true"
+                               [triggerLabel]="strings.actions" [primaryAction]="null" [filterAction]="null"
+                               (actionTriggered)="onAction($event)" />
+    </section>
+
+    <!-- SSH to the server -->
+    <div class="jsd-ssh">
+      <div class="jsd-ssh-head">
+        <span class="jsd-ssh-title">{{ strings.ssh_title }}</span>
+        <button type="button" class="ss-link" (click)="copySsh()">{{ strings.copy }}</button>
+        @if (copied() === true) { <span class="jsd-copied" role="status">{{ strings.copied }}</span> }
+        @else if (copied() === false) { <span class="jsd-copied jsd-copied--failed" role="status">{{ strings.copy_failed }}</span> }
+      </div>
+      <pre class="jsd-ssh-code">{{ ssh(o.server) }}</pre>
+    </div>
+
+    @if (r) {
+      <h2 class="wp-section-title">{{ strings.section_checks }}</h2>
+      <app-status-checks [checks]="r.checks" />
+    }
+
+    <h2 class="wp-section-title">{{ fill('section_history', { days: o.settings.retention_days }) }}</h2>
+    <app-status-history-grid [history]="history()" [days]="o.settings.retention_days" [now]="gridNow()"
+                             [selected]="hourCell()?.start?.getTime() ?? null"
+                             [caption]="fill('section_history', { days: o.settings.retention_days })"
+                             (hourSelected)="selectHour($event)" />
+
+    @let list = hourCell() ? hourReports() : o.recent;
+    <div class="ss-list-head">
+      <h2 class="wp-section-title">{{ hourCell() ? hourTitle(hourCell()!) : strings.section_recent }}</h2>
+      @if (hourCell()) {
+        <button type="button" class="ss-link" (click)="showRecent()">{{ strings.show_recent }}</button>
+      }
+    </div>
+    @if (list === null) {
+      <p class="ss-empty">{{ strings.loading }}</p>
+    } @else if (list.length) {
+      <ul class="ss-recent">
+        @for (item of list; track item.id) {
+          <li>
+            <button type="button" class="ss-recent-row" (click)="openReport(item.id)"
+                    [attr.aria-current]="r?.id === item.id ? 'true' : null">
+              <span class="ss-badge ss-badge--{{ item.status }}">{{ statusText(item.status) }}</span>
+              <span class="ss-recent-time">{{ item.received_at | adminDate:'datetime_seconds' }}</span>
+              <span class="ss-recent-trigger">{{ triggerLabel(item) }}</span>
+              <span class="ss-recent-counts">{{ counts(item) }}</span>
+              <span class="ss-recent-duration">{{ item.version }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="ss-empty">{{ hourCell() ? strings.hour_empty : strings.recent_empty }}</p>
+    }
+
+    <p class="jsd-info">{{ fill('server_info', { id: o.server.report_id }) }}</p>
+  } @else {
+    <p class="ss-empty">{{ strings.loading }}</p>
+  }
+</div>
+
+@if (editing() && server(); as s) {
+  <app-js-server-form [server]="s" (saved)="onEdited($event)" (closed)="editing.set(false)" />
+}
+@if (credentials(); as result) {
+  <app-js-server-credentials [result]="result" (closed)="credentials.set(null)" />
+}

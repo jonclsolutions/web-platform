@@ -8,8 +8,8 @@
         teď" and the help; the card of the shown run (last / older, state, time, kind, length,
         next automatic run, "⋯" menu with the report download TXT / JSON); notices
         (checks stopped, the button refused); the results in one compact column; the history of
-        7 days as a grid of hours (keyboard: one cell in the tab order, the arrows move); the runs
-        of the selected hour or the last runs.
+        7 days as a grid of hours (StatusHistoryGridComponent - also the keyboard); the runs of
+        the selected hour or the last runs. The results: StatusChecksComponent.
 -->
 
 <div class="wp-page ss-page">
@@ -88,66 +88,17 @@
     </section>
 
     <!-- Results of the shown run: one compact row per check, problems first -->
-    @if (run()) {
+    @if (run(); as r) {
       <h2 class="wp-section-title" id="ss-checks">{{ resultsTitle }}</h2>
-      <ul class="ss-checks">
-        @for (check of checks(); track check.key) {
-          <li class="ss-check ss-check--{{ check.status }}">
-            <span class="ss-badge ss-badge--{{ check.status }}">{{ statusLabel(check.status) }}</span>
-            <h3 class="ss-check-name">{{ label(check.key) }}</h3>
-            <p class="ss-check-result">
-              <span>{{ result(check) }}</span>
-              @if (limit(check.key); as limitLine) {
-                <span class="ss-check-limit">{{ limitLine }}</span>
-              }
-            </p>
-          </li>
-        }
-      </ul>
+      <app-status-checks [checks]="r.checks" [thresholds]="o.settings.thresholds" />
     }
 
     <!-- History: one row per day, one cell per hour; a click lists the runs of the hour -->
     <h2 class="wp-section-title">{{ fill('section_history', { days: o.settings.retention_days }) }}</h2>
-    <div class="ss-history">
-      <table class="ss-heat" (keydown)="onGridKey($event)">
-        <caption class="ss-visually-hidden">{{ fill('section_history', { days: o.settings.retention_days }) }}. {{ strings.history_keys }}</caption>
-        <thead>
-          <tr>
-            <th scope="col"><span class="ss-visually-hidden">{{ strings.history_day }}</span></th>
-            @for (hour of hours; track hour) {
-              <th scope="col" class="ss-heat-hour">{{ hourLabels.includes(hour) ? hour : '' }}</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (day of grid(); track day.date.getTime()) {
-            <tr>
-              <th scope="row" class="ss-heat-day">{{ dayLabel(day.date) }}</th>
-              @for (cell of day.cells; track cell.start.getTime()) {
-                <td>
-                  @if (cell.runId !== null) {
-                    <button type="button" class="ss-cell ss-cell--{{ cell.status }}"
-                            [class.ss-cell--open]="isSelectedHour(cell)"
-                            [attr.aria-pressed]="isSelectedHour(cell)"
-                            [attr.tabindex]="cellTabIndex(cell)" [attr.data-hour]="cell.start.getTime()"
-                            (focus)="focusedHour.set(cell.start.getTime())"
-                            [attr.aria-label]="cellLabel(cell)" [title]="cellLabel(cell)"
-                            (click)="selectHour(cell)"></button>
-                  } @else {
-                    <span class="ss-cell ss-cell--{{ cell.status }}" [title]="cellLabel(cell)"></span>
-                  }
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-      </table>
-      <ul class="ss-legend" [attr.aria-label]="strings.legend">
-        @for (status of legend; track status) {
-          <li><span class="ss-cell ss-cell--{{ status }}" aria-hidden="true"></span>{{ statusLabel(status) }}</li>
-        }
-      </ul>
-    </div>
+    <app-status-history-grid [history]="o.history" [days]="o.settings.retention_days" [now]="gridNow()"
+                             [selected]="hourCell()?.start?.getTime() ?? null"
+                             [caption]="fill('section_history', { days: o.settings.retention_days })"
+                             (hourSelected)="selectHour($event)" />
 
     <!-- The runs of the selected hour, or the last runs -->
     @let list = hourCell() ? hourRuns() : o.recent;

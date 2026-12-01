@@ -1,0 +1,35 @@
+<!--
+    @file: server-form.component.html
+    @path: /src/app/apps/js-servers/admin/server-form/server-form.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of adding / editing a server: name, domain (with the hint), the message
+        of a refused save, cancel / save.
+    @dependencies: ServerFormComponent, AdminModalComponent
+-->
+<app-admin-modal [heading]="server() ? strings.edit_title : strings.add_title" size="sm"
+                 [closeDisabled]="saving()" (dismissed)="close()">
+  <form class="jsf-form" [id]="formId" (submit)="submit($event)" novalidate>
+    <label class="jsf-field">
+      <span class="jsf-label">{{ strings.field_name }}</span>
+      <input type="text" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" [maxlength]="nameMax"
+             autocomplete="off" data-autofocus [placeholder]="strings.field_name_placeholder" />
+    </label>
+    <label class="jsf-field">
+      <span class="jsf-label">{{ strings.field_domain }}</span>
+      <input type="text" name="domain" [ngModel]="domain()" (ngModelChange)="domain.set($event)" maxlength="253"
+             autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" [placeholder]="strings.field_domain_placeholder" />
+      <span class="jsf-hint">{{ strings.field_domain_hint }}</span>
+    </label>
+    @if (error(); as message) {
+      <p class="jsf-error" role="alert">{{ message }}</p>
+    }
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" (click)="close()" [disabled]="saving()">{{ strings.cancel }}</button>
+    <button type="submit" class="am-btn am-btn--primary" [attr.form]="formId" [disabled]="saving()">
+      {{ saving() ? strings.saving : (server() ? strings.save : strings.add) }}
+    </button>
+  </ng-container>
+</app-admin-modal>

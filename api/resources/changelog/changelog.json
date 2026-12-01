@@ -60,6 +60,13 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "JS Servery: the central installation receives the signed reports of the servers (key of the server, time window, each report once, size and rate limits) and keeps them 7 days; every server shows its last state and version."
+        },
+        {
+            "type": "added",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "JS Servery: the overview of the servers (problems first, a \"problems only\" filter), adding a server with its key shown only once, and the detail of a server - last report, checks, 7 days of history by hours, SSH commands, edit, new key, block and delete."
         }
     ],
     "releases": [

@@ -1,0 +1,50 @@
+<!--
+    @file: status-history-grid.component.html
+    @path: /src/app/admin/components/status-history-grid/status-history-grid.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The history grid: a table of days × hours (hours with a run are buttons; one in
+        the tab order, the arrows move) and the legend of the colours.
+    @dependencies: StatusHistoryGridComponent, admin/shared-styles/status.css
+-->
+<div class="ss-history">
+  <table class="ss-heat" (keydown)="onKey($event)">
+    <caption class="ss-visually-hidden">{{ caption() }}. {{ text('history_keys') }}</caption>
+    <thead>
+      <tr>
+        <th scope="col"><span class="ss-visually-hidden">{{ text('history_day') }}</span></th>
+        @for (hour of hours; track hour) {
+          <th scope="col" class="ss-heat-hour">{{ hourLabels.includes(hour) ? hour : '' }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (day of grid(); track day.date.getTime()) {
+        <tr>
+          <th scope="row" class="ss-heat-day">{{ dayLabel(day.date) }}</th>
+          @for (cell of day.cells; track cell.start.getTime()) {
+            <td>
+              @if (cell.runId !== null) {
+                <button type="button" class="ss-cell ss-cell--{{ cell.status }}"
+                        [class.ss-cell--open]="isSelected(cell)"
+                        [attr.aria-pressed]="isSelected(cell)"
+                        [attr.tabindex]="cellTabIndex(cell)" [attr.data-hour]="cell.start.getTime()"
+                        (focus)="focusedHour.set(cell.start.getTime())"
+                        [attr.aria-label]="cellLabel(cell)" [title]="cellLabel(cell)"
+                        (click)="choose(cell)"></button>
+              } @else {
+                <span class="ss-cell ss-cell--{{ cell.status }}" [title]="cellLabel(cell)"></span>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+  <ul class="ss-legend" [attr.aria-label]="text('legend')">
+    @for (status of legend; track status) {
+      <li><span class="ss-cell ss-cell--{{ status }}" aria-hidden="true"></span>{{ statusLabel(status) }}</li>
+    }
+  </ul>
+</div>

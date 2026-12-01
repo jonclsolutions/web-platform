@@ -18,6 +18,9 @@ import { sysadminGuard } from '../../../core/auth/guards/sysadmin.guard';
 import { JS_SERVERS_AUDIT_LOG } from './js-servers-logs.config';
 
 export const JS_SERVERS_ADMIN_ROUTES: Routes = [
-  { path: '', redirectTo: 'logs', pathMatch: 'full' },
+  { path: '', redirectTo: 'servers', pathMatch: 'full' },
+  { path: 'servers', loadComponent: () => import('./servers/servers.component').then(m => m.ServersComponent), data: { help: 'js-servers-servers' }, canActivate: [sysadminGuard] },
+  // the detail of a server - part of the page Servery (the same rule and manual page)
+  { path: 'servers/:id', loadComponent: () => import('./server-detail/server-detail.component').then(m => m.ServerDetailComponent), data: { help: 'js-servers-servers' }, canActivate: [sysadminGuard] },
   { path: 'logs', loadComponent: () => import('../../../admin/components/audit-log-page/audit-log-page.component').then(m => m.AuditLogPageComponent), data: { help: 'js-servers-logs', auditLog: JS_SERVERS_AUDIT_LOG }, canActivate: [sysadminGuard] },
 ];

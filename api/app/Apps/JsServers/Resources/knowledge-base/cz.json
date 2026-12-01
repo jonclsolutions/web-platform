@@ -1,5 +1,130 @@
 {
   "pages": {
+    "js-servers-servers": {
+      "navLabel": "Servery",
+      "header": "JS Servery – servery klientů",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Přehled serverů klientů na jednom místě: každá zaregistrovaná instalace po každé kontrole Stavu systému (každých 10 minut) pošle podepsané hlášení a tady vidíte její stav."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "JS Servery jsou jen pro roli sysadmin a jen na centrální instalaci (JS_SERVERS_ENABLED=true). Centrála se na servery klientů nikdy nepřipojuje ani na nich nic nespouští – jen přijímá hlášení."
+            }
+          ]
+        },
+        {
+          "key": "chapter-01",
+          "heading": "01. Přidání serveru",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Přidat server",
+                  "text": "Vyplňte název klienta a doménu jeho instalace (bez https://).",
+                  "active": true
+                },
+                {
+                  "label": "Klíč",
+                  "text": "Okno ukáže tři řádky STATUS_REPORT_* – jen jednou. Zkopírujte je.",
+                  "active": false
+                },
+                {
+                  "label": ".env klienta",
+                  "text": "Přes SSH je vložte do /srv/app/.env a restartujte kontejnery (docker compose up -d).",
+                  "active": false
+                },
+                {
+                  "label": "Hotovo",
+                  "text": "Do 10 minut přijde první hlášení a server se objeví v přehledu.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Ztracený klíč se znovu ukázat nedá – v detailu serveru vytvořte Nový klíč (zeptá se na heslo) a vložte ho do .env znovu."
+            }
+          ]
+        },
+        {
+          "key": "chapter-02",
+          "heading": "02. Stavy serverů",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Chyba",
+                  "text": "Poslední hlášení obsahuje chybu (červená kontrola)."
+                },
+                {
+                  "title": "Neozval se",
+                  "text": "Poslední hlášení je starší než 30 minut – server, plánovač nebo spojení nefunguje."
+                },
+                {
+                  "title": "Varování",
+                  "text": "Něco brzy potřebuje pozornost."
+                },
+                {
+                  "title": "Zatím nehlásí",
+                  "text": "Server je přidaný, ale ještě nic nepřišlo – zkontrolujte jeho .env."
+                },
+                {
+                  "title": "V pořádku",
+                  "text": "Poslední hlášení bez problému."
+                },
+                {
+                  "title": "Zablokován",
+                  "text": "Hlášení serveru se odmítají."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Seznam řadí servery s problémem nahoru; přepínač Jen problémy skryje ostatní. Stránka se sama obnovuje každou minutu."
+            }
+          ]
+        },
+        {
+          "key": "chapter-03",
+          "heading": "03. Detail serveru",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Karta posledního hlášení: stav, čas (i jak je to dávno), jestli kontrola proběhla automaticky, ručně nebo záložně, verze a prostředí instalace.",
+                "Příkazy pro SSH ke zkopírování (uživatel deploy, složka /srv/app).",
+                "Kontroly z hlášení – stejné jako v Core → Stav systému na serveru klienta.",
+                "Historie 7 dní po hodinách; kliknutím na hodinu se vypíší všechna hlášení té hodiny, kliknutím na hlášení se otevře.",
+                "Menu ⋯: Upravit (název, doména), Nový klíč, Zablokovat / Odblokovat, Smazat. Nový klíč a smazání potvrdíte heslem."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-04",
+          "heading": "04. Bezpečnost",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Každý server má vlastní klíč; centrála ho drží šifrovaně a ukáže ho jen jednou.",
+                "Hlášení je podepsané (HMAC-SHA256), platí jen 5 minut a jde přijmout jen jednou; nepodepsané, cizí nebo opakované hlášení se odmítne.",
+                "Hlášení obsahuje jen technický stav – žádné osobní údaje, hesla ani adresy. Drží se 7 dní."
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "js-servers-logs": {
       "navLabel": "Logy – JS Servery",
       "header": "JS Servery – logy",

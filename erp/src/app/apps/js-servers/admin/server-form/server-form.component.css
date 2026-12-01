@@ -1,0 +1,38 @@
+/*
+    @file: server-form.component.css
+    @path: /src/app/apps/js-servers/admin/server-form/server-form.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Fields of the window of a server (label, input, hint, error). Only colour tokens.
+    @dependencies: admin/shared-styles/modal.css (buttons of the footer)
+*/
+.jsf-form { display: flex; flex-direction: column; gap: 14px; }
+
+.jsf-field { display: flex; flex-direction: column; gap: 5px; }
+
+.jsf-label { font-size: 0.8rem; font-weight: 600; color: var(--color-zinc-700); }
+
+.jsf-field input {
+  padding: 9px 12px;
+  border: 1px solid var(--color-zinc-300);
+  border-radius: 10px;
+  background: var(--color-white);
+  color: var(--color-zinc-900);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.jsf-field input:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 1px; border-color: var(--color-zinc-900); }
+
+.jsf-hint { font-size: 0.74rem; color: var(--color-zinc-500); }
+
+.jsf-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-rose-200);
+  background: var(--color-rose-50);
+  color: var(--color-rose-700);
+  font-size: 0.82rem;
+}

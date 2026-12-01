@@ -26,6 +26,12 @@ export const JS_SERVERS_APP: AppManifest = {
   adminI18n: true,
   nav: [
     {
+      key: 'js-servers-main', labelKey: 'nav_group_js_servers',
+      items: [
+        { path: 'servers', permission: null, sysadminOnly: true, labelKey: 'nav_js_servers_servers', keywords: ['servery', 'klienti', 'instalace', 'stav serverů', 'monitoring', 'servers', 'clients', 'installations', 'server status'], icon: 'server' },
+      ],
+    },
+    {
       key: 'js-servers-system', labelKey: 'nav_group_system',
       items: [
         { path: 'logs', permission: null, sysadminOnly: true, labelKey: 'nav_js_servers_logs', keywords: ['logy', 'záznamy', 'audit', 'logs'], icon: 'file-lines' },

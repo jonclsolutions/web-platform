@@ -1,0 +1,115 @@
+/*
+    @file: servers.component.css
+    @path: /src/app/apps/js-servers/admin/servers/servers.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page "Servery": the counts of the states with the filter, the list of the servers
+        (a row: state dot | name + domain | state badge + last report), the empty state. Only colour
+        tokens - the dark mode follows by itself.
+    @dependencies: admin/shared-styles/status.css (.ss-page, .ss-btn, .ss-note, .ss-badge, .ss-empty),
+        js-servers-states.css (the colours of the states)
+*/
+
+/*
+    @module: Counts and filter
+    @usage: .jss-bar, .jss-counts, .jss-count, .jss-filter
+*/
+.jss-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.jss-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--color-zinc-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.jss-count { display: inline-flex; align-items: center; gap: 6px; }
+
+.jss-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--color-zinc-700);
+  cursor: pointer;
+}
+
+/*
+    @module: List
+    @description: One link row per server; on a narrow page the state and the last report go
+        under the name.
+    @usage: .jss-list, .jss-row(--state), .jss-main, .jss-name, .jss-domain, .jss-side, .jss-meta
+*/
+.jss-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-white);
+  border: 1px solid var(--color-sand-200);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.jss-list li + li { border-top: 1px solid var(--color-sand-200); }
+
+.jss-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  color: var(--color-zinc-900);
+  text-decoration: none;
+}
+
+.jss-row:hover,
+.jss-row:focus-visible { background: var(--color-zinc-50); }
+
+.jss-row:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: -2px; }
+
+.jss-main { display: flex; flex-direction: column; min-width: 0; }
+
+.jss-name { font-size: 0.9rem; font-weight: 650; overflow-wrap: anywhere; }
+
+.jss-domain { font-size: 0.78rem; color: var(--color-zinc-500); overflow-wrap: anywhere; }
+
+.jss-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+
+.jss-meta { font-size: 0.74rem; color: var(--color-zinc-500); font-variant-numeric: tabular-nums; text-align: right; }
+
+@container (max-width: 560px) {
+  .jss-row { grid-template-columns: auto minmax(0, 1fr); }
+  .jss-side { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .jss-meta { text-align: left; }
+}
+
+/*
+    @module: Empty state
+    @usage: .jss-empty, .jss-empty-title, .jss-empty-text
+*/
+.jss-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px;
+  background: var(--color-white);
+  border: 1px dashed var(--color-zinc-300);
+  border-radius: 16px;
+}
+
+.jss-empty-title { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--color-zinc-900); }
+
+.jss-empty-text { margin: 0; font-size: 0.84rem; color: var(--color-zinc-600); }

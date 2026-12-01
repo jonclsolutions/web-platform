@@ -1,6 +1,13 @@
 {
   "pages": [
     {
+      "id": "js-servers-servers",
+      "group": "js-servers",
+      "order": 10,
+      "permission": "sysadmin",
+      "devNote": "ServersComponent (route 'js-servers/servers') and ServerDetailComponent ('js-servers/servers/:id'), both appAccessGuard + sysadminGuard. API js-servers/servers (ServerController: list with state blocked|never|silent|ok|warn|fail, add / edit / block, POST {id}/key and DELETE with RequiresPasswordConfirmation, the key shown once in data.credentials, Cache-Control no-store), js-servers/servers/{id}/reports (ServerReportController: overview, ?hour, one report). The results and the grid are the shared core components StatusChecksComponent / StatusHistoryGridComponent (texts of the core section system-status). Silent = no report for js-servers.silent_after_minutes (30)."
+    },
+    {
       "id": "js-servers-logs",
       "group": "js-servers",
       "order": 900,

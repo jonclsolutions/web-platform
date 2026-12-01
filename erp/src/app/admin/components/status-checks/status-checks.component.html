@@ -1,0 +1,23 @@
+<!--
+    @file: status-checks.component.html
+    @path: /src/app/admin/components/status-checks/status-checks.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The results of a run - one row per check (badge, name, result, limits).
+    @dependencies: StatusChecksComponent, admin/shared-styles/status.css
+-->
+<ul class="ss-checks">
+  @for (check of sorted(); track check.key) {
+    <li class="ss-check ss-check--{{ check.status }}">
+      <span class="ss-badge ss-badge--{{ check.status }}">{{ statusLabel(check.status) }}</span>
+      <h3 class="ss-check-name">{{ label(check.key) }}</h3>
+      <p class="ss-check-result">
+        <span>{{ result(check) }}</span>
+        @if (limit(check.key); as limitLine) {
+          <span class="ss-check-limit">{{ limitLine }}</span>
+        }
+      </p>
+    </li>
+  }
+</ul>

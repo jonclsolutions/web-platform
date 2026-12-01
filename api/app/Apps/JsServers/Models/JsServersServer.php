@@ -56,6 +56,32 @@ class JsServersServer extends Model
         'last_warnings'     => 'integer',
     ];
 
+    /** @description States of a server in the overview (state()). */
+    public const STATE_BLOCKED = 'blocked';
+    public const STATE_NEVER = 'never';
+    public const STATE_SILENT = 'silent';
+
+    /**
+     * @description The state of the server in the overview: blocked; never reported; silent (the
+     *   last report older than `js-servers.silent_after_minutes`); else the state of its last
+     *   report (ok / warn / fail).
+     * @return string blocked | never | silent | ok | warn | fail
+     */
+    public function state(): string
+    {
+        if ($this->is_blocked) {
+            return self::STATE_BLOCKED;
+        }
+        if ($this->last_report_at === null) {
+            return self::STATE_NEVER;
+        }
+        if ($this->last_report_at->lt(now()->subMinutes((int) config('js-servers.silent_after_minutes', 30)))) {
+            return self::STATE_SILENT;
+        }
+
+        return in_array($this->last_status, ['ok', 'warn', 'fail'], true) ? (string) $this->last_status : 'ok';
+    }
+
     /**
      * @description A new key: 32 random bytes as 64 hex characters.
      * @return string

@@ -8,7 +8,7 @@
  * @description Registered servers of JS Servery (sysadmin only - middleware `sysadmin` of the
  *   routes): the list, one server, adding (a new public id and key), editing the name / domain,
  *   blocking (its reports are refused), a new key and deleting.
- * @note The key is shown ONCE - in the answer of adding and of a new key (`credentials`: the id,
+ * @note The key is shown ONCE - in the answer of adding and of a new key (`data.credentials`: the id,
  *   the key, the address of the endpoint and the ready `.env` block of the client); those answers
  *   are `Cache-Control: no-store`. It is never logged and never in another answer.
  * @note A new key and deleting are confirmed with the own password first (RequiresPasswordConfirmation,
@@ -62,7 +62,7 @@ class ServerController extends Controller
     /**
      * @description Adds a server: a new public id and key, shown once.
      * @param ServerRequest $request { name, domain }
-     * @return JsonResponse 201 { data: server, credentials } | 422 (also SERVER_LIMIT)
+     * @return JsonResponse 201 { data: { server, credentials } } | 422 (also SERVER_LIMIT)
      */
     public function store(ServerRequest $request): JsonResponse
     {
@@ -124,7 +124,7 @@ class ServerController extends Controller
      *   confirmed with the own password.
      * @param Request $request Signed-in sysadmin.
      * @param string $id Id (digits).
-     * @return JsonResponse { data: server, credentials } | 403 PASSWORD_CONFIRMATION_REQUIRED | 404
+     * @return JsonResponse { data: { server, credentials } } | 403 PASSWORD_CONFIRMATION_REQUIRED | 404
      */
     public function rotate(Request $request, string $id): JsonResponse
     {
@@ -176,7 +176,7 @@ class ServerController extends Controller
     }
 
     /**
-     * @description The answer that shows the key once: the server and its `credentials` - the id,
+     * @description The answer that shows the key once: `{ data: { server, credentials } }` - the id,
      *   the key, the address of the endpoint and the `.env` block of the client; never stored by a
      *   browser or a proxy (`no-store`).
      * @param JsServersServer $server Server with its fresh key.
@@ -193,7 +193,7 @@ class ServerController extends Controller
             'env'       => "STATUS_REPORT_URL={$url}\nSTATUS_REPORT_ID={$server->report_id}\nSTATUS_REPORT_KEY={$server->secret}\n",
         ];
 
-        return response()->json(['data' => (new ServerResource($server))->resolve(), 'credentials' => $credentials], $status)
+        return response()->json(['data' => ['server' => (new ServerResource($server))->resolve(), 'credentials' => $credentials]], $status)
             ->header('Cache-Control', 'no-store, private')
             ->header('Pragma', 'no-cache');
     }

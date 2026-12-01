@@ -34,6 +34,8 @@ class ServerResource extends JsonResource
             'domain'            => (string) $this->domain,
             'report_id'         => (string) $this->report_id,
             'is_blocked'        => (bool) $this->is_blocked,
+            // blocked | never | silent | ok | warn | fail (JsServersServer::state())
+            'state'             => $this->state(),
             'secret_rotated_at' => $this->secret_rotated_at?->toIso8601ZuluString(),
             'last_report_at'    => $this->last_report_at?->toIso8601ZuluString(),
             'last_status'       => $this->last_status,
