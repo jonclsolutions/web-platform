@@ -70,7 +70,13 @@ pošle první hlášení):
 
 ```bash
 ssh -t deploy@firma.cz /srv/app/deploy.sh report-to   # vlož tři řádky, Enter, Ctrl+D
+# nebo rovnou ze schránky (klíč se nikde nezobrazí):
+kitten clipboard --get-clipboard | ssh deploy@firma.cz /srv/app/deploy.sh report-to   # kitty
+wl-paste | ssh deploy@firma.cz /srv/app/deploy.sh report-to                            # Wayland
 ```
+
+Hodnoty se vezmou bez ohledu na to, čím je terminál při vložení oddělí (konce řádků, `\r`,
+`ESC E` terminálu kitty).
 
 Nový server to udělá rovnou `deploy/vps/provision.sh` (krok 8 – přidáš server tady a tři řádky
 vložíš do skriptu, skrytě). Ručně:

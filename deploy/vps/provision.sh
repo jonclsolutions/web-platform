@@ -557,10 +557,13 @@ report_to_central() {
     2. copy the three lines STATUS_REPORT_* from the window "Klíč serveru" (shown once)
     3. paste them here - the input is hidden - and press Enter
 TXT
+    # up to three lines - one is enough when the terminal pasted them as one (kitty: ESC E between
+    # them); deploy.sh report-to takes the values whatever separates them
     local lines="" line i
     for i in 1 2 3; do
         read -r -s line </dev/tty
         lines+="$line"$'\n'
+        [[ "$lines" == *STATUS_REPORT_URL=* && "$lines" == *STATUS_REPORT_ID=* && "$lines" == *STATUS_REPORT_KEY=* ]] && break
     done
     echo
     if printf '%s' "$lines" | dep_ssh '/srv/app/deploy.sh report-to'; then
