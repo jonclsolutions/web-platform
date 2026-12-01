@@ -19,7 +19,11 @@
 #        `production` of the repository (variables DEPLOY_HOST / DEPLOY_KNOWN_HOSTS, secret
 #        DEPLOY_SSH_KEY, rules tag v* + branch main) through the GitHub CLI
 #     6. check of the DNS (A / AAAA / CAA) - the records themselves are set at FORPSI by hand
-#     7. first release (tag), the first sysadmin, nightly backups
+#     7. first release (tag), the first sysadmin, nightly backups and the host status (cron of
+#        deploy, also set by every release)
+#     8. JS Servery: connects the installation to the overview of the servers of the central
+#        installation (--central, default jonclsolutions.com) - you add the server there and paste
+#        the three STATUS_REPORT_* lines here (hidden); skippable, later: deploy.sh report-to
 #   Every step checks its state first: run it again after a stop or a fix, done steps are skipped.
 # @usage From the root of the repository of the installation:
 #     deploy/vps/provision.sh <IP> <domain> [options]
@@ -32,6 +36,7 @@
 #     --new-env             write /srv/app/.env again (a running installation keeps APP_KEY
 #                           only when you enter it - see the prompt)
 #     --rotate-deploy-key   replace the deploy key of GitHub
+#     --central <domain>    central installation with JS Servery (default: jonclsolutions.com)
 # @dependencies bash 4+, ssh, scp, ssh-keygen, ssh-keyscan, ssh-copy-id, openssl, git;
 #   gh (GitHub CLI, logged in: gh auth login) for step 5; dig for step 6 (optional).
 # @security Nothing secret is written to your disk or printed: the generated passwords and the
@@ -134,7 +139,7 @@ parse_args() {
     shift 2
     ALIAS="${DOMAIN%%.*}-vps"
     KEY="$HOME/.ssh/id_ed25519_server"
-    REPO=""; GITHUB=1; NEW_ENV=0; ROTATE_KEY=0
+    REPO=""; GITHUB=1; NEW_ENV=0; ROTATE_KEY=0; CENTRAL="jonclsolutions.com"
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --alias) ALIAS="$2"; shift 2 ;;
@@ -143,6 +148,7 @@ parse_args() {
             --no-github) GITHUB=0; shift ;;
             --new-env) NEW_ENV=1; shift ;;
             --rotate-deploy-key) ROTATE_KEY=1; shift ;;
+            --central) CENTRAL="${2:-}"; shift 2 ;;
             *) die "unknown option $1" ;;
         esac
     done
@@ -150,6 +156,7 @@ parse_args() {
     [[ "$DOMAIN" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || die "domain '$DOMAIN' must be lower case, without www and without https://"
     [[ "$DOMAIN" != www.* ]] || die "the domain without www"
     [[ "$ALIAS" =~ ^[A-Za-z0-9._-]+$ ]] || die "alias '$ALIAS' is not valid"
+    [[ "$CENTRAL" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || die "--central '$CENTRAL' must be a domain in lower case"
     if [[ -z "$REPO" ]]; then
         REPO="$(git -C "$ROOT_DIR" remote get-url origin 2>/dev/null | sed -E 's#^(git@github\.com:|https://github\.com/)##; s#\.git$##')"
     fi
@@ -488,13 +495,16 @@ first_release() {
 }
 
 finish() {
-    step "First sysadmin and backups"
+    step "First sysadmin, backups and the host status"
     if dep_ssh 'crontab -l 2>/dev/null | grep -q web-platform-backup'; then
         info "nightly backups on - kept"
     else
         ssh -t "$ALIAS" '/srv/app/deploy.sh create-sysadmin' </dev/tty
-        dep_ssh '/srv/app/deploy.sh install-cron && /srv/app/deploy.sh backup manual'
+        dep_ssh '/srv/app/deploy.sh backup manual'
     fi
+    # every release sets the jobs up too; again here in case an older deploy.sh made the release
+    dep_ssh '/srv/app/deploy.sh install-cron' >/dev/null && info "nightly backup and host status (every 10 min) scheduled"
+    report_to_central
     step "Done"
     cat <<TXT
     https://$DOMAIN            (admin: https://$DOMAIN/auth/login)
@@ -503,6 +513,40 @@ finish() {
     Into Bitwarden: .env (ssh $ALIAS cat /srv/app/.env), sysadmin password, fingerprint of the server.
     Backups off the server: deploy_workflow.md, step 9.
 TXT
+}
+
+# -----------------------------------------------------------------------------
+# @description Connects the installation to JS Servery of the central installation (step 8): you
+#   add the server there, the three STATUS_REPORT_* lines are pasted here hidden and go through
+#   SSH (stdin, never the command line) to deploy.sh report-to, which writes them into .env,
+#   restarts the API and sends the first report. A connected installation is kept.
+# -----------------------------------------------------------------------------
+report_to_central() {
+    step "JS Servery on $CENTRAL"
+    if dep_ssh 'grep -qE "^STATUS_REPORT_ID=srv_[0-9a-f]{24}" /srv/app/.env'; then
+        info "connected already - kept"
+        return 0
+    fi
+    if ! ask_yes "connect $DOMAIN to the overview of the servers on $CENTRAL now?" y; then
+        info "later: ssh -t $ALIAS /srv/app/deploy.sh report-to"
+        return 0
+    fi
+    cat <<TXT
+    1. https://$CENTRAL/admin/js-servers/servers → Přidat server: name of the client, domain $DOMAIN
+    2. copy the three lines STATUS_REPORT_* from the window "Klíč serveru" (shown once)
+    3. paste them here - the input is hidden - and press Enter
+TXT
+    local lines="" line i
+    for i in 1 2 3; do
+        read -r -s line </dev/tty
+        lines+="$line"$'\n'
+    done
+    echo
+    if printf '%s' "$lines" | dep_ssh '/srv/app/deploy.sh report-to'; then
+        info "connected - the server shows up in JS Servery on $CENTRAL within a minute"
+    else
+        warn "not connected - fix it and run: ssh -t $ALIAS /srv/app/deploy.sh report-to"
+    fi
 }
 
 main() {

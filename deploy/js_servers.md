@@ -60,7 +60,15 @@ E-maily Stavu systému samotné centrály se zapínají zvlášť (Můj účet �
 | 4 | server klienta | `docker compose up -d` |
 | 5 | centrála | do 10 minut přijde první hlášení – stav „Zatím nehlásí“ se změní |
 
-Na serveru klienta:
+Na serveru klienta – nejjednodušeji (zapíše řádky do `.env`, klíč nevypíše, restartuje API a
+pošle první hlášení):
+
+```bash
+ssh -t deploy@firma.cz /srv/app/deploy.sh report-to   # vlož tři řádky, Enter, Ctrl+D
+```
+
+Nový server to udělá rovnou `deploy/vps/provision.sh` (krok 8 – přidáš server tady a tři řádky
+vložíš do skriptu, skrytě). Ručně:
 
 ```bash
 ssh deploy@firma.cz

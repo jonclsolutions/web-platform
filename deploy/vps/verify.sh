@@ -188,6 +188,13 @@ else say FAIL "the latest backup $(basename "$newest") is older than 26 h - chec
 if crontab -l </dev/null 2>/dev/null | grep -q 'web-platform-backup'; then say PASS "nightly backup scheduled (cron)"
 else say FAIL "nightly backup not scheduled - /srv/app/deploy.sh install-cron"; fi
 
+if crontab -l </dev/null 2>/dev/null | grep -q 'web-platform-host-status'; then say PASS "host status scheduled every 10 minutes (cron)"
+else say FAIL "host status not scheduled - /srv/app/deploy.sh install-cron"; fi
+
+if [ -n "$(find status/host.json -mmin -31 2>/dev/null)" ]; then say PASS "host status written in the last 30 minutes (status/host.json)"
+elif [ -f status/host.json ]; then say FAIL "host status older than 30 minutes - is cron running? (systemctl status cron)"
+else say FAIL "no host status (status/host.json) - /srv/app/deploy.sh install-cron"; fi
+
 if [ -n "$(envv BACKUP_REMOTE)" ]; then say PASS "backups are copied off the server (BACKUP_REMOTE)"
 else say WARN "backups stay only on this VPS (BACKUP_REMOTE empty) - deploy_workflow.md, chapter 9"; fi
 

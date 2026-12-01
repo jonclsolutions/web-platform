@@ -18,9 +18,15 @@
 #     import <folder>      move an existing site in: db.sql[.gz] (+ storage.tar.gz of storage/app)
 #                          from the former hosting, then migrate + seed (asks for confirmation)
 #     create-sysadmin      first system administrator of a new installation (interactive)
-#     install-cron         nightly backup at 02:40 (crontab of the user deploy)
-#     check                check /srv/app/.env only
-#     status               running release, containers, releases, backups, disk
+#     install-cron         nightly backup at 02:40 and the host status every 10 minutes
+#                          (crontab of the user deploy); also run by every release
+#     host-status          write the state of the host (backups, containers, system updates)
+#                          to status/host.json - read by Core → Stav systému (cron, 10 min)
+#     report-to            connect this installation to JS Servery of the central installation:
+#                          reads the three STATUS_REPORT_* lines on stdin, restarts the API,
+#                          sends the first report
+#     check                check /srv/app/.env and the scheduled jobs / host status
+#     status               running release, containers, releases, backups, host status, disk
 #     ci                   entry of GitHub Actions: the forced command of the deploy key
 #                          (authorized_keys: command="/srv/app/deploy.sh ci") - allows only
 #                          `release <tag>`, `rollback`, `status`; the registry token comes on stdin
@@ -30,6 +36,10 @@
 # @note Downtime of a release: the API stops for the migrations (typically 20-60 s; the proxy keeps
 #   serving the pages, API calls answer 502). Nothing writes into the database meanwhile, so a
 #   failed release can restore the backup taken right before it without losing data.
+# @note The host status (status/host.json, world-readable, no secret - numbers, states and the
+#   names of the services only) is mounted read-only into the API containers (compose.yaml) - the
+#   containers never see the host otherwise (no Docker socket, no SSH). Written as the user deploy,
+#   no root: the firewall and fail2ban stay with ./dev.sh verify.
 # @security Never prints a secret: the database passwords stay inside the db container (MYSQL_PWD
 #   from its environment), the registry token is read from stdin into a temporary Docker config
 #   that is deleted on exit. Backups are mode 600 in a 700 folder (they hold personal data -
@@ -48,6 +58,9 @@ RELEASES_LOG="$APP_DIR/releases.log"
 INCOMING="$APP_DIR/.incoming"
 LOCK_FILE="$APP_DIR/.deploy.lock"
 CRON_MARK="# web-platform-backup"
+CRON_HOST_MARK="# web-platform-host-status"
+STATUS_DIR="$APP_DIR/status"
+HOST_STATUS_FILE="$STATUS_DIR/host.json"
 TAG_PATTERN='^v[0-9A-Za-z][0-9A-Za-z._-]{0,62}$'
 
 step() { printf '\n\e[34m==> %s\e[0m\n' "$*"; }
@@ -73,13 +86,15 @@ env_get() {
 
 # -----------------------------------------------------------------------------
 # @description Sets KEY=VALUE in /srv/app/.env in place (the file keeps its owner and mode 600).
-# @param $1 Variable name. @param $2 Value (no quoting needed - a release tag).
+# @param $1 Variable name. @param $2 Value (no quoting needed - a release tag, a key of hex
+#   characters); never passed as an argument of another program.
 # -----------------------------------------------------------------------------
 env_set() {
     local tmp
     tmp="$(mktemp "$APP_DIR/.env.XXXXXX")"
     if grep -q "^[[:space:]]*$1[[:space:]]*=" "$ENV_FILE"; then
-        awk -v k="$1" -v v="$2" 'BEGIN { re = "^[[:space:]]*" k "[[:space:]]*=" } $0 ~ re { print k "=" v; next } { print }' "$ENV_FILE" > "$tmp"
+        # the value through the environment, never as an argument (a key would show in the process list)
+        ENV_SET_VALUE="$2" awk -v k="$1" 'BEGIN { v = ENVIRON["ENV_SET_VALUE"]; re = "^[[:space:]]*" k "[[:space:]]*=" } $0 ~ re { print k "=" v; next } { print }' "$ENV_FILE" > "$tmp"
     else
         cat "$ENV_FILE" > "$tmp"
         printf '%s=%s\n' "$1" "$2" >> "$tmp"
@@ -284,12 +299,23 @@ backup() {
         key="$(env_get BACKUP_SSH_KEY)"; key="${key:-$HOME/.ssh/id_ed25519_backup}"
         if rsync -a -e "ssh -i $key -o BatchMode=yes -o IdentitiesOnly=yes" "$dir" "$remote/"; then
             info "copied to the backup server"
+            note_backup_remote ok
         else
             warn "copy to BACKUP_REMOTE failed - the backup stays only on this server"
+            note_backup_remote failed
         fi
     else
         warn "BACKUP_REMOTE is not set - the backups stay only on this server"
     fi
+}
+
+# -----------------------------------------------------------------------------
+# @description Remembers how the last copy to the backup server went (status/backup-remote:
+#   "ok|failed <unix time>") for the host status. Best effort - never stops a backup.
+# @param $1 ok or failed.
+# -----------------------------------------------------------------------------
+note_backup_remote() {
+    { install -d -m 755 "$STATUS_DIR" && printf '%s %s\n' "$1" "$(date +%s)" > "$STATUS_DIR/backup-remote"; } 2>/dev/null || true
 }
 
 # -----------------------------------------------------------------------------
@@ -421,6 +447,9 @@ cmd_release() {
     fi
 
     step "Starting $tag"
+    # the host status is mounted into the API - the folder must exist (and be ours) before Docker
+    # would make it as root
+    ensure_status_dir
     [[ -f "$COMPOSE_FILE" ]] && cp -p "$COMPOSE_FILE" "$APP_DIR/compose.yaml.prev"
     install -m 640 "$INCOMING/compose.yaml" "$COMPOSE_FILE"
     env_set RELEASE "$tag"
@@ -434,6 +463,8 @@ cmd_release() {
         install -m 750 "$INCOMING/deploy.sh" "$APP_DIR/deploy.sh.new" && mv -f "$APP_DIR/deploy.sh.new" "$APP_DIR/deploy.sh"
         rm -rf "$INCOMING"
         prune_images
+        # the scheduled jobs of the NEW deploy.sh (backup, host status) - a release sets them up
+        "$APP_DIR/deploy.sh" install-cron || warn "the scheduled jobs could not be set - run: $APP_DIR/deploy.sh install-cron"
         step "Release $tag is live (previous: ${prev:-none})"
         return 0
     fi
@@ -473,6 +504,7 @@ cmd_rollback() {
         [[ -n "$backup_dir" ]] || die "no backup pre-$cur found - roll back without --with-db, or restore-db by hand"
     fi
     step "Rollback $cur → $prev"
+    ensure_status_dir
     dc stop queue scheduler app
     if [[ -n "$backup_dir" ]]; then
         backup "pre-rollback"
@@ -560,12 +592,196 @@ cmd_create_sysadmin() {
     dc run --rm app php artisan security:create-sysadmin --if-none
 }
 
+# -----------------------------------------------------------------------------
+# @description The scheduled jobs of the user deploy: the nightly backup (02:40) and the host
+#   status (every 10 minutes); other lines of the crontab are kept, ours are written again (the
+#   paths of this deploy.sh). Writes the host status right away. Run by every release.
+# -----------------------------------------------------------------------------
 cmd_install_cron() {
+    command -v crontab >/dev/null || die "crontab is missing - apt-get install cron (as root)"
     mkdir -p "$LOG_DIR"
-    { crontab -l 2>/dev/null | grep -vF "$CRON_MARK" || true
+    { crontab -l 2>/dev/null | grep -vF -e "$CRON_MARK" -e "$CRON_HOST_MARK" || true
       echo "40 2 * * * $APP_DIR/deploy.sh backup nightly >/dev/null 2>&1 $CRON_MARK"
+      echo "*/10 * * * * $APP_DIR/deploy.sh host-status >/dev/null 2>&1 $CRON_HOST_MARK"
     } | crontab -
     info "nightly backup at 02:40 (log: $LOG_DIR/backup.log)"
+    info "host status every 10 minutes ($HOST_STATUS_FILE)"
+    ensure_status_dir
+    write_host_status
+}
+
+# -----------------------------------------------------------------------------
+# @description The folder of the host status, owned by the user deploy. A folder Docker made as
+#   root (a release whose compose.yaml mounts it, started by an older deploy.sh) is given back
+#   with the image of the running release (the user deploy may run containers).
+# -----------------------------------------------------------------------------
+ensure_status_dir() {
+    if [[ -d "$STATUS_DIR" && ! -w "$STATUS_DIR" ]]; then
+        local image release
+        release="$(env_get RELEASE)"
+        image="$(env_get IMAGE_PREFIX)-api:$release"
+        if [[ -z "$release" ]] || ! docker run --rm --user 0 --network none --entrypoint chown -v "$STATUS_DIR:/status" "$image" "$(id -u):$(id -g)" /status >/dev/null 2>&1; then
+            die "$STATUS_DIR is not writable for $(id -un) - as root: chown $(id -un): $STATUS_DIR"
+        fi
+    fi
+    install -d -m 755 "$STATUS_DIR"
+}
+
+# -----------------------------------------------------------------------------
+# @description A value of the host status: letters, digits, dot, dash, underscore only, at most
+#   40 characters (no quoting needed in the JSON).
+# @param $1 Value.
+# -----------------------------------------------------------------------------
+safe_word() {
+    printf '%s' "$1" | tr -cd 'A-Za-z0-9._-' | cut -c1-40
+}
+
+# -----------------------------------------------------------------------------
+# @description Writes status/host.json (format 1; times in unix seconds, null = unknown):
+#     release     the running release
+#     backups     latest_at (newest complete backup - with its SHA256SUMS), count, remote
+#                 (off | unknown | ok | failed - the last copy to BACKUP_REMOTE) and remote_at
+#     containers  [{service, state, health}] of the stack (null = Docker did not answer)
+#     updates     security (security updates waiting, null = unknown), security_since (since
+#                 when some wait), reboot_required, reboot_since
+#   No secret, no path, no personal data. Written to a temporary file and moved (the API never
+#   reads half a file). Thresholds are the application's (Core → Stav systému).
+# -----------------------------------------------------------------------------
+write_host_status() {
+    ensure_status_dir
+    local now d t latest="null" count=0
+    now="$(date +%s)"
+    while IFS= read -r d; do
+        [[ -f "$d/SHA256SUMS" ]] || continue
+        count=$((count + 1))
+        t="$(stat -c %Y "$d/SHA256SUMS")"
+        [[ "$latest" == "null" || "$t" -gt "$latest" ]] && latest="$t"
+    done < <(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null)
+
+    local remote="off" remote_at="null" state at
+    if [[ -n "$(env_get BACKUP_REMOTE)" ]]; then
+        remote="unknown"
+        if [[ -f "$STATUS_DIR/backup-remote" ]] && read -r state at < "$STATUS_DIR/backup-remote" \
+            && [[ "$state" =~ ^(ok|failed)$ && "$at" =~ ^[0-9]{1,12}$ ]]; then
+            remote="$state"
+            remote_at="$at"
+        fi
+    fi
+
+    local containers="null" out svc cstate health
+    if out="$(dc ps --all --format '{{.Service}}\t{{.State}}\t{{.Health}}' 2>/dev/null)"; then
+        containers=""
+        while IFS=$'\t' read -r svc cstate health; do
+            svc="$(safe_word "$svc")"
+            [[ -n "$svc" ]] || continue
+            containers+="${containers:+,}{\"service\":\"$svc\",\"state\":\"$(safe_word "$cstate")\",\"health\":\"$(safe_word "$health")\"}"
+        done <<< "$out"
+        containers="[$containers]"
+    fi
+
+    local security="null" since="null" sim
+    if sim="$(LC_ALL=C apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null)"; then
+        security="$(grep -ciE '^Inst .*security' <<< "$sim" || true)"
+        if [[ "$security" -gt 0 ]]; then
+            [[ -f "$STATUS_DIR/security-since" ]] || printf '%s\n' "$now" > "$STATUS_DIR/security-since"
+            since="$(tr -cd '0-9' < "$STATUS_DIR/security-since")"
+            [[ -n "$since" ]] || since="$now"
+        else
+            rm -f "$STATUS_DIR/security-since"
+        fi
+    fi
+    local reboot="false" reboot_at="null"
+    if [[ -f /var/run/reboot-required ]]; then
+        reboot="true"
+        reboot_at="$(stat -c %Y /var/run/reboot-required)"
+    fi
+
+    local tmp
+    tmp="$(mktemp "$STATUS_DIR/.host.XXXXXX")"
+    printf '{"format":1,"written_at":%s,"release":"%s","backups":{"latest_at":%s,"count":%s,"remote":"%s","remote_at":%s},"containers":%s,"updates":{"security":%s,"security_since":%s,"reboot_required":%s,"reboot_since":%s}}\n' \
+        "$now" "$(safe_word "$(env_get RELEASE)")" "$latest" "$count" "$remote" "$remote_at" "$containers" \
+        "$security" "$since" "$reboot" "$reboot_at" > "$tmp"
+    chmod 644 "$tmp"
+    mv -f "$tmp" "$HOST_STATUS_FILE"
+}
+
+# -----------------------------------------------------------------------------
+# @description Entry of the cron job: writes the host status, skipped while a release, rollback
+#   or backup runs (the containers may be stopped on purpose - the next run writes).
+# -----------------------------------------------------------------------------
+cmd_host_status() {
+    exec 9>"$LOCK_FILE"
+    flock -n 9 || exit 0
+    write_host_status
+}
+
+# -----------------------------------------------------------------------------
+# @description Connects this installation to JS Servery of the central installation: reads the
+#   three lines STATUS_REPORT_URL / _ID / _KEY (as shown once when the server is added there) on
+#   stdin, checks them, writes them into .env (the key is never printed), recreates the API
+#   containers and sends the first report.
+# @usage ssh -t <server> /srv/app/deploy.sh report-to   (paste the three lines, then Ctrl+D)
+# -----------------------------------------------------------------------------
+cmd_report_to() {
+    take_lock wait
+    [[ -n "$(env_get RELEASE)" ]] || die "no release is running yet - deploy the first release, then connect it"
+    [[ -t 0 ]] && info "paste the three STATUS_REPORT_* lines from JS Servery, then Enter and Ctrl+D"
+    local line key value url="" id="" secret=""
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line="${line%$'\r'}"
+        [[ "$line" =~ ^[[:space:]]*(STATUS_REPORT_URL|STATUS_REPORT_ID|STATUS_REPORT_KEY)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
+        key="${BASH_REMATCH[1]}"
+        value="${BASH_REMATCH[2]}"
+        value="${value%"${value##*[![:space:]]}"}"
+        case "$key" in
+            STATUS_REPORT_URL) url="$value" ;;
+            STATUS_REPORT_ID)  id="$value" ;;
+            STATUS_REPORT_KEY) secret="$value" ;;
+        esac
+    done
+    [[ "$url" =~ ^https://[a-z0-9.-]+(:[0-9]+)?/api/js-servers/report$ ]] || die "STATUS_REPORT_URL must be https://<central>/api/js-servers/report"
+    [[ "$id" =~ ^srv_[0-9a-f]{24}$ ]] || die "STATUS_REPORT_ID must be srv_ + 24 hex characters"
+    [[ "$secret" =~ ^[0-9a-f]{64}$ ]] || die "STATUS_REPORT_KEY must be 64 hex characters"
+    env_set STATUS_REPORT_URL "$url"
+    env_set STATUS_REPORT_ID "$id"
+    env_set STATUS_REPORT_KEY "$secret"
+    chmod 600 "$ENV_FILE"
+    info "STATUS_REPORT_* written to .env (the key is not shown) - copy .env into Bitwarden again"
+    step "Restarting the API with the new values"
+    dc up -d --wait --wait-timeout 300 app queue scheduler
+    step "First report"
+    if dc exec -T app php artisan system:check >/dev/null; then
+        info "sent - the server shows up in JS Servery within a minute"
+    else
+        warn "a check of this installation fails - the report was sent anyway; see Core → Stav systému"
+    fi
+}
+
+# -----------------------------------------------------------------------------
+# @description Checks the scheduled jobs and the host status (warnings only - a new server gets
+#   them with its first release).
+# -----------------------------------------------------------------------------
+check_host() {
+    step "Checking the scheduled jobs and the host status"
+    if [[ -z "$(env_get RELEASE)" ]]; then
+        info "no release yet - the first release sets them up"
+        return 0
+    fi
+    local -a problems=()
+    local jobs age
+    jobs="$(crontab -l 2>/dev/null || true)"
+    grep -qF "$CRON_MARK" <<< "$jobs" || problems+=("the nightly backup is not scheduled - $APP_DIR/deploy.sh install-cron")
+    grep -qF "$CRON_HOST_MARK" <<< "$jobs" || problems+=("the host status is not scheduled - $APP_DIR/deploy.sh install-cron")
+    if [[ -f "$HOST_STATUS_FILE" ]]; then
+        age=$(( $(date +%s) - $(stat -c %Y "$HOST_STATUS_FILE") ))
+        (( age > 1800 )) && problems+=("$HOST_STATUS_FILE is $((age / 60)) minutes old - is cron running? (systemctl status cron)")
+    else
+        problems+=("$HOST_STATUS_FILE is missing - $APP_DIR/deploy.sh install-cron")
+    fi
+    local p
+    for p in "${problems[@]}"; do warn "$p"; done
+    [[ ${#problems[@]} -eq 0 ]] && info "OK (backup and host status scheduled, host status fresh)"
+    return 0
 }
 
 cmd_status() {
@@ -576,6 +792,12 @@ cmd_status() {
     dc ps --format 'table {{.Service}}\t{{.Status}}'
     step "Backups"
     find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort | tail -n 5 | sed 's/^/      /'
+    step "Host status"
+    if [[ -f "$HOST_STATUS_FILE" ]]; then
+        info "written $(( ($(date +%s) - $(stat -c %Y "$HOST_STATUS_FILE")) / 60 )) min ago ($HOST_STATUS_FILE)"
+    else
+        info "not written yet - $APP_DIR/deploy.sh install-cron"
+    fi
     step "Disk"
     df -h / | tail -n 1 | awk '{ print "      used " $3 " of " $2 " (" $5 "), free " $4 }'
 }
@@ -616,7 +838,9 @@ main() {
         import)          cmd_import "$@" ;;
         create-sysadmin) cmd_create_sysadmin ;;
         install-cron)    cmd_install_cron ;;
-        check)           check_env ;;
+        host-status)     cmd_host_status ;;
+        report-to)       cmd_report_to ;;
+        check)           check_env; check_host ;;
         status)          cmd_status ;;
         ci)              cmd_ci ;;
         *) sed -n '/^# @description/,/^# @usage/p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;

@@ -223,11 +223,20 @@ tím je ověřené i SMTP `noreply@`. Při `--if-none` se nic nestane, když sys
 
 ## 9. Zálohy
 
-Před každým vydáním se zálohuje automaticky. Noční zálohu zapni jednou:
+Před každým vydáním se zálohuje automaticky. Noční zálohu a stav hostitele nastaví každé vydání
+samo (`deploy.sh install-cron` na konci `release`; `provision.sh` taky). Ručně – např. po vydání,
+které ještě udělal starší `deploy.sh`:
 
 ```bash
 ssh klient-vps '/srv/app/deploy.sh install-cron && /srv/app/deploy.sh backup manual'
 ```
+
+- Cron uživatele `deploy`: záloha ve 02:40 a **stav hostitele každých 10 minut**
+  (`deploy.sh host-status` → `/srv/app/status/host.json`: poslední záloha a kopie na záložní
+  server, kontejnery, čekající bezpečnostní aktualizace, potřeba restartu – bez tajemství). Soubor
+  je připojený do kontejnerů jen pro čtení a ukazuje ho Core → Stav systému
+  (`deploy/system_status.md`). `deploy.sh check` i `./dev.sh verify` hlídají, že oba záznamy
+  cronu existují a stav je čerstvý.
 
 - Každý den ve 02:40 → `/srv/app/backups/<datum>-nightly/`: `db.sql.gz` (konzistentní dump),
   `storage.tar.gz` (`storage/app`: nahrané soubory, překlady), `RELEASE`, `SHA256SUMS`.
@@ -387,13 +396,15 @@ Podrobně pro vývojáře (přidání / přejmenování / smazání klíče): `a
 **Na serveru** (`ssh klient-vps`):
 
 ```bash
-/srv/app/deploy.sh status                    # verze, kontejnery, zálohy, disk
+/srv/app/deploy.sh status                    # verze, kontejnery, zálohy, stav hostitele, disk
 # celková kontrola z tvého počítače (jen čte): ./dev.sh verify – kapitola 17
 /srv/app/deploy.sh rollback [--with-db]
 /srv/app/deploy.sh backup manual
 /srv/app/deploy.sh restore-db <složka v backups/>   # potvrzení doménou, před tím záloha pre-restore
 /srv/app/deploy.sh import <složka>           # db.sql[.gz] + storage.tar.gz
-/srv/app/deploy.sh check
+/srv/app/deploy.sh check                     # .env + naplánované úlohy + stav hostitele
+/srv/app/deploy.sh install-cron              # noční záloha + stav hostitele (dělá i každé vydání)
+ssh -t klient-vps /srv/app/deploy.sh report-to   # připojit k JS Servery (deploy/js_servers.md)
 cd /srv/app && docker compose logs -f --tail=100 app   # logy (proxy, app, queue, scheduler, db)
 ```
 

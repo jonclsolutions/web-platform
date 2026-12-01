@@ -40,7 +40,7 @@ web-platform/
 │   ├── compose.prod.yaml  production stack of a VPS (proxy, app, queue, scheduler, db) → /srv/app/compose.yaml
 │   ├── production.docker.env.example  template of /srv/app/.env on the VPS
 │   ├── vps/bootstrap.sh one-time preparation of a fresh Ubuntu VPS (Docker, user deploy, SSH, firewall)
-│   ├── vps/deploy.sh    releases, rollback, backups on the VPS (/srv/app/deploy.sh)
+│   ├── vps/deploy.sh    releases, rollback, backups, host status (cron), JS Servery connection on the VPS (/srv/app/deploy.sh)
 │   ├── vps/provision.sh one run from your computer: new server + .env + GitHub environment + first release
 │   ├── release.sh       a release: changelog → commit → tag → push (./dev.sh release <tag>)
 │   ├── dependencies.sh  known vulnerabilities of the production packages (./dev.sh deps-audit / deps-fix)

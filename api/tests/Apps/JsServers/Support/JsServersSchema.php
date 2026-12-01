@@ -63,7 +63,8 @@ final class JsServersSchema
         });
         Schema::create('js_servers_recipients', function (Blueprint $t) {
             $t->id();
-            $t->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
+            $t->unsignedInteger('user_id')->unique();
+            $t->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
             $t->timestamp('created_at')->nullable();
         });
         Schema::create('js_servers_alerts', function (Blueprint $t) {

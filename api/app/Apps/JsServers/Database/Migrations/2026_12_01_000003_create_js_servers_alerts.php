@@ -14,6 +14,9 @@
  *     NO foreign key - the row of a deleted server stays (with its name and domain) until its
  *     resolved e-mails are delivered.
  * @note Technical data only (names of the checks, account ids of the sysadmins).
+ * @note `user_id` is an unsigned integer like `users.id` (a big integer cannot reference it on
+ *   MySQL); a table left without its foreign key by the first version of this migration is made
+ *   again (it could hold nothing - the migration never finished).
  * @dependencies users
  */
 
@@ -28,11 +31,19 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // a table left by the first version of this migration: on MySQL its foreign key failed
+        // (a big integer column against the unsigned integer users.id) after the table was made -
+        // empty, without the key; it is made again
+        if (Schema::hasTable('js_servers_recipients') && Schema::getForeignKeys('js_servers_recipients') === []) {
+            Schema::drop('js_servers_recipients');
+        }
         if (!Schema::hasTable('js_servers_recipients')) {
             Schema::create('js_servers_recipients', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
+                // the same type as users.id (unsigned integer)
+                $table->unsignedInteger('user_id')->unique();
                 $table->timestamp('created_at')->nullable();
+                $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
             });
         }
         if (!Schema::hasTable('js_servers_alerts')) {

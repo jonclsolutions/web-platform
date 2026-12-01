@@ -844,10 +844,12 @@ class ServerAlertsTest extends TestCase
     }
 
     /**
-     * @description The migration creates both tables (and does nothing when they exist), down()
-     *   removes them again.
-     * @input The test tables dropped; up(); up() again; down(); down() again.
-     * @output Tables with their columns; no error; tables gone.
+     * @description The migration creates both tables (and does nothing when they exist; the
+     *   recipients with the foreign key to users), down() removes them again; a recipients table
+     *   left without its foreign key (the first version failed on MySQL) is made again.
+     * @input The test tables dropped; up(); up() again; down(); down() again; a recipients table
+     *   without the key; up().
+     * @output Tables with their columns and the key; no error; tables gone; the key there.
      */
     public function test_the_migration(): void
     {
@@ -860,9 +862,22 @@ class ServerAlertsTest extends TestCase
         $this->assertTrue(Schema::hasColumns('js_servers_alerts', ['id', 'server_id', 'name', 'domain', 'open', 'resolved', 'created_at', 'updated_at']));
         $migration->up();
 
+        $this->assertSame(['user_id'], Schema::getForeignKeys('js_servers_recipients')[0]['columns']);
+        $this->assertSame('users', Schema::getForeignKeys('js_servers_recipients')[0]['foreign_table']);
+
         $migration->down();
         $this->assertFalse(Schema::hasTable('js_servers_alerts'));
         $this->assertFalse(Schema::hasTable('js_servers_recipients'));
         $migration->down();
+
+        // the table left by the first version (MySQL made it, its foreign key failed): made again
+        Schema::create('js_servers_recipients', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('user_id')->unique();
+            $table->timestamp('created_at')->nullable();
+        });
+        $migration->up();
+        $this->assertCount(1, Schema::getForeignKeys('js_servers_recipients'));
+        $this->assertTrue(Schema::hasTable('js_servers_alerts'));
     }
 }
