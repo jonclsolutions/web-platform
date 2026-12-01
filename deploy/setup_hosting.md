@@ -287,6 +287,7 @@ a v Bitwardenu.
    | `SITE_DOMAIN` | doména **bez** www, např. `jonclsolutions.com` |
    | `ACME_EMAIL` | `sysadmin@<domena>` |
    | `APP_URL`, `FRONTEND_URL` | `https://<domena>` (obě stejné) |
+   | `APP_TIMEZONE` | časové pásmo klienta, např. `Europe/Prague`, `Europe/Madrid`, `Atlantic/Canary` – nastav **před prvním spuštěním** a už neměň (posunuly by se uložené časy) |
    | `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `REDIS_PASSWORD` | z bodu 2 |
    | `DB_DATABASE`, `DB_USERNAME` | nech `app` / `app` (nikdy `root`) |
    | `MAIL_USERNAME`, `MAIL_FROM_ADDRESS` | `noreply@<domena>` |

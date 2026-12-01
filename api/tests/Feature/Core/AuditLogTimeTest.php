@@ -90,6 +90,29 @@ class AuditLogTimeTest extends TestCase
     }
 
     /**
+     * @description The zone of the installation comes from APP_TIMEZONE (default Europe/Prague) and
+     *   is used for a new row: an installation in Madrid in summer stores its own local time.
+     * @input config/app.php; app.timezone; Europe/Madrid with now 2026-07-01 10:00 UTC.
+     * @output env('APP_TIMEZONE', 'Europe/Prague') in the config; Europe/Prague in the tests;
+     *   stored '2026-07-01 12:00:00'.
+     */
+    public function test_the_zone_comes_from_the_env(): void
+    {
+        $this->assertStringContainsString("'timezone' => env('APP_TIMEZONE', 'Europe/Prague')", (string) file_get_contents(config_path('app.php')));
+        $this->assertSame('Europe/Prague', config('app.timezone'));
+
+        config(['app.timezone' => 'Europe/Madrid']);
+        date_default_timezone_set('Europe/Madrid');
+        try {
+            $this->travelTo(Carbon::parse('2026-07-01 10:00:00', 'UTC'));
+            $log = CoreLog::create(['origin' => 'x', 'event_type' => 'update', 'module' => 'M', 'description' => 'd', 'user_id_plain' => '0', 'user_plain' => 's']);
+            $this->assertSame('2026-07-01 12:00:00', DB::table('core_logs')->where('id', $log->id)->value('created_at'));
+        } finally {
+            date_default_timezone_set('Europe/Prague');
+        }
+    }
+
+    /**
      * @description A database that did not write UTC is left alone (the session time of MySQL /
      *   MariaDB differs from UTC, another driver): nothing moves; neither on an application in UTC.
      * @input A row 2026-12-01 23:14:00; the migration with a connection reporting the driver

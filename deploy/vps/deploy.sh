@@ -160,6 +160,12 @@ check_env() {
     for v in APP_URL FRONTEND_URL; do
         [[ "$(env_get "$v")" == "https://$domain" ]] || errors+=("$v must be https://$domain (is '$(env_get "$v")')")
     done
+    v="$(env_get APP_TIMEZONE)"
+    if [[ -z "$v" ]]; then
+        warnings+=("APP_TIMEZONE is empty - Europe/Prague is used; set the zone of the client (production.docker.env.example)")
+    elif [[ ! "$v" =~ ^[A-Za-z]+(/[A-Za-z0-9_+-]+){0,2}$ || ( -d /usr/share/zoneinfo && ! -f "/usr/share/zoneinfo/$v" ) ]]; then
+        errors+=("APP_TIMEZONE '$v' is not a time zone (an IANA name such as Europe/Madrid)")
+    fi
     [[ "$(env_get SESSION_SECURE_COOKIE)" == "true" ]] || errors+=("SESSION_SECURE_COOKIE must be 'true'")
     [[ "$(env_get LOG_LEVEL)" =~ ^(debug)?$ ]] && warnings+=("LOG_LEVEL is 'debug' or empty - logs grow fast and may contain personal data (use warning)")
 

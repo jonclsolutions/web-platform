@@ -21,7 +21,11 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
 
-    'timezone' => 'Europe/Prague',
+    // Time zone of the installation (APP_TIMEZONE, an IANA name such as Europe/Madrid): the times
+    // the database keeps, the e-mails, exports and the filters by day. The admin shows times in the
+    // zone of the browser. Chosen once - changing it on a running installation shifts the stored
+    // times (deploy/production.docker.env.example).
+    'timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
 
 
     'locale' => env('APP_LOCALE', 'en'),

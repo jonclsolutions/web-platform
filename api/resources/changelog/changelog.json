@@ -26,6 +26,13 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "System status: four checks of the server itself - backups (the newest older than 26 h is an error), containers (a stopped or unhealthy service is an error), security updates and restart of the system, and the age of the host status written by deploy.sh every 10 minutes. JS Servery shows them too."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "Installation: the time zone is set in .env (APP_TIMEZONE, default Europe/Prague) - for a client in another zone. Set it before the first start; deploy.sh check refuses an unknown zone."
         }
     ],
     "releases": [
