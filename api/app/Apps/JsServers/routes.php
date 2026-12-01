@@ -14,7 +14,7 @@
  *   permissions.
  * @note `POST js-servers/report` - the reports of the servers: no sign-in, the HMAC signature of
  *   the key of the server (ReportController / ReportReceiver), 60 per minute per address (route) and
- *   20 per minute per server (controller).
+ *   20 accepted reports per minute per server (controller).
  * @dependencies ServerController, ServerReportController, AlertSettingsController, JsServersLogController,
  *   ReportController; middleware
  *   `auth:sanctum`, `sysadmin`, `throttle`.

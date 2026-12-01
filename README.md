@@ -44,6 +44,8 @@ web-platform/
 │   ├── vps/provision.sh one run from your computer: new server + .env + GitHub environment + first release
 │   ├── release.sh       a release: changelog → commit → tag → push (./dev.sh release <tag>)
 │   ├── dependencies.sh  known vulnerabilities of the production packages (./dev.sh deps-audit / deps-fix)
+│   ├── system_status.md Core → Stav systému: checks, e-mails, troubleshooting (Czech)
+│   ├── js_servers.md    JS Servery on the central installation: adding a server, protocol, troubleshooting (Czech)
 │   ├── setup_hosting.md FORPSI step by step: domain, e-mail, VPS, DNS (Czech)
 │   └── deploy_workflow.md GitHub Actions + VPS: automated releases step by step (Czech)
 ├── .github/workflows/   ci.yml (unit tests of every push / PR), release.yml (tag v* → images → VPS)
@@ -412,6 +414,7 @@ from `/srv/app/.env` on its server at run time.
 | [deploy/setup_hosting.md](deploy/setup_hosting.md) | FORPSI: domain, e-mail (noreply@ / info@ / sysadmin@), SPF / DKIM / DMARC, VPS, SSH key, `bootstrap.sh`, `/srv/app/.env`, Turnstile, DNS |
 | [deploy/deploy_workflow.md](deploy/deploy_workflow.md) | GitHub Actions: deploy key, environment `production`, first release, sysadmin, backups, releases, rollback, moving an existing site, a new client (fork) |
 | [deploy/system_status.md](deploy/system_status.md) | Core → Stav systému (sysadmin only): the checks every 10 minutes, limits, e-mails, what the API may contain, adding a check, troubleshooting |
+| [deploy/js_servers.md](deploy/js_servers.md) | JS Servery (central installation, sysadmin only): switching it on, adding a server of a client, new key / block / delete, states and e-mails, the report protocol, security, troubleshooting |
 
 **Changelog** – one file, `api/resources/changelog/changelog.json`: every change that matters to
 an administrator adds an entry to `unreleased` **in the same commit** (English, short, for the
@@ -461,7 +464,9 @@ limit, fail2ban, SSH) - one line PASS / WARN / FAIL per check, exit code 1 on a 
 itself every 10 minutes - database, migrations, cache, queue worker, failed jobs, scheduler, disk,
 storage, certificate, environment, e-mail delivery, version - keeps 7 days of history and e-mails
 the sysadmins who switched it on when a check fails and when it is fixed
-([deploy/system_status.md](deploy/system_status.md)).
+([deploy/system_status.md](deploy/system_status.md)). Every installation can also send it to the central installation
+jonclsolutions.com, whose application **JS Servery** shows all the servers of the clients in one place
+and e-mails when one fails or goes silent ([deploy/js_servers.md](deploy/js_servers.md)).
 
 `/srv/app/deploy.sh check` refuses a production `.env` that would break production or open a hole
 (debug on, http URLs, missing / invalid `APP_KEY`, `log` mailer, test Turnstile keys, payment

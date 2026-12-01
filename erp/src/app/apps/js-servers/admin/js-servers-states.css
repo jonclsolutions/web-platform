@@ -29,4 +29,3 @@
 .jss-state--warn { background: var(--color-amber-50); border-color: var(--color-amber-200); color: var(--color-amber-800); }
 .jss-state--fail,
 .jss-state--silent { background: var(--color-rose-50); border-color: var(--color-rose-200); color: var(--color-rose-700); }
-

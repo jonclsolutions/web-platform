@@ -193,6 +193,16 @@ final class ReportReceiver
     }
 
     /**
+     * @description Refuses a body announced over MAX_BYTES before it is read (ReportController).
+     * @param string $ip Address of the sender.
+     * @return array{0: string, 1: null} [TOO_LARGE, null]
+     */
+    public function refuseTooLarge(string $ip): array
+    {
+        return $this->refuse(self::TOO_LARGE, 'too large', null, $ip);
+    }
+
+    /**
      * @description Writes a refusal to the server log (see the class description).
      * @param string $code Result code.
      * @param string $reason Short reason.

@@ -11,8 +11,9 @@
  *   reported yet; the commands for SSH to copy; the results of the report (the shared
  *   StatusChecksComponent - a report is a run of the system status of the server); the history of
  *   7 days (the shared grid - a click lists the reports of the hour); the last reports. The "⋯" menu
- *   of the card: edit, a new key (shown once), block / unblock, delete (a new key and deleting ask
- *   for the own password - the interceptor of the admin).
+ *   of the card: the shown report as TXT / JSON (loaded with `?export=` so the server logs the
+ *   download; the text of Core → Stav systému), edit, a new key (shown once), block / unblock,
+ *   delete (a new key and deleting ask for the own password - the interceptor of the admin).
  * @note Refreshes itself every minute while the browser tab is visible (quietly); of quick clicks
  *   only the answer of the last one is shown (request numbers).
  * @dependencies DataHandler (`js-servers/servers/{id}…`), AdminLocalizationService (sections
@@ -36,11 +37,13 @@ import { StatusChecksComponent } from '../../../../admin/components/status-check
 import { StatusHistoryGridComponent } from '../../../../admin/components/status-history-grid/status-history-grid.component';
 import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
 import { Button } from '../../../../shared/interfaces/button';
-import { HistoryCell } from '../../../../admin/core-pages/system-status/system-status.models';
+import { HistoryCell, reportFileName, reportText } from '../../../../admin/core-pages/system-status/system-status.models';
+import { adminDateFormat } from '../../../../admin/shared-date/admin-date-format';
 import { ServerFormComponent } from '../server-form/server-form.component';
 import { ServerCredentialsComponent } from '../server-credentials/server-credentials.component';
 import {
-  JsServer, ServerOverview, ServerReport, ServerReportSummary, ServerState, ServerWithCredentials, ageText, minutesSince, sshCommands, toGridHistory,
+  JsServer, ServerOverview, ServerReport, ServerReportSummary, ServerState, ServerWithCredentials, ageText, minutesSince, reportAsRun,
+  serverReportJson, sshCommands, toGridHistory,
 } from '../js-servers.models';
 
 @Component({
@@ -81,6 +84,8 @@ export class ServerDetailComponent implements OnInit {
   readonly credentials = signal<ServerWithCredentials | null>(null);
   /** An action of the menu is running. */
   readonly busy = signal(false);
+  /** A report is being downloaded. */
+  readonly downloading = signal(false);
   /** The SSH commands were copied (null = not yet, false = the browser refused). */
   readonly copied = signal<boolean | null>(null);
   /** Current time (ms). */
@@ -195,10 +200,15 @@ export class ServerDetailComponent implements OnInit {
 
   // ── actions ─────────────────────────────────────────────────────────────────
 
-  /** @description Items of the "⋯" menu of the card. */
+  /** @description Items of the "⋯" menu of the card (the downloads only with a report). */
   get actions(): Button[] {
     const blocked = this.server()?.is_blocked ?? false;
+    const downloads: Button[] = this.report() ? [
+      { action: 'download_txt', label: this.coreText('download_txt'), class: '' },
+      { action: 'download_json', label: this.coreText('download_json'), class: '' },
+    ] : [];
     return [
+      ...downloads,
       { action: 'edit', label: this.strings.action_edit, class: '' },
       { action: 'key', label: this.strings.action_key, class: '' },
       { action: 'block', label: blocked ? this.strings.action_unblock : this.strings.action_block, class: '' },
@@ -208,15 +218,71 @@ export class ServerDetailComponent implements OnInit {
 
   /**
    * @description An item of the "⋯" menu was chosen.
-   * @param action edit | key | block | delete (anything else is ignored).
+   * @param action download_txt | download_json | edit | key | block | delete (anything else is ignored).
    */
   async onAction(action: string): Promise<void> {
     const server = this.server();
     if (!server || this.busy()) return;
+    if (action === 'download_txt') this.download(server, 'txt');
+    if (action === 'download_json') this.download(server, 'json');
     if (action === 'edit') this.editing.set(true);
     if (action === 'key') await this.newKey(server);
     if (action === 'block') await this.toggleBlock(server);
     if (action === 'delete') await this.remove(server);
+  }
+
+  /**
+   * @description Downloads the shown report: loads it with `?export=<format>` (the server writes
+   *   the download to the log of JS Servery) and saves the file built from the answer.
+   * @param server The server.
+   * @param format 'txt' or 'json'.
+   */
+  download(server: JsServer, format: 'txt' | 'json'): void {
+    const report = this.report();
+    if (!report || this.downloading()) return;
+    this.downloading.set(true);
+    this.dataHandler.get<ServerReport>(`js-servers/servers/${server.id}/reports/${report.id}?export=${format}`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: fresh => {
+          this.downloading.set(false);
+          this.saveReport(server, fresh, format);
+        },
+        error: () => this.downloading.set(false),
+      });
+  }
+
+  /**
+   * @description Builds the report file (the text of Core → Stav systému with the version and the
+   *   environment of the installation, or JSON) and lets the browser save it.
+   * @param server The server.
+   * @param report The report.
+   * @param format 'txt' or 'json'.
+   */
+  private saveReport(server: JsServer, report: ServerReport, format: 'txt' | 'json'): void {
+    const generatedAt = new Date();
+    const run = reportAsRun(report);
+    let content: string;
+    if (format === 'json') {
+      content = serverReportJson(server, report, generatedAt);
+    } else {
+      const locale = this.i18n.getDateLocale();
+      const lines = reportText(run, {
+        host: server.domain, generatedAt, locale, text: key => this.coreTextOrNull(key),
+        formatTime: value => new DatePipe(locale).transform(value, adminDateFormat(this.i18n, 'datetime_seconds')) ?? '',
+      }).split('\n');
+      lines.splice(1, 0, `${this.fill('version', { version: report.version })} · ${report.environment}`);
+      content = lines.join('\n');
+    }
+    const blob = new Blob([content], { type: format === 'json' ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = reportFileName(server.domain, new Date(run.created_at ?? generatedAt), format);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 
   /**
@@ -390,6 +456,23 @@ export class ServerDetailComponent implements OnInit {
    */
   fill(key: string, values: Record<string, string | number>): string {
     return Object.entries(values).reduce((text, [name, value]) => text.split(`{${name}}`).join(String(value)), this.text(key) ?? '');
+  }
+
+  /**
+   * @description A text of the core section `system-status` (the shared report), the key without it.
+   * @param key Key inside `system-status`.
+   */
+  coreText(key: string): string {
+    return this.coreTextOrNull(key) ?? key;
+  }
+
+  /**
+   * @description A text of the core section `system-status`, null when it has none.
+   * @param key Key inside `system-status`.
+   */
+  private coreTextOrNull(key: string): string | null {
+    const value = this.i18n.getValue(`system-status.${key}`);
+    return value && value !== 'Cannot load text' ? value : null;
   }
 
   /**

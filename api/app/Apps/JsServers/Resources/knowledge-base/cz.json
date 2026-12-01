@@ -103,7 +103,7 @@
                 "Příkazy pro SSH ke zkopírování (uživatel deploy, složka /srv/app).",
                 "Kontroly z hlášení – stejné jako v Core → Stav systému na serveru klienta.",
                 "Historie 7 dní po hodinách; kliknutím na hodinu se vypíší všechna hlášení té hodiny, kliknutím na hlášení se otevře.",
-                "Menu ⋯: Upravit (název, doména), Nový klíč, Zablokovat / Odblokovat, Smazat. Nový klíč a smazání potvrdíte heslem."
+                "Menu ⋯: Stáhnout zprávu (TXT nebo JSON – zobrazené hlášení, stažení se zapíše do logu), Upravit (název, doména), Nový klíč, Zablokovat / Odblokovat, Smazat. Nový klíč a smazání potvrdíte heslem."
               ]
             }
           ]

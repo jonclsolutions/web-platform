@@ -103,7 +103,7 @@
                 "SSH commands to copy (user deploy, folder /srv/app).",
                 "The checks of the report - the same as Core → System status on the server of the client.",
                 "History of 7 days by hours; a click on an hour lists all reports of the hour, a click on a report opens it.",
-                "Menu ⋯: Edit (name, domain), New key, Block / Unblock, Delete. A new key and deleting are confirmed with the password."
+                "Menu ⋯: Download the report (TXT or JSON - the shown report, the download is written to the log), Edit (name, domain), New key, Block / Unblock, Delete. A new key and deleting are confirmed with the password."
               ]
             }
           ]

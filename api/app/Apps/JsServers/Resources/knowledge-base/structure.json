@@ -5,7 +5,7 @@
       "group": "js-servers",
       "order": 10,
       "permission": "sysadmin",
-      "devNote": "ServersComponent (route 'js-servers/servers') and ServerDetailComponent ('js-servers/servers/:id'), both appAccessGuard + sysadminGuard. API js-servers/servers (ServerController: list with state blocked|never|silent|ok|warn|fail, add / edit / block, POST {id}/key and DELETE with RequiresPasswordConfirmation, the key shown once in data.credentials, Cache-Control no-store), js-servers/servers/{id}/reports (ServerReportController: overview, ?hour, one report). The results and the grid are the shared core components StatusChecksComponent / StatusHistoryGridComponent (texts of the core section system-status). Silent = no report for js-servers.silent_after_minutes (30)."
+      "devNote": "ServersComponent (route 'js-servers/servers') and ServerDetailComponent ('js-servers/servers/:id'), both appAccessGuard + sysadminGuard. API js-servers/servers (ServerController: list with state blocked|never|silent|ok|warn|fail, add / edit / block, POST {id}/key and DELETE with RequiresPasswordConfirmation, the key shown once in data.credentials, Cache-Control no-store), js-servers/servers/{id}/reports (ServerReportController: overview, ?hour, one report - with ?export=txt|json the download of the \"⋯\" menu, logged by LogDataExport into js_servers_logs). The results and the grid are the shared core components StatusChecksComponent / StatusHistoryGridComponent (texts of the core section system-status). Silent = no report for js-servers.silent_after_minutes (30)."
     },
     {
       "id": "js-servers-settings",
@@ -19,7 +19,7 @@
       "group": "js-servers",
       "order": 900,
       "permission": "sysadmin",
-      "devNote": "AuditLogPageComponent (core) with JS_SERVERS_AUDIT_LOG (js-servers-logs.config.ts), route 'js-servers/logs' (appAccessGuard + sysadminGuard), API GET js-servers/logs (JsServersLogController, table js_servers_logs, middleware 'sysadmin'). JS Servery has no permissions - sysadmin only, switched on by JS_SERVERS_ENABLED (central installation only). Reports of the servers: POST js-servers/report (ReportController, ReportReceiver - no sign-in, HMAC of the key of the server, ±5 min, nonce unique per server, 64 KB, 20/min per server, 60/min per address; 401 the same for every refusal, refusals only to the server log), table js_servers_reports (7 days, js-servers:prune hourly)."
+      "devNote": "AuditLogPageComponent (core) with JS_SERVERS_AUDIT_LOG (js-servers-logs.config.ts), route 'js-servers/logs' (appAccessGuard + sysadminGuard), API GET js-servers/logs (JsServersLogController, table js_servers_logs, middleware 'sysadmin'). JS Servery has no permissions - sysadmin only, switched on by JS_SERVERS_ENABLED (central installation only). Reports of the servers: POST js-servers/report (ReportController, ReportReceiver - no sign-in, HMAC of the key of the server, ±5 min, nonce unique per server, 64 KB (also an announced Content-Length, before reading), 20 accepted reports/min per server (forged ones never count), 60/min per address; 401 the same for every refusal, refusals only to the server log), table js_servers_reports (7 days, js-servers:prune hourly)."
     }
   ]
 }

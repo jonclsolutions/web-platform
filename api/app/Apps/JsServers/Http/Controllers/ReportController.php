@@ -9,7 +9,9 @@
  *   sign-in: a server proves itself by the HMAC signature of its own key (ReportReceiver checks
  *   everything). Answers: 202 accepted; 401 refused (any problem of the headers, the time, the id
  *   or the signature - the same answer); 409 the same report again; 413 too large; 422 the body
- *   breaks the format; 429 too many (per address by the route, per server here).
+ *   breaks the format; 429 too many (per address by the route, per server here - only the
+ *   accepted reports of a server count, so a forged report naming its id cannot use up its limit).
+ * @note A body announced (Content-Length) over 64 KB is refused before it is read.
  * @note Exists only on the central installation (the application switched on). The answers carry
  *   nothing of the server or of the reason (the server log has it).
  * @dependencies ReportReceiver, RateLimiter
@@ -45,13 +47,22 @@ class ReportController extends Controller
      */
     public function store(Request $request, ReportReceiver $receiver): JsonResponse
     {
+        // a body announced over the limit is refused before it is read
+        if ((int) $request->header('Content-Length', '0') > ReportReceiver::MAX_BYTES) {
+            [$result] = $receiver->refuseTooLarge((string) $request->ip());
+
+            return response()->json(['message' => 'Report refused.'], self::STATUS[$result]);
+        }
+
+        // only accepted (validly signed) reports count - a forged report naming the id of a server
+        // can never use up its limit and silence it (the route limits every address)
         $id = (string) $request->header('X-Report-Id', '');
-        $limiter = 'js-servers-report:' . (preg_match('/^srv_[0-9a-f]{24}$/', $id) ? $id : 'invalid');
-        if (RateLimiter::tooManyAttempts($limiter, self::PER_SERVER_PER_MINUTE)) {
+        $limiter = 'js-servers-report:' . $id;
+        $named = (bool) preg_match('/^srv_[0-9a-f]{24}$/', $id);
+        if ($named && RateLimiter::tooManyAttempts($limiter, self::PER_SERVER_PER_MINUTE)) {
             return response()->json(['message' => 'Too many reports.'], 429)
                 ->header('Retry-After', (string) RateLimiter::availableIn($limiter));
         }
-        RateLimiter::hit($limiter, 60);
 
         [$result] = $receiver->receive($request->getContent(), [
             'id'        => $id,
@@ -59,6 +70,9 @@ class ReportController extends Controller
             'nonce'     => $request->header('X-Report-Nonce'),
             'signature' => $request->header('X-Report-Signature'),
         ], (string) $request->ip());
+        if ($result === ReportReceiver::ACCEPTED) {
+            RateLimiter::hit($limiter, 60);
+        }
 
         return $result === ReportReceiver::ACCEPTED
             ? response()->json(['data' => ['accepted' => true]], 202)

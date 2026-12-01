@@ -7,8 +7,8 @@
  * @description Unit tests of ServerDetailComponent (JS Servery → a server): the card of the last
  *   report, the notices of a blocked / silent / new server, the SSH commands with copying, the
  *   results and the grid (shared components), the last reports and the reports of an hour, an older
- *   report and back, only the answer of the last click; the "⋯" actions (edit, a new key shown once,
- *   block / unblock, delete) with their confirmations; a missing server, a failed load and the
+ *   report and back, only the answer of the last click; the "⋯" actions (download TXT / JSON, edit,
+ *   a new key shown once, block / unblock, delete) with their confirmations; a missing server, a failed load and the
  *   quiet refresh.
  * @dependencies src/testing/admin-test-helpers.ts (data handler, i18n, confirm dialog stubs).
  */
@@ -52,6 +52,7 @@ describe('ServerDetailComponent', () => {
     'js-servers.section_history': 'Historie {days} dní', 'js-servers.server_info': 'ID serveru: {id}', 'js-servers.key_confirm_text': 'Klíč {name}?',
     'js-servers.block_confirm_text': 'Blokovat {name}?', 'js-servers.unblock_confirm_text': 'Odblokovat {name}?', 'js-servers.delete_confirm_text': 'Smazat {name}?',
     'system-status.overall_fail': 'Chyba', 'system-status.overall_ok': 'Vše v pořádku', 'system-status.trigger_schedule': 'automaticky',
+    'system-status.report_title': 'Stav systému – {host}', 'system-status.download_txt': 'Stáhnout zprávu (TXT)',
   };
 
   /** Renders the detail with the answer of GET js-servers/servers/5/reports. */
@@ -236,14 +237,15 @@ describe('ServerDetailComponent', () => {
    *   first, POSTs and shows the key once; block / unblock ask and PUT; delete asks, DELETEs and
    *   goes back to the list; a refused confirmation does nothing; failures free the page.
    * @input The menu items; each action; confirm false for one; failing requests.
-   * @output Items edit / key / block / delete (unblock for a blocked server); requests and results as above.
+   * @output Items download_txt / download_json / edit / key / block / delete (unblock for a blocked
+   *   server; without a report no downloads); requests and results as above.
    */
   it('runs the actions of the server', async () => {
     render();
     const page = fixture.componentInstance;
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
-    expect(page.actions.map(a => a.action)).toEqual(['edit', 'key', 'block', 'delete']);
-    expect(page.actions[2].label).toBe('js-servers.action_block');
+    expect(page.actions.map(a => a.action)).toEqual(['download_txt', 'download_json', 'edit', 'key', 'block', 'delete']);
+    expect(page.actions[4].label).toBe('js-servers.action_block');
 
     await page.onAction('edit');
     fixture.detectChanges();
@@ -266,7 +268,7 @@ describe('ServerDetailComponent', () => {
     (ctx.dataHandler as any).put.and.returnValue(of(server({ is_blocked: true, state: 'blocked' })));
     await page.onAction('block');
     expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('js-servers/servers/5/block', { blocked: true });
-    expect(page.actions[2].label).toBe('js-servers.action_unblock');
+    expect(page.actions[4].label).toBe('js-servers.action_unblock');
     (ctx.dataHandler as any).put.and.returnValue(of(server()));
     await page.onAction('block');
     expect((ctx.dataHandler as any).put).toHaveBeenCalledWith('js-servers/servers/5/block', { blocked: false });
@@ -301,7 +303,70 @@ describe('ServerDetailComponent', () => {
     expect(ctx.confirm.open).not.toHaveBeenCalled();
     page.onEdited(server());
     expect(page.overview()).toBeNull();
+    expect(page.actions.map(a => a.action)).toEqual(['edit', 'key', 'block', 'delete']);
     expect(page.actions[2].label).toBe('js-servers.action_block');
+  });
+
+  /**
+   * @description The shown report is downloaded from the "⋯" menu: loaded with `?export=` (logged
+   *   by the server) and saved - TXT as the text of Core → Stav systému with the domain, the
+   *   version and the environment; JSON with the server (no key) and the report; nothing while a
+   *   download runs or without a report; a failed download frees the menu; a report without the
+   *   time of its run is named by when it came.
+   * @input Menu → TXT; → JSON; a download running; no report; a failing request; a report without
+   *   run_at; a report without any time.
+   * @output GET …/reports/30?export=txt / json; the text has the title with firma.cz, 'verze 2026.12.1
+   *   · production' as its 2nd line and the checks; the JSON has server.domain and report.id, no
+   *   secret; names 'stav-systemu-firma.cz-….txt' / '.json'; no more requests; downloading false;
+   *   named by received_at; named by the time of the download.
+   */
+  it('downloads the shown report', async () => {
+    render();
+    const page = fixture.componentInstance;
+    const blobs: Blob[] = [];
+    spyOn(URL, 'createObjectURL').and.callFake((blob: Blob | MediaSource) => { blobs.push(blob as Blob); return 'blob:test'; });
+    spyOn(URL, 'revokeObjectURL');
+    const names: string[] = [];
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { names.push(this.download); });
+    (ctx.dataHandler as any).get.and.returnValue(of(latest));
+
+    expect(page.actions.slice(0, 2).map(a => a.label)).toEqual(['Stáhnout zprávu (TXT)', 'download_json']);
+    await page.onAction('download_txt');
+    await page.onAction('download_json');
+
+    expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('js-servers/servers/5/reports/30?export=txt');
+    expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('js-servers/servers/5/reports/30?export=json');
+    const text = await blobs[0].text();
+    const lines = text.split('\n');
+    expect(lines[0]).toBe('Stav systému – firma.cz');
+    expect(lines[1]).toBe('verze 2026.12.1 · production');
+    expect(text).toContain('disk_space');
+    const json = JSON.parse(await blobs[1].text());
+    expect([json.server.domain, json.report.id, JSON.stringify(json).includes('secret')]).toEqual(['firma.cz', 30, false]);
+    expect(names[0]).toMatch(/^stav-systemu-firma\.cz-\d{4}-\d{2}-\d{2}-\d{4}\.txt$/);
+    expect(names[1]).toMatch(/\.json$/);
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+
+    page.downloading.set(true);
+    page.download(server(), 'txt');
+    page.downloading.set(false);
+    page.overview.set({ ...overview(), latest: null });
+    page.download(server(), 'txt');
+    expect((ctx.dataHandler as any).get).toHaveBeenCalledTimes(2);
+
+    page.overview.set(overview());
+    (ctx.dataHandler as any).get.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    page.download(server(), 'txt');
+    expect(page.downloading()).toBeFalse();
+
+    (ctx.dataHandler as any).get.and.returnValue(of({ ...latest, run_at: null, received_at: '2026-12-01T10:05:00Z' }));
+    page.download(server(), 'json');
+    expect(names[2]).toMatch(/^stav-systemu-firma\.cz-2026-12-01-\d{4}\.json$/);
+
+    // no time at all (never sent by the API): the time of the download, an empty time in the text
+    (ctx.dataHandler as any).get.and.returnValue(of({ ...latest, run_at: null, received_at: null }));
+    page.download(server(), 'txt');
+    expect(names[3]).toMatch(/^stav-systemu-firma\.cz-\d{4}-\d{2}-\d{2}-\d{4}\.txt$/);
   });
 
   /**

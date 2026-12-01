@@ -100,7 +100,8 @@ docker compose exec app php artisan system:check
 ### Hlášení na centrálu (JS Servery)
 
 Je-li v `.env` vyplněné `STATUS_REPORT_URL`, `STATUS_REPORT_ID` a `STATUS_REPORT_KEY` (všechny tři
-dá centrála jonclsolutions.com při přidání serveru – ukáže je jen jednou), pošle instalace po
+dá centrála jonclsolutions.com při přidání serveru – ukáže je jen jednou, postup:
+`deploy/js_servers.md`), pošle instalace po
 každém běhu (plánovač, tlačítko, záloha workerem) souhrn na centrálu
 (`App\Support\SystemStatus\StatusReporter`):
 
@@ -198,6 +199,7 @@ Po opravě stiskněte **Zkontrolovat teď** (nebo spusťte `system:check`) – p
 
 - Stav hostitele (zálohy, kontejnery, bezpečnostní aktualizace) z `deploy.sh check --json`
   systemd časovače, připojený do aplikace jen pro čtení.
-- Aplikace **JS Servery** (`js-servers`, jen sysadmin) na centrální instalaci: ostatní instalace
-  posílají podepsaný souhrn; přidání serveru bude popsané tady.
-- Volitelné bezpečné akce a externí ping.
+- ✅ Aplikace **JS Servery** (`js-servers`, jen sysadmin) na centrální instalaci: ostatní instalace
+  posílají podepsaný souhrn, centrála ukazuje přehled a posílá e-maily – zapnutí, přidání serveru
+  a řešení potíží: `deploy/js_servers.md`.
+- Volitelné bezpečné akce a externí ping (hlídá i výpadek samotné centrály).

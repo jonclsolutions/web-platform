@@ -66,7 +66,7 @@
             "area": "js-servers",
             "part": "admin",
             "audience": "sysadmin",
-            "text": "JS Servery: the overview of the servers (problems first, a \"problems only\" filter), adding a server with its key shown only once, and the detail of a server - last report, checks, 7 days of history by hours, SSH commands, edit, new key, block and delete."
+            "text": "JS Servery: the overview of the servers (problems first, a \"problems only\" filter), adding a server with its key shown only once, and the detail of a server - last report, checks, 7 days of history by hours, SSH commands, the report as TXT / JSON, edit, new key, block and delete."
         },
         {
             "type": "added",

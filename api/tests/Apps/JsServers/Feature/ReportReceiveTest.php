@@ -30,7 +30,6 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -294,26 +293,28 @@ class ReportReceiveTest extends TestCase
         $this->assertSame(0, JsServersReport::count());
         $this->assertNull($this->server->fresh()->last_report_at);
 
-        RateLimiter::clear('js-servers-report:' . $this->server->report_id);
         $this->send(['run' => ['created_at' => null, 'checks' => []] + $run])->assertStatus(202);
         $this->assertSame(['warn', null], [JsServersReport::sole()->status, JsServersReport::sole()->run_at]);
     }
 
     /**
-     * @description Limits: a body over 64 KB is 413; one server may send 20 reports a minute, then
-     *   429 with Retry-After (another server is not affected); requests with an invalid id share
-     *   one counter; one address 60 a minute (the route).
-     * @input A 70 KB body; 21 reports of the test server; one of another server; 21 requests with
-     *   an invalid id; the route of the endpoint.
-     * @output 413; 20 × 202 + 429; 202 for the other; 20 × 401 + 429; middleware throttle:60,1.
+     * @description Limits: a body over 64 KB is 413 (also when only announced so); one server may
+     *   send 20 reports a minute, then 429 with Retry-After (another server is not affected);
+     *   requests with an invalid id are refused (401) and count for no server; one address 60 a
+     *   minute (the route).
+     * @input A 70 KB body; a small body announced as 70 000 bytes; 21 reports of the test server;
+     *   one of another server; 21 requests with an invalid id; the route of the endpoint.
+     * @output 413 ×2, nothing stored; 20 × 202 + 429; 202 for the other; 21 × 401; middleware
+     *   throttle:60,1.
      */
     public function test_the_limits(): void
     {
         Log::shouldReceive('stack')->andReturnSelf();
         Log::shouldReceive('warning');
         $this->send(['padding' => str_repeat('x', 70_000)])->assertStatus(413);
+        $this->send([], ['Content-Length' => '70000'])->assertStatus(413);
+        $this->assertSame(0, JsServersReport::count());
 
-        RateLimiter::clear('js-servers-report:' . $this->server->report_id);
         for ($i = 0; $i < 20; $i++) {
             $this->send()->assertStatus(202);
         }
@@ -322,11 +323,33 @@ class ReportReceiveTest extends TestCase
         $this->send(['report_id' => $other->report_id], ['X-Report-Id' => $other->report_id], str_repeat('cd', 32))->assertStatus(202);
 
         for ($i = 0; $i < 21; $i++) {
-            $this->send([], ['X-Report-Id' => 'bad'])->assertStatus($i < 20 ? 401 : 429);
+            $this->send([], ['X-Report-Id' => 'bad'])->assertStatus(401);
         }
         $route = collect(app('router')->getRoutes()->getRoutes())->first(fn ($route) => $route->uri() === 'api/js-servers/report');
         $this->assertContains('throttle:60,1,js-servers-report', $route->gatherMiddleware());
         $this->assertNotContains('auth:sanctum', $route->gatherMiddleware());
+    }
+
+    /**
+     * @description Forged reports naming the id of a server (a wrong signature) never use up the
+     *   limit of the server - its own reports still come in; replays of its reports neither.
+     * @input 25 reports with the id of the test server signed with another key; one replayed
+     *   report; then a valid report.
+     * @output 25 × 401; 409; 202.
+     */
+    public function test_forged_reports_cannot_silence_a_server(): void
+    {
+        Log::shouldReceive('stack')->andReturnSelf();
+        Log::shouldReceive('warning');
+        for ($i = 0; $i < 25; $i++) {
+            $this->send([], [], str_repeat('cd', 32))->assertStatus(401);
+        }
+        $nonce = bin2hex(random_bytes(16));
+        $this->send([], ['X-Report-Nonce' => $nonce])->assertStatus(202);
+        $this->send([], ['X-Report-Nonce' => $nonce])->assertStatus(409);
+
+        $this->send()->assertStatus(202);
+        $this->assertSame(2, JsServersReport::count());
     }
 
     /**

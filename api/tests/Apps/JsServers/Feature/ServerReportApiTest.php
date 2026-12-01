@@ -16,8 +16,10 @@
 
 namespace Tests\Apps\JsServers\Feature;
 
+use App\Apps\JsServers\Models\JsServersLog;
 use App\Apps\JsServers\Models\JsServersReport;
 use App\Apps\JsServers\Models\JsServersServer;
+use App\Models\Core\CoreLog;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
@@ -171,5 +173,30 @@ class ServerReportApiTest extends TestCase
         $states = collect($this->getJson('/api/js-servers/servers')->json('data'))->pluck('state', 'domain')->all();
 
         $this->assertSame(['a1.cz' => 'blocked', 'a2.cz' => 'never', 'a3.cz' => 'silent', 'a4.cz' => 'ok', 'a5.cz' => 'warn', 'a6.cz' => 'fail'], $states);
+    }
+
+    /**
+     * @description Downloading a report (the "⋯" menu of the detail) loads it with `?export=`: the
+     *   server writes one row to the log of JS Servery (never Core → Logs); an unknown format is
+     *   not logged.
+     * @input GET …/reports/{id}?export=txt; ?export=json; ?export=pdf.
+     * @output 200 ×3; 2 rows export_txt / export_json, module Export, the path in the description;
+     *   no row in core_logs.
+     */
+    public function test_a_download_is_logged(): void
+    {
+        $server = $this->server();
+        $report = $this->report($server, 'fail', now());
+        $this->signIn($this->sysadmin());
+
+        foreach (['txt', 'json', 'pdf'] as $format) {
+            $this->getJson("/api/js-servers/servers/{$server->id}/reports/{$report->id}?export={$format}")->assertOk()->assertJsonPath('data.id', $report->id);
+        }
+
+        $logs = JsServersLog::query()->orderBy('id')->get();
+        $this->assertSame(['export_txt', 'export_json'], $logs->pluck('event_type')->all());
+        $this->assertSame(['Export', 'Export'], $logs->pluck('module')->all());
+        $this->assertStringContainsString("api/js-servers/servers/{$server->id}/reports/{$report->id}", (string) $logs[0]->description);
+        $this->assertSame(0, CoreLog::query()->where('description', 'like', '%js-servers%')->count());
     }
 }

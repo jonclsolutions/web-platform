@@ -7,11 +7,11 @@
  * @description Types of the API of JS Servery (js-servers/servers…, js-servers/settings) and pure helpers of its pages:
  *   the state of a server, problems first, the counts of the states, the history in the shape of
  *   the shared grid, the commands for SSH, the age of a report, the check of a domain (the same
- *   rule as the API).
+ *   rule as the API), the downloaded report as JSON.
  * @dependencies system-status.models of the core (RunStatus, SystemCheckResult, SystemHistoryHour).
  */
 
-import type { RunStatus, SystemCheckResult, SystemHistoryHour } from '../../../admin/core-pages/system-status/system-status.models';
+import type { RunStatus, SystemCheckResult, SystemHistoryHour, SystemRun } from '../../../admin/core-pages/system-status/system-status.models';
 
 /** State of a server in the overview (API JsServersServer::state()). */
 export type ServerState = 'blocked' | 'never' | 'silent' | 'ok' | 'warn' | 'fail';
@@ -173,4 +173,31 @@ export function ageText(minutes: number): { key: string; values: Record<string, 
   if (minutes < 60) return { key: 'ago_minutes', values: { minutes } };
   if (minutes < 1440) return { key: 'ago_hours', values: { hours: Math.floor(minutes / 60) } };
   return { key: 'ago_days', values: { days: Math.floor(minutes / 1440) } };
+}
+
+/**
+ * @description A report in the shape of a run of the system status (the shared report text of
+ *   Core → Stav systému): its time is the time of the run at the server, else when it came.
+ * @param report The report.
+ * @returns The run.
+ */
+export function reportAsRun(report: ServerReport): SystemRun {
+  return {
+    id: report.id, status: report.status, trigger: report.trigger, created_at: report.run_at ?? report.received_at,
+    duration_ms: report.duration_ms, failed: report.failed, warnings: report.warnings, checks: report.checks,
+  };
+}
+
+/**
+ * @description The downloaded report as JSON: the server (never its key), the time of the
+ *   download and the report as the API sent it.
+ * @param server The server.
+ * @param report The report.
+ * @param generatedAt Time of the download.
+ * @returns Pretty-printed JSON.
+ */
+export function serverReportJson(server: JsServer, report: ServerReport, generatedAt: Date): string {
+  return JSON.stringify({
+    server: { name: server.name, domain: server.domain, report_id: server.report_id }, generated_at: generatedAt.toISOString(), report,
+  }, null, 2) + '\n';
 }
