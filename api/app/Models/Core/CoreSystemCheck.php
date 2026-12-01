@@ -20,9 +20,9 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property int $id
  * @property string $status ok | warn | fail (the worst result).
- * @property string $trigger schedule | manual.
+ * @property string $trigger schedule | manual | watchdog.
  * @property array<int, array{key: string, status: string, code: string, values: array<string, int|float|bool|string>}> $checks
- * @property array<int, string>|null $open_alerts Keys of the failing checks a problem e-mail went out for.
+ * @property array<string, mixed>|null $open_alerts Alert state of the e-mails (SystemStatusAlerts::state()).
  * @property int $duration_ms How long the run took.
  * @property \Illuminate\Support\Carbon|null $created_at Time of the run.
  */
@@ -30,6 +30,8 @@ class CoreSystemCheck extends Model
 {
     public const TRIGGER_SCHEDULE = 'schedule';
     public const TRIGGER_MANUAL = 'manual';
+    /** @description Run by the queue worker because the scheduler stopped (SystemStatusWatchdog). */
+    public const TRIGGER_WATCHDOG = 'watchdog';
 
     public const UPDATED_AT = null;
 

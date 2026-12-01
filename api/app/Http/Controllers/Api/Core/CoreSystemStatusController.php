@@ -110,7 +110,8 @@ class CoreSystemStatusController extends Controller
      * @description Start of an hour from its ISO text - null for an impossible date (month 13,
      *   hour 25 …), which PHP would otherwise roll over into another hour.
      * @param string $value ISO text matching HOUR_PATTERN.
-     * @return Carbon|null The hour in UTC.
+     * @return Carbon|null The hour in the time zone of the application - the database stores the
+     *   local time of the application (config app.timezone), so the query must use it too.
      */
     private static function parseHour(string $value): ?Carbon
     {
@@ -120,7 +121,7 @@ class CoreSystemStatusController extends Controller
             return null;
         }
 
-        return Carbon::instance($date)->utc();
+        return Carbon::instance($date)->setTimezone((string) config('app.timezone'));
     }
 
     /**

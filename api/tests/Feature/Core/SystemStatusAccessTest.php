@@ -191,6 +191,47 @@ class SystemStatusAccessTest extends TestCase
     }
 
     /**
+     * @description The traces of the system status in Core → Logs are the sysadmin's only: an
+     *   account with core-logs-view (and every other permission) never gets the rows of the module
+     *   CoreSystemStatus nor the export rows of its reports - not in the list, a filter, the
+     *   search nor the detail (404); its other rows (an export of the log itself) it reads; the
+     *   sysadmin reads all of them.
+     * @input Sysadmin: check now, report TXT, e-mails on, export of the log; then an account with
+     *   every permission lists the log (all, module filter, search), opens the hidden rows; then the
+     *   sysadmin lists it.
+     * @output Reader: no CoreSystemStatus row, no "api/core/system-status" text, the log export
+     *   row present; filter / search empty; 404 ×3. Sysadmin: 3 hidden rows + the export of the log.
+     */
+    public function test_the_log_rows_are_the_sysadmins_only(): void
+    {
+        $sysadmin = $this->sysadmin();
+        $this->signIn($sysadmin);
+        $run = $this->postJson('/api/core/system-status/check')->assertCreated()->json('data');
+        $this->getJson("/api/core/system-status/runs/{$run['id']}?export=txt")->assertOk();
+        $this->putJson('/api/core/system-status/notifications', ['email' => true])->assertOk();
+        $this->getJson('/api/core/logs?export=csv&per_page=5')->assertOk();
+
+        $hidden = fn (array $row) => $row['module'] === 'CoreSystemStatus' || str_contains((string) $row['description'], 'api/core/system-status');
+        $all = $this->getJson('/api/core/logs?no_pagination=1')->assertOk()->json('data');
+        $secret = array_values(array_filter($all, $hidden));
+        $this->assertCount(3, $secret);
+        $this->assertNotEmpty(array_filter($all, fn (array $row) => str_contains((string) $row['description'], 'from api/core/logs')));
+
+        $this->signIn($this->userWith(self::EVERYTHING));
+        $rows = $this->getJson('/api/core/logs?no_pagination=1')->assertOk()->json('data');
+        $this->assertSame([], array_values(array_filter($rows, $hidden)));
+        $this->assertNotEmpty(array_filter($rows, fn (array $row) => str_contains((string) $row['description'], 'from api/core/logs')));
+        $this->getJson('/api/core/logs?module=CoreSystemStatus')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/core/logs?search=system-status')->assertOk()->assertJsonCount(0, 'data');
+        foreach ($secret as $row) {
+            $this->getJson("/api/core/logs/{$row['id']}")->assertNotFound();
+        }
+
+        $this->signIn($sysadmin);
+        $this->getJson("/api/core/logs/{$secret[0]['id']}")->assertOk();
+    }
+
+    /**
      * @description The middleware without a signed-in account (normally refused earlier by
      *   auth:sanctum): 401 and an unauthenticated attempt.
      * @input EnsureSysadmin::handle() without a user.

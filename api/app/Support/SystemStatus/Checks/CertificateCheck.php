@@ -9,8 +9,8 @@
  *   (config app.frontend_url, else app.url) expires. Expired or fewer than
  *   `thresholds.certificate_fail_days` = fail, fewer than `certificate_warn_days` = warn (Caddy
  *   renews about 30 days ahead - a certificate this close means the renewal fails); the server
- *   cannot reach its own address = warn `unverifiable`; an address without HTTPS (a local copy) =
- *   skip.
+ *   cannot reach its own address = warn `unverifiable`; an address without HTTPS = warn
+ *   `not_https` (everywhere - also on a local copy, the tool checks the conditions of production).
  * @note Values: `days` - never the host.
  * @dependencies CertificateProbe, config app / system_status
  */
@@ -41,7 +41,8 @@ class CertificateCheck implements SystemCheck
     {
         $parts = parse_url((string) (config('app.frontend_url') ?: config('app.url')));
         if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') === '') {
-            return CheckResult::skip('not_https');
+            // a public address without HTTPS is a problem of production - a warning everywhere
+            return CheckResult::warn('not_https');
         }
 
         $expires = $this->probe->expiresAt($parts['host'], (int) ($parts['port'] ?? 443), (float) config('system_status.certificate_timeout_seconds', 3));

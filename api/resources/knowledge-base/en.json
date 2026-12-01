@@ -4019,12 +4019,12 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "The page, the orange dot of Core and the e-mails are for the sysadmin role only - no permission opens them to anybody else. Every refused attempt is recorded in the [Security monitoring](/admin/core/security-events)."
+              "content": "The page, the orange dot of Core, the e-mails and the records of the checks in the System log are for the sysadmin role only - no permission opens them to anybody else. Every refused attempt is recorded in the [Security monitoring](/admin/core/security-events)."
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "The tool is meant for the production server and checks the same way everywhere. On a local copy some checks therefore do not pass - the scheduler (off locally, ./dev.sh up --with-scheduler starts it), the HTTPS certificate and the environment (local); that is expected."
+              "content": "The tool is meant for the production server and checks the same way everywhere. On a local copy some checks therefore do not pass - the scheduler (off locally, ./dev.sh up --with-scheduler starts it), the HTTPS certificate, the environment (local), sending e-mails (mailer log) and the version (dev); that is expected."
             }
           ]
         },
@@ -4069,7 +4069,7 @@
                 },
                 {
                   "title": "HTTPS certificate",
-                  "text": "Days until the certificate of the public address expires. Warning below 21 days, failure below 7 days (Caddy renews it about a month ahead)."
+                  "text": "Days until the certificate of the public address expires. Warning below 21 days, failure below 7 days (Caddy renews it about a month ahead). An address without HTTPS = warning."
                 },
                 {
                   "title": "Environment",
@@ -4077,17 +4077,17 @@
                 },
                 {
                   "title": "E-mail delivery",
-                  "text": "E-mails really leave (not only to the log) and none failed in the queue in 24 hours."
+                  "text": "E-mails really leave (not only to the log - a warning everywhere, also locally), the alerts of the System status were delivered and no e-mail failed in the queue in 24 hours."
                 },
                 {
                   "title": "Version",
-                  "text": "The running version of the release. Production without a version = warning."
+                  "text": "The running version of the release. Without a version (not built as a release) = warning."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "The limits are set in api/config/system_status.php and the page shows them under every check. A check that does not apply to the installation (e.g. HTTPS on a local copy) is grey - Not applicable."
+              "content": "The limits are set in api/config/system_status.php and the page shows them under every check. A check that does not apply to the installation (a queue without a worker) is grey - Not applicable."
             }
           ]
         },
@@ -4116,8 +4116,9 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "The card Last check shows its state, time, whether it ran automatically or by hand, how long it took and when the next automatic one runs. Below are the Results of the last check - one row per check, problems first, with the limits.",
-                "The history of 7 days is a grid: a row = a day, a cell = an hour (6 automatic checks), coloured by the worst result of the hour - five fine checks and one warning = orange. A click on a cell lists every check of that hour under the grid (e.g. after a server update at 16:30 you see at once that only the check at 16:40 failed); a click on a check opens it (card Older check, button Back to the last one). Show the last checks returns to the list of the last runs.",
+                "The card Last check shows its state, time (and how long ago), whether it ran automatically, by hand or as a backup (run by the queue worker because the scheduler stopped), how long it took and when the next automatic one runs - shown only when the last check found the scheduler fine. Below are the Results of the last check - one row per check, problems first, with the limits.",
+                "The history of 7 days is a grid: a row = a day, a cell = an hour (6 automatic checks), coloured by the worst result of the hour - five fine checks and one warning = orange. A click on a cell lists every check of that hour under the grid (e.g. after a server update at 16:30 you see at once that only the check at 16:40 failed); a click on a check opens it (card Older check, button Back to the last one). Show the last checks returns to the list of the last runs. The list of the selected hour refreshes itself every minute.",
+                "The grid works with the keyboard too: Tab jumps to a cell (the newest hour), the left and right arrows move between the hours with a check, up and down to the same hour of another day, Enter lists the checks of the hour.",
                 "Last checks lists the 10 newest runs - they open too; older ones are found through their hour in the grid.",
                 "When the last check is older than 30 minutes the page says The checks are not running - the scheduler seems to be stopped and the shown state may be old.",
                 "The Core tab shows an orange dot while the newest check reports a failure or a warning (or the checks stopped). Opening the page does not clear it - fixing the problem does."
@@ -4165,7 +4166,10 @@
               "items": [
                 "An e-mail comes only on a failure (red), never on a warning.",
                 "One e-mail when a check starts to fail and one when it works again. A check that keeps switching sends at most one e-mail an hour.",
-                "The e-mails are sent at once, not through the queue - so an alert about a stopped queue does not wait in it.",
+                "No e-mail gets lost: until an e-mail is delivered (e.g. the mail server is down) it is sent again with every check (every 10 minutes). The check Sending e-mails shows how many alerts wait.",
+                "Who switches the e-mails on during an ongoing failure gets its e-mail with the next check (and later that it is resolved). Who switches them off during a failure gets no resolved e-mail.",
+                "When the scheduler stops, the queue worker runs the checks and the e-mail as a backup (within 35 minutes at the latest). After an outage of the whole server it gives the scheduler 5 minutes to start, so it sends no false alarm. When the worker stops, the scheduler finds out.",
+                "The e-mails are sent at once, not through the queue - so an alert about a stopped queue does not wait in it. The mail server is given 15 seconds at most (MAIL_TIMEOUT), so a check never hangs.",
                 "The subject holds the company name and the domain of the installation - with several installations you see at once which one reports."
               ]
             }
@@ -4195,7 +4199,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "When the whole database or the whole server is down, the check has nowhere to store its result and nobody to e-mail - the page then says The checks are not running. Such an outage is caught only by monitoring from another server (in preparation)."
+              "content": "When the whole database or the whole server is down, the check has nowhere to store its result and nobody to e-mail - the page then says The checks are not running. The same holds when the scheduler and the queue worker both stop. Such an outage is caught only by monitoring from another server (in preparation)."
             }
           ]
         }

@@ -9,22 +9,37 @@
  *   their history: every check in turn, each one timed and isolated (an unexpected exception is a
  *   `fail` / `crashed` result of that check only - its message goes nowhere, the server log gets
  *   the class of the error, never Core → Logs - see log()), the run stored in core_system_checks,
- *   the problem / resolved e-mails (SystemStatusAlerts) and the runs older than `retention_days`
- *   deleted.
- * @note Called every 10 minutes by `system:check` (scheduler) and by the sysadmin button
- *   "Zkontrolovat teď" (CoreSystemStatusController). When the database itself is down nothing can
+ *   the problem / resolved e-mails (SystemStatusAlerts; the mail check then runs again when
+ *   alert e-mails wait - recheckMail()) and the runs older than `retention_days` deleted.
+ * @note Called every 10 minutes by `system:check` (scheduler), by the sysadmin button
+ *   "Zkontrolovat teď" (CoreSystemStatusController) and by the queue worker when the scheduler has
+ *   stopped (SystemStatusWatchdog). When the database itself is down nothing can
  *   be stored - the run throws and the scheduler logs it (the page then shows the age of the last
  *   run, the Core badge marks the checks as stopped after `stale_after_minutes`).
+ * @note Runs at the same time (the button, the scheduler, the worker) check in parallel but store
+ *   their results and send their e-mails one after another (serialized()), so no e-mail is lost.
  * @dependencies SystemCheck implementations, CoreSystemCheck, SystemStatusAlerts
  */
 
 namespace App\Support\SystemStatus;
 
 use App\Models\Core\CoreSystemCheck;
+use App\Support\SystemStatus\Checks\MailCheck;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 final class SystemStatus
 {
+    /** @description Cache lock of storing a run and sending its e-mails (serialized()). */
+    public const RUN_LOCK = 'system-status:run';
+
+    /** @description The lock is released after this many seconds even if the process dies. */
+    public const RUN_LOCK_SECONDS = 120;
+
+    /** @description Longest wait for the lock (seconds). */
+    public const RUN_LOCK_WAIT = 60;
+
     /**
      * @param SystemStatusAlerts $alerts E-mails of the problems.
      */
@@ -34,27 +49,70 @@ final class SystemStatus
 
     /**
      * @description Runs every check, stores the run, sends the e-mails and prunes the history.
-     * @param string $trigger CoreSystemCheck::TRIGGER_SCHEDULE or TRIGGER_MANUAL.
+     * @param string $trigger CoreSystemCheck::TRIGGER_SCHEDULE, TRIGGER_MANUAL or TRIGGER_WATCHDOG.
      * @return CoreSystemCheck The stored run.
      */
     public function run(string $trigger): CoreSystemCheck
     {
         $start = hrtime(true);
-        $results = array_map(fn (SystemCheck $check) => $this->runOne($check), self::checks());
+        $checks = self::checks();
+        $results = array_map(fn (SystemCheck $check) => $this->runOne($check), $checks);
+        $duration = (int) round((hrtime(true) - $start) / 1_000_000);
 
-        $previous = CoreSystemCheck::query()->orderByDesc('id')->first();
-        $run = CoreSystemCheck::create([
-            'status'      => CheckResult::worst(array_column($results, 'status')),
-            'trigger'     => $trigger,
-            'checks'      => $results,
-            'open_alerts' => [],
-            'duration_ms' => (int) round((hrtime(true) - $start) / 1_000_000),
-        ]);
+        $run = self::serialized(function () use ($trigger, $checks, $results, $duration): CoreSystemCheck {
+            $previous = CoreSystemCheck::query()->orderByDesc('id')->first();
+            $run = CoreSystemCheck::create([
+                'status'      => CheckResult::worst(array_column($results, 'status')),
+                'trigger'     => $trigger,
+                'checks'      => $results,
+                // the alert state goes on even if sending the e-mails crashes (SystemStatusAlerts)
+                'open_alerts' => $previous?->open_alerts ?? [],
+                'duration_ms' => $duration,
+            ]);
 
-        $this->alerts->process($run, $previous);
+            $this->alerts->process($run, $previous);
+            $this->recheckMail($run, $checks);
+
+            return $run;
+        });
         self::prune();
 
         return $run;
+    }
+
+    /**
+     * @description Stores a run and sends its e-mails one run at a time (a cache lock): two runs
+     *   at once (the button and the scheduler, the scheduler and the worker) would both start from
+     *   the same alert state - one would open a problem, the other store a state without it, and
+     *   the resolved e-mail of that problem would be lost. With the lock the second run starts from
+     *   the state of the first. The checks themselves run before, in parallel. When the lock
+     *   cannot be had (the cache is down, another run holds it RUN_LOCK_WAIT seconds) the run is
+     *   stored anyway - better an e-mail twice than never.
+     * @param \Closure(): CoreSystemCheck $store Stores the run and sends its e-mails.
+     * @return CoreSystemCheck
+     */
+    private static function serialized(\Closure $store): CoreSystemCheck
+    {
+        $lock = null;
+        try {
+            $lock = Cache::lock(self::RUN_LOCK, self::RUN_LOCK_SECONDS);
+            $lock->block(self::RUN_LOCK_WAIT);
+        } catch (LockTimeoutException) {
+            $lock = null;
+            self::log('System checks: another run held the lock too long - the run is stored without it.');
+        } catch (\Throwable) {
+            $lock = null;
+        }
+
+        try {
+            return $store();
+        } finally {
+            try {
+                $lock?->release();
+            } catch (\Throwable) {
+                // the lock expires by itself
+            }
+        }
     }
 
     /**
@@ -91,6 +149,36 @@ final class SystemStatus
     {
         $channels = array_values(array_diff((array) config('logging.channels.stack.channels', []), ['database']));
         Log::stack($channels !== [] ? $channels : ['single'])->warning($message);
+    }
+
+    /**
+     * @description The mail check reports the alert e-mails that wait for delivery - known only
+     *   after this run sent them (SystemStatusAlerts). When the run delivered the waiting ones, or
+     *   could not deliver new ones, the mail check runs again so the stored run tells the state
+     *   after the e-mails (not the one of the previous run). A mail check never fails, so the
+     *   e-mails of the run stay right.
+     * @param CoreSystemCheck $run The run, its alert state stored.
+     * @param array<int, SystemCheck> $checks The checks of the run.
+     * @return void
+     */
+    private function recheckMail(CoreSystemCheck $run, array $checks): void
+    {
+        $results = $run->checks ?? [];
+        foreach ($checks as $index => $check) {
+            if (!$check instanceof MailCheck || !isset($results[$index])) {
+                continue;
+            }
+            $waiting = SystemStatusAlerts::state($run->open_alerts)['undelivered'];
+            if (($results[$index]['code'] ?? null) !== 'alerts_undelivered' && $waiting === 0) {
+                return;
+            }
+            $results[$index] = $this->runOne($check);
+            $run->checks = $results;
+            $run->status = CheckResult::worst(array_column($results, 'status'));
+            $run->save();
+
+            return;
+        }
     }
 
     /**

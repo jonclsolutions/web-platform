@@ -410,7 +410,9 @@ admin - not a commit message):
 ```
 
 `type` security / added / changed / fixed / removed; `area` `core` or an application id; `part`
-admin / public; `ref` optional ticket. `php artisan changelog:check` validates it (also a unit
+admin / public; `ref` optional ticket; `audience` optional `sysadmin` - a change of a
+sysadmin-only feature (e.g. the system status), shown on Core → Releases to the sysadmin role
+only (admin part only). `php artisan changelog:check` validates it (also a unit
 test) and refuses a text that reads as Czech. The admin shows it on Core → Releases (the running
 version is in the header of that page; after an update a notice appears only in the module whose part changed). The public part
 of an application shows nothing unless its API manifest enables `publicChangelog()`

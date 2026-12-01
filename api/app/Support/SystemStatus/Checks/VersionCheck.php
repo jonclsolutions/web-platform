@@ -6,9 +6,9 @@
  * @author JS
  * @created 2026
  * @description System check `version`: the running version (config app.version - APP_VERSION of
- *   the production image, `dev` outside an image; also public at GET /api/version). In production
- *   without a version = warn `unknown` (the image was not built by the release workflow), else ok
- *   with the version as information.
+ *   the production image, `dev` outside an image; also public at GET /api/version). Without a
+ *   version = warn `unknown` (not built by the release workflow) - everywhere, also locally (the
+ *   tool checks the conditions of production); else ok with the version as information.
  * @note Values: `version`.
  * @dependencies config app.version
  */
@@ -37,7 +37,7 @@ class VersionCheck implements SystemCheck
             $version = self::DEV;
         }
 
-        return app()->environment('production') && $version === self::DEV
+        return $version === self::DEV
             ? CheckResult::warn('unknown', ['version' => $version])
             : CheckResult::ok('ok', ['version' => $version]);
     }

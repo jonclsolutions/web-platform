@@ -9,7 +9,7 @@
  *   - `core_system_checks` - one row per run of the checks (every 10 minutes by the scheduler or
  *     "Zkontrolovat teď"): the overall state, the result of every check (key, state, code and a
  *     few numbers - never a secret, a path or an error text), how long the run took and the
- *     checks whose problem e-mail is still open (`open_alerts`). Kept 7 days (the run prunes).
+ *     checks whose problem e-mail is still open (`open_alerts`, SystemStatusAlerts::state()). Kept 7 days (the run prunes).
  *   - `core_system_heartbeats` - the last sign of life of a background process (`queue` written
  *     by the queue worker, `scheduler` by the scheduler every minute).
  *   - `users.notify_system_status` - the sysadmin wants an e-mail when a check fails (own

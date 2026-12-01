@@ -112,7 +112,8 @@ describe('system-status.models', () => {
     const today = grid[6].cells;
     expect(today[8]).toEqual(jasmine.objectContaining({ status: 'warn', runs: 3, runId: 5 }));
     expect(today[9]).toEqual(jasmine.objectContaining({ status: 'fail', runs: 2, runId: 8 }));
-    expect(today[7]).toEqual(jasmine.objectContaining({ status: 'none', runs: 0, runId: null }));
+    expect(today[8].hour!.toISOString()).toBe(at(0, 8));
+    expect(today[7]).toEqual(jasmine.objectContaining({ status: 'none', runs: 0, runId: null, hour: null }));
     expect(today[10].status).toBe('none');
     expect(today[11].status).toBe('future');
     expect(grid[3].cells[23]).toEqual(jasmine.objectContaining({ status: 'fail', runs: 6, runId: 3 }));

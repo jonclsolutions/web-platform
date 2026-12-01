@@ -4019,12 +4019,12 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Stránku, oranžovou tečku u Core i e-maily vidí jen role sysadmin - žádné oprávnění je nikomu jinému nezpřístupní. Každý odmítnutý pokus o přístup se zapíše do [Bezpečnostního monitoringu](/admin/core/security-events)."
+              "content": "Stránku, oranžovou tečku u Core, e-maily i záznamy o kontrolách v Logu systému vidí jen role sysadmin - žádné oprávnění je nikomu jinému nezpřístupní. Každý odmítnutý pokus o přístup se zapíše do [Bezpečnostního monitoringu](/admin/core/security-events)."
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Nástroj je pro produkční server a kontroluje všude stejně. Na lokální kopii proto některé kontroly neprojdou - plánovač (lokálně vypnutý, zapne ho ./dev.sh up --with-scheduler), HTTPS certifikát a prostředí (local); je to v pořádku."
+              "content": "Nástroj je pro produkční server a kontroluje všude stejně. Na lokální kopii proto některé kontroly neprojdou - plánovač (lokálně vypnutý, zapne ho ./dev.sh up --with-scheduler), HTTPS certifikát, prostředí (local), odesílání e-mailů (mailer log) a verze (dev); je to v pořádku."
             }
           ]
         },
@@ -4069,7 +4069,7 @@
                 },
                 {
                   "title": "HTTPS certifikát",
-                  "text": "Dny do konce certifikátu veřejné adresy. Varování pod 21 dní, chyba pod 7 dní (Caddy ho obnovuje sám asi měsíc předem)."
+                  "text": "Dny do konce certifikátu veřejné adresy. Varování pod 21 dní, chyba pod 7 dní (Caddy ho obnovuje sám asi měsíc předem). Adresa bez HTTPS = varování."
                 },
                 {
                   "title": "Prostředí",
@@ -4077,17 +4077,17 @@
                 },
                 {
                   "title": "Odesílání e-mailů",
-                  "text": "E-maily opravdu odcházejí (ne jen do logu) a za 24 hodin žádný ve frontě neselhal."
+                  "text": "E-maily opravdu odcházejí (ne jen do logu - varování všude, i lokálně), upozornění Stavu systému se doručila a za 24 hodin žádný e-mail ve frontě neselhal."
                 },
                 {
                   "title": "Verze",
-                  "text": "Běžící verze z vydání. Produkce bez verze = varování."
+                  "text": "Běžící verze z vydání. Bez verze (není sestaveno jako vydání) = varování."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Limity jsou v konfiguraci api/config/system_status.php a stránka je ukazuje pod každou kontrolou. Kontrola, která se instalace netýká (např. HTTPS na lokální kopii), je šedá - Netýká se."
+              "content": "Limity jsou v konfiguraci api/config/system_status.php a stránka je ukazuje pod každou kontrolou. Kontrola, která se instalace netýká (fronta bez workeru), je šedá - Netýká se."
             }
           ]
         },
@@ -4116,8 +4116,9 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Karta Poslední kontrola ukazuje její stav, čas, jestli proběhla automaticky nebo ručně, jak dlouho trvala a kdy proběhne další automatická. Pod ní jsou Výsledky poslední kontroly - každá kontrola na jednom řádku, s problémem první, s limity.",
-                "Historie 7 dní je mřížka: řádek = den, políčko = hodina (6 automatických kontrol), barva podle nejhoršího výsledku té hodiny - pět kontrol v pořádku a jedno varování = oranžová. Kliknutím na políčko se pod mřížkou vypíší všechny kontroly té hodiny (např. po aktualizaci serveru v 16:30 hned uvidíte, že selhala až ta v 16:40); kliknutím na kontrolu ji otevřete (karta Starší kontrola, tlačítko Zpět na poslední). Zobrazit poslední kontroly vrátí seznam posledních běhů.",
+                "Karta Poslední kontrola ukazuje její stav, čas (i jak je to dávno), jestli proběhla automaticky, ručně nebo záložně (spustil ji worker fronty, protože plánovač stojí), jak dlouho trvala a kdy proběhne další automatická - tu ukáže jen tehdy, když poslední kontrola našla plánovač v pořádku. Pod ní jsou Výsledky poslední kontroly - každá kontrola na jednom řádku, s problémem první, s limity.",
+                "Historie 7 dní je mřížka: řádek = den, políčko = hodina (6 automatických kontrol), barva podle nejhoršího výsledku té hodiny - pět kontrol v pořádku a jedno varování = oranžová. Kliknutím na políčko se pod mřížkou vypíší všechny kontroly té hodiny (např. po aktualizaci serveru v 16:30 hned uvidíte, že selhala až ta v 16:40); kliknutím na kontrolu ji otevřete (karta Starší kontrola, tlačítko Zpět na poslední). Zobrazit poslední kontroly vrátí seznam posledních běhů. Seznam vybrané hodiny se každou minutu sám obnoví.",
+              "Mřížka jde ovládat i klávesnicí: Tab skočí na políčko (nejnovější hodinu), šipky vlevo a vpravo přecházejí mezi hodinami s kontrolou, nahoru a dolů na stejnou hodinu jiného dne, Enter vypíše kontroly hodiny.",
                 "Poslední kontroly ukazují 10 nejnovějších běhů - i ty jdou otevřít; starší najdete přes jejich hodinu v mřížce.",
                 "Je-li poslední kontrola starší než 30 minut, stránka hlásí Kontroly neběží - plánovač zřejmě stojí a zobrazený stav může být starý.",
                 "U záložky Core svítí oranžová tečka, dokud nejnovější kontrola hlásí chybu nebo varování (nebo kontroly neběží). Otevření stránky ji nezhasne - zhasne, až je problém vyřešený."
@@ -4165,7 +4166,10 @@
               "items": [
                 "E-mail přijde jen při chybě (červená), ne při varování.",
                 "Jeden e-mail, když kontrola začne selhávat, a jeden, když zase funguje. Kontrola, která pořád přeskakuje, pošle nejvýš jeden e-mail za hodinu.",
-                "E-maily se posílají hned, ne přes frontu - aby varování o zastavené frontě nezůstalo viset právě v ní.",
+              "Žádný e-mail se neztratí: dokud se e-mail nepodaří doručit (např. nefunguje poštovní server), posílá se znovu při každé kontrole (každých 10 minut). Kolik upozornění čeká, ukáže kontrola Odesílání e-mailů.",
+              "Kdo si e-maily zapne během probíhající chyby, dostane e-mail o ní hned při další kontrole (a později i to, že je vyřešená). Kdo si je během chyby vypne, e-mail o vyřešení už nedostane.",
+              "Když stojí plánovač, kontroly i e-mail spustí záložně worker fronty (nejpozději za 35 minut). Po výpadku celého serveru dá plánovači 5 minut na rozběhnutí, takže nepošle falešný poplach. Když stojí worker, zjistí to plánovač.",
+                "E-maily se posílají hned, ne přes frontu - aby varování o zastavené frontě nezůstalo viset právě v ní. Na poštovní server se čeká nejvýš 15 sekund (MAIL_TIMEOUT), takže kontrola nikdy nevisí.",
                 "Předmět obsahuje název firmy a doménu instalace - při správě více instalací hned víte, která hlásí problém."
               ]
             }
@@ -4195,7 +4199,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Když nejde celá databáze nebo celý server, kontrola se nemá kam uložit ani komu poslat e-mail - stránka pak ukáže Kontroly neběží. Takový výpadek zachytí jen sledování z jiného serveru (připravuje se)."
+              "content": "Když nejde celá databáze nebo celý server, kontrola se nemá kam uložit ani komu poslat e-mail - stránka pak ukáže Kontroly neběží. Totéž platí, když stojí zároveň plánovač i worker fronty. Takový výpadek zachytí jen sledování z jiného serveru (připravuje se)."
             }
           ]
         }

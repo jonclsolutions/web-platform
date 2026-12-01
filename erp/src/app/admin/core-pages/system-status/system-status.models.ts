@@ -34,7 +34,8 @@ export interface SystemCheckResult {
 export interface SystemRunSummary {
   id: number;
   status: RunStatus;
-  trigger: 'schedule' | 'manual';
+  /** schedule = the scheduler, manual = "Zkontrolovat teď", watchdog = the queue worker (the scheduler stopped). */
+  trigger: 'schedule' | 'manual' | 'watchdog';
   created_at: string | null;
   duration_ms: number;
   failed: number;
@@ -77,6 +78,12 @@ export interface SystemStatusOverview {
 export interface HistoryCell {
   /** Start of the hour (local). */
   start: Date;
+  /**
+   * Start of the hour of the API (`history[].hour`) the cell shows - asked for its runs and named
+   * in their heading; the same as `start` in a time zone of whole hours, half an hour off in one
+   * like +05:30. Null without a run.
+   */
+  hour: Date | null;
   /** Worst state of the hour, `none` = no run, `future` = not yet. */
   status: RunStatus | 'none' | 'future';
   runs: number;
@@ -235,9 +242,9 @@ export function historyGrid(history: readonly SystemHistoryHour[], now: Date, da
       const start = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour);
       const entry = byHour.get(localHourKey(start));
       if (entry) {
-        cells.push({ start, status: entry.status, runs: entry.runs, runId: entry.run_id });
+        cells.push({ start, hour: new Date(entry.hour), status: entry.status, runs: entry.runs, runId: entry.run_id });
       } else {
-        cells.push({ start, status: start.getTime() > now.getTime() ? 'future' : 'none', runs: 0, runId: null });
+        cells.push({ start, hour: null, status: start.getTime() > now.getTime() ? 'future' : 'none', runs: 0, runId: null });
       }
     }
     rows.push({ date, cells });

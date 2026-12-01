@@ -230,4 +230,42 @@ class ChangelogTest extends TestCase
         $this->assertNull($log->notes('v9'));
         $this->artisan('changelog:notes', ['version' => 'v9'])->assertExitCode(1);
     }
+
+    /**
+     * @description A change of a sysadmin-only feature (`audience: sysadmin`): valid only with
+     *   that value and never for the public part; kept only for a sysadmin reader; a release
+     *   carries the field over.
+     * @input audience sysadmin (admin); audience 'everyone'; audience null; audience sysadmin on a
+     *   public change; a v1 with one change for everybody and one for the sysadmin.
+     * @output No problem for the first; 3 problems; non-sysadmin 1 change, sysadmin 2 (without the
+     *   field in the answer); release keeps the field.
+     */
+    public function test_changes_for_the_sysadmin_only(): void
+    {
+        $only = $this->change() + ['audience' => 'sysadmin'];
+        $this->assertSame([], $this->write(['unreleased' => [$only], 'releases' => []])->problems());
+        $this->assertSame([
+            'unreleased[0]: audience must be one of sysadmin',
+            'unreleased[1]: audience must be one of sysadmin',
+            'unreleased[2]: a public change cannot be for the sysadmin only',
+        ], $this->write(['unreleased' => [
+            $this->change() + ['audience' => 'everyone'],
+            $this->change() + ['audience' => null],
+            $this->change('web', 'public') + ['audience' => 'sysadmin'],
+        ], 'releases' => []])->problems());
+
+        $log = $this->write(['unreleased' => [$only], 'releases' => [
+            ['version' => 'v1', 'date' => '2026-01-01', 'changes' => [$this->change('core', 'admin', 'added'), $only]],
+        ]]);
+        $this->assertCount(1, $log->releasesFor(['core'], null, 'v1')[0]['changes']);
+        $both = $log->releasesFor(['core'], null, 'v1', true)[0]['changes'];
+        $this->assertCount(2, $both);
+        $this->assertArrayNotHasKey('audience', $both[1]);
+        $this->assertSame([], $this->write(['unreleased' => [], 'releases' => [
+            ['version' => 'v1', 'date' => '2026-01-01', 'changes' => [$only]],
+        ]])->releasesFor(['core'], null, 'v1'));
+
+        $this->write(['unreleased' => [$only], 'releases' => []])->release('v2026.02.1', '2026-02-01');
+        $this->assertSame('sysadmin', json_decode((string) file_get_contents($this->file), true)['releases'][0]['changes'][0]['audience']);
+    }
 }

@@ -45,7 +45,10 @@ return [
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            // seconds to wait for the mail server - the alerts of the system status are sent at
+            // once (SystemStatusAlerts), a mail server that does not answer must not hold them;
+            // an empty or invalid MAIL_TIMEOUT keeps 15 (0 would mean "give up at once")
+            'timeout' => ((int) env('MAIL_TIMEOUT', 15)) > 0 ? (int) env('MAIL_TIMEOUT', 15) : 15,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
             'stream' => [
                 'ssl' => [

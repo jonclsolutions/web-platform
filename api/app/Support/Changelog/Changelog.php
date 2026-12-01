@@ -10,7 +10,9 @@
  * written together with every change and shipped in the image of every release:
  *   { "unreleased": [change, …], "releases": [{ "version", "date", "changes": [change, …] }, …] }
  *   change = { "type": security|added|changed|fixed|removed, "area": core|<application id>,
- *              "part": admin|public, "text": "…", "ref": "#57" (optional) }
+ *              "part": admin|public, "text": "…", "ref": "#57" (optional),
+ *              "audience": "sysadmin" (optional - a change of a sysadmin-only feature: the admin
+ *              shows it to the sysadmin role only, never in a public changelog) }
  * Releases are newest first. `deploy/release.sh <tag>` moves `unreleased` under the new version
  * (changelog:release) before the tag; the release workflow refuses a tag without its section
  * (changelog:check --release).
@@ -41,6 +43,9 @@ class Changelog
 
     /** @description Allowed parts of an area. */
     public const PARTS = ['admin', 'public'];
+
+    /** @description Allowed `audience` of a change (none = every reader of its area). */
+    public const AUDIENCES = ['sysadmin'];
 
     /** @description Format of a release version (= the git tag): vYYYY.MM.N, N from 1. */
     public const VERSION_PATTERN = '/^v(\d{4})\.(0[1-9]|1[0-2])\.([1-9]\d{0,3})$/';
@@ -110,6 +115,11 @@ class Changelog
             }
             if (isset($change['ref']) && !preg_match('/^#\d{1,6}$/', (string) $change['ref'])) {
                 $problems[] = "{$where}: ref must look like #57";
+            }
+            if (array_key_exists('audience', $change) && !in_array($change['audience'], self::AUDIENCES, true)) {
+                $problems[] = "{$where}: audience must be one of " . implode(', ', self::AUDIENCES);
+            } elseif (isset($change['audience']) && ($change['part'] ?? null) === 'public') {
+                $problems[] = "{$where}: a public change cannot be for the sysadmin only";
             }
         };
 
@@ -211,9 +221,11 @@ class Changelog
      * @param list<string> $areas Areas to keep.
      * @param string|null $part Only this part (admin / public), null = both.
      * @param string|null $current Running version (config app.version).
+     * @param bool $sysadmin The reader has the sysadmin role - only then the changes with
+     *   `audience: sysadmin` are kept.
      * @return list<array{version: string, date: string, changes: list<array<string, string>>}>
      */
-    public function releasesFor(array $areas, ?string $part = null, ?string $current = null): array
+    public function releasesFor(array $areas, ?string $part = null, ?string $current = null, bool $sysadmin = false): array
     {
         $releases = $this->read()['releases'];
         $versions = array_column($releases, 'version');
@@ -224,6 +236,7 @@ class Changelog
             $changes = array_values(array_filter(
                 $release['changes'] ?? [],
                 fn ($c) => in_array($c['area'] ?? null, $areas, true) && ($part === null || ($c['part'] ?? null) === $part)
+                    && ($sysadmin || !isset($c['audience']))
             ));
             if ($changes === []) {
                 continue;

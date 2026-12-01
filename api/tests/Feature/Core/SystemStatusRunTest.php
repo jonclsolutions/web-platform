@@ -10,8 +10,10 @@
  *   crashing check isolated and logged to the server log only, 7 days of history), the e-mails
  *   (one per problem and one when fixed, only failures, only to the sysadmins who switched them on
  *   and may get e-mails, a cooldown against a check that keeps switching, delivered also when the
- *   cache or the mail server fails), the texts and the content of the e-mail, the Artisan command,
- *   the scheduler entries, the heartbeat of the queue worker and the Core badge.
+ *   cache fails, an undelivered e-mail sent again until delivered, a mail server outage, accounts
+ *   switching the e-mails during a problem), the texts and the content of the e-mail, the Artisan
+ *   command, the scheduler entries, the heartbeat of the queue worker, the backup of a stopped
+ *   scheduler by the worker and the Core badge.
  * @dependencies
  * - Tests\TestCase (SQLite in-memory schema, account helpers).
  */
@@ -25,11 +27,13 @@ use App\Models\User;
 use App\Services\Notifications\CoreNotificationSource;
 use App\Services\Notifications\NotificationContext;
 use App\Support\SystemStatus\CheckResult;
+use App\Support\SystemStatus\Checks\MailCheck;
 use App\Support\SystemStatus\SystemCheck;
 use App\Support\SystemStatus\SystemHeartbeat;
 use App\Support\SystemStatus\SystemStatus;
 use App\Support\SystemStatus\SystemStatusAlerts;
 use App\Support\SystemStatus\SystemStatusTexts;
+use App\Support\SystemStatus\SystemStatusWatchdog;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Queue\Events\JobPopping;
@@ -39,6 +43,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 /**
@@ -124,6 +129,35 @@ class SystemStatusRunTest extends TestCase
         FakeSystemCheck::$result = $result;
 
         return app(SystemStatus::class)->run(CoreSystemCheck::TRIGGER_SCHEDULE);
+    }
+
+    /** @var array<int, array{0: string, 1: string, 2: array<int, string>}> E-mails delivered by flakyMail(). */
+    public static array $delivered = [];
+
+    /**
+     * @description Replaces the mailer: every e-mail is either refused with the error the callback
+     *   returns, or delivered (recorded in $delivered as [kind, recipient, keys]).
+     * @param \Closure(string): (\Throwable|null) $failure Error for a recipient address, null = delivered.
+     * @return void
+     */
+    private function flakyMail(\Closure $failure): void
+    {
+        self::$delivered = [];
+        Mail::shouldReceive('to')->andReturnUsing(fn (string $address) => new class($address, $failure)
+        {
+            public function __construct(private string $address, private \Closure $failure)
+            {
+            }
+
+            public function send(SystemStatusAlertMail $mail): void
+            {
+                $error = ($this->failure)($this->address);
+                if ($error !== null) {
+                    throw $error;
+                }
+                SystemStatusRunTest::$delivered[] = [$mail->kind, $this->address, $mail->keys];
+            }
+        });
     }
 
     /**
@@ -257,43 +291,46 @@ class SystemStatusRunTest extends TestCase
      * @description One e-mail per problem: a new failure is e-mailed and stays open, the same
      *   failure again sends nothing, its fix is e-mailed and closes it, a warning is never
      *   e-mailed; a check that keeps switching gets no second problem e-mail within the cooldown
-     *   (and so no resolved e-mail either), after it again.
+     *   (and so no resolved e-mail either), after it again. The state records who was told.
      * @input Runs: fail, fail, ok, warn, fail (cooldown), ok, 61 min later fail.
-     * @output Mails: problem [fake]; -; resolved [fake]; -; -; -; problem [fake]; open_alerts follow.
+     * @output Mails: problem [fake]; -; resolved [fake]; -; -; -; problem [fake]; the state follows.
      */
     public function test_one_email_per_problem(): void
     {
         $me = $this->optIn($this->sysadmin());
 
-        $this->assertSame(['fake'], $this->runWith(CheckResult::fail('down'))->open_alerts);
+        $this->assertSame(['fake' => [$me->id]], $this->runWith(CheckResult::fail('down'))->open_alerts['open']);
         $this->assertSame([['problem', $me->user_email, ['fake']]], $this->sentMails());
 
-        $this->assertSame(['fake'], $this->runWith(CheckResult::fail('down'))->open_alerts);
+        $this->assertSame(['fake' => [$me->id]], $this->runWith(CheckResult::fail('down'))->open_alerts['open']);
         $this->assertCount(1, $this->sentMails());
 
-        $this->assertSame([], $this->runWith(null)->open_alerts);
+        $this->assertSame(['open' => [], 'resolved' => [], 'undelivered' => 0], $this->runWith(null)->open_alerts);
         $this->assertSame(['resolved', $me->user_email, ['fake']], $this->sentMails()[1]);
 
         $this->runWith(CheckResult::warn('slow'));
-        $this->assertSame([], $this->runWith(CheckResult::fail('down'))->open_alerts);
+        $this->assertSame([], $this->runWith(CheckResult::fail('down'))->open_alerts['open']);
         $this->runWith(null);
         $this->assertCount(2, $this->sentMails());
 
         $this->travel(61)->minutes();
-        $this->assertSame(['fake'], $this->runWith(CheckResult::fail('down'))->open_alerts);
+        $this->assertSame(['fake' => [$me->id]], $this->runWith(CheckResult::fail('down'))->open_alerts['open']);
         $this->assertSame(['problem', $me->user_email, ['fake']], $this->sentMails()[2]);
     }
 
     /**
-     * @description Nobody switched the e-mails on: nothing is sent, the problem is still tracked.
+     * @description Nobody switched the e-mails on: nothing is sent, the problem is still tracked
+     *   (told to nobody) and nothing waits.
      * @input A sysadmin with the choice off; a failing run.
-     * @output No e-mail; open_alerts [fake].
+     * @output No e-mail; open fake = []; undelivered 0.
      */
     public function test_no_recipient_no_email(): void
     {
         $this->sysadmin();
 
-        $this->assertSame(['fake'], $this->runWith(CheckResult::fail('down'))->open_alerts);
+        $state = $this->runWith(CheckResult::fail('down'))->open_alerts;
+        $this->assertSame(['fake' => []], $state['open']);
+        $this->assertSame(0, $state['undelivered']);
         Mail::assertNothingSent();
     }
 
@@ -313,24 +350,192 @@ class SystemStatusRunTest extends TestCase
     }
 
     /**
-     * @description A failing delivery or unreadable recipients never break the run - each is
-     *   written to the server log with the class of the error only.
-     * @input Mail::to throws on the problem e-mail; the roles table is gone for the resolved one.
-     * @output Both runs stored; two log warnings.
+     * @description An e-mail that was not delivered is never marked as sent: the next run sends it
+     *   again (problem and resolved alike) until it is delivered; the number waiting is stored and
+     *   reported by the mail check.
+     * @input Mail server down: a failing run; mail server up: failing run; mail server down: ok run;
+     *   up again: ok run; another ok run.
+     * @output Nothing, undelivered 1, mail check warn alerts_undelivered (1); problem delivered,
+     *   undelivered 0; nothing, resolved waiting for me, undelivered 1; resolved delivered, nothing
+     *   waits; nothing more.
      */
-    public function test_delivery_problems_do_not_break_the_run(): void
+    public function test_an_undelivered_email_is_sent_again(): void
     {
-        $this->optIn($this->sysadmin());
-        Log::shouldReceive('stack')->twice()->andReturnSelf();
-        Log::shouldReceive('warning')->once()->with('System status e-mail was not sent (RuntimeException).');
-        Log::shouldReceive('warning')->once()->with('System status e-mail: the recipients cannot be read (Illuminate\Database\QueryException).');
-        Mail::shouldReceive('to')->once()->andThrow(new \RuntimeException('smtp password wrong'));
+        $me = $this->optIn($this->sysadmin());
+        config(['mail.default' => 'smtp']);
+        $down = true;
+        $this->flakyMail(function () use (&$down) {
+            return $down ? new TransportException('Connection could not be established.') : null;
+        });
 
-        $this->runWith(CheckResult::fail('down'));
-        Schema::drop('user_roles');
+        $state = $this->runWith(CheckResult::fail('down'))->open_alerts;
+        $this->assertSame([], self::$delivered);
+        $this->assertSame(['fake' => []], $state['open']);
+        $this->assertSame(1, $state['undelivered']);
+        $this->assertSame(1, MailCheck::undeliveredAlerts());
+        $this->assertSame(['alerts_undelivered', ['count' => 1, 'mailer' => 'smtp']], [(new MailCheck())->run()->code, (new MailCheck())->run()->values]);
+
+        $down = false;
+        $state = $this->runWith(CheckResult::fail('down'))->open_alerts;
+        $this->assertSame([['problem', $me->user_email, ['fake']]], self::$delivered);
+        $this->assertSame(['fake' => [$me->id]], $state['open']);
+        $this->assertSame(0, $state['undelivered']);
+
+        $down = true;
+        $state = $this->runWith(null)->open_alerts;
+        $this->assertCount(1, self::$delivered);
+        $this->assertSame(['open' => [], 'resolved' => ['fake' => [$me->id]], 'undelivered' => 1], $state);
+
+        $down = false;
+        $this->assertSame(['open' => [], 'resolved' => [], 'undelivered' => 0], $this->runWith(null)->open_alerts);
+        $this->assertSame(['resolved', $me->user_email, ['fake']], self::$delivered[1]);
         $this->runWith(null);
+        $this->assertCount(2, self::$delivered);
+    }
 
+    /**
+     * @description A mail server that does not answer stops the sending of the run after the first
+     *   attempt (the run is not held for every recipient) - all wait for the next run; an error of
+     *   one e-mail (not of the server) does not stop the others. Each logged with the class only.
+     * @input Two recipients; the server down; then the e-mail to the first one fails by itself.
+     * @output One attempt, undelivered 2, one log line; then the second delivered, the first waits
+     *   (undelivered 1); then both told.
+     */
+    public function test_a_mail_server_outage_stops_the_sending_of_the_run(): void
+    {
+        $a = $this->optIn($this->sysadmin(['user_email' => 'a@example.com']));
+        $b = $this->optIn($this->sysadmin(['user_email' => 'b@example.com']));
+        $attempts = 0;
+        $mode = 'down';
+        $this->flakyMail(function (string $address) use (&$attempts, &$mode) {
+            $attempts++;
+
+            return match (true) {
+                $mode === 'down' => new TransportException('timeout'),
+                $mode === 'a' && $address === 'a@example.com' => new \RuntimeException('rendering'),
+                default => null,
+            };
+        });
+        Log::shouldReceive('stack')->twice()->andReturnSelf();
+        Log::shouldReceive('warning')->once()->with('System status e-mails were not sent - the mail server does not answer (Symfony\Component\Mailer\Exception\TransportException); the next run tries again.');
+        Log::shouldReceive('warning')->once()->with('System status e-mail was not sent (RuntimeException); the next run tries again.');
+
+        $this->assertSame(2, $this->runWith(CheckResult::fail('down'))->open_alerts['undelivered']);
+        $this->assertSame(1, $attempts);
+
+        $mode = 'a';
+        $state = $this->runWith(CheckResult::fail('down'))->open_alerts;
+        $this->assertSame([['problem', 'b@example.com', ['fake']]], self::$delivered);
+        $this->assertSame(['fake' => [$b->id]], $state['open']);
+        $this->assertSame(1, $state['undelivered']);
+
+        $mode = 'up';
+        $this->assertSame(['fake' => [$a->id, $b->id]], $this->runWith(CheckResult::fail('down'))->open_alerts['open']);
+        $this->assertSame(['problem', 'a@example.com', ['fake']], self::$delivered[1]);
+    }
+
+    /**
+     * @description A sysadmin who switches the e-mails on during a problem gets its problem e-mail
+     *   (and later the resolved one); the others are not told twice. One who switches them off
+     *   during a problem gets no resolved e-mail.
+     * @input a on; a failing run; b on; a failing run; a off; an ok run.
+     * @output a: problem; b: problem (2nd run, a nothing); resolved to b only; nothing waits.
+     */
+    public function test_switching_the_emails_on_or_off_during_a_problem(): void
+    {
+        $a = $this->optIn($this->sysadmin(['user_email' => 'a@example.com']));
+        $this->runWith(CheckResult::fail('down'));
+        $b = $this->optIn($this->sysadmin(['user_email' => 'b@example.com']));
+        $this->runWith(CheckResult::fail('down'));
+
+        $this->assertSame([['problem', 'a@example.com', ['fake']], ['problem', 'b@example.com', ['fake']]], $this->sentMails());
+
+        DB::table('users')->where('id', $a->id)->update(['notify_system_status' => false]);
+        $this->assertSame(['open' => [], 'resolved' => [], 'undelivered' => 0], $this->runWith(null)->open_alerts);
+        $this->assertSame([['resolved', 'b@example.com', ['fake']]], array_slice($this->sentMails(), 2));
+    }
+
+    /**
+     * @description A check failing again before its resolved e-mail got out: the account still
+     *   knows it as a problem - nothing is sent while it fails (also when it opens again after the
+     *   cooldown, no second problem e-mail), the resolved e-mail goes out once it works.
+     * @input Me told; ok run with the mail server down; failing run (cooldown); 61 min later a
+     *   failing run; an ok run.
+     * @output Resolved waits; held (no e-mail, still waiting); opened again with me told, no e-mail;
+     *   resolved delivered; 2 e-mails in all (problem, resolved).
+     */
+    public function test_a_check_failing_again_before_its_resolved_email(): void
+    {
+        $me = $this->optIn($this->sysadmin());
+        $down = false;
+        $this->flakyMail(function () use (&$down) {
+            return $down ? new TransportException('timeout') : null;
+        });
+        $this->runWith(CheckResult::fail('down'));
+
+        $down = true;
+        $this->assertSame(['fake' => [$me->id]], $this->runWith(null)->open_alerts['resolved']);
+        $down = false;
+        $state = $this->runWith(CheckResult::fail('down'))->open_alerts;
+        $this->assertSame(['open' => [], 'resolved' => ['fake' => [$me->id]], 'undelivered' => 0], $state);
+
+        $this->travel(61)->minutes();
+        $state = $this->runWith(CheckResult::fail('down'))->open_alerts;
+        $this->assertSame(['open' => ['fake' => [$me->id]], 'resolved' => [], 'undelivered' => 0], $state);
+        $this->assertCount(1, self::$delivered);
+
+        $this->runWith(null);
+        $this->assertSame([['problem', $me->user_email, ['fake']], ['resolved', $me->user_email, ['fake']]], self::$delivered);
+    }
+
+    /**
+     * @description Recipients that cannot be read never break the run: nothing is marked as sent,
+     *   the state stays and at least 1 e-mail is reported as waiting; logged with the class only.
+     * @input A failing run delivered; the roles table gone; an ok run.
+     * @output Run stored; resolved waiting for me; undelivered 1; one log line.
+     */
+    public function test_unreadable_recipients_do_not_break_the_run(): void
+    {
+        $me = $this->optIn($this->sysadmin());
+        $this->runWith(CheckResult::fail('down'));
+        Log::shouldReceive('stack')->once()->andReturnSelf();
+        Log::shouldReceive('warning')->once()->with('System status e-mail: the recipients cannot be read (Illuminate\Database\QueryException).');
+        Schema::drop('user_roles');
+
+        $state = $this->runWith(null)->open_alerts;
+
+        $this->assertSame(['open' => [], 'resolved' => ['fake' => [$me->id]], 'undelivered' => 1], $state);
         $this->assertSame(2, CoreSystemCheck::count());
+    }
+
+    /**
+     * @description The stored alert state is read defensively: nothing / a scalar = empty; the list
+     *   of keys of the format before 0364 = open problems told to nobody; bad keys, ids and counts
+     *   are dropped; ids unique and sorted. A new run starts from the state of the previous one.
+     * @input null, 'x', ['fake', 5], a messy state; a stored previous state and a run.
+     * @output The normalised states; the run carries the previous state on.
+     */
+    public function test_the_alert_state_is_read_defensively(): void
+    {
+        $empty = ['open' => [], 'resolved' => [], 'undelivered' => 0];
+        $this->assertSame($empty, SystemStatusAlerts::state(null));
+        $this->assertSame($empty, SystemStatusAlerts::state('x'));
+        $this->assertSame(['open' => ['fake' => []], 'resolved' => [], 'undelivered' => 0], SystemStatusAlerts::state(['fake', 5]));
+        $this->assertSame(
+            ['open' => ['a' => [2, 7], 'b' => []], 'resolved' => ['c' => [3]], 'undelivered' => 0],
+            SystemStatusAlerts::state([
+                'open'        => ['a' => [7, '2', 2, -1, 'x', 1.5], 'b' => 'not a list', 0 => [1], '' => [1]],
+                'resolved'    => ['c' => ['3']],
+                'undelivered' => 'many',
+            ])
+        );
+        $this->assertSame(['open' => [], 'resolved' => [], 'undelivered' => 4], SystemStatusAlerts::state(['open' => 'x', 'undelivered' => '4']));
+        $this->assertSame(0, SystemStatusAlerts::state(['undelivered' => -3])['undelivered']);
+
+        CoreSystemCheck::create(['status' => 'fail', 'trigger' => 'schedule', 'checks' => [], 'duration_ms' => 1, 'open_alerts' => ['open' => ['fake' => [99]], 'resolved' => [], 'undelivered' => 0]]);
+        $state = $this->runWith(CheckResult::fail('down'))->open_alerts;
+        $this->assertSame(['fake' => [99]], $state['open']);
+        Mail::assertNothingSent();
     }
 
     /**
@@ -485,6 +690,233 @@ class SystemStatusRunTest extends TestCase
 
         $this->assertSame(0, SystemHeartbeat::ageMinutes(SystemHeartbeat::QUEUE));
         $this->assertSame('ok', (new \App\Support\SystemStatus\Checks\QueueWorkerCheck())->run()->status);
+    }
+
+    /**
+     * @description Two runs at once store their results and send their e-mails one after another:
+     *   the second starts from the state of the first (no problem opened twice, no state without
+     *   it - so no resolved e-mail lost); the lock is released after the run.
+     * @input Me opted in; the lock is granted only after another run (fake failing, told to me) was
+     *   stored meanwhile; this run: fake failing.
+     * @output No e-mail (I was told by the other run); the state of this run: fake told to me.
+     */
+    public function test_runs_are_stored_one_at_a_time(): void
+    {
+        $me = $this->optIn($this->sysadmin());
+        $lock = \Mockery::mock(\Illuminate\Contracts\Cache\Lock::class);
+        $lock->shouldReceive('block')->once()->with(SystemStatus::RUN_LOCK_WAIT)->andReturnUsing(function () use ($me) {
+            CoreSystemCheck::create(['status' => 'fail', 'trigger' => 'manual', 'duration_ms' => 1,
+                'checks' => [['key' => 'fake', 'status' => 'fail', 'code' => 'down', 'values' => []]],
+                'open_alerts' => ['open' => ['fake' => [$me->id]], 'resolved' => [], 'undelivered' => 0]]);
+
+            return true;
+        });
+        $lock->shouldReceive('release')->once()->andReturn(true);
+        Cache::shouldReceive('lock')->once()->with(SystemStatus::RUN_LOCK, SystemStatus::RUN_LOCK_SECONDS)->andReturn($lock);
+
+        $run = $this->runWith(CheckResult::fail('down'));
+
+        Mail::assertNothingSent();
+        $this->assertSame(['fake' => [$me->id]], $run->fresh()->open_alerts['open']);
+    }
+
+    /**
+     * @description Without the lock the run is stored anyway: another run holding it too long (a
+     *   line in the server log), the cache down, a lock that cannot be released.
+     * @input block() times out; Cache::lock throws; release() throws.
+     * @output 3 runs stored; one log line.
+     */
+    public function test_a_run_is_stored_without_the_lock(): void
+    {
+        Log::shouldReceive('stack')->once()->andReturnSelf();
+        Log::shouldReceive('warning')->once()->with('System checks: another run held the lock too long - the run is stored without it.');
+        $slow = \Mockery::mock(\Illuminate\Contracts\Cache\Lock::class);
+        $slow->shouldReceive('block')->once()->andThrow(new \Illuminate\Contracts\Cache\LockTimeoutException());
+        $slow->shouldNotReceive('release');
+        $broken = \Mockery::mock(\Illuminate\Contracts\Cache\Lock::class);
+        $broken->shouldReceive('block')->once()->andReturn(true);
+        $broken->shouldReceive('release')->once()->andThrow(new \RuntimeException('redis down'));
+        Cache::shouldReceive('lock')->times(3)->andReturn($slow, new class {
+            public function block(): bool
+            {
+                throw new \RuntimeException('redis down');
+            }
+        }, $broken);
+
+        $this->runWith(null);
+        $this->runWith(null);
+        $this->runWith(null);
+
+        $this->assertSame(3, CoreSystemCheck::count());
+    }
+
+    // ── backup of the scheduler (watchdog) ──────────────────────────────────────
+
+    /**
+     * @description The queue worker runs the checks when the scheduler stopped: no run at all or a
+     *   newest run older than `stale_after_minutes` is first only noted; still so 5 minutes later =
+     *   a run with the trigger `watchdog` (its e-mail goes out like any other) and a line in the
+     *   server log; a fresh run = nothing; the note is forgotten after the run, so the next stop
+     *   waits its grace again.
+     * @input No run (noticed); 4 min later; 5 min after the note; then fresh; 31 min later; 5 min
+     *   later; me opted in, fake failing.
+     * @output false, false, run (watchdog) + problem e-mail; false; false (noticed again); run; 2 log lines.
+     */
+    public function test_the_worker_runs_the_checks_when_the_scheduler_stopped(): void
+    {
+        $me = $this->optIn($this->sysadmin());
+        FakeSystemCheck::$result = CheckResult::fail('down');
+        Log::shouldReceive('stack')->twice()->andReturnSelf();
+        Log::shouldReceive('warning')->twice()->with('System checks were run by the queue worker - the scheduler has not run them for 30 minutes.');
+
+        $this->assertFalse(SystemStatusWatchdog::check());
+        $this->travel(4)->minutes();
+        $this->assertFalse(SystemStatusWatchdog::check());
+        $this->assertSame(0, CoreSystemCheck::count());
+
+        $this->travel(1)->minutes();
+        $this->assertTrue(SystemStatusWatchdog::check());
+        $this->assertSame(['watchdog'], CoreSystemCheck::pluck('trigger')->all());
+        $this->assertSame([['problem', $me->user_email, ['fake']]], $this->sentMails());
+        $this->assertNull(Cache::get(SystemStatusWatchdog::NOTICED));
+
+        $this->assertFalse(SystemStatusWatchdog::check());
+
+        $this->travel(31)->minutes();
+        $this->assertFalse(SystemStatusWatchdog::check());
+        $this->travel(5)->minutes();
+        $this->assertTrue(SystemStatusWatchdog::check());
+        $this->assertSame(2, CoreSystemCheck::where('trigger', 'watchdog')->count());
+        $this->assertCount(1, $this->sentMails());
+    }
+
+    /**
+     * @description No false alarm after an outage of the whole server: the worker starts before
+     *   the scheduler (both beats old, the last run hours old) - the grace gives the scheduler time;
+     *   when the backup then runs, the scheduler check is ok and no e-mail goes out.
+     * @input Last run and both beats 2 h old; real checks QueueWorker + Scheduler; me opted in; the
+     *   worker asks for a job; the scheduler beats every minute; 5 min later the worker asks again.
+     * @output No run at first; then a watchdog run, scheduler ok, no e-mail.
+     */
+    public function test_no_false_alarm_after_an_outage_of_the_server(): void
+    {
+        $this->optIn($this->sysadmin());
+        config(['system_status.checks' => [\App\Support\SystemStatus\Checks\QueueWorkerCheck::class, \App\Support\SystemStatus\Checks\SchedulerCheck::class], 'queue.default' => 'database']);
+        $old = CoreSystemCheck::create(['status' => 'ok', 'trigger' => 'schedule', 'checks' => [], 'duration_ms' => 1]);
+        $old->created_at = now()->subHours(2);
+        $old->save();
+        DB::table('core_system_heartbeats')->insert([['name' => 'queue', 'beat_at' => now()->subHours(2)], ['name' => 'scheduler', 'beat_at' => now()->subHours(2)]]);
+
+        SystemHeartbeat::resetThrottle();
+        event(new JobPopping('database', 'default'));
+        $this->assertSame(1, CoreSystemCheck::count());
+
+        for ($minute = 1; $minute <= 5; $minute++) {
+            $this->travel(1)->minutes();
+            SystemHeartbeat::touch(SystemHeartbeat::SCHEDULER);
+        }
+        SystemHeartbeat::resetThrottle();
+        event(new JobPopping('database', 'default'));
+
+        $run = CoreSystemCheck::orderByDesc('id')->first();
+        $this->assertSame('watchdog', $run->trigger);
+        $this->assertSame('ok', $run->status);
+        Mail::assertNothingSent();
+    }
+
+    /**
+     * @description The beat of the worker starts the backup: a JobPopping with the scheduler
+     *   stopped notes it, 5 minutes later runs the checks.
+     * @input No run; JobPopping; 5 min later JobPopping.
+     * @output A queue beat and no run; then a run with the trigger watchdog.
+     */
+    public function test_the_beat_of_the_worker_starts_the_backup(): void
+    {
+        SystemHeartbeat::resetThrottle();
+        event(new JobPopping('database', 'default'));
+        $this->assertSame(0, SystemHeartbeat::ageMinutes(SystemHeartbeat::QUEUE));
+        $this->assertSame(0, CoreSystemCheck::count());
+
+        $this->travel(5)->minutes();
+        SystemHeartbeat::resetThrottle();
+        event(new JobPopping('database', 'default'));
+        $this->assertSame(['watchdog'], CoreSystemCheck::pluck('trigger')->all());
+    }
+
+    /**
+     * @description One worker at a time: a lock held by another worker = nothing; a cache that is
+     *   down = no grace and the checks run anyway (better twice than never); a lock that cannot be
+     *   released or a note that cannot be forgotten expire by themselves.
+     * @input Grace over, lock taken; the whole cache throws; a lock whose release throws and a
+     *   forget that throws.
+     * @output false, no run; true, a run; true, a run.
+     */
+    public function test_the_backup_runs_on_one_worker_at_a_time(): void
+    {
+        $this->assertFalse(SystemStatusWatchdog::check());
+        $this->travel(5)->minutes();
+        $other = Cache::lock(SystemStatusWatchdog::LOCK, 60);
+        $this->assertTrue($other->get());
+        $this->assertFalse(SystemStatusWatchdog::check());
+        $this->assertSame(0, CoreSystemCheck::count());
+        $other->release();
+
+        Cache::shouldReceive('add')->andThrow(new \RuntimeException('redis down'));
+        Cache::shouldReceive('lock')->twice()->andThrow(new \RuntimeException('redis down'));
+        Cache::shouldReceive('forget')->andThrow(new \RuntimeException('redis down'));
+        $this->assertTrue(SystemStatusWatchdog::check());
+        $this->assertSame(1, CoreSystemCheck::count());
+
+        $this->travel(31)->minutes();
+        $lock = \Mockery::mock(\Illuminate\Contracts\Cache\Lock::class);
+        $lock->shouldReceive('get')->once()->andReturn(true);
+        $lock->shouldReceive('release')->once()->andThrow(new \RuntimeException('redis down'));
+        Cache::shouldReceive('lock')->once()->with(SystemStatusWatchdog::LOCK, SystemStatusWatchdog::LOCK_SECONDS)->andReturn($lock);
+        Cache::shouldReceive('lock')->once()->with(SystemStatus::RUN_LOCK, SystemStatus::RUN_LOCK_SECONDS)->andThrow(new \RuntimeException('redis down'));
+        $this->assertTrue(SystemStatusWatchdog::check());
+        $this->assertSame(2, CoreSystemCheck::count());
+    }
+
+    /**
+     * @description The backup never stops the worker: an error (the runs cannot be read) is
+     *   written to the server log with its class only.
+     * @input The table of the runs gone.
+     * @output false; one log line.
+     */
+    public function test_the_backup_never_breaks_the_worker(): void
+    {
+        Schema::drop('core_system_checks');
+        Log::shouldReceive('stack')->once()->andReturnSelf();
+        Log::shouldReceive('warning')->once()->with('System checks by the queue worker failed (Illuminate\Database\QueryException).');
+
+        $this->assertFalse(SystemStatusWatchdog::check());
+    }
+
+    /**
+     * @description The mail check of a run tells the state after its e-mails: waiting alerts
+     *   delivered by the run = ok in the same run; alerts the run could not deliver = warning in
+     *   the same run (not one run later).
+     * @input Checks fake + mail (smtp); mail server down, failing run; up, failing run; ok run.
+     * @output Run 1: mail warn alerts_undelivered {count 1}, status fail; run 2: mail ok; run 3: mail ok.
+     */
+    public function test_the_mail_check_tells_the_state_after_the_emails(): void
+    {
+        $this->optIn($this->sysadmin());
+        config(['system_status.checks' => [FakeSystemCheck::class, MailCheck::class], 'mail.default' => 'smtp']);
+        $down = true;
+        $this->flakyMail(function () use (&$down) {
+            return $down ? new TransportException('timeout') : null;
+        });
+        $mail = fn (CoreSystemCheck $run) => collect($run->fresh()->checks)->firstWhere('key', 'mail');
+
+        $first = $this->runWith(CheckResult::fail('down'));
+        $this->assertSame(['warn', 'alerts_undelivered', ['count' => 1, 'mailer' => 'smtp']], array_values(array_intersect_key($mail($first), array_flip(['status', 'code', 'values']))));
+        $this->assertSame('fail', $first->fresh()->status);
+
+        $down = false;
+        $this->assertSame('ok', $mail($this->runWith(CheckResult::fail('down')))['status']);
+        $this->assertSame('ok', $mail($this->runWith(null))['status']);
+        $this->assertSame('ok', CoreSystemCheck::orderByDesc('id')->first()->status);
     }
 
     // ── Core badge ──────────────────────────────────────────────────────────────

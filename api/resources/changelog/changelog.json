@@ -16,25 +16,29 @@
             "type": "added",
             "area": "core",
             "part": "admin",
+            "audience": "sysadmin",
             "text": "System status (Core → \"Stav systému\", sysadmin only): every 10 minutes the installation checks its database, migrations, cache, queue worker, failed jobs, scheduler, disk space, file storage, HTTPS certificate, environment, e-mail delivery and version; 7 days of history."
         },
         {
             "type": "added",
             "area": "core",
             "part": "admin",
+            "audience": "sysadmin",
             "text": "System status: \"Zkontrolovat teď\" runs the checks at once (once a minute), the report of a check downloads as TXT or JSON, and the Core tab shows an orange dot while a check fails or warns or the checks stop running."
         },
         {
             "type": "added",
             "area": "core",
             "part": "admin",
-            "text": "System status: a sysadmin can get one e-mail when a check starts to fail and one when it works again (My account → Preferences, off by default)."
+            "audience": "sysadmin",
+            "text": "System status: a sysadmin can get one e-mail when a check starts to fail and one when it works again (My account → Preferences, off by default); an undelivered e-mail is sent again with every run, and the queue worker runs the checks when the scheduler stops."
         },
         {
             "type": "security",
             "area": "core",
             "part": "admin",
-            "text": "The system status is open to the sysadmin role only - no permission opens its page, data, e-mails or manual page, the answers never hold secrets, and every refused attempt is recorded in the security monitoring."
+            "audience": "sysadmin",
+            "text": "The system status is open to the sysadmin role only - no permission opens its page, data, e-mails, manual page or its rows in the system log, the answers never hold secrets, and every refused attempt is recorded in the security monitoring."
         }
     ],
     "releases": [

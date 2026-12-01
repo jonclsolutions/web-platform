@@ -8,7 +8,8 @@
         teď" and the help; the card of the shown run (last / older, state, time, kind, length,
         next automatic run, "⋯" menu with the report download TXT / JSON); notices
         (checks stopped, the button refused); the results in one compact column; the history of
-        7 days as a grid of hours; the runs of the selected hour or the last runs.
+        7 days as a grid of hours (keyboard: one cell in the tab order, the arrows move); the runs
+        of the selected hour or the last runs.
 -->
 
 <div class="wp-page ss-page">
@@ -63,7 +64,7 @@
         </h2>
         @if (run(); as r) {
           <p class="ss-summary-meta">
-            <span>{{ r.created_at | adminDate:'datetime_seconds' }}</span>
+            <span>{{ r.created_at | adminDate:'datetime_seconds' }} ({{ age(r.created_at) }})</span>
             <span>{{ triggerLabel(r) }}</span>
             <span>{{ fill('duration', { ms: r.duration_ms }) }}</span>
             @if (!viewed() && nextRunAt(); as next) {
@@ -108,8 +109,8 @@
     <!-- History: one row per day, one cell per hour; a click lists the runs of the hour -->
     <h2 class="wp-section-title">{{ fill('section_history', { days: o.settings.retention_days }) }}</h2>
     <div class="ss-history">
-      <table class="ss-heat">
-        <caption class="ss-visually-hidden">{{ fill('section_history', { days: o.settings.retention_days }) }}</caption>
+      <table class="ss-heat" (keydown)="onGridKey($event)">
+        <caption class="ss-visually-hidden">{{ fill('section_history', { days: o.settings.retention_days }) }}. {{ strings.history_keys }}</caption>
         <thead>
           <tr>
             <th scope="col"><span class="ss-visually-hidden">{{ strings.history_day }}</span></th>
@@ -128,7 +129,8 @@
                     <button type="button" class="ss-cell ss-cell--{{ cell.status }}"
                             [class.ss-cell--open]="isSelectedHour(cell)"
                             [attr.aria-pressed]="isSelectedHour(cell)"
-                            [attr.tabindex]="cellTabIndex(cell)"
+                            [attr.tabindex]="cellTabIndex(cell)" [attr.data-hour]="cell.start.getTime()"
+                            (focus)="focusedHour.set(cell.start.getTime())"
                             [attr.aria-label]="cellLabel(cell)" [title]="cellLabel(cell)"
                             (click)="selectHour(cell)"></button>
                   } @else {

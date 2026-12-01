@@ -5,9 +5,12 @@ zkontroluje, že instalace na svém serveru funguje, a výsledky drží 7 dní. 
 stránce **Core → Stav systému** a může si nechat posílat e-mail, když kontrola selže.
 
 > **Jen sysadmin, bez výjimek.** Stránka, její API (`/api/core/system-status/*`), oranžová tečka
-> u Core, e-maily, stránka manuálu i volba e-mailů jsou jen pro roli `sysadmin`. Žádný klíč
-> oprávnění je neotevře (i účet se všemi oprávněními dostane 403). Každé odmítnutí je
-> bezpečnostní událost `permission_denied` s `required_permission: sysadmin`.
+> u Core, e-maily, stránka manuálu, volba e-mailů i jejich stopy v Core → Logy (řádky modulu
+> `CoreSystemStatus` a stažení zpráv – `CoreLogController::scope()`) jsou jen pro roli
+> `sysadmin` – stejně tak jeho záznamy v Core → Verze (changelog `"audience": "sysadmin"`).
+> Žádný klíč oprávnění je neotevře (i účet se všemi oprávněními dostane 403, v logu
+> je nevidí a detail takového řádku je 404). Každé odmítnutí stránky / API je bezpečnostní
+> událost `permission_denied` s `required_permission: sysadmin`.
 
 ## 1. Co se kontroluje
 
@@ -21,13 +24,14 @@ stránce **Core → Stav systému** a může si nechat posílat e-mail, když ko
 | Plánovač (`scheduler`) | signál mladší než 5 min | 5–15 min | starší než 15 min, nikdy neběžel |
 | Místo na disku (`disk_space`) | volno 15 % a víc | méně než 15 % | méně než 5 % |
 | Úložiště souborů (`storage`) | zkušební soubor na discích `local` a `public`; zapisovatelné `storage/logs` a `storage/framework/views` | – | cokoli nejde zapsat |
-| HTTPS certifikát (`certificate`) | 21 dní a víc | méně než 21 dní, nejde ověřit | méně než 7 dní, vypršel |
+| HTTPS certifikát (`certificate`) | 21 dní a víc | méně než 21 dní, nejde ověřit, adresa bez HTTPS | méně než 7 dní, vypršel |
 | Prostředí (`environment`) | `production`, klíč nastaven, ladění vypnuté | jiné prostředí | ladění zapnuté v produkci, chybí `APP_KEY` |
-| Odesílání e-mailů (`mail`) | skutečný mailer, za 24 h žádný neodeslaný e-mail | mailer `log` / `array` v produkci, neodeslaný e-mail za 24 h | – |
-| Verze (`version`) | verze vydání (`APP_VERSION`) | `dev` v produkci | – |
+| Odesílání e-mailů (`mail`) | skutečný mailer, upozornění doručena, za 24 h žádný neodeslaný e-mail | mailer `log` / `array` (všude), nedoručená upozornění Stavu systému, neodeslaný e-mail za 24 h | – |
+| Verze (`version`) | verze vydání (`APP_VERSION`) | `dev` (všude) | – |
 
-Kontrola, která se instalace netýká (fronta `sync` bez workeru, lokální kopie bez HTTPS, mailer,
-který mimo produkci neodesílá), je `skip` – šedá, „Netýká se“.
+Kontrola, která se instalace netýká (fronta `sync` / `null` bez workeru), je `skip` – šedá,
+„Netýká se“. Nic jiného se podle prostředí nemění: co by v produkci bylo varování, je varováním i
+lokálně.
 
 Limity jsou v `api/config/system_status.php` (`thresholds`); stránka je ukazuje pod každou
 kontrolou.
@@ -44,9 +48,10 @@ neskrývá, a proto tam některé neprojdou:
 | Lokálně | Proč |
 |---|---|
 | Plánovač – Chyba | lokálně je ve výchozím stavu vypnutý; zapne ho `./dev.sh up --with-scheduler` |
-| HTTPS certifikát – Varování / Netýká se | z kontejneru se na lokální adresu nejde připojit (nebo adresa není HTTPS) |
+| HTTPS certifikát – Varování | adresa není HTTPS, nebo se na ni z kontejneru nejde připojit |
 | Prostředí – Varování | `APP_ENV=local` |
-| Odesílání e-mailů – Netýká se | mailer `log` |
+| Odesílání e-mailů – Varování | mailer `log` |
+| Verze – Varování | `dev` (lokální kopie není sestavená jako vydání) |
 
 Prostředí lokálního vývoje ověřují jiné skripty (`./dev.sh`); Stav systému ukazuje skutečné
 podmínky produkčního serveru.
@@ -64,6 +69,25 @@ podmínky produkčního serveru.
   serveru dostane jen třídu chyby – nikdy Core → Logy (čtou je i účty bez role sysadmin) a nikdy
   text chyby (může obsahovat heslo nebo adresu serveru).
 - Běh starší než 7 dní (`retention_days`) smaže další běh.
+- Dva běhy najednou (tlačítko a plánovač, plánovač a worker) kontrolují souběžně, ale výsledek
+  ukládají a e-maily posílají jeden po druhém (zámek `system-status:run` v cache) – druhý
+  navazuje na stav upozornění prvního, takže se žádný e-mail neztratí. Když zámek nejde (cache
+  stojí, druhý běh čeká déle než 60 s), běh se uloží i tak – spíš e-mail dvakrát než vůbec.
+- **Záloha plánovače:** kontroly i e-maily spouští plánovač, sám by svůj výpadek nenahlásil. Proto
+  worker fronty se svým signálem (nejvýš jednou za minutu) ověří, že nejnovější běh není starší než
+  30 minut (`stale_after_minutes`); když je, spustí kontroly sám (`trigger` = `watchdog`, na
+  stránce „záložně (plánovač stojí)“) – kontrola plánovače selže a e-mail odejde. **Bez falešného
+  poplachu po výpadku serveru:** po restartu může worker naběhnout dřív než plánovač a oba
+  signály jsou staré; worker si proto stáří běhů nejdřív jen poznamená (klíč v cache) a kontroly
+  spustí, až jsou běhy staré i o 5 minut později (`GRACE_SECONDS`) – plánovač mezitím naběhl a
+  jeho kontrola projde. Zastavený plánovač se tak nahlásí nejpozději za 35 minut. Najednou jen
+  jeden worker (zámek v cache; když cache nejde, běží i tak, bez lhůty). Výpadek workeru hlásí
+  naopak plánovač. Stojí-li oba, instalace nenahlásí nic (kapitola 7).
+- **Hodiny historie:** mřížka i `GET /runs?hour=` pracují s hodinami v UTC, databáze drží místní
+  čas aplikace (`config/app.php` `timezone` = `Europe/Prague`) – API hodinu převádí. Při podzimní
+  změně času se hodina 02:00–03:00 opakuje; obě skutečné hodiny mají v databázi stejný místní čas,
+  takže políčko té hodiny ukáže kontroly obou (6 + 6). Nic se neztratí, jen se ty dvě hodiny
+  slijí.
 
 Na serveru:
 
@@ -91,10 +115,28 @@ konfiguraci.
   `GET|PUT /api/core/system-status/notifications` (vlastní účet) – v žádné jiné odpovědi není a
   API účtů ji nastavit neumí.
 - Kdy: jen při chybě (`fail`). Jeden e-mail, když kontrola začne selhávat, jeden, když zase
-  funguje (`open_alerts` běhu). Kontrola, která pořád přeskakuje, pošle nejvýš jeden e-mail o
-  problému za `alert_cooldown_minutes` (60).
+  funguje. Kontrola, která pořád přeskakuje, otevře problém nejvýš jednou za
+  `alert_cooldown_minutes` (60).
 - Jak: hned (`Mail::send`), ne přes frontu – varování o zastaveném workeru nesmí čekat právě v
   té frontě. Předmět obsahuje název firmy a doménu instalace.
+- **Žádný e-mail se neztratí.** Každý běh ukládá stav upozornění (`open_alerts`): u každého
+  otevřeného problému účty, kterým byl e-mail o něm **doručen**, u vyřešeného účty, kterým e-mail
+  „vyřešeno“ ještě doručit zbývá, a počet nedoručených (`undelivered`). Každý běh pak pošle, co
+  chybí:
+  - nedoručený e-mail se neoznačí jako odeslaný – zkusí se znovu při dalším běhu (10 min), dokud
+    neprojde nebo účet nepřestane být příjemcem; počet čekajících hlásí kontrola `mail`
+    (`alerts_undelivered`, varování) – po odeslání běhu se kontrola `mail` vyhodnotí znovu, takže
+    uložený běh ukazuje stav po jeho e-mailech, ne o běh zpožděně,
+  - sysadmin, který si e-maily zapne během chyby, dostane e-mail o ní při dalším běhu (a později
+    „vyřešeno“); kdo si je během chyby vypne, „vyřešeno“ už nedostane,
+  - kontrola, která znovu selže dřív, než se doručilo „vyřešeno“, se podrží – účet ji zná jako
+    problém, nic se neposílá, „vyřešeno“ odejde, až zase funguje,
+  - nový běh začíná se stavem předchozího – ani pád odesílání stav neztratí (spíš e-mail dvakrát
+    než vůbec).
+- Poštovní server dostane nejvýš `MAIL_TIMEOUT` sekund (výchozí 15, `config/mail.php`). Když
+  neodpovídá (chyba přenosu), běh přestane odesílat a ostatní e-maily počkají na další běh – ruční
+  kontrola tak nikdy nevisí kvůli každému příjemci zvlášť. Každé selhání jde do logu serveru (jen
+  třída chyby).
 - Výpadek celé databáze nebo serveru instalace sama neuloží ani neodešle – stránka se pak
   nenačte, nebo (stojí-li plánovač) ukáže „Kontroly neběží“ (nejnovější běh starší než 30
   minut). To pokryje sledování z jiného serveru (kapitola 7).

@@ -69,6 +69,29 @@ class ReleaseNotesTest extends TestCase
     }
 
     /**
+     * @description A change of a sysadmin-only feature (`audience: sysadmin`, e.g. the system
+     *   status) is shown to the sysadmin role only - an account with every permission does not see
+     *   it, nor does a public changelog.
+     * @input v1 with a core change for everybody and one for the sysadmin; an account with every
+     *   permission; a sysadmin.
+     * @output 1 change; 2 changes.
+     */
+    public function test_sysadmin_only_changes(): void
+    {
+        $change = ['type' => 'added', 'area' => 'core', 'part' => 'admin', 'text' => 'everybody'];
+        file_put_contents($this->file, json_encode(['unreleased' => [], 'releases' => [
+            ['version' => 'v1', 'date' => '2026-01-01', 'changes' => [$change, ['text' => 'sysadmin only', 'audience' => 'sysadmin'] + $change]],
+        ]]));
+        config(['app.version' => 'v1']);
+
+        $this->signIn($this->userWith(['view-core', 'view-web', 'view-eshop', 'core-logs-view', 'core-security-view', 'sysadmin']));
+        $this->assertSame(['everybody'], array_column($this->getJson('/api/core/releases')->json('data.releases.0.changes'), 'text'));
+
+        $this->signIn($this->sysadmin());
+        $this->assertSame(['everybody', 'sysadmin only'], array_column($this->getJson('/api/core/releases')->json('data.releases.0.changes'), 'text'));
+    }
+
+    /**
      * @description A broken changelog file does not break the admin: empty list, logged.
      * @input The file replaced with '{'.
      * @output 200 with releases [].

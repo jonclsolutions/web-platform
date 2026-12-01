@@ -10,6 +10,8 @@
  *   - index (admin, every signed-in user - page Core → Releases with the running version in its
  *     header, and the notice after an update): the releases up to the running version with the changes of
  *     the core and of the applications the user may open (tab permission; the sysadmin all);
+ *     the changes marked `audience: sysadmin` (a sysadmin-only feature, e.g. the system status)
+ *     only for the sysadmin role;
  *   - publicIndex (no sign-in): the public changes of ONE application - only when its manifest
  *     enables publicChangelog() (off for the web, the e-shop and the project portal), else 404.
  * @dependencies Changelog, AppRegistry / AppManifest (tabPermission, publicChangelog),
@@ -39,11 +41,12 @@ class CoreReleaseController extends Controller
     public function index(Request $request, Changelog $changelog): JsonResponse
     {
         $user = $request->user();
-        $permissions = $user->roles()->where('role_name', 'sysadmin')->exists() ? null : ($user->permissions ?? []);
+        $sysadmin = $user->roles()->where('role_name', 'sysadmin')->exists();
+        $permissions = $sysadmin ? null : ($user->permissions ?? []);
         $apps = array_filter(AppRegistry::apps(), fn (AppManifest $app) => $permissions === null || in_array($app->tabPermission(), $permissions, true));
         $areas = [Changelog::CORE, ...array_values(array_map(fn (AppManifest $app) => $app->id(), $apps))];
 
-        return $this->respond($this->payload($changelog, $areas, null));
+        return $this->respond($this->payload($changelog, $areas, null, $sysadmin));
     }
 
     /**
@@ -67,13 +70,14 @@ class CoreReleaseController extends Controller
      * @param Changelog $changelog
      * @param list<string> $areas
      * @param string|null $part
+     * @param bool $sysadmin The reader has the sysadmin role (the changes for the sysadmin only).
      * @return array{current: string, releases: list<array<string, mixed>>}
      */
-    private function payload(Changelog $changelog, array $areas, ?string $part): array
+    private function payload(Changelog $changelog, array $areas, ?string $part, bool $sysadmin = false): array
     {
         $current = (string) config('app.version');
         try {
-            $releases = $changelog->releasesFor($areas, $part, $current);
+            $releases = $changelog->releasesFor($areas, $part, $current, $sysadmin);
         } catch (RuntimeException $e) {
             Log::error('Changelog cannot be read', ['error' => $e->getMessage()]);
             $releases = [];

@@ -16,6 +16,7 @@
 
 namespace Tests\Unit\Core;
 
+use App\Models\Core\CoreSystemCheck;
 use App\Support\SystemStatus\CertificateProbe;
 use App\Support\SystemStatus\CheckResult;
 use App\Support\SystemStatus\Checks\CacheCheck;
@@ -395,12 +396,15 @@ class SystemChecksTest extends TestCase
     }
 
     /**
-     * @description E-mail delivery: a mailer that never sends = not applicable outside production,
-     *   a warning in production; a real mailer = ok, with failed e-mails of 24 hours a warning
-     *   (other failed jobs do not count); unreadable failed jobs = warning.
-     * @input log mailer (testing, production); smtp without a table, with a failed job, with a
-     *   failed mailable and notification; a table whose read fails.
-     * @output skip not_sending; warn not_sending; ok {mailer smtp} ×2; warn failed {count 2}; warn unreadable.
+     * @description E-mail delivery: a mailer that never sends = a warning everywhere (the same
+     *   locally as in production); a real mailer = ok, with failed e-mails of 24 hours a warning
+     *   (other failed jobs do not count); alert e-mails the newest run could not deliver = a
+     *   warning first; unreadable failed jobs = warning; unreadable runs = nothing waiting.
+     * @input log mailer (testing, production), array mailer; smtp without a table, with a failed
+     *   job, with a failed mailable and notification; a newest run with 3 undelivered alerts; a
+     *   newer run without; a table whose read fails; the runs table gone.
+     * @output warn not_sending ×3; ok {mailer smtp} ×2; warn failed {count 2}; warn
+     *   alerts_undelivered {count 3}; warn failed; warn unreadable; undeliveredAlerts() 0.
      */
     public function test_mail(): void
     {
@@ -408,9 +412,11 @@ class SystemChecksTest extends TestCase
         $this->assertSame('mail', $check->key());
 
         config(['mail.default' => 'log']);
-        $this->assertResult($check->run(), 'skip', 'not_sending', ['mailer' => 'log']);
+        $this->assertResult($check->run(), 'warn', 'not_sending', ['mailer' => 'log']);
         $this->app['env'] = 'production';
         $this->assertResult($check->run(), 'warn', 'not_sending', ['mailer' => 'log']);
+        config(['mail.default' => 'array']);
+        $this->assertResult($check->run(), 'warn', 'not_sending', ['mailer' => 'array']);
 
         config(['mail.default' => 'smtp']);
         $this->assertResult($check->run(), 'ok', 'ok', ['mailer' => 'smtp']);
@@ -421,9 +427,17 @@ class SystemChecksTest extends TestCase
         $this->failedJobs(1, 'Illuminate\\Notifications\\SendQueuedNotifications');
         $this->assertResult($check->run(), 'warn', 'failed', ['count' => 2, 'mailer' => 'smtp']);
 
+        CoreSystemCheck::create(['status' => 'fail', 'trigger' => 'schedule', 'checks' => [], 'duration_ms' => 1, 'open_alerts' => ['undelivered' => 3]]);
+        $this->assertResult($check->run(), 'warn', 'alerts_undelivered', ['count' => 3, 'mailer' => 'smtp']);
+        CoreSystemCheck::create(['status' => 'ok', 'trigger' => 'schedule', 'checks' => [], 'duration_ms' => 1, 'open_alerts' => []]);
+        $this->assertResult($check->run(), 'warn', 'failed', ['count' => 2, 'mailer' => 'smtp']);
+
         Schema::drop('failed_jobs');
         $this->brokenFailedJobsTable();
         $this->assertResult($check->run(), 'warn', 'unreadable', ['mailer' => 'smtp']);
+
+        Schema::drop('core_system_checks');
+        $this->assertSame(0, MailCheck::undeliveredAlerts());
     }
 
     // ── disk and storage ────────────────────────────────────────────────────────
@@ -547,16 +561,16 @@ class SystemChecksTest extends TestCase
     }
 
     /**
-     * @description The certificate: no HTTPS = not applicable; unreachable = warning; by the days
+     * @description The certificate: no HTTPS = warning (everywhere, as in production); unreachable = warning; by the days
      *   left ok / soon / expiring / expired; the host and port come from the public address (the
      *   API address when the public one is empty).
      * @input http address; https unreachable; 60 / 10 / 3 days; expired; frontend empty + app.url with port.
-     * @output skip not_https; warn unverifiable; ok {days 59}; warn expiring_soon; fail expiring; fail expired; probe asked (host, 8443, 3.0).
+     * @output warn not_https; warn unverifiable; ok {days 59}; warn expiring_soon; fail expiring; fail expired; probe asked (host, 8443, 3.0).
      */
     public function test_certificate(): void
     {
         config(['app.frontend_url' => 'http://localhost:4200']);
-        $this->assertResult((new CertificateCheck($this->probe(null)))->run(), 'skip', 'not_https');
+        $this->assertResult((new CertificateCheck($this->probe(null)))->run(), 'warn', 'not_https');
         $this->assertSame('certificate', (new CertificateCheck($this->probe(null)))->key());
 
         config(['app.frontend_url' => 'https://www.example.com']);
@@ -642,9 +656,9 @@ PHP;
 
     /**
      * @description The version: a release version = ok with it; `dev` (or an unsafe value, read
-     *   as `dev`) is fine outside production and a warning in production.
+     *   as `dev`) = a warning everywhere (the same locally as in production).
      * @input 2026.12.1; '../x y' (testing); dev in production.
-     * @output ok {version 2026.12.1}; ok {version dev}; warn unknown {version dev}.
+     * @output ok {version 2026.12.1}; warn unknown {version dev} ×2.
      */
     public function test_version(): void
     {
@@ -653,7 +667,7 @@ PHP;
         config(['app.version' => '2026.12.1']);
         $this->assertResult($check->run(), 'ok', 'ok', ['version' => '2026.12.1']);
         config(['app.version' => '../x y']);
-        $this->assertResult($check->run(), 'ok', 'ok', ['version' => 'dev']);
+        $this->assertResult($check->run(), 'warn', 'unknown', ['version' => 'dev']);
 
         $this->app['env'] = 'production';
         config(['app.version' => 'dev']);

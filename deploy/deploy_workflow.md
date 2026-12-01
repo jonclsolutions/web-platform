@@ -311,6 +311,7 @@ věta, `changelog:check` i vydání odmítnou – citovat český název z UI v 
 | `area` | `core` nebo id aplikace (`web`, `shop`, `project-portal`, …) |
 | `part` | `admin` (administrace) nebo `public` (co vidí návštěvníci) |
 | `ref` | nepovinné číslo tiketu (`#57`) – nahlášená chyba → GitHub issue → oprava → záznam |
+| `audience` | nepovinné `sysadmin` – změna funkce jen pro sysadmina (např. Stav systému): Core → Verze ji ukáže jen roli sysadmin, nikdy ve veřejném changelogu (jen s `part: admin`) |
 
 Admin to ukáže v **Core → Verze** (běžící verze je v záhlaví té stránky; po aktualizaci se objeví
 upozornění jen v části, kterou vydání změnilo – oprava jádra neruší v e-shopu). Veřejné části

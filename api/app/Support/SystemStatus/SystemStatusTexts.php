@@ -82,6 +82,7 @@ final class SystemStatusTexts
         'environment.no_key'        => 'The application key is missing.',
         'mail.ok'                   => 'Sent through {mailer}.',
         'mail.not_sending'          => 'E-mails are not sent ({mailer}).',
+        'mail.alerts_undelivered'   => '{count} alert e-mail(s) were not delivered - sent again with every run.',
         'mail.failed'               => '{count} e-mail(s) failed in 24 hours.',
         'mail.unreadable'           => 'The failed e-mails cannot be read.',
         'version.ok'                => 'Version {version}.',

@@ -8,6 +8,8 @@
  * @description Shared read endpoints of every audit log (AuditLog: core_logs and the log of each
  * application) - list with filters, full-text search, safe sorting and optional pagination, and
  * detail. The tables have the same columns, so a log controller only names its model.
+ * @note A log may hide rows from some accounts (scope()) - the list, exports, charts and the
+ *   detail use the same narrowed query.
  * @note Read only: every row is written by the server itself (LogsActivity, the database log
  *   channel, LogDataExport) - the browser cannot write the audit log.
  * @note Limits (2026-11-30): a page has at most 100 rows - an export loads pages of up to
@@ -31,6 +33,7 @@ use App\Support\Database\Like;
 use App\Support\Http\ListField;
 use App\Support\Http\ListFilter;
 use App\Traits\AppliesSafeSorting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -95,6 +98,7 @@ abstract class AuditLogController extends Controller
         $max = $request->filled('export') ? self::EXPORT_PAGE_MAX : self::PER_PAGE_MAX;
         $perPage = max(1, min((int) $request->input('per_page', 15), $max));
         $query = $this->model()::query();
+        $this->scope($query, $request);
 
         // Exact match - the ID is numeric.
         if ($request->filled('id')) {
@@ -181,6 +185,21 @@ abstract class AuditLogController extends Controller
     public function show($id): JsonResponse
     {
         $resource = $this->resource();
-        return $this->respond(new $resource($this->model()::findOrFail($id)));
+        $query = $this->model()::query();
+        $this->scope($query, request());
+
+        return $this->respond(new $resource($query->findOrFail($id)));
+    }
+
+    /**
+     * @description Rows the signed-in account may read - every row by default; a log narrows it
+     *   (CoreLogController: the rows of the system status are for the sysadmin only). Applied to
+     *   the list, its exports, charts and the detail alike.
+     * @param Builder $query Query of the log.
+     * @param Request $request The request (its user).
+     * @return void
+     */
+    protected function scope(Builder $query, Request $request): void
+    {
     }
 }

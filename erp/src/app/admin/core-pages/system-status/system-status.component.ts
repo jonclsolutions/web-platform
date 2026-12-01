@@ -11,13 +11,15 @@
  *   run; its results in one compact column (problems first, with the limits); the history of 7
  *   days as a grid of hours (colour = the worst result) - a click on an hour lists every run of
  *   that hour, so the one that failed can be found; the last runs; "Zkontrolovat teď" (once a
- *   minute - the button counts down; the API answers 429 with the seconds otherwise); the report
+ *   minute - the button counts down; the API answers 429 with the seconds otherwise); the grid
+ *   works with the keyboard (one cell in the tab order, the arrows move); the report
  *   of the shown run as TXT or JSON from the "⋯" menu of its card (loaded with `?export=` so the
  *   server logs the download). A
  *   newest run older than the limit shows a notice that the checks stopped running. The own
  *   e-mails of failures are chosen in My account → Preferences, not shown here.
  * @note The page refreshes itself every minute while the browser tab is visible (quietly - a
- *   failed refresh keeps the shown data). Only states, codes and safe values come from the API;
+ *   failed refresh keeps the shown data), the list of a selected hour too. Of quick clicks only the
+ *   answer of the last one is shown (request numbers). Only states, codes and safe values come from the API;
  *   the texts are built from the admin i18n (system-status.models.ts).
  * @dependencies DataHandler (`core/system-status`), AdminLocalizationService (section
  *   `system-status`), PageHeaderComponent, AdminIconComponent, ActionMenuBuilderComponent (the "⋯"
@@ -83,6 +85,13 @@ export class SystemStatusComponent implements OnInit {
   readonly hourCell = signal<HistoryCell | null>(null);
   /** Runs of the selected hour (null while loading or without an hour). */
   readonly hourRuns = signal<SystemRunSummary[] | null>(null);
+  /** Hour (start in ms) of the grid cell the keyboard is on (null = the default cell). */
+  readonly focusedHour = signal<number | null>(null);
+
+  /** Number of the last request of the runs of an hour - an older answer is ignored. */
+  private hourRequest = 0;
+  /** Number of the last request of one run - an older answer is ignored. */
+  private runRequest = 0;
 
   /** The shown run: the opened one of the history, else the newest. */
   readonly run = computed<SystemRun | null>(() => this.viewed() ?? this.overview()?.latest ?? null);
@@ -94,11 +103,14 @@ export class SystemStatusComponent implements OnInit {
   private readonly minute = computed(() => Math.floor(this.now() / 60_000));
   /**
    * Time of the next automatic run (the scheduler runs at whole multiples of the interval) - null
-   * without a run or when the checks stopped.
+   * without a run, when the checks stopped or when the newest run did not find the scheduler
+   * running (its check not ok - no automatic run can be promised).
    */
   readonly nextRunAt = computed<Date | null>(() => {
     const overview = this.overview();
     if (!overview?.latest || overview.stale) return null;
+    const scheduler = overview.latest.checks.find(check => check.key === 'scheduler');
+    if (scheduler && scheduler.status !== 'ok') return null;
     const interval = Math.max(1, overview.settings.interval_minutes);
     return new Date((Math.floor(this.minute() / interval) + 1) * interval * 60_000);
   });
@@ -106,6 +118,17 @@ export class SystemStatusComponent implements OnInit {
   readonly grid = computed<HistoryDay[]>(() => {
     const overview = this.overview();
     return overview ? historyGrid(overview.history, new Date(this.minute() * 60_000 + 59_999), overview.settings.retention_days) : [];
+  });
+  /**
+   * The one cell of the grid in the tab order (roving focus, the arrows move it): the cell the
+   * keyboard is on, else the selected hour, else the newest hour with a run.
+   */
+  readonly activeHour = computed<number | null>(() => {
+    const cells = this.grid().flatMap(day => day.cells).filter(cell => cell.runId !== null).map(cell => cell.start.getTime());
+    for (const wanted of [this.focusedHour(), this.hourCell()?.start.getTime() ?? null]) {
+      if (wanted !== null && cells.includes(wanted)) return wanted;
+    }
+    return cells.length ? cells[cells.length - 1] : null;
   });
 
   readonly hourLabels = SystemStatusComponent.HOUR_LABELS;
@@ -119,7 +142,7 @@ export class SystemStatusComponent implements OnInit {
    */
   ngOnInit(): void {
     this.load();
-    timer(1000, 1000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.now.set(Date.now()));
+    timer(1000, 1000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.tick());
     timer(SystemStatusComponent.POLL_INTERVAL_MS, SystemStatusComponent.POLL_INTERVAL_MS)
       .pipe(filter(() => !document.hidden), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refresh());
@@ -136,11 +159,25 @@ export class SystemStatusComponent implements OnInit {
       });
   }
 
-  /** @description Quiet refresh: a failure keeps the shown data. */
+  /**
+   * @description One second of the clock: the countdown of the button, the relative age of the
+   *   run; the notice of a refused check goes when the countdown is over.
+   */
+  tick(): void {
+    this.now.set(Date.now());
+    if (this.notice() !== null && this.retryIn() === 0) this.notice.set(null);
+  }
+
+  /**
+   * @description Quiet refresh: the overview and the runs of the selected hour (a run may have
+   *   been added to it); a failure keeps the shown data.
+   */
   refresh(): void {
     this.dataHandler.getQuietly<SystemStatusOverview>('core/system-status')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: overview => this.apply(overview), error: () => { /* keep the shown data */ } });
+    const cell = this.hourCell();
+    if (cell) this.loadHour(cell, true);
   }
 
   /**
@@ -177,6 +214,7 @@ export class SystemStatusComponent implements OnInit {
       .subscribe({
         next: run => {
           this.checking.set(false);
+          this.runRequest++;
           this.viewed.set(null);
           this.overview.update(overview => overview ? { ...overview, latest: run, stale: false } : overview);
           this.startCooldown(this.overview()?.settings.manual_cooldown_seconds ?? 60);
@@ -205,10 +243,12 @@ export class SystemStatusComponent implements OnInit {
       this.scrollToRun();
       return;
     }
+    const request = ++this.runRequest;
     this.dataHandler.get<SystemRun>(`core/system-status/runs/${id}`)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: run => {
+          if (request !== this.runRequest) return;
           this.viewed.set(run);
           this.scrollToRun();
         },
@@ -222,19 +262,73 @@ export class SystemStatusComponent implements OnInit {
    */
   selectHour(cell: HistoryCell): void {
     this.hourCell.set(cell);
+    this.focusedHour.set(cell.start.getTime());
     this.hourRuns.set(null);
-    this.dataHandler.get<SystemRunSummary[]>(`core/system-status/runs?hour=${encodeURIComponent(cell.start.toISOString())}`)
+    this.loadHour(cell, false);
+  }
+
+  /**
+   * @description Loads the runs of an hour; only the answer of the last request is used (a slower
+   *   answer of an hour clicked before is ignored).
+   * @param cell The hour.
+   * @param quiet Refresh: keep the shown list while loading and on a failure, no error message.
+   */
+  private loadHour(cell: HistoryCell, quiet: boolean): void {
+    const request = ++this.hourRequest;
+    // the hour of the API, not the local one: in a time zone like +05:30 they differ by half an hour
+    const url = `core/system-status/runs?hour=${encodeURIComponent((cell.hour ?? cell.start).toISOString())}`;
+    (quiet ? this.dataHandler.getQuietly<SystemRunSummary[]>(url) : this.dataHandler.get<SystemRunSummary[]>(url))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: runs => this.hourRuns.set(runs ?? []),
-        error: () => this.showRecent(),
+        next: runs => {
+          if (request === this.hourRequest) this.hourRuns.set(runs ?? []);
+        },
+        error: () => {
+          if (request === this.hourRequest && !quiet) this.showRecent();
+        },
       });
   }
 
-  /** @description Back to the list of the last runs. */
+  /** @description Back to the list of the last runs (an answer still on its way is ignored). */
   showRecent(): void {
+    this.hourRequest++;
     this.hourCell.set(null);
     this.hourRuns.set(null);
+  }
+
+  /**
+   * @description Arrow keys in the grid of the history (roving focus over the hours with a run):
+   *   left / right = the previous / next such hour, up / down = the same hour of the day before /
+   *   after (the nearest day that has a run then), Home / End = the first / last one. Enter and
+   *   space open the hour (the cells are buttons).
+   * @param event Key pressed on a cell.
+   */
+  onGridKey(event: KeyboardEvent): void {
+    const from = Number((event.target as HTMLElement | null)?.dataset?.['hour']);
+    const days = this.grid().map(day => day.cells.filter(cell => cell.runId !== null).map(cell => cell.start.getTime()));
+    const all = days.flat();
+    const index = all.indexOf(from);
+    if (index < 0) return;
+
+    let target: number | undefined;
+    if (event.key === 'ArrowLeft') target = all[index - 1];
+    else if (event.key === 'ArrowRight') target = all[index + 1];
+    else if (event.key === 'Home') target = all[0];
+    else if (event.key === 'End') target = all[all.length - 1];
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      const step = event.key === 'ArrowUp' ? -1 : 1;
+      const hour = new Date(from).getHours();
+      const row = days.findIndex(cells => cells.includes(from));
+      for (let day = row + step; day >= 0 && day < days.length && target === undefined; day += step) {
+        target = days[day].find(start => new Date(start).getHours() === hour);
+      }
+    } else {
+      return;
+    }
+    event.preventDefault();
+    if (target === undefined) return;
+    this.focusedHour.set(target);
+    (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-hour="${target}"]`)?.focus();
   }
 
   /**
@@ -254,8 +348,9 @@ export class SystemStatusComponent implements OnInit {
     parent.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 
-  /** @description Back to the newest run. */
+  /** @description Back to the newest run (a run still on its way is ignored). */
   showLatest(): void {
+    this.runRequest++;
     this.viewed.set(null);
   }
 
@@ -405,7 +500,8 @@ export class SystemStatusComponent implements OnInit {
    * @param cell The hour.
    */
   private hourRange(cell: HistoryCell): string {
-    return `${this.format(cell.start, 'd. M. HH:mm')}–${this.format(new Date(cell.start.getTime() + 3_600_000), 'HH:mm')}`;
+    const start = cell.hour ?? cell.start;
+    return `${this.format(start, 'd. M. HH:mm')}–${this.format(new Date(start.getTime() + 3_600_000), 'HH:mm')}`;
   }
 
   /**
@@ -478,11 +574,24 @@ export class SystemStatusComponent implements OnInit {
   }
 
   /**
-   * @description Focus order of a cell: hours with a problem are in the tab order, the other
-   *   hours with a run are clickable only (the list of the last runs is the keyboard path).
-   * @param cell Cell.
+   * @description Focus order of a cell: one cell of the grid is in the tab order (activeHour),
+   *   the arrows move between the others (onGridKey).
+   * @param cell Cell with a run.
    */
   cellTabIndex(cell: HistoryCell): number {
-    return cell.status === 'warn' || cell.status === 'fail' ? 0 : -1;
+    return cell.start.getTime() === this.activeHour() ? 0 : -1;
+  }
+
+  /**
+   * @description How long ago a run was: "právě teď", "před 3 min", "před 2 h", "před 1 d".
+   * @param value ISO time of the run (null = '').
+   */
+  age(value: string | null): string {
+    if (!value) return '';
+    const minutes = Math.max(0, Math.floor((this.now() - new Date(value).getTime()) / 60_000));
+    if (minutes < 1) return this.text('ago_now') ?? '';
+    if (minutes < 60) return this.fill('ago_minutes', { minutes });
+    if (minutes < 1440) return this.fill('ago_hours', { hours: Math.floor(minutes / 60) });
+    return this.fill('ago_days', { days: Math.floor(minutes / 1440) });
   }
 }

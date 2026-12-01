@@ -161,33 +161,49 @@ class SystemStatusApiTest extends TestCase
 
     /**
      * @description The runs of one hour (a cell of the grid): every run of that hour oldest first,
-     *   with their counts, nothing of the next hour; the hour may be written with an offset or
-     *   milliseconds (as the browser sends it); anything else than a whole hour is a 422.
-     * @input Runs at 14:59, 15:00, 15:10 (warn), 15:59 (manual), 16:00; hour 15:00Z; the same as
-     *   16:00+01:00 and 15:00:00.000Z; an empty hour; 'abc', 15:30, month 13, 30 February, hour 25, empty, none.
-     * @output 3 runs [15:00, 15:10, 15:59] with trigger / counts; the same twice; []; 422 HOUR_INVALID ×7.
+     *   with their counts, nothing of the next hour - the hour of the grid is UTC, the database
+     *   keeps the local time of the application (Europe/Prague), so the cell of a run must give
+     *   back that run (winter +01:00 and summer +02:00 alike); the hour may be written with an
+     *   offset or milliseconds (as the browser sends it); anything else than a whole hour is a 422.
+     * @input Runs at 14:59, 15:00, 15:10 (warn), 15:59 (manual), 16:00 Prague time on 1 December;
+     *   the hour of the 15:10 run in the history (14:00Z); the same as 15:00+01:00 and
+     *   14:00:00.000Z; 15:00Z; a run at 15:10 Prague on 1 July and its history hour; an empty hour;
+     *   'abc', 15:30, month 13, 30 February, hour 25, empty, none.
+     * @output 3 runs [15:00, 15:10, 15:59] with trigger / counts; the same twice; 15:00Z = the
+     *   16:00 run only; July: 13:00Z = that run; []; 422 HOUR_INVALID ×7.
      */
     public function test_the_runs_of_an_hour(): void
     {
+        $this->assertSame('Europe/Prague', config('app.timezone'));
         $this->travelTo('2026-12-01T18:00:00Z');
         $this->runAt('ok', now()->setTime(14, 59));
         $first = $this->runAt('ok', now()->setTime(15, 0));
         $warn = $this->runAt('warn', now()->setTime(15, 10));
         $manual = $this->runAt('ok', now()->setTime(15, 59), 'manual');
-        $this->runAt('fail', now()->setTime(16, 0));
+        $late = $this->runAt('fail', now()->setTime(16, 0));
         $this->signIn($this->sysadmin());
 
-        $runs = $this->getJson('/api/core/system-status/runs?hour=2026-12-01T15:00:00Z')->assertOk()->json('data');
+        $cell = collect($this->getJson('/api/core/system-status')->assertOk()->json('data.history'))->firstWhere('run_id', $warn->id);
+        $this->assertSame('2026-12-01T14:00:00Z', $cell['hour']);
+
+        $runs = $this->getJson('/api/core/system-status/runs?hour=' . $cell['hour'])->assertOk()->json('data');
         $this->assertSame([$first->id, $warn->id, $manual->id], array_column($runs, 'id'));
         $this->assertSame(['ok', 'warn', 'ok'], array_column($runs, 'status'));
         $this->assertSame([0, 1, 0], array_column($runs, 'warnings'));
         $this->assertSame('manual', $runs[2]['trigger']);
         $this->assertArrayNotHasKey('checks', $runs[0]);
 
-        foreach (['2026-12-01T16:00:00+01:00', '2026-12-01T15:00:00.000Z'] as $same) {
+        foreach (['2026-12-01T15:00:00+01:00', '2026-12-01T14:00:00.000Z'] as $same) {
             $this->getJson('/api/core/system-status/runs?hour=' . urlencode($same))->assertOk()->assertJsonCount(3, 'data');
         }
+        $this->assertSame([$late->id], array_column($this->getJson('/api/core/system-status/runs?hour=2026-12-01T15:00:00Z')->json('data'), 'id'));
         $this->getJson('/api/core/system-status/runs?hour=2026-12-01T03:00:00Z')->assertOk()->assertExactJson(['data' => []]);
+
+        $this->travelTo('2026-07-01T18:00:00Z');
+        $summer = $this->runAt('ok', now()->setTime(15, 10));
+        $cell = collect($this->getJson('/api/core/system-status')->json('data.history'))->firstWhere('run_id', $summer->id);
+        $this->assertSame('2026-07-01T13:00:00Z', $cell['hour']);
+        $this->assertSame([$summer->id], array_column($this->getJson('/api/core/system-status/runs?hour=' . $cell['hour'])->json('data'), 'id'));
 
         foreach (['abc', '2026-12-01T15:30:00Z', '2026-13-01T15:00:00Z', '2026-02-30T15:00:00Z', '2026-12-01T25:00:00Z', ''] as $bad) {
             $this->getJson('/api/core/system-status/runs?hour=' . urlencode($bad))->assertStatus(422)->assertJsonPath('error_code', 'HOUR_INVALID');

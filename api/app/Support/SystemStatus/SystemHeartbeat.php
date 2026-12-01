@@ -63,6 +63,8 @@ final class SystemHeartbeat
         }
         self::$queueWrittenAt = $now;
         self::touch(self::QUEUE);
+        // the scheduler runs the checks - when it stopped, the worker runs them (and their e-mails)
+        SystemStatusWatchdog::check();
     }
 
     /**
