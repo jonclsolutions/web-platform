@@ -190,31 +190,34 @@ describe('MediaSlotCardComponent', () => {
   });
 
   /**
-   * @description A large image (a 4K wallpaper) is scaled down in the browser before the upload to
-   *   what the page needs - the widest width of the slot (2400 px for the hero) - and sent as a
-   *   WebP; an image that already fits goes as it is. The target keeps the whole place covered:
-   *   a panorama for a tall place is scaled by its height.
-   * @input PNG 3840×2330 into the hero (max_width 2400); PNG 1600×971; mediaScaledSize of a
+   * @description A large image is scaled down in the browser before the upload to what the page
+   *   needs - the widest width of the slot - and sent as a WebP; an image that already fits goes as
+   *   it is. The target keeps the whole place covered: a panorama for a tall place is scaled by its
+   *   height.
+   * @note Small images on purpose (the rule does not depend on the size): encoding a 4K picture to
+   *   WebP in a headless browser without a GPU took over the 5 s limit on the CI runner and then
+   *   blocked the browser until Karma disconnected it - the time limit is raised as a margin.
+   * @input A slot 400×243 with max_width 600: PNG 960×583; PNG 400×243; mediaScaledSize of a
    *   8000×2000 panorama for a 780×1040 place (max 780); a 4000×1000 one.
-   * @output uploaded image/webp 2400×1457; the 1600×971 PNG unchanged; panorama 4160×1040; the
-   *   smaller one unchanged (never scaled up).
+   * @output uploaded image/webp 600×365 (covers the 600 × 364.5 place); the 400×243 PNG unchanged;
+   *   panorama 4160×1040; the smaller one unchanged (never scaled up).
    */
   it('scales a large image down in the browser before the upload', async () => {
-    component.slot = slot({ max_width: 2400 });
+    component.slot = slot({ width: 400, height: 243, max_width: 600 });
     ctx.dataHandler.uploadWithProgress.and.returnValue(of({ done: { media: stored } }) as any);
-    await choose(await png(3840, 2330), 'image');
+    await choose(await png(960, 583), 'image');
     const sent = (ctx.dataHandler.uploadWithProgress.calls.mostRecent().args[1] as FormData).get('file') as File;
     expect(sent.type).toBe('image/webp');
     const bitmap = await createImageBitmap(sent);
-    expect([bitmap.width, bitmap.height]).toEqual([2400, 1457]); // covers the 2400 × 1456.5 place
+    expect([bitmap.width, bitmap.height]).toEqual([600, 365]); // covers the 600 × 364.5 place
 
-    const fits = await png(1600, 971);
+    const fits = await png(400, 243);
     await choose(fits, 'image');
     expect((ctx.dataHandler.uploadWithProgress.calls.mostRecent().args[1] as FormData).get('file')).toBe(fits);
     expect(mediaScaledSize({ width: 8000, height: 2000 }, { width: 780, height: 1040, maxWidth: 780 })).toEqual({ width: 4160, height: 1040 });
     expect(mediaScaledSize({ width: 4000, height: 1000 }, { width: 780, height: 1040, maxWidth: 780 })).toEqual({ width: 4000, height: 1000 }); // never scaled up
     expect(ctx.confirm.open).toHaveBeenCalledTimes(0);
-  });
+  }, 20_000);
 
   /**
    * @description A video slot: the poster of a stored video goes as "poster" (read as an image
