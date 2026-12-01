@@ -51,23 +51,25 @@
   min-width: 0;
 }
 
+/* Square box, the whole icon shown (round flags were cut top and bottom by a 4:3 box with cover) -
+   the same as the language switch of the administration. */
 .lang-flag {
   width: 24px;
-  height: 18px;
-  object-fit: cover;
-  border-radius: 3px;
+  height: 24px;
+  object-fit: contain;
   flex-shrink: 0;
 }
 
 .lang-flag--empty {
   background: var(--color-zinc-100);
   border: 1px dashed var(--color-zinc-300);
+  border-radius: 50%;
   box-sizing: border-box;
 }
 
 .lang-flag--lg {
   width: 40px;
-  height: 30px;
+  height: 40px;
 }
 
 .lang-code {

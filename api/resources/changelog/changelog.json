@@ -1,5 +1,12 @@
 {
-    "unreleased": [],
+    "unreleased": [
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Languages: the flags are shown whole (round flags were cut at the top and bottom)."
+        }
+    ],
     "releases": [
         {
             "version": "v2026.12.1",
