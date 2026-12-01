@@ -14,6 +14,9 @@
  *     run: { id, status, trigger, created_at, duration_ms, checks: [{ key, status, code, values }] } }
  *     - only states, codes and the safe values of the checks (CheckResult::values()); no host,
  *     path, address, e-mail or secret;
+ *     - without the check of the report itself (`report`, ReportCheck): it can only tell the
+ *       delivery before this one - the arrival of the report is its proof; the state of the run
+ *       follows the checks sent;
  *   - headers: X-Report-Id (`srv_` + 24 hex), X-Report-Timestamp (unix seconds), X-Report-Nonce
  *     (32 random hex - each report once), X-Report-Signature: `sha256=` + HMAC-SHA256 with the key
  *     over "<timestamp>\n<nonce>\n<body>".
@@ -34,6 +37,9 @@ use Illuminate\Support\Facades\Http;
 
 final class StatusReporter
 {
+    /** @description Key of the check of the report itself - never part of the report (see payload()). */
+    public const OWN_CHECK = 'report';
+
     /** @description Version of the format of the report. */
     public const FORMAT = 1;
 
@@ -136,6 +142,18 @@ final class StatusReporter
     public static function payload(CoreSystemCheck $run): array
     {
         $safe = fn (mixed $value, string $fallback) => is_string($value) && preg_match(CheckResult::SAFE_STRING, $value) ? $value : $fallback;
+        // the check of the report itself stays at home: it always tells the delivery before this one
+        // (the first report would say "never delivered") - its arrival is the proof at the central side
+        $checks = array_values(array_filter(
+            $run->checks ?? [],
+            fn (mixed $check) => is_array($check) && ($check['key'] ?? null) !== self::OWN_CHECK
+        ));
+        $checks = array_map(fn (array $check) => [
+            'key'    => $safe($check['key'] ?? null, 'unknown'),
+            'status' => in_array($check['status'] ?? null, CheckResult::STATES, true) ? $check['status'] : CheckResult::FAIL,
+            'code'   => $safe($check['code'] ?? null, 'unknown'),
+            'values' => (object) CheckResult::values((array) ($check['values'] ?? [])),
+        ], $checks);
 
         return [
             'format'       => self::FORMAT,
@@ -147,16 +165,11 @@ final class StatusReporter
             ],
             'run'          => [
                 'id'          => (int) $run->id,
-                'status'      => (string) $run->status,
+                'status'      => $checks !== [] ? CheckResult::worst(array_column($checks, 'status')) : (string) $run->status,
                 'trigger'     => (string) $run->trigger,
                 'created_at'  => $run->created_at?->toIso8601ZuluString(),
                 'duration_ms' => (int) $run->duration_ms,
-                'checks'      => array_values(array_map(fn (array $check) => [
-                    'key'    => $safe($check['key'] ?? null, 'unknown'),
-                    'status' => in_array($check['status'] ?? null, CheckResult::STATES, true) ? $check['status'] : CheckResult::FAIL,
-                    'code'   => $safe($check['code'] ?? null, 'unknown'),
-                    'values' => (object) CheckResult::values((array) ($check['values'] ?? [])),
-                ], $run->checks ?? [])),
+                'checks'      => $checks,
             ],
         ];
     }

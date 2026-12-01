@@ -727,15 +727,17 @@ cmd_report_to() {
     [[ -n "$(env_get RELEASE)" ]] || die "no release is running yet - deploy the first release, then connect it"
     [[ -t 0 ]] && info "paste the three STATUS_REPORT_* lines from JS Servery, then Enter and Ctrl+D"
     # any separator between the three values: new lines, \r, the ESC E some terminals (kitty) send
-    # for a new line in a paste, spaces - only the values themselves are taken
-    local pair url="" id="" secret=""
+    # for a new line in a paste, spaces; a value may be in quotes - only the values are taken
+    local pair value url="" id="" secret=""
     while IFS= read -r pair; do
+        value="${pair#*=}"
+        value="${value#[\"\']}"
         case "${pair%%=*}" in
-            STATUS_REPORT_URL) url="${pair#*=}" ;;
-            STATUS_REPORT_ID)  id="${pair#*=}" ;;
-            STATUS_REPORT_KEY) secret="${pair#*=}" ;;
+            STATUS_REPORT_URL) url="$value" ;;
+            STATUS_REPORT_ID)  id="$value" ;;
+            STATUS_REPORT_KEY) secret="$value" ;;
         esac
-    done < <(LC_ALL=C grep -aoE 'STATUS_REPORT_(URL|ID|KEY)=[A-Za-z0-9._:/-]+' || true)
+    done < <(LC_ALL=C grep -aoE "STATUS_REPORT_(URL|ID|KEY)=[\"']?[A-Za-z0-9._:/-]+" || true)
     [[ "$url" =~ ^https://[a-z0-9.-]+(:[0-9]+)?/api/js-servers/report$ ]] || die "STATUS_REPORT_URL must be https://<central>/api/js-servers/report"
     [[ "$id" =~ ^srv_[0-9a-f]{24}$ ]] || die "STATUS_REPORT_ID must be srv_ + 24 hex characters"
     [[ "$secret" =~ ^[0-9a-f]{64}$ ]] || die "STATUS_REPORT_KEY must be 64 hex characters"

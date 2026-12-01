@@ -1,5 +1,20 @@
 {
-    "unreleased": [],
+    "unreleased": [
+        {
+            "type": "changed",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "JS Servery: the window with the key of a server shows the way to connect it step by step - the command for your computer (deploy.sh report-to) and the three lines, each with its own copy button; the manual way in a short note."
+        },
+        {
+            "type": "fixed",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "JS Servery: the first report of a server no longer shows a warning \"no report delivered yet\" - the check of the report itself is no longer sent with the report (its arrival is the proof)."
+        }
+    ],
     "releases": [
         {
             "version": "v2026.12.2",

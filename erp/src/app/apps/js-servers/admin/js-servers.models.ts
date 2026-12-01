@@ -134,6 +134,17 @@ export function sshCommands(domain: string): string {
   return `ssh deploy@${domain}\ncd /srv/app && ./deploy.sh status`;
 }
 
+/**
+ * @description The command that connects a server to JS Servery, run on the own computer (not on
+ *   the server): it waits for the three STATUS_REPORT_* lines, writes them into .env, restarts the
+ *   containers and sends the first report (deploy.sh report-to).
+ * @param domain Domain of the server.
+ * @returns One line.
+ */
+export function reportToCommand(domain: string): string {
+  return `ssh -t deploy@${domain} /srv/app/deploy.sh report-to`;
+}
+
 /** Answer of `js-servers/settings`: the own choice of the e-mails and how their delivery goes. */
 export interface AlertSettings {
   /** The signed-in sysadmin gets the e-mails. */

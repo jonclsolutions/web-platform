@@ -102,8 +102,8 @@ class SystemStatusReportTest extends TestCase
      * @description The signed report: POST to the address with the id, a timestamp of now, a
      *   32-hex nonce and `sha256=` HMAC over "<timestamp>\n<nonce>\n<body>" with the key (checked
      *   against the exact body); JSON; the body in format 1 with the version, the environment, the
-     *   run and its checks (states, codes, safe values only); the delivery noted and the stored run
-     *   tells it (report ok, 0 min).
+     *   run and its checks (states, codes, safe values only) without the check `report` itself; the
+     *   delivery noted and the stored run tells it (report ok, 0 min).
      * @input Report set up; app.version 2026.12.1; the central answers 202; a scheduled run.
      * @output One request as described; report ok {minutes 0}; beat `report` written.
      */
@@ -134,12 +134,42 @@ class SystemStatusReportTest extends TestCase
             $this->assertSame(['version' => '2026.12.1', 'environment' => 'testing'], $data['installation']);
             $this->assertSame([$run->id, 'warn', 'schedule'], [$data['run']['id'], $data['run']['status'], $data['run']['trigger']]);
             $this->assertSame(['key' => 'fake_disk', 'status' => 'warn', 'code' => 'low', 'values' => ['free_percent' => 9.5, 'driver' => 'mysql']], $data['run']['checks'][0]);
-            $this->assertSame('report', $data['run']['checks'][1]['key']);
+            // the check of the report itself stays at home (its arrival proves it)
+            $this->assertNotContains('report', array_column($data['run']['checks'], 'key'));
 
             return true;
         });
         $this->assertSame(['ok', 'ok', ['minutes' => 0]], [$this->reportOf($run)['status'], $this->reportOf($run)['code'], $this->reportOf($run)['values']]);
         $this->assertSame(0, SystemHeartbeat::ageMinutes(StatusReporter::BEAT));
+    }
+
+    /**
+     * @description The check of the report itself is never sent and the state of the run follows
+     *   the checks sent: a run that warns only because its report was not delivered yet (the very
+     *   first one) is ok at the central installation; a value of the list that is not a check is
+     *   dropped; a run with no other check keeps its own state.
+     * @input A run warn: database ok + report warn (never_delivered) + 'junk'; a run warn with
+     *   the report check only.
+     * @output checks [database], status ok; checks [], status warn.
+     */
+    public function test_the_report_check_stays_at_home(): void
+    {
+        $this->setUpReport();
+        $run = CoreSystemCheck::create(['status' => 'warn', 'trigger' => 'schedule', 'duration_ms' => 3, 'checks' => [
+            ['key' => 'database', 'status' => 'ok', 'code' => 'ok', 'values' => ['ms' => 4]],
+            ['key' => 'report', 'status' => 'warn', 'code' => 'never_delivered', 'values' => []],
+            'junk',
+        ]]);
+
+        $payload = StatusReporter::payload($run);
+        $this->assertSame(['database'], array_column($payload['run']['checks'], 'key'));
+        $this->assertSame('ok', $payload['run']['status']);
+
+        $alone = CoreSystemCheck::create(['status' => 'warn', 'trigger' => 'schedule', 'duration_ms' => 3, 'checks' => [
+            ['key' => 'report', 'status' => 'warn', 'code' => 'never_delivered', 'values' => []],
+        ]]);
+        $payload = StatusReporter::payload($alone);
+        $this->assertSame([[], 'warn'], [$payload['run']['checks'], $payload['run']['status']]);
     }
 
     /**

@@ -25,30 +25,30 @@
               "type": "flow",
               "steps": [
                 {
-                  "label": "Add server",
+                  "label": "Add a server",
                   "text": "Fill in the name of the client and the domain of its installation (without https://).",
                   "active": true
                 },
                 {
-                  "label": "Key",
-                  "text": "The window shows three STATUS_REPORT_* lines - only once. Copy them.",
+                  "label": "Command",
+                  "text": "The window shows the command for your computer (not the server): ssh -t deploy@domain /srv/app/deploy.sh report-to. Run it – it waits for the lines.",
                   "active": false
                 },
                 {
-                  "label": ".env of the client",
-                  "text": "Put them into /srv/app/.env over SSH and restart the containers (docker compose up -d).",
+                  "label": "Three lines",
+                  "text": "Copy the STATUS_REPORT_* lines (shown only once), paste them into the waiting terminal, Enter and Ctrl+D.",
                   "active": false
                 },
                 {
                   "label": "Done",
-                  "text": "The first report comes within 10 minutes and the server shows in the overview.",
+                  "text": "The script writes .env, restarts the containers and sends the first report – the state shows within a minute.",
                   "active": false
                 }
               ]
             },
             {
               "type": "text",
-              "content": "A lost key cannot be shown again - make a New key in the detail of the server (it asks for the password) and put it into .env again."
+              "content": "It can also be done by hand: on the server fill the three lines into /srv/app/.env and run cd /srv/app && docker compose up -d. A new server is connected right away by provision.sh (step 8). A lost key cannot be shown again – make a New key in the detail of the server (asks for the password) and repeat the steps."
             }
           ]
         },

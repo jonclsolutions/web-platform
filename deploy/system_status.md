@@ -117,7 +117,9 @@ každém běhu (plánovač, tlačítko, záloha workerem) souhrn na centrálu
   chyby) a běh nikdy nezastaví – další běh pošle čerstvé.
 
 Kontrola `report` ukazuje, kdy bylo naposledy doručeno; po odeslání hlášení se vyhodnotí znovu,
-takže uložený běh říká, jestli jeho vlastní hlášení prošlo. Vypnutí: prázdné `STATUS_REPORT_URL`.
+takže uložený běh říká, jestli jeho vlastní hlášení prošlo. Do hlášení samotného se neposílá
+(ukazovala by jen předchozí doručení – na centrále je důkazem to, že hlášení přišlo). Vypnutí:
+prázdné `STATUS_REPORT_URL`. Připojení serveru: `deploy.sh report-to` (`deploy/js_servers.md`).
 
 ## 3. Co smí API a soubory obsahovat
 

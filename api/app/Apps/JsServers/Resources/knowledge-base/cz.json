@@ -30,25 +30,25 @@
                   "active": true
                 },
                 {
-                  "label": "Klíč",
-                  "text": "Okno ukáže tři řádky STATUS_REPORT_* – jen jednou. Zkopírujte je.",
+                  "label": "Příkaz",
+                  "text": "Okno ukáže příkaz pro váš počítač (ne server): ssh -t deploy@doména /srv/app/deploy.sh report-to. Spusťte ho – počká na řádky.",
                   "active": false
                 },
                 {
-                  "label": ".env klienta",
-                  "text": "Přes SSH je vložte do /srv/app/.env a restartujte kontejnery (docker compose up -d).",
+                  "label": "Tři řádky",
+                  "text": "Zkopírujte řádky STATUS_REPORT_* (ukážou se jen jednou), vložte je do čekajícího terminálu, Enter a Ctrl+D.",
                   "active": false
                 },
                 {
                   "label": "Hotovo",
-                  "text": "Do 10 minut přijde první hlášení a server se objeví v přehledu.",
+                  "text": "Skript zapíše .env, restartuje kontejnery a pošle první hlášení – stav se ukáže do minuty.",
                   "active": false
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Ztracený klíč se znovu ukázat nedá – v detailu serveru vytvořte Nový klíč (zeptá se na heslo) a vložte ho do .env znovu."
+              "content": "Jde to i ručně: na serveru vyplňte tři řádky do /srv/app/.env a spusťte cd /srv/app && docker compose up -d. Nový server připojí rovnou provision.sh (krok 8). Ztracený klíč se znovu ukázat nedá – v detailu serveru vytvořte Nový klíč (zeptá se na heslo) a postup zopakujte."
             }
           ]
         },

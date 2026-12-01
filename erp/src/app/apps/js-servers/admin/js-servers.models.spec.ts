@@ -9,7 +9,7 @@
  * @dependencies js-servers.models.
  */
 
-import { DOMAIN_PATTERN, JsServer, ageText, minutesSince, sortServers, sshCommands, stateCounts, toGridHistory } from './js-servers.models';
+import { DOMAIN_PATTERN, JsServer, ageText, minutesSince, reportToCommand, sortServers, sshCommands, stateCounts, toGridHistory } from './js-servers.models';
 
 describe('js-servers.models', () => {
   const server = (id: number, name: string, state: JsServer['state']): JsServer => ({
@@ -39,13 +39,14 @@ describe('js-servers.models', () => {
    *   minutes (never negative, null without a time) and the domain rule of the API.
    * @input An hour with report 7; firma.cz; 90 s ago, in the future, null; domains; ages 0, 59,
    *   60, 1439, 1440 minutes.
-   * @output run_id 7; two lines; 1, 0, null; valid / invalid as the API; ago_now, 59 min, 1 h,
+   * @output run_id 7; two lines; the report-to command; 1, 0, null; valid / invalid as the API; ago_now, 59 min, 1 h,
    *   23 h, 1 d.
    */
   it('has the small helpers', () => {
     expect(toGridHistory([{ hour: '2026-12-01T14:00:00Z', status: 'fail', runs: 3, report_id: 7 }]))
       .toEqual([{ hour: '2026-12-01T14:00:00Z', status: 'fail', runs: 3, run_id: 7 }]);
     expect(sshCommands('firma.cz')).toBe('ssh deploy@firma.cz\ncd /srv/app && ./deploy.sh status');
+    expect(reportToCommand('firma.cz')).toBe('ssh -t deploy@firma.cz /srv/app/deploy.sh report-to');
     const now = Date.now();
     expect(minutesSince(new Date(now - 90_000).toISOString(), now)).toBe(1);
     expect(minutesSince(new Date(now + 90_000).toISOString(), now)).toBe(0);

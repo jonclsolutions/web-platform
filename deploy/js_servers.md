@@ -48,53 +48,68 @@ docker compose up -d         # změna .env potřebuje restart kontejnerů
 - ✔ Ověření: sysadmin vidí záložku **JS Servery** (Servery, Nastavení, Logy);
   `docker compose exec app php artisan js-servers:alerts` vypíše `Undelivered e-mails: 0`.
 
-**Centrála hlídá i sama sebe:** přidej ji jako běžný server (krok 2 – doména
-`jonclsolutions.com`) a tři řádky vlož do jejího vlastního `.env`. Její úplný výpadek z ní samotné
-vidět není (nemá kdo poslat e-mail) – to pokryje externí kontrola dostupnosti (plán, fáze 4).
+**Centrála hlídá i sama sebe:** přidej ji jako běžný server (kapitola 2 – doména
+`jonclsolutions.com`, `report-to` na ní samotné). Její úplný výpadek z ní samotné vidět není
+(nemá kdo poslat e-mail) – to pokryje externí kontrola dostupnosti (plán, fáze 4).
 
 **E-maily:** každý sysadmin si je zapne sám v **JS Servery → Nastavení** (výchozí vypnuto).
 E-maily Stavu systému samotné centrály se zapínají zvlášť (Můj účet → Předvolby).
 
 ## 2. Přidání serveru klienta
 
-| Krok | Kde | Co |
-|---|---|---|
-| 1 | centrála, JS Servery → Servery | **Přidat server**: název klienta a doména instalace (jen `firma.cz` – bez `https://`, portu a cesty) |
-| 2 | okno „Klíč serveru“ | tři řádky `STATUS_REPORT_URL`, `STATUS_REPORT_ID`, `STATUS_REPORT_KEY` – **ukážou se jen teď**, zkopíruj je |
-| 3 | server klienta | vlož je do `/srv/app/.env` (staré `STATUS_REPORT_*` nahraď) |
-| 4 | server klienta | `docker compose up -d` |
-| 5 | centrála | do 10 minut přijde první hlášení – stav „Zatím nehlásí“ se změní |
+Na serveru klienta se do `/srv/app/.env` dostanou tři řádky `STATUS_REPORT_*` – nic víc
+(`JS_SERVERS_ENABLED` tam zůstává `false`, zapnuté je jen na centrále). Zapíše je
+`deploy.sh report-to`, který je zároveň zkontroluje, restartuje kontejnery a pošle první hlášení.
 
-Na serveru klienta – nejjednodušeji (zapíše řádky do `.env`, klíč nevypíše, restartuje API a
-pošle první hlášení):
+> 🧭 = admin centrály v prohlížeči · 🖥 = **tvůj počítač** (terminál) · 🌐 = server klienta.
+> Příkaz `ssh …` se spouští **na tvém počítači**, ne v SSH na serveru – na serveru nefunguje
+> tvůj alias z `~/.ssh/config` ani schránka.
 
-```bash
-ssh -t deploy@firma.cz /srv/app/deploy.sh report-to   # vlož tři řádky, Enter, Ctrl+D
-# nebo rovnou ze schránky (klíč se nikde nezobrazí):
-kitten clipboard --get-clipboard | ssh deploy@firma.cz /srv/app/deploy.sh report-to   # kitty
-wl-paste | ssh deploy@firma.cz /srv/app/deploy.sh report-to                            # Wayland
-```
+**Nový server:** `deploy/vps/provision.sh` to udělá sám (krok 8 – přidáš server v kroku 1 níže a
+tři řádky vložíš do skriptu, skrytě). Kroky 2–4 odpadají.
 
-Hodnoty se vezmou bez ohledu na to, čím je terminál při vložení oddělí (konce řádků, `\r`,
-`ESC E` terminálu kitty).
+**Server, který už běží:**
 
-Nový server to udělá rovnou `deploy/vps/provision.sh` (krok 8 – přidáš server tady a tři řádky
-vložíš do skriptu, skrytě). Ručně:
+1. 🧭 **JS Servery → Servery → Přidat server**: název klienta a doména instalace (jen `firma.cz` –
+   bez `https://`, portu a cesty). Otevře se okno **Klíč serveru** – nech ho otevřené, klíč se
+   ukáže **jen teď**.
+2. 🖥 V okně klikni na **Kopírovat příkaz** a spusť ho v terminálu svého počítače. Počká na vstup:
+   ```bash
+   ssh -t deploy@firma.cz /srv/app/deploy.sh report-to
+   ```
+   (Máš-li pro server alias, např. `klient-vps`, napiš ho místo `deploy@firma.cz`.)
+3. 🧭 V okně klikni na **Kopírovat řádky** a 🖥 vlož je do čekajícího terminálu (Ctrl+Shift+V),
+   pak **Enter** a **Ctrl+D**. Nezáleží na tom, čím terminál při vložení oddělí řádky (kitty,
+   Windows, uvozovky kolem hodnot) – skript si vezme jen tři hodnoty.
+4. 🖥 Skript vypíše:
+   ```
+   - STATUS_REPORT_* written to .env (the key is not shown) …
+   ==> Restarting the API with the new values
+   ==> First report
+   - sent - the server shows up in JS Servery within a minute
+   ```
+5. 🧭 Zavři okno (**Hotovo**). Do minuty má server místo „Zatím nehlásí“ svůj stav. Aktualizuj
+   kopii `.env` v Bitwardenu: `ssh klient-vps cat /srv/app/.env | kitten clipboard` (do schránky,
+   bez zobrazení) → vložit do poznámky → `printf '' | kitten clipboard`.
 
-```bash
-ssh deploy@firma.cz
-cd /srv/app
-nano .env          # vložit tři řádky STATUS_REPORT_* (v nano Ctrl+Shift+V)
-docker compose up -d
-docker compose exec app php artisan system:check   # pošle hlášení hned, nemusíš čekat 10 minut
-```
+**Ručně** (bez `report-to`): 🌐 `ssh deploy@firma.cz`, `export TERM=xterm-256color`,
+`nano /srv/app/.env` – vyplň hodnoty do prázdných řádků `STATUS_REPORT_URL=`, `_ID=`, `_KEY=`
+(nepřidávej je podruhé na konec), ulož, pak `cd /srv/app && docker compose up -d` a
+`docker compose exec app php artisan system:check` (první hlášení hned).
 
-✔ Ověření: na serveru klienta Core → Stav systému → kontrola **Hlášení na centrálu** je
-v pořádku; na centrále má server stav podle svých kontrol.
+**Když to nejde:**
 
-> Klíč nikdy neposílej e-mailem ani chatem a nikam ho neukládej mimo `/srv/app/.env` serveru
-> klienta (a jeho zálohu v Bitwardenu, stejně jako zbytek `.env`). Ztracený klíč se znovu ukázat
-> nedá – vytvoř **Nový klíč** (kapitola 3).
+| Vidíš | Co s tím |
+|---|---|
+| `Could not resolve hostname klient-vps` | Spouštíš to na serveru – `exit` a znovu na svém počítači |
+| `'xterm-kitty': unknown terminal type` / `Error opening terminal` | Na serveru `export TERM=xterm-256color` (nebo se připojuj přes `kitten ssh`) |
+| `STATUS_REPORT_URL must be https://…/api/js-servers/report` | Do terminálu se nevložily řádky (ve schránce byl jiný text) – v okně znovu **Kopírovat řádky**, spusť příkaz znovu. Okno už zavřené = Nový klíč (kapitola 3) |
+| `report-to` vypíše jen nápovědu `deploy.sh` | Server běží na starší verzi – vydej na něj aktuální, pak `ssh deploy@firma.cz /srv/app/deploy.sh install-cron`, pak znovu |
+| Server pořád „Zatím nehlásí“ | Na serveru Core → Stav systému → kontrola **Hlášení na centrálu** řekne proč; kapitola 7 |
+
+> Klíč nikdy neposílej e-mailem ani chatem a nedělej screenshot okna s klíčem – nikam ho
+> neukládej mimo `/srv/app/.env` serveru klienta (a jeho zálohu v Bitwardenu). Ztracený nebo
+> vyzrazený klíč se nahradí: **Nový klíč** (kapitola 3) a kroky 2–4 znovu.
 
 ## 3. Nový klíč, zablokování, smazání
 
@@ -154,6 +169,9 @@ centrály).
 
 Odesílá jádro každé instalace (`App\Support\SystemStatus\StatusReporter`, podrobně
 `deploy/system_status.md`), přijímá aplikace na centrále (`ReportController`, `ReportReceiver`).
+Hlášení nese všechny kontroly kromě **Hlášení na centrálu** samotné – ta by vždy ukazovala jen
+doručení předchozího hlášení (u prvního „zatím nedoručeno“); doručení dokazuje to, že hlášení
+přišlo. Na serveru ji Core → Stav systému ukazuje dál.
 
 ```
 POST https://jonclsolutions.com/api/js-servers/report

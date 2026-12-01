@@ -4,8 +4,9 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of ServerCredentialsComponent: the key shown once with the warning, the
- *   `.env` lines and the steps; copying (done / refused by the browser); closing.
+ * @description Unit tests of ServerCredentialsComponent: the key shown once with the warning and
+ *   the steps (the command for the own computer, the `.env` lines, Enter + Ctrl+D, the manual
+ *   way); copying the command / the lines (done / refused by the browser); closing.
  * @dependencies src/testing/admin-test-helpers.ts.
  */
 
@@ -36,40 +37,58 @@ describe('ServerCredentialsComponent', () => {
   afterEach(() => fixture.destroy());
 
   /**
-   * @description The window: the name and domain, the warning that the key is shown once, the
-   *   `.env` lines, three steps; "Hotovo" closes; a click on the backdrop does not close.
-   * @input The key of Firma; click Hotovo.
-   * @output Subtitle 'Firma · firma.cz'; warning; the env text; 3 steps; closed once.
+   * @description The window: the name and domain, the warning that the key is shown once, three
+   *   steps - the command for the own computer (with the domain), the `.env` lines, Enter + Ctrl+D -
+   *   and the note on the manual way; "Hotovo" closes.
+   * @input The key of Firma (firma.cz); click Hotovo.
+   * @output Subtitle 'Firma · firma.cz'; warning; command 'ssh -t deploy@firma.cz /srv/app/deploy.sh
+   *   report-to'; the env text; 3 steps; credentials_manual; closed once.
    */
-  it('shows the key once and closes', () => {
+  it('shows the key once with the steps and closes', () => {
     const el = document.body;
     let closed = 0;
     fixture.componentInstance.closed.subscribe(() => closed++);
 
     expect(el.querySelector('.am-subtitle')!.textContent!.trim()).toBe('Firma · firma.cz');
     expect(el.querySelector('.jsc-warning')!.textContent!.trim()).toBe('js-servers.credentials_once');
+    expect(el.querySelector('.jsc-command')!.textContent).toBe('ssh -t deploy@firma.cz /srv/app/deploy.sh report-to');
     expect(el.querySelector('.jsc-env')!.textContent).toBe(result.credentials.env);
-    expect(el.querySelectorAll('.jsc-steps li').length).toBe(3);
+    expect(el.querySelectorAll('.jsc-steps > li').length).toBe(3);
+    expect(el.querySelector('.jsc-manual')!.textContent!.trim()).toBe('js-servers.credentials_manual');
+    expect(el.querySelector('.jsc-copied')).toBeNull();
     (el.querySelector('.am-footer .am-btn--primary') as HTMLButtonElement).click();
     expect(closed).toBe(1);
   });
 
   /**
-   * @description Copying the lines: done = "Zkopírováno"; refused by the browser = how to copy by hand.
-   * @input clipboard.writeText resolves; then rejects.
-   * @output copied true + text copied; copied false + copy_failed.
+   * @description Copying: the command and the lines each by their own button, the note next to the
+   *   button used ("Zkopírováno" / how to copy by hand when the browser refuses).
+   * @input Copy the command (resolves); the lines (resolves); the lines (rejects).
+   * @output writeText(command), note at the command only; writeText(env), note at the lines only;
+   *   copy_failed at the lines.
    */
-  it('copies the lines', async () => {
+  it('copies the command and the lines', async () => {
+    const el = document.body;
     const write = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
-    await fixture.componentInstance.copy();
+    const notes = () => Array.from(el.querySelectorAll('.jsc-step')).map(step => step.querySelector('.jsc-copied')?.textContent?.trim() ?? null);
+    const buttons = el.querySelectorAll('.jsc-copy .am-btn') as NodeListOf<HTMLButtonElement>;
+
+    buttons[0].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(write).toHaveBeenCalledWith('ssh -t deploy@firma.cz /srv/app/deploy.sh report-to');
+    expect(notes()).toEqual(['js-servers.copied', null, null]);
+
+    await fixture.componentInstance.copy('env');
     fixture.detectChanges();
     expect(write).toHaveBeenCalledWith(result.credentials.env);
-    expect(document.body.querySelector('.jsc-copied')!.textContent!.trim()).toBe('js-servers.copied');
+    expect(notes()).toEqual([null, 'js-servers.copied', null]);
 
     write.and.returnValue(Promise.reject(new Error('denied')));
-    await fixture.componentInstance.copy();
+    buttons[1].click();
+    await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.componentInstance.copied()).toBeFalse();
-    expect(document.body.querySelector('.jsc-copied--failed')!.textContent!.trim()).toBe('js-servers.copy_failed');
+    expect(fixture.componentInstance.copied()).toEqual({ what: 'env', ok: false });
+    expect(el.querySelector('.jsc-copied--failed')!.textContent!.trim()).toBe('js-servers.copy_failed');
   });
 });
