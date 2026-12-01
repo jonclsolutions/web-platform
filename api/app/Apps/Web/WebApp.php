@@ -136,6 +136,37 @@ final class WebApp extends AppManifest
     }
 
     /**
+     * @description Media of the website the admin may change (Texts of the website → Media, the
+     *   visual editor) - see AppManifest::mediaSlots(). `default` = the asset the page shows
+     *   without an upload (erp/src/assets); `width` × `height` = the shape of the place; `crop` =
+     *   the part of an image of another shape the page keeps (the hero: its top).
+     */
+    public const MEDIA_SLOTS = [
+        'home.hero' => ['type' => 'image', 'page' => 'home', 'width' => 1600, 'height' => 971, 'widths' => [800, 1600, 2400], 'crop' => 'top', 'default' => 'assets/images/home/dashboard_sc_desktop-1600.webp'],
+        // the frame of the story images is 3:4, at most 260 px wide (780 px = 3× for sharp phones)
+        'home.story_1' => ['type' => 'image', 'page' => 'home', 'width' => 780, 'height' => 1040, 'widths' => [400, 780], 'default' => 'assets/images/home/graphs_1.png'],
+        'home.story_2' => ['type' => 'image', 'page' => 'home', 'width' => 780, 'height' => 1040, 'widths' => [400, 780], 'default' => 'assets/images/home/stats_1.png'],
+        'home.demo_video' => ['type' => 'video', 'page' => 'home', 'width' => 1280, 'height' => 720, 'default' => null],
+        'services.main' => ['type' => 'image', 'page' => 'services', 'width' => 1600, 'height' => 700, 'widths' => [800, 1600], 'default' => 'assets/images/services/services-main.svg'],
+        'services.card_1' => ['type' => 'image', 'page' => 'services', 'width' => 600, 'height' => 540, 'widths' => [600, 1200], 'default' => 'assets/images/services/services-card1.svg'],
+        'services.card_2' => ['type' => 'image', 'page' => 'services', 'width' => 600, 'height' => 540, 'widths' => [600, 1200], 'default' => 'assets/images/services/services-card2.svg'],
+        'services.card_3' => ['type' => 'image', 'page' => 'services', 'width' => 600, 'height' => 540, 'widths' => [600, 1200], 'default' => 'assets/images/services/services-card3.svg'],
+        'services.card_4' => ['type' => 'image', 'page' => 'services', 'width' => 600, 'height' => 540, 'widths' => [600, 1200], 'default' => 'assets/images/services/services-card4.svg'],
+    ];
+
+    /** @description See AppManifest::mediaSlots(). */
+    public function mediaSlots(): array
+    {
+        return self::MEDIA_SLOTS;
+    }
+
+    /** @description See AppManifest::mediaPermissions() - the permissions of the Texts of the website. */
+    public function mediaPermissions(): ?array
+    {
+        return ['view' => 'web-edit-website-view', 'update' => 'web-edit-website-update'];
+    }
+
+    /**
      * @description See AppManifest::languageDeleted() - FAQ, jobs, references and knowledge base
      *   texts and the texts of the inquiry confirmation e-mail (the page titles are removed by the core).
      */

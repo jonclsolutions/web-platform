@@ -134,9 +134,18 @@
     margin: 0 0 26px;
 }
 
-/* Gradient per word – background-clip: text does not reach into inline-block children */
+/*
+ * Gradient per word – background-clip: text does not reach into inline-block children.
+ * The text is painted only where the background is: the word box ends 0.19em under the baseline
+ * (line-height 1.08), but the descenders of Poppins (g, y, p) reach 0.27em - without the room
+ * below they were cut off (visible on large desktop headings). Padding gives the background that
+ * room, the negative margin keeps the layout; the gradient stops are in em, so the colours stay
+ * exactly as with the former 0% / 60% / 120% of the 1.08em box.
+ */
 .hero-heading .rv-word {
-    background: linear-gradient(180deg, #ffffff 0%, #e6dcff 60%, #b89aff 120%);
+    padding-bottom: 0.3em;
+    margin-bottom: -0.3em;
+    background: linear-gradient(180deg, #ffffff 0, #e6dcff 0.648em, #b89aff 1.296em);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -454,7 +463,10 @@
     background: #0d0d1b;
     border-radius: 56px 56px 0 0;
     border-top: 1px solid rgba(166, 125, 255, 0.22);
-    overflow-x: clip;
+    /* clip (not only the sides): the about glow reaches above its section and must end exactly at
+       the rounded top edge of the sheet - on every width (0345: on desktop it was cut 40 px lower,
+       at the top of the section, into a hard band) */
+    overflow: clip;
 }
 
 .hero--pinned + .sheet {
@@ -476,8 +488,7 @@
 }
 
 @media (max-width: 905px) {
-    /* clip: the about glow may now reach above its section, but never past the rounded edge */
-    .sheet { border-radius: 32px 32px 0 0; overflow: clip; padding-top: 12px; }
+    .sheet { border-radius: 32px 32px 0 0; padding-top: 12px; }
 }
 
 /*
@@ -586,7 +597,11 @@
   max-width: calc(var(--max-w) + var(--gutter) * 2);
   margin: 0 auto;
   padding: calc(var(--section-y) / 2) var(--gutter);
-  overflow: hidden;
+  /* Only the sides are clipped: the glow (top: -140px) reaches above the section up to the rounded
+     edge of the sheet, which clips it (.sheet overflow: clip) - a cut at the top of the section
+     made a hard horizontal band 40 px under the edge (0345, desktop). */
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 /* subtle dot-grid + glow as a signature element */
@@ -630,9 +645,6 @@
 }
 
 @media (max-width: 905px) {
-  /* Narrow screens: the glow is wider than the section – clip only the sides, otherwise its top
-     is cut by the section edge into a hard horizontal band */
-  .about-section { overflow-x: clip; overflow-y: visible; }
   .about-heading { font-size: 2.1rem; }
   .about-story-media {
     width: 70vw;
@@ -735,6 +747,11 @@
 .about-story-photo-placeholder img {
   width: 100%;
   height: 100%;
+}
+
+/* An image uploaded in the admin (media slot): fills the 3:4 frame, cropped instead of stretched */
+.about-story-photo-placeholder img[data-jsw-media-stored] {
+  object-fit: cover;
 }
 /* Photo on the right (text is the first child) - tilt "looks" left, towards the text */
 .about-story-row > .about-story-text:first-child ~ .about-story-media .about-story-photo-placeholder {
@@ -990,6 +1007,15 @@
   align-items: center;
   justify-content: center;
   transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.sys-demo-video-placeholder--ready {
+  cursor: pointer;
+}
+
+button.sys-demo-play-btn_temp_new {
+  padding: 0;
+  cursor: pointer;
 }
 
 .sys-demo-video_temp_new:hover .sys-demo-play-btn_temp_new {

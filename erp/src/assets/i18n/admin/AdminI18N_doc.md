@@ -68,6 +68,9 @@ A flat map **section -> keys**:
   - `translation-editor` - the texts / page titles editor (TranslationEditorViewComponent); the
     page section (`edit-website`, `edit-eshop`) holds the page title, its extra tabs and the
     names of its pages (`pt_page_*`) and wins over the shared text;
+  - `media-slots` - the Media tab and the media panel of the visual editor (MediaSlotsEditorComponent,
+    MediaSlotCardComponent); the page section holds `tab_media`, the page groups
+    (`media_page_<page>`) and the names of its slots (`media_slot_<key with _>`);
   - `login` - the sign-in page (nested groups `labels`, `errors`, `otp`, `forgot` …).
 
 ### A missing translation never pretends to be another language

@@ -668,6 +668,12 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
   height: auto;
 }
 
+/* An image uploaded in the admin (media slot): the shape of the default, cropped to it */
+.svc-devices-img[data-jsw-media-stored] {
+  aspect-ratio: 1600 / 700;
+  object-fit: cover;
+}
+
 /* Decorative smoke – always centered on the devices image */
 .smoke-bg_hero {
   position: absolute;
@@ -801,6 +807,20 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
   display: flex;
   align-items: stretch;
   perspective: 1200px;
+}
+
+/*
+ * An image uploaded in the admin (media slot): exactly the box of the default illustration
+ * (column width, 600:540), cropped to it - a photo of any size or shape never widens the column
+ * (min-width 0: its pixel width does not count for the grid).
+ */
+.features-col-img img[data-jsw-media-stored] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 600 / 540;
+  object-fit: cover;
 }
 
 /* On mobile – unify the tilt to one direction */

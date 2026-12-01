@@ -8,7 +8,7 @@
  *   VisualTextEditorViewComponent): the frame of the website, the messages with the page (ready,
  *   scan, select, content - foreign ones ignored), editing with live drafts and the saved version,
  *   saving (commit), switching the language and leaving with unsaved edits (confirmation), the
- *   phone notice.
+ *   phone notice, the media of the page (card in the panel, the change shown on the page).
  * @dependencies WebTextEditorComponent, VisualTextEditorViewComponent, text-editor-protocol,
  *   createAdminTestContext
  */
@@ -16,7 +16,7 @@
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { WEB_EDITOR_PAGES, WebTextEditorComponent } from './web-text-editor.component';
 import { DEVICE_STORAGE_KEY, DRAFTS_DELAY_MS, VisualTextEditorViewComponent } from '../../../../../admin/components/translation-editor/visual-text-editor/visual-text-editor-view.component';
 import { TEXT_EDITOR_CHANNEL, TEXT_EDITOR_FRAME_NAME } from '../../../../../public/text-editor/text-editor-protocol';
@@ -47,7 +47,11 @@ describe('WebTextEditorComponent', () => {
   const lastSent = () => sent[sent.length - 1];
 
   /** Renders the editor (desktop unless `phone`). */
+  /** Answer of `media/web` (a test may change it). */
+  let mediaAnswer: () => any;
+
   const setup = (phone = false) => {
+    mediaAnswer = () => of({ can_update: true, slots: [{ key: 'home.hero', type: 'image', page: 'home', width: 1600, height: 971, max_kb: 10240, default: 'assets/hero.webp', media: null }] });
     localStorage.removeItem('jsw_languages');
     spyOn(window, 'matchMedia').and.returnValue({ matches: phone, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList);
     ctx = createAdminTestContext();
@@ -59,6 +63,7 @@ describe('WebTextEditorComponent', () => {
       if (url === 'languages/web/completeness') return of(structuredClone(completeness));
       if (url === 'translations/web/cz') return of(structuredClone(cz));
       if (url === 'translations/web/en') return of(structuredClone(en));
+      if (url === 'media/web') return mediaAnswer();
       return throwError(() => ({ status: 404 }));
     };
     (ctx.dataHandler as any).get.and.callFake(route);
@@ -683,6 +688,84 @@ describe('WebTextEditorComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('iframe')).toBeNull();
     expect(el.querySelector('.te-phone-title')!.textContent).toContain('editor_phone_title');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description A click on an image of the page opens its card in the panel (the slots of the
+   *   application loaded once); a saved medium is sent to the page at once; closing clears the
+   *   selection on the page too; an invalid key is ignored.
+   * @input media 'web:home.hero' (twice); onMediaChanged(medium); close button; media 'x'.
+   * @output get('media/web') once; app-media-slot-card for home.hero (module web, labels
+   *   edit-website, editable); media-update with the medium; select-media null; nothing selected.
+   */
+  it('opens a medium of the page in the panel', fakeAsync(() => {
+    setup();
+    const el = fixture.nativeElement as HTMLElement;
+    fromPage({ type: 'media', key: 'web:home.hero' });
+    fromPage({ type: 'media', key: 'web:home.hero' });
+    flush();
+    fixture.detectChanges();
+    expect((ctx.dataHandler as any).get.calls.allArgs().filter((a: any[]) => a[0] === 'media/web').length).toBe(1);
+    const card = fixture.debugElement.query(By.css('app-media-slot-card')).componentInstance;
+    expect([card.module, card.labelSection, card.slot.key, card.canUpdate, card.compact]).toEqual(['web', 'edit-website', 'home.hero', true, true]);
+    expect(el.querySelector('.te-key')).toBeNull();
+
+    const media = { type: 'image', path: 'media/web/a.webp', variants: [], poster_path: null, width: 1600, height: 971 } as any;
+    view.onMediaChanged(media);
+    expect(lastSent()).toEqual({ channel: TEXT_EDITOR_CHANNEL, type: 'media-update', key: 'web:home.hero', media });
+    expect(view.mediaSlot?.media).toEqual(media);
+
+    const buttons = Array.from(el.querySelectorAll('.te-btn--ghost')) as HTMLButtonElement[];
+    buttons[buttons.length - 1].click();
+    fixture.detectChanges();
+    expect(lastSent()).toEqual({ channel: TEXT_EDITOR_CHANNEL, type: 'select-media', key: null });
+    expect(el.querySelector('app-media-slot-card')).toBeNull();
+
+    fromPage({ type: 'media', key: 'x' });
+    expect(view.selectedMedia).toBeNull();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The panel of a medium while its slots load says so; a failed load offers a retry
+   *   that loads again; a user who may only view gets the read-only hint; the names of the media
+   *   of a scanned page go to the frame (green labels) once per page and set of names.
+   * @input media answered with an error, retry answered read-only; scan with web:home.hero twice;
+   *   a new page ready + the same scan.
+   * @output loading note; load_error + retry; after the retry the card read-only with
+   *   editor_panel_read_only; media-labels {web:home.hero: name} sent once, again after the new page.
+   */
+  it('shows the loading, error and read-only states of a medium and names the media', fakeAsync(() => {
+    setup();
+    const el = fixture.nativeElement as HTMLElement;
+    const answer = new Subject<any>();
+    mediaAnswer = () => answer;
+    fromPage({ type: 'media', key: 'web:home.hero' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('media-slots.loading');
+    answer.error({ status: 500 });
+    fixture.detectChanges();
+    expect(view.mediaState).toBe('error');
+    expect(el.textContent).toContain('media-slots.load_error');
+
+    mediaAnswer = () => of({ can_update: false, slots: [{ key: 'home.hero', type: 'image', page: 'home', width: 1600, height: 971, max_kb: 10240, default: null, media: null }] });
+    view.retryMedia();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('media-slots.editor_panel_read_only');
+    const card = fixture.debugElement.query(By.css('app-media-slot-card')).componentInstance;
+    expect(card.canUpdate).toBeFalse();
+
+    ctx.i18n.getValue.and.callFake((path: string) => (path === 'edit-website.media_slot_home_hero' ? 'Snímek v úvodu' : path));
+    const scan = { type: 'scan', path: '/', title: '', visible: [], hidden: [], media: ['web:home.hero', 'web:home.unknown'] };
+    fromPage(scan);
+    fromPage(scan);
+    const labels = () => sent.filter(m => m.type === 'media-labels');
+    expect(labels().length).toBe(1);
+    expect(labels()[0].labels).toEqual({ 'web:home.hero': 'Snímek v úvodu' });
+    fromPage({ type: 'ready' });
+    fromPage(scan);
+    expect(labels().length).toBe(2);
     discardPeriodicTasks();
   }));
 });

@@ -1528,7 +1528,17 @@
           ]
         },
         {
-          "heading": "03. Co se zde neupravuje",
+          "key": "tab-media",
+          "heading": "03. Záložka Média",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Záložka je připravená pro obrázky a videa stránek e-shopu. E-shop zatím žádná vyměnitelná média nemá, proto záložka jen oznámí, že tu nic není. Až je dostane, ovládání bude stejné jako u Textů webu ([kapitola Média](kb:edit-website#tab-media))."
+            }
+          ]
+        },
+        {
+          "heading": "04. Co se zde neupravuje",
           "blocks": [
             {
               "type": "list",
@@ -1543,7 +1553,7 @@
           ]
         },
         {
-          "heading": "04. Kdo smí co",
+          "heading": "05. Kdo smí co",
           "blocks": [
             {
               "type": "grid",

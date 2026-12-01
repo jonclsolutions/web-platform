@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\Legal\DocumentTypeController;
 use App\Http\Controllers\Api\Core\CoreExternalLinkController;
 use App\Http\Controllers\Api\Core\CoreLanguageController;
 use App\Http\Controllers\Api\Core\CoreLogController;
+use App\Http\Controllers\Api\Core\CoreMediaController;
 use App\Http\Controllers\Api\Core\CoreAppStatusController;
 use App\Http\Controllers\Api\Core\CoreReleaseController;
 use App\Http\Controllers\Api\AttachmentDownloadController;
@@ -145,6 +146,12 @@ Route::post('/forgot-password', [PasswordResetController::class, 'forgotPassword
 Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])
     ->middleware('throttle:10,1,password-reset');
 
+// Media of the public pages changed in the admin (AppManifest::mediaSlots()) - what a page shows
+// instead of its default files; read by the website / e-shop (public, no personal data).
+Route::get('public/media/{module}', [CoreMediaController::class, 'publicIndex'])
+    ->where('module', '[a-z][a-z0-9-]{0,39}')
+    ->middleware('throttle:120,1,public-media');
+
 // Cookie consent record (GDPR Art. 7(1), VT-12) - anonymous (random consent id, no IP / user
 // agent stored); sent by the cookie bar on every decision. Not behind web.active: the bar is
 // also shown by the e-shop.
@@ -184,6 +191,16 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user',    [AuthController::class, 'user']);
+    // Media of the public pages of an application (Texts → Media, the visual editor) - the
+    // permissions of the application are checked by the controller (module from the address).
+    Route::prefix('media/{module}')
+        ->where(['module' => '[a-z][a-z0-9-]{0,39}', 'slot' => '[a-z0-9_]+(\.[a-z0-9_]+)*'])
+        ->group(function () {
+            Route::get('/', [CoreMediaController::class, 'index']);
+            Route::post('/{slot}', [CoreMediaController::class, 'store'])->middleware('throttle:30,1,media-upload');
+            Route::delete('/{slot}', [CoreMediaController::class, 'destroy']);
+        });
+
     // Display preferences of the own account (colour mode of the administration) - no permission,
     // always the signed-in account.
     Route::put('/user/preferences', [UserPreferenceController::class, 'update'])

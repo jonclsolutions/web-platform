@@ -332,6 +332,28 @@ abstract class AppManifest
     }
 
     /**
+     * @description Media of the public pages of the application the admin may change (Texts →
+     *   Media, the visual editor): key => declaration (App\Support\Media\MediaSlot::of() -
+     *   type image / video, page, width, height, widths, max_kb, default asset). Only the file
+     *   changes - the page keeps its layout; without an upload the page shows its default.
+     * @return array<string, array<string, mixed>>
+     */
+    public function mediaSlots(): array
+    {
+        return [];
+    }
+
+    /**
+     * @description Permissions of the media of the application: `view` (the Media tab) and
+     *   `update` (upload, back to the default); null = the application has no media management.
+     * @return array{view: string, update: string}|null
+     */
+    public function mediaPermissions(): ?array
+    {
+        return null;
+    }
+
+    /**
      * @description Absolute path of a file / folder of the application when it exists.
      * @param string $relative Path below the application folder.
      * @return string|null

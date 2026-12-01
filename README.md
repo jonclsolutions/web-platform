@@ -674,6 +674,17 @@ Run once on the first release that contains them (back up the database first):
   `core-administrators-update`, the photo of a sysadmin only by a sysadmin. Deleted with the
   account (force delete / emptied trash); a file without its account is removed by
   `storage:prune-orphans`.
+- **Media of the public pages** (`CoreMediaController`, `MediaStore`; Website texts → Media, the
+  visual editor): the admin takes images up to 64 MB / 64 Mpx (e.g. 8K wallpapers) and scales
+  them down in the browser to the widest width of the slot before the upload. The API takes JPG /
+  PNG / WebP up to 10 MB, 12000 px per side and 40 Mpx - checked before decoding (`MediaImage`,
+  against the free PHP memory; for a large image the limit of that request is raised to 512 MB,
+  `config('media.process_memory_mb')`), animated images and SVG refused,
+  phone photos turned upright, re-encoded to WebP without metadata. Videos MP4 / WebM up to 20 MB:
+  GPS, device, title and recording times are blanked in place (`MediaVideo`, no ffmpeg needed);
+  a file that cannot be walked is refused. Public disk (`media/`), random names; a failed store
+  deletes its files and `storage:prune-orphans` removes files without a `core_media` row.
+  Refusals are 422 with an `error_code` (`MEDIA_*`) translated by the admin.
 - **Audit logs never contain secrets**: `LogsActivity` drops every key matching
   `password|token|secret` (also nested) from `context_data`.
 - **Bot protection of the public forms** (contact, order form, job application) – invisible to

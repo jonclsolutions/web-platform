@@ -13,7 +13,9 @@
  *   text' (orange, never the text of another language; the panel shows the Czech text as the
  *   reference of the translator) - and is listed in the panel; every language is offered (a switched off one with a notice and its
  *   switch-on) and the window "Jazyky" manages them as on the list of the texts. The preview
- *   switches between the desktop and a phone (390 px - the mobile layout of the website). The translation state, saving and discarding are those of the
+ *   switches between the desktop and a phone (390 px - the mobile layout of the website). Images /
+ *   videos the admin may change (media slots, green outline) open their card in the panel - an
+ *   upload is saved at once and shown in the frame without a reload. The translation state, saving and discarding are those of the
  *   translation editor of the module (`e`, BaseTranslationEditorComponent).
  * @usage `<app-visual-text-editor-view [e]="this" [pages]="pages" backRoute="/admin/web/edit-website" />`
  *   in a page component that extends BaseTranslationEditorComponent.
@@ -47,6 +49,11 @@ import { BaseTranslationEditorComponent, FlatKey, LangMeta } from '../base-trans
 import { AdminModalComponent } from '../../admin-modal/admin-modal.component';
 import { TranslationLanguagesComponent } from '../translation-languages/translation-languages.component';
 import { phoneQuery } from '../../builders/table-cards';
+import { MediaSlotCardComponent } from '../../media-slots/media-slot-card.component';
+import { MediaSlotInfo, MediaSlotsResponse } from '../../media-slots/media-slots.models';
+import { DataHandler } from '../../../../core/services/data-handler.service';
+import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
+import { MediaPayload } from '../../../../public/media/media.models';
 import { withLanguagePrefix } from '../../../../shared/utils/language-url';
 import { MISSING_TEXT } from '../../../../shared/utils/missing-text';
 import {
@@ -120,7 +127,7 @@ export function safeFramePath(path: string | null | undefined): string {
 @Component({
   selector: 'app-visual-text-editor-view',
   standalone: true,
-  imports: [FormsModule, AdminModalComponent, TranslationLanguagesComponent],
+  imports: [FormsModule, AdminModalComponent, TranslationLanguagesComponent, MediaSlotCardComponent],
   templateUrl: './visual-text-editor-view.component.html',
   styleUrls: ['../../../shared-styles/theme.css', '../../../../shared/styles/base.css', '../../../shared-styles/modal.css', './visual-text-editor-view.component.css'],
 })
@@ -138,6 +145,11 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
   @Input() detailPages: VisualEditorDetailPage[] = [];
   /** Page of the admin the editor returns to (the list of the texts). */
   @Input() backRoute = '';
+  /**
+   * Admin i18n section with the names of the media slots of the application
+   * (`media_slot_<key>`; the media of the page - MediaSlotCardComponent).
+   */
+  @Input() mediaLabelSection = '';
 
   @ViewChild('frame') private frameRef?: ElementRef<HTMLIFrameElement>;
   @ViewChild('valueField') private valueField?: ElementRef<HTMLTextAreaElement>;
@@ -190,6 +202,18 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
   selectedKey: string | null = null;
   /** Clicked content of the admin, null = none. */
   contentSection: TextEditorContentSection | null = null;
+  /** Clicked image / video of the page (`web:home.hero`), null = none. */
+  selectedMedia: string | null = null;
+  /** Slots of the media of the application with what is stored (loaded on the first click). */
+  mediaSlots: MediaSlotInfo[] | null = null;
+  /** Names of the media last sent to the frame (JSON - sent again only when they change). */
+  private mediaLabelsSent = '';
+  /** Loading of the slots: idle (not asked yet) | loading | ready | error (the panel offers a retry). */
+  mediaState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+  /** The user may change the media. */
+  mediaCanUpdate = false;
+  private readonly dataHandler = inject(DataHandler);
+  private readonly adminI18n = inject(AdminLocalizationService);
   /** Action waiting for the confirmation to throw away the unsaved edits. */
   pendingAction: (() => void) | null = null;
   /** Called when the confirmation is answered "keep" (leaving the page: stay). */
@@ -294,9 +318,10 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
       if (this.e.canUpdate && this.e.isDirty) this.save();
       return;
     }
-    if (this.selectedKey || this.contentSection) {
+    if (this.selectedKey || this.contentSection || this.selectedMedia) {
       this.selectedKey = null;
       this.contentSection = null;
+      this.selectMedia(null);
       this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'select', key: null, reveal: false });
       this.cd.markForCheck();
     }
@@ -453,6 +478,7 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
   goToPage(path: string): void {
     this.selectedKey = null;
     this.contentSection = null;
+    this.selectedMedia = null;
     this.navigateFrame(path, false);
   }
 
@@ -548,6 +574,7 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
   selectKey(key: string): void {
     this.selectedKey = key;
     this.contentSection = null;
+    this.selectMedia(null);
     this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'select', key, reveal: true });
     this.focusField();
   }
@@ -770,6 +797,7 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
         case 'ready': {
           this.frameLoading = false;
           this.frameReady = true;
+          this.mediaLabelsSent = ''; // a new page in the frame - its media get their names again
           if (this.draftsTimer) {
             clearTimeout(this.draftsTimer);
             this.draftsTimer = null;
@@ -780,7 +808,11 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
             channel: TEXT_EDITOR_CHANNEL, type: 'init', lang: this.e.currentLang, drafts: this.drafts(),
             missing, selected: this.selectedKey, contentLabels: this.contentLabels(),
             missingLabel: this.e.t('editor_missing_label'),
+            mediaLabel: this.adminI18n.getValue('media-slots.editor_media_label'),
           });
+          if (this.selectedMedia) {
+            this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'select-media', key: this.selectedMedia });
+          }
           break;
         }
         case 'scan':
@@ -792,6 +824,7 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
           this.visibleKeys = message.visible;
           this.missingKeys = message.missing ?? [];
           this.hiddenTexts = message.hidden;
+          this.sendMediaLabels(message.media ?? []);
           // the page shows another language than the editor (it moved there itself): load it in
           // the language of the editor - once, a website refusing the language is left as it is
           if (message.lang && message.lang !== this.e.currentLang && this.mismatchUrl !== this.frameUrl) {
@@ -802,11 +835,21 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
         case 'select':
           this.selectedKey = message.key;
           this.contentSection = null;
+          this.selectedMedia = null;
           this.focusField();
           break;
         case 'content':
           this.contentSection = message.section;
           this.selectedKey = null;
+          this.selectedMedia = null;
+          break;
+        case 'media':
+          if (typeof message.key === 'string' && /^[a-z][a-z0-9-]*:[a-z0-9_.]+$/.test(message.key)) {
+            this.selectedMedia = message.key;
+            this.selectedKey = null;
+            this.contentSection = null;
+            this.loadMediaSlots(message.key.slice(0, message.key.indexOf(':')));
+          }
           break;
         case 'key':
           this.shortcut(message.key);
@@ -837,6 +880,101 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
         this.cd.markForCheck();
       }, PAGE_TITLE_WAIT_MS);
     }
+  }
+
+  // ── Media ───────────────────────────────────────────────────
+
+  /** @description The slot of the selected medium with what is stored (null while loading / unknown). */
+  get mediaSlot(): MediaSlotInfo | null {
+    const key = this.selectedMedia;
+    if (!key) return null;
+    const slotKey = key.slice(key.indexOf(':') + 1);
+    return this.mediaSlots?.find(slot => slot.key === slotKey) ?? null;
+  }
+
+  /** @description Application of the selected medium (`web`). */
+  get mediaModule(): string {
+    return this.selectedMedia ? this.selectedMedia.slice(0, this.selectedMedia.indexOf(':')) : '';
+  }
+
+  /**
+   * @description A text of the admin (any section) - for the media part of the panel.
+   * @param path `section.key`.
+   */
+  adminText(path: string): string {
+    return this.adminI18n.getValue(path);
+  }
+
+  /**
+   * @description Selects a medium (null = none) - also outlined on the page.
+   * @param key `web:home.hero`.
+   */
+  selectMedia(key: string | null): void {
+    this.selectedMedia = key;
+    this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'select-media', key });
+  }
+
+  /**
+   * @description A medium was saved / reset in the panel: the page shows it at once (no reload),
+   *   the panel too.
+   * @param media New medium (null = the default file of the page).
+   */
+  onMediaChanged(media: MediaPayload | null): void {
+    const key = this.selectedMedia;
+    const slot = this.mediaSlot;
+    if (!key || !slot) return;
+    this.mediaSlots = (this.mediaSlots ?? []).map(s => (s.key === slot.key ? { ...s, media } : s));
+    this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'media-update', key, media });
+    this.cd.markForCheck();
+  }
+
+  /** @description Loads the slots again after a failed load (button in the panel). */
+  retryMedia(): void {
+    if (this.selectedMedia) this.loadMediaSlots(this.mediaModule);
+  }
+
+  /**
+   * @description Loads the media slots of an application (once; the answer says what may be
+   *   changed). While loading and after a failure the panel says so (with a retry).
+   * @param module Application id.
+   */
+  private loadMediaSlots(module: string): void {
+    if (this.mediaState === 'loading' || this.mediaState === 'ready') return;
+    this.mediaState = 'loading';
+    this.dataHandler.get<MediaSlotsResponse>(`media/${module}`).subscribe({
+      next: res => {
+        this.mediaSlots = res?.slots ?? [];
+        this.mediaCanUpdate = !!res?.can_update;
+        this.mediaState = 'ready';
+        this.cd.markForCheck();
+      },
+      error: () => {
+        // the reason is shown by DataHandler; the panel offers a retry
+        this.mediaSlots = null;
+        this.mediaState = 'error';
+        this.cd.markForCheck();
+      },
+    });
+  }
+
+  /**
+   * @description Sends the names of the media of the page to the frame (its green labels show
+   *   "Ukázkové video", not the key) - from the texts of the admin, nothing is loaded.
+   * @param keys Media of the page (`web:home.hero`).
+   */
+  private sendMediaLabels(keys: string[]): void {
+    if (!keys.length || !this.mediaLabelSection) return;
+    const labels: Record<string, string> = {};
+    for (const key of keys) {
+      const path = `${this.mediaLabelSection}.media_slot_${key.slice(key.indexOf(':') + 1).replace(/\./g, '_')}`;
+      const name = this.adminI18n.getValue(path);
+      if (name && name !== path) labels[key] = name;
+    }
+    if (!Object.keys(labels).length) return;
+    const sent = JSON.stringify(labels);
+    if (sent === this.mediaLabelsSent) return;
+    this.mediaLabelsSent = sent;
+    this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'media-labels', labels });
   }
 
   /** @returns Hover labels of the content (in the language of the admin). */

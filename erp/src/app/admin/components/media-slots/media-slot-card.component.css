@@ -1,0 +1,171 @@
+/*
+    @file: media-slot-card.component.css
+    @path: /src/app/admin/components/media-slots/media-slot-card.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Card of one medium of a public page: preview in the shape of its place with the
+        state badge (Výchozí / Vlastní / Bez videa), name, hints, the upload / reset buttons and the
+        progress of an upload. Tokens only (light and dark mode).
+    @dependencies: shared/styles/tokens.css (--color-*)
+*/
+
+:host { display: block; min-width: 0; }
+
+.ms-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--color-sand-200);
+  border-radius: 14px;
+  background: var(--color-white);
+  overflow: clip;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  color: var(--color-zinc-900);
+}
+
+.ms-preview {
+  --ms-preview-height: 200px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--ms-preview-height); /* one height for every card: the rows of the grid stay aligned */
+  padding: 10px;
+  box-sizing: border-box;
+  background: #0d0d1b; /* the dark background of the website the media are shown on */
+  border-bottom: 1px solid var(--color-zinc-100);
+}
+
+/* The place on the page in its shape - as wide as the band allows at its height */
+.ms-frame {
+  width: min(100%, calc((var(--ms-preview-height) - 20px) * var(--ms-ratio, 1.6)));
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  outline: 1px dashed rgba(255, 255, 255, 0.28);
+}
+
+/* Cropped like the page (object-fit: cover, the crop of the slot) */
+.ms-preview-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ms-preview-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 120px;
+  padding: 16px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #a1a1b5; /* readable on the dark preview background */
+}
+
+.ms-state {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-zinc-100);
+  color: var(--color-zinc-700);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.ms-state--own {
+  background: var(--color-emerald-50);
+  color: var(--color-emerald-700);
+}
+
+.ms-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 14px;
+}
+
+.ms-name {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ms-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--color-zinc-500);
+}
+
+.ms-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ms-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 999px;
+  background: var(--color-white);
+  color: var(--color-zinc-800);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ms-btn:hover:not(:disabled):not(.is-disabled) { background: var(--color-zinc-50); }
+.ms-btn:focus-within, .ms-btn:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+.ms-btn--primary { background: var(--color-zinc-900); border-color: var(--color-zinc-900); color: var(--color-white); }
+/* same specificity as the general hover above (it would win otherwise: a light background under the
+   light text of the primary button) - a lighter shade of the primary colour, text kept */
+.ms-btn--primary:hover:not(:disabled):not(.is-disabled) {
+  background: var(--color-zinc-700);
+  border-color: var(--color-zinc-700);
+  color: var(--color-white);
+}
+.ms-btn--ghost { border-color: transparent; color: var(--color-rose-700); }
+.ms-btn:disabled, .ms-btn.is-disabled { opacity: 0.55; cursor: wait; }
+
+/* the file input covers its button (keyboard and screen readers reach it, invisible) */
+.ms-btn input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.ms-card--compact .ms-preview { --ms-preview-height: 180px; }
+
+/* Progress of an upload */
+.ms-progress {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--color-zinc-100);
+  overflow: hidden;
+}
+
+.ms-progress-bar {
+  display: block;
+  height: 100%;
+  background: var(--color-zinc-900);
+  transition: width 0.2s ease;
+}
+
+.ms-hint--note {
+  margin-top: 6px;
+}

@@ -14,7 +14,7 @@
  */
 
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient, HttpErrorResponse } from '@angular/common/http';
+import { provideHttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 
 import { DataHandler } from './data-handler.service';
@@ -195,6 +195,33 @@ describe('DataHandler', () => {
     reqs[4].flush({ data: { skipped_count: 1 }, message: 'kept' });
 
     expect(results).toEqual(['created', 'replaced', 'patched', null, { skipped_count: 1 }]);
+  });
+
+  /**
+   * @description uploadWithProgress reports the sending progress (%) and then the `data` of the
+   *   answer; an error shows the one dialog and is rethrown.
+   * @input upload of FormData; progress events 0/0, 50/200, 200/200; answer {data: {id: 3}}; a
+   *   second upload answered 422 with an error_code without a text.
+   * @output [{progress 0}, {progress 25}, {progress 100}, {done {id 3}}]; second: error 422, dialog.
+   */
+  it('uploadWithProgress reports the progress and the answer', () => {
+    const events: any[] = [];
+    const form = new FormData();
+    form.append('file', new Blob(['x']), 'a.mp4');
+    service.uploadWithProgress('media/web/home.demo_video', form).subscribe(e => events.push(e));
+    const req = http.expectOne(`${base}/media/web/home.demo_video`);
+    expect(req.request.reportProgress).toBeTrue();
+    req.event({ type: HttpEventType.UploadProgress, loaded: 0 } as any);
+    req.event({ type: HttpEventType.UploadProgress, loaded: 50, total: 200 } as any);
+    req.event({ type: HttpEventType.UploadProgress, loaded: 200, total: 200 } as any);
+    req.flush({ data: { id: 3 } });
+    expect(events).toEqual([{ progress: 0 }, { progress: 25 }, { progress: 100 }, { done: { id: 3 } }]);
+
+    let status = 0;
+    service.uploadWithProgress('media/web/home.hero', form).subscribe({ error: e => (status = e.status) });
+    http.expectOne(`${base}/media/web/home.hero`).flush({ message: 'x', error_code: 'UNKNOWN_X' }, { status: 422, statusText: 'Unprocessable' });
+    expect(status).toBe(422);
+    expect(alert.open).toHaveBeenCalled();
   });
 
   /**

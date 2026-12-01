@@ -151,12 +151,12 @@ export function createAuthStub(loggedIn = true): AuthStub {
 
 /**
  * @description Creates a DataHandler spy; every request returns an empty successful response.
- * @returns jasmine spy object (get/getQuietly/getOne/getCollection/getPaginatedCollection/getWithMeta/post/postWithMeta/postQuietly/put/patch/delete/upload/uploadPut/reportError);
+ * @returns jasmine spy object (get/getQuietly/getOne/getCollection/getPaginatedCollection/getWithMeta/post/postWithMeta/postQuietly/put/patch/delete/upload/uploadPut/uploadWithProgress/reportError);
  *   envelope-returning methods answer `{data, meta}` (finding #6).
  */
 export function createDataHandlerSpy(): jasmine.SpyObj<DataHandler> {
   const spy = jasmine.createSpyObj<DataHandler>('DataHandler',
-    ['get', 'getQuietly', 'getOne', 'getCollection', 'getPaginatedCollection', 'getWithMeta', 'post', 'postWithMeta', 'postQuietly', 'put', 'putWithMeta', 'putQuietly', 'patch', 'delete', 'deleteWithMeta', 'upload', 'uploadPut', 'reportError'] as any);
+    ['get', 'getQuietly', 'getOne', 'getCollection', 'getPaginatedCollection', 'getWithMeta', 'post', 'postWithMeta', 'postQuietly', 'put', 'putWithMeta', 'putQuietly', 'patch', 'delete', 'deleteWithMeta', 'upload', 'uploadPut', 'uploadWithProgress', 'reportError'] as any);
   (spy as any).get.and.returnValue(of({}));
   (spy as any).getQuietly.and.returnValue(of({}));
   (spy as any).getOne.and.returnValue(of({}));
@@ -174,6 +174,7 @@ export function createDataHandlerSpy(): jasmine.SpyObj<DataHandler> {
   (spy as any).delete.and.returnValue(of(undefined));
   (spy as any).upload.and.returnValue(of({}));
   (spy as any).uploadPut.and.returnValue(of({}));
+  (spy as any).uploadWithProgress.and.returnValue(of({ done: {} }));
   return spy;
 }
 

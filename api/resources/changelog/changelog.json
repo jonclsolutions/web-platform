@@ -53,6 +53,84 @@
             "area": "project-portal",
             "part": "public",
             "text": "Clients can switch the project portal to a dark appearance in My account (light / dark, stored with their account)."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "admin",
+            "text": "Website texts → Media: selected images and videos of the home page and Services can be replaced (JPG, PNG, WebP up to 10 MB converted to WebP in several widths; MP4/WebM video up to 20 MB with a poster) or restored to the default. The layout of the pages stays."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "admin",
+            "text": "The visual text editor outlines the replaceable images and videos green; a click opens their card in the panel and the page shows the uploaded file at once."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "The demo video on the home page plays the video uploaded in the administration (poster with a play button, controls after the click); without an upload the placeholder stays."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop texts has a prepared Media tab; the e-shop has no replaceable media yet."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Media uploads: the size of an image is checked before it is processed (max. 8000 px per side and 24 Mpx, animated images refused) - no server error; phone photos are stored upright; the GPS position, device, title and recording time are removed from uploaded videos."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Media: a new video without a preview image no longer keeps the preview of the previous video; two uploads of one slot at the same time no longer fail; files left by a failed upload are removed by the daily cleanup."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Media on the public web: an uploaded image of a Services card no longer widens the page, story images are cropped instead of stretched, the pages start with the uploaded file (no default flashing first) and a missing file falls back to the default."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "The demo video on the home page plays once with sound and the controls of the browser after the click (like any video player)."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Media in the admin: the preview shows the crop of the page, a small or differently shaped image asks before the upload, the upload shows its progress and leaving the page during it asks first; refused files are explained in the admin language."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Visual text editor: the panel of an image shows loading and a retry after an error, a read-only hint for users who may only view, and the labels on the page show the names of the media."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Media: the upload button keeps its text readable on hover (it turned almost white in light mode and dark in dark mode)."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Media: images up to 64 MB / 64 Mpx (camera photos, 4K / 8K wallpapers) can be chosen - the admin scales them down in the browser to the size the page needs before the upload; the API takes up to 12000 px per side and 40 Mpx."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: the letters g, p and y of the hero heading are no longer cut off at the bottom (visible on large desktop screens)."
         }
     ],
     "releases": [

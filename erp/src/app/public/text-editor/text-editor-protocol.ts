@@ -9,9 +9,12 @@
  *   same application on the same origin; every message carries TEXT_EDITOR_CHANNEL and is
  *   accepted only from the other side's window and from the own origin.
  * @usage Admin: `frame.contentWindow.postMessage({ channel: TEXT_EDITOR_CHANNEL, type: 'drafts', … },
- *   location.origin)`; the frame answers with `scan`, `select` and `content`.
- * @dependencies none
+ *   location.origin)`; the frame answers with `scan`, `select`, `content` and `media` (an image /
+ *   video of the page clicked - 2026-12, media slots).
+ * @dependencies media.models (MediaPayload - the type of a changed medium)
  */
+
+import { MediaPayload } from '../media/media.models';
 
 /** Channel id of every message (other messages of the window are ignored). */
 export const TEXT_EDITOR_CHANNEL = 'jsw-text-editor';
@@ -47,6 +50,12 @@ export function isBannersQuery(search: string): boolean {
 /** Sections of the content of the website managed in the admin (blue outlines). */
 export type TextEditorContentSection = 'faq' | 'jobs' | 'references' | 'knowledge_base';
 
+/**
+ * A medium of the page the admin may change (`web:home.hero` - application and slot, the
+ * attribute `data-jsw-media` of the element, MediaSlotDirective) and what is stored for it.
+ */
+export type TextEditorMediaKey = string;
+
 /** A text of the page that cannot be clicked (attribute, hidden by CSS). */
 export interface TextEditorHiddenText {
   /** Dot path of the translation key. */
@@ -62,7 +71,7 @@ export type TextEditorToFrame =
    * First message after `ready`: hover labels (content, "missing"), the drafts, the texts missing
    * in the language (key → the text shown in their place, 'Cannot load text') and the selected key.
    */
-  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'init'; lang: string; drafts: Record<string, string>; missing: Record<string, string>; selected: string | null; contentLabels: Partial<Record<TextEditorContentSection, string>>; missingLabel: string }
+  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'init'; lang: string; drafts: Record<string, string>; missing: Record<string, string>; selected: string | null; contentLabels: Partial<Record<TextEditorContentSection, string>>; missingLabel: string; mediaLabel?: string }
   /**
    * Shows another page inside the running website (no new load - faster): its URL with the
    * language (`/cs/faq`). A new language or the page of the banners loads the frame again.
@@ -74,7 +83,16 @@ export type TextEditorToFrame =
   /** Highlight a key (null = nothing); `reveal` scrolls the page to it. */
   | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'select'; key: string | null; reveal: boolean }
   /** Texts of a language were saved (key → text as stored) - they become the texts of the page. */
-  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'commit'; lang: string; values: Record<string, string> };
+  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'commit'; lang: string; values: Record<string, string> }
+  /**
+   * A medium was changed in the admin (saved at once): the page shows it without a reload
+   * (`media` null = back to the default file of the page).
+   */
+  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'media-update'; key: TextEditorMediaKey; media: MediaPayload | null }
+  /** Highlight a medium (null = nothing) - the admin shows it in its panel. */
+  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'select-media'; key: TextEditorMediaKey | null }
+  /** Names of the media of the page in the language of the admin (the green labels on the page). */
+  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'media-labels'; labels: Record<TextEditorMediaKey, string> };
 
 /** Frame → admin. */
 export type TextEditorFromFrame =
@@ -84,11 +102,13 @@ export type TextEditorFromFrame =
    * What the page shows: its path (without language), the language of its URL (translation code,
    * null without one), title, clickable, missing (shown) and hidden keys.
    */
-  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'scan'; path: string; lang?: string | null; title: string; visible: string[]; missing: string[]; hidden: TextEditorHiddenText[] }
+  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'scan'; path: string; lang?: string | null; title: string; visible: string[]; missing: string[]; hidden: TextEditorHiddenText[]; media?: TextEditorMediaKey[] }
   /** A text was clicked. */
   | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'select'; key: string }
   /** Content of the admin was clicked (FAQ question, reference…). */
   | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'content'; section: TextEditorContentSection }
+  /** A medium of the page was clicked (an image / a video the admin may change). */
+  | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'media'; key: TextEditorMediaKey }
   /** A shortcut pressed in the page: Ctrl/Cmd+S (save) or Esc (cancel the selection). */
   | { channel: typeof TEXT_EDITOR_CHANNEL; type: 'key'; key: TextEditorShortcut }
   /**

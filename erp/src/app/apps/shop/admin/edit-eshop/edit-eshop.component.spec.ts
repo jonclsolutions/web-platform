@@ -20,6 +20,7 @@ import { ComponentFixture, TestBed, fakeAsync, flush, discardPeriodicTasks } fro
 import { of, throwError } from 'rxjs';
 
 import { By } from '@angular/platform-browser';
+import { MediaSlotsEditorComponent } from '../../../../admin/components/media-slots/media-slots-editor.component';
 import { PageTitlesEditorComponent } from '../../../../admin/components/page-titles-editor/page-titles-editor.component';
 import { EditEshopComponent } from './edit-eshop.component';
 import { SHOP_ADMIN_ROUTES } from '../shop-admin.routes';
@@ -47,6 +48,7 @@ describe('EditEshopComponent', () => {
       if (url === 'languages') return of([...JSON.parse(JSON.stringify(languages)), { code: 'de', name: 'Deutsch', active: false }]);
       if (url === 'translations/shop/cz') return of(JSON.parse(JSON.stringify(cz)));
       if (url === 'translations/shop/en') return of(JSON.parse(JSON.stringify(en)));
+      if (url === 'media/shop') return of({ can_update: true, slots: [] });
       return throwError(() => ({ status: 404 }));
     };
     (ctx.dataHandler as any).get.and.callFake(route);
@@ -166,7 +168,7 @@ describe('EditEshopComponent', () => {
     flush();
     const el: HTMLElement = fixture.nativeElement;
     const tabs = () => el.querySelectorAll('.ew-page-tabs .rbb-btn') as NodeListOf<HTMLButtonElement>;
-    expect(tabs().length).toBe(2);
+    expect(tabs().length).toBe(3);
     expect(el.querySelector('app-page-titles-editor')).toBeNull();
 
     tabs()[1].click();
@@ -244,4 +246,25 @@ describe('EditEshopComponent', () => {
     expect(component.keyLabel('product_detail.add_to_cart')).toBe('Detail produktu › Tlačítko do košíku');
     expect(component.keyLabel('cart.title')).toBe('Košík › ' + (adminCz as any)['translation-editor'].editor_key_words.title.replace(/^./, (c: string) => c.toUpperCase()));
   });
+
+  /**
+   * @description The shop has the "Media" tab prepared: it opens MediaSlotsEditorComponent for the
+   *   'shop' module, which has no media yet and says so.
+   * @input render; click the third tab.
+   * @output module 'shop', labelSection 'edit-eshop', get('media/shop'); no card; the empty note.
+   */
+  it('prepares the media tab of the shop (no media yet)', fakeAsync(() => {
+    fixture.detectChanges();
+    flush();
+    const el: HTMLElement = fixture.nativeElement;
+    const tabs = el.querySelectorAll('.ew-page-tabs .rbb-btn') as NodeListOf<HTMLButtonElement>;
+    tabs[2].click();
+    fixture.detectChanges();
+    const editor = fixture.debugElement.query(By.css('app-media-slots-editor')).componentInstance as MediaSlotsEditorComponent;
+    expect([editor.module, editor.labelSection]).toEqual(['shop', 'edit-eshop']);
+    expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('media/shop');
+    expect(el.querySelector('app-media-slot-card')).toBeNull();
+    expect(el.querySelector('.ms-editor-note')?.textContent).toContain('media-slots.empty');
+    discardPeriodicTasks();
+  }));
 });

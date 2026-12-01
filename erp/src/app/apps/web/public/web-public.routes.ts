@@ -13,10 +13,13 @@
  *   browser address bar keeps showing the clean domain root. `title` values are page keys for
  *   PageTitleStrategy, not display texts.
  * @note The maintenance page and the 404 carry SEO_NOINDEX_DATA (search engines do not list them).
+ * @note publicMediaGuard('web') waits (at most 800 ms, beside the maintenance check) for the media
+ *   uploaded in the admin, so the pages start with the right images.
  */
 
 import { Routes } from '@angular/router';
 import { webMaintenanceGuard } from './components/guards/web-maintenance.guard';
+import { publicMediaGuard } from '../../../public/media/public-media.guard';
 import { publicNotFoundRoute } from '../../../public/not-found/public-not-found.config';
 import { PUBLIC_AREA_DATA, PublicArea } from '../../../public/public-area';
 import { legalPageRoute } from '../../../public/legal/legal-page/legal-page.config';
@@ -34,7 +37,8 @@ export const WEB_PUBLIC_ROUTES: Routes = [
   },
   {
     path: '',
-    canActivateChild: [webMaintenanceGuard],
+    // the stored media of the web are known before the first page renders (no default flashing first)
+    canActivateChild: [webMaintenanceGuard, publicMediaGuard('web')],
     data: { [PUBLIC_AREA_DATA]: WEB_PUBLIC_AREA },
     loadComponent: () => import('./web-layout/web-layout.component').then(m => m.WebLayoutComponent),
     children: [

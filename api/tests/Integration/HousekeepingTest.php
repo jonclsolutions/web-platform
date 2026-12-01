@@ -19,6 +19,7 @@ namespace Tests\Integration;
 
 use App\Models\AccountActivationToken;
 use App\Models\Core\CoreImportBatch;
+use App\Models\Core\CoreMedia;
 use App\Models\Core\CoreLog;
 use App\Models\Core\CoreRetentionSetting;
 use App\Models\PasswordResetToken;
@@ -103,6 +104,7 @@ class HousekeepingTest extends TestCase
     public function test_orphan_files_are_deleted(): void
     {
         $disk = Storage::fake('private');
+        Storage::fake('public');
         $application = $this->jobApplication();
         $this->attach($application, 'web/cv_files/kept.pdf');
         foreach (['web/cv_files/orphan.pdf', 'web/sales_orders/fresh.pdf', 'other/old.txt'] as $path) {
@@ -120,6 +122,37 @@ class HousekeepingTest extends TestCase
         $disk->assertExists('web/cv_files/kept.pdf');
         $disk->assertExists('web/sales_orders/fresh.pdf');
         $disk->assertExists('other/old.txt');
+    }
+
+    /**
+     * @description The media of the public pages (public disk, media/) are pruned against
+     *   core_media: an old file without a row goes, the files of a stored medium (main file,
+     *   variants, poster) and a fresh file stay; nothing outside media/ is touched.
+     * @input public disk: a medium with 2 variants + a video with a poster in core_media, an old
+     *   orphan, a fresh orphan, an old file outside media/; run.
+     * @output "Deleted files without a record: 1"; only the old orphan gone.
+     */
+    public function test_orphan_media_files_are_deleted(): void
+    {
+        Storage::fake('private');
+        $disk = Storage::fake('public');
+        CoreMedia::create(['module' => 'web', 'slot_key' => 'home.hero', 'type' => 'image', 'path' => 'media/web/hero-800.webp',
+            'variants' => [400 => 'media/web/hero-400.webp', 800 => 'media/web/hero-800.webp'], 'width' => 800, 'height' => 400, 'size_bytes' => 1]);
+        CoreMedia::create(['module' => 'web', 'slot_key' => 'home.demo_video', 'type' => 'video', 'path' => 'media/web/demo.mp4',
+            'poster_path' => 'media/web/demo-poster.webp', 'width' => 1280, 'height' => 720, 'size_bytes' => 1]);
+        $old = ['media/web/hero-400.webp', 'media/web/hero-800.webp', 'media/web/demo.mp4', 'media/web/demo-poster.webp', 'media/web/orphan.webp', 'other/old.txt'];
+        foreach ([...$old, 'media/web/fresh.webp'] as $path) {
+            $disk->put($path, 'x');
+        }
+        foreach ($old as $path) {
+            touch($disk->path($path), Carbon::now()->subDays(2)->getTimestamp());
+        }
+
+        $this->artisan('storage:prune-orphans')->expectsOutput('Deleted files without a record: 1')->assertSuccessful();
+        $disk->assertMissing('media/web/orphan.webp');
+        foreach (['media/web/hero-400.webp', 'media/web/hero-800.webp', 'media/web/demo.mp4', 'media/web/demo-poster.webp', 'media/web/fresh.webp', 'other/old.txt'] as $path) {
+            $disk->assertExists($path);
+        }
     }
 
     /**

@@ -7,7 +7,8 @@
  * @description Unit tests of the editor mode of the public website: detection of the frame of
  *   the editor, marking of the translations (identifiers skipped, drafts of the language
  *   applied) and of the content, messages of the admin (only from the parent of the own origin),
- *   saving of the drafts, and that nothing changes outside the editor.
+ *   saving of the drafts, the media saved / selected in the admin, and that nothing changes
+ *   outside the editor.
  * @dependencies PublicTextEditorService, text-editor-markers, text-editor-protocol
  */
 
@@ -15,6 +16,7 @@ import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { PublicTextEditorService, isTextEditorFrame, setAtPath } from './public-text-editor.service';
 import { hasMarks, scanMarks, stripMarks } from './text-editor-markers';
+import { PublicMediaService } from '../media/public-media.service';
 import { TEXT_EDITOR_BANNERS_PATH, TEXT_EDITOR_CHANNEL, TEXT_EDITOR_FRAME_NAME, isBannersQuery } from './text-editor-protocol';
 
 describe('PublicTextEditorService', () => {
@@ -245,5 +247,35 @@ describe('PublicTextEditorService', () => {
     setAtPath(target, 'a.b.c', 'v');
     setAtPath(target, 'list.0.x', 'new');
     expect(target).toEqual({ list: [{ x: 'new' }], a: { b: { c: 'v' } } });
+  });
+
+  /**
+   * @description A medium saved in the admin is shown on the page at once (the slot of
+   *   PublicMediaService is overridden; null = back to the default); the admin's selection of a
+   *   medium is drawn by the overlay; a key without the application is ignored.
+   * @input media-update 'web:home.hero' with a medium, then null; media-update 'home.hero';
+   *   select-media 'web:home.hero' (overlay spied); media-labels with a name, a number, a long text.
+   * @output override('web', 'home.hero', medium) then (…, null) - twice in all; selectMedia called;
+   *   the labels kept as strings (cut to 120), the overlay scanned again.
+   */
+  it('shows the media saved in the admin and selects them', () => {
+    const media = TestBed.inject(PublicMediaService);
+    const override = spyOn(media, 'override');
+    const image = { type: 'image', path: 'media/web/a.webp', variants: [], poster_path: null, width: 10, height: 10 };
+    fromAdmin({ channel: TEXT_EDITOR_CHANNEL, type: 'media-update', key: 'web:home.hero', media: image });
+    fromAdmin({ channel: TEXT_EDITOR_CHANNEL, type: 'media-update', key: 'web:home.hero', media: null });
+    fromAdmin({ channel: TEXT_EDITOR_CHANNEL, type: 'media-update', key: 'home.hero', media: image });
+    expect(override.calls.allArgs()).toEqual([['web', 'home.hero', image as any], ['web', 'home.hero', null]]);
+
+    const overlay = jasmine.createSpyObj('overlay', ['selectMedia', 'scan']);
+    (service as any).overlay = overlay;
+    fromAdmin({ channel: TEXT_EDITOR_CHANNEL, type: 'select-media', key: 'web:home.hero' });
+    expect(overlay.selectMedia).toHaveBeenCalledWith('web:home.hero');
+
+    // the names of the media (green labels): plain texts only, at most 120 characters, then a redraw
+    fromAdmin({ channel: TEXT_EDITOR_CHANNEL, type: 'media-labels', labels: { 'web:home.hero': 'Snímek v úvodu', 'web:x': 42, 'web:y': 'a'.repeat(200) } });
+    expect((service as any).mediaLabels).toEqual({ 'web:home.hero': 'Snímek v úvodu', 'web:y': 'a'.repeat(120) });
+    expect(overlay.scan).toHaveBeenCalled();
+    (service as any).overlay = null;
   });
 });

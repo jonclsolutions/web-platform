@@ -5,7 +5,7 @@
     @author: JS
     @created: 2026
     @description: Texts of the website: the shared translation editor page with the panels of
-        the FAQ, the open positions, the references and the knowledge base (extra tabs, created
+        the FAQ, the open positions, the references, the knowledge base and the media (extra tabs, created
         on their first open; `focusLang` - the language asked for in the window Jazyky) and the
         copyright switch of the footer above the texts.
 -->
@@ -38,6 +38,13 @@
   @if (isTabOpened('knowledge_base')) {
     <div class="ew-titles-wrap" [style.display]="activeTab === 'knowledge_base' ? null : 'none'">
       <app-knowledge-base-editor [hostLanguages]="languages" [focusLang]="focusLang" (dirtyChange)="setTabDirty('knowledge_base', $event)"></app-knowledge-base-editor>
+    </div>
+  }
+
+  <!-- Images / videos of the public pages - every change is saved at once (no unsaved state). -->
+  @if (isTabOpened('media')) {
+    <div class="ew-titles-wrap" [style.display]="activeTab === 'media' ? null : 'none'">
+      <app-media-slots-editor module="web" labelSection="edit-website" />
     </div>
   }
 </app-translation-editor-view>

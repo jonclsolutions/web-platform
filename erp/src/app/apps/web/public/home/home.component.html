@@ -60,6 +60,7 @@
                 <div class="hero-device-bar"><i></i><i></i><i></i><span class="hero-device-url">{{ heroDeviceUrl }}</span></div>
                 <div class="hero-device-screen">
                   <img
+                    appMediaSlot="home.hero" mediaModule="web"
                     [src]="dashboardImg"
                     [srcset]="dashboardSrcset"
                     sizes="(max-width: 905px) 100vw, 1360px"
@@ -99,7 +100,7 @@
             <div class="about-story-media">
               <div class="about-story-turn" appScrollEffect="tilt" [scrollEffectDir]="1">
                 <div class="about-story-photo-placeholder" aria-hidden="true">
-                  <img [src]="graphs_1" alt="" loading="lazy" decoding="async">
+                  <img appMediaSlot="home.story_1" mediaModule="web" [src]="graphs_1" sizes="260px" alt="" loading="lazy" decoding="async">
                 </div>
               </div>
             </div>
@@ -109,7 +110,7 @@
             <div class="about-story-media">
               <div class="about-story-turn" appScrollEffect="tilt" [scrollEffectDir]="-1">
                 <div class="about-story-photo-placeholder" aria-hidden="true">
-                  <img [src]="stats_1" alt="" loading="lazy" decoding="async">
+                  <img appMediaSlot="home.story_2" mediaModule="web" [src]="stats_1" sizes="260px" alt="" loading="lazy" decoding="async">
                 </div>
               </div>
             </div>
@@ -195,22 +196,37 @@
           </div>
 
           <div class="sys-demo-video_temp_new" appScrollEffect="zoom">
+            <!-- The video uploaded in the admin (media slot home.demo_video): its poster with the play
+                 button, a click plays it once with sound and the controls of the browser (like any
+                 video player - the visitor asked for it); without an upload the placeholder as before. -->
             <video
+              #demoVideo
+              appMediaSlot="home.demo_video" mediaModule="web"
               class="sys-demo-video-el_temp_new"
-              muted
-              loop
               playsinline
               preload="none"
+              [attr.controls]="demoPlaying ? '' : null"
               aria-label="{{ t?.sys_features?.demo_video_label }}">
             </video>
-            <div class="sys-demo-video-placeholder_temp_new">
-              <div class="sys-demo-play-btn_temp_new">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M8 5v14l11-7z"/>
-                </svg>
+            @if (!demoPlaying) {
+              <div class="sys-demo-video-placeholder_temp_new" [class.sys-demo-video-placeholder--ready]="!!demoVideoMedia()"
+                   (click)="playDemo(demoVideo)">
+                @if (demoVideoMedia()) {
+                  <button type="button" class="sys-demo-play-btn_temp_new" [attr.aria-label]="t?.sys_features?.demo_video_label">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M8 5v14l11-7z"/>
+                    </svg>
+                  </button>
+                } @else {
+                  <div class="sys-demo-play-btn_temp_new">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5v14l11-7z"/>
+                    </svg>
+                  </div>
+                  <span class="sys-demo-video-label_temp_new">{{ t?.sys_features?.demo_video_placeholder }}</span>
+                }
               </div>
-              <span class="sys-demo-video-label_temp_new">{{ t?.sys_features?.demo_video_placeholder }}</span>
-            </div>
+            }
           </div>
           <img [src]="smoke" class="smoke-bg" alt="" aria-hidden="true" loading="lazy" decoding="async">
         </section>

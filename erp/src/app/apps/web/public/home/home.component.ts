@@ -25,6 +25,8 @@ import { WebMotionService } from '../motion/web-motion.service';
 import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ScrollEffectDirective } from '../motion/scroll-effect.directive';
+import { MediaSlotDirective } from '../../../../public/media/media-slot.directive';
+import { PublicMediaService } from '../../../../public/media/public-media.service';
 import { band, easeInOut, lerp } from '../motion/motion-presets';
 
 /** Widest viewport of the phone / tablet layout (phone geometry of the hero scene). */
@@ -82,7 +84,7 @@ const ONE_COLUMN_QUERY = '(max-width: 640px)';
   templateUrl: './home.component.html',
   styleUrls: ['../shared-styles/theme.css', './home.component.css'],
   standalone: true,
-  imports: [RouterLink, RevealDirective, RevealTextDirective, ScrollEffectDirective],
+  imports: [RouterLink, RevealDirective, RevealTextDirective, ScrollEffectDirective, MediaSlotDirective],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HomeComponent extends BasePublicComponent {
@@ -105,6 +107,22 @@ export class HomeComponent extends BasePublicComponent {
   php: string = 'assets/images/services-img/php.png';
 
   smoke: string = 'assets/images/backgrounds/smoke-cropped.svg';
+
+  /** Demo video uploaded in the admin (media slot `home.demo_video`), null = the placeholder. */
+  readonly demoVideoMedia = inject(PublicMediaService).slot('web', 'home.demo_video');
+  /** The demo video was started (its controls are shown, the play button is gone). */
+  demoPlaying = false;
+
+  /**
+   * @description Starts the uploaded demo video (with sound - the visitor clicked play) and shows
+   *   the controls of the browser; nothing without an upload (the placeholder stays).
+   * @param video The video element.
+   */
+  playDemo(video: HTMLVideoElement): void {
+    if (!this.demoVideoMedia() || this.demoPlaying) return;
+    this.demoPlaying = true;
+    void video.play().catch(() => undefined);
+  }
 
   /**
    * @description Tech-stack marquee data (see tech-stack.config.ts). Static, built once -

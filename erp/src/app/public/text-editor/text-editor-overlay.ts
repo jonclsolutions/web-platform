@@ -8,7 +8,9 @@
  *   rendered page (text-editor-markers), outlines them (translations red, content of the admin
  *   blue, a text missing in the language orange - 'Cannot load text' in its place), shows the
  *   key of the text under the pointer and of the selected one, selects a text
- *   on a click (a link is not followed; other controls - an accordion, tabs - still work), and
+ *   on a click (a link is not followed; other controls - an accordion, tabs - still work), outlines
+ *   the images / videos the admin may change (media slots, green - `[data-jsw-media]`) and
+ *   selects them on a click, and
  *   keeps the page from leaving the editor (forms are not
  *   sent, external links / new tabs are not opened). The page itself is never changed: the
  *   outlines are drawn in their own layer (a shadow root above the page).
@@ -22,14 +24,17 @@
  */
 
 import { FoundMark, hasMarks, scanMarks, stripMarks } from './text-editor-markers';
-import { TextEditorContentSection, TextEditorHiddenText, TextEditorShortcut } from './text-editor-protocol';
+import { TextEditorContentSection, TextEditorHiddenText, TextEditorMediaKey, TextEditorShortcut } from './text-editor-protocol';
+import { MEDIA_SLOT_ATTRIBUTE } from '../media/media.models';
 import { splitLanguagePrefix } from '../../shared/utils/language-url';
 import { TEXT_EDITOR_BANNERS_PATH, isBannersQuery } from './text-editor-protocol';
 
 /** Entry of a mark: a translation key or a section of the content. */
 export type TextEditorEntry =
   | { kind: 'text'; key: string; missing?: boolean }
-  | { kind: 'content'; section: TextEditorContentSection; missing?: boolean };
+  | { kind: 'content'; section: TextEditorContentSection; missing?: boolean }
+  /** An image / a video the admin may change (element `[data-jsw-media]`, green). */
+  | { kind: 'media'; key: TextEditorMediaKey; missing?: boolean };
 
 /** What the overlay needs from its owner. */
 export interface TextEditorOverlayHost {
@@ -43,8 +48,12 @@ export interface TextEditorOverlayHost {
   onSelect(key: string): void;
   /** Content was clicked. */
   onContent(section: TextEditorContentSection): void;
+  /** Hover label of a medium ("Obrázek · web:home.hero"). */
+  mediaLabel?(key: TextEditorMediaKey): string;
+  /** A medium was clicked. */
+  onMedia?(key: TextEditorMediaKey): void;
   /** The page shows other texts than before. */
-  onScan(scan: { path: string; lang: string | null; title: string; visible: string[]; missing: string[]; hidden: TextEditorHiddenText[] }): void;
+  onScan(scan: { path: string; lang: string | null; title: string; visible: string[]; missing: string[]; hidden: TextEditorHiddenText[]; media: TextEditorMediaKey[] }): void;
   /** A shortcut of the editor was pressed in the page (Ctrl/Cmd+S, Esc). */
   onKey(key: TextEditorShortcut): void;
 }
@@ -98,12 +107,17 @@ const LAYER_CSS = `
 .b.m { border-color: #f97316; background: rgba(249, 115, 22, 0.2); }
 .b.m.s { border: 2.5px solid #f97316; background: rgba(249, 115, 22, 0.3); }
 .l.m { background: #ea580c; }
+.b.g { border-color: rgba(16, 185, 129, 0.95); }
+.b.g.s { border: 2.5px solid #10b981; background: rgba(16, 185, 129, 0.12); }
+.l.g { background: #059669; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
 `;
 
 export class TextEditorOverlay {
   private items: OverlayItem[] = [];
   private hovered: OverlayItem | null = null;
   private selectedKey: string | null = null;
+  /** Medium selected in the admin (`web:home.hero`). */
+  private selectedMedia: TextEditorMediaKey | null = null;
   private lastScan = '';
 
   private root: HTMLElement | null = null;
@@ -228,6 +242,16 @@ export class TextEditorOverlay {
   }
 
   /**
+   * @description Highlights a medium (the admin shows it in its panel).
+   * @param key Medium (`web:home.hero`), null = nothing.
+   */
+  selectMedia(key: TextEditorMediaKey | null): void {
+    this.selectedMedia = key;
+    this.stale = true;
+    this.redraw();
+  }
+
+  /**
    * @description Finds every marked text of the page (and of its text attributes), reports what
    *   the page shows when it changed and redraws.
    */
@@ -317,6 +341,13 @@ export class TextEditorOverlay {
         items.push({ entry, range: null, element: field, clippers: this.clippersOf(field.parentElement ?? field), rect: null, placeholder: true });
       }
     });
+    // images / videos the admin may change (media slots): the element is the box
+    this.doc.body.querySelectorAll(`[${MEDIA_SLOT_ATTRIBUTE}]`).forEach(element => {
+      const key = element.getAttribute(MEDIA_SLOT_ATTRIBUTE);
+      if (key) {
+        items.push({ entry: { kind: 'media', key }, range: null, element, clippers: this.clippersOf(element.parentElement ?? element), rect: null });
+      }
+    });
     return items;
   }
 
@@ -359,8 +390,13 @@ export class TextEditorOverlay {
   private report(): void {
     const visible = new Set<string>();
     const missing = new Set<string>();
+    const media = new Set<TextEditorMediaKey>();
     const hidden = new Map<string, TextEditorHiddenText>();
     for (const item of this.items) {
+      if (item.entry.kind === 'media') {
+        media.add(item.entry.key);
+        continue;
+      }
       if (item.entry.kind !== 'text') continue;
       if (this.isShown(item.rect)) {
         visible.add(item.entry.key);
@@ -390,6 +426,7 @@ export class TextEditorOverlay {
       visible: [...visible],
       missing: [...missing],
       hidden: [...hidden.values()],
+      media: [...media],
     };
     const serialized = JSON.stringify(scan);
     if (serialized !== this.lastScan) {
@@ -533,18 +570,23 @@ export class TextEditorOverlay {
     for (const item of this.items) {
       const r = item.rect;
       if (!this.isShown(r) || item.covered || r!.bottom < -OUTLINE_GAP || r!.top > view.innerHeight + OUTLINE_GAP) continue;
-      const selected = item.entry.kind === 'text' && item.entry.key === this.selectedKey;
+      const selected = item.entry.kind === 'text' ? item.entry.key === this.selectedKey
+        : item.entry.kind === 'media' && item.entry.key === this.selectedMedia;
       const hovered = item === this.hovered;
       const missingText = item.entry.missing ? ' m' : '';
+      const kindClass = item.entry.kind === 'content' ? ' c' : item.entry.kind === 'media' ? ' g' : '';
       const shape: (typeof shapes)[number] = {
-        box: `b${item.entry.kind === 'content' ? ' c' : ''}${missingText}${hovered ? ' h' : ''}${selected ? ' s' : ''}`,
+        box: `b${kindClass}${missingText}${hovered ? ' h' : ''}${selected ? ' s' : ''}`,
         style: `left:${r!.left - OUTLINE_GAP}px;top:${r!.top - OUTLINE_GAP}px;width:${r!.width + 2 * OUTLINE_GAP}px;height:${r!.height + 2 * OUTLINE_GAP}px;`,
       };
       if (hovered || selected) {
-        const name = item.entry.kind === 'text' ? item.entry.key : this.host.contentLabel(item.entry.section);
-        const above = r!.top - OUTLINE_GAP - 20;
+        const name = item.entry.kind === 'text' ? item.entry.key
+          : item.entry.kind === 'media' ? (this.host.mediaLabel?.(item.entry.key) ?? item.entry.key)
+          : this.host.contentLabel(item.entry.section);
+        // a large medium: the label inside its top edge (above it it may be off the screen)
+        const above = item.entry.kind === 'media' ? r!.top + 4 : r!.top - OUTLINE_GAP - 20;
         shape.label = {
-          className: `l${item.entry.kind === 'content' ? ' c' : ''}${missingText}`,
+          className: `l${kindClass}${missingText}`,
           text: item.entry.missing ? `${this.host.missingLabel()} · ${name}` : name,
           style: `left:${r!.left - OUTLINE_GAP}px;top:${above >= 2 ? above : r!.bottom + OUTLINE_GAP + 2}px;`,
           // the other place of the label (under its text) - used when it would cover another label
@@ -627,12 +669,23 @@ export class TextEditorOverlay {
         event.stopImmediatePropagation();
       }
       this.selectedKey = item.entry.key;
+      this.selectedMedia = null;
       this.redraw();
       this.host.onSelect(item.entry.key);
       return;
     }
     if (item?.entry.kind === 'content') {
       this.host.onContent(item.entry.section);
+    }
+    if (item?.entry.kind === 'media') {
+      // an image / a video is only selected - a link around it is not followed, a video not played
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      this.selectedMedia = item.entry.key;
+      this.selectedKey = null;
+      this.redraw();
+      this.host.onMedia?.(item.entry.key);
+      return;
     }
     this.blockLeaving(event);
   }

@@ -59,7 +59,7 @@ export const SHOP_APP: AppManifest = {
     {
       key: 'shop-content', labelKey: 'nav_group_content',
       items: [
-        { path: 'edit-eshop', permission: 'shop-edit-eshop-view', labelKey: 'nav_edit_eshop_text', titleKey: 'nav_edit_eshop_title', keywords: ['texty e-shopu', 'obsah e-shopu', 'překlady', 'názvy stránek', 'e-maily', 'e-shop texts', 'translations', 'content'], icon: 'code' },
+        { path: 'edit-eshop', permission: 'shop-edit-eshop-view', labelKey: 'nav_edit_eshop_text', titleKey: 'nav_edit_eshop_title', keywords: ['texty e-shopu', 'obsah e-shopu', 'překlady', 'názvy stránek', 'e-maily', 'média', 'obrázky', 'e-shop texts', 'translations', 'content', 'media'], icon: 'code' },
       ],
     },
     {

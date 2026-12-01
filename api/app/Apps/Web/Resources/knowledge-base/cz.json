@@ -503,6 +503,10 @@
                 {
                   "title": "Znalostní báze",
                   "text": "Veřejná stránka nápovědy (/knowledge-base)."
+                },
+                {
+                  "title": "Média",
+                  "text": "Vybrané obrázky a videa veřejných stránek (úvodní stránka, Služby)."
                 }
               ]
             },
@@ -743,6 +747,10 @@
             {
               "type": "text",
               "content": "Tlačítko Zpět prohlížeče editor vždy zavře (s dotazem na neuložené úpravy) - stránky a jazyky otevřené v náhledu do historie prohlížeče nepřibývají. Přepínač jazyka v patičce náhledu přepne jazyk celého editoru (při neuložených úpravách se nejdřív zeptá); vaše vlastní volba jazyka pro návštěvy webu se tím nemění."
+            },
+            {
+              "type": "text",
+              "content": "Obrázky a videa, která jde vyměnit (záložka Média), jsou v editoru orámované zeleně a popsané svým názvem (např. Ukázkové video). Kliknutím je vyberete a v panelu vpravo nahrajete nový soubor nebo vrátíte výchozí; stránka v editoru změnu ukáže hned. Soubor se ukládá samostatně ihned po nahrání - tlačítko Uložit se ho netýká. Kdo smí texty jen prohlížet, vidí v panelu jen náhled."
             }
           ]
         },
@@ -964,7 +972,51 @@
           ]
         },
         {
-          "heading": "12. Jazyky a chybějící texty v obsahových záložkách",
+          "key": "tab-media",
+          "heading": "12. Média (obrázky a videa stránek)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Záložka Média vymění vybrané obrázky a videa veřejných stránek (úvodní stránka a Služby) bez zásahu do vzhledu: rozložení, ořez, stíny a animace stránky zůstávají, mění se jen soubor. Karty jsou seřazené podle stránek; každá ukazuje náhled, stav Výchozí (soubor dodaný s webem), Vlastní (nahraný) nebo Bez videa a doporučený rozměr. Náhled má tvar místa na stránce a obrázek ořízne stejně jako web - obrázek jiného tvaru se na stránce ořízne (u úvodního snímku zůstává horní část), nikdy se neroztáhne ani nezmění rozložení."
+            },
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Nahrát obrázek",
+                  "text": "JPG, PNG nebo WebP do 64 MB a 64 Mpx - projde i fotka z fotoaparátu nebo 4K / 8K tapeta; SVG ani animované obrázky nejdou. Větší obrázek administrace před nahráním sama zmenší na velikost, kterou stránka potřebuje (nejširší varianta místa), takže se nahraje rychle a ve vysoké kvalitě. Když je obrázek menší než zhruba tři čtvrtiny doporučeného rozměru nebo má jiný tvar, administrace se před nahráním zeptá. Server fotku z mobilu otočí správně, převede ji do WebP v několika šířkách pro různé obrazovky a odstraní z ní metadata (například polohu).",
+                  "active": true
+                },
+                {
+                  "label": "Nahrát video",
+                  "text": "MP4 nebo WebM do 20 MB (video z iPhonu uložte jako MP4). Z videa se před uložením odstraní metadata - poloha, zařízení, název a datum natáčení. K nahranému videu můžete přidat náhledový obrázek (JPG, PNG nebo WebP do 5 MB) - na webu se ukáže s tlačítkem přehrát; po kliknutí video jednou přehraje se zvukem a ovládáním. Nové video bez náhledu smaže náhled předchozího videa.",
+                  "active": false
+                },
+                {
+                  "label": "Projeví se hned",
+                  "text": "Soubor se uloží ihned po nahrání (žádné tlačítko Uložit) a web ho ukáže při dalším načtení stránky. Během nahrávání tlačítko ukazuje průběh v procentech; odchod ze stránky nebo zavření okna se nejdřív zeptá (odchodem se nahrávání zruší). Předchozí nahraný soubor se smaže.",
+                  "active": false
+                },
+                {
+                  "label": "Vrátit výchozí",
+                  "text": "Po potvrzení smaže nahraný soubor a stránka znovu ukáže výchozí.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Úvodní video zatím nemá výchozí soubor - dokud ho nenahrajete, stránka ukazuje zástupný rámeček jako dosud. Nahrané soubory jsou veřejné (vidí je každý návštěvník webu): nenahrávejte snímky s osobními údaji bez souhlasu dotčených osob."
+            },
+            {
+              "type": "text",
+              "content": "Nahrání i vrácení výchozího souboru se zapisuje do logu webu."
+            }
+          ]
+        },
+        {
+          "heading": "13. Jazyky a chybějící texty v obsahových záložkách",
           "blocks": [
             {
               "type": "text",
@@ -973,7 +1025,7 @@
           ]
         },
         {
-          "heading": "13. Kdo smí co",
+          "heading": "14. Kdo smí co",
           "blocks": [
             {
               "type": "grid",
@@ -984,7 +1036,7 @@
                 },
                 {
                   "title": "Úpravy",
-                  "text": "web-edit-website-update - texty, jazyky, JSON, názvy stránek, FAQ, pozice, reference, znalostní báze a obrázky."
+                  "text": "web-edit-website-update - texty, jazyky, JSON, názvy stránek, FAQ, pozice, reference, znalostní báze, obrázky a média stránek."
                 }
               ]
             },

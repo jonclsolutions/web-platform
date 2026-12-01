@@ -8,9 +8,10 @@
  *   repeated to a minimum length and doubled for a seamless loop; the page renders its texts and
  *   every tech card (logo or placeholder); the hero headline split into
  *   words and the static hero for reduced motion; the pinned hero scene on any screen width; the
- *   decorative layers of the pinned hero let clicks through to the hero CTAs.
+ *   decorative layers of the pinned hero let clicks through to the hero CTAs; the images / the
+ *   demo video of the media slots (the default without an upload, the uploaded video played on a click).
  * @dependencies
- * - createPublicPageContext, FakeWebMotion (motion test double).
+ * - createPublicPageContext, FakeWebMotion (motion test double), PublicMediaService (override).
  */
 
 import { TestBed } from '@angular/core/testing';
@@ -20,6 +21,8 @@ import { TECH_STACK_ROW_BOTTOM, TECH_STACK_ROW_TOP, buildMarqueeLoop } from './t
 import { createPublicPageContext } from '../../../../../testing/public-test-helpers';
 import { WebMotionService } from '../motion/web-motion.service';
 import { FakeWebMotion } from '../motion/motion.testing';
+import { PublicMediaService } from '../../../../public/media/public-media.service';
+import { environment } from '../../../../../environments/environment';
 
 describe('HomeComponent', () => {
   /**
@@ -123,5 +126,42 @@ describe('HomeComponent', () => {
     const links = Array.from(root.querySelectorAll<HTMLElement>('.hero-cta-row a'));
     expect(links.length).toBe(2);
     links.forEach(link => expect(getComputedStyle(link).pointerEvents).toBe('auto'));
+  });
+
+  /**
+   * @description The images and the demo video are media slots of the 'web' module: without an
+   *   upload the page is as before (the placeholder of the video with its label); an uploaded
+   *   video shows its poster with the play button only, a click plays it with the controls.
+   * @input render; override home.demo_video (video + poster); click the placeholder (play spied).
+   * @output 4 slots marked (hero, 2 stories, video); the label of the placeholder; then src +
+   *   poster from the storage, no label, a button; after the click no placeholder, controls, play().
+   */
+  it('marks the media slots and plays an uploaded demo video', () => {
+    const ctx = createPublicPageContext({ translations: { home: { sys_features: { demo_video_placeholder: 'Video soon', demo_video_label: 'Demo' } } } });
+    TestBed.configureTestingModule({ imports: [HomeComponent], providers: ctx.providers });
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    TestBed.tick(); // the slots are applied after the render (afterRenderEffect)
+    const el: HTMLElement = fixture.nativeElement;
+    expect(Array.from(el.querySelectorAll('[data-jsw-media]')).map(e => e.getAttribute('data-jsw-media')))
+      .toEqual(['web:home.hero', 'web:home.story_1', 'web:home.story_2', 'web:home.demo_video']);
+    expect(el.querySelector('.sys-demo-video-label_temp_new')?.textContent).toContain('Video soon');
+
+    TestBed.inject(PublicMediaService).override('web', 'home.demo_video',
+      { type: 'video', path: 'media/web/demo.mp4', variants: [], poster_path: 'media/web/demo.webp', width: 1280, height: 720 });
+    fixture.detectChanges();
+    TestBed.tick(); // the slots are applied after the render (afterRenderEffect)
+    const video = el.querySelector('video.sys-demo-video-el_temp_new') as HTMLVideoElement;
+    expect(video.getAttribute('src')).toBe(`${environment.public_storage_url}/media/web/demo.mp4`);
+    expect(video.getAttribute('poster')).toBe(`${environment.public_storage_url}/media/web/demo.webp`);
+    expect(el.querySelector('.sys-demo-video-label_temp_new')).toBeNull();
+    expect(el.querySelector('button.sys-demo-play-btn_temp_new')).not.toBeNull();
+
+    const play = spyOn(video, 'play').and.returnValue(Promise.resolve());
+    (el.querySelector('.sys-demo-video-placeholder_temp_new') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(play).toHaveBeenCalled();
+    expect(video.hasAttribute('controls')).toBeTrue();
+    expect(el.querySelector('.sys-demo-video-placeholder_temp_new')).toBeNull();
   });
 });

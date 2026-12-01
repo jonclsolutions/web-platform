@@ -19,9 +19,9 @@
  */
 
 import { Injectable, Injector, inject } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpEventType, HttpHeaders, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, filter, map } from 'rxjs/operators';
 import { AlertDialogService } from './alert-dialog.service';
 import { isPasswordConfirmationCancelled } from './password-confirmation.service';
 import { AdminLocalizationService } from './admin-localization.service';
@@ -36,6 +36,9 @@ import { ApiEnvelope, ApiPage } from '../../shared/interfaces/api-envelope';
  * `err.status`/`err.error` in their `error:` callback for non-toast cleanup logic
  * (resetting a loading flag, restoring edit state, etc).
  */
+/** An event of DataHandler.uploadWithProgress: sending progress (%), or the `data` of the answer. */
+export type UploadProgressEvent<T> = { progress: number; done?: undefined } | { done: T; progress?: undefined };
+
 @Injectable({
   providedIn: 'root'
 })
@@ -432,6 +435,29 @@ export class DataHandler {
   upload<T>(apiUrl: string, formData: FormData): Observable<T> {
     return this.http.post<ApiEnvelope<T>>(`${this.baseUrl}/${apiUrl}`, formData, { headers: this.getHeaders(formData) }).pipe(
       map(response => this.unwrap<T>(response)),
+      catchError(this.handleError)
+    );
+  }
+
+  /**
+   * @description Multipart POST reporting the progress of sending the file (large uploads, e.g. a
+   *   video): `{progress}` (0-100 %, sent bytes) while the body goes out, then `{done: data}`.
+   *   Errors as everywhere (one dialog, the original error rethrown). Unsubscribing aborts the
+   *   request.
+   * @param apiUrl The endpoint path.
+   * @param formData The multipart body.
+   * @returns {Observable<UploadProgressEvent<T>>}
+   */
+  uploadWithProgress<T>(apiUrl: string, formData: FormData): Observable<UploadProgressEvent<T>> {
+    return this.http.post<ApiEnvelope<T>>(`${this.baseUrl}/${apiUrl}`, formData, {
+      headers: this.getHeaders(formData),
+      reportProgress: true,
+      observe: 'events',
+    }).pipe(
+      filter(event => event.type === HttpEventType.UploadProgress || event.type === HttpEventType.Response),
+      map((event): UploadProgressEvent<T> => event.type === HttpEventType.Response
+        ? { done: this.unwrap<T>(event.body) }
+        : { progress: event.total ? Math.min(100, Math.round((event.loaded / event.total) * 100)) : 0 }),
       catchError(this.handleError)
     );
   }

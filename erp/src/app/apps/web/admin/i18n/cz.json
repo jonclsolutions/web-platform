@@ -216,6 +216,18 @@
     "module_translation_web": "Překlady webu"
   },
   "edit-website": {
+    "tab_media": "Média",
+    "media_page_home": "Úvodní stránka",
+    "media_page_services": "Služby",
+    "media_slot_home_hero": "Snímek administrace v úvodu",
+    "media_slot_home_story_1": "Obrázek u prvního příběhu",
+    "media_slot_home_story_2": "Obrázek u druhého příběhu",
+    "media_slot_home_demo_video": "Ukázkové video",
+    "media_slot_services_main": "Hlavní obrázek služeb",
+    "media_slot_services_card_1": "Obrázek 1. karty služeb",
+    "media_slot_services_card_2": "Obrázek 2. karty služeb",
+    "media_slot_services_card_3": "Obrázek 3. karty služeb",
+    "media_slot_services_card_4": "Obrázek 4. karty služeb",
     "tab_faq": "FAQ",
     "tab_jobs": "Pracovní pozice",
     "tab_references": "Reference",

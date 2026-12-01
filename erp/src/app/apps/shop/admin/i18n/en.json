@@ -75,6 +75,7 @@
     "stock_empty_good": "All products are sufficiently stocked"
   },
   "edit-eshop": {
+    "tab_media": "Media",
     "pt_page_shop_catalog": "Product catalog",
     "pt_page_shop_product_detail": "Product detail",
     "pt_page_shop_cart": "Cart",

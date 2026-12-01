@@ -37,7 +37,7 @@ export const WEB_APP: AppManifest = {
     {
       key: 'web-content', labelKey: 'nav_group_content',
       items: [
-        { path: 'edit-website', permission: 'web-edit-website-view', labelKey: 'nav_edit_website', keywords: ['texty webu', 'obsah webu', 'překlady', 'faq', 'časté dotazy', 'pracovní pozice', 'kariéra', 'reference', 'názvy stránek', 'seo', 'znalostní báze', 'website texts', 'content', 'translations', 'jobs', 'page titles'], icon: 'code' },
+        { path: 'edit-website', permission: 'web-edit-website-view', labelKey: 'nav_edit_website', keywords: ['texty webu', 'obsah webu', 'překlady', 'faq', 'časté dotazy', 'pracovní pozice', 'kariéra', 'reference', 'názvy stránek', 'seo', 'znalostní báze', 'média', 'obrázky', 'fotky', 'video', 'website texts', 'content', 'translations', 'jobs', 'page titles', 'media', 'images'], icon: 'code' },
       ],
     },
     {

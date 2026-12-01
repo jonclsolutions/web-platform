@@ -56,7 +56,7 @@ export const WEB_EDITOR_DETAIL_PAGES: VisualEditorDetailPage[] = [
   selector: 'app-web-text-editor',
   standalone: true,
   imports: [VisualTextEditorViewComponent],
-  template: `<app-visual-text-editor-view [e]="this" [pages]="pages" [detailPages]="detailPages" [sharedKeyPrefixes]="sharedKeyPrefixes" backRoute="/admin/web/edit-website" />`,
+  template: `<app-visual-text-editor-view [e]="this" [pages]="pages" [detailPages]="detailPages" [sharedKeyPrefixes]="sharedKeyPrefixes" backRoute="/admin/web/edit-website" mediaLabelSection="edit-website" />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WebTextEditorComponent extends BaseTranslationEditorComponent implements LeaveConfirmable {

@@ -1,0 +1,58 @@
+/*
+    @file: media-slots-editor.component.css
+    @path: /src/app/admin/components/media-slots/media-slots-editor.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The Media tab: a card like the other tabs of the texts (header with the lead),
+        groups by page, a grid of the media cards (one column on a phone). Tokens only.
+    @dependencies: shared/styles/tokens.css (--color-*)
+*/
+
+:host { display: block; }
+
+.ms-editor {
+  background: var(--color-white);
+  border: 1px solid var(--color-sand-200);
+  border-radius: 18px;
+  padding: 16px 18px 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  color: var(--color-zinc-900);
+}
+
+.ms-editor-header { margin-bottom: 8px; }
+.ms-editor-title { margin: 0 0 4px; font-size: 0.95rem; font-weight: 700; }
+.ms-editor-lead, .ms-editor-note { margin: 0; font-size: 0.82rem; color: var(--color-zinc-500); }
+.ms-editor-note { padding: 12px 0; }
+
+.ms-editor-retry {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-zinc-900);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ms-editor-group { margin-top: 18px; }
+
+.ms-editor-page {
+  margin: 0 0 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-zinc-500);
+}
+
+.ms-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .ms-editor { padding: 12px; }
+  .ms-editor-grid { grid-template-columns: minmax(0, 1fr); }
+}

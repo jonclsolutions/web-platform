@@ -10,8 +10,10 @@
  * @usage `{ path: 'edit-website', canDeactivate: [unsavedTextsGuard], … }`; the page component
  *   implements `confirmLeave()`. Also the company profile (core/settings) - its unsaved tabs - and
  *   the roles (core/edit-roles) - unsaved permissions, details or a new role.
- * @dependencies Angular Router (CanDeactivateFn)
+ * @dependencies Angular Router (CanDeactivateFn), MediaUploadTracker
  * @note Closing / reloading the browser tab is asked by the browser itself (beforeunload).
+ * @note An upload of a medium in progress (Media tab, the panel of the visual editor) is asked
+ *   about first (MediaUploadTracker) - leaving cancels it; then the page about its texts.
  * @note A second Back while the window is open does not leave: every navigation is stopped at
  *   once and made again only after "leave". The agreement holds for that navigation only
  *   (AGREED_LEAVE_MS) - one that never comes cannot let a later way out skip the question.
@@ -20,6 +22,7 @@
 import { Location } from '@angular/common';
 import { inject } from '@angular/core';
 import { CanDeactivateFn, Router } from '@angular/router';
+import { MediaUploadTracker } from '../media-slots/media-upload-tracker.service';
 
 /** A page that may hold unsaved texts. */
 export interface LeaveConfirmable {
@@ -57,7 +60,10 @@ export const unsavedTextsGuard: CanDeactivateFn<LeaveConfirmable> = (component, 
   if (agreed) {
     return true;
   }
-  const answer = component.confirmLeave();
+  const uploads = inject(MediaUploadTracker).confirmLeave();
+  const answer = uploads === true
+    ? component.confirmLeave()
+    : uploads.then(leave => (leave ? component.confirmLeave() : false));
   if (typeof answer === 'boolean') {
     return answer;
   }

@@ -1,0 +1,35 @@
+<!--
+    @file: media-slots-editor.component.html
+    @path: /src/app/admin/components/media-slots/media-slots-editor.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The Media tab: a card with the lead (changes are saved at once, the layout of the
+        page stays), the slots grouped by page, a note without media / when the list cannot load.
+-->
+<section class="ms-editor" [attr.aria-busy]="slots === null">
+  <header class="ms-editor-header">
+    <h3 class="ms-editor-title">{{ strings.title }}</h3>
+    <p class="ms-editor-lead">{{ canUpdate ? strings.lead : strings.read_only }}</p>
+  </header>
+
+  @if (slots === null) {
+    <p class="ms-editor-note">{{ strings.loading }}</p>
+  } @else if (failed) {
+    <p class="ms-editor-note">{{ strings.load_error }} <button type="button" class="ms-editor-retry" (click)="load()">{{ strings.retry }}</button></p>
+  } @else if (!slots.length) {
+    <p class="ms-editor-note">{{ strings.empty }}</p>
+  } @else {
+    @for (group of groups; track group.page) {
+      <div class="ms-editor-group">
+        <h4 class="ms-editor-page">{{ group.label }}</h4>
+        <div class="ms-editor-grid">
+          @for (slot of group.slots; track slot.key) {
+            <app-media-slot-card [module]="module" [labelSection]="labelSection" [slot]="slot" [canUpdate]="canUpdate"
+                                 (changed)="onChanged(slot.key, $event)" />
+          }
+        </div>
+      </div>
+    }
+  }
+</section>

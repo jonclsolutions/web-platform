@@ -104,6 +104,16 @@ final class ShopApp extends AppManifest
         return 'shop-edit-eshop-update';
     }
 
+    /**
+     * @description See AppManifest::mediaPermissions() - the e-shop has the Media tab ready (the
+     *   permissions of the Texts of the e-shop) and no media yet: a slot is added to mediaSlots()
+     *   when a page of the e-shop gets an image the admin should change.
+     */
+    public function mediaPermissions(): ?array
+    {
+        return ['view' => 'shop-edit-eshop-view', 'update' => 'shop-edit-eshop-update'];
+    }
+
     /** @description See AppManifest::languageDeleted() - texts of the order confirmation e-mail. */
     public function languageDeleted(string $code): void
     {

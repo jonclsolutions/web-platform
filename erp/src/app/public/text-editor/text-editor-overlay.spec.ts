@@ -8,7 +8,8 @@
  *   texts (also split into word spans), the report of the page (visible / attribute / hidden
  *   texts), selecting by a click instead of following a link, content clicks, blocking of
  *   leaving the editor, drawing of the selection and the hover label, cleanup; measuring once
- *   per change, an unchanged layer kept, no work while the page is hidden.
+ *   per change, an unchanged layer kept, no work while the page is hidden; the media slots
+ *   (green, reported, selected by a click or by the admin).
  * @dependencies TextEditorOverlay, text-editor-markers
  */
 
@@ -418,4 +419,61 @@ describe('TextEditorOverlay', () => {
     overlay.stop();
     discardPeriodicTasks();
   }));
+});
+
+describe('TextEditorOverlay - media', () => {
+  let host: jasmine.SpyObj<TextEditorOverlayHost>;
+  let box: HTMLElement;
+  let overlay: TextEditorOverlay;
+  const layer = () => document.querySelector('jsw-text-editor-layer')!.shadowRoot!;
+
+  beforeEach(() => {
+    host = jasmine.createSpyObj<TextEditorOverlayHost>('host', ['entry', 'contentLabel', 'missingLabel', 'onSelect', 'onContent', 'onScan', 'onKey', 'mediaLabel', 'onMedia']);
+    host.entry.and.returnValue({ kind: 'text', key: 'home.title' });
+    (host.mediaLabel as jasmine.Spy).and.callFake((key: string) => `Obrázek · ${key}`);
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:0;top:40px;width:600px;background:#fff;z-index:1;font:16px sans-serif;';
+    box.innerHTML = `
+      <h1 id="title">${markText('Nadpis', 0, 'text')}</h1>
+      <a id="link" href="/cs/services"><img id="hero" data-jsw-media="web:home.hero" alt="" style="display:block;width:200px;height:100px;background:#ccc"></a>`;
+    document.body.appendChild(box);
+    overlay = new TextEditorOverlay(document, host);
+    overlay.start();
+  });
+
+  afterEach(() => {
+    overlay.stop();
+    box.remove();
+  });
+
+  /**
+   * @description The changeable images / videos are reported and outlined green; a click selects
+   *   the medium (the link around it is not followed) with its label; a text click then clears it;
+   *   the admin can select a medium too.
+   * @input the fixture (a text, an image slot inside a link); click on the image; click on the text;
+   *   selectMedia('web:home.hero').
+   * @output scan media ['web:home.hero']; `.b.g` box; onMedia('web:home.hero'), default prevented,
+   *   `.b.g.s` + label "Obrázek · web:home.hero"; after the text click no `.b.g.s`; selected again.
+   */
+  it('outlines the media green and selects them', () => {
+    expect(host.onScan.calls.mostRecent().args[0].media).toEqual(['web:home.hero']);
+    expect(layer().querySelectorAll('.b.g').length).toBe(1);
+
+    const hero = document.getElementById('hero')!;
+    const r = hero.getBoundingClientRect();
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: r.left + 20, clientY: r.top + 50 });
+    hero.dispatchEvent(click);
+    expect(host.onMedia).toHaveBeenCalledWith('web:home.hero');
+    expect(click.defaultPrevented).toBeTrue();
+    expect(layer().querySelectorAll('.b.g.s').length).toBe(1);
+    expect(layer().querySelector('.l.g')!.textContent).toBe('Obrázek · web:home.hero');
+
+    const title = document.getElementById('title')!.getBoundingClientRect();
+    document.getElementById('title')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: title.left + 5, clientY: title.top + title.height / 2 }));
+    expect(host.onSelect).toHaveBeenCalledWith('home.title');
+    expect(layer().querySelectorAll('.b.g.s').length).toBe(0);
+
+    overlay.selectMedia('web:home.hero');
+    expect(layer().querySelectorAll('.b.g.s').length).toBe(1);
+  });
 });

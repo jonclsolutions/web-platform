@@ -1,0 +1,68 @@
+<!--
+    @file: media-slot-card.component.html
+    @path: /src/app/admin/components/media-slots/media-slot-card.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: One medium of a public page: preview in the shape of the place, cropped like the
+        page (the uploaded file or the default of the page; a video plays muted with controls),
+        name, state (default / own with the date / nothing), what to upload, the upload buttons
+        (image, video, poster) with the progress of an upload and "Vrátit výchozí".
+-->
+<article class="ms-card" [class.ms-card--compact]="compact" [attr.aria-busy]="busy">
+  <div class="ms-preview">
+    <!-- the frame has the shape of the place; the file is cropped like on the page -->
+    <div class="ms-frame" [style.aspect-ratio]="ratio" [style.--ms-ratio]="slot.width / slot.height">
+      @if (videoUrl) {
+        <video class="ms-preview-media" [src]="videoUrl" [attr.poster]="previewUrl" muted controls preload="metadata"></video>
+      } @else if (previewUrl) {
+        <img class="ms-preview-media" [src]="previewUrl" [alt]="name" loading="lazy" [style.object-position]="cropPosition">
+      } @else {
+        <div class="ms-preview-empty">{{ strings.no_video }}</div>
+      }
+    </div>
+    <span class="ms-state" [class.ms-state--own]="!!slot.media">{{ stateText }}</span>
+  </div>
+
+  <div class="ms-body">
+    <h4 class="ms-name">{{ name }}</h4>
+    <p class="ms-hint">{{ sizeText }} · {{ formatsText }}</p>
+    @if (slot.media?.updated_at) {
+      <p class="ms-hint">{{ strings.updated }} {{ slot.media!.updated_at | adminDate: 'datetime' }}</p>
+    }
+
+    @if (canUpdate) {
+      <div class="ms-actions">
+        @if (slot.type === 'image') {
+          <label class="ms-btn ms-btn--primary" [class.is-disabled]="busy">
+            <input type="file" [accept]="accept" (change)="onFile($event, 'image')" [disabled]="busy">
+            {{ busy ? busyText : (slot.media ? strings.replace_image : strings.upload_image) }}
+          </label>
+        } @else {
+          <label class="ms-btn ms-btn--primary" [class.is-disabled]="busy">
+            <input type="file" [accept]="accept" (change)="onFile($event, 'video')" [disabled]="busy">
+            {{ busy ? busyText : (slot.media ? strings.replace_video : strings.upload_video) }}
+          </label>
+          @if (slot.media) {
+            <label class="ms-btn" [class.is-disabled]="busy">
+              <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFile($event, 'poster')" [disabled]="busy">
+              {{ slot.media.poster_path ? strings.replace_poster : strings.upload_poster }}
+            </label>
+          }
+        }
+        @if (slot.media) {
+          <button type="button" class="ms-btn ms-btn--ghost" (click)="reset()" [disabled]="busy">{{ strings.reset }}</button>
+        }
+      </div>
+      @if (progress !== null) {
+        <div class="ms-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress"
+             [attr.aria-label]="strings.busy">
+          <span class="ms-progress-bar" [style.width.%]="progress"></span>
+        </div>
+      }
+      @if (slot.type === 'video') {
+        <p class="ms-hint ms-hint--note">{{ strings.video_note }}</p>
+      }
+    }
+  </div>
+</article>

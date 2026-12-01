@@ -200,6 +200,21 @@ final class TestSchema
      */
     private static function core(): void
     {
+        Schema::create('core_media', function (Blueprint $t) {
+            $t->id();
+            $t->string('module', 40);
+            $t->string('slot_key', 80);
+            $t->string('type', 10);
+            $t->string('path', 255);
+            $t->json('variants')->nullable();
+            $t->string('poster_path', 255)->nullable();
+            $t->unsignedInteger('width')->nullable();
+            $t->unsignedInteger('height')->nullable();
+            $t->unsignedBigInteger('size_bytes')->default(0);
+            $t->unsignedInteger('updated_by')->nullable();
+            $t->timestamps();
+            $t->unique(['module', 'slot_key']);
+        });
         Schema::create('core_security_events', function (Blueprint $t) {
             $t->increments('id');
             $t->char('fingerprint', 64)->unique();

@@ -21,6 +21,7 @@ import { of, throwError } from 'rxjs';
 
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
+import { MediaSlotsEditorComponent } from '../../../../admin/components/media-slots/media-slots-editor.component';
 import { PageTitlesEditorComponent } from '../../../../admin/components/page-titles-editor/page-titles-editor.component';
 import { EditWebsiteComponent } from './edit-website.component';
 import { TranslationLanguagesComponent } from '../../../../admin/components/translation-editor/translation-languages/translation-languages.component';
@@ -50,6 +51,10 @@ describe('EditWebsiteComponent', () => {
       if (url === 'languages') return of([...JSON.parse(JSON.stringify(languages)), { code: 'sk', name: 'Slovenčina', active: false }]);
       if (url === 'translations/web/cz') return of(JSON.parse(JSON.stringify(cz)));
       if (url === 'translations/web/en') return of(JSON.parse(JSON.stringify(en)));
+      if (url === 'media/web') return of({ can_update: true, slots: [
+        { key: 'home.hero', type: 'image', page: 'home', width: 1600, height: 971, max_kb: 10240, default: 'assets/images/home/hero.webp', media: null },
+        { key: 'services.main', type: 'image', page: 'services', width: 1600, height: 700, max_kb: 10240, default: 'assets/images/services/main.svg', media: null },
+      ] });
       return throwError(() => ({ status: 404 }));
     };
     (ctx.dataHandler as any).get.and.callFake(route);
@@ -764,7 +769,7 @@ describe('EditWebsiteComponent', () => {
     flush();
     const el: HTMLElement = fixture.nativeElement;
     const tabs = () => el.querySelectorAll('.ew-page-tabs .rbb-btn') as NodeListOf<HTMLButtonElement>;
-    expect(tabs().length).toBe(6);
+    expect(tabs().length).toBe(7);
     expect(el.querySelector('app-page-titles-editor')).toBeNull();
 
     tabs()[1].click();
@@ -846,6 +851,31 @@ describe('EditWebsiteComponent', () => {
     kb.dirtyChange.emit(true);
     fixture.detectChanges();
     expect(tabs()[5].querySelector('.rbb-dot')).not.toBeNull();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The last tab "Media" opens the media of the public pages of the 'web' module
+   *   (MediaSlotsEditorComponent) only on its first open; the slots are grouped by page.
+   * @input render; click the last tab.
+   * @output no editor at first; then module 'web', labelSection 'edit-website', get('media/web'),
+   *   2 groups (home, services) with one card each; the texts hidden.
+   */
+  it('opens the media of the public pages in the last tab', fakeAsync(() => {
+    fixture.detectChanges();
+    flush();
+    const el: HTMLElement = fixture.nativeElement;
+    const tabs = () => el.querySelectorAll('.ew-page-tabs .rbb-btn') as NodeListOf<HTMLButtonElement>;
+    expect(el.querySelector('app-media-slots-editor')).toBeNull();
+
+    tabs()[tabs().length - 1].click();
+    fixture.detectChanges();
+    const editor = fixture.debugElement.query(By.css('app-media-slots-editor')).componentInstance as MediaSlotsEditorComponent;
+    expect([editor.module, editor.labelSection]).toEqual(['web', 'edit-website']);
+    expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('media/web');
+    expect(el.querySelectorAll('.ms-editor-group').length).toBe(2);
+    expect(el.querySelectorAll('app-media-slot-card').length).toBe(2);
+    expect((el.querySelector('.ew-root') as HTMLElement).style.display).toBe('none');
     discardPeriodicTasks();
   }));
 });

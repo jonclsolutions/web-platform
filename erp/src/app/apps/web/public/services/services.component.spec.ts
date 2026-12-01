@@ -5,15 +5,18 @@
  * @author JS
  * @created 2026
  * @description Unit tests of ServicesComponent: feature cards built from the translations, the pricing
- *   matrix (packages, features, cell types), tooltips and the workflow steps.
+ *   matrix (packages, features, cell types), tooltips and the workflow steps; the images of the
+ *   media slots (default kept, an uploaded image shown).
  * @dependencies
- * - createPublicPageContext.
+ * - createPublicPageContext, PublicMediaService (override).
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ServicesComponent } from './services.component';
 import { PublicPageContext, createPublicPageContext } from '../../../../../testing/public-test-helpers';
+import { PublicMediaService } from '../../../../public/media/public-media.service';
+import { environment } from '../../../../../environments/environment';
 
 describe('ServicesComponent', () => {
   let ctx: PublicPageContext;
@@ -73,5 +76,25 @@ describe('ServicesComponent', () => {
     page.t = null;
     expect(page.pricingPackages).toEqual([]);
     expect(page.pricingFeatures).toEqual([]);
+  });
+
+  /**
+   * @description The main image and the 4 card images are media slots of the 'web' module: the
+   *   default files stay without an upload, an uploaded card image replaces its src.
+   * @input render; override services.card_2.
+   * @output 5 marked slots; card 2 src from the storage; card 1 keeps its default asset.
+   */
+  it('marks the images as media slots and shows an uploaded one', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const slots = () => Array.from(el.querySelectorAll('[data-jsw-media]')) as HTMLImageElement[];
+    expect(slots().map(e => e.getAttribute('data-jsw-media')))
+      .toEqual(['web:services.main', 'web:services.card_1', 'web:services.card_2', 'web:services.card_3', 'web:services.card_4']);
+    const card1 = slots()[1].getAttribute('src');
+
+    TestBed.inject(PublicMediaService).override('web', 'services.card_2',
+      { type: 'image', path: 'media/web/card-2.webp', variants: [{ width: 600, path: 'media/web/card-2.webp' }], poster_path: null, width: 600, height: 540 });
+    fixture.detectChanges();
+    expect(slots()[2].getAttribute('src')).toBe(`${environment.public_storage_url}/media/web/card-2.webp`);
+    expect(slots()[1].getAttribute('src')).toBe(card1);
   });
 });

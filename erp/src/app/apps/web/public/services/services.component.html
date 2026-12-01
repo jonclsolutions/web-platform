@@ -27,7 +27,7 @@
 <div class="svc-devices" appScrollEffect="zoom">
   <img [src]="smoke" class="smoke-bg_hero" alt="" aria-hidden="true"
        decoding="async" draggable="false">
-  <img [src]="services_main" class="svc-devices-img" alt="..." >
+  <img appMediaSlot="services.main" mediaModule="web" [src]="services_main" class="svc-devices-img" sizes="(max-width: 1240px) 100vw, 1200px" alt="">
 </div>
 
 <h2 class="svc-panel-title paddint-top-18-px" [appRevealText]="t.info_header_2"></h2>
@@ -46,7 +46,7 @@
       </div>
     </div>
     <div class="features-col-img" appScrollEffect="tilt" [scrollEffectDir]="1">
-      <img [src]="services_1">
+      <img appMediaSlot="services.card_1" mediaModule="web" [src]="services_1" sizes="(max-width: 860px) 100vw, 460px" alt="">
     </div>
   </div>
 
@@ -64,7 +64,7 @@
       </div>
     </div>
     <div class="features-col-img" appScrollEffect="tilt" [scrollEffectDir]="-1">
-     <img [src]="services_2">
+     <img appMediaSlot="services.card_2" mediaModule="web" [src]="services_2" sizes="(max-width: 860px) 100vw, 460px" alt="">
     </div>
   </div>
 
@@ -81,7 +81,7 @@
       </div>
     </div>
     <div class="features-col-img" appScrollEffect="tilt" [scrollEffectDir]="1">
-    <img [src]="services_3">
+    <img appMediaSlot="services.card_3" mediaModule="web" [src]="services_3" sizes="(max-width: 860px) 100vw, 460px" alt="">
     </div>
   </div>
 
@@ -98,7 +98,7 @@
       </div>
     </div>
     <div class="features-col-img" appScrollEffect="tilt" [scrollEffectDir]="-1">
-      <img [src]="services_4">
+      <img appMediaSlot="services.card_4" mediaModule="web" [src]="services_4" sizes="(max-width: 860px) 100vw, 460px" alt="">
     </div>
   </div>
 

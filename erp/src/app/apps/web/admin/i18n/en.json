@@ -216,6 +216,18 @@
     "module_translation_web": "Website translations"
   },
   "edit-website": {
+    "tab_media": "Media",
+    "media_page_home": "Home page",
+    "media_page_services": "Services",
+    "media_slot_home_hero": "Admin screenshot in the hero",
+    "media_slot_home_story_1": "Image of the first story",
+    "media_slot_home_story_2": "Image of the second story",
+    "media_slot_home_demo_video": "Demo video",
+    "media_slot_services_main": "Main services image",
+    "media_slot_services_card_1": "Image of service card 1",
+    "media_slot_services_card_2": "Image of service card 2",
+    "media_slot_services_card_3": "Image of service card 3",
+    "media_slot_services_card_4": "Image of service card 4",
     "tab_faq": "FAQ",
     "tab_jobs": "Jobs",
     "tab_references": "References",

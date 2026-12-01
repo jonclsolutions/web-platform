@@ -503,6 +503,10 @@
                 {
                   "title": "Knowledge base",
                   "text": "The public help page (/knowledge-base)."
+                },
+                {
+                  "title": "Media",
+                  "text": "Selected images and videos of the public pages (home page, Services)."
                 }
               ]
             },
@@ -743,6 +747,10 @@
             {
               "type": "text",
               "content": "The Back button of the browser always closes the editor (asking about unsaved edits) - pages and languages opened in the preview are not added to the history of the browser. The language switcher in the footer of the preview switches the language of the whole editor (asking first about unsaved edits); your own language choice for visits of the website does not change."
+            },
+            {
+              "type": "text",
+              "content": "Images and videos that can be replaced (tab Media) are outlined green in the editor and labelled with their name (e.g. Demo video). Click one to select it and upload a new file or restore the default in the panel on the right; the page in the editor shows the change at once. The file is saved on its own right after the upload - the Save button does not concern it. Users who may only view the texts see just the preview in the panel."
             }
           ]
         },
@@ -964,7 +972,51 @@
           ]
         },
         {
-          "heading": "12. Languages and missing texts in the content tabs",
+          "key": "tab-media",
+          "heading": "12. Media (images and videos of the pages)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The Media tab replaces selected images and videos of the public pages (home page and Services) without touching the design: the layout, crop, shadows and animations of the page stay, only the file changes. The cards are grouped by page; each shows a preview, the state Default (the file shipped with the website), Custom (uploaded) or No video and the recommended size. The preview has the shape of the place on the page and crops the image like the website - an image of another shape is cropped on the page (the hero keeps its top), never stretched and never changing the layout."
+            },
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Upload an image",
+                  "text": "JPG, PNG or WebP up to 64 MB and 64 Mpx - also a camera photo or a 4K / 8K wallpaper; no SVG, no animated images. The administration scales a larger image down before the upload to the size the page needs (the widest width of the place), so it uploads fast and in high quality. When the image is smaller than about three quarters of the recommended size or has another shape, the administration asks before the upload. The server turns a phone photo upright, converts it to WebP in several widths for different screens and removes its metadata (e.g. the location).",
+                  "active": true
+                },
+                {
+                  "label": "Upload a video",
+                  "text": "MP4 or WebM up to 20 MB (save an iPhone video as MP4). The metadata of the video is removed before it is stored - location, device, title and recording date. An uploaded video can get a preview image (JPG, PNG or WebP up to 5 MB) - the website shows it with a play button; after the click the video plays once with sound and controls. A new video without a preview deletes the preview of the previous video.",
+                  "active": false
+                },
+                {
+                  "label": "Shown at once",
+                  "text": "The file is saved right after the upload (no Save button) and the website shows it on the next load of the page. During the upload the button shows the progress in percent; leaving the page or closing the window asks first (leaving cancels the upload). The previously uploaded file is deleted.",
+                  "active": false
+                },
+                {
+                  "label": "Restore default",
+                  "text": "After a confirmation deletes the uploaded file; the page shows the default again.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The home page video has no default file yet - until you upload one, the page shows the placeholder as before. Uploaded files are public (every visitor of the website sees them): do not upload pictures with personal data without the consent of the people concerned."
+            },
+            {
+              "type": "text",
+              "content": "Uploads and restoring the default are written to the web log."
+            }
+          ]
+        },
+        {
+          "heading": "13. Languages and missing texts in the content tabs",
           "blocks": [
             {
               "type": "text",
@@ -973,7 +1025,7 @@
           ]
         },
         {
-          "heading": "13. Who may do what",
+          "heading": "14. Who may do what",
           "blocks": [
             {
               "type": "grid",
@@ -984,7 +1036,7 @@
                 },
                 {
                   "title": "Editing",
-                  "text": "web-edit-website-update - texts, languages, JSON, page titles, FAQ, jobs, references, knowledge base and images."
+                  "text": "web-edit-website-update - texts, languages, JSON, page titles, FAQ, jobs, references, knowledge base, images and media of the pages."
                 }
               ]
             },

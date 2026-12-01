@@ -10,7 +10,8 @@
  *   of the content (WebContentService) with the invisible marks of its key, shows a text
  *   missing in the language as the visitors see it - 'Cannot load text' (orange), applies the unsaved
  *   texts sent by the admin (live preview), runs the overlay (outlines, selection) and talks to
- *   the admin with window messages (text-editor-protocol).
+ *   the admin with window messages (text-editor-protocol). Images / videos the admin may change
+ *   (media slots) are outlined too; a medium saved in the admin is shown at once (PublicMediaService).
  * @usage `inject(PublicTextEditorService).active` - the cookie bar, the analytics and the language
  *   offer stay off in the editor; `decorate()` / `markContent()` by the text services.
  * @dependencies NgZone; text-editor-markers, text-editor-overlay, text-editor-protocol
@@ -22,6 +23,7 @@
  */
 
 import { Injectable, Injector, NgZone, inject } from '@angular/core';
+import { PublicMediaService } from '../media/public-media.service';
 import { Router } from '@angular/router';
 import { Observable, Subject } from 'rxjs';
 import { markText } from './text-editor-markers';
@@ -119,6 +121,10 @@ export class PublicTextEditorService {
   private contentLabels: Partial<Record<TextEditorContentSection, string>> = {};
   /** Prefix of the label of a missing text (from the admin). */
   private missingLabel = 'Missing';
+  /** Hover label of a medium (from the admin). */
+  private mediaLabel = 'Media';
+  /** Names of the media slots of the page (admin `media-labels`), key → name. */
+  private mediaLabels: Record<string, string> = {};
   private readonly missingIndex = new Map<string, number>();
   private readonly contentMissingIndex = new Map<TextEditorContentSection, number>();
   private overlay: TextEditorOverlay | null = null;
@@ -295,6 +301,8 @@ export class PublicTextEditorService {
       missingLabel: () => this.missingLabel,
       onSelect: key => this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'select', key }),
       onContent: section => this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'content', section }),
+      mediaLabel: key => this.mediaLabels[key] || `${this.mediaLabel} · ${key.slice(key.indexOf(':') + 1)}`,
+      onMedia: key => this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'media', key }),
       onScan: scan => this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'scan', ...scan }),
       onKey: key => this.post({ channel: TEXT_EDITOR_CHANNEL, type: 'key', key }),
     });
@@ -316,6 +324,7 @@ export class PublicTextEditorService {
         case 'init':
           this.contentLabels = message.contentLabels ?? {};
           this.missingLabel = message.missingLabel || this.missingLabel;
+          this.mediaLabel = message.mediaLabel || this.mediaLabel;
           this.missing = { ...(message.missing ?? {}) };
           this.setDrafts(message.lang, message.drafts);
           this.overlay?.select(message.selected, false);
@@ -332,6 +341,28 @@ export class PublicTextEditorService {
         case 'navigate':
           this.navigate(message.url);
           break;
+        case 'select-media':
+          this.overlay?.selectMedia(typeof message.key === 'string' ? message.key : null);
+          break;
+        case 'media-labels': {
+          // plain texts only (the overlay shows them as textContent)
+          const labels: Record<string, string> = {};
+          for (const [key, label] of Object.entries(message.labels ?? {})) {
+            if (typeof label === 'string') labels[key] = label.slice(0, 120);
+          }
+          this.mediaLabels = labels;
+          this.overlay?.scan();
+          break;
+        }
+        case 'media-update': {
+          // `web:home.hero` - the application and the slot of the medium saved in the admin
+          const key = typeof message.key === 'string' ? message.key : '';
+          const split = key.indexOf(':');
+          if (split > 0) {
+            this.injector.get(PublicMediaService).override(key.slice(0, split), key.slice(split + 1), message.media ?? null);
+          }
+          break;
+        }
         case 'commit':
           // the saved texts become those of the language; a draft written after the save started
           // (another text than saved) stays - the admin sends its drafts again right after

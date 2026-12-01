@@ -164,6 +164,21 @@
             </button>
           }
           <p class="te-hint">{{ e.t('editor_preview_hint') }}</p>
+        } @else if (selectedMedia) {
+          <!-- An image / a video of the page: the upload is saved at once (not with Uložit). -->
+          @if (mediaState === 'error') {
+            <p class="te-note">{{ adminText('media-slots.load_error') }}</p>
+            <button type="button" class="te-btn" (click)="retryMedia()">{{ adminText('media-slots.retry') }}</button>
+          } @else if (mediaState !== 'ready') {
+            <p class="te-note" role="status">{{ adminText('media-slots.loading') }}</p>
+          } @else if (mediaSlot; as slot) {
+            <p class="te-note">{{ adminText(mediaCanUpdate ? 'media-slots.editor_panel_hint' : 'media-slots.editor_panel_read_only') }}</p>
+            <app-media-slot-card [compact]="true" [module]="mediaModule" [labelSection]="mediaLabelSection" [slot]="slot"
+                                 [canUpdate]="mediaCanUpdate" (changed)="onMediaChanged($event)" />
+          } @else {
+            <p class="te-note">{{ adminText('media-slots.editor_unknown') }}</p>
+          }
+          <button type="button" class="te-btn te-btn--ghost" (click)="selectMedia(null)">{{ adminText('media-slots.editor_close') }}</button>
         } @else if (contentSection; as section) {
           <p class="te-note">{{ e.t('editor_content_note').replace('{part}', partLabel(section)) }}</p>
           <button type="button" class="te-btn te-btn--ghost" (click)="openTab(section)">
