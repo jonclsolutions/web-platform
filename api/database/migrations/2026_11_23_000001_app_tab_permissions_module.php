@@ -24,7 +24,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        foreach (AppRegistry::apps() as $app) {
+        foreach (AppRegistry::installed() as $app) {
             DB::table('core_permissions')->where('permission_key', $app->tabPermission())->update(['module' => $app->id()]);
         }
     }
@@ -34,7 +34,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        foreach (AppRegistry::apps() as $app) {
+        foreach (AppRegistry::installed() as $app) {
             DB::table('core_permissions')->where('permission_key', $app->tabPermission())->update(['module' => 'core']);
         }
     }

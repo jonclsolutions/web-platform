@@ -9,6 +9,8 @@
  *   imports a file of an application; it reads the manifests listed in apps.registry.ts.
  * @usage `export const WEB_APP: AppManifest = { id: 'web', … }` in apps/<app>/<app>.app.ts and
  *   one line in apps.registry.ts.
+ * @note An application built in may still be switched off in the installation (API
+ *   config/apps.php `enabled`) - the session tells which are on (AuthService.isAppEnabled()).
  * @dependencies admin-navigation.config (types of the sidebar), AdminIconComponent (icon names).
  */
 
@@ -60,6 +62,12 @@ export interface AppManifest {
   descriptionKey: string;
   /** Permission that shows the application in the admin at all. */
   tabPermission: string;
+  /**
+   * The application is for the sysadmin role only (API `AppManifest::sysadminOnly()`): no
+   * permission shows its tab or opens its pages (appAccessGuard); its pages also use
+   * `sysadminOnly` in `nav`.
+   */
+  sysadminOnly?: boolean;
   /** Sidebar of its admin; the first page the user may open is its landing page. */
   nav: AdminNavGroup[];
   /** Routes below `/admin/<id>/` (pages lazy-loaded with `loadComponent`, `data.permission` + `data.help`). */

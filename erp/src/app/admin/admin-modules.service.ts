@@ -8,7 +8,9 @@
  *   their pages the signed-in user may open - one rule for the header tabs, the application
  *   switcher, the sidebar and the page "Applications". Same rule as the AuthGuard: the sysadmin
  *   opens everything, a role-only page needs the sysadmin role, a page without a permission is open
- *   to everybody, otherwise one of the keys (`a|b`).
+ *   to everybody, otherwise one of the keys (`a|b`). An application switched off in the
+ *   installation is available to nobody; a sysadmin-only application only to the sysadmin (the
+ *   same rule as the API, AppManifest::openTo()).
  * @dependencies AuthService (role), PermissionService (keys), admin-navigation.config, apps.registry.
  */
 
@@ -17,7 +19,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { PermissionService } from '../core/auth/services/permission.service';
 import { SYSADMIN_ROLE_NAME } from '../core/auth/guards/auth.guard';
 import { AdminModule, AdminNavGroup, AdminNavItem, navOf, pagesOf, tabPermissionOf } from './admin-navigation.config';
-import { APPS, AppManifest } from '../apps/apps.registry';
+import { APPS, AppManifest, appById } from '../apps/apps.registry';
 
 @Injectable({ providedIn: 'root' })
 export class AdminModulesService {
@@ -69,11 +71,15 @@ export class AdminModulesService {
   /**
    * @description Whether the user may open a module at all: the tab permission (`view-core`,
    *   `view-web`, …) AND at least one page - so a tab never opens an empty sidebar or an "Access
-   *   denied" page. Sysadmin: always.
+   *   denied" page. Sysadmin: always. Never an application switched off in the installation;
+   *   a sysadmin-only application only for the sysadmin.
    * @param module 'core' or an application id.
    */
   isAvailable(module: AdminModule): boolean {
+    const app = appById(module);
+    if (app && !this.authService.isAppEnabled(app.id)) return false;
     if (this.isSysadmin()) return navOf(module).length > 0;
+    if (app?.sysadminOnly) return false;
     const tab = tabPermissionOf(module);
     return tab !== null && this.permissionService.hasPermission(tab) && this.firstPage(module) !== null;
   }

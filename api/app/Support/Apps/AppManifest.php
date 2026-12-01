@@ -16,6 +16,9 @@
  *   App\Apps\Web\WebApp in app/Apps/Web/WebApp.php) extending this class, listed in
  *   config/apps.php. Only id(), tabPermission() and logModel() are required; the rest defaults to
  *   "nothing".
+ * @note An application may be switched on / off per installation (config/apps.php `enabled`,
+ *   AppRegistry::enabled()) and may be for the sysadmin role only (sysadminOnly()); openTo() is the
+ *   one rule of the core who may see an application.
  * @dependencies none
  */
 
@@ -52,6 +55,33 @@ abstract class AppManifest
      * @return class-string<\Illuminate\Database\Eloquent\Model>
      */
     abstract public function logModel(): string;
+
+    /**
+     * @description The application is for the sysadmin role only: its tab, data, calendar entries,
+     *   notifications, release notes and application card are never offered to another account -
+     *   no permission opens it (not even one named like its tab permission). Its routes must use
+     *   the middleware `sysadmin`, its admin pages the guard of the sysadmin.
+     * @return bool Off by default.
+     */
+    public function sysadminOnly(): bool
+    {
+        return false;
+    }
+
+    /**
+     * @description Whether an account may see the application (its tab) - the one rule of the core.
+     * @param array<int, string>|null $permissions Effective permission keys; null = the sysadmin.
+     * @return bool The sysadmin always; another account never for a sysadminOnly() application,
+     *   else with the tab permission.
+     */
+    final public function openTo(?array $permissions): bool
+    {
+        if ($permissions === null) {
+            return true;
+        }
+
+        return !$this->sysadminOnly() && in_array($this->tabPermission(), $permissions, true);
+    }
 
     /**
      * @description Folder of the application (the folder of its manifest class).

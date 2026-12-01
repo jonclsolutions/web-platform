@@ -89,6 +89,17 @@ The platform is a **core** with **applications** plugged into it:
   24 h) and the switch. The same state and switch is in the header of every application dashboard
   (`AppStatusControlComponent`); switching an application off shows the visitors its maintenance
   page (web, e-shop and project portal - the API of its public part answers 503).
+- **Switched on per installation:** an application listed in `enabled` of `api/config/apps.php`
+  (e.g. `'js-servers' => env('JS_SERVERS_ENABLED', false)`) exists only where its variable is on -
+  elsewhere it has no routes, tab, scheduled jobs, notifications, calendar, manual or release
+  notes (`AppRegistry::apps()`); only its tables are created (`AppRegistry::installed()`), so
+  switching on is the variable + a restart. The admin learns the switched-on applications from the
+  session (`apps`) and sends `/admin/<id>` of another one back to the start (`appAccessGuard`).
+  For applications without a public part.
+- **Sysadmin-only application:** `AppManifest::sysadminOnly()` (API) / `sysadminOnly: true`
+  (admin manifest) – its tab, data, calendar entries, notifications, release notes and card are
+  for the sysadmin role only, no permission opens them (`AppManifest::openTo()`, the admin
+  `AdminModulesService` and `appAccessGuard`); its routes use the middleware `sysadmin`.
 - **New application:** `templates/app/new-app.sh <id> "<Name>"` – see
   [templates/app/README.md](templates/app/README.md).
 - **Removing an application:** delete its folders (`api/app/Apps/<App>`, `api/tests/Apps/<App>`,

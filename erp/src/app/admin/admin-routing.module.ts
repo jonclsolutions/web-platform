@@ -20,6 +20,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { AdminLayoutComponent } from './components/admin-layout/admin-layout.component';
 import { ADMIN_ERROR_PAGE_KEY, AuthGuard } from '../core/auth/guards/auth.guard';
 import { sysadminGuard } from '../core/auth/guards/sysadmin.guard';
+import { appAccessGuard } from './app-access.guard';
 import { unsavedTextsGuard } from './components/translation-editor/unsaved-texts.guard';
 import { KnowledgeBaseComponent } from './intranet/knowledge-base/knowledge-base.component';
 import { KbArticleComponent } from './intranet/knowledge-base/kb-article/kb-article.component';
@@ -126,8 +127,9 @@ export const ADMIN_ROUTES: Routes = [
       },
 
       // 🧱 APPLICATIONS - the admin pages of every installed application below /admin/<id>/
-      // (their manifests, apps.registry.ts; each page lazy-loaded). `data.app` = the application.
-      ...APPS.map(app => ({ path: app.id, data: { app: app.id }, children: app.adminRoutes })),
+      // (their manifests, apps.registry.ts; each page lazy-loaded). `data.app` = the application;
+      // appAccessGuard: switched off in the installation = back to the start, sysadmin-only = 403.
+      ...APPS.map(app => ({ path: app.id, data: { app: app.id }, canActivate: [appAccessGuard], children: app.adminRoutes })),
 
       // ⛔ ERROR PAGES of the admin (inside the layout, no permission needed - see AuthGuard).
       // 403: target of AuthGuard.denyAccess() for an existing page the user may not open.

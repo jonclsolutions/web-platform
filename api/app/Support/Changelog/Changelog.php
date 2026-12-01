@@ -323,11 +323,12 @@ class Changelog
     }
 
     /**
-     * @description Valid areas: the core and the registered applications.
+     * @description Valid areas: the core and every installed application (also a switched-off one -
+     *   one changelog for every installation).
      * @return list<string>
      */
     public function areas(): array
     {
-        return [self::CORE, ...array_map(fn (AppManifest $app) => $app->id(), AppRegistry::apps())];
+        return [self::CORE, ...array_map(fn (AppManifest $app) => $app->id(), AppRegistry::installed())];
     }
 }

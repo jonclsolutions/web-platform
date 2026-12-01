@@ -99,7 +99,7 @@ class CoreNotificationController extends Controller
 
         $kinds = [];
         $firstLooks = [];
-        foreach ($this->sources() as [$module, $tabPermission, $source]) {
+        foreach ($this->sources($permissions) as [$module, $tabPermission, $source]) {
             /** @var NotificationSource $source */
             $context = new NotificationContext($module, $tabPermission, $permissions, $seen, $now);
             try {
@@ -126,15 +126,19 @@ class CoreNotificationController extends Controller
     }
 
     /**
-     * @description The notification sources in menu order: every registered application, then the
-     *   core - each with its module and tab permission.
+     * @description The notification sources in menu order: every application the user may see
+     *   (AppManifest::openTo() - a sysadmin-only application never counts for another account),
+     *   then the core - each with its module and tab permission.
+     * @param array<int, string>|null $permissions Permission keys of the user (null = sysadmin).
      * @return array<int, array{0: string, 1: string, 2: NotificationSource}>
      */
-    private function sources(): array
+    private function sources(?array $permissions): array
     {
         $sources = [];
         foreach (AppRegistry::notificationSources() as [$app, $source]) {
-            $sources[] = [$app->id(), $app->tabPermission(), $source];
+            if ($app->openTo($permissions)) {
+                $sources[] = [$app->id(), $app->tabPermission(), $source];
+            }
         }
         $sources[] = ['core', self::CORE_TAB_PERMISSION, app(CoreNotificationSource::class)];
 

@@ -43,7 +43,7 @@ class CoreReleaseController extends Controller
         $user = $request->user();
         $sysadmin = $user->roles()->where('role_name', 'sysadmin')->exists();
         $permissions = $sysadmin ? null : ($user->permissions ?? []);
-        $apps = array_filter(AppRegistry::apps(), fn (AppManifest $app) => $permissions === null || in_array($app->tabPermission(), $permissions, true));
+        $apps = array_filter(AppRegistry::apps(), fn (AppManifest $app) => $app->openTo($permissions));
         $areas = [Changelog::CORE, ...array_values(array_map(fn (AppManifest $app) => $app->id(), $apps))];
 
         return $this->respond($this->payload($changelog, $areas, null, $sysadmin));

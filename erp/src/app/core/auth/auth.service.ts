@@ -96,6 +96,11 @@ export interface AuthSessionResponse {
   user: { id?: number | string; user_login_id?: number | string; user_email: string; full_name?: string | null; avatar_url?: string | null; ui_theme?: string | null };
   user_roles?: string[];
   user_permissions?: string[];
+  /**
+   * Applications switched on in this installation (API config/apps.php `enabled`); missing = every
+   * application of the build (an older API).
+   */
+  apps?: string[];
   /** "Remember me" of the login (also on every refresh) - where the session hint is kept. */
   remember?: boolean;
 }
@@ -109,6 +114,8 @@ interface SessionState {
   fullName: string | null;
   role: string | null;
   permissions: string[];
+  /** Applications switched on in the installation; null = every application of the build. */
+  apps: string[] | null;
 }
 
 /** Account remembered in this browser (POST /refresh/accounts) - offered on the login page. */
@@ -499,6 +506,17 @@ export class AuthService implements OnDestroy {
   }
 
   /**
+   * @description Whether an application of the build is switched on in this installation (the
+   *   session lists them - API config/apps.php `enabled`). Without a session or without the list
+   *   (an older API) every application counts as on; who may see it decide its own rules.
+   * @param id Application id.
+   */
+  public isAppEnabled(id: string): boolean {
+    const apps = this.session?.apps;
+    return !apps || apps.includes(id);
+  }
+
+  /**
    * @description Ends the account of this tab on the server (its tokens, its refresh cookie
    * deleted) and locally - also when the server cannot be reached. After a successful logout the
    * other tabs of the same account are told (they reload to the login page); other accounts of
@@ -538,6 +556,7 @@ export class AuthService implements OnDestroy {
       fullName: response.user.full_name?.trim() || null,
       role: response.user_roles?.length ? response.user_roles[0] : null,
       permissions,
+      apps: Array.isArray(response.apps) ? [...response.apps] : null,
     };
     this.setTabSlot(response.session_slot ?? null);
     if (response.remember ?? true) {

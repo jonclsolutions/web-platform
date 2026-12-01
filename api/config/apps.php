@@ -13,6 +13,11 @@
  * @note Removing an application = deleting its folders and its line here. A listed class that
  *   does not exist (folder already deleted) is skipped. Order = order of the applications in the
  *   admin calendar filter and of their base data.
+ * @note `enabled` - applications switched on / off per installation by the .env (id => on); an
+ *   application not listed is always on. A switched-off application does not exist for the
+ *   installation (no routes, tab, scheduled jobs, notifications …), only its tables are created
+ *   (AppRegistry::installed()). Switching on = the variable + a restart of the containers. For
+ *   applications without a public part.
  */
 
 return [
@@ -21,5 +26,8 @@ return [
         App\Apps\Shop\ShopApp::class,
         App\Apps\ProjectPortal\ProjectPortalApp::class,
         App\Apps\JsCreator\JsCreatorApp::class,
+    ],
+
+    'enabled' => [
     ],
 ];

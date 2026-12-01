@@ -72,7 +72,7 @@ return new class extends Migration
     private function tables(): array
     {
         $tables = ['core_logs'];
-        foreach (AppRegistry::apps() as $app) {
+        foreach (AppRegistry::installed() as $app) {
             /** @var AppManifest $app */
             $model = $app->logModel();
             $tables[] = (new $model())->getTable();

@@ -9,6 +9,13 @@
  * (manifests, AppManifest). A listed class that does not exist or is no manifest is skipped, so
  * deleting an application's folder never breaks the core; classes a manifest names are checked
  * the same way.
+ * @note Switched-off applications (config/apps.php `enabled`, e.g. `JS_SERVERS_ENABLED=false`):
+ *   apps() and everything built on it (routes, scheduled jobs, commands, middleware, views, tabs,
+ *   knowledge base, notifications, calendar, uploads, translations, release notes, the
+ *   application status) leave them out - for the installation they do not exist. installed()
+ *   keeps them for what must not depend on the switch: their migrations (the tables exist
+ *   everywhere, empty, so switching on needs no migration), the morph aliases and the areas of the
+ *   changelog (one changelog for every installation).
  * @usage AppRegistry::apps(), AppRegistry::app('web'), AppRegistry::retentionSources(), …
  * @note The manifests are built once per configuration (memoized by the class list), so the
  *   registry is cheap even on hot paths (ModelChanges runs on every model event); a test that
@@ -29,15 +36,37 @@ final class AppRegistry
     private static array $memo = [];
 
     /**
-     * @description Registered applications in configured order.
+     * @description Registered applications switched on in this installation, in configured order.
      * @return array<string, AppManifest> id => manifest
      */
     public static function apps(): array
+    {
+        return array_filter(self::installed(), fn (AppManifest $app) => self::enabled($app->id()));
+    }
+
+    /**
+     * @description Every registered application, also a switched-off one (see the class note).
+     * @return array<string, AppManifest> id => manifest
+     */
+    public static function installed(): array
     {
         $classes = array_values(array_filter((array) config('apps.apps', []), 'is_string'));
         $key = implode('|', $classes);
 
         return self::$memo[$key] ??= self::build($classes);
+    }
+
+    /**
+     * @description Whether an application is switched on in this installation (config/apps.php
+     *   `enabled`; an application not listed there is always on).
+     * @param string $id Application id.
+     * @return bool
+     */
+    public static function enabled(string $id): bool
+    {
+        $switches = (array) config('apps.enabled', []);
+
+        return !array_key_exists($id, $switches) || filter_var($switches[$id], FILTER_VALIDATE_BOOL);
     }
 
     /**
@@ -139,7 +168,7 @@ final class AppRegistry
     public static function morphMap(): array
     {
         $map = [];
-        foreach (self::apps() as $app) {
+        foreach (self::installed() as $app) {
             $map += $app->morphMap();
         }
 
@@ -153,7 +182,7 @@ final class AppRegistry
      */
     public static function ownerOfMorph(string $type): ?AppManifest
     {
-        foreach (self::apps() as $app) {
+        foreach (self::installed() as $app) {
             $map = $app->morphMap();
             if (isset($map[$type]) || in_array($type, $map, true)) {
                 return $app;

@@ -5,7 +5,8 @@
  * @author JS
  * @created 2026
  * @description Unit tests of AdminModulesService: which pages, sections, modules and applications
- *   the user may open and their landing page (same rule as the AuthGuard).
+ *   the user may open and their landing page (same rule as the AuthGuard); applications switched
+ *   off in the installation and sysadmin-only applications.
  * @dependencies src/testing/admin-test-helpers.ts (auth and permission stubs).
  */
 
@@ -14,7 +15,7 @@ import { TestBed } from '@angular/core/testing';
 import { AdminModulesService } from './admin-modules.service';
 import { AdminTestContext, createAdminTestContext } from '../../testing/admin-test-helpers';
 import { navOf } from './admin-navigation.config';
-import { APPS } from '../apps/apps.registry';
+import { APPS, appById } from '../apps/apps.registry';
 import { requiresApps } from '../../testing/requires-apps';
 
 describe('AdminModulesService', () => {
@@ -80,5 +81,37 @@ describe('AdminModulesService', () => {
     ctx.auth.session.role = 'sysadmin';
     expect(service.availableApps().map(app => app.id)).toEqual(APPS.map(app => app.id));
     expect(service.isAvailable('nope')).toBeFalse();
+  });
+
+  /**
+   * @description An application switched off in the installation (not in the session list) is
+   *   available to nobody, not even the sysadmin; a sysadmin-only application only to the
+   *   sysadmin, whatever permissions another account has. Needs the web and the project portal.
+   * @input Session apps [web] as the sysadmin; then every application on, the project portal
+   *   marked sysadmin-only, an account with all its permissions; then the sysadmin.
+   * @output project-portal false, web true, availableApps [web]; false for the account, its
+   *   pageUrl null; true for the sysadmin.
+   */
+  it('hides switched-off and sysadmin-only applications', () => {
+    requiresApps('web', 'project-portal');
+    ctx.auth.session.role = 'sysadmin';
+    ctx.auth.session.apps = ['web'];
+    expect(service.isAvailable('project-portal')).toBeFalse();
+    expect(service.isAvailable('web')).toBeTrue();
+    expect(service.availableApps().map(app => app.id)).toEqual(['web']);
+
+    ctx.auth.session.apps = null;
+    const portal = appById('project-portal')! as { sysadminOnly?: boolean };
+    portal.sysadminOnly = true;
+    try {
+      ctx.auth.session.role = 'admin';
+      ctx.permissions.granted = 'all';
+      expect(service.isAvailable('project-portal')).toBeFalse();
+      expect(service.pageUrl('project-portal', 'logs')).toBeNull();
+      ctx.auth.session.role = 'sysadmin';
+      expect(service.isAvailable('project-portal')).toBeTrue();
+    } finally {
+      delete portal.sysadminOnly;
+    }
   });
 });

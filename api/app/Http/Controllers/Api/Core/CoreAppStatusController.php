@@ -52,7 +52,7 @@ class CoreAppStatusController extends Controller
         $user = $request->user();
         $permissions = $user->roles()->where('role_name', 'sysadmin')->exists() ? null : ($user->permissions ?? []);
 
-        $apps = array_filter(AppRegistry::apps(), fn (AppManifest $app) => $permissions === null || in_array($app->tabPermission(), $permissions, true));
+        $apps = array_filter(AppRegistry::apps(), fn (AppManifest $app) => $app->openTo($permissions));
 
         return $this->respond(array_values(array_map(fn (AppManifest $app) => $this->status($app), $apps)));
     }

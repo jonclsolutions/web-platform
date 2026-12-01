@@ -152,10 +152,13 @@ class AppServiceProvider extends ServiceProvider
     private function bootApplications(): void
     {
         Relation::morphMap(AppRegistry::morphMap());
-        foreach (AppRegistry::apps() as $app) {
+        // migrations of every installed application, also a switched-off one (AppRegistry)
+        foreach (AppRegistry::installed() as $app) {
             if ($path = $app->migrationsPath()) {
                 $this->loadMigrationsFrom($path);
             }
+        }
+        foreach (AppRegistry::apps() as $app) {
             if ($path = $app->viewsPath()) {
                 $this->loadViewsFrom($path, $app->id());
             }

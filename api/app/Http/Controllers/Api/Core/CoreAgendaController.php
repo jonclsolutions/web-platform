@@ -108,7 +108,10 @@ class CoreAgendaController extends Controller
     {
         $sources = [];
         foreach (AppRegistry::agendaSources() as [$app, $source]) {
-            $sources[] = [new AgendaContext($app->id(), $app->tabPermission(), $permissions), $source];
+            // a sysadmin-only application never shows its entries to another account
+            if ($app->openTo($permissions)) {
+                $sources[] = [new AgendaContext($app->id(), $app->tabPermission(), $permissions), $source];
+            }
         }
         $sources[] = [new AgendaContext('core', self::CORE_TAB_PERMISSION, $permissions), app(CoreAgendaSource::class)];
 

@@ -16,6 +16,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\Apps\AppRegistry;
 use App\Http\Controllers\Controller;
 use App\Support\Http\RequestText;
 use App\Http\Requests\Auth\VerifyTwoFactorRequest;
@@ -231,7 +232,8 @@ class AuthController extends Controller
     /**
      * @description Profile, roles and effective permissions of the user - the part of the login,
      * refresh and /user answers the admin builds its session state from. The roles and the
-     * permissions are sent once, at the top level; `user` holds only the profile.
+     * permissions are sent once, at the top level; `user` holds only the profile; `apps` lists
+     * the applications switched on in this installation.
      * @param User $user User with loaded `roles.permissions`.
      * @return array<string, mixed>
      */
@@ -241,6 +243,9 @@ class AuthController extends Controller
             'user'             => (new UserResource($user))->profileOnly(),
             'user_roles'       => $user->roles->pluck('role_name'),
             'user_permissions' => method_exists($user, 'getPermissionsAttribute') ? $user->getPermissionsAttribute() : [],
+            // applications switched on in this installation (config/apps.php `enabled`) - the
+            // admin offers no tab of another one; their own rules still decide who sees them
+            'apps'             => array_keys(AppRegistry::apps()),
         ];
     }
 

@@ -169,6 +169,28 @@ describe('AuthService', () => {
      * @output id '99', role null, permissions [] (also set to PermissionService); mutating the
      *   returned array changes nothing.
      */
+    /**
+     * @description The applications switched on in the installation come with the session: an
+     *   application not listed is off; without the list (an older API) or without a session every
+     *   application counts as on; the stored list is a copy of the answer.
+     * @input No session; a session with apps [web, js-creator]; the answer array changed; a session
+     *   without apps.
+     * @output true; web true, shop false; still [web, js-creator]; shop true.
+     */
+    it('knows the applications switched on in the installation', () => {
+      expect(service.isAppEnabled('shop')).toBeTrue();
+      const answer = session({ apps: ['web', 'js-creator'] });
+      logIn(answer);
+      expect([service.isAppEnabled('web'), service.isAppEnabled('js-creator'), service.isAppEnabled('shop')]).toEqual([true, true, false]);
+      answer.apps!.push('shop');
+      expect(service.isAppEnabled('shop')).toBeFalse();
+
+      service.clearAuthData();
+      logIn(session());
+      expect(service.isAppEnabled('shop')).toBeTrue();
+      service.clearAuthData();
+    });
+
     it('uses the fallbacks of the answer', () => {
       logIn(session({ user: { user_login_id: 99, user_email: 'a@b.cz' }, user_roles: [], user_permissions: undefined }));
       expect<unknown[]>([service.getUserId(), service.getUserRole()]).toEqual(['99', null]);
