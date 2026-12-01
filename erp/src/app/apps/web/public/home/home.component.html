@@ -29,7 +29,8 @@
           <div class="hero-planet" aria-hidden="true" #heroPlanet></div>
 
           <div class="hero-content" #heroContent>
-            <h1 class="hero-heading" [appRevealText]="t?.hero?.heading" revealTextMode="load" [revealTextBreaks]="true"></h1>
+            <!-- gradient text: the words slide without GPU layers (Chromium on Windows lost them, see RevealTextDirective) -->
+            <h1 class="hero-heading" [appRevealText]="t?.hero?.heading" revealTextMode="load" [revealTextBreaks]="true" [revealTextLayer]="false"></h1>
             <p class="hero-lead hero-in">{{ t?.hero?.lead }}</p>
 
             <div class="hero-cta-row hero-in">

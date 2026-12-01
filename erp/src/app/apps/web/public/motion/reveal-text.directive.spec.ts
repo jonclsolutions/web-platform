@@ -22,12 +22,13 @@ import { FakeWebMotion } from './motion.testing';
 @Component({
   standalone: true,
   imports: [RevealTextDirective],
-  template: `<h2 class="title" [appRevealText]="text" [revealTextMode]="mode" [revealTextBreaks]="breaks"></h2>`,
+  template: `<h2 class="title" [appRevealText]="text" [revealTextMode]="mode" [revealTextBreaks]="breaks" [revealTextLayer]="layer"></h2>`,
 })
 class HostComponent {
   text = 'Hello motion world';
   mode: RevealTextMode = 'mask';
   breaks = false;
+  layer = true;
 }
 
 /** Waits until the check passes (max. ~3 s). */
@@ -151,5 +152,21 @@ describe('RevealTextDirective', () => {
     motion.reduced = true;
     const lit = create({ mode: 'words' }).title;
     expect(Array.from(lit.querySelectorAll('.rv-w')).every(word => (word as HTMLElement).style.opacity === '1')).toBeTrue();
+  });
+
+  /**
+   * @description Without GPU layers (the hero - gradient text): the words wait under their clip
+   *   with `top` (position relative) and no transform at all, then slide into place; after the
+   *   reveal no inline offset stays.
+   * @input mask mode, revealTextLayer false; revealAll().
+   * @output words position relative, top 1.3em, transform ''; then top '' and transform ''.
+   */
+  it('slides gradient words without GPU layers', async () => {
+    const { title } = create({ layer: false });
+    const words = Array.from(title.querySelectorAll('.rv-word')) as HTMLElement[];
+    expect(words.every(word => word.style.position === 'relative' && word.style.top === '1.3em' && word.style.transform === '')).toBeTrue();
+    motion.revealAll();
+    await settled(() => words.every(word => word.style.top === ''));
+    expect(words.every(word => word.style.top === '' && word.style.transform === '')).toBeTrue();
   });
 });

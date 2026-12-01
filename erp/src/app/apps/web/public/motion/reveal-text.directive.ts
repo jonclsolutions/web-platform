@@ -19,6 +19,11 @@ export type RevealTextMode = 'mask' | 'load' | 'words';
 
 /** Opacity of a paragraph word before the scroll reaches it. */
 const WORD_DIM = 0.36;
+/**
+ * Start of a word sliding without a GPU layer: under the bottom of its mask (the line + 0.16em of
+ * the mask padding), like `translateY(118%)` of the transformed words.
+ */
+const LAYERLESS_START = '1.3em';
 /** How many words the soft edge of the lighting spans. */
 const WORD_EDGE = 6;
 /** Screens where a paragraph is shown whole at once (phones, tablets) instead of lit word by word. */
@@ -35,6 +40,11 @@ const WORDS_OFF_QUERY = '(max-width: 905px)';
  *   `.rv-word` / `.rv-w`; they inherit the font of the host (the global `span` rule would
  *   otherwise switch headings to the body font). The full text stays in the DOM for screen
  *   readers and search engines. A new text (language switch) is rendered visible when the reveal already ran.
+ * @note `[revealTextLayer]="false"` (the hero heading): the words slide with `top` instead of a
+ *   transform and without the tilt - no GPU layer per word. Chromium on Windows with hardware
+ *   acceleration loses the text of composited words painted through their background
+ *   (`background-clip: text`, the gradient of the hero): finished words vanished and flickered
+ *   while the others still moved. Painted in the page, the gradient text stays put.
  */
 @Directive({
   selector: '[appRevealText]',
@@ -50,6 +60,11 @@ export class RevealTextDirective implements OnChanges, OnDestroy {
   @Input() revealTextMode: RevealTextMode = 'mask';
   /** Whether a new line ("\n") of the text is a line break (hero heading). */
   @Input() revealTextBreaks = false;
+  /**
+   * Whether the words move on their own GPU layer (transform with a tilt). `false` for words with
+   * gradient text (`background-clip: text`) - see the note of the directive.
+   */
+  @Input() revealTextLayer = true;
 
   private revealed = false;
   private stop: () => void = () => {};
@@ -71,8 +86,10 @@ export class RevealTextDirective implements OnChanges, OnDestroy {
     }
     if (this.motion.isReduced()) {
       this.host.style.opacity = '0';
-    } else {
+    } else if (this.revealTextLayer) {
       words.forEach(word => { word.style.transform = 'translateY(118%) rotate(5deg)'; });
+    } else {
+      words.forEach(word => { word.style.position = 'relative'; word.style.top = LAYERLESS_START; });
     }
     if (this.revealTextMode === 'load') {
       this.revealMask(words, 0.2);
@@ -147,6 +164,13 @@ export class RevealTextDirective implements OnChanges, OnDestroy {
       return;
     }
     this.host.style.opacity = '';
+    if (!this.revealTextLayer) {
+      // painted in the page (no transform → no GPU layer): the same slide, without the tilt
+      animate(words, { top: [LAYERLESS_START, '0em'] }, {
+        duration: MASK_DURATION, ease: EASE_OUT_POINTS, delay: stagger(MASK_STAGGER, { startDelay }),
+      }).finished.then(() => this.afterFrame(() => words.forEach(word => { word.style.top = ''; })));
+      return;
+    }
     animate(words, { y: ['118%', '0%'], rotate: [5, 0] }, {
       duration: MASK_DURATION, ease: EASE_OUT_POINTS, delay: stagger(MASK_STAGGER, { startDelay }),
     }).finished.then(() => this.afterFrame(() => words.forEach(word => { word.style.transform = ''; })));

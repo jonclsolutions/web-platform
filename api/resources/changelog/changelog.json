@@ -131,6 +131,12 @@
             "area": "web",
             "part": "public",
             "text": "Home page: the letters g, p and y of the hero heading are no longer cut off at the bottom (visible on large desktop screens)."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: the words of the hero heading no longer vanish and flicker during its reveal in Chromium browsers on Windows with hardware acceleration (Edge, Brave, Opera); the words slide in without the slight tilt."
         }
     ],
     "releases": [
