@@ -1,0 +1,79 @@
+<?php
+
+/**
+ * @file SwitchedOffTest.php
+ * @path api/tests/Apps/JsServers/Feature/SwitchedOffTest.php
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description JS Servery switched off (`JS_SERVERS_ENABLED=false`, every installation except the
+ *   central one): none of its endpoints exists (an unknown address of the API), the registry and the session of the admin leave it
+ *   out, its configuration is not merged - while its manifest stays installed (its tables).
+ * @note The switch is read when the application boots (routes, configuration), so the test boots a
+ *   fresh application with the variable off and restores it afterwards.
+ * @dependencies Tests\TestCase.
+ */
+
+namespace Tests\Apps\JsServers\Feature;
+
+use App\Support\Apps\AppRegistry;
+use Tests\Support\TestSchema;
+use Tests\TestCase;
+
+/**
+ * @description The application switched off.
+ */
+class SwitchedOffTest extends TestCase
+{
+    /**
+     * @description Sets the variable for the next boot of the application.
+     * @param string|null $value Value, null = unset.
+     * @return void
+     */
+    private static function setSwitch(?string $value): void
+    {
+        foreach ([&$_ENV, &$_SERVER] as &$bag) {
+            if ($value === null) {
+                unset($bag['JS_SERVERS_ENABLED']);
+            } else {
+                $bag['JS_SERVERS_ENABLED'] = $value;
+            }
+        }
+        putenv($value === null ? 'JS_SERVERS_ENABLED' : "JS_SERVERS_ENABLED={$value}");
+    }
+
+    /**
+     * @description Switched off: its endpoints do not exist (404 / 405 like any unknown address
+     *   of the API - not 401 or 403), the registry has it installed but not on, its configuration is missing; unset = off
+     *   too (the default of every installation).
+     * @input JS_SERVERS_ENABLED=false; then unset; a fresh application each time.
+     * @output 404 (servers), 405 (POST servers - the GET fallback of the API), 404 (logs);
+     *   apps() without js-servers, installed() with it;
+     *   config js-servers.max_servers null; the same when unset.
+     */
+    public function test_switched_off_it_does_not_exist(): void
+    {
+        $previous = getenv('JS_SERVERS_ENABLED');
+        try {
+            foreach (['false', null] as $value) {
+                self::setSwitch($value);
+                $this->refreshApplication();
+
+                TestSchema::create();
+
+                $this->getJson('/api/js-servers/servers')->assertNotFound();
+                // only the GET fallback of the API matches the address - as for any unknown one
+                $this->postJson('/api/js-servers/servers', ['name' => 'A', 'domain' => 'a.cz'])->assertStatus(405);
+                $this->getJson('/api/js-servers/logs')->assertNotFound();
+                $this->assertArrayNotHasKey('js-servers', AppRegistry::apps());
+                $this->assertArrayHasKey('js-servers', AppRegistry::installed());
+                $this->assertNull(config('js-servers.max_servers'));
+            }
+        } finally {
+            self::setSwitch($previous === false ? null : $previous);
+            $this->refreshApplication();
+            TestSchema::create();
+        }
+        $this->assertArrayHasKey('js-servers', AppRegistry::apps());
+    }
+}

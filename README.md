@@ -74,6 +74,7 @@ The platform is a **core** with **applications** plugged into it:
 | E-shop | `api/app/Apps/Shop` | `erp/src/app/apps/shop` | catalogue, cart and checkout, orders, customers, coupons, shipping and payment |
 | Project portal | `api/app/Apps/ProjectPortal` | `erp/src/app/apps/project-portal` | sales leads, orders with the public order form, customer projects and their client portal |
 | JS Creator | `api/app/Apps/JsCreator` | `erp/src/app/apps/js-creator` | graphics of social network posts from own templates (no AI, admin only); a private workspace per account – templates with their editor (Canvas 2D renderer `admin/shared/render`, document validated by `TemplateDocument`), blocks reused in templates and sets of templates in several sizes, generating in the browser (photos never uploaded, the PNG converted by `OutputImage`), outputs in folders (detail, ZIP, trash), library (images, own fonts, the font and icon sets of `admin/assets`), quotas |
+| JS Servery | `api/app/Apps/JsServers` | `erp/src/app/apps/js-servers` | the servers of the clients in one place – **only on the central installation** (`JS_SERVERS_ENABLED=true`) and **sysadmin only** (no permissions); registered servers with their own id and key (shown once, encrypted at rest); the reports of their system status, the overview and the e-mails are being added |
 
 - **The core never depends on an application** – it reads them only from the registries
   `api/config/apps.php` (manifests `AppManifest`: routes, migrations, views, permissions, logs,

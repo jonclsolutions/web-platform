@@ -60,7 +60,8 @@ export interface AuditLogPageConfig {
   endpoint: string;
   /** Translation section of the page: `table_header`, `event_<value>`, `module_<value>`. */
   section: string;
-  /** Permission of the report (graph) action. */
+  /** Permission of the report (graph) action; '' = everybody who may open the page (e.g. a
+   *  sysadmin-only application, which has no permissions). */
   reportPermission: string;
   /** Event types written to the log by the API (filter, chart). */
   eventTypes: string[];

@@ -185,10 +185,11 @@ describe('AuditLogPageComponent', () => {
 
   /**
    * @description Every route of the admin showing this page (core and installed applications)
-   *   carries a complete configuration whose report permission is the permission of the route.
+   *   carries a complete configuration whose report permission is the permission of the route
+   *   ('' for a sysadmin-only page without a permission).
    * @input  page routes of ADMIN_ROUTES with data.auditLog
    * @output core/logs and at least one more; endpoint, section, event types and modules set;
-   *   reportPermission = data.permission
+   *   reportPermission = data.permission ('' without one)
    */
   it('is configured on every log route of the admin', () => {
     const pages: { path: string; data: Route['data'] }[] = [];
@@ -206,7 +207,8 @@ describe('AuditLogPageComponent', () => {
       expect(config.section).withContext(path).toMatch(/-logs$/);
       expect(config.eventTypes.length).withContext(path).toBeGreaterThan(0);
       expect(config.modules.length).withContext(path).toBeGreaterThan(0);
-      expect(config.reportPermission).withContext(path).toBe(data!['permission']);
+      // a sysadmin-only page (no data.permission, sysadmin guard) has no report permission either
+      expect(config.reportPermission).withContext(path).toBe(data!['permission'] ?? '');
     }
   });
 

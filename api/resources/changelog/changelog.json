@@ -39,6 +39,13 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "The system status is open to the sysadmin role only - no permission opens its page, data, e-mails, manual page or its rows in the system log, the answers never hold secrets, and every refused attempt is recorded in the security monitoring."
+        },
+        {
+            "type": "added",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "JS Servery (central installation only, sysadmin only): register the servers of the clients - each gets its own id and key shown once with the ready .env lines; edit, block, a new key and delete (both with the own password)."
         }
     ],
     "releases": [

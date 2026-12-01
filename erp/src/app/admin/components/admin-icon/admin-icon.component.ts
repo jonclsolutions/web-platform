@@ -17,7 +17,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 /** Names of the available icons. */
-export type AdminIconName = 'activity' | 'bar-chart' | 'book' | 'box' | 'braces' | 'briefcase' | 'building' | 'calendar' | 'cart' | 'check-circle' | 'check-square' | 'chevron-down' | 'clipboard' | 'clock' | 'code' | 'credit-card' | 'dollar' | 'download' | 'external-link' | 'file-lines' | 'file-text' | 'folder' | 'globe' | 'globe-settings' | 'help-circle' | 'home' | 'image' | 'inbox' | 'languages' | 'layers' | 'layout' | 'legal' | 'link' | 'list' | 'lock' | 'mail' | 'message' | 'moon' | 'package' | 'scale' | 'settings' | 'shield' | 'shield-check' | 'shopping-bag' | 'star' | 'sun' | 'table' | 'tag' | 'ticket' | 'trash' | 'truck' | 'user' | 'user-check' | 'users' | 'window';
+export type AdminIconName = 'activity' | 'bar-chart' | 'book' | 'box' | 'braces' | 'briefcase' | 'building' | 'calendar' | 'cart' | 'check-circle' | 'check-square' | 'chevron-down' | 'clipboard' | 'clock' | 'code' | 'credit-card' | 'dollar' | 'download' | 'external-link' | 'file-lines' | 'file-text' | 'folder' | 'globe' | 'globe-settings' | 'help-circle' | 'home' | 'image' | 'inbox' | 'languages' | 'layers' | 'layout' | 'legal' | 'link' | 'list' | 'lock' | 'mail' | 'message' | 'moon' | 'package' | 'scale' | 'server' | 'settings' | 'shield' | 'shield-check' | 'shopping-bag' | 'star' | 'sun' | 'table' | 'tag' | 'ticket' | 'trash' | 'truck' | 'user' | 'user-check' | 'users' | 'window';
 
 @Component({
   selector: 'app-admin-icon',
@@ -38,6 +38,7 @@ export type AdminIconName = 'activity' | 'bar-chart' | 'book' | 'box' | 'braces'
       @case ('chevron-down') { <polyline points="6 9 12 15 18 9"/> }
       @case ('code') { <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/> }
       @case ('credit-card') { <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/> <line x1="1" y1="10" x2="23" y2="10"/> }
+      @case ('server') { <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/> }
       @case ('download') { <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/> }
       @case ('dollar') { <line x1="12" y1="1" x2="12" y2="23"/> <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/> }
       @case ('external-link') { <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/> <polyline points="15 3 21 3 21 9"/> <line x1="10" y1="14" x2="21" y2="3"/> }

@@ -1,0 +1,23 @@
+{
+  "admin-layout": {
+    "module_js-servers": "JS Servery",
+    "app_description_js_servers": "The servers of the clients - the state of their installations in one place (sysadmin only).",
+    "nav_js_servers_logs": "Logs"
+  },
+  "knowledge-base": {
+    "nav_group_js-servers": "JS Servery"
+  },
+  "js-servers-logs": {
+    "table_header": "Logs – JS Servery",
+    "event_create": "Server added",
+    "event_update": "Server changed",
+    "event_block": "Server blocked",
+    "event_unblock": "Server unblocked",
+    "event_key_rotated": "New key of a server",
+    "event_hard_delete": "Server deleted",
+    "event_export": "Export",
+    "event_error": "Error",
+    "module_js_servers_server": "Servers",
+    "module_export": "Export"
+  }
+}

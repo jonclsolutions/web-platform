@@ -39,15 +39,15 @@ describe('AdminIconComponent', () => {
   /**
    * @description The icons of the dashboards and of the export formats (formerly SVG inserted as
    *   HTML) are drawn by the template - every one has its shapes.
-   * @input names activity, download, braces, clipboard, inbox, legal, link, mail, package, scale, table, ticket
+   * @input names activity, download, braces, clipboard, inbox, legal, link, mail, package, scale, server, table, ticket
    * @output each svg has at least one shape; table: rect + 4 lines; package: path + polyline + line;
-   *   activity (Stav systému): one polyline; download: path + polyline + line
+   *   activity (Stav systému): one polyline; download: path + polyline + line; server (JS Servery): 2 rects + 2 lines
    */
   it('draws the icons of the dashboards and of the export formats', async () => {
     await TestBed.configureTestingModule({ imports: [AdminIconComponent] }).compileComponents();
     const fixture = TestBed.createComponent(AdminIconComponent);
     const svg = () => fixture.nativeElement.querySelector('svg') as SVGElement;
-    for (const name of ['activity', 'download', 'braces', 'clipboard', 'inbox', 'legal', 'link', 'mail', 'package', 'scale', 'table', 'ticket'] as const) {
+    for (const name of ['activity', 'download', 'braces', 'clipboard', 'inbox', 'legal', 'link', 'mail', 'package', 'scale', 'server', 'table', 'ticket'] as const) {
       fixture.componentRef.setInput('name', name);
       fixture.detectChanges();
       expect(svg().querySelectorAll('path, line, rect, circle, polyline, polygon').length).withContext(name).toBeGreaterThan(0);
@@ -64,5 +64,8 @@ describe('AdminIconComponent', () => {
     fixture.componentRef.setInput('name', 'download');
     fixture.detectChanges();
     expect([svg().querySelectorAll('path').length, svg().querySelectorAll('polyline').length, svg().querySelectorAll('line').length]).toEqual([1, 1, 1]);
+    fixture.componentRef.setInput('name', 'server');
+    fixture.detectChanges();
+    expect([svg().querySelectorAll('rect').length, svg().querySelectorAll('line').length]).toEqual([2, 2]);
   });
 });

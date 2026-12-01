@@ -1,0 +1,200 @@
+<?php
+/**
+ * @file ServerController.php
+ * @path app/Apps/JsServers/Http/Controllers/ServerController.php
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description Registered servers of JS Servery (sysadmin only - middleware `sysadmin` of the
+ *   routes): the list, one server, adding (a new public id and key), editing the name / domain,
+ *   blocking (its reports are refused), a new key and deleting.
+ * @note The key is shown ONCE - in the answer of adding and of a new key (`credentials`: the id,
+ *   the key, the address of the endpoint and the ready `.env` block of the client); those answers
+ *   are `Cache-Control: no-store`. It is never logged and never in another answer.
+ * @note A new key and deleting are confirmed with the own password first (RequiresPasswordConfirmation,
+ *   scopes `js-servers-key:<id>` / `js-servers-delete:<id>`) - a new key stops the reports of the
+ *   server until its `.env` gets it, deleting removes its history.
+ * @dependencies JsServersServer, ServerRequest, ServerResource, LogsActivity, RequiresPasswordConfirmation,
+ *   config js-servers.max_servers / report_path, app.url.
+ */
+
+namespace App\Apps\JsServers\Http\Controllers;
+
+use App\Apps\JsServers\Http\Requests\ServerRequest;
+use App\Apps\JsServers\Http\Resources\ServerResource;
+use App\Apps\JsServers\Models\JsServersLog;
+use App\Apps\JsServers\Models\JsServersServer;
+use App\Http\Controllers\Controller;
+use App\Traits\LogsActivity;
+use App\Traits\RequiresPasswordConfirmation;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class ServerController extends Controller
+{
+    use LogsActivity;
+    use RequiresPasswordConfirmation;
+
+    /** @description Module of the log rows. */
+    public const LOG_MODULE = 'JsServersServer';
+
+    /**
+     * @description Every registered server, by name.
+     * @return JsonResponse { data: server[] }
+     */
+    public function index(): JsonResponse
+    {
+        return $this->respond(ServerResource::collection(
+            JsServersServer::query()->orderBy('name')->orderBy('id')->limit((int) config('js-servers.max_servers'))->get()
+        ));
+    }
+
+    /**
+     * @description One server.
+     * @param string $id Id (digits).
+     * @return JsonResponse { data: server } | 404
+     */
+    public function show(string $id): JsonResponse
+    {
+        return $this->respond(new ServerResource($this->find($id)));
+    }
+
+    /**
+     * @description Adds a server: a new public id and key, shown once.
+     * @param ServerRequest $request { name, domain }
+     * @return JsonResponse 201 { data: server, credentials } | 422 (also SERVER_LIMIT)
+     */
+    public function store(ServerRequest $request): JsonResponse
+    {
+        if (JsServersServer::query()->count() >= (int) config('js-servers.max_servers')) {
+            return response()->json(['message' => 'The most servers are registered already.', 'error_code' => 'SERVER_LIMIT'], 422);
+        }
+
+        $server = new JsServersServer($request->validated());
+        $server->report_id = JsServersServer::newReportId();
+        $server->secret = JsServersServer::newSecret();
+        $server->save();
+        $this->logAction($request, JsServersLog::class, 'create', self::LOG_MODULE,
+            "Server added: {$server->name} ({$server->domain}), id {$server->report_id}", (int) $server->id, 'JsServersServer');
+
+        return $this->withCredentials($server, 201);
+    }
+
+    /**
+     * @description Changes the name and the domain of a server (the id and the key stay).
+     * @param ServerRequest $request { name, domain }
+     * @param string $id Id (digits).
+     * @return JsonResponse { data: server } | 404 | 422
+     */
+    public function update(ServerRequest $request, string $id): JsonResponse
+    {
+        $server = $this->find($id);
+        $server->fill($request->validated());
+        if ($server->isDirty()) {
+            $server->save();
+            $this->logAction($request, JsServersLog::class, 'update', self::LOG_MODULE,
+                "Server changed: {$server->name} ({$server->domain})", (int) $server->id, 'JsServersServer');
+        }
+
+        return $this->respond(new ServerResource($server));
+    }
+
+    /**
+     * @description Blocks a server (its reports are refused) or lets it report again.
+     * @param Request $request { blocked: bool }
+     * @param string $id Id (digits).
+     * @return JsonResponse { data: server } | 404 | 422
+     */
+    public function block(Request $request, string $id): JsonResponse
+    {
+        $blocked = (bool) $request->validate(['blocked' => ['required', 'boolean']])['blocked'];
+        $server = $this->find($id);
+        if ($server->is_blocked !== $blocked) {
+            $server->is_blocked = $blocked;
+            $server->save();
+            $this->logAction($request, JsServersLog::class, $blocked ? 'block' : 'unblock', self::LOG_MODULE,
+                ($blocked ? 'Server blocked: ' : 'Server unblocked: ') . "{$server->name} ({$server->domain})", (int) $server->id, 'JsServersServer');
+        }
+
+        return $this->respond(new ServerResource($server));
+    }
+
+    /**
+     * @description Makes a new key of a server (the old one stops working at once), shown once;
+     *   confirmed with the own password.
+     * @param Request $request Signed-in sysadmin.
+     * @param string $id Id (digits).
+     * @return JsonResponse { data: server, credentials } | 403 PASSWORD_CONFIRMATION_REQUIRED | 404
+     */
+    public function rotate(Request $request, string $id): JsonResponse
+    {
+        $server = $this->find($id);
+        if ($refused = $this->requirePasswordConfirmation($request, "js-servers-key:{$server->id}")) {
+            return $refused;
+        }
+
+        $server->secret = JsServersServer::newSecret();
+        $server->secret_rotated_at = now();
+        $server->save();
+        $this->logAction($request, JsServersLog::class, 'key_rotated', self::LOG_MODULE,
+            "New key of the server {$server->name} ({$server->domain}) - the old one no longer works", (int) $server->id, 'JsServersServer');
+
+        return $this->withCredentials($server, 200);
+    }
+
+    /**
+     * @description Deletes a server (and with it its history); confirmed with the own password.
+     * @param Request $request Signed-in sysadmin.
+     * @param string $id Id (digits).
+     * @return JsonResponse 204 | 403 PASSWORD_CONFIRMATION_REQUIRED | 404
+     */
+    public function destroy(Request $request, string $id): JsonResponse
+    {
+        $server = $this->find($id);
+        if ($refused = $this->requirePasswordConfirmation($request, "js-servers-delete:{$server->id}")) {
+            return $refused;
+        }
+
+        $server->delete();
+        $this->logAction($request, JsServersLog::class, 'hard_delete', self::LOG_MODULE,
+            "Server deleted: {$server->name} ({$server->domain}), id {$server->report_id}", (int) $server->id, 'JsServersServer');
+
+        return response()->json(null, 204);
+    }
+
+    /**
+     * @description A server by its id, 404 for anything else than a known id.
+     * @param string $id Id from the URL.
+     * @return JsServersServer
+     */
+    private function find(string $id): JsServersServer
+    {
+        $server = ctype_digit($id) && strlen($id) <= 18 ? JsServersServer::query()->find((int) $id) : null;
+        abort_if($server === null, 404, 'Not found.');
+
+        return $server;
+    }
+
+    /**
+     * @description The answer that shows the key once: the server and its `credentials` - the id,
+     *   the key, the address of the endpoint and the `.env` block of the client; never stored by a
+     *   browser or a proxy (`no-store`).
+     * @param JsServersServer $server Server with its fresh key.
+     * @param int $status HTTP status.
+     * @return JsonResponse
+     */
+    private function withCredentials(JsServersServer $server, int $status): JsonResponse
+    {
+        $url = rtrim((string) config('app.url'), '/') . (string) config('js-servers.report_path');
+        $credentials = [
+            'report_id' => $server->report_id,
+            'key'       => $server->secret,
+            'url'       => $url,
+            'env'       => "STATUS_REPORT_URL={$url}\nSTATUS_REPORT_ID={$server->report_id}\nSTATUS_REPORT_KEY={$server->secret}\n",
+        ];
+
+        return response()->json(['data' => (new ServerResource($server))->resolve(), 'credentials' => $credentials], $status)
+            ->header('Cache-Control', 'no-store, private')
+            ->header('Pragma', 'no-cache');
+    }
+}

@@ -1,0 +1,23 @@
+{
+  "admin-layout": {
+    "module_js-servers": "JS Servery",
+    "app_description_js_servers": "Přehled serverů klientů – stav jejich instalací na jednom místě (jen sysadmin).",
+    "nav_js_servers_logs": "Logy"
+  },
+  "knowledge-base": {
+    "nav_group_js-servers": "JS Servery"
+  },
+  "js-servers-logs": {
+    "table_header": "Logy – JS Servery",
+    "event_create": "Přidání serveru",
+    "event_update": "Úprava serveru",
+    "event_block": "Zablokování serveru",
+    "event_unblock": "Odblokování serveru",
+    "event_key_rotated": "Nový klíč serveru",
+    "event_hard_delete": "Smazání serveru",
+    "event_export": "Export",
+    "event_error": "Chyba",
+    "module_js_servers_server": "Servery",
+    "module_export": "Export"
+  }
+}

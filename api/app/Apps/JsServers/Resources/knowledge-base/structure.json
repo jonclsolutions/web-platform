@@ -1,0 +1,11 @@
+{
+  "pages": [
+    {
+      "id": "js-servers-logs",
+      "group": "js-servers",
+      "order": 900,
+      "permission": "sysadmin",
+      "devNote": "AuditLogPageComponent (core) with JS_SERVERS_AUDIT_LOG (js-servers-logs.config.ts), route 'js-servers/logs' (appAccessGuard + sysadminGuard), API GET js-servers/logs (JsServersLogController, table js_servers_logs, middleware 'sysadmin'). JS Servery has no permissions - sysadmin only, switched on by JS_SERVERS_ENABLED (central installation only)."
+    }
+  ]
+}

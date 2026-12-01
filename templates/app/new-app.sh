@@ -76,7 +76,8 @@ def insert(path, anchor, text, before=True):
     created.append(path + ' (registered)')
 
 # 2. Registries.
-insert('api/config/apps.php', r"\n    \],\n\];", f"\n        App\\Apps\\{studly}\\{studly}App::class,")
+# before the end of the list `apps` (followed by the switches `enabled`)
+insert('api/config/apps.php', r"\n    \],\n\n    'enabled'", f"\n        App\\Apps\\{studly}\\{studly}App::class,")
 insert('api/phpunit.xml', r'        <testsuite name="Other">',
        f'        <testsuite name="{studly}">\n            <directory>tests/Apps/{studly}</directory>\n        </testsuite>\n')
 insert('erp/src/app/apps/apps.registry.ts', r"\n\nexport type \{ AppId, AppManifest \}",

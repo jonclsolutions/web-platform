@@ -1,0 +1,27 @@
+{
+  "pages": {
+    "js-servers-logs": {
+      "navLabel": "Logs – JS Servery",
+      "header": "JS Servery – logs",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Audit log of JS Servery: who added, changed, blocked or deleted a server or made it a new key, and when."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "JS Servery and its log are for the sysadmin role only. The keys of the servers never get into the log."
+            },
+            {
+              "type": "text",
+              "content": "The records can be filtered by user, event, module and IP address, exported and drawn into charts."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

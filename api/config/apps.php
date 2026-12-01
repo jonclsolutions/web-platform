@@ -26,8 +26,12 @@ return [
         App\Apps\Shop\ShopApp::class,
         App\Apps\ProjectPortal\ProjectPortalApp::class,
         App\Apps\JsCreator\JsCreatorApp::class,
+        App\Apps\JsServers\JsServersApp::class,
     ],
 
     'enabled' => [
+        // JS Servery - the overview of the servers of the clients: only on the central
+        // installation (jonclsolutions.com); everywhere else off (deploy/js_servers.md)
+        'js-servers' => env('JS_SERVERS_ENABLED', false),
     ],
 ];

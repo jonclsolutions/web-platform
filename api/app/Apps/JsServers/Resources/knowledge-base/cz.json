@@ -1,0 +1,27 @@
+{
+  "pages": {
+    "js-servers-logs": {
+      "navLabel": "Logy – JS Servery",
+      "header": "JS Servery – logy",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Auditní log aplikace JS Servery: kdo a kdy přidal, upravil, zablokoval nebo smazal server, nebo mu vytvořil nový klíč."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "JS Servery i jejich log vidí jen role sysadmin. Klíče serverů se do logu nikdy nezapisují."
+            },
+            {
+              "type": "text",
+              "content": "Záznamy jde filtrovat podle uživatele, události, modulu a IP adresy, exportovat a vykreslit do grafů."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
