@@ -1,109 +1,114 @@
 {
-    "unreleased": [
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Password checks: five wrong passwords now lock every place that asks for your own password for 15 minutes - the step-up confirmation, changing your password and the maintenance switches of the website, e-shop and project portal - and each wrong one is a security event."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "API: a list or text where a single value or number belongs (in the address or a form) is now refused with a clear error instead of a server error; list pages show at most 100 rows per page."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "public",
-            "text": "Pages may load Google scripts only from www.googletagmanager.com (the analytics loader), no longer from any of its subdomains."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Filters of every admin table are now conditions Field · Operator · Value (=, ≠, >, ≥, <, ≤, contains, starts with): several \"=\" of one field mean or, the rest and; a new row takes a value not used yet. Opened by a visible Filters button with the number of filters; the panel has no explanatory texts."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Filters: a filter from a link (e.g. Errors only) no longer comes back after Clear, an emptied or removed filter is no longer sent again, and Clear restores the default order of the page."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Filters: an IP address or another exact value is found exactly with \"=\" instead of only by a part of it; % and _ in a search are taken literally."
-        },
-        {
-            "type": "fixed",
-            "area": "shop",
-            "part": "admin",
-            "text": "Products can be sorted and filtered by price; filters by price, amount and day of orders, customers and coupons are checked by the API (an invalid value gives a clear error)."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Dark mode of the administration: My account → Preferences → Appearance (light / dark). Only the colours change; it is stored with the account (every browser) and applies to the whole administration of every application and the manual. The public web and e-shop are not affected."
-        },
-        {
-            "type": "added",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Clients can switch the project portal to a dark appearance in My account (light / dark, stored with their account)."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "text": "Media uploads are processed safely: an image is checked before it is processed (SVG and animated images refused, no server error on huge ones), phone photos are stored upright and the GPS position, device, title and recording time are removed from uploaded videos."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts → Media: selected images and videos of the home page and Services can be replaced or restored to the default. The layout stays - an image of another shape is cropped like the default. Images up to 64 MB / 64 Mpx (also 8K wallpapers) are scaled down in the browser."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "Media cards: the preview shows the crop of the page, a small or differently shaped image asks before the upload, the upload shows its progress and leaving the page during it asks first. Videos: MP4 / WebM up to 20 MB with a preview image."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "The visual text editor outlines the replaceable images and videos green with their names; a click opens their card in the panel and the page shows the uploaded file at once."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "public",
-            "text": "The demo video on the home page plays the video uploaded in the administration: a preview image with a play button, after the click it plays once with sound and the controls of the browser. Without an upload the placeholder stays."
-        },
-        {
-            "type": "added",
-            "area": "shop",
-            "part": "admin",
-            "text": "E-shop texts has a prepared Media tab; the e-shop has no replaceable media yet."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "public",
-            "text": "Home page: the letters g, p and y of the hero heading are no longer cut off at the bottom (visible on large desktop screens)."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "public",
-            "text": "Home page: the words of the hero heading no longer vanish and flicker during its reveal in Chromium browsers on Windows with hardware acceleration (Edge, Brave, Opera); the words slide in without the slight tilt."
-        }
-    ],
+    "unreleased": [],
     "releases": [
+        {
+            "version": "v2026.12.1",
+            "date": "2026-12-01",
+            "changes": [
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Password checks: five wrong passwords now lock every place that asks for your own password for 15 minutes - the step-up confirmation, changing your password and the maintenance switches of the website, e-shop and project portal - and each wrong one is a security event."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "API: a list or text where a single value or number belongs (in the address or a form) is now refused with a clear error instead of a server error; list pages show at most 100 rows per page."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Pages may load Google scripts only from www.googletagmanager.com (the analytics loader), no longer from any of its subdomains."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Filters of every admin table are now conditions Field · Operator · Value (=, ≠, >, ≥, <, ≤, contains, starts with): several \"=\" of one field mean or, the rest and; a new row takes a value not used yet. Opened by a visible Filters button with the number of filters; the panel has no explanatory texts."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Filters: a filter from a link (e.g. Errors only) no longer comes back after Clear, an emptied or removed filter is no longer sent again, and Clear restores the default order of the page."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Filters: an IP address or another exact value is found exactly with \"=\" instead of only by a part of it; % and _ in a search are taken literally."
+                },
+                {
+                    "type": "fixed",
+                    "area": "shop",
+                    "part": "admin",
+                    "text": "Products can be sorted and filtered by price; filters by price, amount and day of orders, customers and coupons are checked by the API (an invalid value gives a clear error)."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Dark mode of the administration: My account → Preferences → Appearance (light / dark). Only the colours change; it is stored with the account (every browser) and applies to the whole administration of every application and the manual. The public web and e-shop are not affected."
+                },
+                {
+                    "type": "added",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Clients can switch the project portal to a dark appearance in My account (light / dark, stored with their account)."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Media uploads are processed safely: an image is checked before it is processed (SVG and animated images refused, no server error on huge ones), phone photos are stored upright and the GPS position, device, title and recording time are removed from uploaded videos."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts → Media: selected images and videos of the home page and Services can be replaced or restored to the default. The layout stays - an image of another shape is cropped like the default. Images up to 64 MB / 64 Mpx (also 8K wallpapers) are scaled down in the browser."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Media cards: the preview shows the crop of the page, a small or differently shaped image asks before the upload, the upload shows its progress and leaving the page during it asks first. Videos: MP4 / WebM up to 20 MB with a preview image."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "The visual text editor outlines the replaceable images and videos green with their names; a click opens their card in the panel and the page shows the uploaded file at once."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "public",
+                    "text": "The demo video on the home page plays the video uploaded in the administration: a preview image with a play button, after the click it plays once with sound and the controls of the browser. Without an upload the placeholder stays."
+                },
+                {
+                    "type": "added",
+                    "area": "shop",
+                    "part": "admin",
+                    "text": "E-shop texts has a prepared Media tab; the e-shop has no replaceable media yet."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Home page: the letters g, p and y of the hero heading are no longer cut off at the bottom (visible on large desktop screens)."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Home page: the words of the hero heading no longer vanish and flicker during its reveal in Chromium browsers on Windows with hardware acceleration (Edge, Brave, Opera); the words slide in without the slight tilt."
+                }
+            ]
+        },
         {
             "version": "v2026.11.7",
             "date": "2026-11-30",
