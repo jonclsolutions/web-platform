@@ -31,7 +31,8 @@
 #                        database password
 #   5. Images          – builds the dev image (PHP 8.5, Composer, Node.js, Chromium) and pulls
 #                        MariaDB, Mailpit, phpMyAdmin
-#   6. Laravel         – api/.env, composer install, APP_KEY, storage folders + symlink
+#   6. Laravel         – api/.env, composer install, APP_KEY, storage folders + symlink; JS Servery
+#                        on only in the repository of the central installation (CENTRAL_REPO)
 #   7. Database        – creates the database in the MariaDB container, runs the migrations and
 #                        the seeders: base data + the local test account sysadmin@sysadmin.sysadmin
 #   8. Angular         – npm ci, local SSL certificate for `ng serve`
@@ -114,6 +115,8 @@ esac
 
 WITH_ALIASES=1
 ENV_CREATED=0      # 1 = api/.env was created by this run (summary asks to review it)
+# Repository of the central installation (jonclsolutions.com) - only there JS Servery is on locally.
+CENTRAL_REPO="jonclsolutions/web-platform"
 
 # -----------------------------------------------------------------------------
 # Output helpers and result tracking (printed in the summary)
@@ -157,6 +160,17 @@ env_get() {
         v="${v%%[[:space:]]#*}"
     fi
     printf '%s' "$v"
+}
+
+# -----------------------------------------------------------------------------
+# @description Is this checkout the repository of the central installation (origin
+#   CENTRAL_REPO on GitHub, SSH or HTTPS)? A fork of a client has its own origin.
+# @return 0 = yes.
+# -----------------------------------------------------------------------------
+is_central_repo() {
+    local origin
+    origin="$(git -C "$ROOT_DIR" remote get-url origin 2>/dev/null || true)"
+    [[ "$origin" =~ ^(git@github\.com:|https://github\.com/|ssh://git@github\.com/)${CENTRAL_REPO}(\.git)?/?$ ]]
 }
 
 # -----------------------------------------------------------------------------
@@ -644,6 +658,15 @@ setup_laravel() {
         env_set ANGULAR_I18N_PATH ../erp/src/assets/i18n
         # Cloudflare Turnstile official always-pass TEST secret (public, local only).
         [[ -n "$(env_get TURNSTILE_SECRET_KEY)" ]] || env_set TURNSTILE_SECRET_KEY 1x0000000000000000000000000000000AA
+        # JS Servery (the overview of the servers of the clients) belongs to the central
+        # installation: on in its own repository, off in the repository of a client (a fork) -
+        # the same as on their servers (deploy/js_servers.md).
+        if is_central_repo; then
+            env_set JS_SERVERS_ENABLED true
+            done_ "JS Servery on (repository of the central installation, $CENTRAL_REPO)"
+        else
+            env_set JS_SERVERS_ENABLED false
+        fi
         ENV_CREATED=1
         done_ "api/.env created with local defaults (database: ${APP_SLUG//-/_}) – review it, see the summary"
     fi

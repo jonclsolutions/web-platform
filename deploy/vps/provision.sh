@@ -13,8 +13,8 @@
 #        and a reboot when the system asks for one
 #     4. /srv/app: compose.yaml, deploy.sh and .env - the secrets of the database, of Redis and
 #        APP_KEY are generated, the e-mail password and the Turnstile keys are asked for (hidden
-#        input); a kept .env without REDIS_PASSWORD gets one (generated on the server); then
-#        deploy.sh check
+#        input); a kept .env without REDIS_PASSWORD gets one (generated on the server);
+#        JS_SERVERS_ENABLED=true only on the central installation (--central); then deploy.sh check
 #     5. deploy key of GitHub (forced command deploy.sh ci on the server) and the environment
 #        `production` of the repository (variables DEPLOY_HOST / DEPLOY_KNOWN_HOSTS, secret
 #        DEPLOY_SSH_KEY, rules tag v* + branch main) through the GitHub CLI
@@ -290,6 +290,7 @@ app_files() {
     if dep_ssh 'grep -qE "^APP_KEY=base64:" /srv/app/.env 2>/dev/null' && [[ $NEW_ENV -eq 0 ]]; then
         info ".env exists - kept (--new-env writes it again)"
         ensure_redis_password
+        ensure_central_switch
     else
         write_env
     fi
@@ -312,6 +313,24 @@ ensure_redis_password() {
         chmod 600 "$f"'
     info "REDIS_PASSWORD added to .env (used from the next release)"
     warn "update the copy of .env in Bitwarden: ssh $ALIAS cat /srv/app/.env"
+}
+
+# -----------------------------------------------------------------------------
+# @description JS Servery on the central installation (--central): a kept .env of it gets
+#   JS_SERVERS_ENABLED=true (a line replaced, else appended); every other installation is left as
+#   it is (the template has false). Takes effect with the next start of the stack (release).
+# -----------------------------------------------------------------------------
+ensure_central_switch() {
+    [[ "$DOMAIN" == "$CENTRAL" ]] || return 0
+    if dep_ssh 'grep -qE "^JS_SERVERS_ENABLED=true" /srv/app/.env'; then
+        info "JS Servery on (central installation)"
+        return 0
+    fi
+    dep_ssh 'set -e; f=/srv/app/.env
+        if grep -q "^JS_SERVERS_ENABLED=" "$f"; then sed -i "s/^JS_SERVERS_ENABLED=.*/JS_SERVERS_ENABLED=true/" "$f"
+        else printf "\n# JS Servery - the central installation (deploy/js_servers.md)\nJS_SERVERS_ENABLED=true\n" >> "$f"; fi
+        chmod 600 "$f"'
+    info "JS Servery switched on in .env (central installation - used from the next release)"
 }
 
 write_env() {
@@ -345,7 +364,7 @@ write_env() {
     export PV_IMAGE_PREFIX PV_RELEASE PV_SITE_DOMAIN PV_ACME_EMAIL PV_DB_ROOT_PASSWORD PV_APP_NAME \
         PV_APP_KEY PV_APP_URL PV_FRONTEND_URL PV_DB_PASSWORD PV_MAIL_USERNAME PV_MAIL_PASSWORD \
         PV_MAIL_FROM_ADDRESS PV_MAIL_REPLY_TO_ADDRESS PV_TURNSTILE_SITE_KEY PV_TURNSTILE_SECRET_KEY \
-        PV_REDIS_PASSWORD
+        PV_REDIS_PASSWORD PV_JS_SERVERS_ENABLED
     PV_IMAGE_PREFIX="$IMAGE_PREFIX"
     PV_RELEASE=""
     PV_SITE_DOMAIN="$DOMAIN"
@@ -363,9 +382,11 @@ write_env() {
     PV_MAIL_REPLY_TO_ADDRESS="$(env_quote "$reply_to")"
     PV_TURNSTILE_SITE_KEY="$site_key"
     PV_TURNSTILE_SECRET_KEY="$secret_key"
+    # JS Servery only on the central installation itself
+    PV_JS_SERVERS_ENABLED="$([[ "$DOMAIN" == "$CENTRAL" ]] && echo true || echo false)"
     render_env "$TEMPLATE" IMAGE_PREFIX RELEASE SITE_DOMAIN ACME_EMAIL DB_ROOT_PASSWORD APP_NAME APP_KEY \
         APP_URL FRONTEND_URL DB_PASSWORD MAIL_USERNAME MAIL_PASSWORD MAIL_FROM_ADDRESS \
-        MAIL_REPLY_TO_ADDRESS TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY REDIS_PASSWORD \
+        MAIL_REPLY_TO_ADDRESS TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY REDIS_PASSWORD JS_SERVERS_ENABLED \
         | dep_ssh 'umask 077 && cat > /srv/app/.env.new && mv /srv/app/.env.new /srv/app/.env && chmod 600 /srv/app/.env'
     unset PV_DB_ROOT_PASSWORD PV_APP_KEY PV_DB_PASSWORD PV_MAIL_PASSWORD PV_TURNSTILE_SECRET_KEY PV_REDIS_PASSWORD
     info ".env written (mode 600)"

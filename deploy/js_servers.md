@@ -27,11 +27,16 @@ Obsah:
 
 ## 1. Zapnutí na centrále
 
-Jen jednou, jen na jonclsolutions.com:
+**Automaticky:** `deploy/vps/provision.sh <IP> jonclsolutions.com` zapíše `JS_SERVERS_ENABLED=true`
+(doména = `--central`, výchozí jonclsolutions.com) – do nového `.env` i do ponechaného; každý
+jiný server dostane `false` ze šablony. Projeví se dalším vydáním.
+
+Ručně (jen jednou, jen na jonclsolutions.com):
 
 ```bash
 ssh deploy@jonclsolutions.com
 cd /srv/app
+export TERM=xterm-256color   # terminál kitty a jiné, které server nezná
 nano .env                    # JS_SERVERS_ENABLED=true
 docker compose up -d         # změna .env potřebuje restart kontejnerů
 ```
@@ -220,6 +225,10 @@ Po opravě na serveru klienta: `docker compose exec app php artisan system:check
 odejde hned a do 5 minut přijde e-mail „vyřešeno“.
 
 ## 8. Vývoj lokálně
+
+`./init-workspace.sh` zapne JS Servery v nově vytvořeném `api/.env` jen v repozitáři centrály
+(`jonclsolutions/web-platform`); v repozitáři klienta (fork) je nechá vypnuté – stejně jako na
+jeho serveru. Existující `api/.env` nemění. Pro odeslání hlášení na lokální centrálu:
 
 ```bash
 # api/.env
