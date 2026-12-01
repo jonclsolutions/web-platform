@@ -59,7 +59,7 @@
         <env name="LOG_CHANNEL" value="null"/>
         <env name="MAIL_MAILER" value="array"/>
         <!-- JS Servery is switched on only on the central installation; the tests need its routes -->
-        <env name="JS_SERVERS_ENABLED" value="true"/>
+        <env name="JS_SERVERS_ENABLED" value="true" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
