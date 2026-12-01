@@ -1,82 +1,87 @@
 {
-    "unreleased": [
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Languages: the flags are shown whole (round flags were cut at the top and bottom)."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Table exports of selected rows are named \"…-selected\" (\"…-vybrane\" in Czech) again instead of \"…-Cannot load text\"."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "System status (Core → \"Stav systému\", sysadmin only): every 10 minutes the installation checks its database, migrations, cache, queue worker, failed jobs, scheduler, disk space, file storage, HTTPS certificate, environment, e-mail delivery and version; 7 days of history."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "System status: \"Zkontrolovat teď\" runs the checks at once (once a minute), the report of a check downloads as TXT or JSON, and the Core tab shows an orange dot while a check fails or warns or the checks stop running."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "System status: a sysadmin can get one e-mail when a check starts to fail and one when it works again (My account → Preferences, off by default); an undelivered e-mail is sent again with every run, and the queue worker runs the checks when the scheduler stops."
-        },
-        {
-            "type": "security",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "The system status is open to the sysadmin role only - no permission opens its page, data, e-mails, manual page or its rows in the system log, the answers never hold secrets, and every refused attempt is recorded in the security monitoring."
-        },
-        {
-            "type": "added",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery (central installation only, sysadmin only): register the servers of the clients - each gets its own id and key shown once with the ready .env lines; edit, block, a new key and delete (both with the own password)."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "System status: with STATUS_REPORT_* set, every run sends its summary to the central installation (signed, HTTPS only, no secrets); the new check \"Hlášení na centrálu\" tells when the last report was delivered."
-        },
-        {
-            "type": "added",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery: the central installation receives the signed reports of the servers (key of the server, time window, each report once, size and rate limits) and keeps them 7 days; every server shows its last state and version."
-        },
-        {
-            "type": "added",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery: the overview of the servers (problems first, a \"problems only\" filter), adding a server with its key shown only once, and the detail of a server - last report, checks, 7 days of history by hours, SSH commands, the report as TXT / JSON, edit, new key, block and delete."
-        },
-        {
-            "type": "added",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery: e-mails to the sysadmins who switch them on (Nastavení) - a new failing check or a server silent for 30 minutes, one e-mail per problem and one when it is gone, re-sent until delivered, no false alarm after an outage; an orange dot for servers with a problem."
-        }
-    ],
+    "unreleased": [],
     "releases": [
+        {
+            "version": "v2026.12.2",
+            "date": "2026-12-01",
+            "changes": [
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Languages: the flags are shown whole (round flags were cut at the top and bottom)."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Table exports of selected rows are named \"…-selected\" (\"…-vybrane\" in Czech) again instead of \"…-Cannot load text\"."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "System status (Core → \"Stav systému\", sysadmin only): every 10 minutes the installation checks its database, migrations, cache, queue worker, failed jobs, scheduler, disk space, file storage, HTTPS certificate, environment, e-mail delivery and version; 7 days of history."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "System status: \"Zkontrolovat teď\" runs the checks at once (once a minute), the report of a check downloads as TXT or JSON, and the Core tab shows an orange dot while a check fails or warns or the checks stop running."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "System status: a sysadmin can get one e-mail when a check starts to fail and one when it works again (My account → Preferences, off by default); an undelivered e-mail is sent again with every run, and the queue worker runs the checks when the scheduler stops."
+                },
+                {
+                    "type": "security",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "The system status is open to the sysadmin role only - no permission opens its page, data, e-mails, manual page or its rows in the system log, the answers never hold secrets, and every refused attempt is recorded in the security monitoring."
+                },
+                {
+                    "type": "added",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery (central installation only, sysadmin only): register the servers of the clients - each gets its own id and key shown once with the ready .env lines; edit, block, a new key and delete (both with the own password)."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "System status: with STATUS_REPORT_* set, every run sends its summary to the central installation (signed, HTTPS only, no secrets); the new check \"Hlášení na centrálu\" tells when the last report was delivered."
+                },
+                {
+                    "type": "added",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery: the central installation receives the signed reports of the servers (key of the server, time window, each report once, size and rate limits) and keeps them 7 days; every server shows its last state and version."
+                },
+                {
+                    "type": "added",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery: the overview of the servers (problems first, a \"problems only\" filter), adding a server with its key shown only once, and the detail of a server - last report, checks, 7 days of history by hours, SSH commands, the report as TXT / JSON, edit, new key, block and delete."
+                },
+                {
+                    "type": "added",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery: e-mails to the sysadmins who switch them on (Nastavení) - a new failing check or a server silent for 30 minutes, one e-mail per problem and one when it is gone, re-sent until delivered, no false alarm after an outage; an orange dot for servers with a problem."
+                }
+            ]
+        },
         {
             "version": "v2026.12.1",
             "date": "2026-12-01",
