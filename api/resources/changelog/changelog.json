@@ -5,6 +5,12 @@
             "area": "core",
             "part": "admin",
             "text": "Languages: the flags are shown whole (round flags were cut at the top and bottom)."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Table exports of selected rows are named \"…-selected\" (\"…-vybrane\" in Czech) again instead of \"…-Cannot load text\"."
         }
     ],
     "releases": [
