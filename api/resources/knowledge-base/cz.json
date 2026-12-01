@@ -4006,6 +4006,201 @@
         }
       ]
     },
+    "system-status": {
+      "navLabel": "Stav systému",
+      "header": "Stav systému - kontroly instalace",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Stránka Stav systému každých 10 minut sama zkontroluje, že instalace na serveru funguje: databáze, fronta e-mailů, plánovač, disk, certifikát a další. Výsledky drží 7 dní."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Stránku, oranžovou tečku u Core i e-maily vidí jen role sysadmin - žádné oprávnění je nikomu jinému nezpřístupní. Každý odmítnutý pokus o přístup se zapíše do [Bezpečnostního monitoringu](/admin/core/security-events)."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Nástroj je pro produkční server a kontroluje všude stejně. Na lokální kopii proto některé kontroly neprojdou - plánovač (lokálně vypnutý, zapne ho ./dev.sh up --with-scheduler), HTTPS certifikát a prostředí (local); je to v pořádku."
+            }
+          ]
+        },
+        {
+          "key": "chapter-01",
+          "heading": "01. Co se kontroluje",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Databáze",
+                  "text": "Odezva jednoduchého dotazu. Varování nad 200 ms, chyba = databáze není dostupná."
+                },
+                {
+                  "title": "Migrace databáze",
+                  "text": "Všechny migrace proběhly. Chyba = kód čeká tabulky, které databáze ještě nemá."
+                },
+                {
+                  "title": "Cache",
+                  "text": "Zápis a čtení v cache (na serveru Redis - limity přihlášení, zámky). Varování nad 100 ms, chyba = nedostupná."
+                },
+                {
+                  "title": "Fronta úloh (worker)",
+                  "text": "Kontejner queue se ozývá mezi úlohami. Varování po 5 min, chyba po 15 min bez signálu - e-maily z fronty se pak neodesílají."
+                },
+                {
+                  "title": "Selhané úlohy",
+                  "text": "Úlohy na pozadí, které za 24 hodin selhaly. Varování od jedné, chyba nad 20."
+                },
+                {
+                  "title": "Plánovač",
+                  "text": "Kontejner scheduler se ozývá každou minutu. Varování po 5 min, chyba po 15 min - bez něj neprobíhají úklidy dat ani tyto kontroly."
+                },
+                {
+                  "title": "Místo na disku",
+                  "text": "Volné místo disku s daty. Varování pod 15 %, chyba pod 5 %."
+                },
+                {
+                  "title": "Úložiště souborů",
+                  "text": "Server umí zapsat soubory, nahrávky stránek, logy a šablony e-mailů. Chyba = zápis nejde."
+                },
+                {
+                  "title": "HTTPS certifikát",
+                  "text": "Dny do konce certifikátu veřejné adresy. Varování pod 21 dní, chyba pod 7 dní (Caddy ho obnovuje sám asi měsíc předem)."
+                },
+                {
+                  "title": "Prostředí",
+                  "text": "Instalace běží jako produkce, s aplikačním klíčem a bez ladicího režimu. Na lokální kopii je varování normální."
+                },
+                {
+                  "title": "Odesílání e-mailů",
+                  "text": "E-maily opravdu odcházejí (ne jen do logu) a za 24 hodin žádný ve frontě neselhal."
+                },
+                {
+                  "title": "Verze",
+                  "text": "Běžící verze z vydání. Produkce bez verze = varování."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Limity jsou v konfiguraci api/config/system_status.php a stránka je ukazuje pod každou kontrolou. Kontrola, která se instalace netýká (např. HTTPS na lokální kopii), je šedá - Netýká se."
+            }
+          ]
+        },
+        {
+          "key": "chapter-02",
+          "heading": "02. Stav a historie",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Vše v pořádku (zelená)",
+                  "text": "Žádná kontrola nehlásí problém."
+                },
+                {
+                  "title": "Varování (oranžová)",
+                  "text": "Něco brzy potřebuje pozornost, ale funguje - např. disk pod 15 %."
+                },
+                {
+                  "title": "Chyba (červená)",
+                  "text": "Něco nefunguje - uživatelé to mohou poznat (neodcházejí e-maily, nejde nahrávat …)."
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Karta Poslední kontrola ukazuje její stav, čas, jestli proběhla automaticky nebo ručně, jak dlouho trvala a kdy proběhne další automatická. Pod ní jsou Výsledky poslední kontroly - každá kontrola na jednom řádku, s problémem první, s limity.",
+                "Historie 7 dní je mřížka: řádek = den, políčko = hodina (6 automatických kontrol), barva podle nejhoršího výsledku té hodiny - pět kontrol v pořádku a jedno varování = oranžová. Kliknutím na políčko se pod mřížkou vypíší všechny kontroly té hodiny (např. po aktualizaci serveru v 16:30 hned uvidíte, že selhala až ta v 16:40); kliknutím na kontrolu ji otevřete (karta Starší kontrola, tlačítko Zpět na poslední). Zobrazit poslední kontroly vrátí seznam posledních běhů.",
+                "Poslední kontroly ukazují 10 nejnovějších běhů - i ty jdou otevřít; starší najdete přes jejich hodinu v mřížce.",
+                "Je-li poslední kontrola starší než 30 minut, stránka hlásí Kontroly neběží - plánovač zřejmě stojí a zobrazený stav může být starý.",
+                "U záložky Core svítí oranžová tečka, dokud nejnovější kontrola hlásí chybu nebo varování (nebo kontroly neběží). Otevření stránky ji nezhasne - zhasne, až je problém vyřešený."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-03",
+          "heading": "03. Zkontrolovat teď a zpráva",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Zkontrolovat teď",
+                  "text": "Spustí všechny kontroly hned (pár sekund) a ukáže nový výsledek. Jednou za minutu pro všechny sysadminy - tlačítko odpočítává sekundy. Spuštění se zapíše do logu systému.",
+                  "active": true
+                },
+                {
+                  "label": "Stáhnout zprávu",
+                  "text": "TXT nebo JSON zobrazené kontroly - přesně to, co ukazuje stránka. Hodí se poslat technikovi. Stažení se zapíše do logu systému.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Zpráva ani stránka nikdy neobsahují hesla, klíče, adresy interních služeb ani texty chyb serveru - jen stav, krátký kód a pár čísel (milisekundy, procenta, počty)."
+            }
+          ]
+        },
+        {
+          "key": "chapter-04",
+          "heading": "04. E-mail při chybě",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "E-maily zapnete v [Můj účet → Předvolby](/admin/core/personal-info?tab=preferences) volbou Posílat mi e-mail při chybě stavu systému. Volba je jen pro sysadmina a je výchozí vypnutá; každý sysadmin si ji zapíná sám."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "E-mail přijde jen při chybě (červená), ne při varování.",
+                "Jeden e-mail, když kontrola začne selhávat, a jeden, když zase funguje. Kontrola, která pořád přeskakuje, pošle nejvýš jeden e-mail za hodinu.",
+                "E-maily se posílají hned, ne přes frontu - aby varování o zastavené frontě nezůstalo viset právě v ní.",
+                "Předmět obsahuje název firmy a doménu instalace - při správě více instalací hned víte, která hlásí problém."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-05",
+          "heading": "05. Co dělat při chybě",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Na server se připojte přes SSH (uživatel deploy) a přejděte do složky instalace /srv/app. Celkový stav ukáže ./deploy.sh status."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Fronta úloh nebo plánovač stojí: docker compose ps, pak docker compose restart queue scheduler; co se stalo, ukáže docker compose logs --tail 100 queue.",
+                "Databáze nedostupná: docker compose ps db a docker compose logs --tail 100 db.",
+                "Neproběhlé migrace: běžně je spouští vydání (./deploy.sh release); ručně docker compose exec app php artisan migrate --force.",
+                "Málo místa na disku: df -h, staré zálohy ve složce backups/ a staré logy.",
+                "Certifikát: docker compose logs --tail 100 proxy (Caddy píše, proč obnova selhala).",
+                "Selhané úlohy a neodeslané e-maily: chyby jsou v [Logu systému](/admin/core/logs); seznam ukáže docker compose exec app php artisan queue:failed.",
+                "Po opravě stiskněte Zkontrolovat teď - stránka i e-mail potvrdí, že je problém pryč. Na serveru jde totéž příkazem docker compose exec app php artisan system:check."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Když nejde celá databáze nebo celý server, kontrola se nemá kam uložit ani komu poslat e-mail - stránka pak ukáže Kontroly neběží. Takový výpadek zachytí jen sledování z jiného serveru (připravuje se)."
+            }
+          ]
+        }
+      ]
+    },
     "releases": {
       "navLabel": "Verze",
       "header": "Verze - co je nového",

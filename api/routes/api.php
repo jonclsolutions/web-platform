@@ -46,6 +46,7 @@ use App\Http\Controllers\Api\Core\CoreLogController;
 use App\Http\Controllers\Api\Core\CoreMediaController;
 use App\Http\Controllers\Api\Core\CoreAppStatusController;
 use App\Http\Controllers\Api\Core\CoreReleaseController;
+use App\Http\Controllers\Api\Core\CoreSystemStatusController;
 use App\Http\Controllers\Api\AttachmentDownloadController;
 use App\Http\Controllers\Api\UploadRulesController;
 use App\Http\Controllers\Api\CspReportController;
@@ -322,6 +323,19 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             Route::delete('/rules/{id}',   [CoreEmailAccessPolicyController::class, 'destroyRule']);
             // Who would lose access by a change (nothing is saved) - the admin asks before saving.
             Route::post('/impact',         [CoreEmailAccessPolicyController::class, 'impact']);
+        });
+
+        // ── core/system-status (Core → Stav systému) ────────────────────────
+        // STRICTLY the sysadmin role (EnsureSysadmin, alias `sysadmin`) - no permission opens it.
+        // The button "Zkontrolovat teď" has its own limit of one run a minute over all accounts
+        // (CoreSystemStatusController::check); the throttle only stops a looping client.
+        Route::prefix('system-status')->middleware('sysadmin')->group(function () {
+            Route::get('/',              [CoreSystemStatusController::class, 'index']);
+            Route::get('/runs',          [CoreSystemStatusController::class, 'hour']);
+            Route::get('/runs/{id}',     [CoreSystemStatusController::class, 'show']);
+            Route::post('/check',        [CoreSystemStatusController::class, 'check'])->middleware('throttle:10,1,system-check');
+            Route::get('/notifications', [CoreSystemStatusController::class, 'notifications']);
+            Route::put('/notifications', [CoreSystemStatusController::class, 'updateNotifications'])->middleware('throttle:30,1,system-notifications');
         });
 
         // ── core/users ────────────────────────────────────────────────────

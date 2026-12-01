@@ -72,7 +72,8 @@ class LogDataExport
     {
         $body = $response instanceof JsonResponse ? $response->getData(true) : [];
         $data = $body['data'] ?? null;
-        $count = is_array($data) ? count($data) : 0;
+        // a list = its records; one record (an object, e.g. a run of the system status) = 1
+        $count = is_array($data) ? (array_is_list($data) ? count($data) : 1) : 0;
         $meta = is_array($body['meta'] ?? null) ? $body['meta'] : [];
         if (isset($meta['current_page'], $meta['total'])) {
             // An export by pages: one row for its first page, with the size of the whole export.

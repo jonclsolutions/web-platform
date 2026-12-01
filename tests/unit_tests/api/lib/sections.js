@@ -21,7 +21,8 @@
 /** Section → path prefixes relative to api/. */
 const SECTIONS = {
   // Core administration + authentication (login, 2FA, password reset, activation, users,
-  // roles, permissions, security monitoring, e-mail access policy, external links, audit log).
+  // roles, permissions, security monitoring, e-mail access policy, external links, audit log,
+  // system status).
   core: [
     'app/Http/Controllers/Api/Core/',
     'app/Http/Controllers/Api/Auth/',
@@ -35,7 +36,9 @@ const SECTIONS = {
     'app/Http/Resources/Core/',
     'app/Http/Resources/UserResource.php',
     'app/Http/Middleware/CheckPermission.php',
+    'app/Http/Middleware/EnsureSysadmin.php',
     'app/Mail/Auth/',
+    'app/Mail/Core/',
     'app/Models/Core/CoreEmailAccessRule.php',
     'app/Models/Core/CoreExternalLink.php',
     'app/Models/Core/CoreLog.php',
@@ -43,13 +46,16 @@ const SECTIONS = {
     'app/Models/Core/CoreRole.php',
     'app/Models/Core/CoreSecurityEvent.php',
     'app/Models/Core/CoreSecuritySetting.php',
+    'app/Models/Core/CoreSystemCheck.php',
     'app/Models/User.php',
     'app/Models/AccountActivationToken.php',
     'app/Models/PasswordResetToken.php',
     'app/Models/RefreshToken.php',
     'app/Models/TwoFactorCode.php',
     'app/Console/Commands/PurgeSecurityEventsCommand.php',
+    'app/Console/Commands/RunSystemChecksCommand.php',
     'app/Services/Security/',
+    'app/Support/SystemStatus/',
     'app/Traits/LogsActivity.php'
   ],
   // Web application (public website and forms, leads, orders, job applications, web admin) +

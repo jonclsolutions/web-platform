@@ -39,6 +39,7 @@ import { AuditLogPageComponent } from './components/audit-log-page/audit-log-pag
 import { CORE_AUDIT_LOG } from './core-pages/logs/logs.config';
 import { WelcomePageComponent } from './core-pages/welcome-page/welcome-page.component';
 import { SecurityEventsComponent } from './core-pages/security-events/security-events.component';
+import { SystemStatusComponent } from './core-pages/system-status/system-status.component';
 
 import { AdminErrorPageComponent } from './error-pages/admin-error-page.component';
 import { AppsComponent } from './core-pages/apps/apps.component';
@@ -118,6 +119,9 @@ export const ADMIN_ROUTES: Routes = [
           // System audit log (core/logs).
           { path: 'logs', component: AuditLogPageComponent, data: { help: 'core-logs', permission: 'core-logs-view', auditLog: CORE_AUDIT_LOG } },
           { path: 'security-events', component: SecurityEventsComponent, data: { help: 'security-events', permission: 'core-security-view' } },
+          // System checks of this installation - STRICTLY the 'sysadmin' role (sysadminGuard; the
+          // API refuses everybody else too - middleware `sysadmin`).
+          { path: 'system-status', component: SystemStatusComponent, data: { help: 'system-status' }, canActivate: [sysadminGuard] },
         ]
       },
 

@@ -19,7 +19,9 @@ use App\Console\Commands\PurgeImportBatchesCommand;
 use App\Console\Commands\PurgePersonalDataCommand;
 use App\Console\Commands\PruneAuthDataCommand;
 use App\Console\Commands\PruneOrphanFilesCommand;
+use App\Console\Commands\RunSystemChecksCommand;
 use App\Support\Apps\AppRegistry;
+use App\Support\SystemStatus\SystemHeartbeat;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -86,6 +88,23 @@ Schedule::command('queue:prune-failed', ['--hours' => 720])
 Schedule::command(PruneOrphanFilesCommand::class)
     ->dailyAt('04:15')
     ->withoutOverlapping()
+    ->runInBackground();
+
+/**
+ * @description Sign of life of the scheduler every minute (SystemHeartbeat, read by the system
+ * check `scheduler`) - a stopped scheduler shows up in Core → Stav systému.
+ */
+Schedule::call(fn () => SystemHeartbeat::touch(SystemHeartbeat::SCHEDULER))
+    ->everyMinute()
+    ->name('system-status-heartbeat');
+
+/**
+ * @description System checks of the installation (RunSystemChecksCommand) every 10 minutes
+ * (config system_status.interval_minutes). No withoutOverlapping(): its lock lives in the cache,
+ * and a cache outage is one of the things the checks must still report; a run takes seconds.
+ */
+Schedule::command(RunSystemChecksCommand::class)
+    ->cron('*/' . max(1, (int) config('system_status.interval_minutes', 10)) . ' * * * *')
     ->runInBackground();
 
 /**

@@ -25,6 +25,9 @@
  * account that sees the security monitoring (sysadmin / `core-security-view`) also chooses the
  * e-mails about critical security events (`notify_security_alerts`, off until it switches them on;
  * stored on the server - the API sends them, at most one per event type an hour).
+ * @note A sysadmin also chooses the e-mail when a system check fails (Core → Stav systému):
+ * read and saved through the sysadmin-only API `core/system-status/notifications` (never part of
+ * the account data); the switch is shown only after it was read.
  * @note Only the account itself switches the e-mails (the API refuses it for another account).
  * @note Language of the administration: kept in this browser (AdminLocalizationService), the
  * same choice as in the account panel of the header - not stored on the server on purpose.
@@ -109,6 +112,9 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
   /** E-mails about critical security events (stored choice of the account). */
   securityAlertsValue = false;
   isSavingSecurityAlerts = false;
+  /** E-mail when a system check fails - sysadmin only; null until read from the API (switch hidden). */
+  systemStatusEmailValue: boolean | null = null;
+  isSavingSystemStatusEmail = false;
 
   /** Inline edit of the name / login e-mail: the open field (null = none), its value and save state. */
   editingField: ProfileField | null = null;
@@ -172,6 +178,7 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadCurrentUserData();
+    this.loadSystemStatusEmail();
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const tab = params.get('tab') as PersonalInfoTab | null;
       this.activeTab = tab && ADDRESS_TABS.includes(tab) ? tab : 'profile';
@@ -458,6 +465,57 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
         error: () => {
           input.checked = this.securityAlertsValue;
           this.isSavingSecurityAlerts = false;
+          this.cd.markForCheck();
+        }
+      });
+  }
+
+  /** @description Whether the account has the sysadmin role (the e-mails of the system status). */
+  get isSysadmin(): boolean {
+    return this.authService.getUserRole() === SYSADMIN_ROLE_NAME;
+  }
+
+  /**
+   * @description Reads the own choice of the e-mails of the system status (sysadmin only); a
+   *   failure leaves the switch hidden.
+   */
+  private loadSystemStatusEmail(): void {
+    if (!this.isSysadmin) return;
+    this.dataHandler.getQuietly<{ email: boolean }>('core/system-status/notifications')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: data => {
+          this.systemStatusEmailValue = !!data?.email;
+          this.cd.markForCheck();
+        },
+        error: () => { /* the switch stays hidden */ },
+      });
+  }
+
+  /**
+   * @description Switches the e-mail of a failing system check on / off (own account only); a
+   *   failed save puts the checkbox back (the error is shown by the data handler).
+   * @param event Change of the checkbox.
+   */
+  onToggleSystemStatusEmail(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (this.systemStatusEmailValue === null || this.isSavingSystemStatusEmail) {
+      input.checked = !!this.systemStatusEmailValue;
+      return;
+    }
+    const value = input.checked;
+    this.isSavingSystemStatusEmail = true;
+    this.dataHandler.put<{ email: boolean }>('core/system-status/notifications', { email: value })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: data => {
+          this.systemStatusEmailValue = !!data?.email;
+          this.isSavingSystemStatusEmail = false;
+          this.cd.markForCheck();
+        },
+        error: () => {
+          input.checked = !!this.systemStatusEmailValue;
+          this.isSavingSystemStatusEmail = false;
           this.cd.markForCheck();
         }
       });

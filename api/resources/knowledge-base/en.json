@@ -4006,6 +4006,201 @@
         }
       ]
     },
+    "system-status": {
+      "navLabel": "System status",
+      "header": "System status - checks of the installation",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The page System status checks every 10 minutes by itself that the installation works on the server: the database, the e-mail queue, the scheduler, the disk, the certificate and more. The results are kept 7 days."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The page, the orange dot of Core and the e-mails are for the sysadmin role only - no permission opens them to anybody else. Every refused attempt is recorded in the [Security monitoring](/admin/core/security-events)."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The tool is meant for the production server and checks the same way everywhere. On a local copy some checks therefore do not pass - the scheduler (off locally, ./dev.sh up --with-scheduler starts it), the HTTPS certificate and the environment (local); that is expected."
+            }
+          ]
+        },
+        {
+          "key": "chapter-01",
+          "heading": "01. What is checked",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Database",
+                  "text": "Response of a simple query. Warning above 200 ms, failure = the database cannot be reached."
+                },
+                {
+                  "title": "Database migrations",
+                  "text": "Every migration has run. Failure = the code expects tables the database does not have yet."
+                },
+                {
+                  "title": "Cache",
+                  "text": "Write and read of the cache (Redis on the server - sign-in limits, locks). Warning above 100 ms, failure = unreachable."
+                },
+                {
+                  "title": "Queue worker",
+                  "text": "The queue container reports between its jobs. Warning after 5 min, failure after 15 min without a sign - queued e-mails are not sent then."
+                },
+                {
+                  "title": "Failed jobs",
+                  "text": "Background jobs that failed in 24 hours. Warning from one, failure above 20."
+                },
+                {
+                  "title": "Scheduler",
+                  "text": "The scheduler container reports every minute. Warning after 5 min, failure after 15 min - without it no data clean-up and no checks run."
+                },
+                {
+                  "title": "Disk space",
+                  "text": "Free space of the disk with the data. Warning below 15 %, failure below 5 %."
+                },
+                {
+                  "title": "File storage",
+                  "text": "The server can write files, uploads of the pages, logs and e-mail templates. Failure = writing does not work."
+                },
+                {
+                  "title": "HTTPS certificate",
+                  "text": "Days until the certificate of the public address expires. Warning below 21 days, failure below 7 days (Caddy renews it about a month ahead)."
+                },
+                {
+                  "title": "Environment",
+                  "text": "The installation runs as production, with an application key and without the debug mode. On a local copy the warning is normal."
+                },
+                {
+                  "title": "E-mail delivery",
+                  "text": "E-mails really leave (not only to the log) and none failed in the queue in 24 hours."
+                },
+                {
+                  "title": "Version",
+                  "text": "The running version of the release. Production without a version = warning."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The limits are set in api/config/system_status.php and the page shows them under every check. A check that does not apply to the installation (e.g. HTTPS on a local copy) is grey - Not applicable."
+            }
+          ]
+        },
+        {
+          "key": "chapter-02",
+          "heading": "02. State and history",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "All fine (green)",
+                  "text": "No check reports a problem."
+                },
+                {
+                  "title": "Warning (orange)",
+                  "text": "Something needs attention soon but works - e.g. the disk below 15 %."
+                },
+                {
+                  "title": "Failure (red)",
+                  "text": "Something does not work - users may notice (e-mails do not leave, uploads fail …)."
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The card Last check shows its state, time, whether it ran automatically or by hand, how long it took and when the next automatic one runs. Below are the Results of the last check - one row per check, problems first, with the limits.",
+                "The history of 7 days is a grid: a row = a day, a cell = an hour (6 automatic checks), coloured by the worst result of the hour - five fine checks and one warning = orange. A click on a cell lists every check of that hour under the grid (e.g. after a server update at 16:30 you see at once that only the check at 16:40 failed); a click on a check opens it (card Older check, button Back to the last one). Show the last checks returns to the list of the last runs.",
+                "Last checks lists the 10 newest runs - they open too; older ones are found through their hour in the grid.",
+                "When the last check is older than 30 minutes the page says The checks are not running - the scheduler seems to be stopped and the shown state may be old.",
+                "The Core tab shows an orange dot while the newest check reports a failure or a warning (or the checks stopped). Opening the page does not clear it - fixing the problem does."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-03",
+          "heading": "03. Check now and the report",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Check now",
+                  "text": "Runs every check at once (a few seconds) and shows the new result. Once a minute for all sysadmins - the button counts the seconds down. The run is written to the system log.",
+                  "active": true
+                },
+                {
+                  "label": "Download report",
+                  "text": "TXT or JSON of the shown check - exactly what the page shows. Handy to send to a technician. The download is written to the system log.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Neither the report nor the page ever holds passwords, keys, addresses of internal services or error texts of the server - only the state, a short code and a few numbers (milliseconds, percent, counts)."
+            }
+          ]
+        },
+        {
+          "key": "chapter-04",
+          "heading": "04. E-mail on failure",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Switch the e-mails on in [My account → Preferences](/admin/core/personal-info?tab=preferences) with E-mail me when a system check fails. The choice is for the sysadmin only and off by default; every sysadmin switches it on for themselves."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "An e-mail comes only on a failure (red), never on a warning.",
+                "One e-mail when a check starts to fail and one when it works again. A check that keeps switching sends at most one e-mail an hour.",
+                "The e-mails are sent at once, not through the queue - so an alert about a stopped queue does not wait in it.",
+                "The subject holds the company name and the domain of the installation - with several installations you see at once which one reports."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-05",
+          "heading": "05. What to do on a failure",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Connect to the server over SSH (user deploy) and go to the folder of the installation /srv/app. ./deploy.sh status shows the overall state."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The queue worker or the scheduler stopped: docker compose ps, then docker compose restart queue scheduler; docker compose logs --tail 100 queue shows what happened.",
+                "The database cannot be reached: docker compose ps db and docker compose logs --tail 100 db.",
+                "Migrations not run: a release runs them (./deploy.sh release); by hand docker compose exec app php artisan migrate --force.",
+                "Low disk space: df -h, old backups in the folder backups/ and old logs.",
+                "Certificate: docker compose logs --tail 100 proxy (Caddy tells why the renewal failed).",
+                "Failed jobs and e-mails not sent: the errors are in the [System log](/admin/core/logs); docker compose exec app php artisan queue:failed lists them.",
+                "After the fix press Check now - the page and the e-mail confirm the problem is gone. On the server the same is docker compose exec app php artisan system:check."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "When the whole database or the whole server is down, the check has nowhere to store its result and nobody to e-mail - the page then says The checks are not running. Such an outage is caught only by monitoring from another server (in preparation)."
+            }
+          ]
+        }
+      ]
+    },
     "releases": {
       "navLabel": "Releases",
       "header": "Releases - what's new",

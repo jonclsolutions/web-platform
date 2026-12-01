@@ -1,0 +1,179 @@
+<!--
+    @file: system-status.component.html
+    @path: /src/app/admin/core-pages/system-status/system-status.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the page "Stav systému" (sysadmin only): header with "Zkontrolovat
+        teď" and the help; the card of the shown run (last / older, state, time, kind, length,
+        next automatic run, "⋯" menu with the report download TXT / JSON); notices
+        (checks stopped, the button refused); the results in one compact column; the history of
+        7 days as a grid of hours; the runs of the selected hour or the last runs.
+-->
+
+<div class="wp-page ss-page">
+
+  <app-page-header [title]="strings.header">
+    @if (overview()) {
+      <div class="ss-actions">
+        <button type="button" class="ss-btn ss-btn--primary" (click)="checkNow()"
+                [disabled]="checking() || retryIn() > 0" [attr.aria-busy]="checking()">
+          <app-admin-icon name="activity" [size]="15" />
+          @if (checking()) {
+            {{ strings.checking }}
+          } @else if (retryIn() > 0) {
+            {{ fill('check_again_in', { seconds: retryIn() }) }}
+          } @else {
+            {{ strings.check_now }}
+          }
+        </button>
+      </div>
+    }
+  </app-page-header>
+
+  @if (notice(); as message) {
+    <div class="ss-note ss-note--info" role="status">{{ message }}</div>
+  }
+
+  @if (loadFailed() && !overview()) {
+    <div class="ss-note ss-note--fail" role="alert">
+      <span>{{ strings.load_failed }}</span>
+      <button type="button" class="ss-link" (click)="load()">{{ strings.retry }}</button>
+    </div>
+  } @else if (overview(); as o) {
+
+    @if (o.stale && o.latest) {
+      <div class="ss-note ss-note--fail" role="alert">
+        <strong>{{ strings.stale_title }}</strong>
+        <span>{{ fill('stale_text', { minutes: o.settings.stale_after_minutes }) }}</span>
+      </div>
+    }
+
+    <!-- The shown run: the last one, or an older one of the history -->
+    <section id="ss-run" class="ss-summary ss-summary--{{ run()?.status ?? 'none' }}" [class.ss-summary--past]="viewed()"
+             aria-live="polite" aria-labelledby="ss-summary-title">
+      <span class="ss-summary-dot" aria-hidden="true"></span>
+      <div class="ss-summary-text">
+        <p class="ss-summary-label">{{ viewed() ? strings.past_label : strings.latest_label }}</p>
+        <h2 class="ss-summary-title" id="ss-summary-title">
+          {{ summaryTitle }}
+          @if (run(); as r) {
+            @if (counts(r); as problems) { <span class="ss-summary-counts">· {{ problems }}</span> }
+          }
+        </h2>
+        @if (run(); as r) {
+          <p class="ss-summary-meta">
+            <span>{{ r.created_at | adminDate:'datetime_seconds' }}</span>
+            <span>{{ triggerLabel(r) }}</span>
+            <span>{{ fill('duration', { ms: r.duration_ms }) }}</span>
+            @if (!viewed() && nextRunAt(); as next) {
+              <span>{{ fill('next_run', { time: formatClock(next) }) }}</span>
+            }
+          </p>
+        } @else {
+          <p class="ss-summary-meta">{{ fill('overall_none_hint', { interval: o.settings.interval_minutes }) }}</p>
+        }
+      </div>
+      @if (viewed()) {
+        <div class="ss-summary-side">
+          <button type="button" class="ss-btn" (click)="showLatest()">{{ strings.back_to_latest }}</button>
+        </div>
+      }
+      @if (run()) {
+        <app-action-menu-builder class="ss-summary-menu" [configs]="reportActions" [compact]="true"
+                                 [triggerLabel]="strings.report_menu" [primaryAction]="null" [filterAction]="null"
+                                 (actionTriggered)="onReportAction($event)" />
+      }
+    </section>
+
+    <!-- Results of the shown run: one compact row per check, problems first -->
+    @if (run()) {
+      <h2 class="wp-section-title" id="ss-checks">{{ resultsTitle }}</h2>
+      <ul class="ss-checks">
+        @for (check of checks(); track check.key) {
+          <li class="ss-check ss-check--{{ check.status }}">
+            <span class="ss-badge ss-badge--{{ check.status }}">{{ statusLabel(check.status) }}</span>
+            <h3 class="ss-check-name">{{ label(check.key) }}</h3>
+            <p class="ss-check-result">
+              <span>{{ result(check) }}</span>
+              @if (limit(check.key); as limitLine) {
+                <span class="ss-check-limit">{{ limitLine }}</span>
+              }
+            </p>
+          </li>
+        }
+      </ul>
+    }
+
+    <!-- History: one row per day, one cell per hour; a click lists the runs of the hour -->
+    <h2 class="wp-section-title">{{ fill('section_history', { days: o.settings.retention_days }) }}</h2>
+    <div class="ss-history">
+      <table class="ss-heat">
+        <caption class="ss-visually-hidden">{{ fill('section_history', { days: o.settings.retention_days }) }}</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="ss-visually-hidden">{{ strings.history_day }}</span></th>
+            @for (hour of hours; track hour) {
+              <th scope="col" class="ss-heat-hour">{{ hourLabels.includes(hour) ? hour : '' }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (day of grid(); track day.date.getTime()) {
+            <tr>
+              <th scope="row" class="ss-heat-day">{{ dayLabel(day.date) }}</th>
+              @for (cell of day.cells; track cell.start.getTime()) {
+                <td>
+                  @if (cell.runId !== null) {
+                    <button type="button" class="ss-cell ss-cell--{{ cell.status }}"
+                            [class.ss-cell--open]="isSelectedHour(cell)"
+                            [attr.aria-pressed]="isSelectedHour(cell)"
+                            [attr.tabindex]="cellTabIndex(cell)"
+                            [attr.aria-label]="cellLabel(cell)" [title]="cellLabel(cell)"
+                            (click)="selectHour(cell)"></button>
+                  } @else {
+                    <span class="ss-cell ss-cell--{{ cell.status }}" [title]="cellLabel(cell)"></span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+      <ul class="ss-legend" [attr.aria-label]="strings.legend">
+        @for (status of legend; track status) {
+          <li><span class="ss-cell ss-cell--{{ status }}" aria-hidden="true"></span>{{ statusLabel(status) }}</li>
+        }
+      </ul>
+    </div>
+
+    <!-- The runs of the selected hour, or the last runs -->
+    @let list = hourCell() ? hourRuns() : o.recent;
+    <div class="ss-list-head">
+      <h2 class="wp-section-title">{{ hourCell() ? hourTitle(hourCell()!) : strings.section_recent }}</h2>
+      @if (hourCell()) {
+        <button type="button" class="ss-link" (click)="showRecent()">{{ strings.show_recent }}</button>
+      }
+    </div>
+    @if (list === null) {
+      <p class="ss-empty">{{ strings.loading }}</p>
+    } @else if (list.length) {
+      <ul class="ss-recent">
+        @for (item of list; track item.id) {
+          <li>
+            <button type="button" class="ss-recent-row" (click)="openRun(item.id)"
+                    [attr.aria-current]="run()?.id === item.id ? 'true' : null">
+              <span class="ss-badge ss-badge--{{ item.status }}">{{ text('overall_' + item.status) }}</span>
+              <span class="ss-recent-time">{{ item.created_at | adminDate:'datetime_seconds' }}</span>
+              <span class="ss-recent-trigger">{{ triggerLabel(item) }}</span>
+              <span class="ss-recent-counts">{{ counts(item) }}</span>
+              <span class="ss-recent-duration">{{ fill('duration', { ms: item.duration_ms }) }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="ss-empty">{{ hourCell() ? strings.hour_empty : strings.recent_empty }}</p>
+    }
+  }
+</div>

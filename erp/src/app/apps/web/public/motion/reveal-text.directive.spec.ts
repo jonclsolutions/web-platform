@@ -108,10 +108,15 @@ describe('RevealTextDirective', () => {
 
   /**
    * @description Paragraph lighting: dim words before the scroll reaches them, full at the end.
-   * @input Words mode; scene at 0, then at 1.
+   *   The desktop width is set by the test (matchMedia '(max-width: 905px)' false) - the result
+   *   must not depend on the size of the window of the headless browser.
+   * @input Words mode; desktop width; scene at 0, then at 1.
    * @output First word 0.36 at 0; every word 1 at 1.
    */
   it('lights paragraph words with the scroll', () => {
+    const real = window.matchMedia.bind(window);
+    spyOn(window, 'matchMedia').and.callFake((query: string) =>
+      query === '(max-width: 905px)' ? ({ matches: false } as MediaQueryList) : real(query));
     const { title } = create({ mode: 'words' });
     const words = Array.from(title.querySelectorAll('.rv-w')) as HTMLElement[];
     expect(words.length).toBe(3);

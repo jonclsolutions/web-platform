@@ -31,7 +31,8 @@
 #   ./dev.sh                         start everything (new migrations and missing base data are
 #                                    applied on every start), follow the logs; Ctrl+C stops everything
 #   ./dev.sh up -d                   start in the background (stop with ./dev.sh stop)
-#   ./dev.sh up --with-scheduler     also the scheduler (schedule:work)
+#   ./dev.sh up --with-scheduler     also the scheduler (schedule:work); without the option a
+#                                    scheduler left running from an earlier start is stopped
 #   ./dev.sh stop                    stop the containers (data stay)
 #   ./dev.sh down                    stop and remove the containers (data stay in the volume)
 #   ./dev.sh status                  running services and URLs
@@ -243,6 +244,13 @@ cmd_up() {
     done
     preflight full
     since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    # Without --with-scheduler the scheduler never runs: a container left running from an earlier
+    # start (`up -d --with-scheduler`, an interrupted stop) would go on running the scheduled jobs
+    # and keep the system status green - `up` without the profile does not touch it.
+    if [[ ${#profiles[@]} -eq 0 && -n "$(dc --profile scheduler ps -q --status running scheduler 2>/dev/null)" ]]; then
+        dc --profile scheduler stop scheduler >/dev/null 2>&1 || true
+        info "the scheduler left running from an earlier start was stopped (start it with --with-scheduler)"
+    fi
     dc "${profiles[@]}" up -d --build || die "the containers could not be started – see the output above"
     start_log_writers "$since" "${services[@]}"
     update_database
@@ -260,10 +268,11 @@ cmd_up() {
 
     print_urls
     info "following the logs – Ctrl+C or closing the terminal stops everything"
-    # Ctrl+C / closing the terminal: stop the containers (data stay) and the log writers.
+    # Ctrl+C / closing the terminal: stop the containers (data stay) and the log writers - always
+    # with the scheduler profile, so a scheduler never outlives the environment.
     # Output may fail once the terminal is gone (HUP) - the containers are stopped regardless.
     trap 'trap - INT TERM HUP; { echo; info "stopping…"; } 2>/dev/null || true
-          dc "${profiles[@]}" stop >/dev/null 2>&1 || true; stop_log_writers
+          dc --profile scheduler stop >/dev/null 2>&1 || true; stop_log_writers
           ok "stopped (data kept)" 2>/dev/null || true; exit 0' INT TERM HUP
     dc "${profiles[@]}" logs -f --since "$since" "${services[@]}" || true
     # The log stream ended by itself (every container stopped from elsewhere).

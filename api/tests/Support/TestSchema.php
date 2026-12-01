@@ -77,6 +77,7 @@ final class TestSchema
             $t->timestamp('activated_at')->nullable();
             $t->boolean('two_fa_forced_by_admin')->default(false);
             $t->boolean('notify_security_alerts')->default(false);
+            $t->boolean('notify_system_status')->default(false);
             $t->string('ui_theme', 5)->default('light');
             $t->text('internal_note')->nullable();
             $t->string('user_password_hash')->nullable();
@@ -317,6 +318,20 @@ final class TestSchema
             $t->timestamp('seen_at');
             $t->unique(['user_id', 'kind']);
             $t->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
+        });
+        // System status (migration 2026_12_01_000001_create_core_system_status).
+        Schema::create('core_system_checks', function (Blueprint $t) {
+            $t->id();
+            $t->string('status', 8);
+            $t->string('trigger', 16);
+            $t->json('checks');
+            $t->json('open_alerts')->nullable();
+            $t->unsignedInteger('duration_ms')->default(0);
+            $t->timestamp('created_at')->nullable()->index();
+        });
+        Schema::create('core_system_heartbeats', function (Blueprint $t) {
+            $t->string('name', 32)->primary();
+            $t->timestamp('beat_at')->nullable();
         });
         Schema::create('core_external_links', function (Blueprint $t) {
             $t->increments('id');

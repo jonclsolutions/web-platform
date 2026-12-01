@@ -10,7 +10,8 @@
  * (`primaryAction`, 2026-11) is a button of its own next to the menu ("+ Přidat"; on a phone a
  * round green "+") and is not repeated in the menu. An item with `attention` gets an orange
  * dot (grey with `attentionTone: 'preparing'`), and so does the trigger (seen without opening
- * the menu; orange wins).
+ * the menu; orange wins). `compact` (2026-12): only a round "⋯" trigger (its label stays for the
+ * screen readers and as the tooltip) - the menu of a card (e.g. the report of Core → Stav systému).
  */
 import {
   Component, Input, Output, EventEmitter, ChangeDetectionStrategy, ChangeDetectorRef,
@@ -43,6 +44,11 @@ export class ActionMenuBuilderComponent {
   @Input() configs: Button[] = [];
   @Input() triggerLabel = 'Akce';
   @Input() triggerIcon = '⋯';
+  /**
+   * Only the icon in a round trigger, no label and no chevron (the label is its accessible name
+   * and tooltip) - for a menu in the corner of a card. Off on the list pages.
+   */
+  @Input() compact = false;
 
   /**
    * Action of the config shown as the visible main button next to the menu - by default adding a

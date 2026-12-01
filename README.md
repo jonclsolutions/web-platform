@@ -69,7 +69,7 @@ The platform is a **core** with **applications** plugged into it:
 
 | Part | API | Frontend | What |
 |---|---|---|---|
-| Core | `api/app` (outside `Apps/`) | `erp/src/app/{admin,core,public,shared}` | accounts, roles and permissions, settings and company details, legal documents and cookie consent, calendar, audit log, security monitoring, data retention, manual (KB), attachments, the shared admin pages (audit log, dashboard, translation editor, page titles) and public pages (legal, 404) |
+| Core | `api/app` (outside `Apps/`) | `erp/src/app/{admin,core,public,shared}` | accounts, roles and permissions, settings and company details, legal documents and cookie consent, calendar, audit log, security monitoring, system status, data retention, manual (KB), attachments, the shared admin pages (audit log, dashboard, translation editor, page titles) and public pages (legal, 404) |
 | Web | `api/app/Apps/Web` | `erp/src/app/apps/web` | public website, inquiries, job applications, texts and content of the website |
 | E-shop | `api/app/Apps/Shop` | `erp/src/app/apps/shop` | catalogue, cart and checkout, orders, customers, coupons, shipping and payment |
 | Project portal | `api/app/Apps/ProjectPortal` | `erp/src/app/apps/project-portal` | sales leads, orders with the public order form, customer projects and their client portal |
@@ -302,7 +302,7 @@ Everything is started and stopped with one command from the repository root:
 ./dev.sh stop                  # stop the containers (data kept)
 ./dev.sh status                # what is running + URLs
 ./dev.sh logs [service]        # follow dev/logs/<service>.log (api, queue, erp, db, mailpit, laravel, …)
-./dev.sh up --with-scheduler   # also run the Laravel scheduler
+./dev.sh up --with-scheduler   # also run the Laravel scheduler (without it a leftover scheduler is stopped)
 ```
 
 Every service writes its own log file **`dev/logs/<service>.log`** (api, queue, erp, db, mailpit,
@@ -352,7 +352,11 @@ The repository is mounted into the containers, so changes in the editor apply at
 
 The queue worker (and optionally the scheduler) run only while the environment runs. Neither
 `dev.sh` nor `init-workspace.sh` ever adds or removes cron jobs.
-The scheduler currently contains only nightly GDPR clean-up jobs (see `api/routes/console.php`).
+The scheduler holds the nightly GDPR clean-up jobs, the system checks every 10 minutes and its
+own sign of life every minute (see `api/routes/console.php` and
+[deploy/system_status.md](deploy/system_status.md)). The system status is a tool for production
+and checks a local copy the same way - locally the scheduler (off), the certificate and the
+environment do not pass, which is expected.
 
 ---
 
@@ -395,6 +399,7 @@ from `/srv/app/.env` on its server at run time.
 |---|---|
 | [deploy/setup_hosting.md](deploy/setup_hosting.md) | FORPSI: domain, e-mail (noreply@ / info@ / sysadmin@), SPF / DKIM / DMARC, VPS, SSH key, `bootstrap.sh`, `/srv/app/.env`, Turnstile, DNS |
 | [deploy/deploy_workflow.md](deploy/deploy_workflow.md) | GitHub Actions: deploy key, environment `production`, first release, sysadmin, backups, releases, rollback, moving an existing site, a new client (fork) |
+| [deploy/system_status.md](deploy/system_status.md) | Core → Stav systému (sysadmin only): the checks every 10 minutes, limits, e-mails, what the API may contain, adding a check, troubleshooting |
 
 **Changelog** – one file, `api/resources/changelog/changelog.json`: every change that matters to
 an administrator adds an entry to `unreleased` **in the same commit** (English, short, for the
@@ -437,6 +442,12 @@ from your computer - as `deploy` (containers, Redis, backups, disk), as a visito
 redirects, headers, noindex of the portal, hidden files, version) and as root (firewall, connection
 limit, fail2ban, SSH) - one line PASS / WARN / FAIL per check, exit code 1 on a FAIL
 ([deploy/deploy_workflow.md](deploy/deploy_workflow.md), chapter 17).
+
+**Core → Stav systému** (sysadmin only, every installation) runs the checks of the installation
+itself every 10 minutes - database, migrations, cache, queue worker, failed jobs, scheduler, disk,
+storage, certificate, environment, e-mail delivery, version - keeps 7 days of history and e-mails
+the sysadmins who switched it on when a check fails and when it is fixed
+([deploy/system_status.md](deploy/system_status.md)).
 
 `/srv/app/deploy.sh check` refuses a production `.env` that would break production or open a hole
 (debug on, http URLs, missing / invalid `APP_KEY`, `log` mailer, test Turnstile keys, payment

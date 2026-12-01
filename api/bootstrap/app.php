@@ -57,6 +57,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'permission'   => \App\Http\Middleware\CheckPermission::class,
             'public.form'  => \App\Http\Middleware\PublicFormGuard::class,
+            // The 'sysadmin' role only - no permission grants it (Core → Stav systému, JS Servery).
+            'sysadmin'     => \App\Http\Middleware\EnsureSysadmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

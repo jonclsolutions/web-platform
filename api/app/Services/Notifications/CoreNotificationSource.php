@@ -10,16 +10,19 @@
  * missing in a language (core_company_texts_missing - the tagline: orange for
  * the languages visitors see, `preparing` grey for the switched-off ones; for the admins who may
  * edit the company details) and the legal documents without a published version in a language
- * (core_legal_unpublished - same colours; for the admins who may publish them). Used by
+ * (core_legal_unpublished - same colours; for the admins who may publish them) and the system
+ * status (core_system_status - orange while the newest run has a failed or a warning check, or
+ * when the checks stopped running; for the sysadmin role ONLY). Used by
  * CoreNotificationController next to the sources of the applications.
- * @dependencies CoreSecurityEvent, CompanyTextsMissing, LegalDocumentsMissing, TranslationController,
- *   NotificationContext
+ * @dependencies CoreSecurityEvent, CoreSystemCheck, CompanyTextsMissing, LegalDocumentsMissing,
+ *   TranslationController, NotificationContext
  */
 
 namespace App\Services\Notifications;
 
 use App\Http\Controllers\Api\TranslationController;
 use App\Models\Core\CoreSecurityEvent;
+use App\Models\Core\CoreSystemCheck;
 use App\Support\I18n\CompanyTextsMissing;
 use App\Support\Legal\LegalDocumentsMissing;
 
@@ -46,6 +49,28 @@ final class CoreNotificationSource implements NotificationSource
                 CompanyTextsMissing::byLanguage(TranslationController::inactiveLanguageCodesOfAll()));
         }
 
+        if ($context->isSysadmin()) {
+            $kinds[] = $context->attention('core_system_status', '/admin/core/system-status', self::systemStatusCount());
+        }
+
         return $kinds;
+    }
+
+    /**
+     * @description Checks needing attention in the newest run of the system checks (failed +
+     *   warnings); at least 1 when the newest run is older than `stale_after_minutes` (the checks
+     *   stopped - the scheduler is down); 0 before the first run.
+     * @return int
+     */
+    private static function systemStatusCount(): int
+    {
+        $latest = CoreSystemCheck::query()->orderByDesc('id')->first();
+        if ($latest === null) {
+            return 0;
+        }
+        $stale = $latest->created_at === null
+            || $latest->created_at->lt(now()->subMinutes((int) config('system_status.stale_after_minutes')));
+
+        return $stale ? max(1, $latest->problemCount()) : $latest->problemCount();
     }
 }

@@ -1,0 +1,82 @@
+<?php
+/**
+ * @file system_status.php
+ * @path config/system_status.php
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description System status of the installation (Core → Stav systému, sysadmin only;
+ *   App\Support\SystemStatus\SystemStatus): which checks run, in which order, and their limits.
+ *   The scheduler runs them every `interval_minutes` (routes/console.php), the runs are kept
+ *   `retention_days`, a sysadmin may run them by hand once per `manual_cooldown_seconds`.
+ * @note A new check = a class implementing App\Support\SystemStatus\SystemCheck added to
+ *   `checks` + its texts in the admin i18n (`system-status.check_<key>`,
+ *   `system-status.result_<key>_<code>`) and in SystemStatusTexts (e-mail, English). Docs:
+ *   deploy/system_status.md.
+ * @note The limits are part of the answer of GET core/system-status - the page shows them next
+ *   to the measured values. They are not secrets.
+ */
+
+use App\Support\SystemStatus\Checks;
+
+return [
+    /** Minutes between two scheduled runs (the scheduler entry follows it). */
+    'interval_minutes' => 10,
+
+    /** Days a run is kept (older runs are deleted by every run). */
+    'retention_days' => 7,
+
+    /** A sysadmin may run the checks by hand once per this many seconds (over all accounts). */
+    'manual_cooldown_seconds' => 60,
+
+    /**
+     * After a problem e-mail about a check, the same check is not e-mailed again for this many
+     * minutes (a check that keeps switching between ok and failed sends at most one per window).
+     */
+    'alert_cooldown_minutes' => 60,
+
+    /** The newest run older than this = the checks stopped running (the Core badge says so). */
+    'stale_after_minutes' => 30,
+
+    /** Checks in the order of the page, the report and the e-mail. */
+    'checks' => [
+        Checks\DatabaseCheck::class,
+        Checks\MigrationsCheck::class,
+        Checks\CacheCheck::class,
+        Checks\QueueWorkerCheck::class,
+        Checks\FailedJobsCheck::class,
+        Checks\SchedulerCheck::class,
+        Checks\DiskSpaceCheck::class,
+        Checks\StorageCheck::class,
+        Checks\CertificateCheck::class,
+        Checks\EnvironmentCheck::class,
+        Checks\MailCheck::class,
+        Checks\VersionCheck::class,
+    ],
+
+    /** Limits of the checks (warn = yellow, fail = red). */
+    'thresholds' => [
+        /** Response of the database (ms): slower = warning. */
+        'database_warn_ms' => 200,
+        /** Round trip of the cache (ms): slower = warning. */
+        'cache_warn_ms' => 100,
+        /** Last sign of life of the queue worker (minutes): older = warning / failure. */
+        'queue_warn_minutes' => 5,
+        'queue_fail_minutes' => 15,
+        /** Failed background jobs in 24 hours: more than warn = warning, more than fail = failure. */
+        'failed_jobs_warn' => 0,
+        'failed_jobs_fail' => 20,
+        /** Last run of the scheduler (minutes): older = warning / failure. */
+        'scheduler_warn_minutes' => 5,
+        'scheduler_fail_minutes' => 15,
+        /** Free disk space of the storage (%): less = warning / failure. */
+        'disk_warn_percent' => 15,
+        'disk_fail_percent' => 5,
+        /** Days until the HTTPS certificate expires: fewer = warning / failure. */
+        'certificate_warn_days' => 21,
+        'certificate_fail_days' => 7,
+    ],
+
+    /** Connection timeout of the certificate check (seconds). */
+    'certificate_timeout_seconds' => 3,
+];

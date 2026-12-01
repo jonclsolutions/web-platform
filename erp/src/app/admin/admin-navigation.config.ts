@@ -96,6 +96,8 @@ export const CORE_NAV: AdminNavGroup[] = [
       { path: 'languages', permission: 'core-languages-view', labelKey: 'nav_languages', keywords: ['jazyky', 'překlady', 'lokalizace', 'vlajky', 'jazykové mutace', 'languages', 'translations', 'localization', 'flags'], icon: 'languages' },
       { path: 'logs', permission: 'core-logs-view', labelKey: 'nav_core_logs', keywords: ['logy', 'záznamy', 'audit', 'historie změn', 'chyby', 'logs', 'audit log', 'history', 'errors'], icon: 'file-lines' },
       { path: 'security-events', permission: 'core-security-view', labelKey: 'nav_security_events', keywords: ['bezpečnost', 'přihlášení', 'útoky', 'blokace', 'podezřelé pokusy', 'security', 'login attempts', 'events', 'monitoring'], icon: 'shield' },
+      // The checks of this installation - the sysadmin role only (no permission opens it).
+      { path: 'system-status', permission: null, sysadminOnly: true, labelKey: 'nav_system_status', keywords: ['stav systému', 'kontrola serveru', 'zdraví', 'databáze', 'fronta', 'disk', 'certifikát', 'diagnostika', 'system status', 'health', 'server check', 'queue', 'disk space', 'certificate'], icon: 'activity' },
     ],
   },
 ];

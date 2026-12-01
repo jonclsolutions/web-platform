@@ -450,6 +450,83 @@ describe('PersonalInfoComponent', () => {
   });
 
   /**
+   * @description The e-mail of a failing system check is the sysadmin's own choice: read from the
+   *   sysadmin API (`core/system-status/notifications`), the switch shown only after it was read,
+   *   a change saved there (never on the account), a failed save puts it back, a click while saving
+   *   does nothing; an account without the sysadmin role never asks and has no switch, also with
+   *   every permission; a failed read keeps the switch hidden.
+   * @input role sysadmin, the API answers {email: false}; click (PUT {email: true} ok); click (PUT
+   *   fails); click while saving; role admin with every permission; sysadmin with a failing read.
+   * @output getQuietly('core/system-status/notifications'); unchecked; PUT
+   *   core/system-status/notifications {email: true} → checked; failing {email: false} → still
+   *   checked; no PUT while saving; admin: no request, no switch; failed read: no switch.
+   */
+  it('switches the e-mail of a failing system check (sysadmin only)', () => {
+    ctx.auth.session.role = 'sysadmin';
+    (ctx.dataHandler as any).getQuietly.and.callFake((url: string) => of(url === 'core/system-status/notifications' ? { email: false } : {}));
+    load({ email: 'a@b.cz', enable_2fa: 0 });
+    fixture.detectChanges();
+    component.activeTab = 'preferences';
+    fixture.detectChanges();
+    expect((ctx.dataHandler as any).getQuietly).toHaveBeenCalledWith('core/system-status/notifications');
+    const find = () => (Array.from(fixture.nativeElement.querySelectorAll('.security-toggle-label')) as HTMLElement[])
+      .find(label => label.textContent!.includes('personal-info.notifications_system_status_label'));
+    const input = find()!.querySelector('input') as HTMLInputElement;
+    expect(input.checked).toBeFalse();
+
+    const put = (ctx.dataHandler as any).put;
+    put.and.returnValue(of({ email: true }));
+    input.click();
+    expect(put).toHaveBeenCalledWith('core/system-status/notifications', { email: true });
+    expect([component.systemStatusEmailValue, input.checked]).toEqual([true, true]);
+    expect(put).not.toHaveBeenCalledWith('core/users/1', jasmine.anything());
+
+    put.and.returnValue(throwError(() => new Error('x')));
+    input.click();
+    expect(put).toHaveBeenCalledWith('core/system-status/notifications', { email: false });
+    expect([component.systemStatusEmailValue, input.checked, component.isSavingSystemStatusEmail]).toEqual([true, true, false]);
+
+    put.calls.reset();
+    component.isSavingSystemStatusEmail = true;
+    input.click();
+    expect(put).not.toHaveBeenCalled();
+    expect(input.checked).toBeTrue();
+  });
+
+  /**
+   * @description Without the sysadmin role the e-mail of the system status is never read or shown
+   *   (also with every permission); a sysadmin whose read fails gets no switch either, and a change
+   *   event before the read changes nothing.
+   * @input role admin, every permission; role sysadmin with a failing read; onToggle before the read.
+   * @output no request to core/system-status, no switch; no switch; no PUT, unchecked.
+   */
+  it('keeps the system status e-mail hidden from others', () => {
+    ctx.permissions.granted = 'all';
+    load({ email: 'a@b.cz', enable_2fa: 0 });
+    fixture.detectChanges();
+    component.activeTab = 'preferences';
+    fixture.detectChanges();
+    expect(component.isSysadmin).toBeFalse();
+    expect((ctx.dataHandler as any).getQuietly).not.toHaveBeenCalledWith('core/system-status/notifications');
+    expect(fixture.nativeElement.textContent).not.toContain('personal-info.notifications_system_status_label');
+
+    ctx.auth.session.role = 'sysadmin';
+    (ctx.dataHandler as any).getQuietly.and.returnValue(throwError(() => new Error('403')));
+    load({ email: 'a@b.cz', enable_2fa: 0 });
+    component.activeTab = 'preferences';
+    fixture.detectChanges();
+    expect(component.systemStatusEmailValue).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('personal-info.notifications_system_status_label');
+
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = true;
+    component.onToggleSystemStatusEmail({ target: input } as unknown as Event);
+    expect(input.checked).toBeFalse();
+    expect((ctx.dataHandler as any).put).not.toHaveBeenCalled();
+  });
+
+  /**
    * @description The colour mode of the administration: the two options in Preferences, a click
    *   applies the mode at once and saves it for the account; a failed save puts the previous mode
    *   back; the same mode again sends nothing.

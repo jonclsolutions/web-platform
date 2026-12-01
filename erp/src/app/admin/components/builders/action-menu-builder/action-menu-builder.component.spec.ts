@@ -51,6 +51,27 @@ describe('ActionMenuBuilderComponent', () => {
   });
 
   /**
+   * @description Compact trigger (the menu of a card): only the icon, the label as its accessible
+   *   name and tooltip, no chevron; it opens the same list.
+   * @input  compact true, triggerLabel 'Možnosti'; click.
+   * @output class --compact, aria-label / title 'Možnosti', no .btn-label, no svg; items listed.
+   */
+  it('has a compact icon-only trigger', () => {
+    fixture.componentRef.setInput('compact', true);
+    fixture.componentRef.setInput('triggerLabel', 'Možnosti');
+    fixture.detectChanges();
+    const trigger = fixture.nativeElement.querySelector('.action-menu-trigger') as HTMLButtonElement;
+    expect(trigger.classList).toContain('action-menu-trigger--compact');
+    expect([trigger.getAttribute('aria-label'), trigger.getAttribute('title')]).toEqual(['Možnosti', 'Možnosti']);
+    expect(trigger.querySelector('.btn-label')).toBeNull();
+    expect(trigger.querySelector('svg')).toBeNull();
+    expect(trigger.querySelector('.btn-icon')!.getAttribute('aria-hidden')).toBe('true');
+    trigger.click();
+    fixture.detectChanges();
+    expect(items().map(i => i.querySelector('.btn-label')!.textContent!.trim())).toEqual(['Export', 'Import']);
+  });
+
+  /**
    * @description Opening the menu lists the visible actions and positions it after render.
    * @input  click trigger; next tick
    * @output isOpen true; items 'Export', 'Import' (showIf false hidden); menuPosition set

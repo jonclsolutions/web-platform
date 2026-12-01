@@ -149,6 +149,13 @@
       "order": 28,
       "permission": null,
       "devNote": "ReleasesComponent, route 'core/releases' (bez oprávnění). Zdroj: api/resources/changelog/changelog.json (App\\Support\\Changelog\\Changelog) - změny se zapisují do 'unreleased' spolu s každou změnou kódu, deploy/release.sh (./dev.sh release <tag>) je přesune pod tag; release.yml odmítne tag bez sekce (changelog:check --release) a vytvoří GitHub Release (changelog:notes). GET core/releases (CoreReleaseController) - vydání do běžící verze (config app.version), jen jádro + aplikace dle oprávnění záložky. ReleaseNotesService sdílí verzi v sidebaru a ReleaseNoticeComponent (upozornění per modul, viděná verze v localStorage jsw_release_seen_<modul>). Veřejný changelog aplikace volitelně: AppManifest::publicChangelog() + GET public/releases/{app} (vypnuto pro web, shop i portál)."
+    },
+    {
+      "id": "system-status",
+      "group": "core",
+      "order": 29,
+      "permission": "sysadmin",
+      "devNote": "SystemStatusComponent, route 'core/system-status' (sysadminGuard, menu sysadminOnly - jen role sysadmin, žádné oprávnění). API core/system-status (CoreSystemStatusController, middleware 'sysadmin' = EnsureSysadmin: odmítnutí = 403 + bezpečnostní událost permission_denied). Kontroly: config/system_status.php (App\\Support\\SystemStatus\\Checks\\*), běh SystemStatus::run() - plánovač každých 10 min (system:check, routes/console.php) nebo tlačítko (1× za minutu, z DB); tabulky core_system_checks (7 dní) a core_system_heartbeats (queue = event JobPopping - queue:work i queue:listen, scheduler = Schedule::call každou minutu). E-maily SystemStatusAlerts (jen FAIL, users.notify_system_status - jen sysadmin, PUT core/system-status/notifications; hned, ne přes frontu; open_alerts + cooldown 60 min). Tečka Core: CoreNotificationSource kind core_system_status (jen sysadmin). Log serveru jen mimo Core → Logy (SystemStatus::log). Dokumentace deploy/system_status.md."
     }
   ]
 }

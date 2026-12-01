@@ -66,6 +66,16 @@ final class NotificationContext
     }
 
     /**
+     * @description Is the user a sysadmin? For the kinds of the parts open to the sysadmin role
+     *   only (Core → Stav systému) - no permission key gives them to anybody else.
+     * @return bool
+     */
+    public function isSysadmin(): bool
+    {
+        return $this->permissions === null;
+    }
+
+    /**
      * @description Since when the records of a kind are unread for the user: the last look, or
      *   now for a kind the user has never looked at (remembered as a first look).
      * @param string $kind Kind key.

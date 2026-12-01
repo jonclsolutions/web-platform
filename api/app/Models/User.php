@@ -56,7 +56,12 @@ class User extends Authenticatable
         'is_blocked', 'activated_at',
     ];
 
-    protected $hidden = ['user_password_hash'];
+    /**
+     * @description Never serialized: the password hash; `notify_system_status` (whether a sysadmin
+     *   wants the e-mails of the system status) is read only by the sysadmin endpoints of the
+     *   system status (CoreSystemStatusController) - no other answer carries it.
+     */
+    protected $hidden = ['user_password_hash', 'notify_system_status'];
 
     /**
      * @description Canonical form of a login e-mail: surrounding whitespace and invisible
@@ -91,6 +96,7 @@ class User extends Authenticatable
         'enable_2fa' => 'boolean',
         'two_fa_forced_by_admin' => 'boolean',
         'notify_security_alerts' => 'boolean',
+        'notify_system_status' => 'boolean',
         'is_blocked' => 'boolean',
         'activated_at' => 'datetime',
     ];

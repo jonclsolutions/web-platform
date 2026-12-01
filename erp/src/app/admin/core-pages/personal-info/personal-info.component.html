@@ -116,6 +116,21 @@
             <p class="setting-hint">{{ strings.notifications_security_hint }}</p>
           </div>
         }
+        <!-- E-mail when a system check fails (Core → Stav systému) - the sysadmin only; shown once
+             the stored choice was read from the API. -->
+        @if (isSysadmin && systemStatusEmailValue !== null) {
+          <div class="security-row-text">
+            <label class="security-toggle-label">
+              <input
+                type="checkbox"
+                [checked]="systemStatusEmailValue"
+                [disabled]="isSavingSystemStatusEmail"
+                (change)="onToggleSystemStatusEmail($event)">
+              {{ strings.notifications_system_status_label }}
+            </label>
+            <p class="setting-hint">{{ strings.notifications_system_status_hint }}</p>
+          </div>
+        }
       </div>
 
       <!-- Appearance: the colour mode of the administration - the account's choice (saved for it,
