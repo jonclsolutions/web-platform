@@ -41,7 +41,11 @@ abstract class AuditLog extends Model
      */
     public const ERROR_EVENTS = ['error', 'log_error', 'log_critical', 'log_alert', 'log_emergency'];
 
-    /** @description Rows carry only `created_at` (database default). */
+    /**
+     * @description Rows carry only `created_at`, set by the application (booted()) - never the
+     *   default of the database: its CURRENT_TIMESTAMP is UTC (MariaDB in a container, SQLite) and
+     *   the application reads the column in its own time zone (config app.timezone).
+     */
     public $timestamps = false;
 
     /** @var array<int, string> Columns written by LogsActivity. */
@@ -60,6 +64,17 @@ abstract class AuditLog extends Model
         'created_at'   => 'datetime',
         'context_data' => 'array',
     ];
+
+    /**
+     * @description A new row gets the time of the application (see $timestamps).
+     * @return void
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (AuditLog $log): void {
+            $log->created_at ??= now();
+        });
+    }
 
     /**
      * @description Account that triggered the event (null for a guest, a client of a portal or a

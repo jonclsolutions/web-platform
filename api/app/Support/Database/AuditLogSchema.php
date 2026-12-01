@@ -28,6 +28,8 @@ final class AuditLogSchema
     public static function columns(Blueprint $table, string $name): void
     {
         $table->increments('id');
+        // written by the application in its own zone (AuditLog::booted); the default of the
+        // database (UTC in the containers) is only a fallback for rows inserted by hand
         $table->dateTime('created_at')->useCurrent();
         $table->string('origin')->nullable();
         $table->string('event_type', 50);

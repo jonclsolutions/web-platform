@@ -323,11 +323,11 @@ describe('AdminLayoutComponent', () => {
   /**
    * @description Sidebar resizing works only inside 180–500 px (the longest word of a page name
    *   fits whole) and is saved on mouse up.
-   * @input  startResizing; mousemove x=100, x=170, x=300, x=900; mouseup
+   * @input  desktop window (1280 px); startResizing; mousemove x=100, x=170, x=300, x=900; mouseup
    * @output sidebarWidth 300 (100, 170 and 900 ignored); localStorage width '300'
    */
   it('resizes the sidebar within limits', () => {
-    if (window.innerWidth <= 768) { pending('needs a desktop-sized window'); }
+    spyOnProperty(window, 'innerWidth', 'get').and.returnValue(1280); // a desktop window, whatever the size of the test browser
     component.startResizing({ preventDefault: () => {} } as any);
     component.onMouseMove({ clientX: 100 } as any);
     component.onMouseMove({ clientX: 170 } as any);
@@ -341,11 +341,11 @@ describe('AdminLayoutComponent', () => {
 
   /**
    * @description On desktop the menu toggle is remembered, the page scroll is never locked.
-   * @input  wide window; toggleMenu()
+   * @input  desktop window (1280 px); toggleMenu()
    * @output isMenuOpen flipped; localStorage menu saved; scrollLock.lock() not called
    */
   it('toggleMenu() remembers the state on desktop', () => {
-    if (window.innerWidth <= 768) { pending('needs a desktop-sized window'); }
+    spyOnProperty(window, 'innerWidth', 'get').and.returnValue(1280); // a desktop window, whatever the size of the test browser
     component.ngOnInit();
     const before = component.isMenuOpen;
     component.toggleMenu();
@@ -641,12 +641,13 @@ describe('AdminLayoutComponent', () => {
    * @description Menu sections: expanded by default; the chevron collapses / expands a section and
    *   the choice is stored; a new layout reads it; opening a page of a collapsed section expands
    *   it; the narrow (closed) desktop menu shows every item.
-   * @input  sysadmin in core; click the "System" title; new instance; onGroupActive('core-system',
-   *         true); collapse again + isMenuOpen false.
+   * @input  desktop window (1280 px); sysadmin in core; click the "System" title; new instance;
+   *         onGroupActive('core-system', true); collapse again + isMenuOpen false.
    * @output aria-expanded true -> false, items hidden, storage ["core-system"]; restored collapsed;
    *         expanded again + storage []; closed menu: items not hidden.
    */
   it('collapses and remembers menu sections', () => {
+    spyOnProperty(window, 'innerWidth', 'get').and.returnValue(1280); // a desktop window (a narrow one closes the menu)
     ctx.auth.session.role = 'sysadmin';
     ctx.permissions.granted = new Set(['view-core']);
     component.ngOnInit();

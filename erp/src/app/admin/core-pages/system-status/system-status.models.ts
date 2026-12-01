@@ -116,6 +116,9 @@ export const CHECK_LIMITS: Readonly<Record<string, string>> = {
   scheduler: 'limit_scheduler',
   disk_space: 'limit_disk_space',
   certificate: 'limit_certificate',
+  backups: 'limit_backups',
+  system_updates: 'limit_system_updates',
+  host_status: 'limit_host_status',
 };
 
 /**

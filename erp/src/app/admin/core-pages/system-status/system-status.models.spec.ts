@@ -6,14 +6,17 @@
  * @created 2026
  * @description Unit tests of the pure helpers of Core → Stav systému: order of the checks,
  *   placeholders, texts of the results and limits (with fallbacks), the history grid of 7 days ×
- *   24 hours and the downloadable report (text, JSON, file name).
- * @dependencies system-status.models.ts only.
+ *   24 hours and the downloadable report (text, JSON, file name); the texts of every limit and of
+ *   the checks of the host in both languages of the admin.
+ * @dependencies system-status.models.ts; admin i18n cz / en.
  */
 
 import {
-  SystemCheckResult, SystemHistoryHour, SystemRun, TextLookup,
+  CHECK_LIMITS, SystemCheckResult, SystemHistoryHour, SystemRun, TextLookup,
   checkLabel, fillPlaceholders, historyGrid, limitText, localHourKey, reportFileName, reportJson, reportText, resultText, sortChecks, valuesOf,
 } from './system-status.models';
+import adminCz from '../../../../assets/i18n/admin/cz/cz.json';
+import adminEn from '../../../../assets/i18n/admin/en/en.json';
 
 describe('system-status.models', () => {
   /** A lookup over a small dictionary (null for a missing key). */
@@ -79,6 +82,35 @@ describe('system-status.models', () => {
     expect(limitText('disk_space', thresholds, texts, 'cs-CZ')).toBe('pod 15 % / 5 %');
     expect(limitText('storage', thresholds, texts, 'cs-CZ')).toBeNull();
     expect(limitText('database', thresholds, texts, 'cs-CZ')).toBeNull();
+  });
+
+  /**
+   * @description Every limit and every result of the checks of the host (backups, containers,
+   *   system_updates, host_status - API Checks\*) has its text in Czech and English, and a limit
+   *   names only thresholds of the API (config system_status.thresholds).
+   * @input CHECK_LIMITS; the codes of the four checks; the section system-status of cz.json, en.json.
+   * @output A text for each key in both; each placeholder of a limit is a known threshold.
+   */
+  it('has the texts of the limits and of the host checks in both languages', () => {
+    const thresholds = ['database_warn_ms', 'cache_warn_ms', 'queue_warn_minutes', 'queue_fail_minutes', 'failed_jobs_warn',
+      'failed_jobs_fail', 'scheduler_warn_minutes', 'scheduler_fail_minutes', 'disk_warn_percent', 'disk_fail_percent',
+      'certificate_warn_days', 'certificate_fail_days', 'backup_fail_hours', 'updates_warn_days', 'host_status_warn_minutes'];
+    const codes: Record<string, string[]> = {
+      backups: ['ok', 'local_only', 'remote_pending', 'remote_failed', 'remote_old', 'old', 'none', 'no_host_status'],
+      containers: ['ok', 'stopped', 'unhealthy', 'starting', 'unknown', 'no_host_status'],
+      system_updates: ['ok', 'pending', 'security_late', 'reboot', 'unknown', 'no_host_status'],
+      host_status: ['ok', 'stale', 'missing', 'invalid'],
+    };
+    for (const section of [adminCz['system-status'], adminEn['system-status']] as Array<Record<string, string>>) {
+      for (const key of Object.values(CHECK_LIMITS)) {
+        expect(section[key]).withContext(key).toBeTruthy();
+        for (const [, name] of section[key].matchAll(/\{([a-z_]+)\}/g)) expect(thresholds).withContext(key).toContain(name);
+      }
+      for (const [key, list] of Object.entries(codes)) {
+        expect(section[`check_${key}`]).withContext(key).toBeTruthy();
+        for (const code of list) expect(section[`result_${key}_${code}`]).withContext(`${key}.${code}`).toBeTruthy();
+      }
+    }
   });
 
   /**

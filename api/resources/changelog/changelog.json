@@ -13,6 +13,19 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "JS Servery: the first report of a server no longer shows a warning \"no report delivered yet\" - the check of the report itself is no longer sent with the report (its arrival is the proof)."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Logs: the time of an event is now stored in the time zone of the application - before, it was shown 1 hour early (2 hours in summer) and the filter of a day missed the events after midnight. The existing rows are moved by a migration."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "System status: four checks of the server itself - backups (the newest older than 26 h is an error), containers (a stopped or unhealthy service is an error), security updates and restart of the system, and the age of the host status written by deploy.sh every 10 minutes. JS Servery shows them too."
         }
     ],
     "releases": [

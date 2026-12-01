@@ -24,6 +24,10 @@ stránce **Core → Stav systému** a může si nechat posílat e-mail, když ko
 | Plánovač (`scheduler`) | signál mladší než 5 min | 5–15 min | starší než 15 min, nikdy neběžel |
 | Místo na disku (`disk_space`) | volno 15 % a víc | méně než 15 % | méně než 5 % |
 | Úložiště souborů (`storage`) | zkušební soubor na discích `local` a `public`; zapisovatelné `storage/logs` a `storage/framework/views` | – | cokoli nejde zapsat |
+| Zálohy (`backups`) | nejnovější úplná záloha (s `SHA256SUMS`) mladší než 26 h; kopie mimo server čerstvá, nenastavená nebo zatím žádná | kopie mimo server (`BACKUP_REMOTE`) selhala nebo je starší než 26 h | žádná záloha, nejnovější starší než 26 h |
+| Kontejnery (`containers`) | všechny služby `running` | služba se spouští (`starting`), Docker neodpověděl | služba neběží (`exited`, `restarting`…), `unhealthy` |
+| Aktualizace systému (`system_updates`) | žádná bezpečnostní aktualizace, nebo čekají nejvýš 7 dní | čekají déle než 7 dní, server potřebuje restart, nejde zjistit | – |
+| Stav serveru (`host_status`) | `status/host.json` zapsaný před méně než 30 min | chybí (i lokálně), nejde přečíst, starší než 30 min | – |
 | HTTPS certifikát (`certificate`) | 21 dní a víc | méně než 21 dní, nejde ověřit, adresa bez HTTPS | méně než 7 dní, vypršel |
 | Prostředí (`environment`) | `production`, klíč nastaven, ladění vypnuté | jiné prostředí | ladění zapnuté v produkci, chybí `APP_KEY` |
 | Odesílání e-mailů (`mail`) | skutečný mailer, upozornění doručena, za 24 h žádný neodeslaný e-mail | mailer `log` / `array` (všude), nedoručená upozornění Stavu systému, neodeslaný e-mail za 24 h | – |
@@ -31,7 +35,7 @@ stránce **Core → Stav systému** a může si nechat posílat e-mail, když ko
 | Hlášení na centrálu (`report`) | poslední hlášení doručené před méně než 30 min | nastavení neplatné, nic zatím nedoručeno, poslední doručené starší než 30 min | – |
 
 Kontrola, která se instalace netýká (fronta `sync` / `null` bez workeru, hlášení na centrálu bez
-nastavení `STATUS_REPORT_*`), je `skip` – šedá, „Netýká se“. Nic jiného se podle prostředí nemění: co by v produkci bylo varování, je varováním i
+nastavení `STATUS_REPORT_*`, zálohy / kontejnery / aktualizace bez `host.json`), je `skip` – šedá, „Netýká se“. Nic jiného se podle prostředí nemění: co by v produkci bylo varování, je varováním i
 lokálně.
 
 Limity jsou v `api/config/system_status.php` (`thresholds`); stránka je ukazuje pod každou
@@ -53,6 +57,7 @@ neskrývá, a proto tam některé neprojdou:
 | Prostředí – Varování | `APP_ENV=local` |
 | Odesílání e-mailů – Varování | mailer `log` |
 | Verze – Varování | `dev` (lokální kopie není sestavená jako vydání) |
+| Stav serveru – Varování | `host.json` píše jen `deploy.sh` na serveru; zálohy, kontejnery a aktualizace jsou proto „Netýká se“ |
 
 Prostředí lokálního vývoje ověřují jiné skripty (`./dev.sh`); Stav systému ukazuje skutečné
 podmínky produkčního serveru.
@@ -120,6 +125,26 @@ Kontrola `report` ukazuje, kdy bylo naposledy doručeno; po odeslání hlášen�
 takže uložený běh říká, jestli jeho vlastní hlášení prošlo. Do hlášení samotného se neposílá
 (ukazovala by jen předchozí doručení – na centrále je důkazem to, že hlášení přišlo). Vypnutí:
 prázdné `STATUS_REPORT_URL`. Připojení serveru: `deploy.sh report-to` (`deploy/js_servers.md`).
+
+### Stav hostitele (zálohy, kontejnery, aktualizace)
+
+Kontejnery API hostitele nevidí (žádný Docker socket, žádné SSH). Stav serveru jim proto zapisuje
+`deploy.sh host-status` – cron uživatele `deploy` každých 10 minut (`deploy.sh install-cron`,
+spouští ho každé vydání) – do `/srv/app/status/host.json`; `compose.prod.yaml` soubor připojí jen
+pro čtení jako `/var/www/host-status/host.json` (`system_status.host_status_file`). Formát 1, časy v
+unixových sekundách, `null` = nezjištěno:
+
+```json
+{"format":1,"written_at":1764676800,"release":"2026.12.2",
+ "backups":{"latest_at":1764643200,"count":8,"remote":"ok","remote_at":1764643500},
+ "containers":[{"service":"app","state":"running","health":"healthy"}],
+ "updates":{"security":0,"security_since":null,"reboot_required":false,"reboot_since":null}}
+```
+
+Bez tajemství, cest a osobních údajů. `App\Support\SystemStatus\HostStatus` vezme jen soubor
+formátu 1 a zkontroluje typ každé hodnoty – poškozený soubor je výsledek `invalid`, nikdy výjimka.
+Při vydání, návratu a záloze se zápis vynechá (kontejnery můžou stát schválně), další běh zapíše.
+Limity: `backup_fail_hours` (26), `updates_warn_days` (7), `host_status_warn_minutes` (30).
 
 ## 3. Co smí API a soubory obsahovat
 
@@ -193,14 +218,19 @@ konfiguraci.
 | Certifikát nejde ověřit | server se nedostane na vlastní doménu (DNS, firewall, NAT); zvenku ho ověří `./dev.sh verify` z vašeho počítače |
 | Selhané úlohy / e-maily | Core → Logy, `docker compose exec app php artisan queue:failed` |
 | Kontroly neběží | kontejner plánovače: `docker compose ps scheduler` |
+| Zálohy – žádná / stará | `./deploy.sh status`, `tail -n 50 logs/backup.log`; ruční záloha `./deploy.sh backup manual` |
+| Zálohy – kopie mimo server | `tail -n 50 logs/backup.log` (rclone / `BACKUP_REMOTE`) |
+| Kontejnery – služba stojí | `docker compose ps -a`, `docker compose logs --tail 100 <služba>`, `docker compose up -d` |
+| Aktualizace systému | jako root: `systemctl status unattended-upgrades`, `apt list --upgradable`; restart v klidné chvíli `reboot` |
+| Stav serveru chybí / je starý | `./deploy.sh install-cron`, `./deploy.sh check`, `systemctl status cron` |
 
 Po opravě stiskněte **Zkontrolovat teď** (nebo spusťte `system:check`) – potvrdí to i e-mail
 „vyřešeno“.
 
 ## 7. Další fáze (plán)
 
-- Stav hostitele (zálohy, kontejnery, bezpečnostní aktualizace) z `deploy.sh check --json`
-  systemd časovače, připojený do aplikace jen pro čtení.
+- ✅ Stav hostitele (zálohy, kontejnery, bezpečnostní aktualizace) z `deploy.sh host-status`
+  (cron uživatele `deploy`), připojený do aplikace jen pro čtení – kapitola 2.
 - ✅ Aplikace **JS Servery** (`js-servers`, jen sysadmin) na centrální instalaci: ostatní instalace
   posílají podepsaný souhrn, centrála ukazuje přehled a posílá e-maily – zapnutí, přidání serveru
   a řešení potíží: `deploy/js_servers.md`.

@@ -48,6 +48,10 @@ return [
         Checks\SchedulerCheck::class,
         Checks\DiskSpaceCheck::class,
         Checks\StorageCheck::class,
+        Checks\BackupsCheck::class,
+        Checks\ContainersCheck::class,
+        Checks\SystemUpdatesCheck::class,
+        Checks\HostStatusCheck::class,
         Checks\CertificateCheck::class,
         Checks\EnvironmentCheck::class,
         Checks\MailCheck::class,
@@ -76,7 +80,20 @@ return [
         /** Days until the HTTPS certificate expires: fewer = warning / failure. */
         'certificate_warn_days' => 21,
         'certificate_fail_days' => 7,
+        /** Age of the newest backup on the host (hours): older = failure (the nightly one did not run). */
+        'backup_fail_hours' => 26,
+        /** Days security updates of the host may wait (or a restart): longer = warning. */
+        'updates_warn_days' => 7,
+        /** Age of the host status written by deploy.sh (minutes): older = warning (its cron stopped). */
+        'host_status_warn_minutes' => 30,
     ],
+
+    /**
+     * The state of the host written by `deploy.sh host-status` (status/host.json of the server,
+     * mounted read-only by compose.prod.yaml) - checks backups, containers, system_updates and
+     * host_status (HostStatus).
+     */
+    'host_status_file' => '/var/www/host-status/host.json',
 
     /** Connection timeout of the certificate check (seconds). */
     'certificate_timeout_seconds' => 3,

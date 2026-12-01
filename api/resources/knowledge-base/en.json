@@ -4068,6 +4068,22 @@
                   "text": "The server can write files, uploads of the pages, logs and e-mail templates. Failure = writing does not work."
                 },
                 {
+                  "title": "Backups",
+                  "text": "Backups of deploy.sh on the server (the nightly one at 02:40 and one before every release). Failure when there is none or the newest is older than 26 h. Warning when the copy outside the server (BACKUP_REMOTE) failed or is old."
+                },
+                {
+                  "title": "Containers",
+                  "text": "Every service (proxy, app, queue, scheduler, db, redis) runs. Failure = a service stopped or fails its health check, warning = still starting."
+                },
+                {
+                  "title": "System updates",
+                  "text": "The server installs the security updates of Ubuntu every night by itself. Warning when they wait longer than 7 days or the server needs a restart."
+                },
+                {
+                  "title": "Host status (written)",
+                  "text": "Backups, containers and updates are written by deploy.sh host-status every 10 minutes (cron of the user deploy). Warning when the file is missing or older than 30 minutes. On a local copy it is always missing - nobody writes it there and the three checks above are Not applicable."
+                },
+                {
                   "title": "HTTPS certificate",
                   "text": "Days until the certificate of the public address expires. Warning below 21 days, failure below 7 days (Caddy renews it about a month ahead). An address without HTTPS = warning."
                 },

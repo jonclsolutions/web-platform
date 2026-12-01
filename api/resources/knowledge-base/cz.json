@@ -4068,6 +4068,22 @@
                   "text": "Server umí zapsat soubory, nahrávky stránek, logy a šablony e-mailů. Chyba = zápis nejde."
                 },
                 {
+                  "title": "Zálohy",
+                  "text": "Zálohy deploy.sh na serveru (noční ve 02:40 a před každým vydáním). Chyba, když žádná není nebo je nejnovější starší než 26 h. Varování, když kopie mimo server (BACKUP_REMOTE) selhala nebo je stará."
+                },
+                {
+                  "title": "Kontejnery",
+                  "text": "Všechny služby (proxy, app, queue, scheduler, db, redis) běží. Chyba = služba stojí nebo neprošla kontrolou zdraví, varování = teprve se spouští."
+                },
+                {
+                  "title": "Aktualizace systému",
+                  "text": "Bezpečnostní aktualizace Ubuntu instaluje server každou noc sám. Varování, když čekají déle než 7 dní nebo server potřebuje restart."
+                },
+                {
+                  "title": "Stav serveru (zápis)",
+                  "text": "Zálohy, kontejnery a aktualizace zapisuje deploy.sh host-status každých 10 minut (cron uživatele deploy). Varování, když zápis chybí nebo je starší než 30 minut. Lokálně chybí vždy - tam ho nikdo nepíše a tři kontroly výše jsou Netýká se."
+                },
+                {
                   "title": "HTTPS certifikát",
                   "text": "Dny do konce certifikátu veřejné adresy. Varování pod 21 dní, chyba pod 7 dní (Caddy ho obnovuje sám asi měsíc předem). Adresa bez HTTPS = varování."
                 },

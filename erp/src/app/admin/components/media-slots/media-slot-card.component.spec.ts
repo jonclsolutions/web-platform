@@ -169,6 +169,8 @@ describe('MediaSlotCardComponent', () => {
    *   side a browser canvas takes); a broken "PNG".
    * @output confirm(warn_title, "warn_small warn_shape"); no upload, then one; alerts
    *   error_dimensions and error_type_image; still one upload.
+   * @note The browser decodes four real images here (one 16385 px wide); on a busy runner that
+   *   once took over the 5 s limit - the time limit is raised as a margin.
    */
   it('asks about a small or differently shaped image and refuses an oversized one', async () => {
     ctx.confirm.open.and.returnValue(Promise.resolve(false));
@@ -187,7 +189,7 @@ describe('MediaSlotCardComponent', () => {
     expect(ctx.alert.open).toHaveBeenCalledWith('media-slots.error_title', 'media-slots.error_type_image', 'warning');
     expect(ctx.dataHandler.uploadWithProgress).toHaveBeenCalledTimes(1);
     expect(mediaImageWarnings({ width: 1300, height: 790 }, 1600, 971)).toEqual([]);
-  });
+  }, 20_000);
 
   /**
    * @description A large image is scaled down in the browser before the upload to what the page
