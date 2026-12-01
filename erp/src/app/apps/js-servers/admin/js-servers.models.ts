@@ -4,7 +4,7 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Types of the API of JS Servery (js-servers/servers…) and pure helpers of its pages:
+ * @description Types of the API of JS Servery (js-servers/servers…, js-servers/settings) and pure helpers of its pages:
  *   the state of a server, problems first, the counts of the states, the history in the shape of
  *   the shared grid, the commands for SSH, the age of a report, the check of a domain (the same
  *   rule as the API).
@@ -134,6 +134,24 @@ export function sshCommands(domain: string): string {
   return `ssh deploy@${domain}\ncd /srv/app && ./deploy.sh status`;
 }
 
+/** Answer of `js-servers/settings`: the own choice of the e-mails and how their delivery goes. */
+export interface AlertSettings {
+  /** The signed-in sysadmin gets the e-mails. */
+  email: boolean;
+  /** Accounts that get them now (sysadmins with the e-mails on, active, allowed). */
+  recipients: number;
+  /** E-mails waiting for the next run (not delivered yet). */
+  pending: number;
+  /** Time of the last run of the evaluation (null = unknown). */
+  last_run_at: string | null;
+  /** A server is silent after this many minutes without a report. */
+  silent_after_minutes: number;
+  /** The evaluation runs every this many minutes. */
+  interval_minutes: number;
+  /** The same problem opens again at most once in this many minutes. */
+  cooldown_minutes: number;
+}
+
 /**
  * @description Whole minutes since a time (never below 0).
  * @param iso ISO time (null = none).
@@ -142,4 +160,17 @@ export function sshCommands(domain: string): string {
  */
 export function minutesSince(iso: string | null, now: number): number | null {
   return iso ? Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000)) : null;
+}
+
+/**
+ * @description The text of an age: its key in the section `js-servers` and its values -
+ *   "právě teď" / "před 3 min" / "před 2 h" / "před 1 d".
+ * @param minutes Whole minutes.
+ * @returns { key, values } of the text.
+ */
+export function ageText(minutes: number): { key: string; values: Record<string, number> } {
+  if (minutes < 1) return { key: 'ago_now', values: {} };
+  if (minutes < 60) return { key: 'ago_minutes', values: { minutes } };
+  if (minutes < 1440) return { key: 'ago_hours', values: { hours: Math.floor(minutes / 60) } };
+  return { key: 'ago_days', values: { days: Math.floor(minutes / 1440) } };
 }

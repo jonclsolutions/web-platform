@@ -1,0 +1,67 @@
+<!--
+    @file: js-servers-settings.component.html
+    @path: /src/app/apps/js-servers/admin/settings/js-servers-settings.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page "Nastavení" of JS Servery: the own choice of the e-mails (checkbox with its
+        explanation), the delivery (who gets them, waiting e-mails, the last evaluation, the
+        rules), a warning when the evaluation stopped; the error of a failed load with retry.
+    @dependencies: JsServersSettingsComponent
+-->
+<div class="wp-page ss-page">
+
+  <app-page-header [title]="strings.settings_title" />
+
+  @if (loadFailed() && settings() === null) {
+    <div class="ss-note ss-note--fail" role="alert">
+      <span>{{ strings.settings_load_failed }}</span>
+      <button type="button" class="ss-link" (click)="load()">{{ strings.retry }}</button>
+    </div>
+  } @else if (settings(); as s) {
+    @if (stale()) {
+      <div class="ss-note ss-note--fail" role="alert">{{ strings.settings_stale }}</div>
+    }
+
+    <section class="jsset-section" aria-labelledby="jsset-email">
+      <h2 class="wp-section-title" id="jsset-email">{{ strings.settings_email_title }}</h2>
+      <div class="jsset-card">
+        <label class="jsset-toggle">
+          <input type="checkbox" [checked]="s.email" [disabled]="saving()" (change)="onToggle($event)" />
+          {{ strings.settings_email_label }}
+        </label>
+        <p class="jsset-hint">{{ fill('settings_email_hint', { minutes: s.silent_after_minutes }) }}</p>
+      </div>
+    </section>
+
+    <section class="jsset-section" aria-labelledby="jsset-delivery">
+      <h2 class="wp-section-title" id="jsset-delivery">{{ strings.settings_delivery_title }}</h2>
+      <dl class="jsset-card jsset-facts">
+        <div class="jsset-fact">
+          <dt>{{ strings.settings_recipients }}</dt>
+          <dd>{{ fill('settings_recipients_value', { count: s.recipients }) }}</dd>
+        </div>
+        <div class="jsset-fact">
+          <dt>{{ strings.settings_pending }}</dt>
+          <dd [class.jsset-warn]="s.pending > 0">{{ s.pending > 0 ? fill('settings_pending_value', { count: s.pending }) : strings.settings_pending_none }}</dd>
+        </div>
+        <div class="jsset-fact">
+          <dt>{{ strings.settings_last_run }}</dt>
+          <dd>
+            @if (s.last_run_at) {
+              {{ s.last_run_at | adminDate:'datetime' }} ({{ lastRunAge() }})
+            } @else {
+              {{ strings.settings_last_run_never }}
+            }
+          </dd>
+        </div>
+        <div class="jsset-fact">
+          <dt>{{ strings.settings_rules }}</dt>
+          <dd>{{ fill('settings_rules_value', { silent: s.silent_after_minutes, interval: s.interval_minutes, cooldown: s.cooldown_minutes }) }}</dd>
+        </div>
+      </dl>
+    </section>
+  } @else {
+    <p class="ss-empty">{{ strings.loading }}</p>
+  }
+</div>

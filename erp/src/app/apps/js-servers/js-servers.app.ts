@@ -34,6 +34,7 @@ export const JS_SERVERS_APP: AppManifest = {
     {
       key: 'js-servers-system', labelKey: 'nav_group_system',
       items: [
+        { path: 'settings', permission: null, sysadminOnly: true, labelKey: 'nav_js_servers_settings', keywords: ['nastavení', 'e-maily', 'upozornění', 'notifikace', 'settings', 'e-mails', 'alerts', 'notifications'], icon: 'settings' },
         { path: 'logs', permission: null, sysadminOnly: true, labelKey: 'nav_js_servers_logs', keywords: ['logy', 'záznamy', 'audit', 'logs'], icon: 'file-lines' },
       ],
     },

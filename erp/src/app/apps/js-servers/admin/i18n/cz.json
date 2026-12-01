@@ -4,7 +4,8 @@
     "app_description_js_servers": "Přehled serverů klientů – stav jejich instalací na jednom místě (jen sysadmin).",
     "nav_js_servers_logs": "Logy",
     "nav_js_servers_servers": "Servery",
-    "nav_group_js_servers": "Přehled"
+    "nav_group_js_servers": "Přehled",
+    "nav_js_servers_settings": "Nastavení"
   },
   "knowledge-base": {
     "nav_group_js-servers": "JS Servery"
@@ -20,7 +21,10 @@
     "event_export": "Export",
     "event_error": "Chyba",
     "module_js_servers_server": "Servery",
-    "module_export": "Export"
+    "module_export": "Export",
+    "event_alerts_on": "Zapnutí e-mailů",
+    "event_alerts_off": "Vypnutí e-mailů",
+    "module_js_servers_alerts": "E-maily"
   },
   "js-servers": {
     "servers_title": "Servery",
@@ -104,6 +108,25 @@
     "unblock_confirm_title": "Odblokovat server?",
     "unblock_confirm_text": "Server {name} bude moct zase posílat hlášení.",
     "delete_confirm_title": "Smazat server?",
-    "delete_confirm_text": "Server {name} i celá jeho historie se smažou. Jeho další hlášení budou odmítnuta."
+    "delete_confirm_text": "Server {name} i celá jeho historie se smažou. Jeho další hlášení budou odmítnuta.",
+    "settings_title": "Nastavení",
+    "settings_load_failed": "Nastavení se nepodařilo načíst.",
+    "settings_stale": "E-maily se teď nevyhodnocují – poslední vyhodnocení je starší než 15 minut nebo žádné neproběhlo. Plánovač centrály asi neběží: zkontrolujte Core → Stav systému.",
+    "settings_email_title": "E-maily",
+    "settings_email_label": "Posílat mi e-maily o serverech",
+    "settings_email_hint": "Jen pro sysadmina a jen vám. Když server pošle hlášení s chybou nebo se neozve {minutes} minut, přijde jeden e-mail – a další, až se problém vyřeší (i když server zablokujete nebo smažete). Varování a servery, které zatím nehlásí, e-mailem nechodí – ukazuje je tečka u Serverů.",
+    "settings_delivery_title": "Doručování",
+    "settings_recipients": "E-maily dostávají",
+    "settings_recipients_value": "sysadmini: {count}",
+    "settings_pending": "Čeká na odeslání",
+    "settings_pending_none": "nic",
+    "settings_pending_value": "e-maily: {count} – další pokus při příštím vyhodnocení",
+    "settings_last_run": "Poslední vyhodnocení",
+    "settings_last_run_never": "zatím neproběhlo",
+    "settings_rules": "Pravidla",
+    "settings_rules_value": "neozval se = bez hlášení {silent} min · vyhodnocení každých {interval} min · stejný problém nejvýš jednou za {cooldown} min"
+  },
+  "notifications": {
+    "kind_js_servers_problems": "Servery s problémem"
   }
 }

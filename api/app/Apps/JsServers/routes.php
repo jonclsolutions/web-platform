@@ -15,10 +15,12 @@
  * @note `POST js-servers/report` - the reports of the servers: no sign-in, the HMAC signature of
  *   the key of the server (ReportController / ReportReceiver), 60 per minute per address (route) and
  *   20 per minute per server (controller).
- * @dependencies ServerController, ServerReportController, JsServersLogController, ReportController; middleware
+ * @dependencies ServerController, ServerReportController, AlertSettingsController, JsServersLogController,
+ *   ReportController; middleware
  *   `auth:sanctum`, `sysadmin`, `throttle`.
  */
 
+use App\Apps\JsServers\Http\Controllers\AlertSettingsController;
 use App\Apps\JsServers\Http\Controllers\JsServersLogController;
 use App\Apps\JsServers\Http\Controllers\ReportController;
 use App\Apps\JsServers\Http\Controllers\ServerController;
@@ -38,6 +40,10 @@ Route::middleware(['auth:sanctum', 'sysadmin', 'throttle:300,1'])->prefix('js-se
     Route::get('servers/{id}/reports', [ServerReportController::class, 'index']);
     Route::get('servers/{id}/reports/hour', [ServerReportController::class, 'hour']);
     Route::get('servers/{id}/reports/{reportId}', [ServerReportController::class, 'show']);
+
+    // ── js-servers/settings (the own choice of the e-mails, their delivery) ─────
+    Route::get('settings', [AlertSettingsController::class, 'show']);
+    Route::put('settings', [AlertSettingsController::class, 'update'])->middleware('throttle:30,1,js-servers-settings');
 
     // ── js-servers/logs (audit log of the application) ────────────────────────
     Route::get('logs', [JsServersLogController::class, 'index']);

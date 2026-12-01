@@ -8,6 +8,13 @@
       "devNote": "ServersComponent (route 'js-servers/servers') and ServerDetailComponent ('js-servers/servers/:id'), both appAccessGuard + sysadminGuard. API js-servers/servers (ServerController: list with state blocked|never|silent|ok|warn|fail, add / edit / block, POST {id}/key and DELETE with RequiresPasswordConfirmation, the key shown once in data.credentials, Cache-Control no-store), js-servers/servers/{id}/reports (ServerReportController: overview, ?hour, one report). The results and the grid are the shared core components StatusChecksComponent / StatusHistoryGridComponent (texts of the core section system-status). Silent = no report for js-servers.silent_after_minutes (30)."
     },
     {
+      "id": "js-servers-settings",
+      "group": "js-servers",
+      "order": 20,
+      "permission": "sysadmin",
+      "devNote": "JsServersSettingsComponent (route 'js-servers/settings', appAccessGuard + sysadminGuard). API GET/PUT js-servers/settings (AlertSettingsController: the own choice - table js_servers_recipients, a change logged alerts_on / alerts_off; recipients, pending, last_run_at, rules). E-mails: ServerAlerts run by js-servers:alerts every 5 minutes (ServerAlertMail, view js-servers::emails.alert): problems = failing checks of the last report + _silent (no report for js-servers.silent_after_minutes); state per server in js_servers_alerts (open: told accounts, resolved: waiting accounts; no FK - a deleted server keeps its row until the resolved e-mail); same delivery rules as SystemStatusAlerts (undelivered again, transport down stops the run, cooldown js-servers.alert_cooldown_minutes, cache lock); no new silent problem until the evaluation ran 30 min without a pause > 15 min (outage of the central installation). Badge: JsServersNotificationSource (attention js_servers_problems: fail, silent, warn, never)."
+    },
+    {
       "id": "js-servers-logs",
       "group": "js-servers",
       "order": 900,

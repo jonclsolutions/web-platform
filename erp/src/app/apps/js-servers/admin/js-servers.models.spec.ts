@@ -9,7 +9,7 @@
  * @dependencies js-servers.models.
  */
 
-import { DOMAIN_PATTERN, JsServer, minutesSince, sortServers, sshCommands, stateCounts, toGridHistory } from './js-servers.models';
+import { DOMAIN_PATTERN, JsServer, ageText, minutesSince, sortServers, sshCommands, stateCounts, toGridHistory } from './js-servers.models';
 
 describe('js-servers.models', () => {
   const server = (id: number, name: string, state: JsServer['state']): JsServer => ({
@@ -37,8 +37,10 @@ describe('js-servers.models', () => {
   /**
    * @description The history in the shape of the grid, the SSH commands, the age in whole
    *   minutes (never negative, null without a time) and the domain rule of the API.
-   * @input An hour with report 7; firma.cz; 90 s ago, in the future, null; domains.
-   * @output run_id 7; two lines; 1, 0, null; valid / invalid as the API.
+   * @input An hour with report 7; firma.cz; 90 s ago, in the future, null; domains; ages 0, 59,
+   *   60, 1439, 1440 minutes.
+   * @output run_id 7; two lines; 1, 0, null; valid / invalid as the API; ago_now, 59 min, 1 h,
+   *   23 h, 1 d.
    */
   it('has the small helpers', () => {
     expect(toGridHistory([{ hour: '2026-12-01T14:00:00Z', status: 'fail', runs: 3, report_id: 7 }]))
@@ -48,6 +50,10 @@ describe('js-servers.models', () => {
     expect(minutesSince(new Date(now - 90_000).toISOString(), now)).toBe(1);
     expect(minutesSince(new Date(now + 90_000).toISOString(), now)).toBe(0);
     expect(minutesSince(null, now)).toBeNull();
+    expect([0, 59, 60, 1439, 1440].map(ageText)).toEqual([
+      { key: 'ago_now', values: {} }, { key: 'ago_minutes', values: { minutes: 59 } }, { key: 'ago_hours', values: { hours: 1 } },
+      { key: 'ago_hours', values: { hours: 23 } }, { key: 'ago_days', values: { days: 1 } },
+    ]);
     for (const valid of ['firma.cz', 'www.jonclsolutions.com', 'xn--hkyrky-ptac70bc.cz']) expect(DOMAIN_PATTERN.test(valid)).withContext(valid).toBeTrue();
     for (const invalid of ['localhost', 'https://x.cz', 'x.cz:443', '1.2.3.4', '-a.cz', 'a..cz', 'X.CZ']) expect(DOMAIN_PATTERN.test(invalid)).withContext(invalid).toBeFalse();
   });

@@ -22,5 +22,7 @@ export const JS_SERVERS_ADMIN_ROUTES: Routes = [
   { path: 'servers', loadComponent: () => import('./servers/servers.component').then(m => m.ServersComponent), data: { help: 'js-servers-servers' }, canActivate: [sysadminGuard] },
   // the detail of a server - part of the page Servery (the same rule and manual page)
   { path: 'servers/:id', loadComponent: () => import('./server-detail/server-detail.component').then(m => m.ServerDetailComponent), data: { help: 'js-servers-servers' }, canActivate: [sysadminGuard] },
+  // the own choice of the e-mails about the servers and their delivery
+  { path: 'settings', loadComponent: () => import('./settings/js-servers-settings.component').then(m => m.JsServersSettingsComponent), data: { help: 'js-servers-settings' }, canActivate: [sysadminGuard] },
   { path: 'logs', loadComponent: () => import('../../../admin/components/audit-log-page/audit-log-page.component').then(m => m.AuditLogPageComponent), data: { help: 'js-servers-logs', auditLog: JS_SERVERS_AUDIT_LOG }, canActivate: [sysadminGuard] },
 ];

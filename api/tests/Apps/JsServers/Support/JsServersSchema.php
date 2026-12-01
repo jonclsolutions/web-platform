@@ -61,5 +61,19 @@ final class JsServersSchema
             $t->unsignedSmallInteger('warnings')->default(0);
             $t->unique(['server_id', 'nonce']);
         });
+        Schema::create('js_servers_recipients', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
+            $t->timestamp('created_at')->nullable();
+        });
+        Schema::create('js_servers_alerts', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('server_id')->unique();
+            $t->string('name', 120);
+            $t->string('domain', 253);
+            $t->json('open');
+            $t->json('resolved');
+            $t->timestamps();
+        });
     }
 }

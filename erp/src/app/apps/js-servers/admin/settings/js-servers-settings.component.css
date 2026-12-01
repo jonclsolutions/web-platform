@@ -1,0 +1,96 @@
+/*
+    @file: js-servers-settings.component.css
+    @path: /src/app/apps/js-servers/admin/settings/js-servers-settings.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page "Nastavení" of JS Servery: two cards - the checkbox of the e-mails with its
+        explanation, the facts of the delivery (label | value; on a narrow page the value goes
+        under its label). Only colour tokens - the dark mode follows by itself.
+    @dependencies: admin/shared-styles/status.css (.ss-page, .ss-note, .ss-link, .ss-empty)
+*/
+
+/*
+    @module: Sections and cards
+    @usage: .jsset-section, .jsset-card
+*/
+.jsset-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jsset-card {
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--color-white);
+  border: 1px solid var(--color-sand-200);
+  border-radius: 14px;
+}
+
+/*
+    @module: The choice of the e-mails
+    @usage: .jsset-toggle, .jsset-hint
+*/
+.jsset-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-zinc-900);
+  cursor: pointer;
+  user-select: none;
+}
+
+.jsset-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-zinc-900);
+  cursor: pointer;
+}
+
+.jsset-toggle input[type="checkbox"]:disabled { cursor: progress; }
+
+.jsset-hint {
+  margin: 6px 0 0 24px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--color-zinc-600);
+}
+
+/*
+    @module: Facts of the delivery
+    @usage: .jsset-facts, .jsset-fact, .jsset-warn
+*/
+.jsset-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jsset-fact {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) 1fr;
+  gap: 2px 16px;
+  font-size: 0.82rem;
+}
+
+.jsset-fact dt { color: var(--color-zinc-600); }
+
+.jsset-fact dd {
+  margin: 0;
+  color: var(--color-zinc-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.jsset-fact dd.jsset-warn {
+  color: var(--color-amber-700);
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .jsset-fact { grid-template-columns: 1fr; }
+  .jsset-hint { margin-left: 0; }
+}

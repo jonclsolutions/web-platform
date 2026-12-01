@@ -4,7 +4,8 @@
     "app_description_js_servers": "The servers of the clients - the state of their installations in one place (sysadmin only).",
     "nav_js_servers_logs": "Logs",
     "nav_js_servers_servers": "Servers",
-    "nav_group_js_servers": "Overview"
+    "nav_group_js_servers": "Overview",
+    "nav_js_servers_settings": "Settings"
   },
   "knowledge-base": {
     "nav_group_js-servers": "JS Servery"
@@ -20,7 +21,10 @@
     "event_export": "Export",
     "event_error": "Error",
     "module_js_servers_server": "Servers",
-    "module_export": "Export"
+    "module_export": "Export",
+    "event_alerts_on": "E-mails switched on",
+    "event_alerts_off": "E-mails switched off",
+    "module_js_servers_alerts": "E-mails"
   },
   "js-servers": {
     "servers_title": "Servers",
@@ -104,6 +108,25 @@
     "unblock_confirm_title": "Unblock the server?",
     "unblock_confirm_text": "The server {name} may send reports again.",
     "delete_confirm_title": "Delete the server?",
-    "delete_confirm_text": "The server {name} and its whole history are deleted. Its next reports are refused."
+    "delete_confirm_text": "The server {name} and its whole history are deleted. Its next reports are refused.",
+    "settings_title": "Settings",
+    "settings_load_failed": "The settings could not be loaded.",
+    "settings_stale": "The e-mails are not being evaluated – the last evaluation is older than 15 minutes or none ran. The scheduler of the central installation is probably down: check Core → System status.",
+    "settings_email_title": "E-mails",
+    "settings_email_label": "Send me e-mails about the servers",
+    "settings_email_hint": "For the sysadmin only and only to you. When a server sends a report with a failure or stays silent for {minutes} minutes, you get one e-mail – and one more when the problem is gone (also when you block or delete the server). Warnings and servers that do not report yet are not e-mailed – the dot at Servers shows them.",
+    "settings_delivery_title": "Delivery",
+    "settings_recipients": "Sent to",
+    "settings_recipients_value": "sysadmins: {count}",
+    "settings_pending": "Waiting to be sent",
+    "settings_pending_none": "nothing",
+    "settings_pending_value": "e-mails: {count} – sent again at the next evaluation",
+    "settings_last_run": "Last evaluation",
+    "settings_last_run_never": "none yet",
+    "settings_rules": "Rules",
+    "settings_rules_value": "silent = no report for {silent} min · evaluated every {interval} min · the same problem at most once in {cooldown} min"
+  },
+  "notifications": {
+    "kind_js_servers_problems": "Servers with a problem"
   }
 }

@@ -16,13 +16,17 @@
  *   is never seeded nor granted (AppManifest::openTo() ignores it for this application).
  * @note The central installation never connects to the servers of the clients and never runs
  *   anything on them - the clients send, it only receives (deploy/js_servers.md).
- * @dependencies AppManifest; JsServersLog, PruneReportsCommand; config.php (`config('js-servers.…')`).
+ * @dependencies AppManifest; JsServersLog, PruneReportsCommand, SendAlertsCommand, ServerAlerts,
+ *   JsServersNotificationSource; config.php (`config('js-servers.…')`).
  */
 
 namespace App\Apps\JsServers;
 
 use App\Apps\JsServers\Console\PruneReportsCommand;
+use App\Apps\JsServers\Console\SendAlertsCommand;
 use App\Apps\JsServers\Models\JsServersLog;
+use App\Apps\JsServers\Services\JsServersNotificationSource;
+use App\Apps\JsServers\Support\ServerAlerts;
 use App\Support\Apps\AppManifest;
 use Illuminate\Console\Scheduling\Schedule;
 
@@ -55,17 +59,27 @@ final class JsServersApp extends AppManifest
     /** @description See AppManifest::commands(). */
     public function commands(): array
     {
-        return [PruneReportsCommand::class];
+        return [PruneReportsCommand::class, SendAlertsCommand::class];
+    }
+
+    /** @description See AppManifest::notificationSources() - the servers with a problem (sysadmin only). */
+    public function notificationSources(): array
+    {
+        return [JsServersNotificationSource::class];
     }
 
     /**
      * @description See AppManifest::schedule() - the reports older than 7 days go every hour (GDPR
-     *   storage limitation, although they hold technical data only).
+     *   storage limitation, although they hold technical data only); the e-mails about the problems
+     *   of the servers every 5 minutes (ServerAlerts - no withoutOverlapping(): its lock lives in
+     *   the cache and the e-mails must go without it too, ServerAlerts::run() holds its own).
      * @param Schedule $schedule The scheduler.
      * @return void
      */
     public function schedule(Schedule $schedule): void
     {
         $schedule->command(PruneReportsCommand::class)->hourly()->name('js-servers-prune');
+        $schedule->command(SendAlertsCommand::class)->cron('*/' . ServerAlerts::INTERVAL_MINUTES . ' * * * *')
+            ->runInBackground()->name('js-servers-alerts');
     }
 }

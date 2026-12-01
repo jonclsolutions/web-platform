@@ -19,6 +19,6 @@ export const JS_SERVERS_AUDIT_LOG: AuditLogPageConfig = {
   section: 'js-servers-logs',
   // the page is the sysadmin's only (no permissions in this application)
   reportPermission: '',
-  eventTypes: ['create', 'update', 'block', 'unblock', 'key_rotated', 'hard_delete', 'export', 'error'],
-  modules: ['JsServersServer', 'Export'],
+  eventTypes: ['create', 'update', 'block', 'unblock', 'key_rotated', 'hard_delete', 'alerts_on', 'alerts_off', 'export', 'error'],
+  modules: ['JsServersServer', 'JsServersAlerts', 'Export'],
 };

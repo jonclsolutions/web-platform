@@ -28,7 +28,7 @@ import { AdminIconComponent } from '../../../../admin/components/admin-icon/admi
 import { ServerFormComponent } from '../server-form/server-form.component';
 import { ServerCredentialsComponent } from '../server-credentials/server-credentials.component';
 import {
-  JsServer, PROBLEM_STATES, STATE_ORDER, ServerState, ServerWithCredentials, minutesSince, sortServers, stateCounts,
+  JsServer, PROBLEM_STATES, STATE_ORDER, ServerState, ServerWithCredentials, ageText, minutesSince, sortServers, stateCounts,
 } from '../js-servers.models';
 
 @Component({
@@ -146,10 +146,8 @@ export class ServersComponent implements OnInit {
    * @param minutes Whole minutes.
    */
   age(minutes: number): string {
-    if (minutes < 1) return this.text('ago_now') ?? '';
-    if (minutes < 60) return this.fill('ago_minutes', { minutes });
-    if (minutes < 1440) return this.fill('ago_hours', { hours: Math.floor(minutes / 60) });
-    return this.fill('ago_days', { days: Math.floor(minutes / 1440) });
+    const age = ageText(minutes);
+    return this.fill(age.key, age.values);
   }
 
   /**

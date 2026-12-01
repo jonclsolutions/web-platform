@@ -87,7 +87,7 @@
             },
             {
               "type": "text",
-              "content": "Seznam řadí servery s problémem nahoru; přepínač Jen problémy skryje ostatní. Stránka se sama obnovuje každou minutu."
+              "content": "Seznam řadí servery s problémem nahoru; přepínač Jen problémy skryje ostatní. Stránka se sama obnovuje každou minutu. Servery s problémem ukazuje i oranžová tečka u záložky; e-maily o chybách a výpadcích si zapnete v Nastavení."
             }
           ]
         },
@@ -120,6 +120,87 @@
                 "Hlášení je podepsané (HMAC-SHA256), platí jen 5 minut a jde přijmout jen jednou; nepodepsané, cizí nebo opakované hlášení se odmítne.",
                 "Hlášení obsahuje jen technický stav – žádné osobní údaje, hesla ani adresy. Drží se 7 dní."
               ]
+            }
+          ]
+        }
+      ]
+    },
+    "js-servers-settings": {
+      "navLabel": "Nastavení",
+      "header": "JS Servery – e-maily o serverech",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Když server klienta začne mít problém, centrála pošle e-mail – sysadminům, kteří si ho tady zapnou. Jeden e-mail o problému a jeden, až zmizí."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "E-maily dostává jen role sysadmin a jen ten, kdo si je sám zapne (každý jen pro sebe). E-maily Stavu systému samotné centrály se zapínají zvlášť v Můj účet → Předvolby."
+            }
+          ]
+        },
+        {
+          "key": "chapter-01",
+          "heading": "01. Kdy přijde e-mail",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Nová chyba",
+                  "text": "Poslední hlášení serveru obsahuje chybu (červenou kontrolu) – jeden e-mail za každou novou chybu."
+                },
+                {
+                  "title": "Neozval se",
+                  "text": "Server neposlal hlášení 30 minut – vypadl server, plánovač nebo spojení."
+                },
+                {
+                  "title": "Vyřešeno",
+                  "text": "Chyba zmizela nebo server zase hlásí; přijde i tehdy, když server zablokujete nebo smažete (napíše proč)."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Jeden e-mail vyjmenuje všechny servery, kterých se týká. Varování a servery, které zatím nehlásí, e-mailem nechodí – ukazuje je oranžová tečka u Serverů a u záložky JS Servery."
+            }
+          ]
+        },
+        {
+          "key": "chapter-02",
+          "heading": "02. Žádný e-mail se neztratí",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Vyhodnocuje se každých 5 minut. E-mail, který se nepodařilo doručit, se zkusí znovu při dalším vyhodnocení – dokud neodejde. Kolik jich čeká, ukazuje Doručování.",
+                "Kdo si e-maily zapne během problému, dostane e-mail o problémech, které právě trvají; kdo si je vypne, už nedostane ani e-mail o vyřešení.",
+                "Server, který se pořád zapíná a vypíná, zahlcovat nebude: stejný problém se znovu ohlásí nejvýš jednou za 60 minut (e-mail počká, nezahodí se).",
+                "Po výpadku centrály by se zdálo, že všechny servery mlčí (jejich hlášení se mezitím ztratila). Proto se Neozval se ohlásí až po 30 minutách nepřetržitého vyhodnocování – žádný falešný poplach."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-03",
+          "heading": "03. Doručování",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "E-maily dostávají: kolik sysadminů je má zapnuté (aktivní, neblokovaný účet, povolená e-mailová adresa).",
+                "Čeká na odeslání: e-maily, které se zatím nepodařilo doručit – další pokus při příštím vyhodnocení.",
+                "Poslední vyhodnocení: kdy naposledy proběhlo. Je-li starší než 15 minut, stránka ukáže varování – plánovač centrály asi neběží (zkontrolujte Core → Stav systému)."
+              ]
+            },
+            {
+              "type": "note",
+              "content": "E-maily odcházejí hned (ne přes frontu), aby je nezdržel ani zastavený worker. Když poštovní server neodpovídá, vyhodnocení odesílání přeruší a zkusí to za 5 minut."
             }
           ]
         }

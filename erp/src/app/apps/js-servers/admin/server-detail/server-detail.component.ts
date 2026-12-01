@@ -40,7 +40,7 @@ import { HistoryCell } from '../../../../admin/core-pages/system-status/system-s
 import { ServerFormComponent } from '../server-form/server-form.component';
 import { ServerCredentialsComponent } from '../server-credentials/server-credentials.component';
 import {
-  JsServer, ServerOverview, ServerReport, ServerReportSummary, ServerState, ServerWithCredentials, minutesSince, sshCommands, toGridHistory,
+  JsServer, ServerOverview, ServerReport, ServerReportSummary, ServerState, ServerWithCredentials, ageText, minutesSince, sshCommands, toGridHistory,
 } from '../js-servers.models';
 
 @Component({
@@ -369,10 +369,8 @@ export class ServerDetailComponent implements OnInit {
   ago(iso: string | null): string {
     const minutes = minutesSince(iso, this.now());
     if (minutes === null) return '';
-    if (minutes < 1) return this.text('ago_now') ?? '';
-    if (minutes < 60) return this.fill('ago_minutes', { minutes });
-    if (minutes < 1440) return this.fill('ago_hours', { hours: Math.floor(minutes / 60) });
-    return this.fill('ago_days', { days: Math.floor(minutes / 1440) });
+    const age = ageText(minutes);
+    return this.fill(age.key, age.values);
   }
 
   /**

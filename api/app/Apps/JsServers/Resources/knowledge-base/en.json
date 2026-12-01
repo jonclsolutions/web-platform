@@ -87,7 +87,7 @@
             },
             {
               "type": "text",
-              "content": "The list puts the servers with a problem first; Problems only hides the others. The page refreshes itself every minute."
+              "content": "The list puts the servers with a problem first; Problems only hides the others. The page refreshes itself every minute. The orange dot at the tab shows the servers with a problem too; the e-mails about failures and silent servers are switched on in Settings."
             }
           ]
         },
@@ -120,6 +120,87 @@
                 "A report is signed (HMAC-SHA256), valid 5 minutes and accepted only once; an unsigned, foreign or repeated report is refused.",
                 "A report holds the technical state only - no personal data, passwords or addresses. Kept 7 days."
               ]
+            }
+          ]
+        }
+      ]
+    },
+    "js-servers-settings": {
+      "navLabel": "Settings",
+      "header": "JS Servery – e-mails about the servers",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "When a server of a client gets a problem, the central installation sends an e-mail - to the sysadmins who switch it on here. One e-mail about the problem and one when it is gone."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Only the sysadmin role gets the e-mails and only who switches them on (each for themselves). The e-mails of the System status of the central installation itself are switched on separately in My account → Preferences."
+            }
+          ]
+        },
+        {
+          "key": "chapter-01",
+          "heading": "01. When an e-mail comes",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "New failure",
+                  "text": "The last report of the server has a failure (a red check) - one e-mail per new failure."
+                },
+                {
+                  "title": "Silent",
+                  "text": "The server sent no report for 30 minutes - the server, its scheduler or the connection is down."
+                },
+                {
+                  "title": "Resolved",
+                  "text": "The failure is gone or the server reports again; it also comes when you block or delete the server (it says why)."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "One e-mail names every server it is about. Warnings and servers that do not report yet are not e-mailed - the orange dot at Servers and at the tab JS Servery shows them."
+            }
+          ]
+        },
+        {
+          "key": "chapter-02",
+          "heading": "02. No e-mail is lost",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The evaluation runs every 5 minutes. An e-mail that could not be delivered is sent again at the next evaluation - until it goes. Delivery shows how many wait.",
+                "Who switches the e-mails on during a problem gets the e-mail about the problems that last; who switches them off gets no resolved e-mail either.",
+                "A server that keeps switching does not flood the inbox: the same problem is told again at most once in 60 minutes (the e-mail waits, it is not dropped).",
+                "After an outage of the central installation every server would look silent (their reports were lost meanwhile). So Silent is told only after 30 minutes of evaluation without a pause - no false alarm."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-03",
+          "heading": "03. Delivery",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Sent to: how many sysadmins have them on (active, not blocked account, allowed e-mail address).",
+                "Waiting to be sent: e-mails that could not be delivered yet - sent again at the next evaluation.",
+                "Last evaluation: when it last ran. Older than 15 minutes = a warning on the page - the scheduler of the central installation is probably down (check Core → System status)."
+              ]
+            },
+            {
+              "type": "note",
+              "content": "The e-mails go at once (not through the queue), so even a stopped worker does not hold them. When the mail server does not answer, the evaluation stops sending and tries again in 5 minutes."
             }
           ]
         }

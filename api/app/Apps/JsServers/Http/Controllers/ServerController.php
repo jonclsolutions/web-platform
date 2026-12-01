@@ -14,6 +14,8 @@
  * @note A new key and deleting are confirmed with the own password first (RequiresPasswordConfirmation,
  *   scopes `js-servers-key:<id>` / `js-servers-delete:<id>`) - a new key stops the reports of the
  *   server until its `.env` gets it, deleting removes its history.
+ * @note Blocking or deleting a server closes its problems in the next run of the e-mails
+ *   (ServerAlerts): the sysadmins told about them get the resolved e-mail saying why.
  * @dependencies JsServersServer, ServerRequest, ServerResource, LogsActivity, RequiresPasswordConfirmation,
  *   config js-servers.max_servers / report_path, app.url.
  */
