@@ -44,5 +44,22 @@ final class JsServersSchema
             $t->unsignedSmallInteger('last_warnings')->default(0);
             $t->timestamps();
         });
+        Schema::create('js_servers_reports', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('server_id')->constrained('js_servers_servers')->cascadeOnDelete();
+            $t->char('nonce', 32);
+            $t->timestamp('received_at')->index();
+            $t->string('status', 8);
+            $t->string('trigger', 16);
+            $t->unsignedBigInteger('run_id');
+            $t->timestamp('run_at')->nullable();
+            $t->unsignedInteger('duration_ms')->default(0);
+            $t->string('version', 40);
+            $t->string('environment', 40);
+            $t->json('checks');
+            $t->unsignedSmallInteger('failed')->default(0);
+            $t->unsignedSmallInteger('warnings')->default(0);
+            $t->unique(['server_id', 'nonce']);
+        });
     }
 }

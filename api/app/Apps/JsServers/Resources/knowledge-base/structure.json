@@ -5,7 +5,7 @@
       "group": "js-servers",
       "order": 900,
       "permission": "sysadmin",
-      "devNote": "AuditLogPageComponent (core) with JS_SERVERS_AUDIT_LOG (js-servers-logs.config.ts), route 'js-servers/logs' (appAccessGuard + sysadminGuard), API GET js-servers/logs (JsServersLogController, table js_servers_logs, middleware 'sysadmin'). JS Servery has no permissions - sysadmin only, switched on by JS_SERVERS_ENABLED (central installation only)."
+      "devNote": "AuditLogPageComponent (core) with JS_SERVERS_AUDIT_LOG (js-servers-logs.config.ts), route 'js-servers/logs' (appAccessGuard + sysadminGuard), API GET js-servers/logs (JsServersLogController, table js_servers_logs, middleware 'sysadmin'). JS Servery has no permissions - sysadmin only, switched on by JS_SERVERS_ENABLED (central installation only). Reports of the servers: POST js-servers/report (ReportController, ReportReceiver - no sign-in, HMAC of the key of the server, ±5 min, nonce unique per server, 64 KB, 20/min per server, 60/min per address; 401 the same for every refusal, refusals only to the server log), table js_servers_reports (7 days, js-servers:prune hourly)."
     }
   ]
 }

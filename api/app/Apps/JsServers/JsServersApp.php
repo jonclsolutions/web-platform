@@ -16,13 +16,15 @@
  *   is never seeded nor granted (AppManifest::openTo() ignores it for this application).
  * @note The central installation never connects to the servers of the clients and never runs
  *   anything on them - the clients send, it only receives (deploy/js_servers.md).
- * @dependencies AppManifest; JsServersLog; config.php (`config('js-servers.…')`).
+ * @dependencies AppManifest; JsServersLog, PruneReportsCommand; config.php (`config('js-servers.…')`).
  */
 
 namespace App\Apps\JsServers;
 
+use App\Apps\JsServers\Console\PruneReportsCommand;
 use App\Apps\JsServers\Models\JsServersLog;
 use App\Support\Apps\AppManifest;
+use Illuminate\Console\Scheduling\Schedule;
 
 final class JsServersApp extends AppManifest
 {
@@ -48,5 +50,22 @@ final class JsServersApp extends AppManifest
     public function sysadminOnly(): bool
     {
         return true;
+    }
+
+    /** @description See AppManifest::commands(). */
+    public function commands(): array
+    {
+        return [PruneReportsCommand::class];
+    }
+
+    /**
+     * @description See AppManifest::schedule() - the reports older than 7 days go every hour (GDPR
+     *   storage limitation, although they hold technical data only).
+     * @param Schedule $schedule The scheduler.
+     * @return void
+     */
+    public function schedule(Schedule $schedule): void
+    {
+        $schedule->command(PruneReportsCommand::class)->hourly()->name('js-servers-prune');
     }
 }

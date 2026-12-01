@@ -53,6 +53,13 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "System status: with STATUS_REPORT_* set, every run sends its summary to the central installation (signed, HTTPS only, no secrets); the new check \"Hlášení na centrálu\" tells when the last report was delivered."
+        },
+        {
+            "type": "added",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "JS Servery: the central installation receives the signed reports of the servers (key of the server, time window, each report once, size and rate limits) and keeps them 7 days; every server shows its last state and version."
         }
     ],
     "releases": [

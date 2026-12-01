@@ -11,12 +11,16 @@
  *   (`JS_SERVERS_ENABLED`, AppRegistry::apps()); elsewhere none of them exists (404).
  * @note Everything below `js-servers/…` is for the sysadmin role only (middleware `sysadmin` -
  *   EnsureSysadmin: role check, a refusal is a security event); the application has no
- *   permissions. The endpoint receiving the reports of the servers (no sign-in, HMAC) follows in
- *   0370.
- * @dependencies ServerController, JsServersLogController; middleware `auth:sanctum`, `sysadmin`.
+ *   permissions.
+ * @note `POST js-servers/report` - the reports of the servers: no sign-in, the HMAC signature of
+ *   the key of the server (ReportController / ReportReceiver), 60 per minute per address (route) and
+ *   20 per minute per server (controller).
+ * @dependencies ServerController, JsServersLogController, ReportController; middleware
+ *   `auth:sanctum`, `sysadmin`, `throttle`.
  */
 
 use App\Apps\JsServers\Http\Controllers\JsServersLogController;
+use App\Apps\JsServers\Http\Controllers\ReportController;
 use App\Apps\JsServers\Http\Controllers\ServerController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,3 +38,6 @@ Route::middleware(['auth:sanctum', 'sysadmin', 'throttle:300,1'])->prefix('js-se
     Route::get('logs', [JsServersLogController::class, 'index']);
     Route::get('logs/{id}', [JsServersLogController::class, 'show']);
 });
+
+// ── js-servers/report (the reports of the servers - signed, no sign-in) ─────────
+Route::post('js-servers/report', [ReportController::class, 'store'])->middleware('throttle:60,1,js-servers-report');

@@ -47,7 +47,8 @@ class SwitchedOffTest extends TestCase
      *   of the API - not 401 or 403), the registry has it installed but not on, its configuration is missing; unset = off
      *   too (the default of every installation).
      * @input JS_SERVERS_ENABLED=false; then unset; a fresh application each time.
-     * @output 404 (servers), 405 (POST servers - the GET fallback of the API), 404 (logs);
+     * @output 404 (servers), 405 (POST servers - the GET fallback of the API), 404 (logs), 405
+     *   (POST report);
      *   apps() without js-servers, installed() with it;
      *   config js-servers.max_servers null; the same when unset.
      */
@@ -65,6 +66,8 @@ class SwitchedOffTest extends TestCase
                 // only the GET fallback of the API matches the address - as for any unknown one
                 $this->postJson('/api/js-servers/servers', ['name' => 'A', 'domain' => 'a.cz'])->assertStatus(405);
                 $this->getJson('/api/js-servers/logs')->assertNotFound();
+                // the endpoint of the reports does not exist either - nothing is received
+                $this->postJson('/api/js-servers/report', ['format' => 1])->assertStatus(405);
                 $this->assertArrayNotHasKey('js-servers', AppRegistry::apps());
                 $this->assertArrayHasKey('js-servers', AppRegistry::installed());
                 $this->assertNull(config('js-servers.max_servers'));
