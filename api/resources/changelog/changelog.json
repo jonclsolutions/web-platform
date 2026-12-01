@@ -46,6 +46,13 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "JS Servery (central installation only, sysadmin only): register the servers of the clients - each gets its own id and key shown once with the ready .env lines; edit, block, a new key and delete (both with the own password)."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "System status: with STATUS_REPORT_* set, every run sends its summary to the central installation (signed, HTTPS only, no secrets); the new check \"Hlášení na centrálu\" tells when the last report was delivered."
         }
     ],
     "releases": [

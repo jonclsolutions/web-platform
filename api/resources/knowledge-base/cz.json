@@ -4082,6 +4082,10 @@
                 {
                   "title": "Verze",
                   "text": "Běžící verze z vydání. Bez verze (není sestaveno jako vydání) = varování."
+                },
+                {
+                  "title": "Hlášení na centrálu",
+                  "text": "Instalace po každé kontrole pošle souhrn na centrálu JS Servery (jen je-li v .env nastavené STATUS_REPORT_*). Varování, když nastavení není platné nebo poslední doručené hlášení je starší než 30 minut; bez nastavení Netýká se."
                 }
               ]
             },

@@ -9,8 +9,9 @@
  *   their history: every check in turn, each one timed and isolated (an unexpected exception is a
  *   `fail` / `crashed` result of that check only - its message goes nowhere, the server log gets
  *   the class of the error, never Core → Logs - see log()), the run stored in core_system_checks,
- *   the problem / resolved e-mails (SystemStatusAlerts; the mail check then runs again when
- *   alert e-mails wait - recheckMail()) and the runs older than `retention_days` deleted.
+ *   the problem / resolved e-mails (SystemStatusAlerts), the checks depending on them run again
+ *   (RecheckedAfterRun), the report to the central installation (StatusReporter, when
+ *   STATUS_REPORT_* is set) and the runs older than `retention_days` deleted.
  * @note Called every 10 minutes by `system:check` (scheduler), by the sysadmin button
  *   "Zkontrolovat teď" (CoreSystemStatusController) and by the queue worker when the scheduler has
  *   stopped (SystemStatusWatchdog). When the database itself is down nothing can
@@ -18,13 +19,13 @@
  *   run, the Core badge marks the checks as stopped after `stale_after_minutes`).
  * @note Runs at the same time (the button, the scheduler, the worker) check in parallel but store
  *   their results and send their e-mails one after another (serialized()), so no e-mail is lost.
- * @dependencies SystemCheck implementations, CoreSystemCheck, SystemStatusAlerts
+ * @dependencies SystemCheck implementations, CoreSystemCheck, SystemStatusAlerts, StatusReporter
  */
 
 namespace App\Support\SystemStatus;
 
 use App\Models\Core\CoreSystemCheck;
-use App\Support\SystemStatus\Checks\MailCheck;
+use App\Support\SystemStatus\Checks\ReportCheck;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -42,13 +43,18 @@ final class SystemStatus
 
     /**
      * @param SystemStatusAlerts $alerts E-mails of the problems.
+     * @param StatusReporter $reporter Report of the run to the central installation.
      */
-    public function __construct(private readonly SystemStatusAlerts $alerts)
-    {
+    public function __construct(
+        private readonly SystemStatusAlerts $alerts,
+        private readonly StatusReporter $reporter,
+    ) {
     }
 
     /**
-     * @description Runs every check, stores the run, sends the e-mails and prunes the history.
+     * @description Runs every check, stores the run, sends the e-mails, runs again the checks
+     *   that depend on them, sends the report to the central installation (the report check runs
+     *   again after it) and prunes the history.
      * @param string $trigger CoreSystemCheck::TRIGGER_SCHEDULE, TRIGGER_MANUAL or TRIGGER_WATCHDOG.
      * @return CoreSystemCheck The stored run.
      */
@@ -71,10 +77,15 @@ final class SystemStatus
             ]);
 
             $this->alerts->process($run, $previous);
-            $this->recheckMail($run, $checks);
 
             return $run;
         });
+        // the state after the e-mails (MailCheck) - also what the report sends
+        $this->recheck($run, $checks, fn (SystemCheck $check) => !$check instanceof ReportCheck);
+        if (StatusReporter::configured()) {
+            $this->reporter->send($run);
+        }
+        $this->recheck($run, $checks, fn (SystemCheck $check) => $check instanceof ReportCheck);
         self::prune();
 
         return $run;
@@ -152,32 +163,33 @@ final class SystemStatus
     }
 
     /**
-     * @description The mail check reports the alert e-mails that wait for delivery - known only
-     *   after this run sent them (SystemStatusAlerts). When the run delivered the waiting ones, or
-     *   could not deliver new ones, the mail check runs again so the stored run tells the state
-     *   after the e-mails (not the one of the previous run). A mail check never fails, so the
-     *   e-mails of the run stay right.
-     * @param CoreSystemCheck $run The run, its alert state stored.
-     * @param array<int, SystemCheck> $checks The checks of the run.
+     * @description Runs again the checks that depend on what the run did after the checks
+     *   (RecheckedAfterRun: the alert e-mails, the report) and stores their new results and the new
+     *   overall state - only when something changed. Such a check never fails, so the e-mails of the
+     *   run stay right.
+     * @param CoreSystemCheck $run The stored run.
+     * @param array<int, SystemCheck> $checks The checks of the run (same order as its results).
+     * @param \Closure(SystemCheck): bool $which Which of the marked checks to run now.
      * @return void
      */
-    private function recheckMail(CoreSystemCheck $run, array $checks): void
+    private function recheck(CoreSystemCheck $run, array $checks, \Closure $which): void
     {
         $results = $run->checks ?? [];
+        $changed = false;
         foreach ($checks as $index => $check) {
-            if (!$check instanceof MailCheck || !isset($results[$index])) {
+            if (!$check instanceof RecheckedAfterRun || !isset($results[$index]) || !$which($check)) {
                 continue;
             }
-            $waiting = SystemStatusAlerts::state($run->open_alerts)['undelivered'];
-            if (($results[$index]['code'] ?? null) !== 'alerts_undelivered' && $waiting === 0) {
-                return;
+            $fresh = $this->runOne($check);
+            if ($fresh !== $results[$index]) {
+                $results[$index] = $fresh;
+                $changed = true;
             }
-            $results[$index] = $this->runOne($check);
+        }
+        if ($changed) {
             $run->checks = $results;
             $run->status = CheckResult::worst(array_column($results, 'status'));
             $run->save();
-
-            return;
         }
     }
 

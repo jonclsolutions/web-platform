@@ -9,7 +9,7 @@
  *   them to the log or keeps them in memory (`log`, `array`) = warn `not_sending` (everywhere, also
  *   locally - the tool checks the conditions of production); alert e-mails of the system status that
  *   the last run could not deliver (SystemStatusAlerts, sent again by every run) = warn
- *   `alerts_undelivered`; a queued e-mail that failed in the last 24 hours (failed jobs of a
+ *   `alerts_undelivered` (runs again after the e-mails of the run - RecheckedAfterRun); a queued e-mail that failed in the last 24 hours (failed jobs of a
  *   mailable or a notification) = warn `failed`.
  * @note Values: `mailer` (smtp / log …), `count` - never the host, the account or an address.
  * @dependencies FailedJobsCheck::lastDay(), SystemStatusAlerts::state(), CoreSystemCheck, config mail
@@ -19,10 +19,10 @@ namespace App\Support\SystemStatus\Checks;
 
 use App\Models\Core\CoreSystemCheck;
 use App\Support\SystemStatus\CheckResult;
-use App\Support\SystemStatus\SystemCheck;
+use App\Support\SystemStatus\RecheckedAfterRun;
 use App\Support\SystemStatus\SystemStatusAlerts;
 
-class MailCheck implements SystemCheck
+class MailCheck implements RecheckedAfterRun
 {
     /** @description Transports that never deliver an e-mail. */
     public const NOT_SENDING = ['log', 'array'];

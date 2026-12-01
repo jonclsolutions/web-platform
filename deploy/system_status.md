@@ -28,9 +28,10 @@ stránce **Core → Stav systému** a může si nechat posílat e-mail, když ko
 | Prostředí (`environment`) | `production`, klíč nastaven, ladění vypnuté | jiné prostředí | ladění zapnuté v produkci, chybí `APP_KEY` |
 | Odesílání e-mailů (`mail`) | skutečný mailer, upozornění doručena, za 24 h žádný neodeslaný e-mail | mailer `log` / `array` (všude), nedoručená upozornění Stavu systému, neodeslaný e-mail za 24 h | – |
 | Verze (`version`) | verze vydání (`APP_VERSION`) | `dev` (všude) | – |
+| Hlášení na centrálu (`report`) | poslední hlášení doručené před méně než 30 min | nastavení neplatné, nic zatím nedoručeno, poslední doručené starší než 30 min | – |
 
-Kontrola, která se instalace netýká (fronta `sync` / `null` bez workeru), je `skip` – šedá,
-„Netýká se“. Nic jiného se podle prostředí nemění: co by v produkci bylo varování, je varováním i
+Kontrola, která se instalace netýká (fronta `sync` / `null` bez workeru, hlášení na centrálu bez
+nastavení `STATUS_REPORT_*`), je `skip` – šedá, „Netýká se“. Nic jiného se podle prostředí nemění: co by v produkci bylo varování, je varováním i
 lokálně.
 
 Limity jsou v `api/config/system_status.php` (`thresholds`); stránka je ukazuje pod každou
@@ -95,6 +96,27 @@ Na serveru:
 cd /srv/app
 docker compose exec app php artisan system:check
 ```
+
+### Hlášení na centrálu (JS Servery)
+
+Je-li v `.env` vyplněné `STATUS_REPORT_URL`, `STATUS_REPORT_ID` a `STATUS_REPORT_KEY` (všechny tři
+dá centrála jonclsolutions.com při přidání serveru – ukáže je jen jednou), pošle instalace po
+každém běhu (plánovač, tlačítko, záloha workerem) souhrn na centrálu
+(`App\Support\SystemStatus\StatusReporter`):
+
+- `POST STATUS_REPORT_URL`, JSON formátu 1: verze a prostředí instalace, stav, spouštěč, čas a
+  délka běhu a jeho kontroly – jen stav, kód a bezpečné hodnoty (`CheckResult::values()`), žádná
+  adresa, cesta, e-mail ani tajemství;
+- hlavičky `X-Report-Id`, `X-Report-Timestamp` (unixové sekundy), `X-Report-Nonce` (náhodných 32
+  hex znaků – každé hlášení jen jednou) a `X-Report-Signature: sha256=<HMAC-SHA256 klíčem přes
+  "<timestamp>\n<nonce>\n<tělo>">`;
+- jen HTTPS s ověřeným certifikátem (obyčejné HTTP jen na `localhost`, 127.0.0.1, ::1 nebo název
+  kontejneru bez tečky – lokální vývoj), bez přesměrování, nejvýš `STATUS_REPORT_TIMEOUT` (5) s;
+- neplatné nastavení nepošle nic; nedoručené hlášení jde jen do logu serveru (HTTP stav nebo třída
+  chyby) a běh nikdy nezastaví – další běh pošle čerstvé.
+
+Kontrola `report` ukazuje, kdy bylo naposledy doručeno; po odeslání hlášení se vyhodnotí znovu,
+takže uložený běh říká, jestli jeho vlastní hlášení prošlo. Vypnutí: prázdné `STATUS_REPORT_URL`.
 
 ## 3. Co smí API a soubory obsahovat
 

@@ -52,6 +52,7 @@ return [
         Checks\EnvironmentCheck::class,
         Checks\MailCheck::class,
         Checks\VersionCheck::class,
+        Checks\ReportCheck::class,
     ],
 
     /** Limits of the checks (warn = yellow, fail = red). */
@@ -79,4 +80,18 @@ return [
 
     /** Connection timeout of the certificate check (seconds). */
     'certificate_timeout_seconds' => 3,
+
+    /**
+     * Report of every run to the central installation (JS Servery on jonclsolutions.com,
+     * StatusReporter): the address of its endpoint, the public id and the key of this server - all
+     * three from the central installation when the server is added there (shown once). Empty = no
+     * report (deploy/js_servers.md).
+     */
+    'report' => [
+        'url'             => env('STATUS_REPORT_URL', ''),
+        'id'              => env('STATUS_REPORT_ID', ''),
+        'key'             => env('STATUS_REPORT_KEY', ''),
+        /** Longest wait for the central installation (seconds). */
+        'timeout_seconds' => (int) env('STATUS_REPORT_TIMEOUT', 5),
+    ],
 ];

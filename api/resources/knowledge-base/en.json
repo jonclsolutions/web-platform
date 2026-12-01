@@ -4082,6 +4082,10 @@
                 {
                   "title": "Version",
                   "text": "The running version of the release. Without a version (not built as a release) = warning."
+                },
+                {
+                  "title": "Report to the central server",
+                  "text": "After every check the installation sends its summary to the central JS Servery (only with STATUS_REPORT_* set in .env). Warning when the setting is not valid or the last delivered report is older than 30 minutes; without the setting Not applicable."
                 }
               ]
             },

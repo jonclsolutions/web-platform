@@ -33,6 +33,7 @@ final class SystemStatusTexts
         'environment'  => 'Environment',
         'mail'         => 'E-mail delivery',
         'version'      => 'Version',
+        'report'       => 'Report to the central server',
     ];
 
     /** @description Sentences of the results (`key.code`, placeholders `{value}`). */
@@ -87,6 +88,11 @@ final class SystemStatusTexts
         'mail.unreadable'           => 'The failed e-mails cannot be read.',
         'version.ok'                => 'Version {version}.',
         'version.unknown'           => 'Unknown version (not built as a release).',
+        'report.ok'                 => 'Delivered {minutes} min ago.',
+        'report.not_configured'     => 'Not set up.',
+        'report.misconfigured'      => 'The setting is not valid ({problem}) - nothing is sent.',
+        'report.never'              => 'No report delivered yet.',
+        'report.not_delivered'      => 'Last delivered {minutes} min ago.',
         '*.crashed'                 => 'The check crashed - see the server log.',
     ];
 
