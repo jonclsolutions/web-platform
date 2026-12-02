@@ -38,6 +38,11 @@ class ServerResource extends JsonResource
             'state'             => $this->state(),
             'secret_rotated_at' => $this->secret_rotated_at?->toIso8601ZuluString(),
             'last_report_at'    => $this->last_report_at?->toIso8601ZuluString(),
+            'first_report_at'   => $this->first_report_at?->toIso8601ZuluString(),
+            'blocked_at'        => $this->blocked_at?->toIso8601ZuluString(),
+            // the last refused report of this server: time | blocked | signature | invalid | replay
+            'refused_at'        => $this->refused_at?->toIso8601ZuluString(),
+            'refused_reason'    => $this->refused_reason,
             'last_status'       => $this->last_status,
             'last_version'      => $this->last_version,
             'last_failed'       => (int) $this->last_failed,

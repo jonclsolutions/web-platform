@@ -18,13 +18,17 @@
  *      constant time (an unknown id is compared against a random key, so the answer takes the same
  *      time);
  *   6. the body: strict JSON of format 1, the same id as the header, known states and triggers,
- *      at most MAX_CHECKS checks with safe keys, codes and values (CheckResult::values());
+ *      at most MAX_CHECKS checks with safe keys (each once), codes and values
+ *      (CheckResult::values()), the time of the run at most MAX_RUN_AGE_SECONDS from now;
  *   7. once only: the nonce is unique per server in the database (unique index) - a replay within
  *      the time window is refused (409), also when the cache is down.
  *   2-5 answer the same 401 (nobody learns which ids exist), 6 answers 422.
  * @note Every refusal is written to the server log only (the reason, the id, never the body or the
  *   signature) - not to the security monitoring or Core → Logs, which other accounts may read
- *   (JS Servery is the sysadmin's only).
+ *   (JS Servery is the sysadmin's only). A refusal of a known server is also remembered on it
+ *   (`refused_at`, `refused_reason`: time | blocked | signature | invalid | replay - at most one
+ *   write a minute), so its detail shows a wrong key or clock without the server log.
+ * @note The first accepted report sets `first_report_at` (the history marks silent hours after it).
  * @dependencies JsServersServer, JsServersReport, StatusReporter (format, sign), CheckResult,
  *   SystemStatus::log()
  */
@@ -42,6 +46,12 @@ use Illuminate\Support\Carbon;
 
 final class ReportReceiver
 {
+    /** @description Largest distance of the time of the run from now (a day) - a wrong clock or data. */
+    public const MAX_RUN_AGE_SECONDS = 86_400;
+
+    /** @description Shortest time between two remembered refusals of one server (seconds). */
+    public const REFUSAL_WRITE_SECONDS = 60;
+
     /** @description Largest accepted body (bytes). */
     public const MAX_BYTES = 65536;
 
@@ -88,33 +98,34 @@ final class ReportReceiver
             || !preg_match('/^[0-9a-f]{32}$/', $nonce) || !preg_match('/^sha256=([0-9a-f]{64})$/', $signature, $match)) {
             return $this->refuse(self::REFUSED, 'headers', null, $ip);
         }
+        $server = JsServersServer::query()->where('report_id', $id)->first();
         if (abs(now()->getTimestamp() - (int) $timestamp) > self::MAX_SKEW_SECONDS) {
-            return $this->refuse(self::REFUSED, 'time', $id, $ip);
+            return $this->refuse(self::REFUSED, 'time', $id, $ip, $server);
         }
 
-        $server = JsServersServer::query()->where('report_id', $id)->first();
         $key = $server !== null && !$server->is_blocked ? (string) $server->secret : bin2hex(random_bytes(32));
         $valid = hash_equals(StatusReporter::sign($key, $timestamp, $nonce, $body), $match[1]);
         if ($server === null) {
             return $this->refuse(self::REFUSED, 'unknown id', $id, $ip);
         }
         if ($server->is_blocked) {
-            return $this->refuse(self::REFUSED, 'blocked', $id, $ip);
+            return $this->refuse(self::REFUSED, 'blocked', $id, $ip, $server);
         }
         if (!$valid) {
-            return $this->refuse(self::REFUSED, 'signature', $id, $ip);
+            return $this->refuse(self::REFUSED, 'signature', $id, $ip, $server);
         }
 
         $report = self::parse($body, $id);
         if ($report === null) {
-            return $this->refuse(self::INVALID, 'body', $id, $ip);
+            return $this->refuse(self::INVALID, 'invalid', $id, $ip, $server);
         }
 
         try {
             $stored = JsServersReport::query()->create($report + ['server_id' => $server->id, 'nonce' => $nonce, 'received_at' => now()]);
         } catch (UniqueConstraintViolationException) {
-            return $this->refuse(self::REPLAYED, 'replay', $id, $ip);
+            return $this->refuse(self::REPLAYED, 'replay', $id, $ip, $server);
         }
+        $server->first_report_at ??= $stored->received_at;
         $server->forceFill([
             'last_report_at' => $stored->received_at,
             'last_status'    => $stored->status,
@@ -163,6 +174,9 @@ final class ReportReceiver
             } catch (\Throwable) {
                 return null;
             }
+            if (abs(now()->getTimestamp() - $runAt->getTimestamp()) > self::MAX_RUN_AGE_SECONDS) {
+                return null;
+            }
         }
 
         $checks = [];
@@ -170,7 +184,7 @@ final class ReportReceiver
             if (!is_array($check) || !is_string($check['key'] ?? null) || !preg_match(CheckResult::CODE_PATTERN, $check['key'])
                 || !in_array($check['status'] ?? null, CheckResult::STATES, true)
                 || !is_string($check['code'] ?? null) || !preg_match(CheckResult::CODE_PATTERN, $check['code'])
-                || !is_array($check['values'] ?? [])) {
+                || !is_array($check['values'] ?? []) || in_array($check['key'], array_column($checks, 'key'), true)) {
                 return null;
             }
             $checks[] = ['key' => $check['key'], 'status' => $check['status'], 'code' => $check['code'], 'values' => CheckResult::values($check['values'] ?? [])];
@@ -203,16 +217,25 @@ final class ReportReceiver
     }
 
     /**
-     * @description Writes a refusal to the server log (see the class description).
+     * @description Writes a refusal to the server log and, for a known server, remembers it on the
+     *   server (see the class description).
      * @param string $code Result code.
-     * @param string $reason Short reason.
+     * @param string $reason Short reason (for a known server one of time | blocked | signature |
+     *   invalid | replay).
      * @param string|null $id Id of the header when it was valid.
      * @param string $ip Address of the sender.
+     * @param JsServersServer|null $server The registered server of the id.
      * @return array{0: string, 1: null}
      */
-    private function refuse(string $code, string $reason, ?string $id, string $ip): array
+    private function refuse(string $code, string $reason, ?string $id, string $ip, ?JsServersServer $server = null): array
     {
         SystemStatus::log("JS Servery: report refused ({$reason})" . ($id !== null ? " - {$id}" : '') . " from {$ip}.");
+        if ($server !== null) {
+            // one write a minute at most - a flood of refusals never floods the database
+            JsServersServer::query()->whereKey($server->id)
+                ->where(fn ($q) => $q->whereNull('refused_at')->orWhere('refused_at', '<', now()->subSeconds(self::REFUSAL_WRITE_SECONDS)))
+                ->toBase()->update(['refused_at' => now(), 'refused_reason' => $reason]); // not a change of the server (updated_at stays)
+        }
 
         return [$code, null];
     }

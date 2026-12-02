@@ -53,6 +53,9 @@ describe('ServerDetailComponent', () => {
     'js-servers.block_confirm_text': 'Blokovat {name}?', 'js-servers.unblock_confirm_text': 'Odblokovat {name}?', 'js-servers.delete_confirm_text': 'Smazat {name}?',
     'system-status.overall_fail': 'Chyba', 'system-status.overall_ok': 'Vše v pořádku', 'system-status.trigger_schedule': 'automaticky',
     'system-status.report_title': 'Stav systému – {host}', 'system-status.download_txt': 'Stáhnout zprávu (TXT)',
+    'js-servers.stale_data': 'Neobnoveno – stav {age}.', 'js-servers.refused_note': 'Odmítnuto {time}: {reason}',
+    'js-servers.refused_reason_signature': 'neplatný podpis.', 'js-servers.refused_info': 'Odmítnuto: {time} ({reason})',
+    'js-servers.refused_short_signature': 'podpis', 'js-servers.key_changed': 'Klíč změněn: {time}', 'js-servers.state_silent': 'Neozval se',
   };
 
   /** Renders the detail with the answer of GET js-servers/servers/5/reports. */
@@ -404,6 +407,118 @@ describe('ServerDetailComponent', () => {
     spyOnProperty(document, 'hidden').and.returnValue(true);
     tick(60_000);
     expect((ctx.dataHandler as any).getQuietly).toHaveBeenCalledTimes(1);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The colour of the card follows the state of the server for the newest report
+   *   (silent = failure colour, blocked / never = grey, else the report), the report for an older
+   *   one; screen readers hear the state from a hidden live region, the card itself is not live.
+   * @input fail; silent with an ok report; blocked; never; ok server with a warn report; an older
+   *   report opened; no data.
+   * @output ss-summary--fail, --fail, --none, --none, --warn, the older report's ok, 'none'; the
+   *   live region 'Chyba' / 'Neozval se'; the card without aria-live.
+   */
+  it('colours the card by the state of the server', () => {
+    render();
+    const page = fixture.componentInstance;
+    const card = () => el.querySelector('.ss-summary')!.className;
+    const live = () => el.querySelector('.ss-visually-hidden[aria-live="polite"]')!.textContent!.trim();
+    expect(card()).toContain('ss-summary--fail');
+    expect(live()).toBe('Chyba');
+    expect(el.querySelector('.ss-summary')!.hasAttribute('aria-live')).toBeFalse();
+
+    const show = (patch: Partial<JsServer>, report: ServerReport | null = { ...latest, status: 'ok' }) => {
+      page.overview.set(overview({ server: server(patch), latest: report }));
+      fixture.detectChanges();
+    };
+    show({ state: 'silent', last_report_at: iso(50) });
+    expect([card().includes('ss-summary--fail'), live()]).toEqual([true, 'Neozval se']);
+    show({ state: 'blocked', is_blocked: true });
+    expect(card()).toContain('ss-summary--none');
+    show({ state: 'never', last_report_at: null }, null);
+    expect(card()).toContain('ss-summary--none');
+    show({ state: 'ok' }, { ...latest, status: 'warn' });
+    expect(card()).toContain('ss-summary--warn');
+    show({ state: 'ok' }, null);
+    expect(page.summaryState()).toBe('ok');
+    page.viewed.set({ ...older });
+    expect(page.summaryState()).toBe('ok');
+    page.viewed.set(null);
+    page.overview.set(null);
+    expect(page.summaryState()).toBe('none');
+  });
+
+  /**
+   * @description A refused report newer than the last accepted one is a notice with its reason; an
+   *   older one is not (the server reports again); the bottom line names the last refusal and when
+   *   the key changed; an unknown reason shows its code.
+   * @input refused 5 min ago (signature), last report 40 min ago; the same with the last report
+   *   1 min ago; no refusal; a key changed 2 h ago; reason 'odd'.
+   * @output notice 'Odmítnuto před 5 min: neplatný podpis.'; no notice; no notice; the line
+   *   'ID serveru: … · Odmítnuto: před 5 min (podpis) · Klíč změněn: před 2 h'; 'odd'.
+   */
+  it('tells about a refused report and the key', () => {
+    render(overview({ server: server({ state: 'silent', last_report_at: iso(40), refused_at: iso(5), refused_reason: 'signature', secret_rotated_at: iso(120) }) }));
+    const page = fixture.componentInstance;
+    const notes = () => Array.from(el.querySelectorAll('.ss-note--fail')).map(note => note.textContent!.trim());
+    expect(notes()).toContain('Odmítnuto před 5 min: neplatný podpis.');
+    expect(el.querySelector('.jsd-info')!.textContent!.trim())
+      .toBe('ID serveru: srv_0123456789abcdef01234567 · Odmítnuto: před 5 min (podpis) · Klíč změněn: před 2 h');
+
+    page.now.set(Date.now());
+    expect(page.refusalNote(server({ last_report_at: iso(1), refused_at: iso(5), refused_reason: 'signature' }))).toBeNull();
+    expect(page.refusalNote(server({ last_report_at: null, refused_at: iso(5), refused_reason: 'signature' }))).toContain('neplatný podpis.');
+    expect(page.refusalNote(server())).toBeNull();
+    expect(page.refusalNote(server({ last_report_at: null, refused_at: iso(5), refused_reason: 'odd' as never }))).toBe('Odmítnuto před 5 min: odd');
+    expect(page.infoLine(server({ refused_at: iso(5), refused_reason: 'odd' as never }))).toContain('(odd)');
+  });
+
+  /**
+   * @description Old data: a failed refresh keeps the page with a notice how old it is (the clock
+   *   moves every minute also then, also while the tab is hidden - without a request); its retry
+   *   and a good refresh remove it; "Zkopírováno" disappears after 3 s; the download items are
+   *   disabled while a report downloads.
+   * @input A quiet failure; 2 minutes; hidden 1 minute; retry; copySsh; 3 s; downloading.
+   * @output 'Neobnoveno – stav před 2 min.', then 3 min without a request; gone after the retry;
+   *   copied null; download items disabled.
+   */
+  it('says when the data is old', fakeAsync(() => {
+    render();
+    const page = fixture.componentInstance;
+    const get = (ctx.dataHandler as any).getQuietly;
+    get.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    tick(120_000);
+    fixture.detectChanges();
+    expect(el.querySelector('.ss-note:not(.ss-note--fail) span')!.textContent!.trim()).toBe('Neobnoveno – stav před 2 min.');
+    expect(page.loadFailed()).toBeFalse();
+
+    get.calls.reset();
+    spyOnProperty(document, 'hidden').and.returnValue(true);
+    tick(60_000);
+    fixture.detectChanges();
+    expect(get).not.toHaveBeenCalled();
+    expect(page.staleText()).toBe('Neobnoveno – stav před 3 min.');
+
+    get.and.returnValue(of(overview()));
+    (el.querySelector('.ss-note:not(.ss-note--fail) .ss-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(page.refreshFailed()).toBeFalse();
+    expect(el.querySelector('.ss-note')).toBeNull();
+    page.loadedAt.set(null);
+    expect(page.staleText()).toBe('Neobnoveno – stav .');
+
+    spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+    page.copySsh();
+    tick();
+    expect(page.copied()).toBeTrue();
+    tick(3_000);
+    expect(page.copied()).toBeNull();
+
+    page.downloading.set(true);
+    expect(page.actions.filter(item => item.action.startsWith('download')).map(item => item.disabled)).toEqual([true, true]);
+    page.downloading.set(false);
+    expect(page.actions.filter(item => item.action.startsWith('download')).map(item => item.disabled)).toEqual([false, false]);
     discardPeriodicTasks();
   }));
 

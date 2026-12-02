@@ -11,9 +11,12 @@
  * @note The key is shown ONCE - in the answer of adding and of a new key (`data.credentials`: the id,
  *   the key, the address of the endpoint and the ready `.env` block of the client); those answers
  *   are `Cache-Control: no-store`. It is never logged and never in another answer.
- * @note A new key and deleting are confirmed with the own password first (RequiresPasswordConfirmation,
- *   scopes `js-servers-key:<id>` / `js-servers-delete:<id>`) - a new key stops the reports of the
- *   server until its `.env` gets it, deleting removes its history.
+ * @note A new key, blocking and deleting are confirmed with the own password first
+ *   (RequiresPasswordConfirmation, scopes `js-servers-key:<id>` / `js-servers-block:<id>` /
+ *   `js-servers-delete:<id>`) - a new key stops the reports of the server until its `.env` gets it,
+ *   blocking stops watching it (and closes its problems), deleting removes its history. Letting a
+ *   blocked server report again needs no password.
+ * @note A change of the name / domain is logged with the old and the new value.
  * @note Blocking or deleting a server closes its problems in the next run of the e-mails
  *   (ServerAlerts): the sysadmins told about them get the resolved e-mail saying why.
  * @dependencies JsServersServer, ServerRequest, ServerResource, LogsActivity, RequiresPasswordConfirmation,
@@ -91,28 +94,35 @@ class ServerController extends Controller
     public function update(ServerRequest $request, string $id): JsonResponse
     {
         $server = $this->find($id);
+        $before = "{$server->name} ({$server->domain})";
         $server->fill($request->validated());
         if ($server->isDirty()) {
             $server->save();
             $this->logAction($request, JsServersLog::class, 'update', self::LOG_MODULE,
-                "Server changed: {$server->name} ({$server->domain})", (int) $server->id, 'JsServersServer');
+                "Server changed: {$before} → {$server->name} ({$server->domain})", (int) $server->id, 'JsServersServer');
         }
 
         return $this->respond(new ServerResource($server));
     }
 
     /**
-     * @description Blocks a server (its reports are refused) or lets it report again.
+     * @description Blocks a server (its reports are refused; confirmed with the own password) or
+     *   lets it report again (no password). `blocked_at` remembers when - the history shows no
+     *   silent hours while it is blocked.
      * @param Request $request { blocked: bool }
      * @param string $id Id (digits).
-     * @return JsonResponse { data: server } | 404 | 422
+     * @return JsonResponse { data: server } | 403 PASSWORD_CONFIRMATION_REQUIRED | 404 | 422
      */
     public function block(Request $request, string $id): JsonResponse
     {
         $blocked = (bool) $request->validate(['blocked' => ['required', 'boolean']])['blocked'];
         $server = $this->find($id);
         if ($server->is_blocked !== $blocked) {
+            if ($blocked && ($refused = $this->requirePasswordConfirmation($request, "js-servers-block:{$server->id}"))) {
+                return $refused;
+            }
             $server->is_blocked = $blocked;
+            $server->blocked_at = $blocked ? now() : null;
             $server->save();
             $this->logAction($request, JsServersLog::class, $blocked ? 'block' : 'unblock', self::LOG_MODULE,
                 ($blocked ? 'Server blocked: ' : 'Server unblocked: ') . "{$server->name} ({$server->domain})", (int) $server->id, 'JsServersServer');

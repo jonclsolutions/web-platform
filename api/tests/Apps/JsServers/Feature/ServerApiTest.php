@@ -145,7 +145,8 @@ class ServerApiTest extends TestCase
 
     /**
      * @description Editing changes the name and the domain (the id and the key stay; its own domain
-     *   is not a duplicate; another server's is); no change = no log row; unknown ids 404.
+     *   is not a duplicate; another server's is); the log row names the old and the new values; no
+     *   change = no log row; unknown ids 404.
      * @input Two servers; PUT the first with a new name and its domain; the same again; with the
      *   domain of the second; ids 999, abc, 19 digits.
      * @output 200 new name; one update row; 422 domain; 404 ×3; id and key unchanged.
@@ -159,6 +160,7 @@ class ServerApiTest extends TestCase
         $this->putJson("/api/js-servers/servers/{$first['server']['id']}", ['name' => 'A renamed', 'domain' => 'a.cz'])->assertOk()->assertJsonPath('data.name', 'A renamed');
         $this->putJson("/api/js-servers/servers/{$first['server']['id']}", ['name' => 'A renamed', 'domain' => 'a.cz'])->assertOk();
         $this->assertSame(1, JsServersLog::where('event_type', 'update')->count());
+        $this->assertSame('Server changed: A (a.cz) → A renamed (a.cz)', JsServersLog::where('event_type', 'update')->value('description'));
         $this->putJson("/api/js-servers/servers/{$first['server']['id']}", ['name' => 'A', 'domain' => 'b.cz'])->assertStatus(422)->assertJsonValidationErrors('domain');
         foreach (['999', 'abc', str_repeat('9', 19)] as $id) {
             $this->getJson("/api/js-servers/servers/{$id}")->assertNotFound();
@@ -169,19 +171,29 @@ class ServerApiTest extends TestCase
     }
 
     /**
-     * @description Blocking and unblocking a server, logged once per change; a value that is not a
-     *   boolean is refused.
-     * @input PUT block true, true again, false; 'maybe'.
-     * @output is_blocked true, true, false; 2 log rows (block, unblock); 422.
+     * @description Blocking needs the own password (it stops watching the server), unblocking does
+     *   not; blocked_at is set / cleared; logged once per change; a value that is not a boolean is
+     *   refused.
+     * @input PUT block true without a confirmation; confirm js-servers-block:<id>; true; true
+     *   again; false; 'maybe'.
+     * @output 403 scope js-servers-block:<id>, still unblocked; is_blocked true with blocked_at,
+     *   true (no password needed - no change), false without blocked_at; 2 log rows; 422.
      */
     public function test_blocking(): void
     {
+        $this->freezeSecond();
         $this->signIn($this->sysadmin());
         $id = $this->add()['server']['id'];
 
-        $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => true])->assertOk()->assertJsonPath('data.is_blocked', true);
+        $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => true])->assertStatus(403)
+            ->assertJsonPath('error_code', 'PASSWORD_CONFIRMATION_REQUIRED')->assertJsonPath('scope', "js-servers-block:{$id}");
+        $this->assertFalse(JsServersServer::find($id)->is_blocked);
+        $this->confirmPassword("js-servers-block:{$id}");
+        $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => true])->assertOk()->assertJsonPath('data.is_blocked', true)
+            ->assertJsonPath('data.blocked_at', now()->toIso8601ZuluString());
         $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => true])->assertOk();
-        $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => false])->assertOk()->assertJsonPath('data.is_blocked', false);
+        $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => false])->assertOk()->assertJsonPath('data.is_blocked', false)
+            ->assertJsonPath('data.blocked_at', null);
         $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => 'maybe'])->assertStatus(422);
         $this->assertSame(['block', 'unblock'], JsServersLog::whereIn('event_type', ['block', 'unblock'])->orderBy('id')->pluck('event_type')->all());
     }

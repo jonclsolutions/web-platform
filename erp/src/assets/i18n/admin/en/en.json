@@ -183,6 +183,7 @@
     "status_fail": "Failure",
     "status_skip": "Not applicable",
     "status_none": "No check",
+    "status_silent": "Silent (no report)",
     "status_future": "Not yet",
     "check_database": "Database",
     "check_migrations": "Database migrations",

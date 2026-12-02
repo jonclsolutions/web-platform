@@ -24,8 +24,16 @@ export interface JsServer {
   report_id: string;
   is_blocked: boolean;
   state: ServerState;
+  /** When the key was last replaced. */
   secret_rotated_at: string | null;
   last_report_at: string | null;
+  /** The first accepted report (the history marks silent hours after it). */
+  first_report_at?: string | null;
+  /** Since when it is blocked. */
+  blocked_at?: string | null;
+  /** The last refused report of this server and why. */
+  refused_at?: string | null;
+  refused_reason?: RefusalReason | null;
   last_status: RunStatus | null;
   last_version: string | null;
   last_failed: number;
@@ -33,6 +41,9 @@ export interface JsServer {
   created_at: string | null;
   updated_at: string | null;
 }
+
+/** Why the central installation refused a report of a known server (API ReportReceiver). */
+export type RefusalReason = 'time' | 'blocked' | 'signature' | 'invalid' | 'replay';
 
 /** What a server needs - shown ONCE (adding, a new key). */
 export interface ServerCredentials {
@@ -68,12 +79,12 @@ export interface ServerReport extends ServerReportSummary {
   checks: SystemCheckResult[];
 }
 
-/** One hour of the history of a server. */
+/** One hour of the history of a server; `silent` = no report in an hour after its first one (report_id null). */
 export interface ServerHistoryHour {
   hour: string;
-  status: RunStatus;
+  status: RunStatus | 'silent';
   runs: number;
-  report_id: number;
+  report_id: number | null;
 }
 
 /** Answer of `js-servers/servers/{id}/reports`. */
@@ -90,6 +101,23 @@ export const STATE_ORDER: readonly ServerState[] = ['fail', 'silent', 'warn', 'n
 
 /** States that need the sysadmin (the filter "Jen problémy"). */
 export const PROBLEM_STATES: readonly ServerState[] = ['fail', 'silent', 'warn', 'never'];
+
+/**
+ * @description A domain as the API takes it: lower case, a domain with diacritics (pekárna.cz)
+ *   turned into its ASCII form (xn--pekrna-rta.cz) by the URL parser of the browser; anything that
+ *   is no host name (a scheme, a path, spaces) is returned as typed, so DOMAIN_PATTERN refuses it.
+ * @param value Typed domain.
+ * @returns The domain to check and send.
+ */
+export function asciiDomain(value: string): string {
+  const domain = value.trim().toLowerCase();
+  if (!domain || /[\s/:@?#]/.test(domain) || /^[\x00-\x7f]*$/.test(domain)) return domain;
+  try {
+    return new URL(`http://${domain}`).hostname;
+  } catch {
+    return domain;
+  }
+}
 
 /** A host name - the same rule as the API (ServerRequest::DOMAIN_PATTERN). */
 export const DOMAIN_PATTERN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;

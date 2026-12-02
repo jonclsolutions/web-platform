@@ -47,6 +47,10 @@ describe('system-status.models', () => {
     expect(fillPlaceholders('{a} {b} {c} {d} {e}', values, 'cs-CZ', ['ano', 'ne'])).toBe('9,5 redis ano ne ?');
     expect(fillPlaceholders('{a} {b} {c} {d} {e}', values, 'en-US')).toBe('9.5 redis yes no ?');
     expect(fillPlaceholders('no placeholders', {}, 'en-US')).toBe('no placeholders');
+    // an age of 0 reads "<1", never "0 min ago"; another 0 stays 0
+    expect(fillPlaceholders('{minutes} {hours} {remote_hours} {days} {count}', { minutes: 0, hours: 0, remote_hours: 0, days: 0, count: 0 }, 'cs-CZ'))
+      .toBe('<1 <1 <1 <1 0');
+    expect(fillPlaceholders('{minutes}', { minutes: 4 }, 'cs-CZ')).toBe('4');
   });
 
   /**
@@ -149,6 +153,28 @@ describe('system-status.models', () => {
     expect(today[10].status).toBe('none');
     expect(today[11].status).toBe('future');
     expect(grid[3].cells[23]).toEqual(jasmine.objectContaining({ status: 'fail', runs: 6, runId: 3 }));
+  });
+
+  /**
+   * @description A silent hour (JS Servery: no report although expected) is its own state without a
+   *   run; in one local hour with a reported hour (DST) the reported one wins, either order.
+   * @input now 2026-12-01 10:30; 06:00 silent; 07:00 silent then ok (run 4); 05:00 ok (run 3) then silent.
+   * @output 06:00 silent, runId null; 07:00 ok run 4; 05:00 ok run 3.
+   */
+  it('keeps silent hours in the grid', () => {
+    const now = new Date(2026, 11, 1, 10, 30);
+    const at = (hour: number) => new Date(2026, 11, 1, hour).toISOString();
+    const grid = historyGrid([
+      { hour: at(6), status: 'silent', runs: 0, run_id: null },
+      { hour: at(7), status: 'silent', runs: 0, run_id: null },
+      { hour: at(7), status: 'ok', runs: 6, run_id: 4 },
+      { hour: at(5), status: 'ok', runs: 6, run_id: 3 },
+      { hour: at(5), status: 'silent', runs: 0, run_id: null },
+    ], now, 7);
+    const today = grid[6].cells;
+    expect(today[6]).toEqual(jasmine.objectContaining({ status: 'silent', runs: 0, runId: null }));
+    expect(today[7]).toEqual(jasmine.objectContaining({ status: 'ok', runId: 4 }));
+    expect(today[5]).toEqual(jasmine.objectContaining({ status: 'ok', runId: 3 }));
   });
 
   /**

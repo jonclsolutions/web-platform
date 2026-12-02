@@ -4155,7 +4155,7 @@
               "steps": [
                 {
                   "label": "Check now",
-                  "text": "Runs every check at once (a few seconds) and shows the new result. Once a minute for all sysadmins - the button counts the seconds down. The run is written to the system log.",
+                  "text": "Runs every check at once and shows the new result - usually a few seconds; when the server answers slowly (certificate, central installation, sending e-mails) or the automatic check is running, over a minute. Once a minute for all sysadmins - the button counts the seconds down. The run is written to the system log.",
                   "active": true
                 },
                 {

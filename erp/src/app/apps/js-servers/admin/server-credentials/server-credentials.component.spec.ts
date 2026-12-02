@@ -61,6 +61,43 @@ describe('ServerCredentialsComponent', () => {
   });
 
   /**
+   * @description Escape / ✕ do not close at once: the footer asks (the key is never shown again);
+   *   "Zpět ke klíči" keeps the window, "Zavřít bez klíče" and a second Escape / ✕ close it.
+   * @input requestClose(); Back; requestClose(); Close without the key; requestClose() twice; Escape.
+   * @output The question (role alert) and its two buttons, no Hotovo; back: Hotovo again, not
+   *   closed; closed once by the button, once by the second request; Escape asks.
+   */
+  it('asks before Escape or ✕ close the key', () => {
+    const el = document.body;
+    const page = fixture.componentInstance;
+    let closed = 0;
+    page.closed.subscribe(() => closed++);
+
+    page.requestClose();
+    fixture.detectChanges();
+    expect(el.querySelector('.jsc-close-ask')!.textContent!.trim()).toBe('js-servers.credentials_close_ask');
+    expect(el.querySelector('.jsc-close-ask')!.getAttribute('role')).toBe('alert');
+    expect(el.querySelector('.am-footer .am-btn--primary')).toBeNull();
+    (el.querySelector('.am-footer .am-btn--secondary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect([closed, page.askingToClose()]).toEqual([0, false]);
+    expect(el.querySelector('.am-footer .am-btn--primary')).not.toBeNull();
+
+    page.requestClose();
+    fixture.detectChanges();
+    (el.querySelector('.am-footer .am-btn--danger') as HTMLButtonElement).click();
+    expect(closed).toBe(1);
+    page.askingToClose.set(false);
+    page.requestClose();
+    page.requestClose();
+    expect(closed).toBe(2);
+
+    page.askingToClose.set(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect([closed, page.askingToClose()]).toEqual([2, true]);
+  });
+
+  /**
    * @description Copying: the command and the lines each by their own button, the note next to the
    *   button used ("Zkopírováno" / how to copy by hand when the browser refuses).
    * @input Copy the command (resolves); the lines (resolves); the lines (rejects).

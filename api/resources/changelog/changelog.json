@@ -33,6 +33,48 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "Installation: the time zone is set in .env (APP_TIMEZONE, default Europe/Prague) - for a client in another zone. Set it before the first start; deploy.sh check refuses an unknown zone."
+        },
+        {
+            "type": "security",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "JS Servery: its log (names, e-mails and addresses of the sysadmins) is now deleted after the audit log period of Data retention like every other log; blocking a server asks for the password (it stops watching it)."
+        },
+        {
+            "type": "changed",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "Server detail: hours without a report show as Silent in the history; a refused report is shown with its reason and what to do; the bottom line says when the key changed; the card colour follows the state of the server."
+        },
+        {
+            "type": "changed",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "JS Servery: the key window asks before Escape or the cross close it; old data after a failed refresh is announced; domains with diacritics are accepted; the texts of blocking, deleting and connecting are clearer."
+        },
+        {
+            "type": "fixed",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "JS Servery: a report with the same check twice or a run time over a day away is refused; editing a server logs the old values too; errors of its scheduled jobs go to the JS Servery log, not Core → Logs."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "System status: an age of zero reads \"<1 min\"; screen readers hear only a change of the state; the report download cannot be started twice."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "deploy.sh: report-to waits for the paste before locking deployments, asks before switching to another server and sends its first report as a manual check; status shows the connection to JS Servery and the host; kernel security updates are counted."
         }
     ],
     "releases": [

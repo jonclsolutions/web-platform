@@ -23,17 +23,29 @@
   } @else if (overview(); as o) {
     <app-page-header [title]="o.server.name" [subtitle]="o.server.domain" />
 
+    <!-- Screen readers hear a change of the state only (not the ticking ages of the notices / card) -->
+    <span class="ss-visually-hidden" aria-live="polite">{{ title }}</span>
+
+    @if (refreshFailed()) {
+      <div class="ss-note">
+        <span>{{ staleText() }}</span>
+        <button type="button" class="ss-link" (click)="load(true)">{{ strings.retry }}</button>
+      </div>
+    }
     @if (o.server.state === 'blocked') {
-      <div class="ss-note" role="status">{{ strings.note_blocked }}</div>
+      <div class="ss-note">{{ strings.note_blocked }}</div>
     } @else if (o.server.state === 'silent') {
-      <div class="ss-note ss-note--fail" role="alert">{{ fill('note_silent', { time: ago(o.server.last_report_at) }) }}</div>
+      <div class="ss-note ss-note--fail">{{ fill('note_silent', { time: ago(o.server.last_report_at) }) }}</div>
     } @else if (o.server.state === 'never') {
-      <div class="ss-note" role="status">{{ strings.note_never }}</div>
+      <div class="ss-note">{{ strings.note_never }}</div>
+    }
+    @if (refusalNote(o.server); as refusal) {
+      <div class="ss-note ss-note--fail">{{ refusal }}</div>
     }
 
     <!-- The shown report (the newest, or an older one of the history) -->
     @let r = report();
-    <section class="ss-summary ss-summary--{{ r?.status ?? 'none' }}" [class.ss-summary--past]="viewed()" aria-live="polite">
+    <section class="ss-summary ss-summary--{{ summaryState() }}" [class.ss-summary--past]="viewed()">
       <span class="jss-dot jss-dot--{{ viewed() ? r!.status : o.server.state }} jsd-dot" aria-hidden="true"></span>
       <div class="ss-summary-text">
         <p class="ss-summary-label">{{ viewed() ? strings.past_label : strings.latest_label }}</p>
@@ -112,7 +124,7 @@
       <p class="ss-empty">{{ hourCell() ? strings.hour_empty : strings.recent_empty }}</p>
     }
 
-    <p class="jsd-info">{{ fill('server_info', { id: o.server.report_id }) }}</p>
+    <p class="jsd-info">{{ infoLine(o.server) }}</p>
   } @else {
     <p class="ss-empty">{{ strings.loading }}</p>
   }

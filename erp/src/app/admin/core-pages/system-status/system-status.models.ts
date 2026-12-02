@@ -47,13 +47,16 @@ export interface SystemRun extends SystemRunSummary {
   checks: SystemCheckResult[];
 }
 
-/** One hour of the history: its worst state, the number of runs and its worst run. */
+/**
+ * One hour of the history: its worst state, the number of runs and its worst run; `silent` = an
+ * hour with no report although one was expected (JS Servery - no run, run_id null).
+ */
 export interface SystemHistoryHour {
   /** Start of the hour, ISO (UTC). */
   hour: string;
-  status: RunStatus;
+  status: RunStatus | 'silent';
   runs: number;
-  run_id: number;
+  run_id: number | null;
 }
 
 /** Answer of GET core/system-status. */
@@ -84,8 +87,8 @@ export interface HistoryCell {
    * like +05:30. Null without a run.
    */
   hour: Date | null;
-  /** Worst state of the hour, `none` = no run, `future` = not yet. */
-  status: RunStatus | 'none' | 'future';
+  /** Worst state of the hour, `none` = no run, `silent` = no report although expected, `future` = not yet. */
+  status: RunStatus | 'silent' | 'none' | 'future';
   runs: number;
   /** Run opened by a click (the worst of the hour), null without one. */
   runId: number | null;
@@ -137,10 +140,13 @@ export function sortChecks(checks: readonly SystemCheckResult[]): SystemCheckRes
     .map(entry => entry.check);
 }
 
+/** Values that are an age in whole minutes / hours / days: 0 reads "<1" ("before <1 min", never "0 min"). */
+export const DURATION_VALUES: readonly string[] = ['minutes', 'hours', 'remote_hours', 'days'];
+
 /**
  * @description Fills the `{name}` placeholders of a text: numbers in the locale of the admin
- *   (9.5 → "9,5"), strings as they are, booleans by the given words; a value that is missing
- *   becomes '?'.
+ *   (9.5 → "9,5"), an age of 0 (DURATION_VALUES) as "<1", strings as they are, booleans by the
+ *   given words; a value that is missing becomes '?'.
  * @param template Text with placeholders.
  * @param values Values by name.
  * @param locale Locale of the numbers (e.g. 'cs-CZ').
@@ -150,6 +156,7 @@ export function sortChecks(checks: readonly SystemCheckResult[]): SystemCheckRes
 export function fillPlaceholders(template: string, values: Record<string, unknown>, locale: string, yesNo: [string, string] = ['yes', 'no']): string {
   return template.replace(/\{([a-z_]+)\}/g, (_, name: string) => {
     const value = values[name];
+    if (value === 0 && DURATION_VALUES.includes(name)) return '<1';
     if (typeof value === 'number') return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
     if (typeof value === 'boolean') return value ? yesNo[0] : yesNo[1];
     if (typeof value === 'string') return value;
@@ -224,7 +231,8 @@ export function localHourKey(date: Date): string {
  * @returns The rows.
  */
 export function historyGrid(history: readonly SystemHistoryHour[], now: Date, days: number): HistoryDay[] {
-  const rank: Record<string, number> = { ok: 1, warn: 2, fail: 3 };
+  // an hour with a run always wins over a silent one (two API hours in one local hour - DST)
+  const rank: Record<string, number> = { silent: 0, ok: 1, warn: 2, fail: 3 };
   const byHour = new Map<string, SystemHistoryHour>();
   for (const entry of history) {
     const key = localHourKey(new Date(entry.hour));

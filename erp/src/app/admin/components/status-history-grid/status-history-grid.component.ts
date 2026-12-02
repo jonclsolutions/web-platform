@@ -67,8 +67,11 @@ export class StatusHistoryGridComponent {
   });
 
   readonly hourLabels = StatusHistoryGridComponent.HOUR_LABELS;
-  /** States of the legend. */
-  readonly legend: readonly HistoryCell['status'][] = ['ok', 'warn', 'fail', 'none'];
+  /** States of the legend - `silent` (no report although expected, JS Servery) only when the grid shows one. */
+  readonly legend = computed<readonly HistoryCell['status'][]>(() => {
+    const silent = this.grid().some(day => day.cells.some(cell => cell.status === 'silent'));
+    return silent ? ['ok', 'warn', 'fail', 'silent', 'none'] : ['ok', 'warn', 'fail', 'none'];
+  });
   readonly hours = Array.from({ length: 24 }, (_, hour) => hour);
 
   /**

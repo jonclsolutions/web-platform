@@ -19,6 +19,9 @@ namespace App\Support\SystemStatus;
 
 final class SystemStatusTexts
 {
+    /** @description Values that are an age (whole minutes / hours / days): 0 reads "<1" - "now". */
+    public const DURATION_VALUES = ['minutes', 'hours', 'remote_hours', 'days'];
+
     /** @description Names of the checks. */
     public const LABELS = [
         'database'     => 'Database',
@@ -135,7 +138,8 @@ final class SystemStatusTexts
     }
 
     /**
-     * @description Sentence of the result of a check, with its values filled in.
+     * @description Sentence of the result of a check, with its values filled in; an age of 0
+     *   (DURATION_VALUES - "written 0 min ago") is shown as "<1".
      * @param array{key: string, code: string, values?: array<string, int|float|bool|string>} $check Stored result.
      * @return string
      */
@@ -146,7 +150,11 @@ final class SystemStatusTexts
             ?? 'Result: ' . $check['code'] . '.';
         $values = [];
         foreach ($check['values'] ?? [] as $name => $value) {
-            $values['{' . $name . '}'] = is_bool($value) ? ($value ? 'yes' : 'no') : (string) $value;
+            $values['{' . $name . '}'] = match (true) {
+                is_bool($value) => $value ? 'yes' : 'no',
+                $value === 0 && in_array($name, self::DURATION_VALUES, true) => '<1',
+                default => (string) $value,
+            };
         }
 
         // a value the result does not have (an older run, another version) is shown as '?'

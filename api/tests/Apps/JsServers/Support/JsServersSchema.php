@@ -37,11 +37,15 @@ final class JsServersSchema
             $t->text('secret');
             $t->timestamp('secret_rotated_at')->nullable();
             $t->boolean('is_blocked')->default(false);
+            $t->timestamp('first_report_at')->nullable();
+            $t->timestamp('blocked_at')->nullable();
             $t->timestamp('last_report_at')->nullable();
             $t->string('last_status', 8)->nullable();
             $t->string('last_version', 40)->nullable();
             $t->unsignedSmallInteger('last_failed')->default(0);
             $t->unsignedSmallInteger('last_warnings')->default(0);
+            $t->timestamp('refused_at')->nullable();
+            $t->string('refused_reason', 16)->nullable();
             $t->timestamps();
         });
         Schema::create('js_servers_reports', function (Blueprint $t) {

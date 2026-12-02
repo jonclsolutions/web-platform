@@ -9,7 +9,7 @@
  * @dependencies js-servers.models.
  */
 
-import { DOMAIN_PATTERN, JsServer, ageText, minutesSince, reportToCommand, sortServers, sshCommands, stateCounts, toGridHistory } from './js-servers.models';
+import { DOMAIN_PATTERN, JsServer, ageText, asciiDomain, minutesSince, reportToCommand, sortServers, sshCommands, stateCounts, toGridHistory } from './js-servers.models';
 
 describe('js-servers.models', () => {
   const server = (id: number, name: string, state: JsServer['state']): JsServer => ({
@@ -57,5 +57,28 @@ describe('js-servers.models', () => {
     ]);
     for (const valid of ['firma.cz', 'www.jonclsolutions.com', 'xn--hkyrky-ptac70bc.cz']) expect(DOMAIN_PATTERN.test(valid)).withContext(valid).toBeTrue();
     for (const invalid of ['localhost', 'https://x.cz', 'x.cz:443', '1.2.3.4', '-a.cz', 'a..cz', 'X.CZ']) expect(DOMAIN_PATTERN.test(invalid)).withContext(invalid).toBeFalse();
+  });
+
+  /**
+   * @description A silent hour of the API (no report, report_id null) stays silent in the grid; a
+   *   domain is lower-cased and one with diacritics turned into its ASCII form - what is no host
+   *   name is left as typed (DOMAIN_PATTERN refuses it), an empty one stays empty.
+   * @input A silent hour; ' Firma.CZ ', 'pekárna.cz', 'Pekárna.CZ', 'https://pekárna.cz', 'pek árna.cz',
+   *   'á..cz', 'pek%árna.cz' (the parser refuses it), ''.
+   * @output status silent, run_id null; 'firma.cz', 'xn--pekrna-rta.cz' ×2 (valid), the URL and the
+   *   spaced one unchanged (invalid), 'á..cz' invalid, the refused one as typed, ''.
+   */
+  it('keeps silent hours and converts domains', () => {
+    expect(toGridHistory([{ hour: '2026-12-01T14:00:00Z', status: 'silent', runs: 0, report_id: null }]))
+      .toEqual([{ hour: '2026-12-01T14:00:00Z', status: 'silent', runs: 0, run_id: null }]);
+    expect(asciiDomain(' Firma.CZ ')).toBe('firma.cz');
+    expect(asciiDomain('pekárna.cz')).toBe('xn--pekrna-rta.cz');
+    expect(asciiDomain('Pekárna.CZ')).toBe('xn--pekrna-rta.cz');
+    expect(DOMAIN_PATTERN.test(asciiDomain('pekárna.cz'))).toBeTrue();
+    expect(asciiDomain('https://pekárna.cz')).toBe('https://pekárna.cz');
+    expect(asciiDomain('pek árna.cz')).toBe('pek árna.cz');
+    expect(DOMAIN_PATTERN.test(asciiDomain('á..cz'))).toBeFalse();
+    expect(asciiDomain('pek%árna.cz')).toBe('pek%árna.cz');
+    expect(asciiDomain('')).toBe('');
   });
 });

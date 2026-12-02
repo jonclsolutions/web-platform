@@ -35,7 +35,7 @@ describe('ServersComponent', () => {
     'js-servers.state_ok': 'V pořádku', 'js-servers.state_fail': 'Chyba', 'js-servers.state_never': 'Zatím nehlásí', 'js-servers.state_blocked': 'Zablokován',
     'js-servers.ago_minutes': 'před {minutes} min', 'js-servers.ago_hours': 'před {hours} h', 'js-servers.ago_days': 'před {days} d', 'js-servers.ago_now': 'právě teď',
     'js-servers.counts_failed': 'Chyby: {failed}', 'js-servers.counts_warnings': 'Varování: {warnings}', 'js-servers.no_report_yet': 'Zatím žádné hlášení',
-    'js-servers.problems_only': 'Jen problémy ({count})',
+    'js-servers.problems_only': 'Jen problémy ({count})', 'js-servers.stale_data': 'Neobnoveno – stav {age}.',
   };
 
   /** Renders the page with the answer of GET js-servers/servers. */
@@ -181,6 +181,40 @@ describe('ServersComponent', () => {
     ctx.i18n.getValue.and.returnValue('Cannot load text');
     expect([page.age(0), page.fill('missing', { a: 1 }), page.meta(server(8, 'N', 'never', { last_report_at: null, last_version: null }))]).toEqual(['', '', '']);
   });
+
+  /**
+   * @description A failed refresh keeps the list with a notice how old it is - the ages move every
+   *   minute also then (and while the tab is hidden, without a request); its retry or a good
+   *   refresh remove it.
+   * @input Quiet failures for 2 minutes; 1 minute hidden; retry.
+   * @output 'Neobnoveno – stav před 2 min.' and the server age 'před 5 min'; 'před 3 min' with no
+   *   request; the notice gone; loadedAt null → 'před <age of 0>'.
+   */
+  it('says when the list is old', fakeAsync(() => {
+    render();
+    const page = fixture.componentInstance;
+    const get = (ctx.dataHandler as any).getQuietly;
+    get.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    tick(120_000);
+    fixture.detectChanges();
+    expect(el.querySelector('.ss-note span')!.textContent!.trim()).toBe('Neobnoveno – stav před 2 min.');
+    expect(page.meta(servers[0])).toContain('před 5 min');
+    expect(page.loadFailed()).toBeFalse();
+
+    get.calls.reset();
+    spyOnProperty(document, 'hidden').and.returnValue(true);
+    tick(60_000);
+    expect(get).not.toHaveBeenCalled();
+    expect(page.staleText()).toBe('Neobnoveno – stav před 3 min.');
+
+    get.and.returnValue(of(servers));
+    (el.querySelector('.ss-note .ss-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.ss-note')).toBeNull();
+    page.loadedAt.set(null);
+    expect(page.staleText()).toBe('Neobnoveno – stav právě teď.');
+    discardPeriodicTasks();
+  }));
 
   /**
    * @description Quiet refresh every minute while the tab is visible; none while it is hidden.

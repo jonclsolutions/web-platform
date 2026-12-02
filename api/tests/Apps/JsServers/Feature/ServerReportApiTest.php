@@ -124,6 +124,49 @@ class ServerReportApiTest extends TestCase
     }
 
     /**
+     * @description Hours without a report after the first report are `silent` in the history (no
+     *   report id, 0 runs), oldest first among the reported ones; the running hour only when the
+     *   server is silent; not from the hour the server was blocked; nothing before the first report
+     *   or older than 7 days; a server that never reported has none.
+     * @input now 18:30Z; reports 12:05Z, 15:00Z, 17:10Z, first_report_at 12:05Z (last 80 min ago -
+     *   silent); the same server with the last report 10 min ago (18:20Z); a blocked one since
+     *   15:30Z; one whose first report was 10 days ago; one that never reported.
+     * @output 12 ok, 13 silent, 14 silent, 15 ok, 16 silent, 17 ok, 18 silent; with a fresh report
+     *   18 ok (reported) and no silent running hour otherwise; blocked: 13, 14 silent only; 10 days:
+     *   168 silent hours from 19:00Z seven days ago; never: [].
+     */
+    public function test_silent_hours(): void
+    {
+        $this->travelTo('2026-12-01T18:30:00Z');
+        $utc = fn (string $time) => Carbon::parse("2026-12-01T{$time}:00Z")->setTimezone(config('app.timezone'));
+        $server = $this->server('aaaa', ['first_report_at' => $utc('12:05'), 'last_report_at' => $utc('17:10'), 'last_status' => 'ok']);
+        foreach (['12:05', '15:00', '17:10'] as $time) {
+            $this->report($server, 'ok', $utc($time));
+        }
+        $this->signIn($this->sysadmin());
+        $history = fn (JsServersServer $s) => array_map(fn ($h) => [substr($h['hour'], 11, 2), $h['status']] + ($h['status'] === 'silent' ? [2 => $h['runs'], 3 => $h['report_id']] : []),
+            $this->getJson("/api/js-servers/servers/{$s->id}/reports")->assertOk()->json('data.history'));
+
+        $this->assertSame([['12', 'ok'], ['13', 'silent', 0, null], ['14', 'silent', 0, null], ['15', 'ok'], ['16', 'silent', 0, null], ['17', 'ok'], ['18', 'silent', 0, null]], $history($server));
+
+        $this->report($server, 'ok', $utc('18:20'));
+        $server->forceFill(['last_report_at' => $utc('18:20')])->save();
+        $this->assertSame([['12', 'ok'], ['13', 'silent', 0, null], ['14', 'silent', 0, null], ['15', 'ok'], ['16', 'silent', 0, null], ['17', 'ok'], ['18', 'ok']], $history($server));
+        JsServersReport::query()->where('received_at', '>=', $utc('18:00'))->delete();
+        $this->assertSame([['12', 'ok'], ['13', 'silent', 0, null], ['14', 'silent', 0, null], ['15', 'ok'], ['16', 'silent', 0, null], ['17', 'ok']], $history($server));
+
+        $blocked = $this->server('bbbb', ['first_report_at' => $utc('12:05'), 'last_report_at' => $utc('12:05'), 'is_blocked' => true, 'blocked_at' => $utc('15:30')]);
+        $this->report($blocked, 'ok', $utc('12:05'));
+        $this->assertSame([['12', 'ok'], ['13', 'silent', 0, null], ['14', 'silent', 0, null]], $history($blocked));
+
+        $old = $this->server('cccc', ['first_report_at' => now()->subDays(10), 'last_report_at' => now()->subDays(9)]);
+        $list = $this->getJson("/api/js-servers/servers/{$old->id}/reports")->json('data.history');
+        $this->assertSame(['2026-11-24T19:00:00Z', '2026-12-01T18:00:00Z', 168], [$list[0]['hour'], end($list)['hour'], count($list)]);
+
+        $this->assertSame([], $history($this->server('dddd')));
+    }
+
+    /**
      * @description The reports of an hour of the grid (UTC, converted to the local time of the
      *   database): the cell 14:00Z = 15:00-15:59 Prague, oldest first; an empty hour []; anything
      *   else than a whole hour 422; one report with its checks; a report of another server 404.

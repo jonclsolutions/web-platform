@@ -20,6 +20,8 @@
  *   failed refresh keeps the shown data), the list of a selected hour too. Of quick clicks only the
  *   answer of the last one is shown (request numbers). Only states, codes and safe values come from the API;
  *   the texts are built from the admin i18n (system-status.models.ts).
+ * @note Screen readers hear only a change of the overall state (a hidden live region), never the
+ *   ticking age of the card; the download items are disabled while a report downloads.
  * @dependencies DataHandler (`core/system-status`), AdminLocalizationService (section
  *   `system-status`), PageHeaderComponent, AdminIconComponent, ActionMenuBuilderComponent (the "⋯"
  *   menu of the card), StatusChecksComponent (the results), StatusHistoryGridComponent (the grid
@@ -318,8 +320,8 @@ export class SystemStatusComponent implements OnInit {
   /** @description Items of the "⋯" menu of the card: the report of the shown run. */
   get reportActions(): Button[] {
     return [
-      { action: 'download_txt', label: this.strings.download_txt, class: '' },
-      { action: 'download_json', label: this.strings.download_json, class: '' },
+      { action: 'download_txt', label: this.strings.download_txt, class: '', disabled: this.downloading() },
+      { action: 'download_json', label: this.strings.download_json, class: '', disabled: this.downloading() },
     ];
   }
 

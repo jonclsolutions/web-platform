@@ -48,7 +48,7 @@
             },
             {
               "type": "text",
-              "content": "Jde to i ručně: na serveru vyplňte tři řádky do /srv/app/.env a spusťte cd /srv/app && docker compose up -d. Nový server připojí rovnou provision.sh (krok 8). Ztracený klíč se znovu ukázat nedá – v detailu serveru vytvořte Nový klíč (zeptá se na heslo) a postup zopakujte."
+              "content": "Jde to i ručně: na serveru vyplňte tři řádky do /srv/app/.env a spusťte cd /srv/app && docker compose up -d. Nový server připojí rovnou provision.sh (krok 8). Ztracený klíč se znovu ukázat nedá – v detailu serveru vytvořte Nový klíč (zeptá se na heslo) a postup zopakujte. Okno s klíčem zavře tlačítko Hotovo; Esc nebo ✕ se nejdřív zeptají, protože klíč už neuvidíte."
             }
           ]
         },
@@ -102,8 +102,8 @@
                 "Karta posledního hlášení: stav, čas (i jak je to dávno), jestli kontrola proběhla automaticky, ručně nebo záložně, verze a prostředí instalace.",
                 "Příkazy pro SSH ke zkopírování (uživatel deploy, složka /srv/app).",
                 "Kontroly z hlášení – stejné jako v Core → Stav systému na serveru klienta.",
-                "Historie 7 dní po hodinách; kliknutím na hodinu se vypíší všechna hlášení té hodiny, kliknutím na hlášení se otevře.",
-                "Menu ⋯: Stáhnout zprávu (TXT nebo JSON – zobrazené hlášení, stažení se zapíše do logu), Upravit (název, doména), Nový klíč, Zablokovat / Odblokovat, Smazat. Nový klíč a smazání potvrdíte heslem."
+                "Historie 7 dní po hodinách; kliknutím na hodinu se vypíší všechna hlášení té hodiny, kliknutím na hlášení se otevře. Hodina bez hlášení po prvním hlášení serveru je pruhovaná „Neozval se“ – výpadek je vidět i zpětně (ne v době zablokování).",
+                "Menu ⋯: Stáhnout zprávu (TXT nebo JSON – zobrazené hlášení, stažení se zapíše do logu), Upravit (název, doména), Nový klíč, Zablokovat / Odblokovat, Smazat. Nový klíč, zablokování a smazání potvrdíte heslem (odblokování ne). Odmítnuté hlášení (např. starý klíč, špatné hodiny serveru) detail ukáže s důvodem a radou; dole je i čas poslední změny klíče."
               ]
             }
           ]

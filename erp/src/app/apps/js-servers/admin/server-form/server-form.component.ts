@@ -6,7 +6,8 @@
  * @created 2026
  * @description Window of adding or editing a server of JS Servery: the name of the client /
  *   installation and its domain. The domain is checked here by the same rule as the API (a host
- *   name only - no https://, port or path) and lower-cased; an answer 422 of the API (the domain
+ *   name only - no https://, port or path) and lower-cased, a domain with diacritics turned into
+ *   its ASCII form (asciiDomain - pekárna.cz → xn--pekrna-rta.cz); an answer 422 of the API (the domain
  *   is already registered, the limit of servers) is shown under the form. Adding answers the new
  *   server with its key (`saved` gives it on - the page shows the key once).
  * @dependencies DataHandler (`js-servers/servers`), AdminLocalizationService (section `js-servers`),
@@ -21,7 +22,7 @@ import { Observable } from 'rxjs';
 import { DataHandler } from '../../../../core/services/data-handler.service';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { AdminModalComponent } from '../../../../admin/components/admin-modal/admin-modal.component';
-import { DOMAIN_PATTERN, JsServer, ServerWithCredentials } from '../js-servers.models';
+import { DOMAIN_PATTERN, asciiDomain, JsServer, ServerWithCredentials } from '../js-servers.models';
 
 /** Longest name (the API: 120). */
 export const NAME_MAX = 120;
@@ -77,7 +78,7 @@ export class ServerFormComponent implements OnInit {
     event?.preventDefault();
     if (this.saving()) return;
     const name = this.name().trim();
-    const domain = this.domain().trim().toLowerCase();
+    const domain = asciiDomain(this.domain());
     if (!name) return this.error.set(this.strings.error_name_required);
     if (!DOMAIN_PATTERN.test(domain)) return this.error.set(this.strings.error_domain_invalid);
 

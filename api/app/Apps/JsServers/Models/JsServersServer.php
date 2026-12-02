@@ -28,6 +28,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property \Illuminate\Support\Carbon|null $secret_rotated_at When the key was last replaced.
  * @property bool $is_blocked Reports of the server are refused.
  * @property \Illuminate\Support\Carbon|null $last_report_at Time of the last accepted report.
+ * @property \Illuminate\Support\Carbon|null $first_report_at Time of the first accepted report.
+ * @property \Illuminate\Support\Carbon|null $blocked_at Since when it is blocked (null = not blocked).
+ * @property \Illuminate\Support\Carbon|null $refused_at Time of the last refused report (a known id).
+ * @property string|null $refused_reason Why: time | blocked | signature | invalid | replay.
  * @property string|null $last_status ok | warn | fail of the last report.
  * @property string|null $last_version Version of the installation of the last report.
  * @property int $last_failed Failing checks of the last report.
@@ -52,6 +56,9 @@ class JsServersServer extends Model
         'secret_rotated_at' => 'datetime',
         'is_blocked'        => 'boolean',
         'last_report_at'    => 'datetime',
+        'first_report_at'   => 'datetime',
+        'blocked_at'        => 'datetime',
+        'refused_at'        => 'datetime',
         'last_failed'       => 'integer',
         'last_warnings'     => 'integer',
     ];

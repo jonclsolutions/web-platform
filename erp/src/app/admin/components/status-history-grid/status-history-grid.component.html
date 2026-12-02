@@ -43,7 +43,7 @@
     </tbody>
   </table>
   <ul class="ss-legend" [attr.aria-label]="text('legend')">
-    @for (status of legend; track status) {
+    @for (status of legend(); track status) {
       <li><span class="ss-cell ss-cell--{{ status }}" aria-hidden="true"></span>{{ statusLabel(status) }}</li>
     }
   </ul>

@@ -12,6 +12,9 @@
  * @note Only what the servers reported - states, codes and safe values (ReportReceiver). The hours
  *   of the history are UTC; the database keeps the local time of the application, so an hour asked
  *   for is converted to it (the same as Core → Stav systému).
+ * @note An hour without a report after the first report of the server is `silent` in the history
+ *   (an outage stands out) - not while the server is blocked; the running hour only once the server
+ *   is silent (JsServersServer::state()).
  * @dependencies JsServersServer, JsServersReport, ServerResource, CheckResult
  */
 
@@ -28,6 +31,9 @@ use Illuminate\Support\Carbon;
 
 class ServerReportController extends Controller
 {
+    /** @description State of an hour of the history without a report (after the first one). */
+    public const SILENT = 'silent';
+
     /** @description Reports in the list of the newest ones. */
     public const RECENT = 10;
 
@@ -141,9 +147,10 @@ class ServerReportController extends Controller
 
     /**
      * @description The history of 7 days by hours: the worst state of every hour, the number of
-     *   reports and the id of the newest of its worst reports.
+     *   reports and the id of the newest of its worst reports; the hours without a report after the
+     *   first one are `silent` (see the class description), oldest first.
      * @param JsServersServer $server The server.
-     * @return array<int, array{hour: string, status: string, runs: int, report_id: int}>
+     * @return array<int, array{hour: string, status: string, runs: int, report_id: int|null}>
      */
     private function history(JsServersServer $server): array
     {
@@ -165,7 +172,39 @@ class ServerReportController extends Controller
                 $hours[$hour] = $entry;
             }, 500);
 
+        foreach ($this->silentHours($server) as $hour) {
+            $hours[$hour] ??= ['hour' => $hour, 'status' => self::SILENT, 'runs' => 0, 'report_id' => null];
+        }
+        ksort($hours);
+
         return array_values($hours);
+    }
+
+    /**
+     * @description The hours (UTC, ISO 8601) in which the server could have reported: from the hour
+     *   of its first report (at most 7 days back) to the last whole hour - and the running one when
+     *   the server is silent - but not from the hour it was blocked.
+     * @param JsServersServer $server The server.
+     * @return array<int, string>
+     */
+    private function silentHours(JsServersServer $server): array
+    {
+        if ($server->first_report_at === null) {
+            return [];
+        }
+        $from = $server->first_report_at->copy()->utc()->startOfHour()
+            ->max(now()->utc()->subDays(JsServersReport::RETENTION_DAYS)->startOfHour()->addHour());
+        $current = now()->utc()->startOfHour();
+        $until = $server->state() === JsServersServer::STATE_SILENT ? $current : $current->copy()->subHour();
+        if ($server->is_blocked && $server->blocked_at !== null) {
+            $until = $until->min($server->blocked_at->copy()->utc()->startOfHour()->subHour());
+        }
+        $list = [];
+        for ($hour = $from->copy(); $hour->lte($until); $hour->addHour()) {
+            $list[] = $hour->toIso8601ZuluString();
+        }
+
+        return $list;
     }
 
     /**

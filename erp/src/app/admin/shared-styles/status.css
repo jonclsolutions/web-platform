@@ -287,7 +287,7 @@
         of the hour; hours with a run are buttons (listing the runs of the hour), the selected hour
         is outlined. The cells shrink with the width of the page (no horizontal scroll on a phone).
     @usage: .ss-history, .ss-heat, .ss-heat-hour, .ss-heat-day,
-        .ss-cell(--ok|--warn|--fail|--none|--future|--open), .ss-legend, .ss-visually-hidden
+        .ss-cell(--ok|--warn|--fail|--silent|--none|--future|--open), .ss-legend, .ss-visually-hidden
 */
 .ss-history {
   margin-top: -8px;
@@ -348,6 +348,11 @@ button.ss-cell:focus-visible {
 .ss-cell--warn { background: var(--color-amber-400); }
 .ss-cell--fail { background: var(--color-rose-600); }
 .ss-cell--none { background: var(--color-zinc-100); border-color: var(--color-zinc-200); }
+/* no report although one was expected (JS Servery) - an outage, striped so it differs from a failure */
+.ss-cell--silent {
+  background: repeating-linear-gradient(135deg, var(--color-rose-300) 0 2px, var(--color-zinc-100) 2px 4px);
+  border-color: var(--color-rose-300);
+}
 .ss-cell--future { background: transparent; border-color: transparent; }
 
 .ss-cell--open {

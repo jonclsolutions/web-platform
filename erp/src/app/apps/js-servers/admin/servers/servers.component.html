@@ -26,6 +26,12 @@
       <button type="button" class="ss-link" (click)="load()">{{ strings.retry }}</button>
     </div>
   } @else if (servers(); as all) {
+    @if (refreshFailed()) {
+      <div class="ss-note" role="status">
+        <span>{{ staleText() }}</span>
+        <button type="button" class="ss-link" (click)="load(true)">{{ strings.retry }}</button>
+      </div>
+    }
     @if (all.length) {
       <div class="jss-bar">
         <ul class="jss-counts" [attr.aria-label]="strings.counts_label">

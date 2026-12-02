@@ -588,9 +588,9 @@ class SystemStatusRunTest extends TestCase
     /**
      * @description The texts of the e-mail: known names and sentences with their values, a generic
      *   sentence for a crash, fallbacks for an unknown key or code, booleans as yes / no, a value
-     *   missing in the result shown as '?'.
+     *   missing in the result shown as '?', an age of 0 as '<1' (never "0 min ago").
      * @input label(database), label(some_new_check); describe of known, crashed, unknown, bool,
-     *   missing values.
+     *   missing values; report ok 0 / 4 minutes, backups 0 h with 0 h copy, a count of 0 (no age).
      * @output 'Database', 'Some new check', the sentences.
      */
     public function test_the_texts_of_the_email(): void
@@ -604,6 +604,10 @@ class SystemStatusRunTest extends TestCase
         $this->assertSame('Result: x.', SystemStatusTexts::describe(['key' => 'x', 'code' => 'x', 'values' => ['flag' => false]]));
         $this->assertSame('Round trip in ? ms (redis).', SystemStatusTexts::describe(['key' => 'cache', 'code' => 'ok', 'values' => ['store' => 'redis']]));
         $this->assertSame('Only 9 % free (? GB).', SystemStatusTexts::describe(['key' => 'disk_space', 'code' => 'low', 'values' => ['free_percent' => 9, 'ok' => true]]));
+        $this->assertSame('Delivered <1 min ago.', SystemStatusTexts::describe(['key' => 'report', 'code' => 'ok', 'values' => ['minutes' => 0]]));
+        $this->assertSame('Delivered 4 min ago.', SystemStatusTexts::describe(['key' => 'report', 'code' => 'ok', 'values' => ['minutes' => 4]]));
+        $this->assertSame('Newest <1 h ago (3 kept), copied outside the server <1 h ago.', SystemStatusTexts::describe(['key' => 'backups', 'code' => 'ok', 'values' => ['hours' => 0, 'count' => 3, 'remote_hours' => 0]]));
+        $this->assertSame('Newest 5 h ago (0 kept), copied outside the server 5 h ago.', SystemStatusTexts::describe(['key' => 'backups', 'code' => 'ok', 'values' => ['hours' => 5, 'count' => 0, 'remote_hours' => 5]]));
         foreach (array_keys(SystemStatusTexts::RESULTS) as $key) {
             $this->assertMatchesRegularExpression('/^(\*|[a-z_]+)\.[a-z_]+$/', $key);
         }
@@ -613,9 +617,11 @@ class SystemStatusRunTest extends TestCase
 
     /**
      * @description `php artisan system:check` stores a scheduled run, prints one line per check and
-     *   the overall state, and exits 1 on a failure, 0 otherwise.
-     * @input Fake check ok; then failing.
-     * @output Exit 0 with 'OK    fake' and 'Overall: ok'; exit 1 with 'FAIL  fake  down'; 2 runs.
+     *   the overall state, and exits 1 on a failure, 0 otherwise; with --manual the run is "by hand"
+     *   (deploy.sh report-to).
+     * @input Fake check ok; then failing; then --manual.
+     * @output Exit 0 with 'OK    fake' and 'Overall: ok'; exit 1 with 'FAIL  fake  down'; 3 runs:
+     *   schedule, schedule, manual.
      */
     public function test_the_command(): void
     {
@@ -623,7 +629,8 @@ class SystemStatusRunTest extends TestCase
         FakeSystemCheck::$result = CheckResult::fail('down');
         $this->artisan('system:check')->expectsOutputToContain('FAIL  fake           down')->assertExitCode(1);
 
-        $this->assertSame(['schedule', 'schedule'], CoreSystemCheck::pluck('trigger')->all());
+        $this->artisan('system:check --manual')->assertExitCode(1);
+        $this->assertSame(['schedule', 'schedule', 'manual'], CoreSystemCheck::orderBy('id')->pluck('trigger')->all());
     }
 
     /**

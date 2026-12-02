@@ -22,11 +22,13 @@
 #                          (crontab of the user deploy); also run by every release
 #     host-status          write the state of the host (backups, containers, system updates)
 #                          to status/host.json - read by Core → Stav systému (cron, 10 min)
-#     report-to            connect this installation to JS Servery of the central installation:
-#                          reads the three STATUS_REPORT_* lines on stdin, restarts the API,
-#                          sends the first report
+#     report-to [--replace] connect this installation to JS Servery of the central installation:
+#                          reads the three STATUS_REPORT_* lines on stdin, restarts the API
+#                          (a few seconds unavailable), sends the first report; another server
+#                          already connected is replaced only after a question (or --replace)
 #     check                check /srv/app/.env and the scheduled jobs / host status
-#     status               running release, containers, releases, backups, host status, disk
+#     status               running release, containers, releases, backups, host status,
+#                          connection to JS Servery, disk
 #     ci                   entry of GitHub Actions: the forced command of the deploy key
 #                          (authorized_keys: command="/srv/app/deploy.sh ci") - allows only
 #                          `release <tag>`, `rollback`, `status`; the registry token comes on stdin
@@ -648,8 +650,9 @@ safe_word() {
 #     backups     latest_at (newest complete backup - with its SHA256SUMS), count, remote
 #                 (off | unknown | ok | failed - the last copy to BACKUP_REMOTE) and remote_at
 #     containers  [{service, state, health}] of the stack (null = Docker did not answer)
-#     updates     security (security updates waiting, null = unknown), security_since (since
-#                 when some wait), reboot_required, reboot_since
+#     updates     security (security updates waiting, null = unknown - counted from a simulated
+#                 dist-upgrade, so a new kernel held back by a plain upgrade counts too),
+#                 security_since (since when some wait), reboot_required, reboot_since
 #   No secret, no path, no personal data. Written to a temporary file and moved (the API never
 #   reads half a file). Thresholds are the application's (Core → Stav systému).
 # -----------------------------------------------------------------------------
@@ -686,7 +689,7 @@ write_host_status() {
     fi
 
     local security="null" since="null" sim
-    if sim="$(LC_ALL=C apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null)"; then
+    if sim="$(LC_ALL=C apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null)"; then
         security="$(grep -ciE '^Inst .*security' <<< "$sim" || true)"
         if [[ "$security" -gt 0 ]]; then
             [[ -f "$STATUS_DIR/security-since" ]] || printf '%s\n' "$now" > "$STATUS_DIR/security-since"
@@ -725,11 +728,18 @@ cmd_host_status() {
 # @description Connects this installation to JS Servery of the central installation: reads the
 #   three lines STATUS_REPORT_URL / _ID / _KEY (as shown once when the server is added there) on
 #   stdin, checks them, writes them into .env (the key is never printed), recreates the API
-#   containers and sends the first report.
+#   containers and sends the first report (a run "by hand").
+# @note The lines are read BEFORE the lock of the deployment steps is taken - a terminal left
+#   waiting for the paste never blocks a release or the nightly backup.
+# @note An installation already reporting as ANOTHER server (another STATUS_REPORT_ID - e.g. the
+#   lines of a wrong server pasted) is switched only after a question on the terminal, or with
+#   --replace; the same id (a new key) needs none.
+# @param $1 optional --replace.
 # @usage ssh -t <server> /srv/app/deploy.sh report-to   (paste the three lines, then Ctrl+D)
 # -----------------------------------------------------------------------------
 cmd_report_to() {
-    take_lock wait
+    local replace="${1:-}"
+    [[ -z "$replace" || "$replace" == "--replace" ]] || die "usage: report-to [--replace]"
     [[ -n "$(env_get RELEASE)" ]] || die "no release is running yet - deploy the first release, then connect it"
     [[ -t 0 ]] && info "paste the three STATUS_REPORT_* lines from JS Servery, then Enter and Ctrl+D"
     # any separator between the three values: new lines, \r, the ESC E some terminals (kitty) send
@@ -747,15 +757,27 @@ cmd_report_to() {
     [[ "$url" =~ ^https://[a-z0-9.-]+(:[0-9]+)?/api/js-servers/report$ ]] || die "STATUS_REPORT_URL must be https://<central>/api/js-servers/report"
     [[ "$id" =~ ^srv_[0-9a-f]{24}$ ]] || die "STATUS_REPORT_ID must be srv_ + 24 hex characters"
     [[ "$secret" =~ ^[0-9a-f]{64}$ ]] || die "STATUS_REPORT_KEY must be 64 hex characters"
+    local current answer=""
+    current="$(env_get STATUS_REPORT_ID)"
+    if [[ -n "$current" && "$current" != "$id" && "$replace" != "--replace" ]]; then
+        warn "this installation already reports to JS Servery as $current - the pasted lines are of $id"
+        if { exec 3</dev/tty; } 2>/dev/null; then
+            printf '      replace the connection (the server %s stops reporting)? [y/N] ' "$current" >&2
+            read -r answer <&3 || true
+            exec 3<&-
+        fi
+        [[ "$answer" =~ ^[yYaA]$ ]] || die "nothing changed - run it again with --replace to switch to $id"
+    fi
+    take_lock wait
     env_set STATUS_REPORT_URL "$url"
     env_set STATUS_REPORT_ID "$id"
     env_set STATUS_REPORT_KEY "$secret"
     chmod 600 "$ENV_FILE"
     info "STATUS_REPORT_* written to .env (the key is not shown) - copy .env into Bitwarden again"
-    step "Restarting the API with the new values"
+    step "Restarting the API with the new values (unavailable for a few seconds)"
     dc up -d --wait --wait-timeout 300 app queue scheduler
     step "First report"
-    if dc exec -T app php artisan system:check >/dev/null; then
+    if dc exec -T app php artisan system:check --manual >/dev/null; then
         info "sent - the server shows up in JS Servery within a minute"
     else
         warn "a check of this installation fails - the report was sent anyway; see Core → Stav systému"
@@ -789,6 +811,31 @@ check_host() {
     return 0
 }
 
+# -----------------------------------------------------------------------------
+# @description Short summary of status/host.json for `status` (backups, containers, updates) -
+#   python3 of Ubuntu reads the JSON; without it nothing is printed.
+# -----------------------------------------------------------------------------
+host_status_summary() {
+    command -v python3 >/dev/null || return 0
+    python3 - "$HOST_STATUS_FILE" <<'PY' 2>/dev/null || true
+import json, sys, time
+h = json.load(open(sys.argv[1]))
+now = time.time()
+b = h.get("backups") or {}
+age = "none" if not b.get("latest_at") else "%d h ago" % ((now - b["latest_at"]) // 3600)
+print("backups: newest %s, %s kept, copy outside: %s" % (age, b.get("count", 0), b.get("remote", "?")))
+c = h.get("containers")
+if c is None:
+    print("containers: Docker did not answer")
+else:
+    bad = [x["service"] + " " + x["state"] for x in c if x.get("state") != "running" or x.get("health") == "unhealthy"]
+    print("containers: %d of %d running%s" % (len(c) - len([x for x in c if x.get("state") != "running"]), len(c), ("; problem: " + ", ".join(bad)) if bad else ""))
+u = h.get("updates") or {}
+sec = u.get("security")
+print("updates: %s security waiting%s" % ("?" if sec is None else sec, ", RESTART NEEDED" if u.get("reboot_required") else ""))
+PY
+}
+
 cmd_status() {
     step "Release"
     info "running: $(env_get RELEASE)"
@@ -800,8 +847,19 @@ cmd_status() {
     step "Host status"
     if [[ -f "$HOST_STATUS_FILE" ]]; then
         info "written $(( ($(date +%s) - $(stat -c %Y "$HOST_STATUS_FILE")) / 60 )) min ago ($HOST_STATUS_FILE)"
+        host_status_summary | sed 's/^/      /'
     else
         info "not written yet - $APP_DIR/deploy.sh install-cron"
+    fi
+    step "JS Servery"
+    local report_id report_url
+    report_id="$(env_get STATUS_REPORT_ID)"
+    report_url="$(env_get STATUS_REPORT_URL)"
+    if [[ -n "$report_id" ]]; then
+        report_url="${report_url#https://}"
+        info "connected as $report_id - reports to ${report_url%%/*} (its own check: Core → Stav systému)"
+    else
+        info "not connected - $APP_DIR/deploy.sh report-to"
     fi
     step "Disk"
     df -h / | tail -n 1 | awk '{ print "      used " $3 " of " $2 " (" $5 "), free " $4 }'
@@ -844,7 +902,7 @@ main() {
         create-sysadmin) cmd_create_sysadmin ;;
         install-cron)    cmd_install_cron ;;
         host-status)     cmd_host_status ;;
-        report-to)       cmd_report_to ;;
+        report-to)       cmd_report_to "$@" ;;
         check)           check_env; check_host ;;
         status)          cmd_status ;;
         ci)              cmd_ci ;;

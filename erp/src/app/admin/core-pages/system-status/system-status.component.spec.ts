@@ -93,13 +93,17 @@ describe('SystemStatusComponent', () => {
    *   'další v HH:MM'; heading 'Výsledky poslední kontroly'; checks database, disk, version,
    *   certificate with badges; 'Nedostupná (mysql).' + 'Varování nad 200 ms'; no e-mail choice;
    *   7 rows × 24 cells, 2 buttons, none selected; 2 recent rows; no notes, no subtitle; only the
-   *   check button in the header, the report in the "⋯" menu of the card.
+   *   check button in the header, the report in the "⋯" menu of the card; the state in a hidden
+   *   live region (the card is not live).
    */
   it('shows the newest run', () => {
     render();
 
     expect((ctx.dataHandler as any).getQuietly).toHaveBeenCalledWith('core/system-status');
     expect(el.querySelector('.ss-summary')!.classList).toContain('ss-summary--fail');
+    // screen readers hear the state from a hidden live region, the card (with its ticking age) is not live
+    expect(el.querySelector('.ss-visually-hidden[aria-live="polite"]')!.textContent!.trim()).toBe('Chyba');
+    expect(el.querySelector('.ss-summary')!.hasAttribute('aria-live')).toBeFalse();
     expect(el.querySelector('.ss-summary-label')!.textContent!.trim()).toBe('Poslední kontrola');
     expect(el.querySelector('.ss-summary-title')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Chyba · Chyby: 1 · Varování: 1');
     expect(el.querySelector('.ss-summary-meta')!.textContent).toContain('system-status.trigger_schedule');
@@ -457,6 +461,7 @@ describe('SystemStatusComponent', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
 
     fixture.componentInstance.downloading.set(true);
+    expect(fixture.componentInstance.reportActions.map(item => item.disabled)).toEqual([true, true]);
     fixture.componentInstance.download('txt');
     fixture.componentInstance.downloading.set(false);
     fixture.componentInstance.overview.set({ ...overview(), latest: null });

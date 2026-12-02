@@ -105,7 +105,8 @@ tři řádky vložíš do skriptu, skrytě). Kroky 2–4 odpadají.
 | `'xterm-kitty': unknown terminal type` / `Error opening terminal` | Na serveru `export TERM=xterm-256color` (nebo se připojuj přes `kitten ssh`) |
 | `STATUS_REPORT_URL must be https://…/api/js-servers/report` | Do terminálu se nevložily řádky (ve schránce byl jiný text) – v okně znovu **Kopírovat řádky**, spusť příkaz znovu. Okno už zavřené = Nový klíč (kapitola 3) |
 | `report-to` vypíše jen nápovědu `deploy.sh` | Server běží na starší verzi – vydej na něj aktuální, pak `ssh deploy@firma.cz /srv/app/deploy.sh install-cron`, pak znovu |
-| Server pořád „Zatím nehlásí“ | Na serveru Core → Stav systému → kontrola **Hlášení na centrálu** řekne proč; kapitola 7 |
+| Server pořád „Zatím nehlásí“ | Detail serveru ukáže **Poslední odmítnuté hlášení** s důvodem; na serveru Core → Stav systému → kontrola **Hlášení na centrálu** řekne proč; kapitola 7 |
+| `this installation already reports to JS Servery as srv_…` | Server je už připojený jako jiný záznam (vložil jsi řádky jiného serveru?). Na dotaz odpověz `y` jen když chceš opravdu přepojit; bez terminálu `report-to --replace` |
 
 > Klíč nikdy neposílej e-mailem ani chatem a nedělej screenshot okna s klíčem – nikam ho
 > neukládej mimo `/srv/app/.env` serveru klienta (a jeho zálohu v Bitwardenu). Ztracený nebo
@@ -119,8 +120,8 @@ V detailu serveru, menu **⋯**:
 |---|---|---|
 | Stáhnout zprávu | zobrazené hlášení jako TXT nebo JSON (stažení se zapíše do JS Servery → Logy) | – |
 | Upravit | název, doména | – |
-| Nový klíč | starý klíč hned přestane platit; nový se ukáže jednou – vlož ho do `.env` klienta a restartuj kontejnery | heslo |
-| Zablokovat | hlášení serveru se odmítají (401); jeho otevřené problémy se uzavřou e-mailem „vyřešeno – zablokován“ | dotaz |
+| Nový klíč | starý klíč hned přestane platit; nový se ukáže jednou – na server ho dostane znovu `report-to` (kapitola 2); detail ukazuje, kdy byl klíč změněn | heslo |
+| Zablokovat | hlášení serveru se odmítají (401); jeho otevřené problémy se uzavřou e-mailem „vyřešeno – zablokován“; hodiny zablokování historie nehlásí jako výpadek | heslo |
 | Odblokovat | hlášení se zase přijímají | dotaz |
 | Smazat | server i jeho historie se smažou, další hlášení se odmítnou; otevřené problémy se uzavřou e-mailem „vyřešeno – odebrán“ | heslo |
 
@@ -130,7 +131,12 @@ Každá akce se zapíše do JS Servery → Logy (nikdy klíč).
 (odmítnutá hlášení s ID serveru z cizí adresy – kapitola 7).
 
 **Ukončení spolupráce s klientem:** na jeho serveru vyprázdni `STATUS_REPORT_URL` (nebo smaž tři
-řádky) a restartuj kontejnery; na centrále server smaž.
+řádky) a restartuj kontejnery; na centrále server smaž. Bez toho server dál posílá hlášení (centrála
+je odmítá) a jeho vlastní Stav systému ukazuje varování „Hlášení na centrálu“ – potvrzení
+zablokování i smazání to připomíná.
+
+**Okno s klíčem** se zavře jen tlačítkem **Hotovo**, nebo (Esc, ✕) po potvrzení „Klíč už
+neuvidíte“ – zavřené okno = Nový klíč.
 
 ## 4. Stavy a e-maily
 
@@ -142,6 +148,11 @@ Každá akce se zapíše do JS Servery → Logy (nikdy klíč).
 | Zatím nehlásí | server je přidaný, nic nepřišlo | ne (jen tečka) |
 | V pořádku | poslední hlášení bez problému | – |
 | Zablokován | hlášení se odmítají | – |
+
+**Historie 7 dní** v detailu: hodina bez hlášení po prvním hlášení serveru je **Neozval se**
+(výpadek je vidět i zpětně); hodiny před prvním hlášením a hodiny zablokování jsou „Bez kontroly“.
+Když se nepodaří obnovit data stránky (výpadek sítě nebo API centrály), stránka to napíše –
+zobrazený stav pak není aktuální.
 
 Oranžová tečka u Serverů a u záložky = počet serverů ve stavu Chyba, Neozval se, Varování nebo
 Zatím nehlásí.
@@ -217,7 +228,12 @@ server „umlčet“ nejde.
 - E-maily dostávají jen sysadmini, kteří si je zapnou (`js_servers_recipients`, smaže se s
   účtem). E-maily obsahují jen název a doménu serveru a názvy a výsledky kontrol.
 - Odmítnutá hlášení (adresa odesílatele, ID, důvod) jdou jen do logu serveru centrály – ne do
-  bezpečnostního monitoringu ani Core → Logy, které můžou číst i jiné účty.
+  bezpečnostního monitoringu ani Core → Logy, které můžou číst i jiné účty. U známého serveru se
+  navíc pamatuje čas a důvod posledního odmítnutí (bez adresy, nejvýš jeden zápis za minutu) –
+  detail ho ukazuje jako **Poslední odmítnuté hlášení**.
+- Chyby plánovaných úloh JS Serverů (`js-servers:alerts`, `js-servers:prune`) jdou do JS Servery →
+  Logy, ne do Core → Logy.
+- Log JS Serverů maže Core → Uchovávání dat stejnou lhůtou jako ostatní logy (audit logy).
 
 ## 7. Řešení potíží
 
@@ -229,6 +245,9 @@ cd /srv/app
 docker compose exec app sh -c 'grep "JS Servery" storage/logs/laravel-$(date +%F).log | tail -n 50'
 ```
 
+Většinu důvodů ukáže i detail serveru (**Poslední odmítnuté hlášení**: hodiny, zablokován,
+neplatný podpis, neplatná data, opakované) – log je potřeba jen pro adresu odesílatele.
+
 | Vidíš | Příčina / co udělat |
 |---|---|
 | Server pořád „Zatím nehlásí“ | Na serveru klienta: jsou v `.env` všechny tři `STATUS_REPORT_*`? Restartoval jsi kontejnery? Core → Stav systému → kontrola **Hlášení na centrálu** řekne proč (HTTP stav). Spusť `php artisan system:check` |
@@ -237,7 +256,7 @@ docker compose exec app sh -c 'grep "JS Servery" storage/logs/laravel-$(date +%F
 | `report refused (blocked)` | Server je zablokovaný – odblokuj ho, nebo u klienta vyprázdni `STATUS_REPORT_URL` |
 | `report refused (time)` | Hodiny serveru klienta (nebo centrály) se rozcházejí o víc než 5 minut – `timedatectl` (NTP musí být zapnuté) |
 | `report refused (replay)` | Stejné hlášení přišlo dvakrát (síť ho zopakovala) – neškodí. Opakuje-li se z cizí adresy, vytvoř Nový klíč |
-| `report refused (body)` | Klient má jinou verzi formátu – aktualizuj ho (`./deploy.sh release`) |
+| `report refused (invalid)` | Klient má jinou verzi formátu, nebo čas běhu o víc než den mimo (hodiny serveru) – aktualizuj ho (`./deploy.sh release`), `timedatectl` |
 | `report refused (too large)` | Neobvyklé – zkontroluj verzi klienta |
 | Server „Neozval se“ | Na serveru klienta `./deploy.sh status`, `docker compose ps` (běží `scheduler`?), dostupnost centrály ze serveru: `curl -sI https://jonclsolutions.com` (na serveru, mimo kontejner) |
 | Všechny servery „Neozval se“ najednou | Spíš problém centrály (příjem, síť, DNS, certifikát) – Core → Stav systému na centrále. E-mail o tom nepřijde, dokud vyhodnocení neběží 30 minut bez pauzy |

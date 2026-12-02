@@ -4155,7 +4155,7 @@
               "steps": [
                 {
                   "label": "Zkontrolovat teď",
-                  "text": "Spustí všechny kontroly hned (pár sekund) a ukáže nový výsledek. Jednou za minutu pro všechny sysadminy - tlačítko odpočítává sekundy. Spuštění se zapíše do logu systému.",
+                  "text": "Spustí všechny kontroly hned a ukáže nový výsledek - obvykle pár sekund; když server pomalu odpovídá (certifikát, centrála, odesílání e-mailů) nebo zrovna běží automatická kontrola, i přes minutu. Jednou za minutu pro všechny sysadminy - tlačítko odpočítává sekundy. Spuštění se zapíše do logu systému.",
                   "active": true
                 },
                 {

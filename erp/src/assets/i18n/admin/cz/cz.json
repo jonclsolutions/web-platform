@@ -183,6 +183,7 @@
     "status_fail": "Chyba",
     "status_skip": "Netýká se",
     "status_none": "Bez kontroly",
+    "status_silent": "Neozval se (žádné hlášení)",
     "status_future": "Zatím neproběhlo",
     "check_database": "Databáze",
     "check_migrations": "Migrace databáze",

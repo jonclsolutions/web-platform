@@ -13,6 +13,8 @@
  *   says so (a lost key = make a new one).
  * @note The key lives only in this window (an input of the parent, dropped when it closes); it is
  *   never stored in the browser.
+ * @note Closed by "Hotovo"; Escape or ✕ first ask in the footer (a closed window = a new key with
+ *   the password): back to the key, or close without it - a second Escape / ✕ closes too.
  * @dependencies AdminLocalizationService (section `js-servers`), AdminModalComponent,
  *   admin/shared-styles/modal.css.
  */
@@ -41,12 +43,25 @@ export class ServerCredentialsComponent {
   /** What was copied last and whether the browser allowed it (null = nothing yet). */
   readonly copied = signal<{ what: 'command' | 'env'; ok: boolean } | null>(null);
 
+  /** Escape / ✕ was pressed: the footer asks whether to close without the key. */
+  readonly askingToClose = signal(false);
   /** The command of the server (run on the own computer). */
   readonly command = computed(() => reportToCommand(this.result().server.domain));
 
   /** @description Texts of the section `js-servers`. */
   get strings(): any {
     return this.i18n.getMergedSection('js-servers');
+  }
+
+  /**
+   * @description Escape or ✕: the first time asks (see the class note), the second time closes.
+   */
+  requestClose(): void {
+    if (this.askingToClose()) {
+      this.closed.emit();
+      return;
+    }
+    this.askingToClose.set(true);
   }
 
   /**

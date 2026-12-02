@@ -254,8 +254,9 @@ class ReportReceiveTest extends TestCase
     /**
      * @description A signed body that breaks the format is refused with 422 and nothing stored:
      *   not JSON, another format, another id than the header, unknown states / trigger, a bad run
-     *   id / length / time, an unsafe version, too many checks, a check with a bad key / state /
-     *   code / values, checks not a list.
+     *   id / length / time, a run more than a day away (both ways), an unsafe version, too many
+     *   checks, a check with a bad key / state / code / values, the same check twice, checks not a
+     *   list.
      * @input The bodies above, each correctly signed.
      * @output 422 each; no report; the server unchanged.
      */
@@ -278,6 +279,9 @@ class ReportReceiveTest extends TestCase
             'too long'        => ['run' => ['duration_ms' => ReportReceiver::MAX_DURATION_MS + 1] + $run],
             'time'            => ['run' => ['created_at' => 'yesterday'] + $run],
             'impossible time' => ['run' => ['created_at' => '2026-13-45T25:61:00Z'] + $run],
+            'far future'      => ['run' => ['created_at' => '2099-01-01T00:00:00Z'] + $run],
+            'two days old'    => ['run' => ['created_at' => now()->subDays(2)->toIso8601ZuluString()] + $run],
+            'same check'      => ['run' => ['checks' => [$check, ['status' => 'fail', 'code' => 'unreachable'] + $check]] + $run],
             'version'         => ['installation' => ['version' => '../etc', 'environment' => 'production']],
             'environment'     => ['installation' => ['version' => '1', 'environment' => '']],
             'many checks'     => ['run' => ['checks' => array_fill(0, ReportReceiver::MAX_CHECKS + 1, $check)] + $run],
@@ -295,6 +299,61 @@ class ReportReceiveTest extends TestCase
 
         $this->send(['run' => ['created_at' => null, 'checks' => []] + $run])->assertStatus(202);
         $this->assertSame(['warn', null], [JsServersReport::sole()->status, JsServersReport::sole()->run_at]);
+    }
+
+    /**
+     * @description A refused report of a known server is remembered on it (time and reason, at most
+     *   one write a minute, never updated_at) - shown by its detail; an unknown id writes nothing;
+     *   the first accepted report sets first_report_at once.
+     * @input A wrong key; again at once; a minute later an old timestamp; blocked; a body that
+     *   breaks the format; the same nonce twice; an unknown id; then two valid reports.
+     * @output signature (the second within a minute not written); time; blocked; invalid;
+     *   replay; updated_at unchanged; nothing for the unknown id; first_report_at = the first
+     *   report's time, unchanged by the second.
+     */
+    public function test_refusals_are_remembered(): void
+    {
+        Log::shouldReceive('stack')->andReturnSelf();
+        Log::shouldReceive('warning');
+        $this->travelTo(now()->startOfMinute());
+        $reason = fn () => [$this->server->fresh()->refused_reason, (string) $this->server->fresh()->refused_at];
+
+        $this->send([], [], str_repeat('cd', 32))->assertStatus(401);
+        $this->assertSame(['signature', (string) now()], $reason());
+        $this->travel(30)->seconds();
+        $this->send([], ['X-Report-Timestamp' => (string) (now()->getTimestamp() - 3600)])->assertStatus(401);
+        $this->assertSame('signature', $reason()[0]);
+
+        $this->travel(31)->seconds();
+        $this->send([], ['X-Report-Timestamp' => (string) (now()->getTimestamp() - 3600)])->assertStatus(401);
+        $this->assertSame(['time', (string) now()], $reason());
+        $this->travel(61)->seconds();
+        $this->server->forceFill(['is_blocked' => true])->save();
+        $updated = (string) $this->server->fresh()->updated_at;
+        $this->send()->assertStatus(401);
+        $this->assertSame('blocked', $reason()[0]);
+        $this->server->forceFill(['is_blocked' => false])->save();
+        $updated = (string) $this->server->fresh()->updated_at;
+        $this->travel(61)->seconds();
+        $this->send(['format' => 2])->assertStatus(422);
+        $this->assertSame('invalid', $reason()[0]);
+        $this->assertSame($updated, (string) $this->server->fresh()->updated_at);
+        $this->travel(61)->seconds();
+        $this->send([], ['X-Report-Nonce' => str_repeat('1', 32)])->assertStatus(202);
+        $this->send([], ['X-Report-Nonce' => str_repeat('1', 32)])->assertStatus(409);
+        $this->assertSame('replay', $reason()[0]);
+        $first = (string) $this->server->fresh()->first_report_at;
+        $this->assertSame((string) now(), $first);
+
+        $other = new JsServersServer(['name' => 'X', 'domain' => 'x.cz']);
+        $other->forceFill(['report_id' => 'srv_ffffffffffffffffffffffff', 'secret' => str_repeat('ef', 32)])->save();
+        $this->send([], ['X-Report-Id' => 'srv_eeeeeeeeeeeeeeeeeeeeeeee'])->assertStatus(401);
+        $this->assertNull($other->fresh()->refused_at);
+
+        $this->travel(5)->minutes();
+        $this->send()->assertStatus(202);
+        $this->assertSame($first, (string) $this->server->fresh()->first_report_at);
+        $this->assertSame((string) now(), (string) $this->server->fresh()->last_report_at);
     }
 
     /**

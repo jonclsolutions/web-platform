@@ -15,7 +15,14 @@
  *   download; the text of Core → Stav systému), edit, a new key (shown once), block / unblock,
  *   delete (a new key and deleting ask for the own password - the interceptor of the admin).
  * @note Refreshes itself every minute while the browser tab is visible (quietly); of quick clicks
- *   only the answer of the last one is shown (request numbers).
+ *   only the answer of the last one is shown (request numbers). The clock of the ages moves every
+ *   minute also when a refresh fails - a notice then says how old the shown data is.
+ * @note The colour of the card follows the state of the server for the newest report (silent =
+ *   failure colour, blocked / never = grey), the state of the report for an older one. Screen
+ *   readers hear only a change of that state (a hidden live region), never the ticking ages.
+ * @note A refused report newer than the last accepted one is a notice with its reason and what to
+ *   do; the line at the bottom names the last refused report and when the key was changed.
+ * @note Blocking asks for the own password too (the interceptor), unblocking does not.
  * @dependencies DataHandler (`js-servers/servers/{id}…`), AdminLocalizationService (sections
  *   `js-servers`, `system-status`), ConfirmDialogService, Router, PageHeaderComponent,
  *   ActionMenuBuilderComponent, StatusChecksComponent, StatusHistoryGridComponent, AdminDatePipe,
@@ -58,6 +65,8 @@ import {
 export class ServerDetailComponent implements OnInit {
   /** Interval of the quiet refresh (ms). */
   static readonly POLL_INTERVAL_MS = 60_000;
+  /** How long "Zkopírováno" stays (ms). */
+  static readonly COPIED_MS = 3_000;
 
   private readonly dataHandler = inject(DataHandler);
   private readonly i18n = inject(AdminLocalizationService);
@@ -86,10 +95,24 @@ export class ServerDetailComponent implements OnInit {
   readonly busy = signal(false);
   /** A report is being downloaded. */
   readonly downloading = signal(false);
-  /** The SSH commands were copied (null = not yet, false = the browser refused). */
+  /** The SSH commands were copied (null = not yet, false = the browser refused) - cleared after COPIED_MS. */
   readonly copied = signal<boolean | null>(null);
   /** Current time (ms). */
   readonly now = signal(Date.now());
+  /** When the shown data was loaded (ms). */
+  readonly loadedAt = signal<number | null>(null);
+  /** The last refresh failed - the shown data is old (a notice says how old). */
+  readonly refreshFailed = signal(false);
+
+  /** Colour of the card: the state of the server for the newest report, of the report for an older one. */
+  readonly summaryState = computed<string>(() => {
+    const viewed = this.viewed();
+    if (viewed) return viewed.status;
+    const state = this.server()?.state;
+    if (state === 'silent') return 'fail';
+    if (state === 'blocked' || state === 'never' || !state) return 'none';
+    return this.report()?.status ?? state;
+  });
 
   /** The shown report: the opened one of the history, else the newest. */
   readonly report = computed<ServerReport | null>(() => this.viewed() ?? this.overview()?.latest ?? null);
@@ -108,8 +131,11 @@ export class ServerDetailComponent implements OnInit {
   ngOnInit(): void {
     this.load();
     timer(ServerDetailComponent.POLL_INTERVAL_MS, ServerDetailComponent.POLL_INTERVAL_MS)
-      .pipe(filter(() => !document.hidden), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.load(true));
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.now.set(Date.now());
+        if (!document.hidden) this.load(true);
+      });
   }
 
   /**
@@ -122,12 +148,15 @@ export class ServerDetailComponent implements OnInit {
       .subscribe({
         next: overview => {
           this.now.set(Date.now());
+          this.loadedAt.set(Date.now());
           this.overview.set(overview);
           this.loadFailed.set(false);
+          this.refreshFailed.set(false);
         },
         error: (error: HttpErrorResponse) => {
           if (error.status === 404) this.notFound.set(true);
           else if (!quiet || this.overview() === null) this.loadFailed.set(true);
+          else this.refreshFailed.set(true);
         },
       });
     const cell = this.hourCell();
@@ -203,9 +232,10 @@ export class ServerDetailComponent implements OnInit {
   /** @description Items of the "⋯" menu of the card (the downloads only with a report). */
   get actions(): Button[] {
     const blocked = this.server()?.is_blocked ?? false;
+    const downloading = this.downloading();
     const downloads: Button[] = this.report() ? [
-      { action: 'download_txt', label: this.coreText('download_txt'), class: '' },
-      { action: 'download_json', label: this.coreText('download_json'), class: '' },
+      { action: 'download_txt', label: this.coreText('download_txt'), class: '', disabled: downloading },
+      { action: 'download_json', label: this.coreText('download_json'), class: '', disabled: downloading },
     ] : [];
     return [
       ...downloads,
@@ -366,6 +396,7 @@ export class ServerDetailComponent implements OnInit {
     } catch {
       this.copied.set(false);
     }
+    setTimeout(() => this.copied.set(null), ServerDetailComponent.COPIED_MS);
   }
 
   // ── texts ───────────────────────────────────────────────────────────────────
@@ -426,6 +457,36 @@ export class ServerDetailComponent implements OnInit {
       report.failed ? this.fill('counts_failed', { failed: report.failed }) : '',
       report.warnings ? this.fill('counts_warnings', { warnings: report.warnings }) : '',
     ].filter(Boolean).join(' · ');
+  }
+
+  /** @description The notice of old data: "Could not refresh - the state is from 3 min ago." */
+  staleText(): string {
+    const loaded = this.loadedAt();
+    return this.fill('stale_data', { age: loaded === null ? '' : this.ago(new Date(loaded).toISOString()) });
+  }
+
+  /**
+   * @description The notice of a refused report: only when it is newer than the last accepted
+   *   one (else the server reports fine again), with its reason and what to do; null otherwise.
+   * @param server The server.
+   */
+  refusalNote(server: JsServer): string | null {
+    if (!server.refused_at || !server.refused_reason) return null;
+    if (server.last_report_at && Date.parse(server.last_report_at) >= Date.parse(server.refused_at)) return null;
+    return this.fill('refused_note', { time: this.ago(server.refused_at), reason: this.text(`refused_reason_${server.refused_reason}`) ?? server.refused_reason });
+  }
+
+  /**
+   * @description The line at the bottom: the id, the last refused report, when the key changed.
+   * @param server The server.
+   */
+  infoLine(server: JsServer): string {
+    const parts = [this.fill('server_info', { id: server.report_id })];
+    if (server.refused_at && server.refused_reason) {
+      parts.push(this.fill('refused_info', { time: this.ago(server.refused_at), reason: this.text(`refused_short_${server.refused_reason}`) ?? server.refused_reason }));
+    }
+    if (server.secret_rotated_at) parts.push(this.fill('key_changed', { time: this.ago(server.secret_rotated_at) }));
+    return parts.join(' · ');
   }
 
   /**

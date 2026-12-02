@@ -75,6 +75,21 @@ describe('ServerFormComponent', () => {
   });
 
   /**
+   * @description A domain with diacritics is sent in its ASCII form (the API takes host names only).
+   * @input Name 'Pekárna', domain 'Pekárna.cz'.
+   * @output POST { name 'Pekárna', domain 'xn--pekrna-rta.cz' }.
+   */
+  it('sends a domain with diacritics in its ASCII form', () => {
+    render();
+    const page = fixture.componentInstance;
+    (ctx.dataHandler as any).postQuietly.and.returnValue(NEVER);
+    page.name.set('Pekárna');
+    page.domain.set('Pekárna.cz');
+    page.submit();
+    expect((ctx.dataHandler as any).postQuietly).toHaveBeenCalledOnceWith('js-servers/servers', { name: 'Pekárna', domain: 'xn--pekrna-rta.cz' });
+  });
+
+  /**
    * @description Editing: the form is filled, PUT to the server, the saved server emitted.
    * @input The server Firma / firma.cz; a new name.
    * @output Title edit_title; inputs filled; PUT js-servers/servers/5 { name 'Firma 2', domain 'firma.cz' }.

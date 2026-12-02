@@ -56,8 +56,12 @@ export class ServersComponent implements OnInit {
   readonly adding = signal(false);
   /** The key of a new server, shown once (null = no window). */
   readonly created = signal<ServerWithCredentials | null>(null);
-  /** Current time (ms) - the ages of the reports. */
+  /** Current time (ms) - the ages of the reports; moves every minute, also when a refresh fails. */
   readonly now = signal(Date.now());
+  /** When the shown list was loaded (ms, null before the first answer). */
+  readonly loadedAt = signal<number | null>(null);
+  /** The last refresh failed - the shown list is old (a notice says how old). */
+  readonly refreshFailed = signal(false);
 
   /** The servers problems first. */
   readonly sorted = computed(() => sortServers(this.servers() ?? []));
@@ -70,12 +74,25 @@ export class ServersComponent implements OnInit {
   /** States with at least one server, in their order. */
   readonly usedStates = computed(() => STATE_ORDER.filter(state => this.counts()[state] > 0));
 
-  /** @description Loads the list, refreshes it every minute while the tab is visible. */
+  /**
+   * @description Loads the list, refreshes it every minute while the tab is visible; the clock of
+   *   the ages moves every minute even when a refresh fails.
+   */
   ngOnInit(): void {
     this.load();
     timer(ServersComponent.POLL_INTERVAL_MS, ServersComponent.POLL_INTERVAL_MS)
-      .pipe(filter(() => !document.hidden), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.load(true));
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.now.set(Date.now());
+        if (!document.hidden) this.load(true);
+      });
+  }
+
+  /** @description The notice of an old list: "Could not refresh - the state is from 3 min ago." */
+  staleText(): string {
+    const loaded = this.loadedAt();
+    const minutes = loaded === null ? 0 : Math.max(0, Math.floor((this.now() - loaded) / 60_000));
+    return this.fill('stale_data', { age: this.age(minutes) });
   }
 
   /**
@@ -89,11 +106,14 @@ export class ServersComponent implements OnInit {
       .subscribe({
         next: servers => {
           this.now.set(Date.now());
+          this.loadedAt.set(Date.now());
           this.servers.set(servers ?? []);
           this.loadFailed.set(false);
+          this.refreshFailed.set(false);
         },
         error: () => {
           if (!quiet || this.servers() === null) this.loadFailed.set(true);
+          else this.refreshFailed.set(true);
         },
       });
   }

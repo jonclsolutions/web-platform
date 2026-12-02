@@ -48,7 +48,7 @@
             },
             {
               "type": "text",
-              "content": "It can also be done by hand: on the server fill the three lines into /srv/app/.env and run cd /srv/app && docker compose up -d. A new server is connected right away by provision.sh (step 8). A lost key cannot be shown again – make a New key in the detail of the server (asks for the password) and repeat the steps."
+              "content": "It can also be done by hand: on the server fill the three lines into /srv/app/.env and run cd /srv/app && docker compose up -d. A new server is connected right away by provision.sh (step 8). A lost key cannot be shown again – make a New key in the detail of the server (asks for the password) and repeat the steps. The window of the key is closed by Done; Escape or ✕ ask first, as the key is not shown again."
             }
           ]
         },
@@ -102,8 +102,8 @@
                 "The card of the last report: state, time (and how long ago), whether the check ran automatically, by hand or as a backup, the version and environment of the installation.",
                 "SSH commands to copy (user deploy, folder /srv/app).",
                 "The checks of the report - the same as Core → System status on the server of the client.",
-                "History of 7 days by hours; a click on an hour lists all reports of the hour, a click on a report opens it.",
-                "Menu ⋯: Download the report (TXT or JSON - the shown report, the download is written to the log), Edit (name, domain), New key, Block / Unblock, Delete. A new key and deleting are confirmed with the password."
+                "History of 7 days by hours; a click on an hour lists all reports of the hour, a click on a report opens it. An hour without a report after the first report of the server is striped (Silent) - an outage shows also later (not while it is blocked).",
+                "Menu ⋯: Download the report (TXT or JSON - the shown report, the download is written to the log), Edit (name, domain), New key, Block / Unblock, Delete. A new key, blocking and deleting are confirmed with the password (unblocking is not). A refused report (e.g. an old key, a wrong clock of the server) is shown in the detail with its reason and what to do; the bottom line says when the key changed."
               ]
             }
           ]

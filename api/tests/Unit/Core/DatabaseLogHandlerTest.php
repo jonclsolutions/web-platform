@@ -179,4 +179,31 @@ class DatabaseLogHandlerTest extends TestCase
         $this->assertArrayHasKey('console', $row->context_data);
         $this->assertArrayNotHasKey('request', $row->context_data);
     }
+
+    /**
+     * @description A record of an Artisan command of an application (`<application>:…`, run by the
+     *   scheduler in its own process) goes to the log of that application; another command to
+     *   core_logs.
+     * @input environment 'local'; argv artisan js-servers:alerts; then artisan system:check.
+     * @output One row in js_servers_logs (origin console, the command named); one in core_logs.
+     */
+    public function test_a_command_of_an_application_goes_to_its_log(): void
+    {
+        $argv = $_SERVER['argv'] ?? [];
+        $this->app['env'] = 'local';
+        try {
+            $_SERVER['argv'] = ['artisan', 'js-servers:alerts'];
+            Log::channel('database')->error('Alerts failed');
+            $_SERVER['argv'] = ['artisan', 'system:check'];
+            Log::channel('database')->error('Checks failed');
+        } finally {
+            $this->app['env'] = 'testing';
+            $_SERVER['argv'] = $argv;
+        }
+
+        $row = DB::table('js_servers_logs')->sole();
+        $this->assertSame(['Alerts failed', 'console'], [$row->description, $row->origin]);
+        $this->assertStringContainsString('js-servers:alerts', (string) $row->context_data);
+        $this->assertSame(['Checks failed'], CoreLog::pluck('description')->all());
+    }
 }

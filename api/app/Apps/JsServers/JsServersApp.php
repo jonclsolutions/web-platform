@@ -26,6 +26,7 @@ use App\Apps\JsServers\Console\PruneReportsCommand;
 use App\Apps\JsServers\Console\SendAlertsCommand;
 use App\Apps\JsServers\Models\JsServersLog;
 use App\Apps\JsServers\Services\JsServersNotificationSource;
+use App\Apps\JsServers\Services\JsServersRetentionSource;
 use App\Apps\JsServers\Support\ServerAlerts;
 use App\Support\Apps\AppManifest;
 use Illuminate\Console\Scheduling\Schedule;
@@ -42,6 +43,12 @@ final class JsServersApp extends AppManifest
     public function tabPermission(): string
     {
         return 'view-js-servers';
+    }
+
+    /** @description See AppManifest::retentionSources() - its audit log (GDPR storage limitation). */
+    public function retentionSources(): array
+    {
+        return [JsServersRetentionSource::class];
     }
 
     /** @description See AppManifest::logModel(). */

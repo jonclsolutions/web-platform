@@ -22,7 +22,9 @@
  *   exception and the context.
  * @note Where (LG-07): a record of a request of an application (`api/<application>/…`) goes to the
  *   log of that application (AppRegistry::logModel()) - its viewers see its errors, the status of
- *   the applications counts them; anything else (the core, the console, queue jobs) to core_logs.
+ *   the applications counts them; so does a record of an Artisan command of an application
+ *   (`php artisan <application>:…`, e.g. js-servers:alerts run by the scheduler); anything else
+ *   (the core, other commands, queue jobs) to core_logs.
  * @dependencies core_logs table and the logs of the applications (AppRegistry), QueryValues,
  *   ModelChanges::MASK, Monolog 3.
  */
@@ -96,7 +98,7 @@ class DatabaseLogHandler extends AbstractProcessingHandler
                 $data['context'] = $this->scrub($context);
             }
 
-            DB::table($this->table($request?->path()))->insert([
+            DB::table($this->table($request !== null ? $request->path() : self::commandPath()))->insert([
                 'created_at'           => now(),
                 'origin'               => $request?->ip() ?? 'console',
                 'event_type'           => Str::limit('log_' . $data['level'], 50, ''),
@@ -175,9 +177,22 @@ class DatabaseLogHandler extends AbstractProcessingHandler
     }
 
     /**
-     * @description Table of a record: the log of the application whose API the request called,
-     *   otherwise core_logs.
-     * @param string|null $path Path of the request (`api/shop/orders`), null in the console.
+     * @description The Artisan command of this console process as a path of its application
+     *   (`js-servers:alerts` → `js-servers/alerts`), null for anything else.
+     * @return string|null
+     */
+    private static function commandPath(): ?string
+    {
+        $command = (string) ($_SERVER['argv'][1] ?? '');
+
+        return preg_match('/^([a-z][a-z0-9-]*):[a-z0-9:-]+$/', $command, $match) ? $match[1] . '/' . substr($command, strlen($match[1]) + 1) : null;
+    }
+
+    /**
+     * @description Table of a record: the log of the application whose API the request (or whose
+     *   Artisan command) called, otherwise core_logs.
+     * @param string|null $path Path of the request (`api/shop/orders`), of the command
+     *   (`js-servers/alerts`), or null.
      * @return string
      */
     private function table(?string $path): string

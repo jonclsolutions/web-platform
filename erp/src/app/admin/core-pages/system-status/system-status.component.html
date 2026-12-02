@@ -50,9 +50,12 @@
       </div>
     }
 
+    <!-- Screen readers hear a change of the state only (not the ticking age of the card) -->
+    <span class="ss-visually-hidden" aria-live="polite">{{ summaryTitle }}</span>
+
     <!-- The shown run: the last one, or an older one of the history -->
     <section id="ss-run" class="ss-summary ss-summary--{{ run()?.status ?? 'none' }}" [class.ss-summary--past]="viewed()"
-             aria-live="polite" aria-labelledby="ss-summary-title">
+             aria-labelledby="ss-summary-title">
       <span class="ss-summary-dot" aria-hidden="true"></span>
       <div class="ss-summary-text">
         <p class="ss-summary-label">{{ viewed() ? strings.past_label : strings.latest_label }}</p>

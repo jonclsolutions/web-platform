@@ -54,6 +54,20 @@ describe('StatusHistoryGridComponent', () => {
   afterEach(() => fixture.destroy());
 
   /**
+   * @description A silent hour (JS Servery) is a plain striped cell (no run to open) and the legend
+   *   gets its state.
+   * @input The 4 hours + a silent one 5 hours ago.
+   * @output 1 span.ss-cell--silent, still 4 buttons; legend 5 items with silent before none.
+   */
+  it('shows silent hours', () => {
+    render([...history, { hour: hourStart(5), status: 'silent', runs: 0, run_id: null }]);
+    expect(el.querySelectorAll('.ss-heat tbody span.ss-cell--silent').length).toBe(1);
+    expect(el.querySelectorAll('button.ss-cell').length).toBe(4);
+    expect(Array.from(el.querySelectorAll('.ss-legend li .ss-cell')).map(cell => cell.className.replace('ss-cell ss-cell--', '')))
+      .toEqual(['ok', 'warn', 'fail', 'silent', 'none']);
+  });
+
+  /**
    * @description The grid: 7 rows × 24 hours, hours with a run are buttons coloured by their
    *   state, the others plain; the caption with the keyboard hint; the labels of the hours; the
    *   legend of 4 states; a click selects the hour (emitted), the selected hour is outlined.
@@ -74,6 +88,7 @@ describe('StatusHistoryGridComponent', () => {
     expect(Array.from(el.querySelectorAll('.ss-heat-hour')).map(h => h.textContent!.trim()).filter(Boolean)).toEqual(['0', '6', '12', '18']);
     expect(el.querySelectorAll('.ss-legend li').length).toBe(4);
     expect(el.querySelector('.ss-legend')!.getAttribute('aria-label')).toBe('Legenda');
+    expect(el.querySelector('.ss-legend .ss-cell--silent')).toBeNull();
 
     (el.querySelector('button.ss-cell--fail') as HTMLButtonElement).click();
     expect(emitted.length).toBe(1);
