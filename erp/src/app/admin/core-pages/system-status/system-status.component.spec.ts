@@ -90,8 +90,9 @@ describe('SystemStatusComponent', () => {
    *   (no hour selected); the last runs; no notice; no subtitle; actions check + TXT + JSON.
    * @input Overview: failing run (fail database, warn disk, ok version, skip certificate), e-mail off.
    * @output GET core/system-status; label 'Poslední kontrola', title 'Chyba · Chyby: 1 · Varování: 1';
-   *   'další v HH:MM'; heading 'Výsledky poslední kontroly'; checks database, disk, version,
-   *   certificate with badges; 'Nedostupná (mysql).' + 'Varování nad 200 ms'; no e-mail choice;
+   *   'další v HH:MM'; heading 'Výsledky poslední kontroly'; checks database, disk, version
+   *   with badges, certificate only in the line of the checks that do not apply;
+   *   'Nedostupná (mysql).' + 'Varování nad 200 ms'; no e-mail choice;
    *   7 rows × 24 cells, 2 buttons, none selected; 2 recent rows; no notes, no subtitle; only the
    *   check button in the header, the report in the "⋯" menu of the card; the state in a hidden
    *   live region (the card is not live).
@@ -113,9 +114,10 @@ describe('SystemStatusComponent', () => {
     expect(el.querySelector('#ss-checks')!.textContent!.trim()).toBe('Výsledky poslední kontroly');
 
     const checks = Array.from(el.querySelectorAll('.ss-check'));
-    expect(checks.map(c => c.className.match(/ss-check--(\w+)/)![1])).toEqual(['fail', 'warn', 'ok', 'skip']);
+    expect(checks.map(c => c.className.match(/ss-check--(\w+)/)![1])).toEqual(['fail', 'warn', 'ok']);
     expect(checks.map(c => c.querySelector('.ss-check-name')!.textContent!.trim()))
-      .toEqual(['system-status.check_database', 'system-status.check_disk_space', 'system-status.check_version', 'system-status.check_certificate']);
+      .toEqual(['system-status.check_database', 'system-status.check_disk_space', 'system-status.check_version']);
+    expect(el.querySelector('.ss-checks-skipped')!.textContent).toContain('system-status.check_certificate');
     expect(checks[0].querySelector('.ss-check-result span')!.textContent!.trim()).toBe('Nedostupná (mysql).');
     expect(checks[0].querySelector('.ss-check-limit')!.textContent!.trim()).toBe('Varování nad 200 ms');
     expect(checks[0].querySelector('.ss-badge')!.textContent!.trim()).toBe('Chyba');
@@ -335,8 +337,8 @@ describe('SystemStatusComponent', () => {
    *   (never the page); the last run needs no request.
    * @input The page inside a scrollable box; click the second recent row; back; openRun(9).
    * @output GET runs/3; label 'Starší kontrola', heading 'Výsledky kontroly z …', 1 check,
-   *   aria-current on its row; box.scrollTo called, window.scrollTo not; back: the last run, 4
-   *   checks; no request for 9 and a scroll again.
+   *   aria-current on its row; box.scrollTo called, window.scrollTo not; back: the last run, 3
+   *   rows (the skipped one in its line); no request for 9 and a scroll again.
    */
   it('opens an older run and goes back', () => {
     const box = document.createElement('div');
@@ -362,7 +364,7 @@ describe('SystemStatusComponent', () => {
 
     (el.querySelector('.ss-summary-side .ss-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(el.querySelectorAll('.ss-check').length).toBe(4);
+    expect(el.querySelectorAll('.ss-check').length).toBe(3); // + the certificate in the line of the skipped checks
     expect(el.querySelector('.ss-summary-label')!.textContent!.trim()).toBe('Poslední kontrola');
 
     fixture.componentInstance.openRun(9);

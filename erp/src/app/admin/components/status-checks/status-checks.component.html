@@ -4,7 +4,8 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: The results of a run - one row per check (badge, name, result, limits).
+    @description: The results of a run - one row per check (badge, name, result, limits); the
+        checks that do not apply only named in one muted line under the list.
     @dependencies: StatusChecksComponent, admin/shared-styles/status.css
 -->
 <ul class="ss-checks">
@@ -21,3 +22,6 @@
     </li>
   }
 </ul>
+@if (skipped(); as names) {
+  <p class="ss-checks-skipped">{{ statusLabel('skip') }}: {{ names }}</p>
+}

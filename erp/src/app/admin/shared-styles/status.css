@@ -256,6 +256,13 @@
   color: var(--color-zinc-500);
 }
 
+/* the checks that do not apply - named in one muted line under the list, not as rows */
+.ss-checks-skipped {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+  color: var(--color-zinc-500);
+}
+
 @container (max-width: 640px) {
   .ss-check { grid-template-columns: auto minmax(0, 1fr); padding: 8px 12px 8px 10px; }
   .ss-check-result { grid-column: 1 / -1; }

@@ -75,6 +75,13 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "deploy.sh: report-to waits for the paste before locking deployments, asks before switching to another server and sends its first report as a manual check; status shows the connection to JS Servery and the host; kernel security updates are counted."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "System status and JS Servery: checks that do not apply are no longer rows; one muted line under the results names them. Reports, counts and e-mails are unchanged."
         }
     ],
     "releases": [

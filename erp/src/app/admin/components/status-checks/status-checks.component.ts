@@ -7,7 +7,8 @@
  * @description The results of one run of the system checks: one compact row per check, problems
  *   first - the state badge, the name, the sentence of the result and the limits of the check
  *   (muted). Shared by Core → Stav systému and the servers of JS Servery (a report of a server is
- *   a run of its system status).
+ *   a run of its system status). The checks that do not apply (`skip`) are no rows - one muted
+ *   line under the list names them ("Netýká se: …"); the downloaded report keeps them all.
  * @note Only states, codes and safe values come in; the texts are built from the section
  *   `system-status` of the admin i18n (check_*, result_*, limit_*, status_*) - a check unknown to
  *   this version (a newer server) falls back to its key and "Výsledek: {code}".
@@ -37,8 +38,10 @@ export class StatusChecksComponent {
   /** Limits of the checks (settings.thresholds of the API); none = no limit lines. */
   readonly thresholds = input<Record<string, number> | null>(null);
 
-  /** The results, problems first. */
-  readonly sorted = computed(() => sortChecks(this.checks()));
+  /** The results that apply, problems first. */
+  readonly sorted = computed(() => sortChecks(this.checks()).filter(check => check.status !== 'skip'));
+  /** Names of the checks that do not apply - one line under the list ('' = none). */
+  readonly skipped = computed(() => this.checks().filter(check => check.status === 'skip').map(check => this.label(check.key)).join(', '));
 
   /**
    * @description Name of a check.

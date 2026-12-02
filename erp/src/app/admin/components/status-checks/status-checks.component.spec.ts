@@ -7,7 +7,7 @@
  * @description Unit tests of StatusChecksComponent: the results of a run problems first with the
  *   badge, the name, the sentence and the limits; without thresholds no limits; a check unknown to
  *   this version falls back to its key and the generic sentence; without texts the states show
- *   their codes.
+ *   their codes; the checks that do not apply only named in one line.
  * @dependencies src/testing/admin-test-helpers.ts (i18n stub).
  */
 
@@ -69,6 +69,25 @@ describe('StatusChecksComponent', () => {
     expect(rows[1].querySelector('.ss-check-name')!.textContent!.trim()).toBe('brand_new');
     expect(rows[1].querySelector('.ss-check-result span')!.textContent!.trim()).toBe('Výsledek: odd.');
     expect(rows[2].querySelector('.ss-check-limit')).toBeNull();
+  });
+
+  /**
+   * @description The checks that do not apply are no rows - one muted line names them (in their
+   *   order); without such checks no line.
+   * @input The 3 checks + skip certificate + skip report (no text: its key).
+   * @output 3 rows; '.ss-checks-skipped' 'Netýká se: HTTPS certifikát, report'; the 3 checks alone: no line.
+   */
+  it('names the checks that do not apply in one line', () => {
+    texts['system-status.status_skip'] = 'Netýká se';
+    texts['system-status.check_certificate'] = 'HTTPS certifikát';
+    fixture.componentRef.setInput('checks', [...checks, { key: 'certificate', status: 'skip', code: 'not_https', values: [] }, { key: 'report', status: 'skip', code: 'not_configured', values: [] }]);
+    fixture.detectChanges();
+    el = fixture.nativeElement;
+    expect(el.querySelectorAll('.ss-check').length).toBe(3);
+    expect(el.querySelector('.ss-checks-skipped')!.textContent!.trim()).toBe('Netýká se: HTTPS certifikát, report');
+
+    render(null);
+    expect(el.querySelector('.ss-checks-skipped')).toBeNull();
   });
 
   /**
