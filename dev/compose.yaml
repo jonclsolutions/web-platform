@@ -7,7 +7,7 @@
 # @description LOCAL development environment in Docker - replaces XAMPP, Mailpit in ~/.local/bin
 #   and the PHP / Node.js installed on the host. Services:
 #     api        Laravel API - `php artisan serve`                 http://127.0.0.1:${API_PORT}
-#     queue      queue worker - `php artisan queue:listen`
+#     queue      queue worker - `php artisan queue:listen` (restarts by itself, e.g. after sleep)
 #     scheduler  `php artisan schedule:work` (profile "scheduler", off by default)
 #     erp        Angular - `ng serve` with the dev certificate     https://localhost:${ERP_PORT}
 #     db         MariaDB (data in the volume db-data)              127.0.0.1:${DB_PORT}
@@ -70,6 +70,7 @@ services:
     <<: *app
     working_dir: /workspace/api
     command: ["php", "artisan", "queue:listen", "--tries=3", "--timeout=90"]
+    restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
       mailpit: { condition: service_started }
