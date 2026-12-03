@@ -21,7 +21,8 @@
  *     `status` (active / pending / blocked);
  *   - an e-mail of an account in the trash: 422 EMAIL_IN_TRASH (restore it or delete it there).
  *   - (security monitoring audit) e-mails about critical security events are the own choice of the
- *     account (`notify_security_alerts`, off for a new account, 403 OWN_CHOICE_ONLY for another one).
+ *     account (`notify_security_alerts`, `notify_security_probing` - issue #84; off for a new account,
+ *     403 OWN_CHOICE_ONLY for another one).
  *   - (logs audit LG-04) an account deleted for good leaves its id in the logs, not its e-mail
  *     (AuditLogPseudonymizer: "deleted account #id").
  * @dependencies AccountAuthority, PasswordResetLink, TwoFactorDisabledNotification (+ the mails above),
@@ -84,10 +85,10 @@ class UserController extends Controller
     private const ADMINISTRATORS_UPDATE_PERMISSION = 'core-administrators-update';
 
     /** Fields of the OWN account an account without ADMINISTRATORS_UPDATE_PERMISSION may change. */
-    private const SELF_SERVICE_FIELDS = ['enable_2fa', 'notify_security_alerts'];
+    private const SELF_SERVICE_FIELDS = ['enable_2fa', 'notify_security_alerts', 'notify_security_probing'];
 
     /** Choices only the account itself makes (an administrator does not subscribe others to e-mails). */
-    private const OWN_CHOICE_FIELDS = ['notify_security_alerts'];
+    private const OWN_CHOICE_FIELDS = ['notify_security_alerts', 'notify_security_probing'];
 
     /** Most rows of one page of the list (also an export asks for all rows, not a huge page). */
     private const MAX_PER_PAGE = 100;

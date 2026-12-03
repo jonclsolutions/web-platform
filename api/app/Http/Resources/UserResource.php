@@ -69,6 +69,8 @@ class UserResource extends JsonResource
             'two_fa_forced_by_admin' => (bool) $this->two_fa_forced_by_admin,
             // own choice of the account (My account → Preferences): e-mails about critical security events
             'notify_security_alerts' => (bool) $this->notify_security_alerts,
+            // e-mail about one IP repeatedly trying to inject attack code (issue #84) - own choice
+            'notify_security_probing' => (bool) $this->notify_security_probing,
             // own choice of the account (My account → Preferences): colour mode of the administration
             'ui_theme' => UiTheme::of($this->ui_theme),
             'is_blocked' => (bool) $this->is_blocked,

@@ -52,7 +52,7 @@ class User extends Authenticatable
     protected $fillable = [
         'user_email', 'user_password_hash', 'full_name',
         'internal_note', 'last_login_at',
-        'enable_2fa', 'two_fa_forced_by_admin', 'notify_security_alerts',
+        'enable_2fa', 'two_fa_forced_by_admin', 'notify_security_alerts', 'notify_security_probing',
         'is_blocked', 'activated_at',
     ];
 
@@ -96,6 +96,7 @@ class User extends Authenticatable
         'enable_2fa' => 'boolean',
         'two_fa_forced_by_admin' => 'boolean',
         'notify_security_alerts' => 'boolean',
+        'notify_security_probing' => 'boolean',
         'notify_system_status' => 'boolean',
         'is_blocked' => 'boolean',
         'activated_at' => 'datetime',

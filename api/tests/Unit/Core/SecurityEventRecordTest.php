@@ -7,7 +7,8 @@
  * @author JS
  * @created 2026
  * @description Unit tests of CoreSecurityEvent::record() and ::contextFromRequest(): the
- *   bucketed, atomic aggregation of security events and the minimal request context.
+ *   bucketed, atomic aggregation of security events, the minimal request context, its metadata
+ *   (`request_meta`) and the hits of an event (issue #84).
  * @dependencies
  * - Tests\TestCase (SQLite in-memory schema).
  */
@@ -15,6 +16,7 @@
 namespace Tests\Unit\Core;
 
 use App\Models\Core\CoreSecurityEvent;
+use App\Models\Core\CoreSecurityEventHit;
 use Illuminate\Http\Request;
 use Tests\TestCase;
 
@@ -121,18 +123,111 @@ class SecurityEventRecordTest extends TestCase
     }
 
     /**
-     * @description The request context holds only metadata (route, method, user agent, user id)
-     *   plus the given extra keys - never the request body.
-     * @input POST /api/login with a password in the body, extra ['email' => 'a@b.cz'].
-     * @output ['route' => 'api/login', 'method' => 'POST', 'user_agent' => 'UA', 'user_id' => null, 'email' => 'a@b.cz'].
+     * @description The request context holds only metadata (route, method, user agent, user id,
+     *   `_meta`) plus the given extra keys - never the request body, never a value of the query.
+     * @input POST /api/login?next=/x&token=abc with a password in the body, a Referer with a query,
+     *   extra ['email' => 'a@b.cz'].
+     * @output route, method, user_agent, user_id null, _meta (host, referer without its query,
+     *   content type, language, protocol, query_keys 'next,token'), _payload null (a login is
+     *   never sampled), email; no 'secret' / 'abc'.
      */
     public function test_context_from_request(): void
     {
-        $request = Request::create('/api/login', 'POST', ['password' => 'secret'], [], [], ['HTTP_USER_AGENT' => 'UA']);
+        $request = Request::create('/api/login?next=/x&token=abc', 'POST', ['password' => 'secret'], [], [], [
+            'HTTP_USER_AGENT' => 'UA', 'HTTP_REFERER' => 'https://evil.test/a/b?reset=TOKEN',
+        ]);
 
-        $this->assertSame(
-            ['route' => 'api/login', 'method' => 'POST', 'user_agent' => 'UA', 'user_id' => null, 'email' => 'a@b.cz'],
-            CoreSecurityEvent::contextFromRequest($request, ['email' => 'a@b.cz'])
-        );
+        $context = CoreSecurityEvent::contextFromRequest($request, ['email' => 'a@b.cz']);
+
+        $this->assertSame([
+            'route' => 'api/login', 'method' => 'POST', 'user_agent' => 'UA', 'user_id' => null,
+            '_meta' => [
+                'host' => 'localhost', 'referer' => 'https://evil.test/a/b', 'content_type' => 'application/x-www-form-urlencoded',
+                'accept_language' => 'en-us,en;q=0.5', 'protocol' => 'HTTP/1.1', 'query_keys' => 'next,token',
+            ],
+            '_payload' => null,
+            'email' => 'a@b.cz',
+        ], $context);
+        $this->assertStringNotContainsString('secret', json_encode($context));
+        $this->assertStringNotContainsString('abc', json_encode($context));
+    }
+
+    /**
+     * @description The metadata of the request go to `request_meta`, the context keeps its own
+     *   keys only (its 500-character cap is not spent on them).
+     * @input record() with a context from contextFromRequest().
+     * @output context_data without `_meta`; request_meta with the host and the query keys.
+     */
+    public function test_request_meta_is_stored_apart(): void
+    {
+        $request = Request::create('/api/x?id=1', 'GET');
+        CoreSecurityEvent::record('scan_probe', 'warning', '1.1.1.1', CoreSecurityEvent::contextFromRequest($request));
+
+        $event = CoreSecurityEvent::sole();
+        $this->assertArrayNotHasKey('_meta', $event->context_data);
+        $meta = json_decode($event->getRawOriginal('request_meta'), true);
+        $this->assertSame('localhost', $meta['host']);
+        $this->assertSame('id', $meta['query_keys']);
+    }
+
+    /**
+     * @description Every request of an event is a hit: a repeated one counts up, another method,
+     *   path, query keys or note is a row of its own; the probing types aggregate every path of
+     *   one IP into one event.
+     * @input scan_probe from one IP: GET wp-login.php twice, POST wp-login.php, GET .env?x=1;
+     *   injection_attempt on two routes with different notes.
+     * @output scan_probe: 1 event, occurrences 4, 3 hits (wp-login GET 2×, POST 1×, .env with
+     *   query_keys 'x'); injection_attempt: 1 event, 2 hits with their notes.
+     */
+    public function test_hits_list_the_requests_of_an_event(): void
+    {
+        foreach ([['GET', '/wp-login.php'], ['GET', '/wp-login.php'], ['POST', '/wp-login.php'], ['GET', '/.env?x=1']] as [$method, $uri]) {
+            CoreSecurityEvent::record('scan_probe', 'warning', '6.6.6.6', CoreSecurityEvent::contextFromRequest(Request::create($uri, $method)));
+        }
+        CoreSecurityEvent::record('injection_attempt', 'warning', '6.6.6.6', ['route' => 'api/a', 'method' => 'GET', 'note' => 'sqli: query.id']);
+        CoreSecurityEvent::record('injection_attempt', 'warning', '6.6.6.6', ['route' => 'api/b', 'method' => 'GET', 'note' => 'xss: query.q']);
+
+        $probe = CoreSecurityEvent::where('event_type', 'scan_probe')->sole();
+        $this->assertSame(4, $probe->occurrences);
+        $hits = $probe->hits()->orderBy('id')->get();
+        $this->assertSame([['GET', 'wp-login.php', null, 2], ['POST', 'wp-login.php', null, 1], ['GET', '.env', 'x', 1]],
+            $hits->map(fn ($hit) => [$hit->method, $hit->path, $hit->query_keys, $hit->hits])->all());
+
+        $injection = CoreSecurityEvent::where('event_type', 'injection_attempt')->sole();
+        $this->assertSame(['sqli: query.id', 'xss: query.q'], $injection->hits()->orderBy('id')->pluck('note')->all());
+    }
+
+    /**
+     * @description An event keeps at most MAX_HITS distinct requests; the occurrences go on
+     *   counting. Its hits are deleted with it.
+     * @input MAX_HITS + 5 distinct paths of one scan; the event deleted.
+     * @output MAX_HITS hits, occurrences MAX_HITS + 5; after the delete no hit.
+     */
+    public function test_hits_are_capped_and_go_with_their_event(): void
+    {
+        for ($i = 0; $i < CoreSecurityEvent::MAX_HITS + 5; $i++) {
+            CoreSecurityEvent::record('scan_probe', 'warning', '7.7.7.7', ['route' => "p{$i}", 'method' => 'GET']);
+        }
+
+        $event = CoreSecurityEvent::sole();
+        $this->assertSame(CoreSecurityEvent::MAX_HITS + 5, $event->occurrences);
+        $this->assertSame(CoreSecurityEvent::MAX_HITS, CoreSecurityEventHit::count());
+
+        $event->delete();
+        $this->assertSame(0, CoreSecurityEventHit::count());
+    }
+
+    /**
+     * @description A path with control characters or invalid UTF-8 is stored printable; an event
+     *   without a route has no hit.
+     * @input route "a\x00b\x1B[31mc\xB1"; an event without context.
+     * @output Hit path 'ab[31mc?'; the second event has no hit.
+     */
+    public function test_hit_path_is_printable_and_needs_a_route(): void
+    {
+        CoreSecurityEvent::record('scan_probe', 'warning', '8.8.8.8', ['route' => "a\x00b\x1B[31mc\xB1"]);
+        CoreSecurityEvent::record('login_failed', 'warning', '8.8.8.8');
+
+        $this->assertSame('ab[31mc?', CoreSecurityEventHit::sole()->path);
     }
 }

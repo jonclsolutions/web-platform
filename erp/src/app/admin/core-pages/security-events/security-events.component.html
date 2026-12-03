@@ -11,6 +11,9 @@
     modal changes the state / note of one record (and of the similar new ones if asked); the
     detail of an event explains it above its values (links to the account and to the events of
     the IP).
+    Who tries what (issue #84): the detail lists the tried requests, the request metadata and the
+    network of the IP; "Vše o této IP / o tomto účtu" opens the actor window; the overview tab
+    starts with the card "Kdo co zkouší". Every value of a request is shown as plain text.
 -->
 <div class="sec-container">
 
@@ -32,9 +35,116 @@
     <div class="error-banner">⚠️ {{ errorMessage }}</div>
   }
 
-  <!-- ── Tab "Přehled": chart + retention (created on the first opening) ─────── -->
+  <!-- ── Tab "Přehled": who tries what + chart + retention (created on the first opening) ── -->
   @if (activeTab === 'overview') {
   <div class="sec-panel">
+
+  <!-- ── Who tries what (issue #84) ───────────────────────────────────────── -->
+  <div class="sec-card">
+    <div class="sec-card-header">
+      <span class="sec-card-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </span>
+      <span class="sec-card-title">{{ t('probing_title') }}</span>
+      <select class="sec-select sec-select--sm" [ngModel]="probingDays" (ngModelChange)="setProbingDays($event)"
+              name="probing_range" [attr.aria-label]="t('probing_range_label')">
+        @for (days of probingDayOptions; track days) {
+          <option [ngValue]="days">{{ t('probing_range_' + days) }}</option>
+        }
+      </select>
+    </div>
+    @if (probingLoading) {
+      <div class="sec-chart-skeleton"></div>
+    } @else if (probingError || !probing) {
+      <div class="sec-card-body"><p class="sec-hint">{{ t('probing_error') }}</p></div>
+    } @else {
+      <div class="sec-card-body sec-probing">
+        <div class="sec-probing-kinds">
+          <span class="sec-kind sec-kind--bot">{{ t('probing_bots') }}: {{ probing.kinds.bot }}</span>
+          <span class="sec-kind sec-kind--person">{{ t('probing_people') }}: {{ probing.kinds.person }}</span>
+          <span class="sec-kind sec-kind--unclear">{{ t('probing_unclear') }}: {{ probing.kinds.unclear }}</span>
+          <button type="button" class="sec-link" (click)="showProbingEvents()">{{ t('probing_show_events') }}</button>
+        </div>
+        <p class="sec-hint">{{ t('actor_kind_hint') }}</p>
+
+        @if (!probing.actors.length) {
+          <p class="sec-chart-empty">{{ t('probing_empty') }}</p>
+        } @else {
+          <div class="sec-probing-block">
+            <div class="sec-probing-title">{{ t('probing_actors') }}</div>
+            <div class="sec-table-scroll">
+              <table class="sec-mini-table sec-mini-table--wide">
+                <thead><tr>
+                  <th>{{ t('probing_col_ip') }}</th><th>{{ t('probing_col_kind') }}</th><th>{{ t('probing_col_network') }}</th>
+                  <th>{{ t('probing_col_types') }}</th><th class="sec-num">{{ t('probing_col_occurrences') }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (row of probing.actors; track row.ip) {
+                    <tr>
+                      <td><button type="button" class="sec-link sec-mono" (click)="openActor({ ip: row.ip })">{{ row.ip }}</button></td>
+                      <td><span [class]="'sec-kind sec-kind--' + row.kind">{{ kindLabel(row.kind) }}</span></td>
+                      <td class="sec-nowrap">{{ networkLabel(row.network) || '–' }}</td>
+                      <td>
+                        @for (entry of typeEntries(row.types).slice(0, 2); track entry.type) {
+                          <span class="sec-type">{{ entry.label }} ({{ entry.count }})</span>
+                        }
+                      </td>
+                      <td class="sec-num">{{ row.occurrences }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sec-probing-grid">
+            <div class="sec-probing-block">
+              <div class="sec-probing-title">{{ t('probing_paths') }}</div>
+              <table class="sec-mini-table">
+                <thead><tr><th>{{ t('hits_path') }}</th><th class="sec-num">{{ t('probing_col_hits') }}</th><th class="sec-num">{{ t('probing_col_actors') }}</th></tr></thead>
+                <tbody>
+                  @for (row of probing.paths; track row.path) {
+                    <tr><td class="sec-mono sec-break">/{{ row.path }}</td><td class="sec-num">{{ row.hits }}</td><td class="sec-num">{{ row.actors }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="sec-probing-block">
+              <div class="sec-probing-title">{{ t('probing_agents') }}</div>
+              <table class="sec-mini-table">
+                <thead><tr><th>User-Agent</th><th class="sec-num">{{ t('probing_col_occurrences') }}</th><th class="sec-num">{{ t('probing_col_actors') }}</th></tr></thead>
+                <tbody>
+                  @for (row of probing.agents; track row.user_agent) {
+                    <tr><td class="sec-mono sec-break">{{ row.user_agent }}</td><td class="sec-num">{{ row.occurrences }}</td><td class="sec-num">{{ row.actors }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (probing.networks.length) {
+              <div class="sec-probing-block">
+                <div class="sec-probing-title">{{ t('probing_networks') }}</div>
+                <table class="sec-mini-table">
+                  <thead><tr><th>{{ t('probing_col_network') }}</th><th class="sec-num">{{ t('probing_col_actors') }}</th><th class="sec-num">{{ t('probing_col_occurrences') }}</th></tr></thead>
+                  <tbody>
+                    @for (row of probing.networks; track $index) {
+                      <tr><td>{{ networkLabel(row) }}</td><td class="sec-num">{{ row.actors }}</td><td class="sec-num">{{ row.occurrences }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        }
+        @if (probing.ip_database) {
+          <p class="sec-attribution"><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
+        } @else {
+          <p class="sec-hint">{{ t('probing_no_database') }}</p>
+        }
+      </div>
+    }
+  </div>
 
   <!-- ── Volume chart of the last N days ─────────────────────────────────── -->
   <div class="sec-card">
@@ -265,6 +375,69 @@
           }
           @if (selectedItemForDetails.ip_address) {
             <button type="button" class="sec-link" (click)="showEventsFromIp(selectedItemForDetails.ip_address)">{{ t('link_ip_events') }}</button>
+            <button type="button" class="sec-link" (click)="openActor({ ip: selectedItemForDetails.ip_address })">{{ t('link_actor_ip') }}</button>
+          }
+          @if (selectedItemForDetails.user_id) {
+            <button type="button" class="sec-link" (click)="openActor({ user_id: selectedItemForDetails.user_id })">{{ t('link_actor_user') }}</button>
+          }
+        </div>
+      }
+      <!-- The request and the network of the IP (issue #84) - plain text only. -->
+      @if (detailsMetaLines.length) {
+        <dl class="sec-meta">
+          @for (line of detailsMetaLines; track line.label) {
+            <dt>{{ line.label }}</dt><dd>{{ line.value }}</dd>
+          }
+        </dl>
+        @if (detailsEvent?.network) {
+          <p class="sec-attribution"><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
+        }
+      }
+      @if (detailsHits.length) {
+        <div class="sec-probing-block">
+          <div class="sec-probing-title">{{ t('hits_title') }} ({{ detailsHits.length }})</div>
+          <div class="sec-table-scroll">
+            <table class="sec-mini-table">
+              <thead><tr>
+                <th>{{ t('hits_method') }}</th><th>{{ t('hits_path') }}</th><th>{{ t('hits_note') }}</th>
+                <th class="sec-num">{{ t('hits_count') }}</th><th>{{ t('hits_last') }}</th>
+              </tr></thead>
+              <tbody>
+                @for (hit of detailsHits; track $index) {
+                  <tr>
+                    <td class="sec-mono">{{ hit.method || '–' }}</td>
+                    <td class="sec-mono sec-break">{{ hitAddress(hit) }}</td>
+                    <td>{{ hit.note || '–' }}</td>
+                    <td class="sec-num">{{ hit.hits }}</td>
+                    <td class="sec-nowrap">{{ formatDateTime(hit.last_at) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (detailsHits.length >= maxEventHits) {
+            <p class="sec-hint">{{ t('hits_capped') }}</p>
+          }
+        </div>
+      }
+      <!-- Sample of the first request (patch 3) - the sysadmin only, loaded on the click (logged). -->
+      @if (canShowPayload) {
+        <div class="sec-probing-block">
+          @if (payload) {
+            <div class="sec-probing-title">{{ t('payload_title') }}</div>
+            <pre class="sec-payload">{{ payload.sample }}</pre>
+            <p class="sec-hint">
+              @if (payload.size !== null) { {{ t('payload_size') }}: {{ payload.size }} · }
+              SHA-256: <span class="sec-mono sec-break">{{ payload.hash }}</span>
+            </p>
+            <p class="sec-hint">{{ payloadHint }}</p>
+          } @else {
+            <div>
+              <button type="button" class="sec-link" (click)="showPayload()" [disabled]="payloadLoading">{{ t('payload_show') }}</button>
+            </div>
+            @if (payloadError) {
+              <p class="sec-hint">{{ t('payload_error') }}</p>
+            }
           }
         </div>
       }
@@ -288,6 +461,100 @@
     </div>
   </div>
 </ng-template>
+
+<!-- ── Actor: everything one IP / account did (issue #84) ─────────────────── -->
+@if (actorOpen) {
+  <app-admin-modal size="lg" [heading]="actorHeading" (dismissed)="closeActor()">
+    @if (actorLoading) {
+      <div class="sec-chart-skeleton"></div>
+    } @else if (actorError || !actor) {
+      <p class="sec-hint">{{ t('actor_error') }}</p>
+    } @else {
+      <div class="sec-actor">
+        <div class="sec-probing-kinds">
+          <span [class]="'sec-kind sec-kind--' + actor.summary.kind">{{ kindLabel(actor.summary.kind) }}</span>
+          @if (actor.actor.ip) {
+            <button type="button" class="sec-link" (click)="showActorInList()">{{ t('actor_show_in_list') }}</button>
+          }
+        </div>
+        <p class="sec-hint">{{ t('actor_kind_hint') }}</p>
+        <dl class="sec-meta">
+          @if (actor.actor.network) {
+            <dt>{{ t('meta_network') }}</dt><dd>{{ networkLabel(actor.actor.network) }}</dd>
+          }
+          @if (actor.actor.accounts.length) {
+            <dt>{{ t('actor_accounts') }}</dt>
+            <dd>
+              @for (account of actor.actor.accounts; track account.id; let last = $last) {
+                @if (canOpenAccounts) {
+                  <a class="sec-link" routerLink="/admin/core/administrators" [queryParams]="{ record: account.id }">{{ account.full_name }}</a>
+                } @else {
+                  {{ account.full_name }}
+                }{{ last ? '' : ', ' }}
+              }
+            </dd>
+          }
+          @if (!actor.actor.ip && actor.actor.ips.length) {
+            <dt>{{ t('actor_ips') }}</dt>
+            <dd>
+              @for (ip of actor.actor.ips; track ip; let last = $last) {
+                <button type="button" class="sec-link sec-mono" (click)="openActor({ ip: ip })">{{ ip }}</button>{{ last ? '' : ', ' }}
+              }
+            </dd>
+          }
+          <dt>{{ t('actor_events') }}</dt><dd>{{ actor.summary.events }} · {{ t('actor_occurrences') }} {{ actor.summary.occurrences }}</dd>
+          @if (actor.summary.first_seen_at) {
+            <dt>{{ t('actor_first') }}</dt><dd>{{ formatDateTime(actor.summary.first_seen_at) }}</dd>
+          }
+          @if (actor.summary.last_seen_at) {
+            <dt>{{ t('actor_last') }}</dt><dd>{{ formatDateTime(actor.summary.last_seen_at) }}</dd>
+          }
+          @if (actor.summary.tools.length) {
+            <dt>{{ t('actor_tools') }}</dt><dd>{{ actor.summary.tools.join(', ') }}</dd>
+          }
+        </dl>
+        @if (actor.actor.network) {
+          <p class="sec-attribution"><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
+        }
+
+        <div class="sec-probing-block">
+          <div class="sec-probing-title">{{ t('actor_types') }}</div>
+          <div class="sec-types">
+            @for (entry of typeEntries(actor.summary.types); track entry.type) {
+              <span class="sec-type">{{ entry.label }} ({{ entry.count }})</span>
+            }
+          </div>
+        </div>
+
+        <div class="sec-probing-block">
+          <div class="sec-probing-title">{{ t('actor_timeline') }}</div>
+          <div class="sec-table-scroll">
+            <table class="sec-mini-table">
+              <thead><tr>
+                <th>{{ t('actor_last') }}</th><th>{{ t('actor_type') }}</th><th>{{ t('hits_note') }}</th>
+                <th class="sec-num">{{ t('actor_occurrences') }}</th><th class="sec-num">{{ t('actor_requests') }}</th>
+              </tr></thead>
+              <tbody>
+                @for (row of actor.events; track row.id) {
+                  <tr class="sec-row-link" tabindex="0" role="button" (click)="openActorEvent(row.id)" (keydown.enter)="openActorEvent(row.id)">
+                    <td class="sec-nowrap">{{ formatDateTime(row.last_seen_at) }}</td>
+                    <td>{{ typeLabel(row.event_type) }}</td>
+                    <td class="sec-break">{{ row.note || (row.route ? '/' + row.route : '–') }}</td>
+                    <td class="sec-num">{{ row.occurrences }}</td>
+                    <td class="sec-num">{{ row.hits_count }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (actor.events.length >= 200) {
+            <p class="sec-hint">{{ t('actor_events_capped') }}</p>
+          }
+        </div>
+      </div>
+    }
+  </app-admin-modal>
+}
 
 <!-- ── Triage modal (state + note) ────────────────────────────────────── -->
 @if (triageItem) {

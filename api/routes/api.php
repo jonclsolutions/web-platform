@@ -276,6 +276,14 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         Route::prefix('security_events')->group(function () {
             Route::get('/stats', [CoreSecurityEventController::class, 'stats'])
                 ->middleware('permission:core-security-view');
+            // Who tries what (issue #84): one IP / account, top actors, paths, agents, networks.
+            Route::get('/actor', [CoreSecurityEventController::class, 'actor'])
+                ->middleware('permission:core-security-view');
+            Route::get('/overview', [CoreSecurityEventController::class, 'overview'])
+                ->middleware('permission:core-security-view');
+            // The sample of a request - the sysadmin only, every view logged (issue #84).
+            Route::get('/{id}/payload', [CoreSecurityEventController::class, 'payload'])
+                ->middleware('sysadmin');
             Route::delete('/purge', [CoreSecurityEventController::class, 'purge'])
                 ->middleware('permission:core-security-delete');
             Route::get('/',      [CoreSecurityEventController::class, 'index'])

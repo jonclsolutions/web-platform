@@ -414,3 +414,100 @@
   .sec-retention-actions { justify-content: stretch; }
   .sec-retention-actions .sec-btn { flex: 1; justify-content: center; }
 }
+/* ── Who tries what (issue #84): the overview card, the requests of the detail, the actor ── */
+.sec-probing { display: flex; flex-direction: column; gap: 14px; }
+.sec-probing-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sec-probing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.sec-probing-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-top: 4px; }
+.sec-probing-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-zinc-500);
+}
+/* Guess bot / person / unclear - a quiet pill (a hint, not a verdict). */
+.sec-kind {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-zinc-100);
+  color: var(--color-zinc-700);
+}
+.sec-kind--person { background: var(--color-amber-100); color: var(--color-amber-800); }
+.sec-kind--unclear { background: var(--color-indigo-100); color: var(--color-indigo-800); }
+.sec-type {
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0 6px 2px 0;
+  font-size: 0.75rem;
+  color: var(--color-zinc-700);
+}
+.sec-types { display: flex; flex-wrap: wrap; gap: 2px 4px; }
+/* Small tables of the card, the detail and the actor - they scroll sideways on a phone instead of
+   squeezing an address into a column one letter wide. */
+.sec-table-scroll { overflow-x: auto; }
+.sec-table-scroll .sec-mini-table { min-width: 560px; }
+/* The actors (IP, guess, network, types, count) need more room. */
+.sec-table-scroll .sec-mini-table--wide { min-width: 760px; }
+.sec-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.sec-mini-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-zinc-500);
+  padding: 4px 8px 6px 0;
+  border-bottom: 1px solid var(--color-zinc-100);
+  white-space: nowrap;
+}
+.sec-mini-table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--color-zinc-100);
+  vertical-align: top;
+  color: var(--color-zinc-900);
+}
+.sec-num { text-align: right; white-space: nowrap; }
+.sec-nowrap { white-space: nowrap; }
+.sec-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; }
+.sec-break { overflow-wrap: anywhere; }
+.sec-row-link { cursor: pointer; }
+.sec-row-link:hover td, .sec-row-link:focus-visible td { background: var(--color-zinc-50); }
+/* Metadata of the request and the network: label - value. */
+.sec-meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+}
+.sec-meta dt { color: var(--color-zinc-500); }
+.sec-meta dd { margin: 0; color: var(--color-zinc-900); word-break: break-word; }
+/* DB-IP Lite licence (CC BY 4.0): the attribution link wherever a network is shown. */
+.sec-attribution { margin: 2px 0 0; font-size: 0.7rem; }
+.sec-attribution a { color: var(--color-zinc-500); }
+.sec-actor { display: flex; flex-direction: column; gap: 10px; }
+/* Sample of a request (patch 3): plain text exactly as sent, wrapped, scrollable when long. */
+.sec-payload {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--color-zinc-50);
+  border: 1px solid var(--color-zinc-100);
+  color: var(--color-zinc-900);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

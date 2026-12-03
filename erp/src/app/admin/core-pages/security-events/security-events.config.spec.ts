@@ -24,11 +24,13 @@ describe('security-events.config', () => {
   /**
    * @description Every event type of the core has its label, "what happened" and "we recommend"
    *   in Czech and in English (17 types had none before 2026-11 and showed their technical key).
-   * @input CORE_EVENT_TYPE_VALUES; the `security-events` sections of cz.json and en.json.
-   * @output No type without event_<type>, explain_<type>_what or explain_<type>_recommendation.
+   * @input CORE_EVENT_TYPE_VALUES (with the 4 probing types of issue #84); the `security-events`
+   *   sections of cz.json and en.json.
+   * @output 36 types; no type without event_<type>, explain_<type>_what or
+   *   explain_<type>_recommendation.
    */
   it('has the texts of every core event type in both languages', () => {
-    expect(Config.CORE_EVENT_TYPE_VALUES.length).toBe(32);
+    expect(Config.CORE_EVENT_TYPE_VALUES.length).toBe(36);
     for (const [lang, file] of [['cz', adminCz], ['en', adminEn]] as const) {
       const section = (file as any)['security-events'];
       const missing = Config.CORE_EVENT_TYPE_VALUES.flatMap(type =>
@@ -133,5 +135,30 @@ describe('security-events.config', () => {
     expect(columns.filter(c => c.type === 'date').map(c => c.key)).toEqual(['last_seen_at']);
     expect(columns.find(c => c.key === 'last_seen_at')).toEqual(jasmine.objectContaining({ type: 'date', canSort: true }));
     expect(columns.find(c => c.key === 'id')!.type).toBe('number');
+  });
+  /**
+   * @description Helpers of "who tries what" (issue #84): the line of a network, the tried
+   *   address, the metadata lines and the types of an actor.
+   * @input networks with / without an ASN, hosting, null; hits with / without a leading slash and
+   *   parameters; an event without metadata and network, null; types {a: 1, b: 3, c: '2'}, null.
+   * @output 'Org (AS1) · CZ · …network_hosting', 'Org · DE', '', 'X'; '/a?x,y', '/b'; [] twice;
+   *   b (3), c (2), a (1) with their labels; [].
+   */
+  it('builds the lines of who tries what', () => {
+    expect(Config.networkLabel({ asn: 1, org: 'Org', country: 'CZ', hosting: true }, i18n)).toBe('Org (AS1) · CZ · security-events.network_hosting');
+    expect(Config.networkLabel({ asn: null, org: 'Org', country: 'DE', hosting: false }, i18n)).toBe('Org · DE');
+    expect(Config.networkLabel(null, i18n)).toBe('');
+    expect(Config.networkLabel({ asn: null, org: null, country: 'X', hosting: false }, i18n)).toBe('X');
+    expect(Config.hitAddress({ path: '//a', query_keys: 'x,y' })).toBe('/a?x,y');
+    expect(Config.hitAddress({ path: 'b', query_keys: null })).toBe('/b');
+    expect(Config.requestMetaLines({ id: 1 }, i18n)).toEqual([]);
+    expect(Config.requestMetaLines(null, i18n)).toEqual([]);
+    expect(Config.typeEntries({ a: 1, b: 3, c: '2' as any }, i18n)).toEqual([
+      { type: 'b', label: 'security-events.event_b', count: 3 },
+      { type: 'c', label: 'security-events.event_c', count: 2 },
+      { type: 'a', label: 'security-events.event_a', count: 1 },
+    ]);
+    expect(Config.typeEntries(null, i18n)).toEqual([]);
+    expect(Config.typeEntries({ z: 'x' as any }, i18n)[0].count).toBe(0);
   });
 });

@@ -20,6 +20,8 @@ use App\Console\Commands\PurgePersonalDataCommand;
 use App\Console\Commands\PruneAuthDataCommand;
 use App\Console\Commands\PruneOrphanFilesCommand;
 use App\Console\Commands\RunSystemChecksCommand;
+use App\Console\Commands\UpdateIpDatabaseCommand;
+use App\Services\Security\IpNetwork;
 use App\Support\Apps\AppRegistry;
 use App\Support\SystemStatus\SystemHeartbeat;
 
@@ -33,6 +35,17 @@ Artisan::command('inspire', function () {
  */
 Schedule::command(PurgeSecurityEventsCommand::class)
     ->dailyAt('03:15')
+    ->withoutOverlapping()
+    ->runInBackground();
+
+/**
+ * @description The DB-IP Lite databases of the security monitoring (network of an IP address,
+ * UpdateIpDatabaseCommand): every night while one is missing (a new installation), otherwise on the
+ * 6th of the month - DB-IP publishes a new edition at the start of every month.
+ */
+Schedule::command(UpdateIpDatabaseCommand::class)
+    ->dailyAt('04:20')
+    ->when(fn () => config('services.dbip.enabled') && (now()->day === 6 || !IpNetwork::available()))
     ->withoutOverlapping()
     ->runInBackground();
 

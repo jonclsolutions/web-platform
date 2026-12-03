@@ -24,7 +24,9 @@
  * browser (AdminNotificationsService.setToastsEnabled); the red numbers in the menu stay. An
  * account that sees the security monitoring (sysadmin / `core-security-view`) also chooses the
  * e-mails about critical security events (`notify_security_alerts`, off until it switches them on;
- * stored on the server - the API sends them, at most one per event type an hour).
+ * stored on the server - the API sends them, at most one per event type an hour), and the e-mails
+ * about one IP repeatedly trying to inject attack code (`notify_security_probing`, issue #84 - the
+ * same rules, at most one per IP an hour).
  * @note A sysadmin also chooses the e-mail when a system check fails (Core → Stav systému):
  * read and saved through the sysadmin-only API `core/system-status/notifications` (never part of
  * the account data); the switch is shown only after it was read.
@@ -112,6 +114,9 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
   /** E-mails about critical security events (stored choice of the account). */
   securityAlertsValue = false;
   isSavingSecurityAlerts = false;
+  /** E-mails about repeated attempts to inject attack code (stored choice of the account, issue #84). */
+  securityProbingValue = false;
+  isSavingSecurityProbing = false;
   /** E-mail when a system check fails - sysadmin only; null until read from the API (switch hidden). */
   systemStatusEmailValue: boolean | null = null;
   isSavingSystemStatusEmail = false;
@@ -308,6 +313,7 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
           this.userData = data;
           this.enable2faValue = !!data.enable_2fa;
           this.securityAlertsValue = !!data.notify_security_alerts;
+          this.securityProbingValue = !!data.notify_security_probing;
           this.cd.markForCheck();
         },
         error: (err) => {
@@ -445,26 +451,52 @@ export class PersonalInfoComponent implements OnInit, OnDestroy {
    * @param event Change of the checkbox.
    */
   onToggleSecurityAlerts(event: Event): void {
+    this.saveSecurityChoice(event, 'notify_security_alerts', 'securityAlertsValue', 'isSavingSecurityAlerts');
+  }
+
+  /**
+   * @description Switches the e-mails about one IP repeatedly trying to inject attack code on / off
+   *   for the account (issue #84) - the same way as the critical events.
+   * @param event Change of the checkbox.
+   */
+  onToggleSecurityProbing(event: Event): void {
+    this.saveSecurityChoice(event, 'notify_security_probing', 'securityProbingValue', 'isSavingSecurityProbing');
+  }
+
+  /**
+   * @description Saves one e-mail choice of the security monitoring on the own account; a failed
+   *   save (or a click while saving) puts the checkbox back.
+   * @param event Change of the checkbox.
+   * @param field Field of the account (`notify_security_alerts` / `notify_security_probing`).
+   * @param valueKey Property holding the stored choice.
+   * @param savingKey Property that is true while saving.
+   */
+  private saveSecurityChoice(
+    event: Event,
+    field: 'notify_security_alerts' | 'notify_security_probing',
+    valueKey: 'securityAlertsValue' | 'securityProbingValue',
+    savingKey: 'isSavingSecurityAlerts' | 'isSavingSecurityProbing',
+  ): void {
     const input = event.target as HTMLInputElement;
     const userId = this.authService.getUserId();
-    if (!userId || this.isSavingSecurityAlerts) {
-      input.checked = this.securityAlertsValue;
+    if (!userId || this[savingKey]) {
+      input.checked = this[valueKey];
       return;
     }
     const value = input.checked;
-    this.isSavingSecurityAlerts = true;
-    this.dataHandler.put(`core/users/${userId}`, { notify_security_alerts: value })
+    this[savingKey] = true;
+    this.dataHandler.put(`core/users/${userId}`, { [field]: value })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
-          this.securityAlertsValue = value;
-          this.isSavingSecurityAlerts = false;
+          this[valueKey] = value;
+          this[savingKey] = false;
           this.profileService.invalidate();
           this.cd.markForCheck();
         },
         error: () => {
-          input.checked = this.securityAlertsValue;
-          this.isSavingSecurityAlerts = false;
+          input.checked = this[valueKey];
+          this[savingKey] = false;
           this.cd.markForCheck();
         }
       });

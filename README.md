@@ -415,6 +415,7 @@ from `/srv/app/.env` on its server at run time.
 | [deploy/deploy_workflow.md](deploy/deploy_workflow.md) | GitHub Actions: deploy key, environment `production`, first release, sysadmin, backups, releases, rollback, moving an existing site, a new client (fork) |
 | [deploy/system_status.md](deploy/system_status.md) | Core → Stav systému (sysadmin only): the checks every 10 minutes, limits, e-mails, what the API may contain, adding a check, troubleshooting |
 | [deploy/js_servers.md](deploy/js_servers.md) | JS Servery (central installation, sysadmin only): switching it on, adding a server of a client, new key / block / delete, states and e-mails, the report protocol, security, troubleshooting |
+| [deploy/security_monitoring.md](deploy/security_monitoring.md) | Security monitoring – who tries what: recorded probes (also by hand), tried requests, the network of an IP (DB-IP Lite, first download), samples of requests (sysadmin, 30 days), e-mails, GDPR, troubleshooting |
 
 **Changelog** – one file, `api/resources/changelog/changelog.json`: every change that matters to
 an administrator adds an entry to `unreleased` **in the same commit** (English, short, for the
@@ -613,7 +614,11 @@ Run once on the first release that contains them (back up the database first):
 - User uploads (`storage/app/private`) are personal data – never copied into builds or shared.
 - Retention of personal data is enforced by scheduled clean-up jobs – the container `scheduler` of
   production runs them:
-  - `security:purge-events` (security events, period in Security events), `imports:purge-stale`;
+  - `security:purge-events` (security events, period in Security events; samples of requests
+    after 30 days), `imports:purge-stale`;
+  - `security:update-ip-database` (04:20 while missing, else the 6th of the month) – the local
+    DB-IP Lite databases of the network of an IP address; no IP address leaves the server
+    ([deploy/security_monitoring.md](deploy/security_monitoring.md));
   - `retention:purge` (03:45) – job applications (default 6 months), inquiries and sales leads
     (2 years), orders and projects (10 years), cookie consent records (3 years): records not
     changed for longer than their period are deleted for good with their attachments and files,

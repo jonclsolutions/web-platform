@@ -115,6 +115,18 @@
             </label>
             <p class="setting-hint">{{ strings.notifications_security_hint }}</p>
           </div>
+          <!-- Repeated attempts of one IP to inject attack code (issue #84) - the same rules. -->
+          <div class="security-row-text">
+            <label class="security-toggle-label">
+              <input
+                type="checkbox"
+                [checked]="securityProbingValue"
+                [disabled]="isSavingSecurityProbing"
+                (change)="onToggleSecurityProbing($event)">
+              {{ strings.notifications_probing_label }}
+            </label>
+            <p class="setting-hint">{{ strings.notifications_probing_hint }}</p>
+          </div>
         }
         <!-- E-mail when a system check fails (Core → Stav systému) - the sysadmin only; shown once
              the stored choice was read from the API. -->

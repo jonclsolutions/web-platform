@@ -10,12 +10,29 @@
  *   middleware group (no session, no cookie): `/` (language of the visitor), `/robots.txt`,
  *   `/sitemap.xml`. Loaded by bootstrap/app.php (withRouting `then`); the proxy
  *   (deploy/docker/Caddyfile) forwards exactly these three paths to PHP.
- * @dependencies PublicSeoController
+ * @note Probe fallback (security monitoring "who tries what", issue #84): the proxy also forwards
+ *   the paths bots and people try on any server (`*.php`, `/wp-*`, `/.env`, `/.git` …, matcher
+ *   @probe of the Caddyfile). Every method of every other path outside `/api` ends here: recorded
+ *   as `scan_probe` (+ RequestInspector), answered with a plain 404. `/api` keeps its own fallback
+ *   (routes/api.php) - excluded by the path pattern.
+ * @dependencies PublicSeoController, CoreSecurityEvent, RequestInspector
  */
 
 use App\Http\Controllers\Api\PublicSeoController;
+use App\Models\Core\CoreSecurityEvent;
+use App\Services\Security\RequestInspector;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicSeoController::class, 'root']);
 Route::get('/robots.txt', [PublicSeoController::class, 'robots']);
 Route::get('/sitemap.xml', [PublicSeoController::class, 'sitemap']);
+
+// Probe fallback - MUST stay last (see @note). `throttle` keeps it from being a load source, the
+// events are aggregated per IP and 5 minutes (CoreSecurityEvent::record()).
+Route::match(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], '{probePath}', function (Request $request) {
+    CoreSecurityEvent::record('scan_probe', 'warning', $request->ip(), CoreSecurityEvent::contextFromRequest($request));
+    RequestInspector::inspect($request);
+
+    return response('Not Found.', 404, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->where('probePath', '(?!api(?:/|$)).*')->fallback()->middleware('throttle:30,1,scan-probe');

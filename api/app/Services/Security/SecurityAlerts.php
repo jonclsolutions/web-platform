@@ -13,6 +13,10 @@
  *   e-mail per event type and hour - an attack of thousands of requests sends one, the monitoring
  *   has the rest. Blocked, not activated and deleted accounts and e-mails the access policy no
  *   longer allows get none.
+ * @note Repeated attack attempts (issue #84, patch 2): when one IP tries to inject attack code
+ *   PROBING_REPEATS times within an event window (`injection_attempt`), the accounts that switched
+ *   on `notify_security_probing` (own choice, off by default) and may see the monitoring get one
+ *   e-mail per IP and hour (probing()).
  * @note Never breaks the request that recorded the event: every failure is only logged.
  * @dependencies CoreSecurityEvent (the row of the fingerprint), User, CoreEmailAccessRule,
  *   SecurityAlertMail (queued), Cache (the hourly lock of an event type).
@@ -33,6 +37,9 @@ final class SecurityAlerts
 {
     /** One e-mail per event type within this window (seconds). */
     public const WINDOW_SECONDS = 3600;
+
+    /** Attempts of one IP within its event window that make a repeated injection attempt. */
+    public const PROBING_REPEATS = 3;
 
     /** Permission that lets an account see the monitoring (and so get its alerts). */
     private const VIEW_PERMISSION = 'core-security-view';
@@ -66,16 +73,44 @@ final class SecurityAlerts
     }
 
     /**
+     * @description E-mail about a repeated injection attempt: from the PROBING_REPEATS-th attempt of
+     *   the event, once per IP within the window.
+     * @param string $fingerprint Fingerprint of the `injection_attempt` row (CoreSecurityEvent::record()).
+     * @return void
+     */
+    public static function probing(string $fingerprint): void
+    {
+        try {
+            $event = CoreSecurityEvent::where('fingerprint', $fingerprint)->first();
+            if (!$event || $event->occurrences < self::PROBING_REPEATS) {
+                return;
+            }
+            // Atomic: one e-mail per IP in the window, however long the attempts go on.
+            if (!Cache::add('security-probing-alert:' . sha1((string) $event->ip_address), now()->timestamp, self::WINDOW_SECONDS)) {
+                return;
+            }
+
+            foreach (self::recipients('notify_security_probing') as $user) {
+                Mail::to($user->user_email)->queue(new SecurityAlertMail($event, intdiv(self::WINDOW_SECONDS, 60), SecurityAlertMail::KIND_PROBING));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Alert of a repeated injection attempt was not sent: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * @description Accounts that get the alerts: switched on, active, allowed by the e-mail policy,
      *   with the monitoring permission (a sysadmin has every permission).
+     * @param string $choice Column of the own choice: notify_security_alerts (critical events) or
+     *   notify_security_probing (repeated injection attempts).
      * @return Collection<int, User>
      */
-    public static function recipients(): Collection
+    public static function recipients(string $choice = 'notify_security_alerts'): Collection
     {
         $allowed = CoreEmailAccessRule::policyChecker();
 
         return User::query()
-            ->where('notify_security_alerts', true)
+            ->where(in_array($choice, ['notify_security_alerts', 'notify_security_probing'], true) ? $choice : 'notify_security_alerts', true)
             ->where('is_blocked', false)
             ->whereNotNull('activated_at')
             ->with(['roles.permissions', 'explicitPermissions'])

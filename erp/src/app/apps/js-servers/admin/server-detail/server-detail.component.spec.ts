@@ -467,11 +467,13 @@ describe('ServerDetailComponent', () => {
       .toBe('ID serveru: srv_0123456789abcdef01234567 · Odmítnuto: před 5 min (podpis) · Klíč změněn: před 2 h');
 
     page.now.set(Date.now());
-    expect(page.refusalNote(server({ last_report_at: iso(1), refused_at: iso(5), refused_reason: 'signature' }))).toBeNull();
-    expect(page.refusalNote(server({ last_report_at: null, refused_at: iso(5), refused_reason: 'signature' }))).toContain('neplatný podpis.');
+    // Times counted from the page clock - a minute boundary between them cannot make 5 min 4 min.
+    const ago = (minutes: number) => new Date(page.now() - minutes * 60_000).toISOString();
+    expect(page.refusalNote(server({ last_report_at: ago(1), refused_at: ago(5), refused_reason: 'signature' }))).toBeNull();
+    expect(page.refusalNote(server({ last_report_at: null, refused_at: ago(5), refused_reason: 'signature' }))).toContain('neplatný podpis.');
     expect(page.refusalNote(server())).toBeNull();
-    expect(page.refusalNote(server({ last_report_at: null, refused_at: iso(5), refused_reason: 'odd' as never }))).toBe('Odmítnuto před 5 min: odd');
-    expect(page.infoLine(server({ refused_at: iso(5), refused_reason: 'odd' as never }))).toContain('(odd)');
+    expect(page.refusalNote(server({ last_report_at: null, refused_at: ago(5), refused_reason: 'odd' as never }))).toBe('Odmítnuto před 5 min: odd');
+    expect(page.infoLine(server({ refused_at: ago(5), refused_reason: 'odd' as never }))).toContain('(odd)');
   });
 
   /**

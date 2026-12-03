@@ -15,7 +15,8 @@
  */
 
 import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@angular/core/testing';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
 
 import { SecurityEventsComponent } from './security-events.component';
@@ -28,10 +29,13 @@ describe('SecurityEventsComponent', () => {
 
   /** Today in the local calendar (the days of the chart). */
   const today = () => SecurityEventsComponent.localDayKey(new Date());
-  /** DataHandler.get answers per URL: stats and settings. */
-  const answer = (stats: any[] = [], retention: any = { id: 1, retention_days: 30 }) => {
+  /** An empty "who tries what" of the overview tab (issue #84). */
+  const emptyOverview = () => ({ days: 7, kinds: { bot: 0, person: 0, unclear: 0 }, actors: [], paths: [], agents: [], networks: [], ip_database: false });
+  /** DataHandler.get answers per URL: stats, who tries what and settings. */
+  const answer = (stats: any[] = [], retention: any = { id: 1, retention_days: 30 }, overview: any = emptyOverview()) => {
     (ctx.dataHandler as any).get.and.callFake((url: string) =>
-      url.startsWith('core/security_events/stats') ? of(stats) : of(retention));  // get() returns the payload (finding #6)
+      url.startsWith('core/security_events/stats') ? of(stats)
+        : url.startsWith('core/security_events/overview') ? of(overview) : of(retention));  // get() returns the payload (finding #6)
   };
 
   /** Query parameters of the page address (`?tab=overview`). */
@@ -515,7 +519,8 @@ describe('SecurityEventsComponent', () => {
    * @input showEventDetails of an event with user Eva (#5), reviewer Jan, context {email, attempts};
    *   granted core-administrators-view; rendered; showEventsFromIp('1.2.3.4').
    * @output user_label 'Eva (eva@x.cz)', reviewed_label 'Jan · …', context_text lines; the
-   *   explanation and both links rendered; the account link to /admin/core/administrators?record=5;
+   *   explanation and the links rendered (account, events of the IP, everything about the IP and
+   *   about the account - issue #84); the account link to /admin/core/administrators?record=5;
    *   filters ip_address, detail closed, filter panel open, reload.
    */
   it('explains the event in its detail with links', () => {
@@ -535,7 +540,8 @@ describe('SecurityEventsComponent', () => {
     expect(view.context_text).toBe('email: eva@x.cz\nattempts: 3');
     expect(component.detailsExplanation?.label).toBe('security-events.event_login_failed');
     const links = Array.from(document.querySelectorAll('.sec-details-links .sec-link')) as HTMLElement[];
-    expect(links.map(l => l.textContent!.trim())).toEqual(['security-events.link_open_account', 'security-events.link_ip_events']);
+    expect(links.map(l => l.textContent!.trim())).toEqual(['security-events.link_open_account', 'security-events.link_ip_events',
+      'security-events.link_actor_ip', 'security-events.link_actor_user']);
     expect(links[0].getAttribute('href')).toBe('/admin/core/administrators?record=5');
     expect(document.querySelector('.sec-details-before .sec-explanation')).not.toBeNull();
 
@@ -548,7 +554,7 @@ describe('SecurityEventsComponent', () => {
   /**
    * @description Without access to the Accounts page the detail has no account link.
    * @input no permission; an event with user_id 5.
-   * @output only the link to the events of the IP.
+   * @output the links to the events of the IP and to the actor (IP, account) - no account link.
    */
   it('hides the account link without access to the accounts', () => {
     ctx.permissions.granted = new Set();
@@ -557,7 +563,7 @@ describe('SecurityEventsComponent', () => {
     component.showEventDetails({ id: 9, event_type: 'login_failed', ip_address: '1.2.3.4', user_id: 5 });
     fixture.detectChanges();
     const links = Array.from(document.querySelectorAll('.sec-details-links .sec-link')) as HTMLElement[];
-    expect(links.map(l => l.textContent!.trim())).toEqual(['security-events.link_ip_events']);
+    expect(links.map(l => l.textContent!.trim())).toEqual(['security-events.link_ip_events', 'security-events.link_actor_ip', 'security-events.link_actor_user']);
   });
 
   /**
@@ -692,5 +698,391 @@ describe('SecurityEventsComponent', () => {
     fixture.detectChanges();
     expect(component.isFilterVisible).toBeFalse();
     expect(panel.classList).not.toContain('active');
+  });
+  // ── Who tries what (issue #84, patch 2) ───────────────────────────────────
+
+  /** An overview of 7 days with two actors (a bot in a cloud, a person) and every list filled. */
+  const overview = (extra: any = {}) => ({
+    days: 7, kinds: { bot: 1, person: 1, unclear: 0 }, ip_database: true,
+    actors: [
+      { ip: '203.0.113.7', kind: 'bot', events: 2, occurrences: 40, signed_in: false, last_seen_at: '2026-12-02T10:00:00',
+        network: { asn: 64500, org: 'Cloud Ltd', country: 'US', hosting: true }, types: { scan_probe: 38, tool_signature: 2, injection_attempt: 1 } },
+      { ip: '198.51.100.9', kind: 'person', events: 1, occurrences: 3, signed_in: true, last_seen_at: '2026-12-02T09:00:00',
+        network: null, types: { resource_enumeration: 3 } },
+    ],
+    paths: [{ path: 'wp-login.php', hits: 30, actors: 1 }],
+    agents: [{ user_agent: 'sqlmap/1.8', occurrences: 2, actors: 1 }],
+    networks: [{ asn: 64500, org: 'Cloud Ltd', country: 'US', hosting: true, actors: 1, occurrences: 40 }],
+    ...extra,
+  });
+
+  /**
+   * @description "Kdo co zkouší" of the overview tab: the guess counts, the actors with their guess,
+   *   network and two most frequent types, the tried addresses, User-Agents and networks, the
+   *   DB-IP attribution; a click on an IP opens the actor; the period reloads (24 h), an unknown
+   *   or the same period does nothing.
+   * @input ?tab=overview with the overview above; click the first IP; setProbingDays(1), (1), (30).
+   * @output get overview?days=7; 3 guess pills, 2 actor rows (bot / person), network 'Cloud Ltd
+   *   (AS64500) · US · …network_hosting', '–' without one; types 'scan_probe (38)' and
+   *   'tool_signature (2)' only; /wp-login.php; sqlmap/1.8; the attribution link; openActor({ip});
+   *   get overview?days=1 once.
+   */
+  it('shows who tries what in the overview', () => {
+    answer([], { id: 1, retention_days: 30 }, overview());
+    fixture.detectChanges();
+    const get = (ctx.dataHandler as any).get;
+    expect(get).toHaveBeenCalledWith('core/security_events/overview?days=7');
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelectorAll('.sec-probing-kinds .sec-kind').length).toBe(3);
+    const rows = Array.from(root.querySelectorAll('.sec-probing .sec-table-scroll tbody tr')) as HTMLElement[];
+    expect(rows.length).toBe(2);
+    expect(rows[0].querySelector('.sec-kind')!.className).toBe('sec-kind sec-kind--bot');
+    expect(rows[0].textContent).toContain('Cloud Ltd (AS64500) · US · security-events.network_hosting');
+    expect(rows[0].textContent).toContain('security-events.event_scan_probe (38)');
+    expect(rows[0].textContent).toContain('security-events.event_tool_signature (2)');
+    expect(rows[0].textContent).not.toContain('event_injection_attempt');
+    expect(rows[1].textContent).toContain('–');
+    expect(root.textContent).toContain('/wp-login.php');
+    expect(root.textContent).toContain('sqlmap/1.8');
+    expect(root.querySelector('.sec-attribution a')!.getAttribute('href')).toBe('https://db-ip.com');
+
+    const openActor = spyOn(component, 'openActor');
+    (rows[0].querySelector('button') as HTMLButtonElement).click();
+    expect(openActor).toHaveBeenCalledWith({ ip: '203.0.113.7' });
+
+    get.calls.reset();
+    component.setProbingDays(1);
+    component.setProbingDays(1);
+    component.setProbingDays(30);
+    expect(get.calls.allArgs().filter((a: any[]) => a[0].startsWith('core/security_events/overview'))).toEqual([['core/security_events/overview?days=1']]);
+  });
+
+  /**
+   * @description Without the IP database the card says how to get it (no attribution); with
+   *   nothing in the period it says so and hides the lists; a failed or empty answer is an error
+   *   line; an overview without networks hides their list.
+   * @input overview ip_database false + no actors; then the load failing; then an answer without
+   *   lists; then actors but no networks.
+   * @output probing_no_database, probing_empty, no table; probing_error twice; no networks title.
+   */
+  it('explains an empty, failed or incomplete overview', () => {
+    answer([], { id: 1, retention_days: 30 }, overview({ ip_database: false, actors: [] }));
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.textContent).toContain('security-events.probing_no_database');
+    expect(root.textContent).toContain('security-events.probing_empty');
+    expect(root.querySelector('.sec-probing .sec-mini-table')).toBeNull();
+    expect(root.querySelector('.sec-attribution')).toBeNull();
+
+    const get = (ctx.dataHandler as any).get;
+    get.and.returnValue(throwError(() => new Error('x')));
+    (component as any).loadProbing();
+    fixture.detectChanges();
+    expect([component.probing, component.probingError]).toEqual([null, true]);
+    expect(root.textContent).toContain('security-events.probing_error');
+
+    get.and.returnValue(of({ days: 7 }));
+    (component as any).loadProbing();
+    expect([component.probing, component.probingError]).toEqual([null, true]);
+
+    get.and.returnValue(of(overview({ networks: [] })));
+    (component as any).loadProbing();
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('security-events.probing_networks');
+  });
+
+  /**
+   * @description "Zobrazit události průzkumu": the list with the preset `probing` from page 1 in the
+   *   events tab (the preset is a link preset of the page).
+   * @input showProbingEvents() from the overview.
+   * @output filters {sort, preset: 'probing'}; page 1; reload; navigate to the events tab;
+   *   linkFilterLabel not null.
+   */
+  it('opens the events of exploring the server', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    component.activeTab = 'overview';
+    component.currentPage = 3;
+    component.showProbingEvents();
+    expect(component.filters).toEqual({ sort_by: 'last_seen_at', sort_direction: 'desc', preset: 'probing' });
+    expect(component.currentPage).toBe(1);
+    expect(ctx.genericTable.invalidateEndpoint).toHaveBeenCalledWith('core/security_events');
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { tab: null } }));
+    expect(component.linkFilterLabel).not.toBeNull();
+  });
+
+  /**
+   * @description The detail lists the tried requests (method, address with the names of its
+   *   parameters, what was found, count, time), the request metadata with the network and the
+   *   DB-IP attribution; a full list (50) says further ones only count; closing forgets it; an
+   *   event without hits, metadata or network shows none of it.
+   * @input An event with 50 hits (the first POST /api/login?next with the note 'sqli: body.email',
+   *   2×; the second without a method and note), request_meta (host, referer, content type,
+   *   length, language, protocol, query keys) and a network; then closed; then a plain event.
+   * @output 50 rows; first 'POST', '/api/login?next', 'sqli: body.email', '2'; second '–' twice;
+   *   8 meta lines (network first); attribution; hits_capped; after closing detailsEvent null
+   *   (also for a missing event); the plain event: no table, no meta, no attribution.
+   */
+  it('lists the tried requests and the network in the detail', () => {
+    answer();
+    fixture.detectChanges();
+    const hits = [
+      { method: 'POST', path: 'api/login', query_keys: 'next', note: 'sqli: body.email', hits: 2, first_at: '2026-12-02T10:00:00', last_at: '2026-12-02T10:01:00' },
+      ...Array.from({ length: 49 }, (_, i) => ({ method: null, path: `/x${i}`, query_keys: null, note: null, hits: 1, first_at: '2026-12-02T10:00:00', last_at: '2026-12-02T10:00:00' })),
+    ];
+    component.showEventDetails({
+      id: 5, event_type: 'injection_attempt', ip_address: '203.0.113.7', hits,
+      request_meta: { host: 'example.com', referer: 'https://a.test/x', content_type: 'application/json', content_length: 120, accept_language: 'cs', protocol: 'HTTP/2.0', query_keys: 'next' },
+      network: { asn: 64500, org: 'Cloud Ltd', country: 'US', hosting: false },
+    });
+    fixture.detectChanges();
+    const rows = Array.from(document.querySelectorAll('.sec-details-before .sec-mini-table tbody tr')) as HTMLElement[];
+    expect(rows.length).toBe(50);
+    expect(Array.from(rows[0].querySelectorAll('td')).slice(0, 4).map(td => td.textContent!.trim())).toEqual(['POST', '/api/login?next', 'sqli: body.email', '2']);
+    expect(Array.from(rows[1].querySelectorAll('td')).slice(0, 3).map(td => td.textContent!.trim())).toEqual(['–', '/x0', '–']);
+    expect(component.detailsMetaLines.map(line => line.label)).toEqual([
+      'security-events.meta_network', 'security-events.meta_host', 'security-events.meta_referer', 'security-events.meta_content_type',
+      'security-events.meta_content_length', 'security-events.meta_language', 'security-events.meta_protocol', 'security-events.meta_query_keys',
+    ]);
+    expect(component.detailsMetaLines[0].value).toBe('Cloud Ltd (AS64500) · US');
+    expect(document.querySelectorAll('.sec-details-before .sec-meta dt').length).toBe(8);
+    expect(document.querySelector('.sec-details-before .sec-attribution')).not.toBeNull();
+    expect(document.querySelector('.sec-details-before')!.textContent).toContain('security-events.hits_capped');
+
+    component.handleCloseDetails();
+    expect(component.detailsEvent).toBeNull();
+    expect(component.detailsHits).toEqual([]);
+    expect(component.detailsMetaLines).toEqual([]);
+    component.showEventDetails(undefined);
+    expect([component.detailsEvent, component.showDetails]).toEqual([null, false]);
+
+    component.showEventDetails({ id: 6, event_type: 'login_failed', ip_address: null });
+    fixture.detectChanges();
+    expect(document.querySelector('.sec-details-before .sec-mini-table')).toBeNull();
+    expect(document.querySelector('.sec-details-before .sec-meta')).toBeNull();
+    expect(document.querySelector('.sec-details-before .sec-attribution')).toBeNull();
+  });
+
+  /** Everything one IP did (GET actor), with an account, tools and a capped timeline. */
+  const actorOf = (extra: any = {}) => ({
+    actor: { ip: '198.51.100.9', user_id: null, accounts: [{ id: 5, full_name: 'Eva' }, { id: 6, full_name: 'Jan' }], ips: ['198.51.100.9'],
+      network: { asn: 64501, org: 'Telecom', country: 'CZ', hosting: false } },
+    summary: { events: 2, occurrences: 5, first_seen_at: '2026-12-01T08:00:00', last_seen_at: '2026-12-02T10:00:00',
+      types: { tool_signature: 1, injection_attempt: 4 }, tools: ['nikto', 'sqlmap'], kind: 'person' },
+    events: [
+      { id: 11, event_type: 'injection_attempt', severity: 'warning', status: 'new', ip_address: '198.51.100.9', route: 'api/x', occurrences: 4, hits_count: 2, note: 'sqli: query.id', first_seen_at: '2026-12-02T09:00:00', last_seen_at: '2026-12-02T10:00:00' },
+      { id: 12, event_type: 'tool_signature', severity: 'warning', status: 'new', ip_address: '198.51.100.9', route: 'api/y', occurrences: 1, hits_count: 1, note: null, first_seen_at: '2026-12-01T08:00:00', last_seen_at: '2026-12-01T08:00:00' },
+      { id: 13, event_type: 'login_failed', severity: 'warning', status: 'new', ip_address: '198.51.100.9', route: null, occurrences: 1, hits_count: 0, note: null, first_seen_at: '2026-12-01T08:00:00', last_seen_at: '2026-12-01T08:00:00' },
+    ],
+    ...extra,
+  });
+
+  /**
+   * @description The actor window of an IP (from the detail, which it closes): the guess, the
+   *   network with the attribution, the accounts (links with access to the Accounts page), counts,
+   *   first / last, tools, the types (most frequent first) and the timeline; a row (click / Enter)
+   *   closes it and opens the event; "Filtrovat v Událostech" filters the list by the IP in the
+   *   events tab.
+   * @input granted core-administrators-view; the detail open; click link_actor_ip; the actor above.
+   * @output detail closed; get actor?ip=198.51.100.9; heading actor_title_ip; pill sec-kind--person;
+   *   2 account links; 'nikto, sqlmap'; types injection_attempt (4) before tool_signature (1);
+   *   3 timeline rows ('sqli: query.id', '/api/y', '–'); click → openRecord({id: 11}), closed;
+   *   Enter → openRecord({id: 12}); showActorInList → conditions ip, events tab.
+   */
+  it('opens everything one IP did', () => {
+    ctx.permissions.granted = new Set(['core-administrators-view']);
+    answer();
+    fixture.detectChanges();
+    const get = (ctx.dataHandler as any).get;
+    get.and.returnValue(of(actorOf()));
+    component.showEventDetails({ id: 9, event_type: 'login_failed', ip_address: '198.51.100.9' });
+    fixture.detectChanges();
+    const link = (Array.from(document.querySelectorAll('.sec-details-links .sec-link')) as HTMLElement[])
+      .find(el => el.textContent!.includes('link_actor_ip'))!;
+    link.click();
+    fixture.detectChanges();
+    expect(component.showDetails).toBeFalse();
+    expect(get).toHaveBeenCalledWith('core/security_events/actor?ip=198.51.100.9');
+    expect(component.actorHeading).toBe('security-events.actor_title_ip');
+    const modal = document.querySelector('.sec-actor') as HTMLElement;
+    expect(modal.querySelector('.sec-kind')!.className).toBe('sec-kind sec-kind--person');
+    expect(modal.textContent).toContain('Telecom (AS64501) · CZ');
+    expect(modal.querySelector('.sec-attribution')).not.toBeNull();
+    expect(Array.from(modal.querySelectorAll('a.sec-link')).map(a => a.getAttribute('href'))).toEqual(['/admin/core/administrators?record=5', '/admin/core/administrators?record=6']);
+    expect(modal.textContent).toContain('nikto, sqlmap');
+    expect(Array.from(modal.querySelectorAll('.sec-types .sec-type')).map(el => el.textContent!.trim()))
+      .toEqual(['security-events.event_injection_attempt (4)', 'security-events.event_tool_signature (1)']);
+    const rows = Array.from(modal.querySelectorAll('tr.sec-row-link')) as HTMLElement[];
+    expect(rows.map(row => row.querySelectorAll('td')[2].textContent!.trim())).toEqual(['sqli: query.id', '/api/y', '–']);
+    expect(modal.textContent).not.toContain('actor_events_capped');
+
+    const openRecord = spyOn(component, 'openRecord');
+    rows[0].click();
+    expect(openRecord).toHaveBeenCalledWith({ id: 11 });
+    expect([component.actorOpen, component.actor]).toEqual([false, null]);
+
+    component.openActor({ ip: '198.51.100.9' });
+    fixture.detectChanges();
+    (document.querySelectorAll('.sec-actor tr.sec-row-link')[1] as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(openRecord).toHaveBeenCalledWith({ id: 12 });
+
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    component.activeTab = 'overview';
+    component.openActor({ ip: '198.51.100.9' });
+    fixture.detectChanges();
+    (Array.from(document.querySelectorAll('.sec-actor .sec-probing-kinds .sec-link')) as HTMLElement[])[0].click();
+    expect(component.actorOpen).toBeFalse();
+    expect(JSON.parse(component.filters['conditions'] as string)).toEqual([{ f: 'ip_address', o: 'eq', v: '198.51.100.9' }]);
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { tab: null } }));
+  });
+
+  /**
+   * @description The actor of an account: named in the heading, its IP addresses as buttons that
+   *   open the actor of that IP; the accounts as plain names without access to the Accounts page;
+   *   no network, no attribution, no "Filtrovat" (no IP); a full timeline (200) says so.
+   * @input no permission; openActor({user_id: 5}) answering the account Eva with 2 IPs and 200
+   *   events; click the second IP; openActor({user_id: 6}) answering no account.
+   * @output get actor?user_id=5; heading actor_title_user_named; names without links; 2 IP
+   *   buttons, the second opens get actor?ip=192.0.2.2; actor_events_capped; account without a
+   *   name → heading actor_title_user.
+   */
+  it('opens everything one account did', () => {
+    ctx.permissions.granted = new Set();
+    answer();
+    fixture.detectChanges();
+    const get = (ctx.dataHandler as any).get;
+    const many = Array.from({ length: 200 }, (_, i) => ({ ...actorOf().events[0], id: 100 + i }));
+    get.and.returnValue(of(actorOf({
+      actor: { ip: null, user_id: 5, accounts: [{ id: 5, full_name: 'Eva' }], ips: ['192.0.2.1', '192.0.2.2'], network: null },
+      summary: { ...actorOf().summary, tools: [], first_seen_at: null, last_seen_at: null },
+      events: many,
+    })));
+    component.openActor({ user_id: 5 });
+    fixture.detectChanges();
+    expect(get).toHaveBeenCalledWith('core/security_events/actor?user_id=5');
+    expect(component.actorHeading).toBe('security-events.actor_title_user_named');
+    const modal = document.querySelector('.sec-actor') as HTMLElement;
+    expect(modal.querySelector('a.sec-link')).toBeNull();
+    expect(modal.textContent).toContain('Eva');
+    expect(modal.querySelector('.sec-attribution')).toBeNull();
+    expect(modal.querySelector('.sec-probing-kinds .sec-link')).toBeNull();
+    expect(modal.textContent).toContain('security-events.actor_events_capped');
+    const ips = Array.from(modal.querySelectorAll('dd button.sec-link')) as HTMLElement[];
+    expect(ips.map(b => b.textContent!.trim())).toEqual(['192.0.2.1', '192.0.2.2']);
+    get.and.returnValue(of(actorOf()));
+    ips[1].click();
+    expect(get).toHaveBeenCalledWith('core/security_events/actor?ip=192.0.2.2');
+
+    get.and.returnValue(of(actorOf({ actor: { ip: null, user_id: 6, accounts: [], ips: [], network: null } })));
+    component.openActor({ user_id: 6 });
+    expect(component.actorHeading).toBe('security-events.actor_title_user');
+  });
+
+  /**
+   * @description The actor window while loading, after a failure or an incomplete answer; nothing
+   *   to open without an IP or account; "Filtrovat" without an IP does nothing; closing it.
+   * @input openActor({}); get pending; failing; answering {}; showActorInList() without an IP;
+   *   the window dismissed.
+   * @output no request for {}; the skeleton while loading; actor_error after the failure and the
+   *   incomplete answer; the filters unchanged; closed.
+   */
+  it('handles a loading, failed or empty actor', () => {
+    answer();
+    fixture.detectChanges();
+    const get = (ctx.dataHandler as any).get;
+    get.calls.reset();
+    component.openActor({});
+    expect(get).not.toHaveBeenCalled();
+    expect(component.actorOpen).toBeFalse();
+
+    get.and.returnValue(NEVER);
+    const skeletons = document.querySelectorAll('.sec-chart-skeleton').length;
+    component.openActor({ ip: '192.0.2.1' });
+    fixture.detectChanges();
+    expect([component.actorOpen, component.actorLoading]).toEqual([true, true]);
+    expect(document.querySelectorAll('.sec-chart-skeleton').length).toBe(skeletons + 1);
+    expect(document.querySelector('.sec-actor')).toBeNull();
+
+    get.and.returnValue(throwError(() => new Error('x')));
+    component.openActor({ ip: '192.0.2.1' });
+    fixture.detectChanges();
+    expect([component.actorLoading, component.actorError]).toEqual([false, true]);
+    expect(document.querySelector('app-admin-modal')!.textContent).toContain('security-events.actor_error');
+
+    get.and.returnValue(of({}));
+    component.openActor({ ip: '192.0.2.1' });
+    expect([component.actor, component.actorError]).toEqual([null, true]);
+
+    const before = { ...component.filters };
+    component.showActorInList();
+    expect(component.filters).toEqual(before);
+
+    component.closeActor();
+    fixture.detectChanges();
+    expect(document.querySelector('.sec-actor')).toBeNull();
+  });
+  /**
+   * @description The sample of the request (patch 3): a sysadmin opens it in the detail with a
+   *   click (one request, the API logs it); it is plain text - markup in it is never run; size,
+   *   hash and the period are under it; another account has no button; another event forgets it;
+   *   a failed or empty answer says so; a late answer for a closed detail is ignored.
+   * @input role sysadmin; the detail of event 5 with has_payload; click (answer with
+   *   '<script>…' sample, size 12, hash h, 30 days); click again; event 6 without a sample;
+   *   event 5 again with the load failing; with an empty answer; a pending load and another
+   *   event; role admin.
+   * @output get core/security_events/5/payload once; <pre> text with '<script>' and no script
+   *   element; 'payload_size: 12 · SHA-256: h'; hint with 30; no button for event 6; payload_error
+   *   twice; the late answer leaves the other event without a sample; no button for an admin.
+   */
+  it('shows the sample of the request to the sysadmin', () => {
+    ctx.auth.session.role = 'sysadmin';
+    ctx.i18n.getValue.and.callFake((key: string) => key.endsWith('payload_hint') ? 'after {days} days' : key);
+    answer();
+    fixture.detectChanges();
+    const get = (ctx.dataHandler as any).get;
+    const open = (event: any) => { component.showEventDetails(event); fixture.detectChanges(); };
+    const button = () => (Array.from(document.querySelectorAll('.sec-details-before button.sec-link')) as HTMLButtonElement[])
+      .find(b => b.textContent!.includes('payload_show'));
+
+    open({ id: 5, event_type: 'scan_probe', ip_address: '192.0.2.1', has_payload: true });
+    get.calls.reset();
+    get.and.returnValue(of({ sample: 'POST /x.php\n\n<script>alert(1)</script>', hash: 'h', size: 12, retention_days: 30 }));
+    button()!.click();
+    fixture.detectChanges();
+    expect(get.calls.allArgs()).toEqual([['core/security_events/5/payload']]);
+    const pre = document.querySelector('.sec-details-before .sec-payload') as HTMLElement;
+    expect(pre.textContent).toContain('<script>alert(1)</script>');
+    expect(pre.querySelector('script')).toBeNull();
+    expect(document.querySelector('.sec-details-before')!.textContent!.replace(/\s+/g, ' ')).toContain('security-events.payload_size: 12 · SHA-256: h');
+    expect(component.payloadHint).toBe('after 30 days');
+    component.showPayload();
+    expect(get.calls.count()).toBe(1);
+
+    open({ id: 6, event_type: 'login_failed', ip_address: '192.0.2.1', has_payload: false });
+    expect([component.payload, component.canShowPayload, button()]).toEqual([null, false, undefined]);
+
+    open({ id: 5, event_type: 'scan_probe', ip_address: '192.0.2.1', has_payload: true });
+    get.and.returnValue(throwError(() => new Error('x')));
+    button()!.click();
+    fixture.detectChanges();
+    expect([component.payloadError, component.payloadLoading]).toEqual([true, false]);
+    expect(document.querySelector('.sec-details-before')!.textContent).toContain('security-events.payload_error');
+    get.and.returnValue(of({}));
+    component.showPayload();
+    expect([component.payload, component.payloadError]).toEqual([null, true]);
+
+    const late = new BehaviorSubject<any>(null);
+    get.and.returnValue(late.pipe(filter(Boolean)));
+    open({ id: 7, event_type: 'scan_probe', ip_address: '192.0.2.1', has_payload: true });
+    component.showPayload();
+    open({ id: 8, event_type: 'scan_probe', ip_address: '192.0.2.1', has_payload: true });
+    late.next({ sample: 'GET /late', hash: null, size: null, retention_days: 30 });
+    expect(component.payload).toBeNull();
+    expect(component.payloadHint).toBe('after 30 days');
+
+    component.showEventDetails(null);
+    component.showPayload();
+    ctx.auth.session.role = 'admin';
+    open({ id: 5, event_type: 'scan_probe', ip_address: '192.0.2.1', has_payload: true });
+    expect(button()).toBeUndefined();
   });
 });

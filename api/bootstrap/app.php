@@ -17,6 +17,11 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Exceptions\PostTooLargeException;
+use App\Services\Security\RequestInspector;
 use Illuminate\Http\Request;
 use App\Models\Core\CoreSecurityEvent;
 
@@ -49,6 +54,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // never writes the audit log.
         // Query parameters are plain values (audit 2026-11-30, R-01) - an array is a 422, not a 500.
         $middleware->prependToGroup('api', \App\Http\Middleware\RejectArrayQuery::class);
+        // Scanning tools, malformed requests and attack patterns are recorded before anything
+        // else of the group (security monitoring "who tries what", issue #84) - only recorded.
+        $middleware->prependToGroup('api', \App\Http\Middleware\DetectProbing::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\LogDataExport::class);
 
         /**
@@ -124,6 +132,23 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Invalid or expired link.'], 403);
             }
+        });
+
+        // A missing record / a refused one (a policy) on an API route: many of them from one IP and
+        // account in 5 minutes = trying other people's IDs (resource_enumeration, issue #84).
+        // Only counted - the standard answer stays.
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if ($e->getPrevious() instanceof ModelNotFoundException) {
+                RequestInspector::countMiss($request, 'not_found');
+            }
+        });
+        $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
+            RequestInspector::countMiss($request, 'forbidden');
+        });
+
+        // A body over the size limit of PHP - recorded, the standard 413 stays.
+        $exceptions->render(function (PostTooLargeException $e, Request $request) {
+            RequestInspector::tooLarge($request);
         });
 
         // An existing API path called with a wrong method - typical of probing (unknown paths

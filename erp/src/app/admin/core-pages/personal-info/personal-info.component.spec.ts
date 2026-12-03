@@ -450,6 +450,53 @@ describe('PersonalInfoComponent', () => {
   });
 
   /**
+   * @description The e-mails about repeated attempts to inject attack code (issue #84) are a second
+   *   own choice next to the critical events: the checkbox follows the stored choice, a change is
+   *   saved on the account, a failed save and a click while saving put it back; hidden without the
+   *   monitoring.
+   * @input granted core-security-view; profile notify_security_probing 1; click (PUT fails); click
+   *   while saving; click (PUT ok); then no permission.
+   * @output checked; put('core/users/1', {notify_security_probing: false}) failing → checked;
+   *   while saving no PUT and still checked; ok → unchecked, cache invalidated; no checkbox
+   *   without the permission.
+   */
+  it('switches the e-mails about repeated injection attempts', () => {
+    ctx.permissions.granted = new Set(['core-security-view']);
+    load({ email: 'a@b.cz', enable_2fa: 0, notify_security_alerts: 0, notify_security_probing: 1 });
+    fixture.detectChanges();
+    component.activeTab = 'preferences';
+    fixture.detectChanges();
+    const find = () => (Array.from(fixture.nativeElement.querySelectorAll('.security-toggle-label')) as HTMLElement[])
+      .find(label => label.textContent!.includes('personal-info.notifications_probing_label'));
+    const input = find()!.querySelector('input') as HTMLInputElement;
+    expect(input.checked).toBeTrue();
+    const put = (ctx.dataHandler as any).put;
+
+    put.and.returnValue(throwError(() => new Error('x')));
+    input.click();
+    expect(put).toHaveBeenCalledWith('core/users/1', { notify_security_probing: false });
+    expect([component.securityProbingValue, input.checked, component.isSavingSecurityProbing]).toEqual([true, true, false]);
+
+    put.calls.reset();
+    component.isSavingSecurityProbing = true;
+    input.click();
+    expect(put).not.toHaveBeenCalled();
+    expect(input.checked).toBeTrue();
+    component.isSavingSecurityProbing = false;
+
+    const invalidate = spyOn(TestBed.inject(CurrentUserProfileService), 'invalidate').and.callThrough();
+    put.and.returnValue(of({}));
+    input.click();
+    expect([component.securityProbingValue, input.checked]).toEqual([false, false]);
+    expect(invalidate).toHaveBeenCalled();
+
+    ctx.permissions.granted = new Set();
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(find()).toBeUndefined();
+  });
+
+  /**
    * @description The e-mail of a failing system check is the sysadmin's own choice: read from the
    *   sysadmin API (`core/system-status/notifications`), the switch shown only after it was read,
    *   a change saved there (never on the account), a failed save puts it back, a click while saving

@@ -77,6 +77,7 @@ final class TestSchema
             $t->timestamp('activated_at')->nullable();
             $t->boolean('two_fa_forced_by_admin')->default(false);
             $t->boolean('notify_security_alerts')->default(false);
+            $t->boolean('notify_security_probing')->default(false);
             $t->boolean('notify_system_status')->default(false);
             $t->string('ui_theme', 5)->default('light');
             $t->text('internal_note')->nullable();
@@ -234,10 +235,30 @@ final class TestSchema
             $t->unsignedInteger('reviewed_by')->nullable();
             $t->dateTime('reviewed_at')->nullable();
             $t->text('context_data')->nullable();
+            $t->text('request_meta')->nullable();
+            $t->text('payload_sample')->nullable();
+            $t->char('payload_hash', 64)->nullable();
+            $t->unsignedInteger('payload_size')->nullable();
             $t->dateTime('created_at')->useCurrent();
             $t->dateTime('updated_at')->useCurrent();
             $t->foreign('user_id')->references('id')->on('users')->nullOnDelete();
             $t->foreign('reviewed_by')->references('id')->on('users')->nullOnDelete();
+        });
+
+        // Requests behind an aggregated event (migration 2026_12_02_000005_create_core_security_event_hits).
+        Schema::create('core_security_event_hits', function (Blueprint $t) {
+            $t->increments('id');
+            $t->unsignedInteger('event_id');
+            $t->char('hit_key', 64);
+            $t->string('method', 10)->nullable();
+            $t->string('path', 255);
+            $t->string('query_keys', 255)->nullable();
+            $t->string('note', 120)->nullable();
+            $t->unsignedInteger('hits')->default(1);
+            $t->dateTime('first_at');
+            $t->dateTime('last_at');
+            $t->unique(['event_id', 'hit_key']);
+            $t->foreign('event_id')->references('id')->on('core_security_events')->cascadeOnDelete();
         });
 
         Schema::create('core_security_settings', function (Blueprint $t) {

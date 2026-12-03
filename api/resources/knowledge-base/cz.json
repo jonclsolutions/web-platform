@@ -1850,7 +1850,8 @@
               "ordered": false,
               "items": [
                 "Nejvýš jeden e-mail za typ události a hodinu - všechny události ukáže [Bezpečnostní monitoring](kb:security-events).",
-                "Jak e-mail vypnout, je napsané i v jeho patičce."
+                "Jak e-mail vypnout, je napsané i v jeho patičce.",
+                "Druhé políčko Posílat mi e-mail, když někdo opakovaně zkouší vložit útočný kód - nejvýš jeden e-mail za IP adresu a hodinu, ve výchozím stavu vypnuté."
               ]
             }
           ]
@@ -3743,6 +3744,22 @@
                 {
                   "title": "Projektový portál",
                   "text": "Neúspěšné přihlášení do projektu, neplatný odkaz projektu, neplatná relace portálu nebo neplatný odkaz poptávkového formuláře."
+                },
+                {
+                  "title": "Nástroj na hledání zranitelností",
+                  "text": "Požadavky se znakem známého nástroje (sqlmap, nikto, nuclei …) - někdo server cíleně zkoumá."
+                },
+                {
+                  "title": "Zkoušení cizích záznamů",
+                  "text": "Jedna IP adresa (a účet) dostala za 5 minut 10 a více odpovědí „záznam neexistuje / nepatří vám“ - typické pro zkoušení cizích ID."
+                },
+                {
+                  "title": "Pokus o vložení útočného kódu",
+                  "text": "Vstup obsahoval vzor útoku (SQL, XSS, příkazy, šablony …). Uložen je název vzoru a pole; celou hodnotu ukazuje jen ukázka požadavku pro sysadmina."
+                },
+                {
+                  "title": "Poškozený nebo nečekaný požadavek",
+                  "text": "Nečitelné JSON, typ těla, který aplikace nebere (XML …), neplatné znaky v adrese nebo příliš velké tělo - typické pro ruční zkoumání API."
                 }
               ]
             }
@@ -3873,6 +3890,54 @@
                 "Nejvýš jeden e-mail za typ události a hodinu - další události téhož typu ukáže monitoring.",
                 "E-mail obsahuje typ události, čas, IP adresu, stránku a počet výskytů a tlačítko k události v monitoringu.",
                 "E-mail nedostane zablokovaný nebo neaktivovaný účet ani účet s e-mailem mimo povolené domény."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Druhé políčko Posílat mi e-mail, když někdo opakovaně zkouší vložit útočný kód: když jedna IP adresa zkusí v jednom 5minutovém okně alespoň třikrát vložit útočný kód, přijde e-mail s odkazem na událost - nejvýš jeden za IP adresu a hodinu. Ve výchozím stavu je vypnuté a platí pro něj stejná pravidla jako pro kritické události."
+            }
+          ]
+        },
+        {
+          "key": "who-tries-what",
+          "heading": "10. Kdo co zkouší",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Monitoring zaznamenává, kdo server zkoumá - automatické boty i člověka, který zkouší ručně. Každá událost má v detailu seznam zkoušených požadavků: metodu, adresu s názvy parametrů, co se v požadavku našlo a kolikrát (nejvýš 50 různých, další se jen počítají do výskytů). Adresy typické pro jiné systémy (/wp-login.php, /.env, /.git …) se zapisují jako Automatizované skenování."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Síť IP adresy (poskytovatel, země, datacentrum / cloud) pochází z databáze DB-IP Lite uložené na serveru - žádná IP adresa se nikam neposílá. Databáze se stahuje jednou měsíčně; dokud není stažená, síť se neukazuje.",
+                "Odkaz Vše o této IP nebo Vše o tomto účtu otevře aktéra: odhad bot / člověk, co zkoušel, nástroje, účty a časovou osu jeho událostí. Řádek časové osy otevře událost.",
+                "Záložka Přehled začíná kartou Kdo co zkouší za 24 hodin nebo 7 dní: nejaktivnější IP adresy, nejčastěji zkoušené adresy, User-Agenty a sítě. Odkaz Zobrazit události průzkumu vyfiltruje v Událostech jen průzkum serveru."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Odhad bot / člověk je jen vodítko podle sítě, nástrojů a druhu událostí - ne verdikt. Účet aplikace nebo ruční zkoušení z běžné sítě = pravděpodobně člověk; nástroj, datacentrum nebo jen automatické skenování = bot."
+            }
+          ]
+        },
+        {
+          "key": "payload",
+          "heading": "11. Ukázka požadavku (jen sysadmin)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "U skenování, nepovolené metody, pokusu o vložení kódu, poškozeného požadavku a pokusu o přístup k souborům se uloží ukázka prvního požadavku: metoda, adresa i s hodnotami parametrů a nejvýš 2 KB těla. Hodnoty hesel, tokenů, karet a podobné jsou skryté. Sysadmin ji otevře v detailu tlačítkem Zobrazit ukázku požadavku."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Každé zobrazení ukázky se zapíše do Logu systému.",
+                "Ukázka se nikdy neuloží u přihlášení, hesel, aktivace účtu, veřejných formulářů (kontakt, objednávky, pokladna) ani u požadavku s přihlášením (token nebo cookie) - mohla by obsahovat údaje skutečného člověka. Takové pokusy jsou v monitoringu dál, jen bez ukázky.",
+                "Ukázka se maže po 30 dnech od prvního požadavku; u potvrzeného nebo uzavřeného útoku zůstává jako důkaz.",
+                "Otisk SHA-256 pod ukázkou je stejný pro stejný požadavek z jiných IP adres - tak poznáte jeden exploit od více útočníků."
               ]
             }
           ]
@@ -4138,7 +4203,7 @@
               "items": [
                 "Karta Poslední kontrola ukazuje její stav, čas (i jak je to dávno), jestli proběhla automaticky, ručně nebo záložně (spustil ji worker fronty, protože plánovač stojí), jak dlouho trvala a kdy proběhne další automatická - tu ukáže jen tehdy, když poslední kontrola našla plánovač v pořádku. Pod ní jsou Výsledky poslední kontroly - každá kontrola na jednom řádku, s problémem první, s limity.",
                 "Historie 7 dní je mřížka: řádek = den, políčko = hodina (6 automatických kontrol), barva podle nejhoršího výsledku té hodiny - pět kontrol v pořádku a jedno varování = oranžová. Kliknutím na políčko se pod mřížkou vypíší všechny kontroly té hodiny (např. po aktualizaci serveru v 16:30 hned uvidíte, že selhala až ta v 16:40); kliknutím na kontrolu ji otevřete (karta Starší kontrola, tlačítko Zpět na poslední). Zobrazit poslední kontroly vrátí seznam posledních běhů. Seznam vybrané hodiny se každou minutu sám obnoví.",
-              "Mřížka jde ovládat i klávesnicí: Tab skočí na políčko (nejnovější hodinu), šipky vlevo a vpravo přecházejí mezi hodinami s kontrolou, nahoru a dolů na stejnou hodinu jiného dne, Enter vypíše kontroly hodiny.",
+                "Mřížka jde ovládat i klávesnicí: Tab skočí na políčko (nejnovější hodinu), šipky vlevo a vpravo přecházejí mezi hodinami s kontrolou, nahoru a dolů na stejnou hodinu jiného dne, Enter vypíše kontroly hodiny.",
                 "Poslední kontroly ukazují 10 nejnovějších běhů - i ty jdou otevřít; starší najdete přes jejich hodinu v mřížce.",
                 "Je-li poslední kontrola starší než 30 minut, stránka hlásí Kontroly neběží - plánovač zřejmě stojí a zobrazený stav může být starý.",
                 "U záložky Core svítí oranžová tečka, dokud nejnovější kontrola hlásí chybu nebo varování (nebo kontroly neběží). Otevření stránky ji nezhasne - zhasne, až je problém vyřešený."
@@ -4186,9 +4251,9 @@
               "items": [
                 "E-mail přijde jen při chybě (červená), ne při varování.",
                 "Jeden e-mail, když kontrola začne selhávat, a jeden, když zase funguje. Kontrola, která pořád přeskakuje, pošle nejvýš jeden e-mail za hodinu.",
-              "Žádný e-mail se neztratí: dokud se e-mail nepodaří doručit (např. nefunguje poštovní server), posílá se znovu při každé kontrole (každých 10 minut). Kolik upozornění čeká, ukáže kontrola Odesílání e-mailů.",
-              "Kdo si e-maily zapne během probíhající chyby, dostane e-mail o ní hned při další kontrole (a později i to, že je vyřešená). Kdo si je během chyby vypne, e-mail o vyřešení už nedostane.",
-              "Když stojí plánovač, kontroly i e-mail spustí záložně worker fronty (nejpozději za 35 minut). Po výpadku celého serveru dá plánovači 5 minut na rozběhnutí, takže nepošle falešný poplach. Když stojí worker, zjistí to plánovač.",
+                "Žádný e-mail se neztratí: dokud se e-mail nepodaří doručit (např. nefunguje poštovní server), posílá se znovu při každé kontrole (každých 10 minut). Kolik upozornění čeká, ukáže kontrola Odesílání e-mailů.",
+                "Kdo si e-maily zapne během probíhající chyby, dostane e-mail o ní hned při další kontrole (a později i to, že je vyřešená). Kdo si je během chyby vypne, e-mail o vyřešení už nedostane.",
+                "Když stojí plánovač, kontroly i e-mail spustí záložně worker fronty (nejpozději za 35 minut). Po výpadku celého serveru dá plánovači 5 minut na rozběhnutí, takže nepošle falešný poplach. Když stojí worker, zjistí to plánovač.",
                 "E-maily se posílají hned, ne přes frontu - aby varování o zastavené frontě nezůstalo viset právě v ní. Na poštovní server se čeká nejvýš 15 sekund (MAIL_TIMEOUT), takže kontrola nikdy nevisí.",
                 "Předmět obsahuje název firmy a doménu instalace - při správě více instalací hned víte, která hlásí problém."
               ]

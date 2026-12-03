@@ -51,6 +51,7 @@ class UpdateUserRequest extends FormRequest
             'two_fa_forced_by_admin' => ['sometimes', 'boolean'],
             // own choice: an e-mail about a critical security event (My account, 2026-11-29)
             'notify_security_alerts' => ['sometimes', 'boolean'],
+            'notify_security_probing' => ['sometimes', 'boolean'],
             'is_blocked' => ['sometimes', 'boolean'],
             'internal_note' => ['nullable', 'string', 'max:' . StoreUserRequest::INTERNAL_NOTE_MAX],
 

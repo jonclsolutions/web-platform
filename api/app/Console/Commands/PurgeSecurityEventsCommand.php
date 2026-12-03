@@ -12,6 +12,8 @@
  * CoreSecurityEventController::purge); both compute the cut-off as now() - retention_days and use
  * CoreSecurityEvent::scopeExpired() - a confirmed attack is never purged, a closed attack counts from
  * its closing.
+ * @note The samples of requests of the exploring events (issue #84) go after
+ * `security_monitoring.payload_retention_days` (30) - CoreSecurityEvent::expirePayloads().
  * @note Deletes in batches by primary key instead of one large DELETE: a long lock on a table
  * with many rows would block the concurrent INSERTs of an ongoing attack - the very events
  * this monitoring has to record.
@@ -67,8 +69,11 @@ class PurgeSecurityEventsCommand extends Command
             $totalDeleted += $deletedInBatch;
         } while ($deletedInBatch > 0);
 
-        $this->info("Done. Total deleted records: {$totalDeleted}.");
-        Log::info('Security events purged', ['deleted' => $totalDeleted, 'retention_days' => $retentionDays]);
+        // Samples of requests have their own, shorter period (issue #84) - the events stay.
+        $samples = CoreSecurityEvent::expirePayloads();
+
+        $this->info("Done. Total deleted records: {$totalDeleted}. Samples of requests removed: {$samples}.");
+        Log::info('Security events purged', ['deleted' => $totalDeleted, 'retention_days' => $retentionDays, 'samples_removed' => $samples]);
 
         return self::SUCCESS;
     }

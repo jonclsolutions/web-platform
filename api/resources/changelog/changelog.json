@@ -82,6 +82,25 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "System status and JS Servery: checks that do not apply are no longer rows; one muted line under the results names them. Reports, counts and e-mails are unchanged."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring records who explores the server: every tried path of an event, scanning tools, attack patterns (names only, never values), malformed requests, trying other people's records, and probes of paths like /wp-login.php or /.env."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring shows who tries what: tried requests in the detail, the network of an IP (local DB-IP Lite), everything one IP or account did, and an overview of top actors, paths and networks. Optional e-mail in My account about repeated attack attempts."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "Security monitoring keeps a sample of the first request of a probe or attack attempt (secrets hidden, never of logins, forms or signed-in requests). Only the sysadmin opens it, every view is logged; deleted after 30 days."
         }
     ],
     "releases": [

@@ -14,6 +14,15 @@
  * API allows (a confirmed attack only goes on to "Útok uzavřen"), can evaluate the other new
  * events of the same type from the IP the same way, and keeps the note within 1000 characters.
  * Only a reviewed event or a false positive has Delete.
+ * @note Who tries what (issue #84, patch 2): the detail lists every tried request of the event
+ * (method, address with the names of its parameters, what was found, how many times), the metadata
+ * of the request and the network of the IP (local DB-IP Lite - attributed with a link); "Vše o této
+ * IP / o tomto účtu" opens the actor: guess bot / person, what it tried, its tools and the timeline
+ * of its events (a row opens the event). The overview tab starts with "Kdo co zkouší" (24 h / 7
+ * days): top actors, addresses, User-Agents, networks and a link to the list preset `probing`.
+ * @note Sample of a request (issue #84, patch 3): a sysadmin opens the sample of the first request
+ * of an exploring event in its detail ("Zobrazit ukázku požadavku" - loaded only on the click, the
+ * API logs every view); shown as plain text. Other accounts only see that there is one.
  * @note Retention: a shorter period deletes records - only an account that may delete them gets
  * the shorter choices; the save first shows how many records go (GET impact) and the API asks for
  * the password (step-up, the interceptor of app.config.ts).
@@ -101,7 +110,7 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
 
   /** List preset of the calendar link ("waiting for you"): `?preset=new` - see BaseDataComponent.linkPresets. */
 
-  protected override readonly linkPresets = ['new'];
+  protected override readonly linkPresets = ['new', 'probing'];
 
   public override t(key: string): string {
     return this.i18n.getValue(`security-events.${key}`);
@@ -173,6 +182,31 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
 
   /** Explanation of the event in the detail. */
   detailsExplanation: EventExplanation | null = null;
+  /** The event of the open detail as the API sent it (hits, request_meta, network - issue #84). */
+  detailsEvent: any | null = null;
+  /** The sample of the request of the open detail (sysadmin, loaded on demand - patch 3). */
+  payload: Config.SecurityEventPayload | null = null;
+  payloadLoading = false;
+  payloadError = false;
+
+  // ── Actor (everything one IP / account did, issue #84) ─────────────────────
+  /** The open actor (null = closed); `actorLoading` while it loads, `actorError` when it failed. */
+  actor: Config.SecurityActor | null = null;
+  actorOpen = false;
+  actorLoading = false;
+  actorError = false;
+  /** Heading of the actor window ("IP …" / "Účet …"). */
+  actorHeading = '';
+
+  // ── Who tries what (overview tab, issue #84) ───────────────────────────────
+  probing: Config.SecurityOverview | null = null;
+  probingLoading = false;
+  probingError = false;
+  probingDays = 7;
+  /** Periods of the overview (days). */
+  readonly probingDayOptions = [1, 7];
+  /** Most distinct requests kept of one event (a hint under a full list). */
+  readonly maxEventHits = Config.MAX_EVENT_HITS;
 
 
   readonly retentionOptions = [7, 14, 30, 60, 90, 180, 365];
@@ -269,6 +303,7 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
     this.activeTab = tab;
     if (tab === 'overview' && !this.overviewLoaded) {
       this.overviewLoaded = true;
+      this.loadProbing();
       this.loadStats();
       this.loadSettings();
     }
@@ -295,15 +330,18 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
   showEventDetails(event: any): void {
     this.selectedItemForDetails = Config.toDetailsView(event, value => this.formatDateTime(value));
     this.detailsExplanation = event ? Config.buildEventExplanation(event, this.i18n) : null;
+    if (this.detailsEvent?.id !== event?.id) this.resetPayload();
+    this.detailsEvent = event ?? null;
     this.showDetails = !!event;
     this.cd.markForCheck();
   }
 
   /**
-   * @description A date and time in the admin format of the language (who evaluated the event when).
+   * @description A date and time in the admin format of the language (who evaluated the event when,
+   *   the times of the requests and of the actor).
    * @param value ISO date of the API.
    */
-  private formatDateTime(value: string): string {
+  formatDateTime(value: string): string {
     const date = new Date(value);
     if (isNaN(date.getTime())) return value;
     try {
@@ -316,6 +354,8 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
   override handleCloseDetails(): void {
     this.selectedItemForDetails = null;
     this.detailsExplanation = null;
+    this.detailsEvent = null;
+    this.resetPayload();
     this.showDetails = false;
     this.cd.markForCheck();
   }
@@ -336,6 +376,182 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
     this.isFilterVisible = true;
     this.currentPage = 1;
     this.refreshData();
+  }
+
+  /** @description The tried requests of the event in the detail (issue #84). */
+  get detailsHits(): Config.SecurityEventHit[] {
+    return Array.isArray(this.detailsEvent?.hits) ? this.detailsEvent.hits : [];
+  }
+
+  /** @description The metadata of the request and the network of the IP in the detail. */
+  get detailsMetaLines(): { label: string; value: string }[] {
+    return this.detailsEvent ? Config.requestMetaLines(this.detailsEvent, this.i18n) : [];
+  }
+
+  /** @description Whether the open detail offers its sample of the request (sysadmin, one exists). */
+  get canShowPayload(): boolean {
+    return this.isSysadmin && !!this.detailsEvent?.has_payload;
+  }
+
+  /**
+   * @description Loads the sample of the request of the open event (the API logs the view); a
+   *   second click while loading or shown does nothing.
+   */
+  showPayload(): void {
+    const id = this.detailsEvent?.id;
+    if (!id || this.payloadLoading || this.payload) return;
+    this.payloadLoading = true;
+    this.payloadError = false;
+    this.cd.markForCheck();
+    this.dataHandler.get<Config.SecurityEventPayload>(`${this.apiEndpoint}/${id}/payload`).subscribe({
+      next: (res) => {
+        if (this.detailsEvent?.id !== id) return;
+        this.payload = res?.sample !== undefined ? res : null;
+        this.payloadError = !this.payload;
+        this.payloadLoading = false;
+        this.cd.markForCheck();
+      },
+      error: () => {
+        this.payloadLoading = false;
+        this.payloadError = true;
+        this.cd.markForCheck();
+      },
+    });
+  }
+
+  /** @description The hint under the sample with its period ("… po 30 dnech …"). */
+  get payloadHint(): string {
+    return this.t('payload_hint').replace('{days}', String(this.payload?.retention_days ?? 30));
+  }
+
+  /** @description Forgets the sample (another event, the detail closed). */
+  private resetPayload(): void {
+    this.payload = null;
+    this.payloadLoading = false;
+    this.payloadError = false;
+  }
+
+  /** @description The tried address of a request ("/path?names"). */
+  hitAddress(hit: Config.SecurityEventHit): string {
+    return Config.hitAddress(hit);
+  }
+
+  /** @description One line of a network ("Provider (AS…) · CZ · datacentrum / cloud"). */
+  networkLabel(network: Config.IpNetworkInfo | null | undefined): string {
+    return Config.networkLabel(network, this.i18n);
+  }
+
+  /** @description Label of the bot / person guess. */
+  kindLabel(kind: Config.ActorKind): string {
+    return this.t(`actor_kind_${kind}`);
+  }
+
+  /** @description Event types with their label and count, the most frequent first. */
+  typeEntries(types: Record<string, number> | null | undefined): { type: string; label: string; count: number }[] {
+    return Config.typeEntries(types, this.i18n);
+  }
+
+  /** @description Label of one event type. */
+  typeLabel(type: string): string {
+    return this.t(`event_${type}`);
+  }
+
+  /**
+   * @description Opens everything one IP or account did (closes the detail first): its network,
+   *   the guess, what it tried, its tools and the timeline.
+   * @param query `ip` or `user_id`.
+   */
+  openActor(query: { ip?: string | null; user_id?: number | null }): void {
+    const param = query.ip ? `ip=${encodeURIComponent(query.ip)}` : query.user_id ? `user_id=${query.user_id}` : '';
+    if (!param) return;
+    this.handleCloseDetails();
+    this.actor = null;
+    this.actorError = false;
+    this.actorLoading = true;
+    this.actorOpen = true;
+    this.actorHeading = query.ip ? this.t('actor_title_ip').replace('{ip}', query.ip) : this.t('actor_title_user');
+    this.cd.markForCheck();
+    this.dataHandler.get<Config.SecurityActor>(`${this.apiEndpoint}/actor?${param}`).subscribe({
+      next: (res) => {
+        this.actor = res?.summary && res?.actor ? res : null;
+        this.actorError = !this.actor;
+        this.actorLoading = false;
+        const account = res?.actor?.accounts?.[0];
+        if (!query.ip && account) this.actorHeading = this.t('actor_title_user_named').replace('{name}', account.full_name);
+        this.cd.markForCheck();
+      },
+      error: () => {
+        this.actorLoading = false;
+        this.actorError = true;
+        this.cd.markForCheck();
+      },
+    });
+  }
+
+  /** @description Closes the actor window. */
+  closeActor(): void {
+    this.actorOpen = false;
+    this.actor = null;
+    this.cd.markForCheck();
+  }
+
+  /**
+   * @description A row of the timeline: closes the actor and opens the event (its detail).
+   * @param id Id of the event.
+   */
+  openActorEvent(id: number): void {
+    this.closeActor();
+    this.openRecord({ id });
+  }
+
+  /** @description "Filtrovat v Událostech": the list of the events of the actor's IP. */
+  showActorInList(): void {
+    const ip = this.actor?.actor?.ip;
+    if (!ip) return;
+    this.closeActor();
+    this.showEventsFromIp(ip);
+    this.switchTab('events');
+  }
+
+  /**
+   * @description Changes the period of "Kdo co zkouší" and reloads it.
+   * @param days 1 or 7.
+   */
+  setProbingDays(days: number): void {
+    const value = Number(days);
+    if (!this.probingDayOptions.includes(value) || value === this.probingDays) return;
+    this.probingDays = value;
+    this.loadProbing();
+  }
+
+  /** @description Loads who explores the server over the chosen period. */
+  private loadProbing(): void {
+    this.probingLoading = true;
+    this.probingError = false;
+    this.cd.markForCheck();
+    this.dataHandler.get<Config.SecurityOverview>(`${this.apiEndpoint}/overview?days=${this.probingDays}`).subscribe({
+      next: (res) => {
+        // An answer without the lists is no overview (the card says it could not be loaded).
+        this.probing = res && Array.isArray(res.actors) ? res : null;
+        this.probingError = !this.probing;
+        this.probingLoading = false;
+        this.cd.markForCheck();
+      },
+      error: () => {
+        this.probing = null;
+        this.probingLoading = false;
+        this.probingError = true;
+        this.cd.markForCheck();
+      },
+    });
+  }
+
+  /** @description "Zobrazit události průzkumu": the list with the preset `probing` (any time). */
+  showProbingEvents(): void {
+    this.filters = { sort_by: 'last_seen_at', sort_direction: 'desc', preset: 'probing' };
+    this.currentPage = 1;
+    this.refreshData();
+    this.switchTab('events');
   }
 
   handleEditTriage(item: any): void {

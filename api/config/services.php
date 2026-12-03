@@ -35,6 +35,16 @@ return [
         ],
     ],
 
+    // Network of an IP address in the security monitoring (IpNetwork, issue #84): the free DB-IP Lite
+    // databases (ASN and country, CC BY 4.0 - the admin shows "IP Geolocation by DB-IP" with a link).
+    // Downloaded monthly by `security:update-ip-database` into `path`; looked up LOCALLY - no IP
+    // address ever leaves the server. IP_DATABASE_ENABLED=false: no download, no network shown.
+    'dbip' => [
+        'enabled' => (bool) env('IP_DATABASE_ENABLED', true),
+        'url'     => 'https://download.db-ip.com/free/dbip-%s-lite-%s.mmdb.gz',
+        'path'    => storage_path('app/ip-database'),
+    ],
+
     'turnstile' => [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
         'verify_url' => 'https://challenges.cloudflare.com/turnstile/v0/siteverify',

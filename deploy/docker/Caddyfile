@@ -8,7 +8,8 @@
 #   automatic Let's Encrypt certificates, the Angular app (SPA), /api → php-fpm of the container
 #   `app`, the public uploads (/storage) and the security headers; for search engines (2026-11):
 #   `/`, `/robots.txt`, `/sitemap.xml` → Laravel (routes/seo.php) and the permanent redirect of
-#   the old public addresses without a language to /cs/….
+#   the old public addresses without a language to /cs/…. The paths of probes (`*.php`, `/wp-*`,
+#   `/.env` …, matcher @probe) → Laravel too: recorded in the security monitoring (issue #84).
 # @note Environment of the container (deploy/compose.prod.yaml, from /srv/app/.env):
 #   SITE_DOMAIN  the domain without www (jonclsolutions.com); www.<domain> redirects to it
 #   ACME_EMAIL   address Let's Encrypt writes to about the certificates (sysadmin@<domain>)
@@ -84,6 +85,25 @@ www.{$SITE_DOMAIN} {
 
 	# Everything below in the written order (route): the refusals first, then the handlers.
 	route {
+		# Paths bots and people try on any server (WordPress, .env, .git, admin tools, scripts of
+		# other languages …) → Laravel (routes/seo.php, probe fallback): recorded as a security event
+		# (issue #84) and answered 404 - nothing of them exists here. Before @hidden and @legacy, so
+		# /.env or /wp-admin are not just refused or redirected unseen. /api has its own fallback.
+		@probe {
+			path *.php *.asp *.aspx *.jsp *.cgi *.sql *.bak /wp-* /wordpress* /xmlrpc* /.env* /.git* /.svn* /.hg* /.aws* /.ssh* /.docker* /.DS_Store
+			path /cgi-bin/* /phpmyadmin* /pma* /myadmin* /vendor/* /actuator* /server-status* /config.json /owa/* /autodiscover* /HNAP1* /boaform* /solr/* /manager/html* /telescope* /_ignition*
+			not path /api /api/* /.well-known/*
+		}
+		handle @probe {
+			rewrite * /index.php
+			reverse_proxy app:9000 {
+				transport fastcgi {
+					root /var/www/html/public
+					split .php
+				}
+			}
+		}
+
 		# Dot files (.env, .git …) are never served, wherever they are; .well-known stays reachable.
 		@hidden {
 			path_regexp hidden /\.

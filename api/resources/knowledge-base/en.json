@@ -1850,7 +1850,8 @@
               "ordered": false,
               "items": [
                 "At most one e-mail per event type and hour - the [Security monitoring](kb:security-events) shows all the events.",
-                "The footer of the e-mail also says how to switch it off."
+                "The footer of the e-mail also says how to switch it off.",
+                "A second checkbox, E-mail me when somebody keeps trying to inject attack code - at most one e-mail per IP address and hour, off by default."
               ]
             }
           ]
@@ -3743,6 +3744,22 @@
                 {
                   "title": "Project portal",
                   "text": "A failed sign-in to a project, an invalid project link, an invalid portal session or an invalid link of a sales lead form."
+                },
+                {
+                  "title": "Vulnerability scanning tool",
+                  "text": "Requests with the mark of a known tool (sqlmap, nikto, nuclei …) - somebody is exploring the server on purpose."
+                },
+                {
+                  "title": "Trying other people's records",
+                  "text": "One IP address (and account) got 10 or more \"record does not exist / is not yours\" answers within 5 minutes - typical of trying other people's IDs."
+                },
+                {
+                  "title": "Attempt to inject attack code",
+                  "text": "An input contained a pattern of an attack (SQL, XSS, commands, templates …). The name of the pattern and of the field are stored; the whole value is only in the sample of the request for the sysadmin."
+                },
+                {
+                  "title": "Malformed or unexpected request",
+                  "text": "Unreadable JSON, a body type the application does not take (XML …), invalid characters in the address or a body over the limit - typical of exploring the API by hand."
                 }
               ]
             }
@@ -3873,6 +3890,54 @@
                 "At most one e-mail per event type and hour - the monitoring shows the further events of the type.",
                 "The e-mail holds the event type, the time, the IP address, the page and the number of occurrences, and a button to the event in the monitoring.",
                 "A blocked or not activated account and an account with an e-mail outside the allowed domains get no e-mail."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "A second checkbox, E-mail me when somebody keeps trying to inject attack code: when one IP address tries to inject attack code at least three times within one 5-minute window, an e-mail with a link to the event comes - at most one per IP address and hour. It is off by default and follows the same rules as the critical events."
+            }
+          ]
+        },
+        {
+          "key": "who-tries-what",
+          "heading": "10. Who tries what",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The monitoring records who explores the server - automatic bots and a person trying by hand. Every event has a list of the tried requests in its detail: the method, the address with the names of its parameters, what was found in the request and how many times (at most 50 distinct ones, further ones only count to the occurrences). Addresses typical of other systems (/wp-login.php, /.env, /.git …) are recorded as Automated scanning."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The network of an IP address (provider, country, data centre / cloud) comes from the DB-IP Lite database stored on the server - no IP address is sent anywhere. The database is downloaded once a month; until it is, no network is shown.",
+                "The link Everything about this IP or Everything about this account opens the actor: the guess bot / person, what it tried, its tools, accounts and the timeline of its events. A row of the timeline opens the event.",
+                "The Overview tab starts with the card Who tries what over 24 hours or 7 days: the most active IP addresses, the most tried addresses, User-Agents and networks. The link Show the events of exploring filters the Events to exploring the server only."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The guess bot / person is only a hint from the network, the tools and the kinds of events - not a verdict. An account of the application or trying by hand from an ordinary network = probably a person; a tool, a data centre or only automatic scanning = a bot."
+            }
+          ]
+        },
+        {
+          "key": "payload",
+          "heading": "11. Sample of a request (sysadmin only)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "For scanning, a wrong method, an attempt to inject code, a malformed request and an attempt to reach files, a sample of the first request is stored: the method, the address with the values of its parameters and at most 2 KB of the body. The values of passwords, tokens, cards and the like are hidden. The sysadmin opens it in the detail with the button Show the sample of the request."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Every view of a sample is written to the system log.",
+                "A sample is never stored for a login, passwords, account activation, public forms (contact, orders, checkout) or a request with a sign-in (a token or a cookie) - it could hold data of a real person. Such attempts are still in the monitoring, only without a sample.",
+                "A sample is deleted 30 days after the first request; a confirmed or closed attack keeps it as evidence.",
+                "The SHA-256 fingerprint under the sample is the same for the same request from other IP addresses - this tells one exploit used by several attackers."
               ]
             }
           ]

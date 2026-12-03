@@ -6,6 +6,8 @@
     @created 2026
     @description Alert of a critical security event (SecurityAlertMail): what, when, from which IP
     and on which page, a button to the event in the monitoring and how to stop these e-mails.
+    $kind 'probing' (issue #84): one IP keeps trying to inject attack code - its own heading and
+    window (per IP).
     Shell, brand header and company footer: emails/layouts/auth.blade.php (the admin e-mails).
 --}}
 @extends('emails.layouts.auth')
@@ -29,7 +31,11 @@
 <td style="padding:24px 40px 0;">
     <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:4px;padding:14px 16px;">
         <p style="margin:0;font-size:15px;line-height:1.6;color:#b91c1c;">
-            <strong>Critical security event: {{ $typeLabel }}</strong>
+            @if (($kind ?? 'critical') === 'probing')
+                <strong>Repeated attack attempt: {{ $typeLabel }}</strong>
+            @else
+                <strong>Critical security event: {{ $typeLabel }}</strong>
+            @endif
         </p>
     </div>
 </td>
@@ -46,8 +52,13 @@
     </p>
     <p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:#484848;">
         Open the event in the security monitoring - it explains what happened and what to do.
-        Further critical events of this type within {{ $windowMinutes }} minutes are not e-mailed;
-        the monitoring shows them all.
+        @if (($kind ?? 'critical') === 'probing')
+            Further attempts from this IP address within {{ $windowMinutes }} minutes are not e-mailed;
+            the monitoring shows them all, with every tried address.
+        @else
+            Further critical events of this type within {{ $windowMinutes }} minutes are not e-mailed;
+            the monitoring shows them all.
+        @endif
     </p>
 </td>
 </tr>

@@ -38,6 +38,8 @@ export const CORE_EVENT_TYPE_VALUES: readonly string[] = [
   'unauthenticated_access_attempt', 'permission_denied', 'user_create_domain_not_whitelisted',
   'user_update_domain_not_whitelisted', 'scan_probe', 'method_not_allowed',
   'path_traversal_attempt', 'csp_violation',
+  // Exploring the server, by a bot or by hand (RequestInspector, issue #84).
+  'tool_signature', 'resource_enumeration', 'injection_attempt', 'malformed_request',
 ];
 
 /**
@@ -305,4 +307,140 @@ export function buildEventExplanation(item: any, i18n: AdminLocalizationService)
     whatHappened: fill(info.whatHappened),
     recommendation: fill(info.recommendation),
   };
+}
+// ── Who tries what (issue #84, patch 2) ─────────────────────────────────────
+
+/** Network of an IP address (API IpNetwork - local DB-IP Lite). */
+export interface IpNetworkInfo {
+  asn: number | null;
+  org: string | null;
+  country: string | null;
+  /** A data centre / cloud by the name of the provider (a hint, not a verdict). */
+  hosting: boolean;
+}
+
+/** One distinct request of an event (API `hits`). */
+export interface SecurityEventHit {
+  method: string | null;
+  path: string;
+  /** Names of the query parameters only, comma separated. */
+  query_keys: string | null;
+  /** What was found in the request (pattern, reason, tool) - never its value. */
+  note: string | null;
+  hits: number;
+  first_at: string;
+  last_at: string;
+}
+
+/** Guess of the API whether an actor is a bot or a person. */
+export type ActorKind = 'bot' | 'person' | 'unclear';
+
+/** Everything one IP or account did (GET core/security_events/actor). */
+export interface SecurityActor {
+  actor: {
+    ip: string | null;
+    user_id: number | null;
+    accounts: { id: number; full_name: string }[];
+    ips: string[];
+    network: IpNetworkInfo | null;
+  };
+  summary: {
+    events: number;
+    occurrences: number;
+    first_seen_at: string | null;
+    last_seen_at: string | null;
+    types: Record<string, number>;
+    tools: string[];
+    kind: ActorKind;
+  };
+  events: {
+    id: number; event_type: string; severity: string; status: string; ip_address: string | null;
+    route: string | null; occurrences: number; hits_count: number; note: string | null;
+    first_seen_at: string; last_seen_at: string;
+  }[];
+}
+
+/** Who explores the server over 1 / 7 days (GET core/security_events/overview). */
+export interface SecurityOverview {
+  days: number;
+  kinds: Record<ActorKind, number>;
+  actors: {
+    ip: string; network: IpNetworkInfo | null; kind: ActorKind; events: number; occurrences: number;
+    types: Record<string, number>; last_seen_at: string; signed_in: boolean;
+  }[];
+  paths: { path: string; hits: number; actors: number }[];
+  agents: { user_agent: string; occurrences: number; actors: number }[];
+  networks: (IpNetworkInfo & { actors: number; occurrences: number })[];
+  /** Whether the IP databases are downloaded (without them no network is shown). */
+  ip_database: boolean;
+}
+
+/** Sample of the first request of an exploring event (GET core/security_events/{id}/payload, sysadmin). */
+export interface SecurityEventPayload {
+  /** Method, address with its query and at most 2 KB of the body - secrets hidden. */
+  sample: string;
+  /** SHA-256 of the whole query + body (the same exploit from other IPs). */
+  hash: string | null;
+  /** Size of the body in bytes. */
+  size: number | null;
+  /** Days the sample is kept. */
+  retention_days: number;
+}
+
+/** Most distinct requests the API keeps of one event (CoreSecurityEvent::MAX_HITS). */
+export const MAX_EVENT_HITS = 50;
+
+/**
+ * @description One line of a network: "Provider (AS64500) · US · datacentrum / cloud".
+ * @param network Network of the API (null = none).
+ * @param i18n Localization.
+ * @returns '' without a network.
+ */
+export function networkLabel(network: IpNetworkInfo | null | undefined, i18n: AdminLocalizationService): string {
+  if (!network) return '';
+  const provider = [network.org, network.asn !== null && network.asn !== undefined ? `(AS${network.asn})` : null].filter(Boolean).join(' ');
+  return [provider, network.country, network.hosting ? i18n.getValue(`${SECTION}.network_hosting`) : null]
+    .filter(part => !!part).join(' · ');
+}
+
+/**
+ * @description The tried address of a request: "/path?names,of,parameters".
+ * @param hit Request of an event.
+ */
+export function hitAddress(hit: Pick<SecurityEventHit, 'path' | 'query_keys'>): string {
+  return '/' + hit.path.replace(/^\/+/, '') + (hit.query_keys ? `?${hit.query_keys}` : '');
+}
+
+/**
+ * @description Lines of the detail about the request and its network (label - value), only the
+ *   known ones.
+ * @param event Event of the API (request_meta, network).
+ * @param i18n Localization.
+ */
+export function requestMetaLines(event: any, i18n: AdminLocalizationService): { label: string; value: string }[] {
+  const meta = event?.request_meta ?? {};
+  const lines: { key: string; value: unknown }[] = [
+    { key: 'meta_network', value: networkLabel(event?.network, i18n) },
+    { key: 'meta_host', value: meta.host },
+    { key: 'meta_referer', value: meta.referer },
+    { key: 'meta_content_type', value: meta.content_type },
+    { key: 'meta_content_length', value: meta.content_length },
+    { key: 'meta_language', value: meta.accept_language },
+    { key: 'meta_protocol', value: meta.protocol },
+    { key: 'meta_query_keys', value: meta.query_keys },
+  ];
+  return lines
+    .filter(line => line.value !== undefined && line.value !== null && line.value !== '')
+    .map(line => ({ label: i18n.getValue(`${SECTION}.${line.key}`), value: String(line.value) }));
+}
+
+/**
+ * @description Event types of an actor with their label and count, the most frequent first.
+ * @param types Type → occurrences.
+ * @param i18n Localization.
+ */
+export function typeEntries(types: Record<string, number> | null | undefined, i18n: AdminLocalizationService): { type: string; label: string; count: number }[] {
+  return Object.entries(types ?? {})
+    .map(([type, count]) => ({ type, label: i18n.getValue(`${SECTION}.${eventTypeLabelKey(type)}`), count: Number(count) || 0 }))
+    .sort((a, b) => b.count - a.count);
 }
