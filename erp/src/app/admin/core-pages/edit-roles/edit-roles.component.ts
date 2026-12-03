@@ -47,6 +47,7 @@ import { ExportPopupBuilderComponent, ExportColumnOption, ExportSelection } from
 import { PageHeaderComponent } from '../../components/page-header/page-header.component';
 import { LeaveConfirmable } from '../../components/translation-editor/unsaved-texts.guard';
 import { spreadsheetSafe } from '../../../shared/utils/spreadsheet-safe';
+import { RecordAuthorshipComponent } from '../../components/record-history/record-authorship.component';
 
 interface CorePermission {
   id: number;
@@ -119,7 +120,7 @@ export function permissionDiff(before: Iterable<string>, after: Iterable<string>
 @Component({
   selector: 'app-edit-roles',
   standalone: true,
-  imports: [CommonModule, FormsModule, ExportPopupBuilderComponent, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, ExportPopupBuilderComponent, PageHeaderComponent, RecordAuthorshipComponent],
   templateUrl: './edit-roles.component.html',
   styleUrls: ['../../shared-styles/theme.css', './edit-roles.component.css'],
 })

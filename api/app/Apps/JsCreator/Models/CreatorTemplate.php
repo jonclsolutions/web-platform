@@ -10,6 +10,7 @@
  *   thumbnail (made by the browser, re-encoded by the API; `thumb_stale` = a block it uses
  *   changed since). `version` rises with every save of the editor; a save based on an older
  *   version is refused.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies BelongsToWorkspace, SoftDeletes, CreatorUsage, WorkspaceFiles.
  */
 
@@ -20,6 +21,7 @@ use App\Apps\JsCreator\Support\WorkspaceFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -43,7 +45,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CreatorTemplate extends Model
 {
-    use BelongsToWorkspace, SoftDeletes;
+    use BelongsToWorkspace, SoftDeletes, HasAuthorship;
+
+    /** @description Attributes the application changes by itself - no author / history change (issue #82). */
+    public const UNTRACKED_ATTRIBUTES = ['last_used_at', 'thumb_path', 'thumb_bytes', 'thumb_stale', 'version'];
 
     /** @description Owner type of the usages of a template. */
     public const USAGE_OWNER = 'template';

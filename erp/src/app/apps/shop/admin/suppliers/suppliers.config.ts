@@ -8,6 +8,7 @@
  */
 import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
+import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
 const SECTION = 'shop-suppliers';
 
@@ -147,6 +148,8 @@ export function createSupplierColumns(i18n: AdminLocalizationService): Core.Colu
     { key: 'email', header: i18n.getValue(`${SECTION}.col_email`), type: 'text' },
     { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean' },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -178,6 +181,8 @@ export function createSupplierFilterColumns(i18n: AdminLocalizationService): Cor
     },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', placeholder: '', canSort: true },
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 

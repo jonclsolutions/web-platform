@@ -8,6 +8,7 @@
  * @description Model representing a section within a legal document.
  * @note The content is plain text (the website writes it as text, paragraphs by new lines) - any
  *   HTML is turned into text on save (PlainText).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  */
 
 namespace App\Models\Legal;
@@ -15,6 +16,7 @@ namespace App\Models\Legal;
 use App\Support\I18n\PlainText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @description Manages content sections for various legal documents, supporting multi-language content.
@@ -28,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DocumentSection extends Model
 {
+    use HasAuthorship;
+
     /**
      * @var array<int, string> The attributes that are mass assignable.
      */

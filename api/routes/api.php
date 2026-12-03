@@ -56,6 +56,7 @@ use App\Http\Controllers\Api\Core\CoreAgendaController;
 use App\Http\Controllers\Api\Core\CoreNotificationController;
 use App\Http\Controllers\Api\Core\CoreCalendarEventController;
 use App\Http\Controllers\Api\Core\CoreEmailAccessPolicyController;
+use App\Http\Controllers\Api\Core\CoreRecordHistoryController;
 use App\Http\Controllers\Api\Legal\PageTitleController;
 
 /*
@@ -257,6 +258,12 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         // (CoreNotificationController). Asked every minute while an admin page is visible.
         Route::get('/notifications', [CoreNotificationController::class, 'index'])->middleware('throttle:60,1');
         Route::post('/notifications/seen', [CoreNotificationController::class, 'seen'])->middleware('throttle:60,1');
+        // History of a record (issue #82): no route permission - the rule of the record's detail is
+        // checked inside (RecordHistory type: permission / own account / scope), an unreadable
+        // record answers 404 like its detail (CoreRecordHistoryController).
+        Route::get('/record-history/{type}/{id}', [CoreRecordHistoryController::class, 'index'])
+            ->where(['type' => '[a-z][a-z0-9_]{1,59}', 'id' => '[0-9]{1,19}'])
+            ->middleware('throttle:120,1');
         // Own personal events of the calendar (scoped to the owner, no permission - own data).
         Route::post('/calendar-events', [CoreCalendarEventController::class, 'store'])->middleware('throttle:60,1');
         Route::put('/calendar-events/{id}', [CoreCalendarEventController::class, 'update'])->middleware('throttle:60,1');

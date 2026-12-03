@@ -9,11 +9,13 @@
  *              administration),
  *              stored per language. Rows are created by SQL (see
  *              2026-09-30_legal_page_titles.sql), the admin only edits the texts.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  */
 
 namespace App\Models\Legal;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @description One public page and its tab title in every language.
@@ -30,6 +32,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class PageTitle extends Model
 {
+    use HasAuthorship;
+
     /**
      * @var string The table associated with the model.
      */

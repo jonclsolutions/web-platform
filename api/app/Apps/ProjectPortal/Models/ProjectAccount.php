@@ -27,6 +27,9 @@
  *   sent to it confirms it (audit of the public part 2026-11, VP-09).
  * @property \Illuminate\Support\Carbon|null $pending_email_requested_at When the change was asked for.
  * @property \Illuminate\Support\Carbon|null $news_seen_at Until when the client has seen the news.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - a part, its changes go into the history of
+ *   its record (historyParent()).
  * @dependencies Project, ProjectSession
  */
 
@@ -37,9 +40,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 class ProjectAccount extends Model
 {
+    use HasAuthorship, HasHistory;
+
+    /** @description Attributes the application changes by itself - no author / history change (issue #82). */
+    public const UNTRACKED_ATTRIBUTES = ['last_login_at', 'news_seen_at', 'ui_theme'];
+
     /** @description Database table of the model. */
     protected $table = 'project_portal_project_accounts';
 
@@ -48,6 +58,12 @@ class ProjectAccount extends Model
      *   values (App\Support\Audit\ModelChanges) - an erased / purged record leaves no copy in the logs.
      */
     public const AUDIT_MASKED = ['display_name', 'email', 'pending_email'];
+
+    /**
+     * @description A person: deleted for good, its entries in the history of the project lose its
+     *   name and personal values (RecordHistory::scrubPart(), audit 2026-12-03 #24 / #34).
+     */
+    public const HISTORY_PERSON = true;
 
     /** @description Languages of the notification e-mails. */
     public const LANGUAGES = ['cz', 'en'];
@@ -213,5 +229,14 @@ class ProjectAccount extends Model
         } catch (\RuntimeException) {
             return false;
         }
+    }
+
+    /**
+     * @description The record whose history shows the changes of this part (HasHistory, issue #82).
+     * @return array{0: class-string, 1: int|null}
+     */
+    public function historyParent(): ?array
+    {
+        return [Project::class, $this->project_id];
     }
 }

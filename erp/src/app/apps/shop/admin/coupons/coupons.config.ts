@@ -12,6 +12,7 @@
  */
 import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
+import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
 const SECTION = 'shop-coupons';
 
@@ -127,6 +128,8 @@ export function createCouponColumns(i18n: AdminLocalizationService): Core.Column
     { key: 'usage_count', header: tr(i18n, 'col_usage_count'), type: 'text', width: 'fit' },
     { key: 'is_active', header: tr(i18n, 'col_is_active'), type: 'boolean' },
     { key: 'valid_until', header: tr(i18n, 'col_valid_until'), type: 'date', format: 'short' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -170,6 +173,8 @@ export function createCouponFilterColumns(i18n: AdminLocalizationService): Core.
     { key: 'valid_until', header: tr(i18n, 'col_valid_until'), type: 'date', placeholder: '', canSort: true },
     { key: 'description', header: tr(i18n, 'details_description'), type: 'text', placeholder: '', canSort: false },
     { key: 'id', header: tr(i18n, 'col_id'), type: 'number', placeholder: tr(i18n, 'filter_id_placeholder'), canSort: true },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 

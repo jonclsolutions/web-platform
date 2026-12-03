@@ -265,6 +265,30 @@ class UserUpdateTest extends TestCase
     }
 
     /**
+     * @description The "Explicit permissions updated" log row only when a grant was added or
+     *   removed - saving the form with the same grants writes none (2026-12-03).
+     * @input Editor; PUT permission_ids [update] (added), the same again, then [] (removed).
+     * @output Log rows "+1 / -0, 1 active", none for the second save, "+0 / -1, 0 active".
+     */
+    public function test_explicit_permissions_logged_only_on_change(): void
+    {
+        $this->editor(['core-external-links-view', 'core-external-links-update']);
+        $target = $this->user([], $this->role('reader', ['core-external-links-view']));
+        $update = $this->permission('core-external-links-update')->id;
+        $rows = fn () => \App\Models\Core\CoreLog::where('description', 'like', 'Explicit permissions updated%')->orderBy('id')->pluck('description')->all();
+
+        $this->putJson("/api/core/users/{$target->id}", ['permission_ids' => [$update]])->assertOk();
+        $this->putJson("/api/core/users/{$target->id}", ['permission_ids' => [$update]])->assertOk();
+        $this->assertCount(1, $rows());
+        $this->putJson("/api/core/users/{$target->id}", ['permission_ids' => []])->assertOk();
+
+        $this->assertSame([
+            "Explicit permissions updated for: {$target->user_email} (+1 / -0, 1 active grant(s))",
+            "Explicit permissions updated for: {$target->user_email} (+0 / -1, 0 active grant(s))",
+        ], $rows());
+    }
+
+    /**
      * @description Enforced 2FA (role or sysadmin override) cannot be switched off.
      * @input Target whose role has forces_2fa; editor PUT {enable_2fa:false}.
      * @output 422 "cannot be disabled"; update_denied log.

@@ -161,39 +161,51 @@
 /*
     @module: Embedded values
     @description: The values inside another popup (`embedded`): no frame of their own; `compact`
-        lays short read-only values (ID, created, updated) side by side as a small block above
-        the form of the record popup - plain text, so they read and copy well.
+        lays short read-only values (ID, created, updated) side by side as a low block above the
+        form of the record popup - "label: value" on one line each, wrapped when narrow; plain
+        text, so they read and copy well.
     @usage: .details-embedded(.details-embedded--compact) > .details-grid > .details-row
 */
 .details-embedded--compact {
-  margin-bottom: 18px;
-  padding: 12px 14px;
+  margin-bottom: 14px;
+  padding: 6px 12px;
   border: 1px solid var(--color-zinc-100);
   border-radius: 12px;
   background: var(--color-zinc-50);
 }
 
 .details-embedded--compact .details-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 10px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
 }
 
 .details-embedded--compact .details-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
   padding: 0;
   border: none;
 }
 
 .details-embedded--compact .label-cell {
+  /* flex: the spaces of the template around the text drop, ':' follows the label directly */
+  display: inline-flex;
   width: auto;
   padding: 0;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
+}
+
+.details-embedded--compact .label-cell::after {
+  content: ':';
 }
 
 .details-embedded--compact .value-cell {
+  min-width: 0;
   padding: 0;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
+  /* a long value goes under its label as a whole, a word is broken only when it cannot fit */
+  overflow-wrap: break-word;
 }

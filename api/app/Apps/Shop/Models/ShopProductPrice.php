@@ -6,12 +6,17 @@
  * @author JS
  * @created 2026
  * @description Model for managing granular pricing data for products and variants.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - a part, its changes go into the history of
+ *   its record (historyParent()).
  */
 
 namespace App\Apps\Shop\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Stores currency-specific pricing, VAT rates, and cost data for margin calculations.
@@ -20,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ShopProductPrice extends Model
 {
+    use HasAuthorship, HasHistory;
+
     /**
      * @var string The table associated with the model.
      */
@@ -53,5 +60,14 @@ class ShopProductPrice extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(ShopProduct::class, 'product_id');
+    }
+
+    /**
+     * @description The record whose history shows the changes of this part (HasHistory, issue #82).
+     * @return array{0: class-string, 1: int|null}
+     */
+    public function historyParent(): ?array
+    {
+        return [ShopProduct::class, $this->product_id];
     }
 }

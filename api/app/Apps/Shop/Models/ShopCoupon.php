@@ -6,6 +6,8 @@
  * @author JS
  * @created 2026
  * @description Model representing discount coupons for the shop.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\Shop\Models;
@@ -13,6 +15,8 @@ namespace App\Apps\Shop\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Carbon\Carbon;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages discount codes, including validation logic for usage and time-based constraints.
@@ -22,7 +26,10 @@ use Carbon\Carbon;
  */
 class ShopCoupon extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasAuthorship, HasHistory;
+
+    /** @description Attributes the application changes by itself - no author / history change (issue #82). */
+    public const UNTRACKED_ATTRIBUTES = ['usage_count'];
 
     /**
      * @var array<int, string> The attributes that are mass assignable.

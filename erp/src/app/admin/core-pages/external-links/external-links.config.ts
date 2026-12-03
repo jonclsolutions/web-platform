@@ -9,6 +9,7 @@
  */
 import * as Core from '../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
+import { authorshipColumns, authorshipFilterColumns } from '../../components/record-history/record-history';
 
 const SECTION = 'external-links';
 
@@ -58,6 +59,8 @@ export function createExternalLinkColumns(i18n: AdminLocalizationService): Core.
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text' },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text' },
     { key: 'url', header: i18n.getValue(`${SECTION}.col_url`), type: 'link' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -75,6 +78,8 @@ export function createExternalLinkFilterColumns(i18n: AdminLocalizationService):
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_name_placeholder`), canSort: true },
     { key: 'url', header: i18n.getValue(`${SECTION}.col_url`), type: 'text', placeholder: i18n.getValue(`${SECTION}.filter_url_placeholder`), canSort: true },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 

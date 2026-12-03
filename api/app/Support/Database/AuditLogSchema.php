@@ -9,13 +9,15 @@
  *   every application) - one definition for the migration of a new application and the test
  *   schema, so a new log never drifts from the shared controller / resource / LogsActivity.
  * @usage `Schema::create('blog_logs', fn (Blueprint $t) => AuditLogSchema::columns($t, 'blog_logs'));`
- *   (columns() adds the indexes too; indexes() alone serves a migration of an existing table)
+ *   (columns() adds the indexes too; indexes() alone serves a migration of an existing table;
+ *   addRequestId() adds the request id of issue #82 to an existing log)
  * @dependencies users (foreign key of the author).
  */
 
 namespace App\Support\Database;
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 final class AuditLogSchema
 {
@@ -43,6 +45,47 @@ final class AuditLogSchema
         $table->string('user_plain')->nullable();
         $table->foreign('user_id', "fk_{$name}_user_id")->references('id')->on('users')->nullOnDelete();
         self::indexes($table, $name);
+        self::requestId($table, $name);
+    }
+
+    /**
+     * @description Id of the request / queued job that wrote the row (Actor::requestId(), issue
+     *   #82) with its index - the history of a record links its entries to their log rows by it.
+     * @param Blueprint $table Table being created or changed.
+     * @param string $name Table name (name of the index).
+     * @return void
+     */
+    public static function requestId(Blueprint $table, string $name): void
+    {
+        $table->char('request_id', 36)->nullable();
+        $table->index('request_id', "{$name}_request_id_index");
+    }
+
+    /**
+     * @description Adds the request id to an existing log table (migration of a log).
+     * @param string $name Table name.
+     * @return void Nothing when the table is missing or has it.
+     */
+    public static function addRequestId(string $name): void
+    {
+        if (Schema::hasTable($name) && !Schema::hasColumn($name, 'request_id')) {
+            Schema::table($name, fn (Blueprint $t) => self::requestId($t, $name));
+        }
+    }
+
+    /**
+     * @description Removes the request id from a log table (down of the migration).
+     * @param string $name Table name.
+     * @return void
+     */
+    public static function dropRequestId(string $name): void
+    {
+        if (Schema::hasTable($name) && Schema::hasColumn($name, 'request_id')) {
+            Schema::table($name, function (Blueprint $t) use ($name) {
+                $t->dropIndex("{$name}_request_id_index");
+                $t->dropColumn('request_id');
+            });
+        }
     }
 
     /**

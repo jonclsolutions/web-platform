@@ -6,18 +6,22 @@
  * @author JS
  * @created 2026
  * @description Resource transformation for shop customer profiles.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  */
 
 namespace App\Apps\Shop\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 /**
  * @description Transforms ShopCustomer model data, formatting personal details and financial aggregates for display.
  */
 class ShopCustomerResource extends JsonResource
 {
+    use WithAuthorship;
+
     /**
      * Transform the resource into an array.
      *
@@ -47,6 +51,6 @@ class ShopCustomerResource extends JsonResource
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
             'deleted_at' => $this->deleted_at?->toIso8601String(),
-        ];
+        ] + $this->authorshipFields($request);
     }
 }

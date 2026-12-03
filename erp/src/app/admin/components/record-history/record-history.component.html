@@ -1,0 +1,107 @@
+<!--
+    @file: record-history.component.html
+    @path: /src/app/admin/components/record-history/record-history.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the history of a record: a popup over the record with the changes
+        newest first - time, who, what happened, the part of the record, a bulk action, the link
+        to the audit log and the changed fields "old → new" (the first values of a creation
+        folded, long values shortened); "Načíst starší" at the end.
+    @dependencies: RecordHistoryComponent
+-->
+<app-admin-modal size="lg" level="prompt" [heading]="text('title')" [subheading]="subheading" (dismissed)="closed.emit()">
+  @if (failed && !entries.length) {
+    <p class="rh-state rh-state--error" role="alert">
+      {{ text('load_error') }}
+      <button type="button" class="rh-more" (click)="retry()">{{ text('retry') }}</button>
+    </p>
+  } @else if (!loading && meta && !entries.length) {
+    <p class="rh-state">{{ text('empty') }}</p>
+  }
+
+  @if (entries.length) {
+    <ol class="rh-timeline">
+      @for (entry of entries; track entry.id) {
+        <li class="rh-entry" [attr.data-event]="entry.event">
+          <div class="rh-head">
+            <time class="rh-time" [attr.datetime]="entry.at">{{ timeOf(entry) }}</time>
+            <span class="rh-event">{{ eventOf(entry) }}</span>
+            @if (partOf(entry); as part) {
+              <span class="rh-part">{{ part }}</span>
+            }
+          </div>
+          <div class="rh-meta">
+            <span class="rh-actor" [attr.data-actor]="entry.actor.type">{{ actorOf(entry) }}</span>
+            @if (entry.batch_size > 1) {
+              <span class="rh-batch">{{ batchOf(entry) }}</span>
+            }
+            @if (entry.has_log && logUrl; as url) {
+              <!-- a new tab: the popup (and an unsaved form under it) stays; "opener" (same origin) copies
+                   the sessionStorage - the new tab keeps the account of this one (AuthService slot) -->
+              <a class="rh-log" [routerLink]="url" [queryParams]="logQuery(entry)" target="_blank" rel="opener">{{ text('open_log') }}<span class="rh-visually-hidden"> ({{ text('new_tab') }})</span></a>
+            }
+          </div>
+
+          @if (entry.changes.length) {
+            @if (entry.event === 'created') {
+              <button type="button" class="rh-fold" [attr.aria-expanded]="!isFolded(entry)" (click)="toggleEntry(entry)">
+                <span aria-hidden="true">{{ isFolded(entry) ? '▸' : '▾' }}</span> {{ initialValuesOf(entry) }}
+              </button>
+            }
+            @if (!isFolded(entry)) {
+              <dl class="rh-changes">
+                @for (change of entry.changes; track change.field) {
+                  <div class="rh-change">
+                    <dt class="rh-field">{{ fieldOf(change, entry) }}</dt>
+                    <dd class="rh-values">
+                      @if (change.hidden) {
+                        <span class="rh-hidden">{{ text('value_hidden') }}</span>
+                      } @else {
+                        @if (entry.event !== 'created') {
+                          @let oldValue = valueOf(change, 'old', entry);
+                          @let oldKey = valueKey(entry, change, 'old');
+                          <span class="rh-old" [class.rh-empty]="isEmpty(change, 'old')" [attr.title]="referenceOf(change, 'old')">{{ shown(oldValue, oldKey) }}</span>
+                          @if (isLong(oldValue)) {
+                            <button type="button" class="rh-more" (click)="toggleValue(oldKey)">{{ wholeValues.has(oldKey) ? text('show_less') : text('show_more') }}</button>
+                          }
+                          <span class="rh-arrow" aria-hidden="true">→</span>
+                          <span class="rh-visually-hidden">{{ text('changed_to') }}</span>
+                        }
+                        @let newValue = valueOf(change, 'new', entry);
+                        @let newKey = valueKey(entry, change, 'new');
+                        <span class="rh-new" [class.rh-empty]="isEmpty(change, 'new')" [attr.title]="referenceOf(change, 'new')">{{ shown(newValue, newKey) }}</span>
+                        @if (isLong(newValue)) {
+                          <button type="button" class="rh-more" (click)="toggleValue(newKey)">{{ wholeValues.has(newKey) ? text('show_less') : text('show_more') }}</button>
+                        }
+                        @if (change.truncated) {
+                          <span class="rh-truncated">{{ text('value_truncated') }}</span>
+                        }
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            }
+          }
+        </li>
+      }
+    </ol>
+  }
+
+  @if (loading) {
+    <p class="rh-state" aria-live="polite">{{ text('loading') }}</p>
+  } @else if (failed && entries.length) {
+    <p class="rh-state rh-state--error" role="alert">
+      {{ text('load_error') }}
+      <button type="button" class="rh-more" (click)="retry()">{{ text('retry') }}</button>
+    </p>
+  }
+
+  <ng-container modal-footer>
+    @if (hasMore) {
+      <button type="button" class="am-btn am-btn--secondary rh-load-more" [disabled]="loading" (click)="loadMore()">{{ text('load_more') }}</button>
+    }
+    <button type="button" class="am-btn am-btn--secondary" (click)="closed.emit()">{{ i18n.getValue('shared.close') }}</button>
+  </ng-container>
+</app-admin-modal>

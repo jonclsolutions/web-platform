@@ -34,6 +34,7 @@ final class WebSchema
 
         // FAQ and open positions (migration 2026_11_11_000000_create_web_faq_and_jobs).
         Schema::create('web_faq_categories', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->json('name_i18n')->nullable();
             $t->unsignedInteger('sort_order')->default(0);
@@ -41,6 +42,7 @@ final class WebSchema
         });
 
         Schema::create('web_faq_items', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->foreignId('category_id')->constrained('web_faq_categories')->cascadeOnDelete();
             $t->json('question_i18n')->nullable();
@@ -50,6 +52,7 @@ final class WebSchema
         });
 
         Schema::create('web_jobs', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->string('slug', 80)->unique();
             foreach (['title', 'summary', 'type', 'location'] as $field) {
@@ -61,6 +64,7 @@ final class WebSchema
         });
 
         Schema::create('web_job_sections', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->foreignId('job_id')->constrained('web_jobs')->cascadeOnDelete();
             $t->json('heading_i18n')->nullable();
@@ -72,6 +76,7 @@ final class WebSchema
         // 2026_11_13_000000_web_references_category_text).
 
         Schema::create('web_references', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->json('category_i18n')->nullable();
             $t->string('duration', 50)->nullable();
@@ -86,6 +91,7 @@ final class WebSchema
         });
 
         Schema::create('web_reference_features', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->foreignId('reference_id')->constrained('web_references')->cascadeOnDelete();
             $t->json('text_i18n')->nullable();
@@ -94,6 +100,7 @@ final class WebSchema
         });
 
         Schema::create('web_reference_stack', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->foreignId('reference_id')->constrained('web_references')->cascadeOnDelete();
             $t->json('label_i18n')->nullable();
@@ -104,6 +111,7 @@ final class WebSchema
 
         // Knowledge base (migration 2026_11_20_000000_create_web_knowledge_base).
         Schema::create('web_kb_sections', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->boolean('is_intro')->default(false);
             $t->json('heading_i18n')->nullable();
@@ -115,6 +123,7 @@ final class WebSchema
         });
 
         Schema::create('web_kb_items', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->foreignId('section_id')->constrained('web_kb_sections')->cascadeOnDelete();
             $t->json('title_i18n')->nullable();
@@ -136,6 +145,7 @@ final class WebSchema
         });
 
         Schema::create('web_raw_request_commissions', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->string('thema');
             $t->string('contact_email');
@@ -153,6 +163,7 @@ final class WebSchema
         });
 
         Schema::create('web_job_applications', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->string('first_name', 100);
             $t->string('last_name', 100);

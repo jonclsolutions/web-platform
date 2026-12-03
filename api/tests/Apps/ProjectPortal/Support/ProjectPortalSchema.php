@@ -43,6 +43,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_sales_leads', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('public_token', 64)->nullable()->unique();
             $t->timestamp('public_token_used_at')->nullable();
@@ -71,6 +72,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_sales_orders', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('lead_id')->nullable();
             $t->string('salesman_name')->nullable();
@@ -95,6 +97,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_projects', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('lead_id')->nullable();
             $t->unsignedInteger('order_id')->nullable()->unique();
@@ -120,6 +123,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_project_checkpoints', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('project_id');
             $t->string('label');
@@ -136,6 +140,7 @@ final class ProjectPortalSchema
         // Client accounts of the portal (migration 2026_11_18_000000_web_project_portal_accounts).
 
         Schema::create('project_portal_project_accounts', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('project_id');
             $t->string('username', 64);
@@ -179,6 +184,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_project_threads', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('project_id');
             $t->string('subject');
@@ -195,6 +201,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_project_thread_messages', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('thread_id');
             $t->string('author_type', 20);
@@ -226,6 +233,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_project_updates', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('project_id');
             $t->string('title', 200);
@@ -240,6 +248,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_project_approvals', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('project_id');
             $t->unsignedInteger('checkpoint_id')->nullable();
@@ -258,6 +267,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_project_approval_decisions', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('approval_id');
             $t->string('decision', 20);
@@ -279,6 +289,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_project_templates', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('name', 160);
             $t->text('description')->nullable();
@@ -286,6 +297,7 @@ final class ProjectPortalSchema
         });
 
         Schema::create('project_portal_project_template_checkpoints', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('template_id');
             $t->string('label');

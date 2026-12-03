@@ -500,5 +500,13 @@
     "kind_web_references_missing": "Missing reference translations",
     "kind_web_kb_missing": "Missing knowledge base translations",
     "kind_web_inquiry_email_missing": "Empty texts of the inquiry e-mail"
+  },
+  "record-history": {
+    "field_cv_path": "CV (file)",
+    "field_message": "Message",
+    "field_position_name": "Position",
+    "field_privacy_consent_at": "Privacy consent",
+    "field_state": "State",
+    "field_thema": "Topic"
   }
 }

@@ -11,6 +11,7 @@
  *   never another block - blocks do not nest) and a WebP thumbnail. Templates use it through
  *   block instances (usage `template` → `block`), so a change of the block shows in every
  *   template; a used block cannot be deleted. `version` rises with every save of the editor.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies BelongsToWorkspace, SoftDeletes, CreatorUsage, WorkspaceFiles.
  */
 
@@ -21,6 +22,7 @@ use App\Apps\JsCreator\Support\WorkspaceFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -38,7 +40,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CreatorBlock extends Model
 {
-    use BelongsToWorkspace, SoftDeletes;
+    use BelongsToWorkspace, SoftDeletes, HasAuthorship;
 
     /** @description Owner type of the usages of a block (its images and fonts). */
     public const USAGE_OWNER = 'block';

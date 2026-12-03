@@ -17,6 +17,7 @@ import * as Core from '../../../shared/imports/core-providers';
 import { BadgeTones } from '../../components/builders/badge-tones';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, getPasswordErrorMessage } from '../../../shared/constants/password-policy';
+import { authorshipColumns, authorshipFilterColumns } from '../../components/record-history/record-history';
 
 const SECTION = 'administrators';
 
@@ -167,6 +168,8 @@ export function createTableColumns(i18n: AdminLocalizationService): Core.ColumnD
     { key: 'status_label', header: i18n.getValue(`${SECTION}.col_status`), type: 'text', tones: ACCOUNT_STATUS_TONES, toneKey: 'status' },
     { key: 'enable_2fa', header: i18n.getValue(`${SECTION}.col_2fa`), type: 'boolean' },
     { key: 'last_login_at', header: i18n.getValue(`${SECTION}.col_last_login`), type: 'date', format: 'short' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -192,6 +195,8 @@ export function createFilterColumns(i18n: AdminLocalizationService): Core.Filter
       options: ACCOUNT_STATUSES.map(status => ({ value: status, label: i18n.getValue(`${SECTION}.status_${status}`) })),
       placeholder: i18n.getValue(`${SECTION}.filter_status_placeholder`), canSort: false,
     },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 

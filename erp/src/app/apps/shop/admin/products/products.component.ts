@@ -37,6 +37,8 @@ import { PageHeaderComponent } from '../../../../admin/components/page-header/pa
 import { AdminModalComponent } from '../../../../admin/components/admin-modal/admin-modal.component';
 import { RecordActionsComponent } from '../../../../admin/components/record-actions/record-actions.component';
 import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
+import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
+import { HistoryFieldsMemo } from '../../../../admin/components/record-history/record-history';
 
 /** Image types the API takes for product and variant images (`mimes:jpeg,png,jpg,webp`). */
 export const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -47,7 +49,7 @@ export const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, RecordActionsComponent],
+  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
   templateUrl: './products.component.html',
   styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', './products.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -55,6 +57,9 @@ export const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export class ProductsComponent extends BaseDataComponent<Product> implements OnInit, OnDestroy {
   /** `accept` of the image inputs - only the types the API takes. */
   readonly imageAccept = PRODUCT_IMAGE_TYPES.join(',');
+
+  /** Labels / choices of the fields for the history of a product (issue #82). */
+  readonly historyFields = new HistoryFieldsMemo();
 
   override apiEndpoint: string = 'shop/products';
 

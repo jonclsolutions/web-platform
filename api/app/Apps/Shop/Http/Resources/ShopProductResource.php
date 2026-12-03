@@ -6,6 +6,7 @@
  * @author JS
  * @created 2026
  * @description Resource transformation for products including categories, suppliers, and variants.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  */
 
 namespace App\Apps\Shop\Http\Resources;
@@ -13,13 +14,14 @@ namespace App\Apps\Shop\Http\Resources;
 use Illuminate\Http\Request;
 use App\Apps\Shop\Http\Resources\Concerns\DetectsPublicShopRequest;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 /**
  * @description Transforms the ShopProduct model into a comprehensive JSON response for the store frontend.
  */
 class ShopProductResource extends JsonResource
 {
-    use DetectsPublicShopRequest;
+    use DetectsPublicShopRequest, WithAuthorship;
 
     /**
      * Transform the resource into an array.
@@ -69,6 +71,6 @@ class ShopProductResource extends JsonResource
             'created_at'          => $this->created_at->toIso8601String(),
             'updated_at'          => $this->updated_at->toIso8601String(),
             'deleted_at'          => $this->deleted_at?->toIso8601String(),
-        ];
+        ] + $this->authorshipFields($request);
     }
 }

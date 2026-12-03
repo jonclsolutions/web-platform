@@ -11,6 +11,7 @@ import { AdminLocalizationService } from '../../../../core/services/admin-locali
 import { mapLabeledOptions } from '../../../../admin/components/builders/labeled-options';
 import { RowButton } from '../../../../admin/components/builders/row-button-builder/row-button';
 import { BadgeTones } from '../../../../admin/components/builders/badge-tones';
+import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
 const SECTION = 'shop-orders';
 
@@ -94,6 +95,8 @@ export function createOrderColumns(i18n: AdminLocalizationService): Core.ColumnD
     { key: 'payment_status_label', header: i18n.getValue(`${SECTION}.col_payment`), type: 'text', tones: PAYMENT_STATUS_TONES, toneKey: 'payment_status' },
     { key: 'final_amount', header: i18n.getValue(`${SECTION}.col_total`), type: 'currency' },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -119,6 +122,8 @@ export function createFilterColumns(i18n: AdminLocalizationService): Core.Filter
     { key: 'order_number', header: i18n.getValue(`${SECTION}.col_order_number`), type: 'text', canSort: true, placeholder: i18n.getValue(`${SECTION}.filter_order_number_placeholder`) },
     { key: 'customer_email', header: i18n.getValue(`${SECTION}.details_email`), type: 'text', canSort: true, placeholder: '' },
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', canSort: true, placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`) },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 

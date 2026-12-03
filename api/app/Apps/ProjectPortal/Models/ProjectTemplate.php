@@ -8,6 +8,7 @@
  * @description Template of a project: a named list of checkpoints (title, description, due date
  *   as days after the start) used when a project is created or added to an existing one, or
  *   saved from an existing project.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies ProjectTemplateCheckpoint, Project
  */
 
@@ -16,9 +17,12 @@ namespace App\Apps\ProjectPortal\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use App\Models\Concerns\HasAuthorship;
 
 class ProjectTemplate extends Model
 {
+    use HasAuthorship;
+
     /** @description Database table of the model. */
     protected $table = 'project_portal_project_templates';
 

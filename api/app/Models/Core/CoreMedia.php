@@ -8,12 +8,14 @@
  * @description A medium of a public page changed in the admin (a "slot" of an application -
  *   AppManifest::mediaSlots()). No row = the page shows its default file. Written only by
  *   App\Support\Media\MediaStore.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies table core_media
  */
 
 namespace App\Models\Core;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -30,6 +32,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CoreMedia extends Model
 {
+    use HasAuthorship;
+
     protected $table = 'core_media';
 
     protected $fillable = [

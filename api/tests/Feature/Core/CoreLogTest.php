@@ -136,6 +136,22 @@ class CoreLogTest extends TestCase
     }
 
     /**
+     * @description Rows of the same second keep the order they were written in - the id follows
+     *   the direction of the time (2026-12-03: "Updated" listed above "Created" of one action).
+     * @input Three rows of the same second; GET sorted by time descending, then ascending.
+     * @output ids descending, then ascending.
+     */
+    public function test_rows_of_one_second_in_written_order(): void
+    {
+        $this->signIn($this->userWith(['core-logs-view']));
+        $at = now()->startOfSecond();
+        $ids = array_map(fn () => $this->log(['created_at' => $at])->id, [1, 2, 3]);
+
+        $this->getJson('/api/core/logs?sort_by=created_at&sort_direction=desc')->assertJsonPath('data.*.id', array_reverse($ids));
+        $this->getJson('/api/core/logs?sort_by=created_at&sort_direction=asc')->assertJsonPath('data.*.id', $ids);
+    }
+
+    /**
      * @description The detail returns one row incl. decoded context; unknown id is 404.
      * @input Row with context_data, GET /{id}, /999.
      * @output 200 with context_data; 404.

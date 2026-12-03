@@ -11,6 +11,7 @@
  */
 import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
+import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
 const SECTION = 'shop-products';
 
@@ -108,6 +109,8 @@ export function createFilterColumns(i18n: AdminLocalizationService): Core.Filter
     },
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: '', canSort: true },
     { key: 'price_eur', header: i18n.getValue(`${SECTION}.col_price`), type: 'hidden', placeholder: '', canSort: true },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 
@@ -121,6 +124,8 @@ export function createProductColumns(i18n: AdminLocalizationService): Core.Colum
     { key: 'price_eur', header: i18n.getValue(`${SECTION}.col_price`), type: 'currency', currencyCode: 'EUR', mobile: 'meta' },
     { key: 'stock_quantity', header: i18n.getValue(`${SECTION}.col_stock`), type: 'text', mobile: 'meta', width: 'fit' },
     { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 

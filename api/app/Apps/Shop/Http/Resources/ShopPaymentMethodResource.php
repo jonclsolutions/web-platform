@@ -6,6 +6,7 @@
  * @author JS
  * @created 2026
  * @description Resource transformation for shop payment methods.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  */
 
 namespace App\Apps\Shop\Http\Resources;
@@ -13,13 +14,14 @@ namespace App\Apps\Shop\Http\Resources;
 use Illuminate\Http\Request;
 use App\Apps\Shop\Http\Resources\Concerns\DetectsPublicShopRequest;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 /**
  * @description Transforms payment method configuration and metadata for frontend checkout display.
  */
 class ShopPaymentMethodResource extends JsonResource
 {
-    use DetectsPublicShopRequest;
+    use DetectsPublicShopRequest, WithAuthorship;
 
     /**
      * Transform the resource into an array.
@@ -56,6 +58,6 @@ class ShopPaymentMethodResource extends JsonResource
             unset($data['config']);
         }
 
-        return $data;
+        return $data + $this->authorshipFields($request);
     }
 }

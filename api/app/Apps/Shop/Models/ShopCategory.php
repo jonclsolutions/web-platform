@@ -6,6 +6,8 @@
  * @author JS
  * @created 2026
  * @description Model representing product categories in the shop system.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\Shop\Models;
@@ -14,6 +16,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages hierarchical product categories and their relationship to products.
@@ -25,6 +29,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class ShopCategory extends Model
 {
+    use HasAuthorship, HasHistory;
+
     /**
      * @var array<int, string> The attributes that are mass assignable.
      */

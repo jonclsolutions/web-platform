@@ -6,6 +6,8 @@
  * @author JS
  * @created 2025
  * @description Core User model representing authentication and profile data.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Models;
@@ -18,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages user credentials, profile information, and role-based access
@@ -33,7 +37,10 @@ use Laravel\Sanctum\HasApiTokens;
  */
 class User extends Authenticatable
 {
-    use HasApiTokens, Notifiable, SoftDeletes;
+    use HasApiTokens, Notifiable, SoftDeletes, HasAuthorship, HasHistory;
+
+    /** @description Attributes the application changes by itself - no author / history change (issue #82). */
+    public const UNTRACKED_ATTRIBUTES = ['last_login_at', 'ui_theme'];
 
     /**
      * @description Role names for which 2FA is ALWAYS forced, regardless of any DB

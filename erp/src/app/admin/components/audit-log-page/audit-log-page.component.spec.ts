@@ -67,10 +67,10 @@ describe('AuditLogPageComponent', () => {
     expect(component.tableColumns.map(c => c.key)).toEqual(['id', 'created_at', 'user_plain', 'event_type', 'module', 'description', 'origin']);
     expect(component.tableColumns[1].header).toBe('audit-log.col_time');
     expect(component.buttons.map(b => [b.action, b.header_name])).toEqual([['details', 'audit-log.btn_details']]);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['event_type', 'module', 'user_plain', 'origin', 'description', 'created_at', 'id']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['event_type', 'module', 'user_plain', 'origin', 'description', 'created_at', 'id', 'request_id']);
     expect(component.filterColumns.find(c => c.key === 'created_at')).toEqual(jasmine.objectContaining({ type: 'date', canSort: true }));
     expect(component.filterColumns.find(c => c.key === 'id')).toEqual(jasmine.objectContaining({ type: 'number' }));
-    expect(component.detailsColumns.map(c => c.key)).toEqual(['id', 'created_at', 'event_type', 'module', 'description', 'author_label', 'origin', 'affected_label', 'changes_text', 'context_text']);
+    expect(component.detailsColumns.map(c => c.key)).toEqual(['id', 'created_at', 'event_type', 'module', 'description', 'author_label', 'origin', 'affected_label', 'changes_text', 'context_text', 'request_id']);
     expect(component.inputDefinitions.map(d => d.column_name)).toEqual(['event_type', 'module']);
   });
 
@@ -92,6 +92,51 @@ describe('AuditLogPageComponent', () => {
     (component as any).applyLinkPreset();
     expect(component.filters['preset']).toBeUndefined();
     expect(component.linkFilterLabel).toBeNull();
+  });
+
+  /**
+   * @description `?request=<id>` (the link of an entry of the history of a record, issue #82):
+   *   the rows of that action as a condition of the filter builder, the panel open; anything that
+   *   is not the id of a request is ignored; the field is offered in the filter and the detail.
+   * @input route query request=<uuid>; then request=nonsense.
+   * @output conditions [{request_id eq uuid}], filters visible, the parameter dropped from the
+   *   address, the bar preset_request; "Zobrazit vše" drops only that condition (a preset bar its
+   *   own); nonsense: no conditions, still dropped; a request_id filter field and detail column.
+   */
+  it('shows the rows of one request of a link', () => {
+    const id = '0f0e0d0c-0b0a-4908-8706-050403020100';
+    const navigate = spyOn((component as any).router, 'navigate').and.resolveTo(true);
+    (component as any).route = { snapshot: { queryParamMap: convertToParamMap({ request: id }) } };
+    (component as any).applyLinkPreset();
+    expect(JSON.parse(component.filters['conditions'] as string)).toEqual([{ f: 'request_id', o: 'eq', v: id }]);
+    expect(component.isFilterVisible).toBeTrue();
+    // the parameter leaves the address, the bar of the link names it (audit #8)
+    expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { request: null }, replaceUrl: true }));
+    expect(component.linkFilterLabel).toBe('audit-log.preset_request');
+    // "Zobrazit vše" drops only the condition of the action
+    const refresh = spyOn(component, 'refreshData');
+    component.filters = { ...component.filters, conditions: JSON.stringify([{ f: 'request_id', o: 'eq', v: id }, { f: 'module', o: 'eq', v: 'User' }]) };
+    component.clearLinkPreset();
+    expect(JSON.parse(component.filters['conditions'] as string)).toEqual([{ f: 'module', o: 'eq', v: 'User' }]);
+    expect(refresh).toHaveBeenCalled();
+    component.filters = { ...component.filters, conditions: JSON.stringify([{ f: 'request_id', o: 'eq', v: id }]) };
+    component.clearLinkPreset();
+    expect(component.filters['conditions']).toBeUndefined();
+    expect(component.linkFilterLabel).toBeNull();
+    // without a request a preset bar keeps its own clearing
+    component.filters = { preset: 'errors' };
+    const base = spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'clearLinkPreset');
+    component.clearLinkPreset();
+    expect(base).toHaveBeenCalled();
+    navigate.calls.reset();
+
+    component.filters = { sort_by: 'created_at', sort_direction: 'desc' };
+    (component as any).route = { snapshot: { queryParamMap: convertToParamMap({ request: 'nonsense' }) } };
+    (component as any).applyLinkPreset();
+    expect(component.filters['conditions']).toBeUndefined();
+    expect(navigate).toHaveBeenCalled();
+    expect(component.filterColumns.some(f => f.key === 'request_id')).toBeTrue();
+    expect(component.detailsColumns.some(c => c.key === 'request_id')).toBeTrue();
   });
 
   /**

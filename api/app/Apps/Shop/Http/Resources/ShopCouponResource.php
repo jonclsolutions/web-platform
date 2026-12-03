@@ -6,18 +6,22 @@
  * @author JS
  * @created 2026
  * @description Resource transformation for shop discount coupons.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  */
 
 namespace App\Apps\Shop\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 /**
  * @description Transforms ShopCoupon model data into standardized ISO-8601 compliant JSON.
  */
 class ShopCouponResource extends JsonResource
 {
+    use WithAuthorship;
+
     /**
      * Transform the resource into an array.
      *
@@ -42,6 +46,6 @@ class ShopCouponResource extends JsonResource
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
             'deleted_at' => $this->deleted_at ? $this->deleted_at->toIso8601String() : null,
-        ];
+        ] + $this->authorshipFields($request);
     }
 }

@@ -70,6 +70,8 @@ class FaqAndJobsTest extends TestCase
         $migration = require app_path('Apps/Web/Database/Migrations/2026_11_11_000000_create_web_faq_and_jobs.php');
         $migration->down();
         $migration->up();
+        // The author of a record (issue #82) - the real migration after the recreated tables.
+        (require app_path('Apps/Web/Database/Migrations/2026_12_03_000001_add_authorship_to_web_records.php'))->up();
     }
 
     /**

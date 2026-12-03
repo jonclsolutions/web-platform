@@ -10,6 +10,7 @@
  *   texts of the fields, library images of image fields, crops (per template) and the text of
  *   the post typed by hand - for one template (`template_id`) or one set (`set_id`). Photos of
  *   the computer are never part of it (they never leave the browser).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies BelongsToWorkspace, PresetValues (shape of `values`).
  */
 
@@ -17,6 +18,7 @@ namespace App\Apps\JsCreator\Models;
 
 use App\Apps\JsCreator\Models\Concerns\BelongsToWorkspace;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -29,7 +31,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CreatorPreset extends Model
 {
-    use BelongsToWorkspace;
+    use BelongsToWorkspace, HasAuthorship;
 
     /** @description Most presets of one template / set. */
     public const MAX_PER_OWNER = 50;

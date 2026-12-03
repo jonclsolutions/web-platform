@@ -30,6 +30,7 @@ final class JsServersSchema
     {
         TestSchema::auditLog('js_servers_logs');
         Schema::create('js_servers_servers', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->string('name', 120);
             $t->string('domain', 253)->unique();
@@ -66,6 +67,7 @@ final class JsServersSchema
             $t->unique(['server_id', 'nonce']);
         });
         Schema::create('js_servers_recipients', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->unsignedInteger('user_id')->unique();
             $t->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();

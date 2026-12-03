@@ -15,6 +15,7 @@
 
 namespace App\Models\Core;
 
+use App\Support\Audit\Actor;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $module
  * @property string|null $description
  * @property array|null $context_data Event details.
+ * @property string|null $request_id Id of the request / queued job that wrote the row (issue #82).
  * @property \Illuminate\Support\Carbon|null $created_at
  */
 abstract class AuditLog extends Model
@@ -52,7 +54,7 @@ abstract class AuditLog extends Model
     protected $fillable = [
         'origin', 'event_type', 'module', 'description',
         'affected_entity_type', 'affected_entity_id', 'user_id',
-        'context_data', 'user_id_plain', 'user_plain',
+        'context_data', 'user_id_plain', 'user_plain', 'request_id',
     ];
 
     /**
@@ -66,13 +68,16 @@ abstract class AuditLog extends Model
     ];
 
     /**
-     * @description A new row gets the time of the application (see $timestamps).
+     * @description A new row gets the time of the application (see $timestamps) and the id of
+     *   the request / queued job that writes it (Actor, issue #82 - the link from the history of a
+     *   record to its log rows).
      * @return void
      */
     protected static function booted(): void
     {
         static::creating(function (AuditLog $log): void {
             $log->created_at ??= now();
+            $log->request_id ??= app(Actor::class)->requestId();
         });
     }
 

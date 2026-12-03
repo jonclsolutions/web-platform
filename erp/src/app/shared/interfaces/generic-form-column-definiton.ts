@@ -16,8 +16,10 @@ export interface ColumnDefinition {
   /**
    * 'avatar': the value is the signed URL of a profile photo (null = the default image).
    * 'count': a number shown as a highlighted pill when above zero, empty otherwise (e.g. unread messages).
+   * 'author': who created / changed the record (issue #82) - the e-mail of an admin, otherwise
+   *   "Systém", "Veřejnost", "Neznámé" (authorshipColumns() of record-history.ts).
    */
-  type: 'text' | 'number' | 'currency' | 'date' | 'boolean' | 'image' | 'link' | 'avatar' | 'count';
+  type: 'text' | 'number' | 'currency' | 'date' | 'boolean' | 'image' | 'link' | 'avatar' | 'count' | 'author';
   format?: string;
   hidden?: boolean;
   currencyCode?: 'CZK' | 'EUR' | 'USD' | 'GBP' | string;

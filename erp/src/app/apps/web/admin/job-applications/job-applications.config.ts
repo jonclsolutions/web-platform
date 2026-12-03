@@ -14,6 +14,7 @@ import { AdminLocalizationService } from '../../../../core/services/admin-locali
 import { mapLabeledOptions } from '../../../../admin/components/builders/labeled-options';
 import { BadgeTones } from '../../../../admin/components/builders/badge-tones';
 import { LegalVersionSummary, consentProofText } from '../../../../admin/shared-date/consent-proof';
+import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
 const SECTION = 'job-applications';
 
@@ -99,6 +100,8 @@ export function createJobApplicationColumns(i18n: AdminLocalizationService): Cor
     { key: 'position_name', header: i18n.getValue(`${SECTION}.col_position`), type: 'text' },
     { key: 'state', header: i18n.getValue(`${SECTION}.col_state`), type: 'text', tones: JOB_APPLICATION_STATE_TONES },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_received`), type: 'date', format: 'short' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -121,6 +124,8 @@ export function createJobApplicationFilterColumns(i18n: AdminLocalizationService
     { key: 'email', header: i18n.getValue(`${SECTION}.details_email`), type: 'text', placeholder: '', canSort: true },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_received`), type: 'date', placeholder: '', canSort: true },
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 
@@ -143,12 +148,12 @@ export function createJobApplicationDetailsColumns(i18n: AdminLocalizationServic
 
 /**
  * @description Display value of the consent kept with a record of the public form (VP-13):
- *   "30. 11. 2026 14:05 · version 3 (cz)", or "not recorded" (older records, records created in
- *   the administration).
+ *   "30. 11. 2026 14:05 · version 3 (cz)", "not required" (created in the administration) or
+ *   "not recorded" (older records).
  * @param record Record of the API.
  * @param i18n Admin translations.
  * @returns The record with `consent_label`.
  */
-export function withConsentLabel<T extends { privacy_consent_at?: string | null; privacy_policy?: LegalVersionSummary | null }>(record: T, i18n: AdminLocalizationService): T & { consent_label: string } {
-  return { ...record, consent_label: consentProofText(record.privacy_consent_at, record.privacy_policy, i18n, 'shared.consent_version', 'shared.consent_not_recorded') };
+export function withConsentLabel<T extends { privacy_consent_at?: string | null; privacy_policy?: LegalVersionSummary | null; created_by_type?: string | null }>(record: T, i18n: AdminLocalizationService): T & { consent_label: string } {
+  return { ...record, consent_label: consentProofText(record.privacy_consent_at, record.privacy_policy, i18n, 'shared.consent_version', 'shared.consent_not_recorded', record.created_by_type) };
 }

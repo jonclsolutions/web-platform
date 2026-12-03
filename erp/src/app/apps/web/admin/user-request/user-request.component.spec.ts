@@ -61,9 +61,9 @@ describe('UserRequestComponent', () => {
     expect(component.buttons.map(b => [b.display_name, b.permission])).toEqual([
       ['user-request.btn_details', undefined], ['user-request.btn_edit', 'web-user-requests-update'], ['user-request.btn_delete', 'web-user-requests-delete']
     ]);
-    expect(component.userRequestColumns.map(c => c.key)).toEqual(['id', 'thema', 'contact_email', 'status', 'priority', 'created_at']);
+    expect(component.userRequestColumns.map(c => c.key)).toEqual(['id', 'thema', 'contact_email', 'status', 'priority', 'created_at', 'created_by_label', 'updated_by_label']);
     expect(component.trashUserRequestColumns.map(c => c.key)).toEqual(['id', 'thema', 'contact_email', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['status', 'priority', 'thema', 'contact_email', 'contact_phone', 'created_at', 'id']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['status', 'priority', 'thema', 'contact_email', 'contact_phone', 'created_at', 'id', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
     expect(component.detailsColumns.length).toBe(12);
     expect(component.detailsColumns.find(c => c.key === 'consent_label')!.displayName).toBe('user-request.details_consent');
     expect(component.t('btn_edit')).toBe('user-request.btn_edit');

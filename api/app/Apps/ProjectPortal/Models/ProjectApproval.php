@@ -11,6 +11,9 @@
  *   and time - the record of what the client agreed to. The supplier can ask again after changes
  *   (pending again) or cancel the request.
  * @property string $status pending | approved | changes_requested | cancelled
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - a part, its changes go into the history of
+ *   its record (historyParent()).
  * @dependencies Project, ProjectCheckpoint, ProjectApprovalDecision, CoreAttachment, User
  */
 
@@ -22,9 +25,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 class ProjectApproval extends Model
 {
+    use HasAuthorship, HasHistory;
+
     /** @description Database table of the model. */
     protected $table = 'project_portal_project_approvals';
 
@@ -81,5 +88,14 @@ class ProjectApproval extends Model
     public function scopeVisibleToClient($query): void
     {
         $query->where('status', '!=', self::STATUS_CANCELLED);
+    }
+
+    /**
+     * @description The record whose history shows the changes of this part (HasHistory, issue #82).
+     * @return array{0: class-string, 1: int|null}
+     */
+    public function historyParent(): ?array
+    {
+        return [Project::class, $this->project_id];
     }
 }

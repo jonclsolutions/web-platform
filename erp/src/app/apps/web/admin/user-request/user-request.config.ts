@@ -32,6 +32,7 @@ import { mapLabeledOptions } from '../../../../admin/components/builders/labeled
 import { BadgeTones, IMPORTANCE_TONES } from '../../../../admin/components/builders/badge-tones';
 import { LegalVersionSummary, consentProofText } from '../../../../admin/shared-date/consent-proof';
 import { PHONE_FORM_PATTERN } from '../../../../shared/utils/phone-number';
+import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
 const SECTION = 'user-request';
 
@@ -173,7 +174,9 @@ export function createUserRequestColumns(i18n: AdminLocalizationService): Core.C
     { key: 'contact_email', header: i18n.getValue(`${SECTION}.col_email`), type: 'text' },
     { key: 'status', header: i18n.getValue(`${SECTION}.col_status`), type: 'text', tones: USER_REQUEST_STATUS_TONES },
     { key: 'priority', header: i18n.getValue(`${SECTION}.col_priority`), type: 'text', tones: IMPORTANCE_TONES },
-    { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' }
+    { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -196,6 +199,8 @@ export function createUserRequestFilterColumns(i18n: AdminLocalizationService): 
     { key: 'contact_phone', header: i18n.getValue(`${SECTION}.details_phone`), type: 'text', placeholder: '', canSort: false },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', placeholder: '', canSort: true },
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 
@@ -226,12 +231,12 @@ export function createUserRequestDetailsColumns(i18n: AdminLocalizationService):
 
 /**
  * @description Display value of the consent kept with a record of the public form (VP-13):
- *   "30. 11. 2026 14:05 · version 3 (cz)", or "not recorded" (older records, records created in
- *   the administration).
+ *   "30. 11. 2026 14:05 · version 3 (cz)", "not required" (created in the administration) or
+ *   "not recorded" (older records).
  * @param record Record of the API.
  * @param i18n Admin translations.
  * @returns The record with `consent_label`.
  */
-export function withConsentLabel<T extends { privacy_consent_at?: string | null; privacy_policy?: LegalVersionSummary | null }>(record: T, i18n: AdminLocalizationService): T & { consent_label: string } {
-  return { ...record, consent_label: consentProofText(record.privacy_consent_at, record.privacy_policy, i18n, 'shared.consent_version', 'shared.consent_not_recorded') };
+export function withConsentLabel<T extends { privacy_consent_at?: string | null; privacy_policy?: LegalVersionSummary | null; created_by_type?: string | null }>(record: T, i18n: AdminLocalizationService): T & { consent_label: string } {
+  return { ...record, consent_label: consentProofText(record.privacy_consent_at, record.privacy_policy, i18n, 'shared.consent_version', 'shared.consent_not_recorded', record.created_by_type) };
 }

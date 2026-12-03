@@ -86,6 +86,11 @@
 
 @if (showDetailsModal && selectedProductForDetail) {
   <app-admin-modal size="lg" [padded]="false" [heading]="'📋 ' + t('details_modal_title_prefix') + ': ' + selectedProductForDetail.name" (dismissed)="closeDetailsModal()">
+    <!-- Who created / changed the product last and its history (issue #82). -->
+    <div class="detail-authorship">
+      <app-record-authorship [item]="selectedProductForDetail" [recordName]="selectedProductForDetail.name"
+        [fieldLabels]="historyFields.of(detailsColumns, formFields).labels" [fieldOptions]="historyFields.of(detailsColumns, formFields).options" />
+    </div>
     <div class="modal-detail">
       <div class="detail-section">
         <h3>{{ t('section_basic_info') }}</h3>

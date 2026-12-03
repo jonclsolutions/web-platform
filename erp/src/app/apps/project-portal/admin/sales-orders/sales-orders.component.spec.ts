@@ -52,9 +52,9 @@ describe('SalesOrdersComponent', () => {
       ['details', undefined], ['generate_form', 'project-portal-projects-create'],
       ['edit', 'project-portal-sales-orders-update'], ['delete', 'project-portal-sales-orders-delete']
     ]);
-    expect(component.columns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_label', 'ico', 'project_label', 'created_at']);
+    expect(component.columns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_label', 'ico', 'project_label', 'created_at', 'created_by_label', 'updated_by_label']);
     expect(component.trashColumns.map(c => c.key)).toEqual(['id', 'client_name', 'salesman_name', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['client_name', 'client_email', 'ico', 'salesman_name', 'created_at', 'id', 'preset']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['client_name', 'client_email', 'ico', 'salesman_name', 'created_at', 'id', 'preset', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
     expect(component.filterColumns[6].quick).toBeTrue();
     expect((component.filterColumns[6] as any).options).toEqual([{ value: 'without_project', label: 'sales-orders.filter_without_project' }]);
     expect(component.detailsColumns.length).toBe(17);

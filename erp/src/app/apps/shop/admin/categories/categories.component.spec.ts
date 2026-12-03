@@ -150,21 +150,22 @@ describe('CategoriesComponent', () => {
     /**
      * @description Toolbar and row buttons follow the permissions; the status button shows the current state.
      * @input  granted ['shop-categories-view']; then all; active and inactive node
-     * @output addMain, addChild, edit, toggleStatus, delete hidden without permission; labels 'shop-categories.row_btn_active' / '…_inactive' with classes
+     * @output addMain, addChild, edit, toggleStatus, delete hidden without permission (history stays); labels 'shop-categories.row_btn_active' / '…_inactive' with classes
      */
     it('shows buttons by permission and state', fakeAsync(() => {
       init();
       ctx.permissions.granted = new Set(['shop-categories-view']);
       expect(component.toolbarButtons.find(b => b.action === 'addMain')!.showIf).toBeFalse();
       expect(component.toolbarButtons.find(b => b.action === 'expandAll')!.showIf).toBeUndefined();
-      expect(component.getRowButtons(node(1)!).every(b => b.showIf === false)).toBeTrue();
+      // the history needs only the view permission (issue #82)
+      expect(component.getRowButtons(node(1)!).filter(b => b.showIf !== false).map(b => b.action)).toEqual(['history']);
       ctx.permissions.granted = 'all';
       expect(component.toolbarButtons.map(b => b.action)).toEqual(['expandAll', 'collapseAll', 'addMain']);
       const active = component.getRowButtons(node(1)!).find(b => b.action === 'toggleStatus')!;
       const inactive = component.getRowButtons(node(3)!).find(b => b.action === 'toggleStatus')!;
       expect([active.label, active.class, active.showIf]).toEqual(['shop-categories.row_btn_active', 'btn-export', undefined]);
       expect([inactive.label, inactive.class]).toEqual(['shop-categories.row_btn_inactive', 'btn-filter']);
-      expect(component.getRowButtons(node(1)!).map(b => b.action)).toEqual(['addChild', 'edit', 'toggleStatus', 'delete']);
+      expect(component.getRowButtons(node(1)!).map(b => b.action)).toEqual(['addChild', 'edit', 'toggleStatus', 'history', 'delete']);
       expect(component.t('page_title')).toBe('shop-categories.page_title');
       discardPeriodicTasks();
     }));
@@ -196,8 +197,9 @@ describe('CategoriesComponent', () => {
 
     /**
      * @description Row actions call their handlers; unknown actions do nothing.
-     * @input  handleRowAction(addChild | edit | toggleStatus | delete | unknown, Elektro)
-     * @output initAddCategory(1), startEdit, toggleStatus, deleteCategory each once
+     * @input  handleRowAction(addChild | edit | toggleStatus | delete | unknown | history, Elektro)
+     * @output initAddCategory(1), startEdit, toggleStatus, deleteCategory each once; history opens
+     *   the history of the category
      */
     it('dispatches row actions', fakeAsync(() => {
       init();
@@ -205,6 +207,8 @@ describe('CategoriesComponent', () => {
       ['addChild', 'edit', 'toggleStatus', 'delete', 'unknown'].forEach(a => component.handleRowAction(a, node(1)!));
       expect(spies[0]).toHaveBeenCalledWith(1);
       spies.forEach(s => expect(s).toHaveBeenCalledTimes(1));
+      component.handleRowAction('history', node(1)!);
+      expect(component.historyCategory).toBe(node(1)!);
       component.handleToolbarAction('unknown');
       discardPeriodicTasks();
     }));
@@ -400,6 +404,40 @@ describe('CategoriesComponent', () => {
         return of([]);
       });
     });
+
+    /**
+     * @description On a phone the opened panel is scrolled into view (it is under the whole tree;
+     *   3rd round #32) - smoothly, without motion when the system asks for less; on a desktop not.
+     * @input  matchMedia phone + reduced motion false, then true, then a desktop; openProductPanel(Telefony)
+     * @output scrollIntoView({ behavior: 'smooth', block: 'start' }), then 'auto'; on the desktop no call
+     */
+    it('scrolls the panel into view on a phone', fakeAsync(() => {
+      init();
+      let phone = true;
+      let reduced = false;
+      spyOn(window, 'matchMedia').and.callFake((query: string) => ({ matches: query.includes('reduce') ? reduced : phone }) as MediaQueryList);
+      const scroll = spyOn(Element.prototype, 'scrollIntoView');
+      component.openProductPanel(node(2)!, click);
+      fixture.detectChanges();
+      tick();
+      expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+      reduced = true;
+      component.openProductPanel(node(2)!, click);
+      tick();
+      expect(scroll.calls.mostRecent().args[0]).toEqual({ behavior: 'auto', block: 'start' });
+      scroll.calls.reset();
+      phone = false;
+      component.openProductPanel(node(2)!, click);
+      tick();
+      expect(scroll).not.toHaveBeenCalled();
+      // no panel rendered (closed meanwhile) - nothing to scroll
+      phone = true;
+      component.openProductPanel(node(2)!, click);
+      component.closeProductPanel();
+      fixture.detectChanges();
+      tick();
+      expect(scroll).not.toHaveBeenCalled();
+    }));
 
     /**
      * @description Opening the panel loads the products of the category; the placeholder node has no panel.

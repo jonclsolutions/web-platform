@@ -973,6 +973,128 @@
         }
       ]
     },
+    "record-history": {
+      "navLabel": "Record history",
+      "header": "Record history - who created and changed what",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Every record with a detail (accounts, roles, inquiries, projects, orders, products, customers…) shows who created it and who changed it last. The History button shows all of its changes, like the history of a work item in Azure DevOps: when, who, what and from which value to which."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The history is separate and belongs to the record - unlike the [system log](kb:core-logs), which is the audit of the whole application (also refused actions and IP addresses). Whoever may see the detail of a record sees its history."
+            }
+          ]
+        },
+        {
+          "key": "chapter-01",
+          "heading": "01. Created by and Last changed by",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The detail of a record (and the edit window) has a bar above the values: Created by and Last changed by with the time. The time of Last changed by is the time of that change - fields the application changes by itself do not move it. Records older than this feature show Unknown with the time of their last change. The lists have the column Last changed by; Created by is in the filters and the export."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "E-mail of an administrator",
+                  "text": "A signed-in administrator made the change. The e-mail stays even when the account is deleted later."
+                },
+                {
+                  "title": "System",
+                  "text": "The server made the change itself: scheduled tasks, the queue, the nightly clean-up, an import started without a sign-in."
+                },
+                {
+                  "title": "Public",
+                  "text": "Someone outside made the change: a visitor of the website, a customer of the e-shop, a client in the project portal or a connected JS server."
+                },
+                {
+                  "title": "Unknown",
+                  "text": "The record was created or last changed before this feature was deployed."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "An import or a bulk action started by an administrator is written under his e-mail - also when it finishes later in the queue. Fields the application changes by itself (last sign-in, number of uses of a coupon, reports of a server…) do not change the author."
+            }
+          ]
+        },
+        {
+          "key": "chapter-02",
+          "heading": "02. History of changes",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Open the detail of the record (click a row of the list).",
+                "Click the History button in the bar above the values.",
+                "The changes are newest first: the time, what happened (Created, Changed, Deleted, Restored, Anonymised), who, and the changed fields old value → new value.",
+                "Load older changes with Load older."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Parts of a record",
+              "content": "Changes of the variants, prices and images of a product, the items of an order, the checkpoints, client accounts, approval requests, decisions of the client, news and conversations of a project and added or removed attachments are in the history of the record they belong to - labelled with the part (for example Variant: M)."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Initial values - the values of a creation are folded, click to unfold them. Fields left empty are listed as null (in italics).",
+                "A long text is shortened, Show all shows it whole. The server keeps a text longer than 10,000 characters shortened (shortened).",
+                "Passwords, tokens and other secrets only say changed (the value is not shown). So do fields you do not see in the detail (for example the internal note of your own account).",
+                "Bulk action: n records - the change was part of one bulk action (for example deleting several rows at once).",
+                "Changes of the role, permissions and categories of a product show the list before and after. References to other records (category, supplier, assignee…) show their name, the ID is in the tooltip. Changes in the same action that created the record (categories, a recount of the stock) are part of the entry Created."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-03",
+          "heading": "03. Link to the log",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Every change carries an action ID - the row the same action wrote into the log has it too. The link Entry in the log opens the log of the application (Core, Web, E-shop, Project portal, JS Servers) in a new tab, filtered to this one action - an unfinished form stays open. You see the link only when the action wrote something into the log (queued jobs, the scheduler and the public often write nothing) and you have access to that log. Above the table of the log a bar says Rows of one action from the history of a record, Show all drops the condition."
+            }
+          ]
+        },
+        {
+          "key": "chapter-04",
+          "heading": "04. Searching by the author",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "In the filters of a list add a condition Created by – who or Last changed by – who (Administrator, System, Public, Unknown), or Created by – e-mail and Last changed by – e-mail (a part of the e-mail of an administrator)."
+            }
+          ]
+        },
+        {
+          "key": "chapter-05",
+          "heading": "05. How long the history lives",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Moving to the trash and restoring are in the history. Deleting for good removes the whole history of the record and its parts.",
+                "Anonymising a customer deletes his history with the old personal data, only the entry Anonymised (who and when) stays.",
+                "The history of records deleted in bulk outside the usual deletion is removed by the nightly clean-up - by the next day at the latest.",
+                "The history is kept for records with a detail. The content of the website, legal texts, JS Creator and the calendar have the author only so far."
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "core-dashboard": {
       "navLabel": "System dashboard",
       "header": "System dashboard (Core)",
@@ -3521,7 +3643,8 @@
               "ordered": false,
               "items": [
                 "Open the account - on an entry about an account opens its page (only with access to the Accounts page).",
-                "Everything of this user, Everything from this IP - closes the details and filters the log."
+                "Everything of this user, Everything from this IP - closes the details and filters the log.",
+                "Action ID - the history of a record has the same ID; the link Entry in the log of the [record history](kb:record-history) filters the rows of one action."
               ]
             }
           ]

@@ -18,6 +18,8 @@
  * - DetailsBuilderComponent (embedded): the read-only values of the record popup.
  * - ConfirmDialogService: "discard the unsaved changes?" of the record popup.
  * - RecordActionsComponent: the actions of the record popup (left in the footer).
+ * - RecordAuthorshipComponent: who created / changed the record last and its history (issue #82)
+ *   above the form of the record popup (the read-only popup shows it in its values).
  * @note Record popup (`recordMode`, 2026-11): one popup opened by a click on a table row is
  *   both the edit form and the detail - read-only values (`detailColumns` that are not editable
  *   fields: ID, created, updated) as plain text above the form, the actions of the record
@@ -46,6 +48,8 @@ import { ItemDetailsColumns } from '../../../../shared/interfaces/item-details-c
 import { TableButtons } from '../../../../shared/interfaces/table-buttons';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { RecordActionsComponent } from '../../record-actions/record-actions.component';
+import { RecordAuthorshipComponent } from '../../record-history/record-authorship.component';
+import { AUTHORSHIP_TIME_KEYS, FieldOptions, HistoryFieldsMemo, hasAuthorship } from '../../record-history/record-history';
 
 /** Counter of the form ids (the save button in the frame's footer submits the form by its id). */
 let nextFormId = 0;
@@ -58,7 +62,7 @@ let nextFormId = 0;
 @Component({
   selector: 'app-form-builder',
   standalone: true,
-  imports: [FormsModule, PasswordRequirementsChecklistComponent, MultiFileUploadComponent, PasswordPolicyDirective, AvatarEditorComponent, AdminModalComponent, DetailsBuilderComponent, RecordActionsComponent],
+  imports: [FormsModule, PasswordRequirementsChecklistComponent, MultiFileUploadComponent, PasswordPolicyDirective, AvatarEditorComponent, AdminModalComponent, DetailsBuilderComponent, RecordActionsComponent, RecordAuthorshipComponent],
   templateUrl: './form-builder.component.html',
   styleUrls: ['../../../shared-styles/modal.css', './form-builder.component.css'],
 })
@@ -86,6 +90,19 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
   @Input() readOnly = false;
   /** Actions of the record - left in the footer (the row buttons the user may use, e.g. Delete). */
   @Input() recordActions: TableButtons[] = [];
+
+  /** Labels / choices of the fields for the history of the record (issue #82). */
+  private readonly historyFields = new HistoryFieldsMemo();
+
+  /** @description Labels of the fields of the page (the names in the history of the record). */
+  get historyLabels(): Record<string, string> {
+    return this.historyFields.of(this.detailColumns, this.inputDefinitions).labels;
+  }
+
+  /** @description Choices of the select fields of the page (values in the history by their labels). */
+  get historyOptions(): FieldOptions {
+    return this.historyFields.of(this.detailColumns, this.inputDefinitions).options;
+  }
 
   @Output() formSubmitted = new EventEmitter<any>();
   @Output() formCanceled = new EventEmitter<void>();
@@ -441,16 +458,19 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
   /**
    * @description Read-only values above the form of the record popup: the detail columns that
    *   are not a field of the form (e.g. ID, created, updated, the value of a hidden field) - a
-   *   locked field shown in the form is not repeated here.
+   *   locked field shown in the form is not repeated here; nor the times of a record with an
+   *   author - its bar above shows them (audit 2026-12-03 #10).
    */
   get infoColumns(): ItemDetailsColumns[] {
     if (!this.recordMode || this.readOnly) return [];
+    const authored = hasAuthorship(this.formDataToEdit);
     // A field shown in the form (also a locked one, e.g. the text of a client's order) is not
     // repeated above it; a hidden field's value is shown here.
     const inForm = new Set(this.visibleInputDefinitions
       .filter(input => input.editable !== false || input.type !== 'hidden')
       .map(input => input.column_name));
-    return this.detailColumns.filter(column => !inForm.has(column.key) && !this.isStructuredValue(column));
+    return this.detailColumns.filter(column => !inForm.has(column.key) && !this.isStructuredValue(column)
+      && !(authored && AUTHORSHIP_TIME_KEYS.includes(column.key)));
   }
 
   /**

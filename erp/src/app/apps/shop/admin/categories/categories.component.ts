@@ -27,6 +27,8 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
 import { ResourceCacheService } from '../../../../core/services/resource-cache.service';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
+import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
+import { RecordHistoryComponent } from '../../../../admin/components/record-history/record-history.component';
 
 /**
  * @description Orchestrates the category management interface, handling recursive tree display, editing, and side-panel product associations.
@@ -36,7 +38,7 @@ import { PageHeaderComponent } from '../../../../admin/components/page-header/pa
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [CommonModule, FormsModule, SHARED_UI_BUILDERS, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, SHARED_UI_BUILDERS, PageHeaderComponent, RecordAuthorshipComponent, RecordHistoryComponent],
   templateUrl: './categories.component.html',
   styleUrls: ['./categories.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -56,6 +58,7 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
   categories: CategoryNode[] = [];
 
   private resourceCache = inject(ResourceCacheService);
+  private host = inject(ElementRef);
   private readonly TREE_CACHE_KEY = 'shop-categories:tree';
   private readonly TREE_TTL_MS = 2 * 60 * 1000;
   private readonly CATEGORY_PRODUCTS_CACHE_PREFIX = 'shop-categories:products:';
@@ -65,6 +68,8 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
 
   // Produkt panel
   selectedCategory: CategoryNode | null = null;
+  /** Category whose history is open (the row action "Historie" of the tree, issue #82). */
+  historyCategory: CategoryNode | null = null;
   categoryProducts: any[] = [];
   allProducts: any[] = [];
   loadingProducts = false;
@@ -190,6 +195,7 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
       case 'edit': this.startEdit(node); break;
       case 'toggleStatus': this.toggleStatus(node); break;
       case 'delete': this.deleteCategory(node); break;
+      case 'history': this.historyCategory = node; break;
     }
   }
 
@@ -537,6 +543,19 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
     this.addProductSearch = '';
     this.loadCategoryProducts(node.id);
     this.cd.markForCheck();
+    this.revealPanelOnPhone();
+  }
+
+  /**
+   * @description On a phone the panel is under the whole tree - it is scrolled into view, else a
+   *   tap on the count of products seems to do nothing; the panel also holds the history of the
+   *   category there (audit 2026-12-03 3rd round #32).
+   */
+  private revealPanelOnPhone(): void {
+    if (!window.matchMedia('(max-width: 767px)').matches) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector('.product-panel')
+      ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
   }
 
   /**

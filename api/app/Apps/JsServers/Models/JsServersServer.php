@@ -12,12 +12,16 @@
  *   - the central installation needs the key itself to check the HMAC of a report, a hash would not
  *   do. It is hidden (never in an answer, never in the audit log - ModelChanges leaves hidden
  *   attributes out) and shown only once: when the server is added and when a new key is made.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  * @dependencies none
  */
 
 namespace App\Apps\JsServers\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @property int $id
@@ -39,6 +43,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 class JsServersServer extends Model
 {
+    use HasAuthorship, HasHistory;
+
+    /** @description Attributes the application changes by itself - no author / history change (issue #82). */
+    public const UNTRACKED_ATTRIBUTES = ['last_report_at', 'first_report_at', 'last_status', 'last_version', 'last_failed', 'last_warnings', 'refused_at', 'refused_reason'];
+
     /** @description Prefix of the public id. */
     public const REPORT_ID_PREFIX = 'srv_';
 

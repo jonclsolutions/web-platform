@@ -6,6 +6,7 @@
  * @author JS
  * @created 2025
  * @description Resource transformation for sales orders linked to leads.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  */
 
 namespace App\Apps\ProjectPortal\Http\Resources;
@@ -14,12 +15,15 @@ use App\Http\Resources\Core\CoreAttachmentResource;
 use App\Support\Legal\LegalDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 /**
  * @description Transforms SalesOrder model data, resolving attachment collection and optional lead relationship.
  */
 class SalesOrderResource extends JsonResource
 {
+    use WithAuthorship;
+
     /**
      * Transform the resource into an array.
      *
@@ -53,6 +57,6 @@ class SalesOrderResource extends JsonResource
             'created_at'                 => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at'                 => $this->updated_at?->format('Y-m-d H:i:s'),
             'lead'                       => new SalesLeadResource($this->whenLoaded('lead')),
-        ];
+        ] + $this->authorshipFields($request);
     }
 }

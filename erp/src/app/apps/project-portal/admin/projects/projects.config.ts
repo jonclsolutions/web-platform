@@ -17,6 +17,7 @@ import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { mapLabeledOptions } from '../../../../admin/components/builders/labeled-options';
 import { BadgeTones } from '../../../../admin/components/builders/badge-tones';
+import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
 const SECTION = 'projects';
 
@@ -195,6 +196,8 @@ export function createProjectColumns(i18n: AdminLocalizationService): Core.Colum
     { key: 'unread_messages_count', header: i18n.getValue(`${SECTION}.col_unread`), type: 'count' },
     { key: 'waiting_threads_count', header: i18n.getValue(`${SECTION}.col_waiting`), type: 'count' },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -222,6 +225,8 @@ export function createProjectFilterColumns(i18n: AdminLocalizationService): Core
     { key: 'preset', quick: true, header: i18n.getValue(`${SECTION}.filter_attention_label`), type: 'select', options: PROJECT_LINK_PRESETS.map(value => ({ value, label: i18n.getValue(`${SECTION}.preset_${value}`) })), placeholder: i18n.getValue(`${SECTION}.filter_attention_placeholder`), canSort: false },
     { key: 'unread', quick: true, header: i18n.getValue(`${SECTION}.filter_unread_label`), type: 'select', options: [{ value: '1', label: i18n.getValue(`${SECTION}.filter_unread_yes`) }], placeholder: i18n.getValue(`${SECTION}.filter_unread_placeholder`), canSort: false },
     { key: 'assigned_to_me', quick: true, header: i18n.getValue(`${SECTION}.filter_mine_label`), type: 'select', options: [{ value: '1', label: i18n.getValue(`${SECTION}.filter_mine_yes`) }], placeholder: i18n.getValue(`${SECTION}.filter_mine_placeholder`), canSort: false },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 

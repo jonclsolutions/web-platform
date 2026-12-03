@@ -16,6 +16,7 @@
 import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { LegalVersionSummary, consentProofText } from '../../../../admin/shared-date/consent-proof';
+import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
 const SECTION = 'sales-orders';
 
@@ -133,6 +134,8 @@ export function createSalesOrderColumns(i18n: AdminLocalizationService): Core.Co
     { key: 'ico', header: i18n.getValue(`${SECTION}.col_ico`), type: 'text', width: 'fit' },
     { key: 'project_label', header: i18n.getValue(`${SECTION}.col_project`), type: 'text', width: 'fit' },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -156,6 +159,8 @@ export function createSalesOrderFilterColumns(i18n: AdminLocalizationService): C
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', placeholder: '', canSort: true },
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
     { key: 'preset', quick: true, header: i18n.getValue(`${SECTION}.col_project`), type: 'select', options: [{ value: 'without_project', label: i18n.getValue(`${SECTION}.filter_without_project`) }], placeholder: i18n.getValue(`${SECTION}.filter_project_placeholder`), canSort: false },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 
@@ -193,12 +198,15 @@ export interface OrderConsentProof {
   consent_at?: string | null;
   privacy_policy?: LegalVersionSummary | null;
   terms?: LegalVersionSummary | null;
+  /** @description Author type of the creation - an order made in the administration needs no consent (issue #82). */
+  created_by_type?: string | null;
 }
 
 /**
  * @description Display values of an order row (PP-04 / PP-17): the salesman, or "without a lead"
  *   when the order came without one, the project of the order ("#12" / "none") and the proof of
- *   both consents ("30. 11. 2026 14:05 · version 3 (cz)" / "not recorded", VP-13).
+ *   both consents ("30. 11. 2026 14:05 · version 3 (cz)" / "not required" when made in the
+ *   administration / "not recorded", VP-13).
  * @param order Order of the API.
  * @param i18n Admin translations.
  * @returns The order with `salesman_label`, `project_label`, `consent_privacy_label`, `consent_terms_label`.
@@ -209,7 +217,7 @@ export function withOrderLabels<T extends { salesman_name?: string | null; proje
     ...order,
     salesman_label: order.salesman_name || i18n.getValue(`${SECTION}.salesman_without_lead`),
     project_label: order.project_id ? `#${order.project_id}` : i18n.getValue(`${SECTION}.project_none`),
-    consent_privacy_label: consentProofText(order.consent_at, order.privacy_policy, i18n, 'shared.consent_version', 'shared.consent_not_recorded'),
-    consent_terms_label: consentProofText(order.consent_at, order.terms, i18n, 'shared.consent_version', 'shared.consent_not_recorded'),
+    consent_privacy_label: consentProofText(order.consent_at, order.privacy_policy, i18n, 'shared.consent_version', 'shared.consent_not_recorded', order.created_by_type),
+    consent_terms_label: consentProofText(order.consent_at, order.terms, i18n, 'shared.consent_version', 'shared.consent_not_recorded', order.created_by_type),
   };
 }

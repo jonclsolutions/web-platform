@@ -6,6 +6,8 @@
  * @author JS
  * @created 2026
  * @description Model representing a product within the shop catalog.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\Shop\Models;
@@ -17,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
+use App\Support\History\RecordHistory;
 
 /**
  * @description Manages product information, inventory status, and associations with categories, variants, and suppliers.
@@ -28,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class ShopProduct extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasAuthorship, HasHistory;
 
     /**
      * @var string The table associated with the model.
@@ -231,19 +236,23 @@ class ShopProduct extends Model
     }
 
     /**
-     * Synchronizes the product categories and updates the primary category mirror.
+     * Synchronizes the product categories and updates the primary category mirror; a change of
+     * the categories is written into the history of the product (issue #82).
      * * @param array $categoryIds
      * @param int|null $primaryId
      * @return void
      */
     public function syncCategories(array $categoryIds, ?int $primaryId): void
     {
+        // the categories before, for the history of the product (issue #82)
+        $before = $this->categories()->pluck('name')->all();
         if (empty($categoryIds)) {
             $this->categories()->detach();
             $this->updateQuietly([
                 'category_id' => null,
                 'is_active'   => false,
             ]);
+            RecordHistory::noteRelation($this, 'categories', $before, []);
             return;
         }
 
@@ -261,5 +270,6 @@ class ShopProduct extends Model
         if ($this->category_id !== $newPrimary) {
             $this->updateQuietly(['category_id' => $newPrimary]);
         }
+        RecordHistory::noteRelation($this, 'categories', $before, $this->categories()->pluck('name')->all());
     }
 }

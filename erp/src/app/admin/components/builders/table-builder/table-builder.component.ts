@@ -58,6 +58,7 @@ import { spreadsheetSafe } from '../../../../shared/utils/spreadsheet-safe';
 import { adminDateFormat, adminDateKind } from '../../../shared-date/admin-date-format';
 import { BadgeTone, badgeToneOf } from '../badge-tones';
 import { TableCardLayout, cardLayoutOf, cardMetaNeedsLabel, columnFits, phoneQuery as phoneMediaQuery, primaryColumnOf } from '../table-cards';
+import { authorCellLabel } from '../../record-history/record-history';
 const DEFAULT_EXPORT_EXCLUDED_KEYS = [
   'user_password_hash',
   'user_password_salt',
@@ -439,6 +440,9 @@ get importEnumHints(): ImportEnumHint[] {
         return value ? `${this.uploadsBaseUrl}${value}` : '';
       case 'avatar':
         return value || null;
+      case 'author':
+        // who created / changed the record (issue #82): an e-mail, or the name of the kind
+        return authorCellLabel(value, this.i18n);
       default:
         const fieldDef = this.inputDefinitions.find(i => i.column_name === column.key);
         if (fieldDef?.options) {
@@ -817,11 +821,21 @@ get importEnumHints(): ImportEnumHint[] {
   }
 
   private computeExportableColumnOptions(): ExportColumnOption[] {
-    const excludedKeys = new Set([...DEFAULT_EXPORT_EXCLUDED_KEYS, ...this.excludeFromExport]);
+    return this.exportColumns.map(col => ({ key: col.key, label: col.displayName || col.key }));
+  }
 
-    return this.detailsColumns
-      .filter(col => !excludedKeys.has(col.key))
-      .map(col => ({ key: col.key, label: col.displayName || col.key }));
+  /**
+   * @description Columns of a readable export: the detail columns, plus the author columns of the
+   *   table ("Vytvořil", "Naposledy upravil" - shown in the list, not in the detail; issue #82,
+   *   audit 2026-12-03 2nd round #25).
+   */
+  private get exportColumns(): { key: string; displayName: string; type?: string; format?: string }[] {
+    const excludedKeys = new Set([...DEFAULT_EXPORT_EXCLUDED_KEYS, ...this.excludeFromExport]);
+    const detail = this.detailsColumns.filter(col => !excludedKeys.has(col.key));
+    const authors = (this.columnDefinitions || [])
+      .filter(col => col.type === 'author' && !detail.some(d => d.key === col.key))
+      .map(col => ({ key: col.key, displayName: col.header, type: 'author' }));
+    return [...detail, ...authors];
   }
 
   /**
@@ -974,10 +988,7 @@ get importEnumHints(): ImportEnumHint[] {
   }
 
   private buildExportRows(data: any[], selectedColumnKeys: string[] | null = null): Record<string, any>[] {
-    const excludedKeys = new Set([...DEFAULT_EXPORT_EXCLUDED_KEYS, ...this.excludeFromExport]);
-
-    const exportColumns = this.detailsColumns
-      .filter(col => !excludedKeys.has(col.key))
+    const exportColumns = this.exportColumns
       .filter(col => selectedColumnKeys === null || selectedColumnKeys.includes(col.key));
 
     return data.map(item => {
@@ -994,6 +1005,7 @@ get importEnumHints(): ImportEnumHint[] {
     const value = keys.reduce((obj, k) => obj?.[k], item);
     if (value === null || value === undefined) return '';
 
+    if (detailCol.type === 'author') return authorCellLabel(value, this.i18n);
     const inputDef = this.inputDefinitions.find(i => i.column_name === detailCol.key);
     if (inputDef?.type === 'checkbox') {
       return (value === true || value === 'true' || value == 1) ? 'true' : 'false';

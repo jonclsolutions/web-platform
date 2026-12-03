@@ -23,6 +23,8 @@
  *       'status' => ListField::choice('status', Model::STATUSES),
  *       'email'  => ListField::text('contact_email'),
  *   ]);
+ * @note Lists of a model with an author (HasAuthorship, issue #82) also take `created_by_type`,
+ *   `created_by_label`, `updated_by_type`, `updated_by_label` - added here for every such list.
  * @security Values are bound, columns come from the code (ListField), LIKE wildcards typed by
  *   the user are escaped (Like); at most MAX_CONDITIONS conditions of MAX_VALUE_LENGTH characters.
  * @dependencies ListField, App\Support\Database\Like, RequestText.
@@ -34,6 +36,7 @@ use App\Support\Database\Like;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use App\Support\Audit\Actor;
 
 final class ListFilter
 {
@@ -54,6 +57,31 @@ final class ListFilter
         'text'   => ['contains', 'eq', 'starts'],
     ];
 
+    /**
+     * @description The fields of the author of a record (issue #82) - every list of a model with
+     *   HasAuthorship may be filtered by who created / changed it last, without declaring it.
+     * @param mixed $query Index query of the list.
+     * @return array<string, ListField>
+     */
+    private static function authorshipFields($query): array
+    {
+        $model = match (true) {
+            $query instanceof \Illuminate\Database\Eloquent\Builder => $query->getModel(),
+            $query instanceof \Illuminate\Database\Eloquent\Relations\Relation => $query->getRelated(),
+            default => null,
+        };
+        if ($model === null || !method_exists($model, 'authorship')) {
+            return [];
+        }
+
+        return [
+            'created_by_type'  => ListField::choice($model->qualifyColumn('created_by_type'), Actor::TYPES),
+            'created_by_label' => ListField::text($model->qualifyColumn('created_by_label')),
+            'updated_by_type'  => ListField::choice($model->qualifyColumn('updated_by_type'), Actor::TYPES),
+            'updated_by_label' => ListField::text($model->qualifyColumn('updated_by_label')),
+        ];
+    }
+
     /** @description SQL comparison of the ordering operators. */
     private const COMPARE = ['gt' => '>', 'gte' => '>=', 'lt' => '<', 'lte' => '<='];
 
@@ -72,6 +100,7 @@ final class ListFilter
         if ($raw === '') {
             return;
         }
+        $fields += self::authorshipFields($query);
 
         $equal = [];
         foreach (self::parse($raw, $fields) as [$key, $op, $value]) {

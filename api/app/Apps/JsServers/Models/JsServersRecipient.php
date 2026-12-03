@@ -9,12 +9,14 @@
  *   choice of the account itself (JS Servery → Nastavení, AlertSettingsController). Whether the
  *   account really gets them decides ServerAlerts::recipients() (role, activation, block, e-mail
  *   policy). Deleted with the account.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies User
  */
 
 namespace App\Apps\JsServers\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -23,6 +25,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class JsServersRecipient extends Model
 {
+    use HasAuthorship;
+
     public const UPDATED_AT = null;
 
     protected $table = 'js_servers_recipients';

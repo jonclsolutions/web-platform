@@ -1,0 +1,44 @@
+<!--
+    @file: record-authorship.component.html
+    @path: /src/app/admin/components/record-history/record-authorship.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the author of a record: "Vytvořil" and "Naposledy upravil" with their
+        times, the button "Historie" and the history popup when open.
+    @dependencies: RecordAuthorshipComponent
+-->
+@if (visible) {
+  <div class="ra-authorship">
+    <dl class="ra-lines">
+      <div class="ra-line">
+        <dt>{{ text('created_by') }}</dt>
+        <dd>
+          <span class="ra-who">{{ who('created_by') }}</span>
+          @if (when('created_at'); as time) {
+            <span class="ra-when">· {{ time }}</span>
+          }
+        </dd>
+      </div>
+      <div class="ra-line">
+        <dt>{{ text('updated_by') }}</dt>
+        <dd>
+          <span class="ra-who">{{ who('updated_by') }}</span>
+          @if (when('updated_by_at'); as time) {
+            <span class="ra-when">· {{ time }}</span>
+          }
+        </dd>
+      </div>
+    </dl>
+    @if (historyType) {
+      <button type="button" class="ra-history-button" (click)="openHistory()">
+        <app-admin-icon name="clock" [size]="15" />
+        {{ text('button') }}
+      </button>
+    }
+  </div>
+  @if (historyOpen && historyType) {
+    <app-record-history [type]="historyType" [recordId]="item.id" [subheading]="subheading"
+      [fieldLabels]="fieldLabels" [fieldOptions]="fieldOptions" (closed)="closeHistory()" />
+  }
+}

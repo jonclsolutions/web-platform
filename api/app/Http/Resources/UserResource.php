@@ -18,6 +18,7 @@
  * pending account works) and `can_manage` (whether the signed-in account may change / delete it -
  * AccountAuthority; false = read-only for them). `dpp_hours_spent` is gone (AC-08).
  * `ui_theme` (light / dark) - the colour mode the account chose, also in the session answers.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  * @dependencies App\Support\Images\UserAvatar (signed URL of the profile photo),
  *   App\Support\Auth\AccountAuthority (`can_manage`).
  */
@@ -29,9 +30,12 @@ use App\Support\Images\UserAvatar;
 use App\Support\Ui\UiTheme;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 class UserResource extends JsonResource
 {
+    use WithAuthorship;
+
     /** @description Only the profile fields, without roles and permissions (see profileOnly()). */
     private bool $profileOnly = false;
 
@@ -94,6 +98,8 @@ class UserResource extends JsonResource
             ? $this->activationToken?->expires_at
             : null;
         $profile['can_manage'] = $request->user() !== null && AccountAuthority::of($request)->mayManage($this->resource);
+        // author of the account and who changed it last (issue #82)
+        $profile += $this->authorshipFields($request);
 
         return $profile + [
             // First (and, in this system, only) assigned role, plus its own

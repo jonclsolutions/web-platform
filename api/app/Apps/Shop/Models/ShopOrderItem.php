@@ -6,12 +6,17 @@
  * @author JS
  * @created 2026
  * @description Model representing an individual line item in a customer order.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - a part, its changes go into the history of
+ *   its record (historyParent()).
  */
 
 namespace App\Apps\Shop\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages details for specific products or variants purchased within an order.
@@ -22,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ShopOrderItem extends Model
 {
+    use HasAuthorship, HasHistory;
+
     /**
      * @var string The table associated with the model.
      */
@@ -138,5 +145,14 @@ class ShopOrderItem extends Model
         $rate ??= ShopProductPrice::where('product_id', $productId)->whereNull('variant_id')->value('vat_rate');
 
         return (float) ($rate ?? $fallback ?? 21);
+    }
+
+    /**
+     * @description The record whose history shows the changes of this part (HasHistory, issue #82).
+     * @return array{0: class-string, 1: int|null}
+     */
+    public function historyParent(): ?array
+    {
+        return [ShopOrder::class, $this->order_id];
     }
 }

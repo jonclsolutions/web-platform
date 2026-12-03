@@ -13,6 +13,8 @@
  * - AdminLocalizationService: Static (bundled) localization of the admin UI.
  * - UserAvatarComponent: `avatar` columns (profile photo).
  * - RecordActionsComponent: actions of the record in the footer (detail opened by a table row).
+ * - RecordAuthorshipComponent: who created / changed the record last and its history (issue #82)
+ *   above the values - not in the short block above a form (`compact`).
  */
 
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
@@ -25,6 +27,8 @@ import { AdminModalComponent } from '../../admin-modal/admin-modal.component';
 import { RecordActionsComponent } from '../../record-actions/record-actions.component';
 import { TableButtons } from '../../../../shared/interfaces/table-buttons';
 import { adminDateFormat, adminDateKind } from '../../../shared-date/admin-date-format';
+import { RecordAuthorshipComponent } from '../../record-history/record-authorship.component';
+import { AUTHORSHIP_TIME_KEYS, FieldOptions, HistoryFieldsMemo, hasAuthorship } from '../../record-history/record-history';
 
 /**
  * @description Provides a reusable way to display object details in a modal overlay with automatic formatting based on column metadata.
@@ -34,7 +38,7 @@ import { adminDateFormat, adminDateKind } from '../../../shared-date/admin-date-
 @Component({
 selector: 'app-details-builder',
 standalone: true,
-imports: [CommonModule, UserAvatarComponent, AdminModalComponent, RecordActionsComponent],
+imports: [CommonModule, UserAvatarComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
 templateUrl: './details-builder.component.html',
 styleUrls: ['../../../shared-styles/modal.css', './details-builder.component.css'],
 providers: [DatePipe, CurrencyPipe]
@@ -59,6 +63,29 @@ export class DetailsBuilderComponent {
   @Output() recordAction = new EventEmitter<string>();
 
   public readonly i18n = inject(AdminLocalizationService);
+
+  /** Labels / choices of the fields for the history of the record (issue #82). */
+  private readonly historyFields = new HistoryFieldsMemo();
+
+  /**
+   * @description Columns shown: all, except the times of a record with an author outside the short
+   *   block - the bar of the author above shows them; "Naposledy změněno" (any change) beside
+   *   "Naposledy upravil" (the last author) would only confuse (audit 2026-12-03 2nd round #27).
+   */
+  get shownColumns(): ItemDetailsColumns[] {
+    if (this.compact || !hasAuthorship(this.itemData)) return this.itemDetailColumns;
+    return this.itemDetailColumns.filter(column => !AUTHORSHIP_TIME_KEYS.includes(column.key));
+  }
+
+  /** @description Labels of the fields of the page (the names in the history of the record). */
+  get historyLabels(): Record<string, string> {
+    return this.historyFields.of(this.itemDetailColumns, this.inputDefinitions).labels;
+  }
+
+  /** @description Choices of the select fields of the page (values in the history by their labels). */
+  get historyOptions(): FieldOptions {
+    return this.historyFields.of(this.itemDetailColumns, this.inputDefinitions).options;
+  }
 
   constructor(
 private datePipe: DatePipe,

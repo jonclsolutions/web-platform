@@ -7,6 +7,7 @@
  * @created 2026
  * @description Personal event of the admin calendar (own reminder / note of one admin). Every
  * query is scoped to the owner (CoreCalendarEventController); nobody else sees it.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  */
 
 namespace App\Models\Core;
@@ -14,6 +15,7 @@ namespace App\Models\Core;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int         $id
@@ -26,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CoreCalendarEvent extends Model
 {
+    use HasAuthorship;
+
     /** @var string Table of the model. */
     protected $table = 'core_calendar_events';
 

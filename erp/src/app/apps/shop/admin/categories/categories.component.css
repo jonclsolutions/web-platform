@@ -564,6 +564,12 @@
     display: block;
     width: 100%;
   }
+
+  /* The history of a category on a phone only in its panel (the bar of the author) - a fifth
+     stacked button would make every row of the tree taller (audit 2026-12-03 2nd round #26). */
+  .actions app-button-builder.row-history {
+    display: none;
+  }
 }
 
 .edit-wrapper {
@@ -602,4 +608,9 @@
   font-size: 9px;
   color: var(--color-rose-600);
   font-weight: bold;
+}
+
+/* Who created / changed the category last and its history (issue #82). */
+.panel-authorship {
+  padding: 12px 16px 0;
 }

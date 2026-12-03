@@ -11,6 +11,9 @@
  * customer's per-project thread list. `last_public_author` (author of the last message the client
  * can see) gives `waitingOn()`: whose turn it is in an open thread. Internal notes of the
  * administration (`is_internal` messages) never change it and never reach the client.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - a part, its changes go into the history of
+ *   its record (historyParent()).
  */
 
 namespace App\Apps\ProjectPortal\Models;
@@ -19,9 +22,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 class ProjectThread extends Model
 {
+    use HasAuthorship, HasHistory;
+
+    /** @description Attributes the application changes by itself - no author / history change (issue #82). */
+    public const UNTRACKED_ATTRIBUTES = ['last_message_at', 'customer_last_read_at', 'admin_last_read_at', 'last_public_author'];
+
     /** @description Database table of the model. */
     protected $table = 'project_portal_project_threads';
 
@@ -194,5 +204,14 @@ class ProjectThread extends Model
     {
         return ($withInternal ? $this->messages() : $this->clientMessages())
             ->with('attachments')->where('id', '>', $afterId)->reorder()->orderBy('id')->get();
+    }
+
+    /**
+     * @description The record whose history shows the changes of this part (HasHistory, issue #82).
+     * @return array{0: class-string, 1: int|null}
+     */
+    public function historyParent(): ?array
+    {
+        return [Project::class, $this->project_id];
     }
 }

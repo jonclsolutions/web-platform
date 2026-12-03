@@ -6,6 +6,8 @@
  * @author JS
  * @created 2026
  * @description Model representing a customer sales order.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\Shop\Models;
@@ -15,6 +17,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Log;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages order lifecycle, pricing, shipping information, and inventory interaction.
@@ -26,7 +30,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ShopOrder extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasAuthorship, HasHistory;
 
     /**
      * @var string The table associated with the model.

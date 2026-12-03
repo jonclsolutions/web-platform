@@ -80,6 +80,8 @@ describe('OrdersComponent', () => {
       expect(component.statusOptions.map(o => o.value)).toEqual(STATUS_VALUES);
       expect(component.paymentStatusOptions.map(o => o.value)).toEqual(PAYMENT_STATUS_VALUES);
       expect((component.filterColumns.find(f => f.key === 'status') as any).options).toBe(component.statusOptions);
+      // the states by their names in the history of an order (issue #82, audit #5)
+      expect(component.historyOptions).toEqual({ status: component.statusOptions, payment_status: component.paymentStatusOptions });
       expect((component.filterColumns.find(f => f.key === 'payment_status') as any).options).toBe(component.paymentStatusOptions);
       expect(component.graphColumns.map(g => g.key)).toEqual(['status', 'payment_status']);
       expect(component.orderColumns.length).toBeGreaterThan(0);

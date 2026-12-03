@@ -7,6 +7,7 @@
  * @created 2026
  * @description Checkpoint of a project template: title, description and the due date as days
  *   after the start of the project (null = no date).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies ProjectTemplate
  */
 
@@ -14,9 +15,12 @@ namespace App\Apps\ProjectPortal\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasAuthorship;
 
 class ProjectTemplateCheckpoint extends Model
 {
+    use HasAuthorship;
+
     /** @description Database table of the model. */
     protected $table = 'project_portal_project_template_checkpoints';
 

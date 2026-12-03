@@ -7,15 +7,20 @@
     @description: Template of the details builder component: the values of a record in the shared
         popup frame (AdminModalComponent, size lg) with a close button in the footer, or - with
         `embedded` - only the values, inside another popup (the record popup). Content of the
-        page marked `details-before` (e.g. an explanation, links) is shown above the values.
+        page marked `details-before` (e.g. an explanation, links) is shown above the values; who
+        created / changed the record last and its history above them (not in `compact`).
 -->
 
 <!-- The values of the record; `embedded` - inside another popup (the record popup of a clickable
      table row), `compact` - a short block of read-only values above a form. -->
 <ng-template #valuesGrid>
 @if (itemData) {
+@if (!compact) {
+  <!-- Who created / changed the record last and its history (issue #82; only a record with an author). -->
+  <app-record-authorship [item]="itemData" [recordName]="heading" [fieldLabels]="historyLabels" [fieldOptions]="historyOptions" />
+}
 <div class="details-grid">
-@for (column of itemDetailColumns; track column) {
+@for (column of shownColumns; track column) {
 <div class="details-row">
 <div class="label-cell">
                 {{ column.displayName }}

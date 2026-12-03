@@ -6,6 +6,8 @@
  * @author JS
  * @created 2025
  * @description Model representing a job application submission.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\Web\Models;
@@ -14,6 +16,8 @@ use App\Models\Core\CoreAttachment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages applicant data, contact details, and resume storage for career opportunities.
@@ -25,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  */
 class WebJobApplication extends Model
 {
-use SoftDeletes;
+use SoftDeletes, HasAuthorship, HasHistory;
 
     /** @description Column of the legacy single file (public disk) - deleted with the attachments. */
     public const LEGACY_FILE_COLUMN = 'cv_path';

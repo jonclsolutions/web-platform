@@ -42,9 +42,9 @@ describe('SuppliersComponent', () => {
     expect(component.tableCaption).toBe('shop-suppliers.table_header');
     expect(component.buttons.map(b => b.permission)).toEqual([undefined, 'shop-suppliers-update', 'shop-suppliers-delete']);
     expect(component.formFields.length).toBe(12);
-    expect(component.supplierColumns.map(c => c.key)).toEqual(['id', 'name', 'ico', 'email', 'is_active', 'created_at']);
+    expect(component.supplierColumns.map(c => c.key)).toEqual(['id', 'name', 'ico', 'email', 'is_active', 'created_at', 'created_by_label', 'updated_by_label']);
     expect(component.trashSupplierColumns.map(c => c.key)).toEqual(['id', 'name', 'email', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'ico', 'email', 'contact_person', 'city', 'country', 'is_active', 'created_at', 'id']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'ico', 'email', 'contact_person', 'city', 'country', 'is_active', 'created_at', 'id', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
     expect(component.detailsColumns.length).toBe(15);
     expect(component.t('btn_edit')).toBe('shop-suppliers.btn_edit');
   });

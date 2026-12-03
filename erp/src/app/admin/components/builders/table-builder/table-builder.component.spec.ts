@@ -53,6 +53,18 @@ describe('TableBuilderComponent', () => {
     });
 
     /**
+     * @description An author column (issue #82): the e-mail of an admin stays, a kind gets its name.
+     * @input  created_by_label 'a@b.cz', 'system', null.
+     * @output 'a@b.cz', 'record-history.actor_system', 'record-history.actor_unknown'.
+     */
+    it('shows who created / changed the record', () => {
+      const col = { key: 'created_by_label', type: 'author' } as any;
+      expect(component.getCellValue({ created_by_label: 'a@b.cz' }, col)).toBe('a@b.cz');
+      expect(component.getCellValue({ created_by_label: 'system' }, col)).toBe('record-history.actor_system');
+      expect(component.getCellValue({ created_by_label: null }, col)).toBe('record-history.actor_unknown');
+    });
+
+    /**
      * @description Dates use the ONE admin format (admin-date-format.ts): the day by default, the
      *   day with time for a column with a time ('short', an own pattern with hours); a table
      *   never shows seconds ('medium'); empty dates are ''.
@@ -409,6 +421,40 @@ describe('TableBuilderComponent', () => {
       expect(csv).toContain('"A""x"');
       expect(csv).toContain('••••••••');
       expect(csv).not.toContain('"t"');
+    });
+
+    /**
+     * @description The author columns of the table are exported too, readable (issue #82, audit
+     *   2nd round #25); a detail column of the same key is not repeated.
+     * @input  table columns name + created_by_label / updated_by_label (author); a row created by an
+     *   admin, changed by the system, another without an author; CSV with all columns.
+     * @output the options end with the two author columns; header 'ID;Name;Meta;Created;Changed';
+     *   values the e-mail and 'record-history.actor_system'; empty for the row without an author;
+   *   with no table columns only the detail ones (a column without a name labelled by its key).
+     */
+    it('exports the author columns of the table', async () => {
+      component.columnDefinitions = [
+        { key: 'name', header: 'Name', type: 'text' },
+        { key: 'created_by_label', header: 'Created', type: 'author' },
+        { key: 'updated_by_label', header: 'Changed', type: 'author' },
+        { key: 'meta', header: 'Meta', type: 'author' },
+      ] as any;
+      component.exportToCSV();
+      expect(component.exportableColumnOptions.map(c => c.key)).toEqual(['id', 'name', 'meta', 'created_by_label', 'updated_by_label']);
+      (ctx.dataHandler as any).getCollection.and.returnValue(of([
+        { id: 1, name: 'A', created_by_label: 'a@b.cz', updated_by_label: 'system' },
+        { id: 2, name: 'B' },
+      ]));
+      await component.handleExportFormatSelected({ format: 'csv', columnKeys: null, rawFormat: false } as any);
+      const lines = (await downloads[0].blob.text()).split('\n');
+      expect(lines[0]).toBe('ID;Name;Meta;Created;Changed');
+      expect(lines[1]).toContain('"a@b.cz";"record-history.actor_system"');
+      expect(lines[2].endsWith('"";""')).toBeTrue();
+      // no columns of the table (null input) - only the detail ones; a column without a name is named by its key
+      component.columnDefinitions = null as any;
+      component.detailsColumns = [{ key: 'id', displayName: '' }];
+      component.exportToCSV();
+      expect(component.exportableColumnOptions).toEqual([{ key: 'id', label: 'id' }]);
     });
 
     /**
@@ -1053,6 +1099,27 @@ describe('TableBuilderComponent', () => {
       expect(component.selectMode).toBeFalse();
       expect(component.selectedIds.size).toBe(0);
     });
+  });
+
+  /**
+   * @description A hidden column has neither a header nor cells - the headers stay over their
+   *   values ("Vytvořil" of the lists is hidden; audit 2026-12-03 #11).
+   * @input  columns name, created_by_label (author, hidden), updated_by_label (author); one row
+   * @output headers 'Name', 'Changed'; as many cells as headers
+   */
+  it('leaves a hidden column out of the header too', () => {
+    fixture.componentRef.setInput('columns', [
+      { key: 'name', header: 'Name', type: 'text' },
+      { key: 'created_by_label', header: 'Created', type: 'author', hidden: true },
+      { key: 'updated_by_label', header: 'Changed', type: 'author' },
+    ]);
+    fixture.componentRef.setInput('data', [{ id: 1, name: 'A', created_by_label: 'a@b.cz', updated_by_label: 'system' }]);
+    fixture.componentRef.setInput('autoColumnWidths', true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const headers = Array.from(el.querySelectorAll('thead th .header-content')).map(h => h.textContent!.trim());
+    expect(headers).toEqual(['Name', 'Changed']);
+    expect(el.querySelectorAll('tbody td.col-fit, tbody td.col-flex').length).toBe(2);
   });
 
   /**

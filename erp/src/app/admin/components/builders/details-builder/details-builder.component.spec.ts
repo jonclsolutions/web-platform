@@ -225,6 +225,40 @@ describe('DetailsBuilderComponent', () => {
   });
 
   /**
+   * @description Who created / changed the record last with its history (issue #82) above the
+   *   values - not in the short block above a form; the labels and choices of the page for it.
+   * @input a record with an author, columns (name) and a select field (status); then compact.
+   * @output app-record-authorship before the grid with the e-mail; labels {name, status}, options
+   *   {status}; created / updated left out of the values of a record with an author (kept without
+   *   one and in compact); none in compact.
+   */
+  it('shows the author of the record above the values', () => {
+    component.itemData = { id: 1, name: 'Alice', created_by_type: 'user', created_by_label: 'a@b.cz', updated_by_type: 'system', updated_by_label: 'system' };
+    component.itemDetailColumns = [{ key: 'name', displayName: 'Name' }] as any;
+    component.inputDefinitions = [{ column_name: 'status', label: 'Status', options: [{ value: 'a', label: 'A' }] }] as any;
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const bar = el.querySelector('app-record-authorship .ra-authorship');
+    expect(bar?.textContent).toContain('a@b.cz');
+    expect(bar!.compareDocumentPosition(el.querySelector('.details-grid')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(component.historyLabels).toEqual({ name: 'Name', status: 'Status' });
+    expect(component.historyOptions).toEqual({ status: [{ value: 'a', label: 'A' }] });
+
+    // the times are in the bar - not repeated among the values (2nd round #27); without an author they stay
+    component.itemDetailColumns = [{ key: 'name', displayName: 'Name' }, { key: 'created_at', displayName: 'Created' }, { key: 'updated_at', displayName: 'Changed' }] as any;
+    expect(component.shownColumns.map(c => c.key)).toEqual(['name']);
+    component.itemData = { id: 2, name: 'Bob' };
+    expect(component.shownColumns.map(c => c.key)).toEqual(['name', 'created_at', 'updated_at']);
+    component.itemData = { id: 1, created_by_type: 'user' };
+
+    fixture.componentRef.setInput('compact', true);
+    fixture.componentRef.setInput('embedded', true);
+    fixture.detectChanges();
+    expect(el.querySelector('app-record-authorship')).toBeNull();
+    expect(component.shownColumns.length).toBe(3);
+  });
+
+  /**
    * @description An avatar column shows the photo (72 px), the default image without one.
    * @input  avatar_url '/p.webp', then null.
    * @output img src '/p.webp'; default svg.

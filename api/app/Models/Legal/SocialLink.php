@@ -6,11 +6,13 @@
  * @author JS
  * @created 2026
  * @description Model for managing social media link associations.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  */
 
 namespace App\Models\Legal;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @description Stores links to external social media profiles used across the site footer or contact pages.
@@ -19,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class SocialLink extends Model
 {
+    use HasAuthorship;
+
     /**
      * @var string The table associated with the model.
      */

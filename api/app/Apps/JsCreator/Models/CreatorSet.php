@@ -11,6 +11,7 @@
  *   one output per template. Optional caption pattern (null = the pattern of the first
  *   template). A template deleted for good leaves the set (foreign key); a template in the
  *   trash stays in it and is skipped when generating.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies BelongsToWorkspace, SoftDeletes, CreatorTemplate.
  */
 
@@ -20,6 +21,7 @@ use App\Apps\JsCreator\Models\Concerns\BelongsToWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -30,7 +32,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CreatorSet extends Model
 {
-    use BelongsToWorkspace, SoftDeletes;
+    use BelongsToWorkspace, SoftDeletes, HasAuthorship;
 
     /** @description Most templates of a set. */
     public const MAX_TEMPLATES = 10;

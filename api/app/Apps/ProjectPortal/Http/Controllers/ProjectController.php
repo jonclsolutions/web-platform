@@ -54,6 +54,7 @@ use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\ListField;
 use App\Support\Http\ListFilter;
+use App\Support\Audit\Authorship;
 
 class ProjectController extends Controller
 {
@@ -538,7 +539,7 @@ class ProjectController extends Controller
      */
     private function describeProjectUpdate(Project $project, array $before): string
     {
-        $changed = array_keys(array_diff_key($project->getChanges(), array_flip(['updated_at'])));
+        $changed = array_keys(array_diff_key($project->getChanges(), array_flip(['updated_at', ...Authorship::COLUMNS])));
         if ($changed === []) {
             return "Updated project #{$project->id} '{$project->name}': no changes";
         }

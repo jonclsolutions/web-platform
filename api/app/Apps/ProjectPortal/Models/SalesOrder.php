@@ -8,6 +8,8 @@
  * @description Order of the project portal (table project_portal_sales_orders) - sent by the
  *   client on the public order form, usually from the link of a sales lead; a project is created
  *   from it (Project::order_id).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\ProjectPortal\Models;
@@ -18,6 +20,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 
 /**
@@ -37,7 +41,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  */
 class SalesOrder extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasAuthorship, HasHistory;
 
     /** @var string The table of the model. */
     protected $table = 'project_portal_sales_orders';

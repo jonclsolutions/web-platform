@@ -9,12 +9,14 @@
  * language; managed in the admin (web/edit-website, tab FAQ).
  * @note Texts per language are JSON objects `{ lang: text }`; a language without text has no key
  * (see App\Support\I18n\I18nText).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  */
 
 namespace App\Apps\Web\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int                   $id
@@ -23,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class WebFaqCategory extends Model
 {
+    use HasAuthorship;
+
     /** @var string Table of the model. */
     protected $table = 'web_faq_categories';
 

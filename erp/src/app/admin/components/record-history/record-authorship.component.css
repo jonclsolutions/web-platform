@@ -1,0 +1,103 @@
+/*
+    @file: record-authorship.component.css
+    @path: /src/app/admin/components/record-history/record-authorship.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Styles of the author of a record - a quiet, low bar above the values: who created
+        and who changed last side by side on one line and a small button "Historie" on the right;
+        a narrow window wraps them, on a phone the button goes under them. The colours are the
+        tokens (light and dark mode).
+*/
+
+.ra-authorship {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 0 0 10px;
+  padding: 5px 6px 5px 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  background: var(--color-zinc-50);
+}
+
+.ra-lines {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin: 0;
+  min-width: 0;
+}
+
+.ra-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.ra-line dt {
+  color: var(--color-zinc-500);
+  font-weight: 600;
+}
+
+.ra-line dt::after {
+  content: ':';
+}
+
+.ra-line dd {
+  margin: 0;
+  color: var(--color-zinc-900);
+  overflow-wrap: anywhere;
+}
+
+.ra-who {
+  font-weight: 600;
+}
+
+.ra-when {
+  margin-left: 4px;
+  color: var(--color-zinc-500);
+}
+
+.ra-history-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 999px;
+  background: var(--color-white);
+  color: var(--color-zinc-700);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ra-history-button:hover {
+  background: var(--color-zinc-100);
+  border-color: var(--color-zinc-300);
+}
+
+.ra-history-button:focus-visible {
+  outline: 2px solid var(--color-sky-700);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .ra-authorship {
+    flex-wrap: wrap;
+  }
+
+  .ra-history-button {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -1,6 +1,12 @@
 {
     "unreleased": [
         {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Logs: the rows of one action (the same second) are listed in the order they were written; a new account writes one Created row (with its extra permissions) and saving an account writes the permissions row only when they changed."
+        },
+        {
             "type": "changed",
             "area": "js-servers",
             "part": "admin",
@@ -101,6 +107,24 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "Security monitoring keeps a sample of the first request of a probe or attack attempt (secrets hidden, never of logins, forms or signed-in requests). Only the sysadmin opens it, every view is logged; deleted after 30 days."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Every record with a detail shows who created it and who changed it last (an admin's e-mail, System, Public or Unknown with the time of the last change for older records); lists have a Last changed by column, both are in the filters and the export."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "History button in the detail of a record: all changes newest first with time, author and old → new values (initial values incl. fields left empty), including its parts (variants, items, checkpoints, attachments), bulk actions and a link to the matching log rows."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "admin",
+            "text": "Inquiries, job applications and sales orders created in the administration show the consent as \"not required (created in the administration)\" instead of \"not recorded\"."
         }
     ],
     "releases": [

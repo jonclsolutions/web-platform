@@ -42,7 +42,9 @@ real pages on top of it.
   (`BaseDashboardComponent` + `<app-dashboard-view>`), translation editor
   (`BaseTranslationEditorComponent` + `<app-translation-editor-view>`), page titles, legal pages,
   404 (`publicNotFoundRoute()`), attachments, calendar (`agendaSources()`), retention
-  (`retentionSources()`). Do not copy them into the application.
+  (`retentionSources()`), the author and the history of records (`HasAuthorship` + a migration
+  with `Authorship::addTo()`, `HasHistory` + `historyModels()`). Do not copy them into the
+  application.
 - **Names:** permissions `<id>-…` with module `<id>`, tables `<app_snake>_…`, admin URL
   `/admin/<id>/…`, API `/api/<id>/…`, translation sections prefixed `<id>-`.
 - **Public part** (optional): a layout route with `data: { publicArea: … }` (`public/public-area.ts`),

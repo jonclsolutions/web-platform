@@ -9,6 +9,7 @@
  *   every section (images now, videos / GIFs later). Deleting a folder moves its whole subtree to
  *   the trash: every folder of it gets `trash_root_id` = the deleted folder, so the subtree is
  *   restored or deleted for good as one item (FolderTree).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies BelongsToWorkspace, SoftDeletes.
  */
 
@@ -18,6 +19,7 @@ use App\Apps\JsCreator\Models\Concerns\BelongsToWorkspace;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -28,7 +30,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CreatorFolder extends Model
 {
-    use BelongsToWorkspace, SoftDeletes;
+    use BelongsToWorkspace, SoftDeletes, HasAuthorship;
 
     /** @description Deepest allowed level (a top-level folder is level 1). */
     public const MAX_DEPTH = 10;

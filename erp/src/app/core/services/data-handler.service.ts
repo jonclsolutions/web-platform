@@ -265,6 +265,16 @@ export class DataHandler {
   }
 
   /**
+   * @description GET keeping the whole envelope WITHOUT the global error dialog - for a part of a
+   *   popup that shows its own error with a retry (e.g. the history of a record).
+   * @param apiUrl The relative path to the resource.
+   * @returns {Observable<ApiEnvelope<T, M>>} Payload and meta; errors are passed on unchanged.
+   */
+  getWithMetaQuietly<T, M = Record<string, any>>(apiUrl: string): Observable<ApiEnvelope<T, M>> {
+    return this.http.get<ApiEnvelope<T, M>>(`${this.baseUrl}/${apiUrl}`, { headers: this.getHeaders() });
+  }
+
+  /**
    * @description Fetches a single resource (the `data` of the answer).
    * @param apiUrl The relative path to the resource.
    * @returns {Observable<T>} The entity.

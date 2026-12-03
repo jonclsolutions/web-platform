@@ -26,6 +26,18 @@ use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Apps\Shop\Database\Seeders\ShopBaseDataSeeder;
 use App\Apps\Shop\Console\UnpaidOrdersCommand;
 use Illuminate\Console\Scheduling\Schedule;
+use App\Support\History\HistoryType;
+use App\Apps\Shop\Models\ShopCategory;
+use App\Apps\Shop\Models\ShopCoupon;
+use App\Apps\Shop\Models\ShopCustomer;
+use App\Apps\Shop\Models\ShopOrder;
+use App\Apps\Shop\Models\ShopOrderItem;
+use App\Apps\Shop\Models\ShopPaymentMethod;
+use App\Apps\Shop\Models\ShopProductImage;
+use App\Apps\Shop\Models\ShopProductPrice;
+use App\Apps\Shop\Models\ShopProductVariant;
+use App\Apps\Shop\Models\ShopShippingMethod;
+use App\Apps\Shop\Models\ShopSupplier;
 
 final class ShopApp extends AppManifest
 {
@@ -78,6 +90,30 @@ final class ShopApp extends AppManifest
     public function baseDataSeeders(): array
     {
         return [ShopBaseDataSeeder::class];
+    }
+
+    /**
+     * @description See AppManifest::historyModels() - products (with their variants, prices and
+     *   images), orders (with their items), customers, categories, suppliers, coupons, shipping and
+     *   payment methods (issue #82).
+     * @return array<string, HistoryType>
+     */
+    public function historyModels(): array
+    {
+        return [
+            'shop_product'         => HistoryType::record(ShopProduct::class, 'shop-products-view'),
+            'shop_product_variant' => HistoryType::part(ShopProductVariant::class),
+            'shop_product_price'   => HistoryType::part(ShopProductPrice::class),
+            'shop_product_image'   => HistoryType::part(ShopProductImage::class),
+            'shop_order'           => HistoryType::record(ShopOrder::class, 'shop-orders-view'),
+            'shop_order_item'      => HistoryType::part(ShopOrderItem::class),
+            'shop_customer'        => HistoryType::record(ShopCustomer::class, 'shop-customers-view'),
+            'shop_category'        => HistoryType::record(ShopCategory::class, 'shop-categories-view'),
+            'shop_supplier'        => HistoryType::record(ShopSupplier::class, 'shop-suppliers-view'),
+            'shop_coupon'          => HistoryType::record(ShopCoupon::class, 'shop-coupons-view'),
+            'shop_shipping_method' => HistoryType::record(ShopShippingMethod::class, 'shop-shipping-methods-view'),
+            'shop_payment_method'  => HistoryType::record(ShopPaymentMethod::class, 'shop-payment-methods-view'),
+        ];
     }
 
     /** @description See AppManifest::retentionSources(). */

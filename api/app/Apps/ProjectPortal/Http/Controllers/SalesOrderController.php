@@ -55,6 +55,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\ListField;
 use App\Support\Http\ListFilter;
+use App\Support\Audit\Authorship;
 
 /**
  * @description Controller responsible for orchestrating sales order processing and tracking.
@@ -248,7 +249,7 @@ class SalesOrderController extends Controller
 
             $this->storeAttachments($request, $order, self::ATTACHMENT_FOLDER);
 
-            $changed = array_keys(array_diff_key($order->getChanges(), array_flip(['updated_at'])));
+            $changed = array_keys(array_diff_key($order->getChanges(), array_flip(['updated_at', ...Authorship::COLUMNS])));
             $this->logAction($request, ProjectPortalLog::class, 'update', 'SalesOrder', "Updated sales order ID: {$order->id}"
                 . ($changed !== [] ? ' (' . implode(', ', $changed) . ')' : ''), $order->id, 'SalesOrder', self::LOG_PRIVATE_KEYS);
             return $this->respond(new SalesOrderResource($order->fresh()->load(['lead', 'attachments', 'project'])));

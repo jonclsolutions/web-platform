@@ -31,6 +31,7 @@ use App\Apps\Web\Support\WebContentLanguages;
 use App\Apps\Web\Support\RawRequestEmailTemplate;
 use App\Support\I18n\I18nText;
 use App\Apps\Web\Database\Seeders\WebBaseDataSeeder;
+use App\Support\History\HistoryType;
 
 final class WebApp extends AppManifest
 {
@@ -85,6 +86,18 @@ final class WebApp extends AppManifest
     public function baseDataSeeders(): array
     {
         return [WebBaseDataSeeder::class];
+    }
+
+    /**
+     * @description See AppManifest::historyModels() - job applications and requests from the website (their details) (issue #82).
+     * @return array<string, HistoryType>
+     */
+    public function historyModels(): array
+    {
+        return [
+            'web_job_application'        => HistoryType::record(WebJobApplication::class, 'web-job-applications-view'),
+            'web_raw_request_commission' => HistoryType::record(WebRawRequestCommission::class, 'web-user-requests-view'),
+        ];
     }
 
     /** @description See AppManifest::retentionSources(). */

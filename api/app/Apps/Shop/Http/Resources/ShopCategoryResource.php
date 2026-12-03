@@ -6,6 +6,7 @@
  * @author JS
  * @created 2026
  * @description Resource transformation for shop categories, including parent/child relationships.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  */
 
 namespace App\Apps\Shop\Http\Resources;
@@ -13,12 +14,15 @@ namespace App\Apps\Shop\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 /**
  * @description Transforms ShopCategory model data, supporting nested children via relationship loading.
  */
 class ShopCategoryResource extends JsonResource
 {
+    use WithAuthorship;
+
     /**
      * Transform the resource into an array.
      *
@@ -42,6 +46,6 @@ class ShopCategoryResource extends JsonResource
             
             'parent_name' => $this->parent?->name,
             'children' => ShopCategoryResource::collection($this->whenLoaded('children')),
-        ];
+        ] + $this->authorshipFields($request);
     }
 }

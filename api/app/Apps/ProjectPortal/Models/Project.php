@@ -15,6 +15,8 @@
  * request by `ProjectPublicController`, not just at login.
  * @property int|null $assignee_id Administrator responsible for the project - gets the e-mails
  * about client activity (else the project's contact e-mail).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\ProjectPortal\Models;
@@ -28,9 +30,13 @@ use Illuminate\Database\Eloquent\Builder;
 use App\Models\User;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 class Project extends Model
 {
+    use HasAuthorship, HasHistory;
+
     /** @description Database table of the model. */
     protected $table = 'project_portal_projects';
 

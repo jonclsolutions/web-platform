@@ -6,6 +6,8 @@
  * @author JS
  * @created 2025
  * @description Model representing raw commission requests submitted from the web.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\Web\Models;
@@ -14,6 +16,8 @@ use App\Models\Core\CoreAttachment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Handles raw commission inquiry submissions, preserving contact info and order details.
@@ -25,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  */
 class WebRawRequestCommission extends Model
 {
-use SoftDeletes;
+use SoftDeletes, HasAuthorship, HasHistory;
 
 public $timestamps = true;
 

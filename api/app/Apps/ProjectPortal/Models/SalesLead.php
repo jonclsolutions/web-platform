@@ -8,6 +8,8 @@
  * @description Sales lead of the project portal (table project_portal_sales_leads): a potential
  *   client, the salesman and the progress of the contact; the public link to the order form
  *   (`public_token`) turns it into an order (SalesOrder), the order into a project.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\ProjectPortal\Models;
@@ -18,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use App\Models\User;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages potential client interactions, tracking contact progress and lead status.
@@ -29,7 +33,7 @@ use App\Models\User;
  */
 class SalesLead extends Model
 {
-use SoftDeletes;
+use SoftDeletes, HasAuthorship, HasHistory;
 
     /** @var string The table of the model. */
     protected $table = 'project_portal_sales_leads';

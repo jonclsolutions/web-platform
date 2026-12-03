@@ -8,7 +8,7 @@
  * @description Description of one application of the platform for the core. The core never
  * names an application or its classes - it asks the registered manifests (config/apps.php via
  * AppRegistry) for what it needs: base data, retention, calendar entries, upload rules and
- * folders, the audit log, morph aliases, Artisan commands and scheduled jobs, what to do when a
+ * folders, the audit log, morph aliases, the types of the history of records, Artisan commands and scheduled jobs, what to do when a
  * language is deleted, which central languages it offers, the public pages for search engines and the root of the site - and the files
  * of the application found by convention in its folder (app/Apps/<App>/): `routes.php`,
  * `Database/Migrations`, `Resources/views` (view namespace = id), `Resources/knowledge-base`.
@@ -232,6 +232,18 @@ abstract class AppManifest
      * @return array<string, class-string<\Illuminate\Database\Eloquent\Model>>
      */
     public function morphMap(): array
+    {
+        return [];
+    }
+
+    /**
+     * @description History types of the application's models (issue #82, RecordHistory): records
+     *   with their own history (the "History" button of their detail, read under the rule of the
+     *   detail) and parts of records (written into the history of their record). Keys are global -
+     *   prefix them with the application (`shop_order`).
+     * @return array<string, \App\Support\History\HistoryType>
+     */
+    public function historyModels(): array
     {
         return [];
     }

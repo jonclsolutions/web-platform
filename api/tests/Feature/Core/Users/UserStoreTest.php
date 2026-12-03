@@ -238,7 +238,8 @@ class UserStoreTest extends TestCase
      *   stored when the role already grants them; ids are normalized (non-numeric dropped).
      * @input Creator with create + core-external-links-view + core-external-links-update; role grants core-external-links-view;
      *        permission_ids [view, update, core-security-delete, 'x'].
-     * @output 201; only core-external-links-update stored as explicit grant (granted_by = creator).
+     * @output 201; only core-external-links-update stored as explicit grant (granted_by = creator);
+     *   one log row - "Created" with the count of the grants, no separate "updated" row (2026-12-03).
      */
     public function test_explicit_permissions_are_bounded(): void
     {
@@ -254,7 +255,8 @@ class UserStoreTest extends TestCase
 
         $user = User::where('user_email', 'e@example.com')->sole();
         $this->assertSame($creator->id, (int) $user->explicitPermissions()->sole()->pivot->granted_by);
-        $this->assertCoreLog('update', 'Explicit permissions updated for: e@example.com (1 active grant(s))');
+        $this->assertCoreLog('create', 'Created user (pending activation): e@example.com (1 explicit permission grant(s))');
+        $this->assertSame(0, \App\Models\Core\CoreLog::where('event_type', 'update')->where('description', 'like', 'Explicit permissions%')->count());
     }
 
     /**

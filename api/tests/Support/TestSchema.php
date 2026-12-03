@@ -68,6 +68,7 @@ final class TestSchema
     private static function auth(): void
     {
         Schema::create('users', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('user_email')->unique();
             $t->string('full_name');
@@ -91,6 +92,7 @@ final class TestSchema
         });
 
         Schema::create('core_roles', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('role_name', 50)->unique();
             $t->string('description')->nullable();
@@ -203,6 +205,7 @@ final class TestSchema
     private static function core(): void
     {
         Schema::create('core_media', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->string('module', 40);
             $t->string('slot_key', 80);
@@ -291,6 +294,7 @@ final class TestSchema
         });
 
         Schema::create('core_email_access_rules', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('type', 10);
             $t->string('value');
@@ -321,6 +325,7 @@ final class TestSchema
 
         // Personal events of the calendar (migration 2026_11_15_000000_create_core_calendar_events).
         Schema::create('core_calendar_events', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('user_id');
             $t->date('date');
@@ -355,6 +360,7 @@ final class TestSchema
             $t->timestamp('beat_at')->nullable();
         });
         Schema::create('core_external_links', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('user_id');
             $t->string('name', 150);
@@ -366,6 +372,7 @@ final class TestSchema
         });
 
         Schema::create('core_attachments', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->string('attachable_type', 191);
             $t->unsignedBigInteger('attachable_id');
@@ -380,12 +387,14 @@ final class TestSchema
     }
 
     /**
-     * @description The audit log of the core (core_logs).
+     * @description The audit log of the core (core_logs) and the history of records (issue #82,
+     *   its real migration - the same table as in production).
      * @return void
      */
     private static function logs(): void
     {
         self::auditLog('core_logs');
+        (require database_path('migrations/2026_12_03_000002_create_core_record_history.php'))->up();
     }
 
     /**
@@ -423,6 +432,7 @@ final class TestSchema
         });
 
         Schema::create('legal_social_links', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('name', 50);
             $t->string('url');
@@ -434,6 +444,7 @@ final class TestSchema
 
         // Not in database/db.sql (added later) - columns follow the PageTitle model / controller.
         Schema::create('legal_page_titles', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('area', 20);
             $t->string('page_key', 100);
@@ -445,6 +456,7 @@ final class TestSchema
         });
 
         Schema::create('document_types', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('slug', 100)->unique();
             $t->string('title');
@@ -452,6 +464,7 @@ final class TestSchema
         });
 
         Schema::create('document_sections', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('document_type_id');
             $t->integer('position')->default(0);
@@ -465,6 +478,7 @@ final class TestSchema
 
         // Published versions of the legal documents (2026_11_30_000004_legal_document_versions).
         Schema::create('document_versions', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('document_type_id');
             $t->string('lang', 5);

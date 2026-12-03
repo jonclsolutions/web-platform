@@ -39,6 +39,8 @@ class AuditLogResource extends JsonResource
             'context_data'         => $this->context_data,
             'user_id_plain'        => $this->user_id_plain,
             'user_plain'           => $this->user_plain,
+            // id of the request / job - the entries of the history of a record point here (issue #82)
+            'request_id'           => $this->request_id,
             'created_at'           => $this->created_at,
         ];
     }

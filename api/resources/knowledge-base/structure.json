@@ -20,6 +20,13 @@
       "permission": null
     },
     {
+      "id": "record-history",
+      "group": "general",
+      "order": 4,
+      "permission": null,
+      "devNote": "Issue #82: RecordAuthorshipComponent + RecordHistoryComponent (admin/components/record-history), shown by the details builder, the record popup and the details of products, orders, categories, roles and JS servers; API core/record-history/{type}/{id} (RecordHistory, AppManifest::historyModels()). Parts of records and their field names in the i18n section record-history of each application."
+    },
+    {
       "id": "core-dashboard",
       "group": "core",
       "order": 15,

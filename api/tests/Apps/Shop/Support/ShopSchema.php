@@ -50,6 +50,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_categories', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('name', 150);
             $t->string('slug', 150);
@@ -64,6 +65,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_suppliers', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('name', 200);
             $t->string('ico', 20)->nullable()->unique();
@@ -82,6 +84,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_products', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('category_id')->nullable();
             $t->unsignedInteger('supplier_id')->nullable();
@@ -116,6 +119,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_product_variants', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('product_id');
             $t->string('variant_name', 100);
@@ -131,6 +135,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_product_prices', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->bigIncrements('id');
             $t->unsignedInteger('product_id');
             $t->unsignedInteger('variant_id')->nullable();
@@ -144,6 +149,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_product_images', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('product_id');
             $t->unsignedInteger('variant_id')->nullable();
@@ -158,6 +164,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_coupons', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('code', 50)->unique();
             $t->string('description')->nullable();
@@ -175,6 +182,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_customers', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('user_id')->nullable();
             $t->string('email', 150)->unique();
@@ -197,6 +205,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_payment_methods', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('code', 50)->unique();
             $t->string('name', 100);
@@ -218,6 +227,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_shipping_methods', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->string('code', 50)->unique();
             $t->string('name', 100);
@@ -241,6 +251,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_orders', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('customer_id');
             // Buyer contact snapshot (database/migrations/2026_10_23_shop_orders_vat_contact_retention.sql).
@@ -284,6 +295,7 @@ final class ShopSchema
         });
 
         Schema::create('shop_order_items', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->increments('id');
             $t->unsignedInteger('order_id');
             $t->unsignedInteger('product_id');

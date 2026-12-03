@@ -6,19 +6,23 @@
  * @author JS
  * @created 2026
  * @description Model representing available shipping methods for the shop.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\Shop\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Stores configuration for shipping options, including costs, weight limits, and delivery duration.
  */
 class ShopShippingMethod extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasAuthorship, HasHistory;
 
     /**
      * @var array<int, string> The attributes that are mass assignable.

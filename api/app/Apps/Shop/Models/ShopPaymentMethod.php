@@ -6,12 +6,16 @@
  * @author JS
  * @created 2026
  * @description Model representing available payment options for the shop.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\Shop\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages payment configurations, including bank details for manual payments and provider flags.
@@ -20,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class ShopPaymentMethod extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasAuthorship, HasHistory;
 
     /**
      * @description Codes of the bank transfers (the fixed set of data/shop_payment_methods.php) -

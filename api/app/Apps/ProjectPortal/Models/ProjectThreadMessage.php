@@ -10,6 +10,7 @@
  * administrator's full name), kept when the account is removed later; `account_id` / `user_id`
  * link the author while the account exists. An internal note (`is_internal`) is written by the
  * administration for the team only - the client portal never returns it.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  */
 
 namespace App\Apps\ProjectPortal\Models;
@@ -18,9 +19,12 @@ use App\Models\Core\CoreAttachment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use App\Models\Concerns\HasAuthorship;
 
 class ProjectThreadMessage extends Model
 {
+    use HasAuthorship;
+
     /** @description Database table of the model. */
     protected $table = 'project_portal_project_thread_messages';
 

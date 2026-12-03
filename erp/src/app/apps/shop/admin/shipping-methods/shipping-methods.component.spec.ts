@@ -46,9 +46,9 @@ describe('ShippingMethodsComponent', () => {
     expect(component.tableCaption).toBe('shop-shipping-methods.table_header');
     expect(component.buttons.map(b => b.permission)).toEqual([undefined, 'shop-shipping-methods-update', 'shop-shipping-methods-delete']);
     expect(component.formFields.length).toBe(16);
-    expect(component.shippingColumns.map(c => c.key)).toEqual(['id', 'name', 'shipping_type', 'base_price', 'countries_label', 'is_active', 'sort_order']);
+    expect(component.shippingColumns.map(c => c.key)).toEqual(['id', 'name', 'shipping_type', 'base_price', 'countries_label', 'is_active', 'sort_order', 'created_by_label', 'updated_by_label']);
     expect(component.trashShippingColumns.map(c => c.key)).toEqual(['id', 'name', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'shipping_type', 'code', 'base_price', 'is_active', 'requires_pickup_point', 'allows_cod', 'id']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'shipping_type', 'code', 'base_price', 'is_active', 'requires_pickup_point', 'allows_cod', 'id', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
     expect(component.detailsColumns.length).toBe(17);
     expect(component.t('btn_edit')).toBe('shop-shipping-methods.btn_edit');
   });

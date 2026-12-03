@@ -52,12 +52,13 @@ import {
   JsServer, ServerOverview, ServerReport, ServerReportSummary, ServerState, ServerWithCredentials, ageText, minutesSince, reportAsRun,
   serverReportJson, sshCommands, toGridHistory,
 } from '../js-servers.models';
+import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
 
 @Component({
   selector: 'app-js-server-detail',
   standalone: true,
   imports: [RouterLink, PageHeaderComponent, ActionMenuBuilderComponent, StatusChecksComponent, StatusHistoryGridComponent, AdminDatePipe,
-    ServerFormComponent, ServerCredentialsComponent],
+    ServerFormComponent, ServerCredentialsComponent, RecordAuthorshipComponent],
   templateUrl: './server-detail.component.html',
   styleUrls: ['../../../../admin/shared-styles/welcome-links.css', '../../../../admin/shared-styles/status.css', '../js-servers-states.css', './server-detail.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

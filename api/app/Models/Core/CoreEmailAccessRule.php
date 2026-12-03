@@ -12,14 +12,18 @@
  * @note Managed by the sysadmin only (`CoreEmailAccessPolicyController`). The value is
  * normalized (lower case, trimmed) BEFORE saving (`booted()`), so one domain / e-mail cannot be
  * stored in two spellings and the unique key (`type`, `value`) holds.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  */
 
 namespace App\Models\Core;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Concerns\HasAuthorship;
 
 class CoreEmailAccessRule extends Model
 {
+    use HasAuthorship;
+
     protected $fillable = [
         'type',
         'value',

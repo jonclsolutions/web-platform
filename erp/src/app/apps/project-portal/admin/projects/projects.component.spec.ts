@@ -69,14 +69,14 @@ describe('ProjectsComponent', () => {
       expect(component.buttons.map(b => [b.action, b.permission, b.icon])).toEqual([
         ['generate_form', undefined, 'folder-open'], ['edit', 'project-portal-projects-update', 'edit'], ['delete', 'project-portal-projects-delete', 'delete']
       ]);
-      expect(component.projectColumns.length).toBe(10);
+      expect(component.projectColumns.length).toBe(12);
       expect(component.projectColumns.find(c => c.key === 'unread_messages_count')).toEqual(
         { key: 'unread_messages_count', header: 'projects.col_unread', type: 'count' });
       expect(component.projectColumns.find(c => c.key === 'waiting_threads_count')).toEqual(
         { key: 'waiting_threads_count', header: 'projects.col_waiting', type: 'count' });
       expect(component.projectColumns.find(c => c.key === 'assignee_name')?.header).toBe('projects.col_assignee');
       expect(component.trashProjectColumns.map(c => c.key)).toEqual(['id', 'name', 'deleted_at']);
-      expect(component.filterColumns.map(c => c.key)).toEqual(['status', 'assignee_id', 'name', 'contact_email', 'visibility', 'platform', 'created_at', 'id', 'preset', 'unread', 'assigned_to_me']);
+      expect(component.filterColumns.map(c => c.key)).toEqual(['status', 'assignee_id', 'name', 'contact_email', 'visibility', 'platform', 'created_at', 'id', 'preset', 'unread', 'assigned_to_me', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
       expect(component.filterColumns.filter(c => c.quick).map(c => c.key)).toEqual(['preset', 'unread', 'assigned_to_me']);
       expect((component.filterColumns[8] as any).options.map((o: any) => o.value)).toEqual(['overdue', 'waiting', 'approvals_pending', 'checkpoints_overdue']);
       expect((component.filterColumns[9] as any).options).toEqual([{ value: '1', label: 'projects.filter_unread_yes' }]);

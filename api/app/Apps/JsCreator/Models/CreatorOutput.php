@@ -12,6 +12,7 @@
  *   Trash: an output deleted by itself has `trash_root_id` null (an item of the trash); an output
  *   deleted with its folder has `trash_root_id` = that folder and is restored / deleted for good
  *   with it (FolderTree).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies BelongsToWorkspace, SoftDeletes, CreatorOutputFile, WorkspaceFiles.
  */
 
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -42,7 +44,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CreatorOutput extends Model
 {
-    use BelongsToWorkspace, SoftDeletes;
+    use BelongsToWorkspace, SoftDeletes, HasAuthorship;
 
     /** @description Name, text of the post and template name never reach the audit log (content of the private workspace). */
     public const AUDIT_MASKED = ['name', 'caption', 'template_name'];

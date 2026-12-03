@@ -7,6 +7,7 @@
  * @created 2026
  * @description One registered server in the answers of JS Servery - never its key (shown only once,
  *   ServerController::credentials()).
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  * @dependencies JsServersServer
  */
 
@@ -15,12 +16,15 @@ namespace App\Apps\JsServers\Http\Resources;
 use App\Apps\JsServers\Models\JsServersServer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 /**
  * @mixin JsServersServer
  */
 class ServerResource extends JsonResource
 {
+    use WithAuthorship;
+
     /**
      * @description The server without its key.
      * @param Request $request
@@ -49,6 +53,6 @@ class ServerResource extends JsonResource
             'last_warnings'     => (int) $this->last_warnings,
             'created_at'        => $this->created_at?->toIso8601ZuluString(),
             'updated_at'        => $this->updated_at?->toIso8601ZuluString(),
-        ];
+        ] + $this->authorshipFields($request);
     }
 }

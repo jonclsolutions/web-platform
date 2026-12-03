@@ -6,18 +6,22 @@
  * @author JS
  * @created 2025
  * @description Resource transformation for sales leads.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  */
 
 namespace App\Apps\ProjectPortal\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 /**
  * @description Transforms SalesLead model data into a structured format for sales tracking and CRM integration.
  */
 class SalesLeadResource extends JsonResource
 {
+    use WithAuthorship;
+
     /**
      * Transform the resource into an array.
      *
@@ -52,6 +56,6 @@ class SalesLeadResource extends JsonResource
             'created_at'         => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at'         => $this->updated_at?->format('Y-m-d H:i:s'),
             'deleted_at'         => $this->deleted_at?->format('Y-m-d H:i:s'),
-        ];
+        ] + $this->authorshipFields($request);
     }
 }

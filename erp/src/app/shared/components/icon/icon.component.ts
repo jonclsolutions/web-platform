@@ -19,7 +19,7 @@ export type IconName =
   | 'search' | 'edit' | 'delete' | 'restore' | 'purge'
   | 'filter' | 'plus' | 'export' | 'import' | 'mail' | 'chart' | 'trash'
   | 'link' | 'settings' | 'folder' | 'chat' | 'package' | 'image' | 'key'
-  | 'folder-open' | 'sparkles' | 'circle' | 'check' | 'x' | 'logout';
+  | 'folder-open' | 'sparkles' | 'circle' | 'check' | 'x' | 'logout' | 'clock';
 
 @Component({
   selector: 'app-icon',

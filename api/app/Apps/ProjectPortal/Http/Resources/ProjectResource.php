@@ -6,15 +6,19 @@
  * @author JS
  * @created 2026
  * @description ADMIN-facing project resource.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  */
 
 namespace App\Apps\ProjectPortal\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 class ProjectResource extends JsonResource
 {
+    use WithAuthorship;
+
     public function toArray(Request $request): array
     {
         return [
@@ -48,6 +52,6 @@ class ProjectResource extends JsonResource
             'checkpoints'                => ProjectCheckpointResource::collection($this->whenLoaded('checkpoints')),
             'created_at'                 => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at'                 => $this->updated_at?->format('Y-m-d H:i:s'),
-        ];
+        ] + $this->authorshipFields($request);
     }
 }

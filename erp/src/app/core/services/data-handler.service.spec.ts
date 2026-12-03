@@ -135,6 +135,23 @@ describe('DataHandler', () => {
   });
 
   /**
+   * @description getWithMetaQuietly keeps the envelope and passes an error on WITHOUT the dialog.
+   * @input getWithMetaQuietly → {data: [1], meta: {total: 1}}; → 404.
+   * @output the envelope; the error reaches the subscriber (status 404); alert not opened.
+   */
+  it('getWithMetaQuietly does not open the error dialog', () => {
+    const results: any[] = [];
+    let status = 0;
+    service.getWithMetaQuietly('h').subscribe(r => results.push(r));
+    http.expectOne(`${base}/h`).flush({ data: [1], meta: { total: 1 } });
+    service.getWithMetaQuietly('h').subscribe({ error: e => (status = e.status) });
+    http.expectOne(`${base}/h`).flush(null, { status: 404, statusText: 'Not Found' });
+    expect(results).toEqual([{ data: [1], meta: { total: 1 } }]);
+    expect(status).toBe(404);
+    expect(alert.open).not.toHaveBeenCalled();
+  });
+
+  /**
    * @description reportError shows the standard error dialog of an error a quiet request handled
    *   itself and did not recognise (one place for the texts).
    * @input postQuietly → 500 (error kept by the caller); reportError(error).

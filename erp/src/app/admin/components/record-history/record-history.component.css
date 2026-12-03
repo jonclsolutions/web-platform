@@ -1,0 +1,244 @@
+/*
+    @file: record-history.component.css
+    @path: /src/app/admin/components/record-history/record-history.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Styles of the history of a record - a timeline: a line on the left with a dot per
+        entry (the colour of the event), the head (time, event, part), who did it with a bulk
+        action and the link to the log, and the changed fields as rows "field | old → new". On a
+        phone the field goes above its values. The colours are the tokens (light and dark mode).
+*/
+
+.rh-state {
+  margin: 4px 0;
+  color: var(--color-zinc-500);
+  font-size: 0.87rem;
+}
+
+.rh-state--error {
+  color: var(--color-rose-700);
+}
+
+.rh-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 18px;
+  border-left: 2px solid var(--color-zinc-200);
+}
+
+.rh-entry {
+  position: relative;
+  padding: 0 0 18px 14px;
+}
+
+.rh-entry:last-child {
+  padding-bottom: 4px;
+}
+
+/* the dot of the entry on the line, coloured by its event */
+.rh-entry::before {
+  content: '';
+  position: absolute;
+  left: -25px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-zinc-400);
+  box-shadow: 0 0 0 3px var(--color-white);
+}
+
+.rh-entry[data-event='created']::before { background: var(--color-emerald-500); }
+.rh-entry[data-event='updated']::before { background: var(--color-sky-700); }
+.rh-entry[data-event='deleted']::before { background: var(--color-rose-500); }
+.rh-entry[data-event='restored']::before { background: var(--color-amber-500); }
+
+.rh-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.rh-time {
+  font-size: 0.8rem;
+  color: var(--color-zinc-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.rh-event {
+  font-size: 0.87rem;
+  font-weight: 700;
+  color: var(--color-zinc-900);
+}
+
+.rh-part {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-zinc-100);
+  color: var(--color-zinc-700);
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rh-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--color-zinc-600);
+}
+
+.rh-actor {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rh-batch {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-amber-100);
+  color: var(--color-amber-800);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.rh-log {
+  color: var(--color-sky-700);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rh-fold,
+.rh-more {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-sky-700);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rh-fold {
+  margin-top: 6px;
+}
+
+.rh-more {
+  margin-left: 6px;
+}
+
+.rh-fold:focus-visible,
+.rh-more:focus-visible,
+.rh-log:focus-visible {
+  outline: 2px solid var(--color-sky-700);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.rh-changes {
+  margin: 8px 0 0;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.rh-change {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: 12px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--color-zinc-100);
+}
+
+.rh-change:last-child {
+  border-bottom: none;
+}
+
+.rh-field {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-zinc-500);
+  overflow-wrap: anywhere;
+}
+
+.rh-values {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-zinc-900);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rh-old {
+  color: var(--color-zinc-500);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-zinc-300);
+}
+
+.rh-empty {
+  color: var(--color-zinc-500);
+  font-weight: 400;
+  font-style: italic;
+  text-decoration: none;
+}
+
+/* Text only for screen readers ("na", "nová karta"). */
+.rh-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.rh-arrow {
+  margin: 0 6px;
+  color: var(--color-zinc-400);
+}
+
+.rh-new {
+  font-weight: 600;
+}
+
+.rh-hidden,
+.rh-truncated {
+  color: var(--color-zinc-500);
+  font-style: italic;
+}
+
+.rh-truncated {
+  margin-left: 6px;
+  font-size: 0.75rem;
+}
+
+.rh-load-more {
+  margin-right: auto;
+}
+
+/* Phone: the field above its values. */
+@media (max-width: 640px) {
+  .rh-timeline {
+    padding-left: 12px;
+  }
+
+  .rh-entry {
+    padding-left: 10px;
+  }
+
+  .rh-entry::before {
+    left: -19px;
+  }
+
+  .rh-change {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

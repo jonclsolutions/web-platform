@@ -36,6 +36,13 @@ use App\Support\I18n\I18nText;
 use App\Support\Apps\AppAvailability;
 use App\Support\Apps\AppManifest;
 use App\Support\Uploads\AttachmentPolicy;
+use App\Support\History\HistoryType;
+use App\Apps\ProjectPortal\Models\Project;
+use App\Apps\ProjectPortal\Models\ProjectAccount;
+use App\Apps\ProjectPortal\Models\ProjectApprovalDecision;
+use App\Apps\ProjectPortal\Models\ProjectCheckpoint;
+use App\Apps\ProjectPortal\Models\ProjectThread;
+use App\Apps\ProjectPortal\Models\SalesLead;
 
 final class ProjectPortalApp extends AppManifest
 {
@@ -95,6 +102,26 @@ final class ProjectPortalApp extends AppManifest
     public function baseDataSeeders(): array
     {
         return [ProjectPortalBaseDataSeeder::class];
+    }
+
+    /**
+     * @description See AppManifest::historyModels() - projects (with their checkpoints, client
+     *   accounts, approvals, news and threads), sales leads and orders (issue #82).
+     * @return array<string, HistoryType>
+     */
+    public function historyModels(): array
+    {
+        return [
+            'project_portal_project'           => HistoryType::record(Project::class, 'project-portal-projects-view'),
+            'project_portal_checkpoint'        => HistoryType::part(ProjectCheckpoint::class),
+            'project_portal_account'           => HistoryType::part(ProjectAccount::class),
+            'project_portal_approval'          => HistoryType::part(ProjectApproval::class),
+            'project_portal_approval_decision' => HistoryType::part(ProjectApprovalDecision::class),
+            'project_portal_update'            => HistoryType::part(ProjectUpdate::class),
+            'project_portal_thread'            => HistoryType::part(ProjectThread::class),
+            'project_portal_sales_lead'        => HistoryType::record(SalesLead::class, 'project-portal-sales-leads-view'),
+            'project_portal_sales_order'       => HistoryType::record(SalesOrder::class, 'project-portal-sales-orders-view'),
+        ];
     }
 
     /** @description See AppManifest::retentionSources(). */

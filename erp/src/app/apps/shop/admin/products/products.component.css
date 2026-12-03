@@ -806,3 +806,9 @@
     height: 80px;
   }
 }
+
+/* Who created / changed the product last and its history (issue #82) - the body of the detail has
+   no padding of its own. */
+.detail-authorship {
+  padding: 14px 22px 0;
+}

@@ -165,6 +165,8 @@
 </th>
         }
 @for (col of columnDefinitions; track col.key) {
+<!-- a hidden column has no header either (its cells are left out below) -->
+@if (!col.hidden) {
 <th [class.col-fit]="columnFits(col)" [class.col-flex]="!columnFits(col)">
 <ng-container>
 <span class="header-content">
@@ -172,6 +174,7 @@
 </span>
 </ng-container>
 </th>
+}
         }
 @for (button of buttons; track button.action) {
 @if (button.isActive && isButtonColumnVisible(button)) {

@@ -43,6 +43,8 @@ import { AdminModalComponent } from '../../../../admin/components/admin-modal/ad
 import { RecordActionsComponent } from '../../../../admin/components/record-actions/record-actions.component';
 import { DELIVERY_COUNTRIES, countryName, countryOptions } from '../../shared/delivery-countries';
 import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
+import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
+import { FieldOptions, HistoryFieldsMemo } from '../../../../admin/components/record-history/record-history';
 
 /** Deadlines of the unpaid bank transfers in days after the order (0 = off), API shop/settings/unpaid-orders. */
 export interface UnpaidDeadlines {
@@ -70,13 +72,19 @@ type TableMode = 'all' | 'pending_tasks' | 'trash';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent],
+  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
   templateUrl: './orders.component.html',
   styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', './orders.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OrdersComponent extends BaseDataComponent<Order> implements OnInit, OnDestroy {
   override apiEndpoint: string = 'shop/orders';
+
+  /** Labels of the fields for the history of an order (issue #82). */
+  readonly historyFields = new HistoryFieldsMemo();
+
+  /** States of an order by their names in its history. */
+  historyOptions: FieldOptions = {};
 
   protected override translationSection: string = 'shop-orders';
 
@@ -166,6 +174,8 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       this.orderTabButtons = Config.createOrderTabButtons(this.i18n);
       this.statusOptions = Config.createStatusOptions(this.i18n);
       this.paymentStatusOptions = Config.createPaymentStatusOptions(this.i18n);
+      // the states by their names in the history of an order (audit 2026-12-03 #5)
+      this.historyOptions = { status: this.statusOptions, payment_status: this.paymentStatusOptions };
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.filterColumns);
       this.updateFilterOptions();
       this.cd.markForCheck();

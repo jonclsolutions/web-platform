@@ -44,6 +44,10 @@
           </div>
           <button class="panel-close-btn" (click)="closeProductPanel()" [title]="i18n.getValue('shared.close')">✕</button>
         </div>
+        <!-- Who created / changed the category last and its history (issue #82). -->
+        <div class="panel-authorship">
+          <app-record-authorship [item]="selectedCategory" [recordName]="selectedCategory.name" />
+        </div>
 
         <div class="panel-search-row">
           <div class="panel-search-wrap">
@@ -182,6 +186,11 @@
   </div>
 </div>
 
+<!-- History of a category - the row action "Historie" of the tree (issue #82). -->
+@if (historyCategory) {
+  <app-record-history type="shop_category" [recordId]="historyCategory.id" [subheading]="historyCategory.name" (closed)="historyCategory = null" />
+}
+
 <ng-template #treeRef let-list>
   <ul class="tree-list">
     @for (node of list; track node.id) {
@@ -260,7 +269,8 @@
 
           <div class="actions" (click)="$event.stopPropagation()">
             @for (btnConfig of getRowButtons(node); track btnConfig.action) {
-              <app-button-builder
+              <!-- "Historie" not on a phone: the buttons stack there; the panel of the category has it (scrolled into view, revealPanelOnPhone()) -->
+              <app-button-builder [class.row-history]="btnConfig.action === 'history'"
                 [configs]="[btnConfig]"
                 (actionTriggered)="handleRowAction($event, node)">
               </app-button-builder>

@@ -81,6 +81,8 @@ abstract class AuditLogController extends Controller
             'origin'      => ListField::text('origin'),
             'description' => ListField::text('description'),
             'created_at'  => ListField::date('created_at'),
+            // the rows of one request / job - the link from the history of a record (issue #82)
+            'request_id'  => ListField::text('request_id'),
         ];
     }
 
@@ -147,6 +149,10 @@ abstract class AuditLogController extends Controller
         ListFilter::apply($query, $request, $this->filterFields());
 
         $this->applySorting($query, $request, 'created_at', 'desc');
+        // rows of the same second (one action writes several) in the order they were written -
+        // the id follows the chosen direction (2026-12-03)
+        [, $direction] = $this->resolveSorting($request, $query->getModel()->getTable(), 'created_at', 'desc');
+        $query->orderBy($query->getModel()->getTable() . '.id', $direction);
 
         // admin charts and reports: only the chart columns and the date of the chosen period
         if ($this->isReportRequest($request)) {

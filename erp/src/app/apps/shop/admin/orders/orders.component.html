@@ -104,6 +104,9 @@
       </div>
     </div>
 
+    <!-- Who created / changed the order last and its history (issue #82). -->
+    <app-record-authorship [item]="selectedOrderForDetail" [recordName]="'#' + selectedOrderForDetail.order_number"
+      [fieldLabels]="historyFields.of(detailsColumns, formFields).labels" [fieldOptions]="historyOptions" />
     <div class="modal-detail">
       <div class="detail-timeline">
         @if (selectedOrderForDetail.status === 'canceled' || selectedOrderForDetail.status === 'returned') {

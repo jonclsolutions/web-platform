@@ -7,12 +7,14 @@
  * @created 2026
  * @description Sub-block of a block of the public knowledge base (WebKbSection): a smaller heading
  * and its text, per language.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  */
 
 namespace App\Apps\Web\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int                   $id
@@ -23,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class WebKbItem extends Model
 {
+    use HasAuthorship;
+
     /** @var string Table of the model. */
     protected $table = 'web_kb_items';
 

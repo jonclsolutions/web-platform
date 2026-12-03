@@ -25,11 +25,13 @@ namespace App\Apps\JsServers;
 use App\Apps\JsServers\Console\PruneReportsCommand;
 use App\Apps\JsServers\Console\SendAlertsCommand;
 use App\Apps\JsServers\Models\JsServersLog;
+use App\Apps\JsServers\Models\JsServersServer;
 use App\Apps\JsServers\Services\JsServersNotificationSource;
 use App\Apps\JsServers\Services\JsServersRetentionSource;
 use App\Apps\JsServers\Support\ServerAlerts;
 use App\Support\Apps\AppManifest;
 use Illuminate\Console\Scheduling\Schedule;
+use App\Support\History\HistoryType;
 
 final class JsServersApp extends AppManifest
 {
@@ -43,6 +45,18 @@ final class JsServersApp extends AppManifest
     public function tabPermission(): string
     {
         return 'view-js-servers';
+    }
+
+    /**
+     * @description See AppManifest::historyModels() - the registered servers (issue #82).
+     * @return array<string, HistoryType>
+     */
+    public function historyModels(): array
+    {
+        return [
+            // only the sysadmin (the whole application is his)
+            'js_servers_server' => HistoryType::record(JsServersServer::class, null),
+        ];
     }
 
     /** @description See AppManifest::retentionSources() - its audit log (GDPR storage limitation). */

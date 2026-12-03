@@ -42,8 +42,11 @@ class ModelChanges
     /** @description Longest stored value. */
     private const MAX_VALUE_LENGTH = 500;
 
-    /** @description Attributes never stored (besides the model's hidden ones). */
-    private const SKIPPED_ATTRIBUTES = ['created_at', 'updated_at'];
+    /** @description Attributes never stored (besides the model's hidden ones) - timestamps and the author (issue #82, Authorship). */
+    private const SKIPPED_ATTRIBUTES = [
+        'created_at', 'updated_at',
+        'created_by_type', 'created_by_label', 'created_by_id', 'updated_by_type', 'updated_by_label', 'updated_by_id', 'updated_by_at',
+    ];
 
     /** @description Attribute names whose value is never stored. */
     private const SECRET_PATTERN = '/password|token|secret|two_factor|remember/i';
@@ -55,6 +58,7 @@ class ModelChanges
     private const SKIPPED_MODELS = [
         CoreLog::class,
         CoreSecurityEvent::class,
+        \App\Models\Core\CoreRecordHistory::class, // the history of records (issue #82) is its own story, not a change of data
         RefreshToken::class,
         AccountActivationToken::class,
         PasswordResetToken::class,

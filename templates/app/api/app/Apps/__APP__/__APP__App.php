@@ -9,7 +9,8 @@
  *   it (permissions, audit log, base data). Registered in config/apps.php.
  * @note Add only what the application uses: retentionSources() (GDPR storage limitation),
  *   agendaSources() (dates in the admin calendar), uploadProfiles() / uploadFolders() (files),
- *   morphMap() (attachments), middlewareAliases(), commands() - see AppManifest.
+ *   morphMap() (attachments), historyModels() (the history of records, with HasAuthorship +
+ *   HasHistory on the models), middlewareAliases(), commands() - see AppManifest.
  * @dependencies AppManifest; __APP__BaseDataSeeder, __APP__Log.
  */
 

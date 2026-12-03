@@ -30,6 +30,7 @@ use App\Traits\LogsActivity;
 use App\Traits\RequiresPasswordConfirmation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Support\History\RecordHistory;
 
 class CoreRoleController extends Controller
 {
@@ -176,6 +177,7 @@ class CoreRoleController extends Controller
         $role->permissions()->sync($permissions->pluck('id'));
 
         $after = $permissions->pluck('permission_key')->all();
+        RecordHistory::noteRelation($role, 'permissions', $before, $after); // history of the role (issue #82)
         $added = array_values(array_diff($after, $before));
         $removed = array_values(array_diff($before, $after));
         sort($added);

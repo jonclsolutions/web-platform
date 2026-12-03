@@ -234,6 +234,8 @@
         </div>
       </ng-container>
       <p class="detail-desc" *ngIf="!isEditingDetails && selectedRole.description">{{ selectedRole.description }}</p>
+      <!-- Who created / changed the role last and its history (issue #82). -->
+      <app-record-authorship *ngIf="!isEditingDetails" [item]="selectedRole" [recordName]="selectedRole.role_name" />
 
       <div class="detail-field detail-field--inline" *ngIf="isEditingDetails">
         <label class="detail-field-label" for="role-detail-2fa">{{ strings.force_2fa_checkbox }}</label>

@@ -6,6 +6,8 @@
  * @author JS
  * @created 2026
  * @description Model representing a product supplier.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Apps\Shop\Models;
@@ -13,6 +15,8 @@ namespace App\Apps\Shop\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages details for suppliers providing products to the shop.
@@ -21,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class ShopSupplier extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasAuthorship, HasHistory;
 
     /**
      * @var array<int, string> The attributes that are mass assignable.

@@ -6,6 +6,9 @@
  * @author JS
  * @created 2026
  * @description Model representing a specific product variant (e.g., color, size).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - a part, its changes go into the history of
+ *   its record (historyParent()).
  */
 
 namespace App\Apps\Shop\Models;
@@ -18,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages stock, pricing, and imagery for individual product variations, including automated parent stock synchronization.
@@ -28,7 +33,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ShopProductVariant extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasAuthorship, HasHistory;
 
     /**
      * @var string The table associated with the model.
@@ -132,5 +137,14 @@ class ShopProductVariant extends Model
     public function images(): HasMany 
     { 
         return $this->hasMany(ShopProductImage::class, 'variant_id'); 
+    }
+
+    /**
+     * @description The record whose history shows the changes of this part (HasHistory, issue #82).
+     * @return array{0: class-string, 1: int|null}
+     */
+    public function historyParent(): ?array
+    {
+        return [ShopProduct::class, $this->product_id];
     }
 }

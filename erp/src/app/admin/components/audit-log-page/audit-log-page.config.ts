@@ -227,6 +227,8 @@ export function createAuditLogFilterColumns(config: AuditLogPageConfig, i18n: Ad
     // The day of the event (LG-09) - one field with = > ≥ < ≤ instead of the pair od / do.
     { key: 'created_at', header: shared(i18n, 'col_time'), type: 'date', placeholder: '', canSort: true },
     { key: 'id', header: shared(i18n, 'col_id'), type: 'number', placeholder: shared(i18n, 'filter_id_placeholder'), canSort: true },
+    // The rows of one action (request / job) - the link from the history of a record (issue #82).
+    { key: 'request_id', header: shared(i18n, 'col_request_id'), type: 'text', placeholder: '', canSort: false },
   ];
 }
 
@@ -249,6 +251,7 @@ export function createAuditLogDetailsColumns(config: AuditLogPageConfig, i18n: A
     { key: 'affected_label', displayName: shared(i18n, 'details_affected'), type: 'text' },
     { key: 'changes_text', displayName: shared(i18n, 'details_changes'), type: 'lines' },
     { key: 'context_text', displayName: shared(i18n, 'details_context_data'), type: 'lines' },
+    { key: 'request_id', displayName: shared(i18n, 'col_request_id'), type: 'text' },
   ];
 }
 

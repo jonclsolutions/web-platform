@@ -10,6 +10,7 @@
  *   JPG of the tab Icons, at most ICON_EDGE px, used in templates like an image). The stored file is re-encoded by LibraryImage
  *   (no metadata, at most 4000 px), with a WebP thumbnail; both are on the private disk and are
  *   shown only through signed URLs (WorkspaceFiles).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies BelongsToWorkspace, SoftDeletes, WorkspaceFiles.
  */
 
@@ -19,6 +20,7 @@ use App\Apps\JsCreator\Models\Concerns\BelongsToWorkspace;
 use App\Apps\JsCreator\Support\WorkspaceFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -34,7 +36,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CreatorAsset extends Model
 {
-    use BelongsToWorkspace, SoftDeletes;
+    use BelongsToWorkspace, SoftDeletes, HasAuthorship;
 
     /** @description Names of images never reach the audit log (content of the private workspace). */
     public const AUDIT_MASKED = ['name'];

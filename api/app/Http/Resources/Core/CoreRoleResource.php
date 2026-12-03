@@ -6,15 +6,19 @@
  * @author JS
  * @created 2025
  * @description Resource transformation for system roles.
+ * @note The author of the record for the admin (issue #82): WithAuthorship.
  */
 
 namespace App\Http\Resources\Core;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\Concerns\WithAuthorship;
 
 class CoreRoleResource extends JsonResource
 {
+    use WithAuthorship;
+
     public function toArray(Request $request): array
     {
         return [
@@ -31,6 +35,6 @@ class CoreRoleResource extends JsonResource
             ),
             'created_at'    => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at'    => $this->updated_at?->format('Y-m-d H:i:s'),
-        ];
+        ] + $this->authorshipFields($request);
     }
 }

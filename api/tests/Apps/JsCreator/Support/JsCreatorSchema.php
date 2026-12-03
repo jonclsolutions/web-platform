@@ -37,6 +37,7 @@ final class JsCreatorSchema
         TestSchema::auditLog('js_creator_logs');
 
         Schema::create('js_creator_folders', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->unsignedInteger('user_id');
             $t->unsignedBigInteger('parent_id')->nullable();
@@ -49,6 +50,7 @@ final class JsCreatorSchema
         });
 
         Schema::create('js_creator_assets', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->unsignedInteger('user_id');
             $t->string('kind', 10)->default('image');
@@ -65,6 +67,7 @@ final class JsCreatorSchema
         });
 
         Schema::create('js_creator_fonts', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->unsignedInteger('user_id');
             $t->string('family', 80);
@@ -92,6 +95,7 @@ final class JsCreatorSchema
         });
 
         Schema::create('js_creator_templates', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->unsignedInteger('user_id');
             $t->string('section', 20);
@@ -117,6 +121,7 @@ final class JsCreatorSchema
         });
 
         Schema::create('js_creator_blocks', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->unsignedInteger('user_id');
             $t->string('section', 20);
@@ -135,6 +140,7 @@ final class JsCreatorSchema
         });
 
         Schema::create('js_creator_sets', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->unsignedInteger('user_id');
             $t->string('section', 20);
@@ -167,6 +173,7 @@ final class JsCreatorSchema
         });
 
         Schema::create('js_creator_outputs', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->unsignedInteger('user_id');
             $t->unsignedBigInteger('folder_id')->nullable();
@@ -202,6 +209,7 @@ final class JsCreatorSchema
         });
 
         Schema::create('js_creator_presets', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t); // author of the record (issue #82)
             $t->id();
             $t->unsignedInteger('user_id');
             $t->string('section', 20);

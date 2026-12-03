@@ -19,6 +19,7 @@ use App\Console\Commands\PurgeImportBatchesCommand;
 use App\Console\Commands\PurgePersonalDataCommand;
 use App\Console\Commands\PruneAuthDataCommand;
 use App\Console\Commands\PruneOrphanFilesCommand;
+use App\Console\Commands\PruneRecordHistoryCommand;
 use App\Console\Commands\RunSystemChecksCommand;
 use App\Console\Commands\UpdateIpDatabaseCommand;
 use App\Services\Security\IpNetwork;
@@ -73,6 +74,15 @@ Schedule::command(PurgePersonalDataCommand::class)
  */
 Schedule::command(PruneAuthDataCommand::class)
     ->dailyAt('04:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
+/**
+ * @description Daily clean-up of the history of records (issue #82, PruneRecordHistoryCommand):
+ * entries of records deleted without model events (a trash emptied in one query, a cascade).
+ */
+Schedule::command(PruneRecordHistoryCommand::class)
+    ->dailyAt('03:50')
     ->withoutOverlapping()
     ->runInBackground();
 

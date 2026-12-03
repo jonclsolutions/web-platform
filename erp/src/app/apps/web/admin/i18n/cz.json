@@ -500,5 +500,13 @@
     "kind_web_references_missing": "Chybějící překlady referencí",
     "kind_web_kb_missing": "Chybějící překlady znalostní báze",
     "kind_web_inquiry_email_missing": "Nevyplněné texty e-mailu poptávky"
+  },
+  "record-history": {
+    "field_cv_path": "Životopis (soubor)",
+    "field_message": "Zpráva",
+    "field_position_name": "Pozice",
+    "field_privacy_consent_at": "Souhlas se zpracováním",
+    "field_state": "Stav",
+    "field_thema": "Téma"
   }
 }

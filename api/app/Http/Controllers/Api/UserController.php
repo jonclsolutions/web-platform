@@ -66,6 +66,7 @@ use App\Traits\AppliesSafeSorting;
 use App\Traits\RequiresPasswordConfirmation;
 use App\Support\Http\ListField;
 use App\Support\Http\ListFilter;
+use App\Support\History\RecordHistory;
 
 class UserController extends Controller
 {
@@ -289,9 +290,11 @@ class UserController extends Controller
                 $user->roles()->attach($roleId);
             }
 
-            if ($requestedPermissionIds !== null) {
-                $this->applyExplicitPermissions($request, $user, $requestedPermissionIds, (int) $roleId);
-            }
+            // the grants of a new account are part of its "Created" log row - no separate row
+            $grants = $requestedPermissionIds !== null
+                ? $this->applyExplicitPermissions($request, $user, $requestedPermissionIds, (int) $roleId, false)
+                : 0;
+            $this->noteAccessHistory($user, ['roles' => [], 'permissions' => []]);
 
             DB::commit();
 
@@ -307,7 +310,7 @@ class UserController extends Controller
                 CoreLog::class,
                 'create',
                 'User',
-                "Created user (pending activation): {$user->user_email}" . (!$emailSent ? ' [ACTIVATION E-MAIL FAILED TO SEND]' : ''),
+                "Created user (pending activation): {$user->user_email}" . ($grants > 0 ? " ({$grants} explicit permission grant(s))" : '') . (!$emailSent ? ' [ACTIVATION E-MAIL FAILED TO SEND]' : ''),
                 $user->id,
                 'User'
             );
@@ -572,6 +575,7 @@ class UserController extends Controller
         // second line of defence in case the key ever reappears in the validated data.
         unset($validated['user_password_hash']);
 
+        $accessBefore = $this->accessOf($user);
         DB::beginTransaction();
         try {
             $user->update($validated);
@@ -619,6 +623,7 @@ class UserController extends Controller
                 $isSelfEdit ? UserSessions::endOthers($user, $request) : UserSessions::endAll($user);
                 $this->logAction($request, CoreLog::class, 'email_changed', 'User', "Login e-mail changed from {$previousEmail} to {$user->user_email}" . ($isSelfEdit ? ' (own account, other sessions ended)' : ' (all sessions ended)'), $user->id, 'User');
             }
+            $this->noteAccessHistory($user, $accessBefore);
 
             DB::commit();
             if ($emailChanges) {
@@ -976,6 +981,33 @@ class UserController extends Controller
     }
 
     /**
+     * @description The role and the explicit permissions of an account as names - what the history
+     *   of the account shows of its access (issue #82).
+     * @param User $user The account.
+     * @return array{roles: array<int, string>, permissions: array<int, string>}
+     */
+    private function accessOf(User $user): array
+    {
+        return [
+            'roles'       => $user->roles()->pluck('role_name')->all(),
+            'permissions' => $user->explicitPermissions()->pluck('permission_key')->all(),
+        ];
+    }
+
+    /**
+     * @description Writes a changed role / explicit permissions into the history of the account.
+     * @param User $user The account.
+     * @param array{roles: array<int, string>, permissions: array<int, string>} $before Access before (accessOf()).
+     * @return void
+     */
+    private function noteAccessHistory(User $user, array $before): void
+    {
+        $after = $this->accessOf($user);
+        RecordHistory::noteRelation($user, 'roles', $before['roles'], $after['roles']);
+        RecordHistory::noteRelation($user, 'permissions', $before['permissions'], $after['permissions']);
+    }
+
+    /**
      * @description Applies an explicit-permission request (`permission_ids`) to a
      * user's `user_permissions` pivot, protected by an anti-privilege-escalation
      * guard.
@@ -1003,9 +1035,12 @@ class UserController extends Controller
      * @param User $target The user whose explicit permissions are being updated.
      * @param array<int> $requestedPermissionIds Permission ids the caller wants the target to explicitly have.
      * @param int|null $targetRoleId The role_id the target will end up with, used to filter out redundant grants.
-     * @return void
+     * @param bool $logChange Write the "Explicit permissions updated" log row (only when a grant was
+     *   added or removed - saving the form unchanged writes none; 2026-12-03). False for a new
+     *   account: its "Created" row carries the count.
+     * @return int Number of the active explicit grants after the change.
      */
-    private function applyExplicitPermissions(Request $request, User $target, array $requestedPermissionIds, ?int $targetRoleId): void
+    private function applyExplicitPermissions(Request $request, User $target, array $requestedPermissionIds, ?int $targetRoleId, bool $logChange = true): int
     {
         $actor = $request->user();
         $actorIsSysadmin = $this->actorIsSysadmin($request);
@@ -1048,15 +1083,19 @@ class UserController extends Controller
             $target->explicitPermissions()->attach(array_fill_keys($added, ['granted_by' => $actor->id]));
         }
 
-        $this->logAction(
-            $request,
-            CoreLog::class,
-            'update',
-            'User',
-            "Explicit permissions updated for: {$target->user_email} (" . count($finalIds) . ' active grant(s))',
-            $target->id,
-            'User'
-        );
+        if ($logChange && ($added || $removed)) {
+            $this->logAction(
+                $request,
+                CoreLog::class,
+                'update',
+                'User',
+                "Explicit permissions updated for: {$target->user_email} (+" . count($added) . ' / -' . count($removed) . ', ' . count($finalIds) . ' active grant(s))',
+                $target->id,
+                'User'
+            );
+        }
+
+        return count($finalIds);
     }
 
     /**

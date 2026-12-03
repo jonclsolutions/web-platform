@@ -14,6 +14,8 @@
  *   detail headed by the event with links "Otevřít účet" (a row about an account), "Vše od tohoto
  *   uživatele" and "Vše z této IP"; the export names its real size, loads the log by pages and
  *   offers the newest 50 000 records or all of them.
+ * @note `?request=<id>` (the link of the history of a record, issue #82) shows the rows of one
+ *   action - a condition of the filter builder.
  * @dependencies
  * - BaseDataComponent: loading, pagination, filters, export, graph builder state.
  * - audit-log-page.config: buttons and columns.
@@ -29,6 +31,8 @@ import { BaseDataComponent } from '../base-data/base-data.component';
 import { GraphBuilderComponent } from '../builders/graph-builder/graph-builder.component';
 import { GraphColumnOption, graphColumnsOf } from '../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../page-header/page-header.component';
+import { LOG_REQUEST_PARAM } from '../record-history/record-history.component';
+import { CONDITIONS_PARAM, decodeConditions, encodeConditions } from '../builders/filter-form-builder/filter-conditions';
 import {
   AUDIT_LOG_EXPORT_LIMIT, AUDIT_LOG_EXPORT_PAGE_SIZE, AUDIT_LOG_ROUTE_DATA, AUDIT_LOG_SECTION, AuditLogPageConfig,
   auditLogAuthor, auditLogLabel, createAuditLogButtons, createAuditLogDetailsColumns, createAuditLogFilterColumns,
@@ -37,6 +41,9 @@ import {
 
 /** @description Accounts of the core - a row about one links its page. */
 const ACCOUNT_ENTITY = 'User';
+
+/** @description Form of the id of a request (a UUID) - anything else of the address is ignored. */
+const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * @description Audit log page configured by its route.
@@ -51,14 +58,57 @@ const ACCOUNT_ENTITY = 'User';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuditLogPageComponent extends BaseDataComponent<Record<string, unknown>> implements Core.OnInit {
+  /** Route of the page (its configuration, the link of a history entry `?request=`). */
+  private readonly route = inject(ActivatedRoute);
+
   /** Configuration of the log (route data). */
-  readonly config: AuditLogPageConfig = inject(ActivatedRoute).snapshot.data[AUDIT_LOG_ROUTE_DATA];
+  readonly config: AuditLogPageConfig = this.route.snapshot.data[AUDIT_LOG_ROUTE_DATA];
 
   override apiEndpoint: string = this.config.endpoint;
   protected override translationSection: string = this.config.section;
 
   /** `?preset=errors` (the link of the page Applications): only the errors of the log. */
   protected override readonly linkPresets = ['errors'];
+
+  /**
+   * @description Takes the link presets of the address - also `?request=<id>` (the link of an
+   *   entry of the history of a record, issue #82): the rows of that one action, as a condition of
+   *   the filter builder (shown open, removable like any other) with the bar of a link above the
+   *   table; the parameter leaves the address at once, so "Vymazat" + reload / Back do not bring
+   *   it back (audit 2026-12-03 #8).
+   */
+  protected override applyLinkPreset(): void {
+    super.applyLinkPreset();
+    const params = this.route.snapshot?.queryParamMap;
+    const request = params?.get(LOG_REQUEST_PARAM);
+    if (request && REQUEST_ID.test(request)) {
+      this.filters = this.filtersWithConditions([{ f: 'request_id', o: 'eq', v: request }]);
+      this.isFilterVisible = true;
+    }
+    if (params?.has(LOG_REQUEST_PARAM)) {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { [LOG_REQUEST_PARAM]: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+  }
+
+  /** @description The rows of one action are shown (a `request_id` condition - the link of a history). */
+  private get requestCondition(): boolean {
+    return decodeConditions(this.filters?.[CONDITIONS_PARAM]).some(condition => condition.f === 'request_id');
+  }
+
+  /**
+   * @description "Zobrazit vše" of the bar: drops the condition of one action (or the preset).
+   */
+  override clearLinkPreset(): void {
+    if (!this.requestCondition) {
+      super.clearLinkPreset();
+      return;
+    }
+    const encoded = encodeConditions(decodeConditions(this.filters?.[CONDITIONS_PARAM]).filter(condition => condition.f !== 'request_id'));
+    const { [CONDITIONS_PARAM]: _dropped, ...rest } = this.filters;
+    this.filters = encoded ? { ...rest, [CONDITIONS_PARAM]: encoded } : rest;
+    this.currentPage = 1;
+    this.refreshData();
+  }
 
   /** Newest rows first. */
   override filters: Core.FilterParams = { sort_by: 'created_at', sort_direction: 'desc' };
@@ -107,7 +157,7 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
    */
   override get linkFilterLabel(): string | null {
     const name = this.filters?.[BaseDataComponent.PRESET_PARAM];
-    if (typeof name !== 'string' || !this.linkPresets.includes(name)) return null;
+    if (typeof name !== 'string' || !this.linkPresets.includes(name)) return this.requestCondition ? this.text('preset_request') : null;
     return this.text(`preset_${name}`) || name;
   }
 

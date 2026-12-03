@@ -43,9 +43,9 @@ describe('JobApplicationsComponent', () => {
   it('builds the page configuration from translations', () => {
     expect(component.tableCaption).toBe('job-applications.table_header');
     expect(component.buttons.map(b => b.permission)).toEqual([undefined, 'web-job-applications-update', 'web-job-applications-delete']);
-    expect(component.columns.map(c => c.key)).toEqual(['id', 'full_name', 'position_name', 'state', 'created_at']);
+    expect(component.columns.map(c => c.key)).toEqual(['id', 'full_name', 'position_name', 'state', 'created_at', 'created_by_label', 'updated_by_label']);
     expect(component.trashColumns.map(c => c.key)).toEqual(['id', 'full_name', 'position_name', 'deleted_at']);
-    expect(component.filterColumns.map(c => c.key)).toEqual(['state', 'position_name', 'last_name', 'first_name', 'email', 'created_at', 'id']);
+    expect(component.filterColumns.map(c => c.key)).toEqual(['state', 'position_name', 'last_name', 'first_name', 'email', 'created_at', 'id', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
     expect(component.detailsColumns.find(c => c.key === 'attachments')!.type).toBe('files');
     expect(component.detailsColumns.length).toBe(11);
     expect(component.detailsColumns.find(c => c.key === 'consent_label')!.displayName).toBe('job-applications.details_consent');

@@ -6,6 +6,8 @@
  * @author JS
  * @created 2025
  * @description Model representing user roles within the system.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - its own history (RecordHistory).
  */
 
 namespace App\Models\Core;
@@ -14,6 +16,8 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 /**
  * @description Defines roles that determine user access levels and permissions.
@@ -25,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class CoreRole extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasAuthorship, HasHistory;
 
     /**
      * @var array<int, string> The attributes that are mass assignable.

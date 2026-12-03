@@ -8,6 +8,7 @@
  * @description Own font of an account (js_creator_fonts) - one face (family, weight, style) of
  *   a TTF / OTF / WOFF / WOFF2 file. The server only checks the type of the file (FontFile); the
  *   font is read by the browser alone. Visible only to its owner.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies BelongsToWorkspace, SoftDeletes, WorkspaceFiles.
  */
 
@@ -17,6 +18,7 @@ use App\Apps\JsCreator\Models\Concerns\BelongsToWorkspace;
 use App\Apps\JsCreator\Support\WorkspaceFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -30,7 +32,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CreatorFont extends Model
 {
-    use BelongsToWorkspace, SoftDeletes;
+    use BelongsToWorkspace, SoftDeletes, HasAuthorship;
 
     /** @description Allowed weights. */
     public const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];

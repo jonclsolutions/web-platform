@@ -664,6 +664,26 @@ describe('FormBuilderComponent', () => {
     });
 
     /**
+     * @description Who created / changed the record last with its history (issue #82) above the
+     *   form of the record popup; the labels / choices of the page for its history.
+     * @input record 12 with an author; fields name, role (role a select).
+     * @output app-record-authorship before the form with the e-mail; labels from the fields and the
+     *   detail columns; options of role; the read-only block without created_at (the bar has it).
+     */
+    it('shows the author of the record above the form', () => {
+      const el = open();
+      fixture.componentRef.setInput('formDataToEdit', { ...record, created_by_type: 'user', created_by_label: 'a@b.cz', updated_by_type: 'public', updated_by_label: 'public' });
+      fixture.detectChanges();
+      const bar = el.querySelector('app-record-authorship .ra-authorship');
+      expect(bar?.textContent).toContain('a@b.cz');
+      expect(bar!.compareDocumentPosition(el.querySelector('.form-grid-layout')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(component.historyLabels['name']).toBe('Name');
+      expect(component.historyOptions).toEqual({ role: defs[1].options });
+      // its bar shows the times - the block above the form does not repeat them (audit #10)
+      expect(component.infoColumns.map(c => c.key)).toEqual(['id']);
+    });
+
+    /**
      * @description Without the edit permission the popup shows only the values: all detail
      *   columns, no fields, Close instead of Cancel / Save; closing never asks.
      * @input readOnly true; onCancel().

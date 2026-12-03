@@ -10,6 +10,9 @@
  *   publishing shows it in the portal (section Updates, news feed) and e-mails the client
  *   accounts that turned update notifications on - only at the first publication
  *   (first_published_at), not again after it was taken back to a draft and published again.
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
+ * @note History of the record (issue #82): HasHistory - a part, its changes go into the history of
+ *   its record (historyParent()).
  * @dependencies Project, User, CoreAttachment
  */
 
@@ -20,9 +23,13 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasHistory;
 
 class ProjectUpdate extends Model
 {
+    use HasAuthorship, HasHistory;
+
     /** @description Database table of the model. */
     protected $table = 'project_portal_project_updates';
 
@@ -53,5 +60,14 @@ class ProjectUpdate extends Model
     public function scopePublished($query): void
     {
         $query->whereNotNull('published_at')->where('published_at', '<=', now());
+    }
+
+    /**
+     * @description The record whose history shows the changes of this part (HasHistory, issue #82).
+     * @return array{0: class-string, 1: int|null}
+     */
+    public function historyParent(): ?array
+    {
+        return [Project::class, $this->project_id];
     }
 }

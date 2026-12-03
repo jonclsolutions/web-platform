@@ -15,6 +15,7 @@
  *   public page numbers the headings (1., 2. …) - false only for the versions created from the
  *   drafts before versioning (their headings carried the numbers themselves). `hash` = SHA-256 of
  *   the published wording, `source_hash` = of the draft it was made from (draft changed since?).
+ * @note Author of the record (issue #82): HasAuthorship - created_by_* / updated_by_*.
  * @dependencies DocumentType, User (published_by).
  */
 
@@ -23,6 +24,7 @@ namespace App\Models\Legal;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int $id
@@ -39,6 +41,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DocumentVersion extends Model
 {
+    use HasAuthorship;
+
     /** @var array<int, string> */
     protected $fillable = [
         'document_type_id', 'lang', 'version', 'effective_from', 'published_at', 'published_by',

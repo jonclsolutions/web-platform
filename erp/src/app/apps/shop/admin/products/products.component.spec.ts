@@ -76,8 +76,8 @@ describe('ProductsComponent', () => {
       ]);
       expect(component.formFields.map(f => f.column_name)).toEqual(['name', 'sku', 'category_id', 'supplier_id', 'price_eur', 'cost_price_eur', 'stock_quantity', 'description', 'is_active', 'is_featured']);
       expect(component.filterColumns.map(c => c.key)).toEqual(['category_id', 'supplier_id', 'name', 'sku', 'price', 'stock_quantity',
-        'is_active', 'is_featured', 'low_stock', 'id', 'price_eur']);
-      expect(component.productColumns.map(c => c.key)).toEqual(['id', 'name', 'sku', 'category_name', 'price_eur', 'stock_quantity', 'is_active']);
+        'is_active', 'is_featured', 'low_stock', 'id', 'price_eur', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
+      expect(component.productColumns.map(c => c.key)).toEqual(['id', 'name', 'sku', 'category_name', 'price_eur', 'stock_quantity', 'is_active', 'created_by_label', 'updated_by_label']);
       expect(component.trashProductColumns.length).toBeGreaterThan(0);
       expect(component.graphColumns.map(g => g.key)).toContain('category_name');
       expect(component.t('btn_edit')).toBe('shop-products.btn_edit');

@@ -973,6 +973,128 @@
         }
       ]
     },
+    "record-history": {
+      "navLabel": "Historie záznamu",
+      "header": "Historie záznamu - kdo co vytvořil a změnil",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "U každého záznamu s detailem (účty, role, poptávky, projekty, objednávky, produkty, zákazníci…) vidíte, kdo ho vytvořil a kdo ho naposledy upravil. Tlačítko Historie ukáže všechny jeho změny podobně jako historie úkolu v Azure DevOps: kdy, kdo, co a z jaké hodnoty na jakou."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Historie je samostatná a patří k záznamu - na rozdíl od [logu systému](kb:core-logs), který je auditem celé aplikace (i zamítnuté akce a IP adresy). Historii vidí každý, kdo smí vidět detail záznamu."
+            }
+          ]
+        },
+        {
+          "key": "chapter-01",
+          "heading": "01. Vytvořil a Naposledy upravil",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "V detailu záznamu (i v okně úprav) je nad hodnotami lišta Vytvořil a Naposledy upravil s časem. Čas u Naposledy upravil je čas té změny - pole, která aplikace mění sama, ho neposunou. U záznamů starších než tato funkce je autor Neznámé a čas je čas poslední změny. V seznamech je sloupec Naposledy upravil; Vytvořil je ve filtrech a v exportu."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "E-mail administrátora",
+                  "text": "Změnu udělal přihlášený administrátor. E-mail zůstává, i když jeho účet později smažete."
+                },
+                {
+                  "title": "Systém",
+                  "text": "Změnu udělal server sám: plánované úlohy, fronta, noční úklid, import spuštěný bez přihlášení."
+                },
+                {
+                  "title": "Veřejnost",
+                  "text": "Změnu udělal někdo zvenku: návštěvník webu, zákazník e-shopu, klient v portálu projektu nebo připojený JS server."
+                },
+                {
+                  "title": "Neznámé",
+                  "text": "Záznam vznikl nebo se naposledy měnil před nasazením této funkce."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Import nebo hromadnou akci, kterou spustí administrátor, zapíše systém pod jeho e-mailem - i když doběhne později ve frontě. Pole, která aplikace mění sama (poslední přihlášení, počet použití kupónu, hlášení serveru…), autora nemění."
+            }
+          ]
+        },
+        {
+          "key": "chapter-02",
+          "heading": "02. Historie změn",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Otevřete detail záznamu (klik na řádek seznamu).",
+                "Klikněte na tlačítko Historie v liště nad hodnotami.",
+                "Změny jsou od nejnovější: čas, co se stalo (Vytvořeno, Změněno, Smazáno, Obnoveno, Anonymizováno), kdo a změněná pole stará hodnota → nová hodnota.",
+                "Starší změny načtete tlačítkem Načíst starší."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Části záznamu",
+              "content": "Změny variant, cen a obrázků produktu, položek objednávky, checkpointů, účtů klienta, žádostí o schválení, rozhodnutí klienta, aktualit a konverzací projektu i přidané nebo odebrané přílohy jsou v historii záznamu, ke kterému patří - se štítkem části (například Varianta: M)."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Počáteční hodnoty - u vytvoření jsou hodnoty sbalené, rozbalíte je kliknutím. Pole, která zůstala prázdná, jsou uvedena jako null (kurzívou).",
+                "Dlouhý text se zkrátí, celý ho ukáže Zobrazit celé. Text delší než 10 000 znaků ukládá server zkrácený (zkráceno).",
+                "Hesla, tokeny a jiná tajemství mají jen změněno (hodnota se nezobrazuje). Stejně tak pole, která v detailu nevidíte (například interní poznámka k vlastnímu účtu).",
+                "Hromadná akce: n záznamů - změna byla součástí jedné hromadné akce (například smazání více řádků najednou).",
+                "Změny role, oprávnění a kategorií produktu se ukazují jako seznam před a po. Odkazy na jiné záznamy (kategorie, dodavatel, řešitel…) se ukazují jejich názvem, ID je v bublině po najetí myší. Změny ve stejné akci, která záznam vytvořila (kategorie, přepočet skladu), jsou součástí položky Vytvořeno."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "chapter-03",
+          "heading": "03. Odkaz do logu",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Každá změna nese ID akce - stejné ID má i řádek v logu, který ta akce zapsala. Odkaz Záznam v logu otevře v nové kartě log aplikace (Core, Web, E-shop, Portál projektů, JS Servery) vyfiltrovaný na tuto jednu akci - rozpracovaný formulář tak zůstane otevřený. Odkaz vidíte jen tehdy, když akce do logu něco zapsala (úlohy ve frontě, plánovač a veřejnost často nezapisují nic) a máte přístup k danému logu. Nad tabulkou logu je lišta Řádky jedné akce z historie záznamu, Zobrazit vše podmínku zruší."
+            }
+          ]
+        },
+        {
+          "key": "chapter-04",
+          "heading": "04. Hledání podle autora",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Ve filtrech seznamů přidejte podmínku Vytvořil – kdo nebo Naposledy upravil – kdo (Administrátor, Systém, Veřejnost, Neznámé) nebo Vytvořil – e-mail a Naposledy upravil – e-mail (část e-mailu administrátora)."
+            }
+          ]
+        },
+        {
+          "key": "chapter-05",
+          "heading": "05. Jak dlouho historie žije",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Přesun do koše a obnovení jsou v historii. Smazáním natrvalo zmizí celá historie záznamu i jeho částí.",
+                "Anonymizace zákazníka smaže jeho historii se starými osobními údaji, zůstane jen záznam Anonymizováno (kdo a kdy).",
+                "Historii záznamů smazaných hromadně mimo běžné mazání uklidí noční úklid - nejpozději do druhého dne.",
+                "Historie se vede u záznamů s detailem. Obsah webu, právní texty, JS Creator a kalendář mají zatím jen autora."
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "core-dashboard": {
       "navLabel": "Nástěnka systému",
       "header": "Nástěnka systému (Core)",
@@ -3521,7 +3643,8 @@
               "ordered": false,
               "items": [
                 "Otevřít účet - u záznamu o účtu otevře jeho stránku (jen s přístupem ke stránce Účty).",
-                "Vše od tohoto uživatele, Vše z této IP - zavře detail a vyfiltruje log."
+                "Vše od tohoto uživatele, Vše z této IP - zavře detail a vyfiltruje log.",
+                "ID akce - stejné ID má historie záznamu; odkaz Záznam v logu z [historie záznamu](kb:record-history) vyfiltruje řádky jedné akce."
               ]
             }
           ]

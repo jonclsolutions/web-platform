@@ -16,6 +16,7 @@ import { AdminLocalizationService } from '../../../../core/services/admin-locali
 import { mapLabeledOptions } from '../../../../admin/components/builders/labeled-options';
 import { BadgeTones, IMPORTANCE_TONES } from '../../../../admin/components/builders/badge-tones';
 import { PHONE_FORM_PATTERN } from '../../../../shared/utils/phone-number';
+import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
 const SECTION = 'sales-leads';
 
@@ -268,6 +269,8 @@ export function createSalesLeadColumns(i18n: AdminLocalizationService): Core.Col
     { key: 'salesman_name', header: i18n.getValue(`${SECTION}.col_salesman`), type: 'text' },
     { key: 'last_contact_date', header: i18n.getValue(`${SECTION}.col_last_contact`), type: 'date', format: 'd.M.yyyy' },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'd.M.yyyy H:mm' },
+    // who created / changed the record last (issue #82)
+    ...authorshipColumns(i18n),
   ];
 }
 
@@ -291,6 +294,8 @@ export function createSalesLeadFilterColumns(i18n: AdminLocalizationService): Co
     { key: 'last_contact_date', header: i18n.getValue(`${SECTION}.col_last_contact`), type: 'date', placeholder: '', canSort: true },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', placeholder: '', canSort: true },
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'number', placeholder: i18n.getValue(`${SECTION}.filter_id_placeholder`), canSort: true },
+    // who created / changed the record last (issue #82)
+    ...authorshipFilterColumns(i18n),
   ];
 }
 
