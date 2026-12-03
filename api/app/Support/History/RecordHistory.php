@@ -45,6 +45,7 @@ use App\Models\User;
 use App\Support\Apps\AppRegistry;
 use App\Support\Audit\Actor;
 use App\Support\Audit\Authorship;
+use App\Support\Time\AppTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
@@ -538,7 +539,8 @@ final class RecordHistory
     /**
      * @description Storable form of a raw value (as Eloquent keeps it - dates and enums are
      *   already text): a yes/no cast as true / false, a number as a number, a JSON cast decoded,
-     *   text cut to MAX_VALUE_LENGTH.
+     *   a time (datetime cast) as ISO 8601 UTC with the offset - the browser shows it in its zone
+     *   (issue #86), text cut to MAX_VALUE_LENGTH.
      * @param Model $model The model.
      * @param string $field Attribute.
      * @param mixed $value Raw value (as in the database).
@@ -548,7 +550,9 @@ final class RecordHistory
     private static function value(Model $model, string $field, mixed $value, string $key): array
     {
         $cast = strtolower((string) ($model->getCasts()[$field] ?? ''));
-        if ($value !== null) {
+        if ($value !== null && $value !== '' && preg_match('/^(immutable_)?(datetime|timestamp)(:|$)/', $cast) === 1) {
+            $value = AppTime::api($value instanceof \DateTimeInterface ? $value : (string) $value);
+        } elseif ($value !== null) {
             $value = match (true) {
                 in_array($cast, ['bool', 'boolean'], true) => (bool) $value,
                 in_array($cast, ['int', 'integer'], true) && is_numeric($value) => (int) $value,

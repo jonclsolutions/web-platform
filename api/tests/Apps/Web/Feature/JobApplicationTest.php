@@ -178,7 +178,7 @@ class JobApplicationTest extends TestCase
         $this->assertSame([$a->id], $ids("id={$a->id}"));
         $this->assertSame([$a->id], $ids('state=inter'));
         $this->assertSame([$b->id], $ids('email=jan@'));
-        $this->assertSame([$a->id], $ids('created_at=' . now()->subDay()->toDateString()));
+        $this->assertSame([$a->id], $ids('created_at=' . now()->subDay()->setTimezone(config('app.display_timezone'))->toDateString()));
         $this->assertSame(['Gone'], array_column($this->getJson('/api/web/job_applications?only_trashed=1')->json('data'), 'first_name'));
         $this->getJson('/api/web/job_applications?per_page=1')->assertJson(['meta' => ['total' => 2, 'last_page' => 2]]);
         $this->assertCount(2, $this->getJson('/api/web/job_applications?no_pagination=1')->json('data'));

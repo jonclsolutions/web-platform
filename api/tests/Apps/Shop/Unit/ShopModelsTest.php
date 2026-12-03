@@ -52,6 +52,23 @@ class ShopModelsTest extends TestCase
     }
 
     /**
+     * @description The validity of a coupon is compared by whole seconds (2nd round R7): the stored
+     *   end "23:59:59" lasts to the end of that second, not half a second less.
+     * @input A coupon valid 2026-12-31 (the installation day); moments 23:59:59.900 and 00:00:00 of
+     *   the next day (installation zone); 2026-11-30 23:59:59.900 for a coupon from 2026-12-01.
+     * @output null (valid); 'expired'; 'not_started'.
+     */
+    public function test_coupon_validity_by_whole_seconds(): void
+    {
+        $zone = config('app.display_timezone');
+        $coupon = $this->coupon(['code' => 'SEC', 'valid_from' => '2026-12-01', 'valid_until' => '2026-12-31'])->fresh();
+        $this->assertNull($coupon->validity(\Carbon\Carbon::parse('2026-12-31 23:59:59.900', $zone)));
+        $this->assertSame('expired', $coupon->validity(\Carbon\Carbon::parse('2027-01-01 00:00:00', $zone)));
+        $this->assertSame('not_started', $coupon->validity(\Carbon\Carbon::parse('2026-11-30 23:59:59.900', $zone)));
+        $this->assertNull($coupon->validity(\Carbon\Carbon::parse('2026-12-01 00:00:00', $zone)));
+    }
+
+    /**
      * @description Query scopes of customers, orders, products and images.
      * @input Active / inactive customer; orders pending+paid, canceled+pending, returned; featured /
      *        normal product; images: primary of the product, variant image.
@@ -124,8 +141,9 @@ class ShopModelsTest extends TestCase
     /**
      * @description Order numbers are YYYYMM + 4-digit sequence per month (trashed orders count),
      *   a new month starts again at 0001.
-     * @input Two orders in October 2026 (one trashed), then one in November.
-     * @output 2026100001, 2026100002, next 2026100003; November 2026110001.
+     * @input Two orders in October 2026 (one trashed), then one in November; 2026-12-31 23:30 UTC
+     *   (installation Europe/Prague).
+     * @output 2026100001, 2026100002, next 2026100003; November 2026110001; January 2027010001.
      */
     public function test_order_number_sequence(): void
     {
@@ -138,6 +156,9 @@ class ShopModelsTest extends TestCase
         $this->assertSame('2026100003', ShopOrder::generateOrderNumber());
         $this->travelTo(now()->setDate(2026, 11, 2));
         $this->assertSame('2026110001', ShopOrder::generateOrderNumber());
+        // the month of the installation (3rd round V1): 31. 12. 23:30 UTC is 1. 1. 0:30 in Prague
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-31 23:30:00', 'UTC'));
+        $this->assertSame('2027010001', ShopOrder::generateOrderNumber());
     }
 
     /**

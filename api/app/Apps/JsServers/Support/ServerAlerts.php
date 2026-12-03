@@ -59,6 +59,7 @@ use App\Support\Auth\AccountAuthority;
 use App\Support\SystemStatus\CheckResult;
 use App\Support\SystemStatus\SystemStatus;
 use App\Support\SystemStatus\SystemStatusTexts;
+use App\Support\Time\AppTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -375,7 +376,7 @@ final class ServerAlerts
             return 'No report.';
         }
 
-        return 'No report for ' . (int) floor($last->diffInMinutes(now(), true)) . ' minutes - the last one at ' . $last->format('d.m.Y H:i') . '.';
+        return 'No report for ' . (int) floor($last->diffInMinutes(now(), true)) . ' minutes - the last one at ' . AppTime::display($last, 'd.m.Y H:i T') . '.';
     }
 
     /**

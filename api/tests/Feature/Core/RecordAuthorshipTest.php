@@ -197,7 +197,7 @@ class RecordAuthorshipTest extends TestCase
         $link = CoreExternalLink::create(['user_id' => $user->id, 'name' => 'T', 'url' => 'https://t.example.com']);
         $admin = Request::create('/x');
         $admin->setUserResolver(fn () => $user);
-        $this->assertSame($link->fresh()->updated_by_at->format(DATE_ATOM), (new CoreExternalLinkResource($link->fresh()))->toArray($admin)['updated_by_at']);
+        $this->assertSame(\App\Support\Time\AppTime::api($link->fresh()->updated_by_at), (new CoreExternalLinkResource($link->fresh()))->toArray($admin)['updated_by_at']);
     }
 
     /**

@@ -400,7 +400,7 @@ Podrobně pro vývojáře (přidání / přejmenování / smazání klíče): `a
 # celková kontrola z tvého počítače (jen čte): ./dev.sh verify – kapitola 17
 /srv/app/deploy.sh rollback [--with-db]
 /srv/app/deploy.sh backup manual
-/srv/app/deploy.sh restore-db <složka v backups/>   # potvrzení doménou, před tím záloha pre-restore
+/srv/app/deploy.sh restore-db <složka v backups/>   # potvrzení doménou, před tím záloha pre-restore, potom migrace
 /srv/app/deploy.sh import <složka>           # db.sql[.gz] + storage.tar.gz
 /srv/app/deploy.sh check                     # .env + naplánované úlohy + stav hostitele
 /srv/app/deploy.sh install-cron              # noční záloha + stav hostitele (dělá i každé vydání)
@@ -409,6 +409,14 @@ cd /srv/app && docker compose logs -f --tail=100 app   # logy (proxy, app, queue
 ```
 
 Rollback potřebuje image předchozí verze na serveru – skript drží poslední 3 vydání.
+
+**Jednosměrné migrace** (`ONE_WAY_MIGRATIONS` v `deploy.sh`, zatím `2026_12_04_000000_times_to_utc` –
+časy v UTC, #86): starší verze by data po takové migraci četla špatně (časy o 1–2 h vedle) a
+zapisovala mezi ně staré hodnoty. Rollback přes ni proto **jen s databází** (`rollback --with-db`
+/ akce `rollback-with-db`) – bez ní skript skončí s vysvětlením. Skončí i tehdy, když se databáze
+nedá zeptat (kontejner `db` neběží, chybné heslo) – nejistá odpověď rollback nikdy nepustí.
+`restore-db` po obnově zálohy
+spustí migrace běžící verze, takže starší záloha se převede také.
 
 ---
 

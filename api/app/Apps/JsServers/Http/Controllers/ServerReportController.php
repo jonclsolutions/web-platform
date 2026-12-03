@@ -25,6 +25,7 @@ use App\Apps\JsServers\Models\JsServersReport;
 use App\Apps\JsServers\Models\JsServersServer;
 use App\Http\Controllers\Controller;
 use App\Support\SystemStatus\CheckResult;
+use App\Support\Time\AppTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -120,8 +121,8 @@ class ServerReportController extends Controller
             'id'          => (int) $report->id,
             'status'      => (string) $report->status,
             'trigger'     => (string) $report->trigger,
-            'received_at' => $report->received_at?->toIso8601ZuluString(),
-            'run_at'      => $report->run_at?->toIso8601ZuluString(),
+            'received_at' => AppTime::api($report->received_at),
+            'run_at'      => AppTime::api($report->run_at),
             'duration_ms' => (int) $report->duration_ms,
             'version'     => (string) $report->version,
             'environment' => (string) $report->environment,
@@ -231,8 +232,8 @@ class ServerReportController extends Controller
     }
 
     /**
-     * @description Start of an hour from its ISO text in the time zone of the application (the
-     *   database keeps local times) - null for an impossible date.
+     * @description Start of an hour from its ISO text in the time zone of the application (UTC,
+     *   as the database keeps the times - issue #86) - null for an impossible date.
      * @param string $value ISO text matching HOUR_PATTERN.
      * @return Carbon|null
      */

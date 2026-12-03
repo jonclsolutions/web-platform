@@ -11,6 +11,7 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use App\Apps\Shop\Http\Resources\Concerns\DetectsPublicShopRequest;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -68,9 +69,9 @@ class ShopProductResource extends JsonResource
             'primary_image'       => new ShopProductImageResource($this->whenLoaded('primaryImage')),
             'images'              => ShopProductImageResource::collection($this->whenLoaded('images')),
             'variants'            => ShopProductVariantResource::collection($this->whenLoaded('variants')),
-            'created_at'          => $this->created_at->toIso8601String(),
-            'updated_at'          => $this->updated_at->toIso8601String(),
-            'deleted_at'          => $this->deleted_at?->toIso8601String(),
+            'created_at'          => AppTime::api($this->created_at),
+            'updated_at'          => AppTime::api($this->updated_at),
+            'deleted_at'          => AppTime::api($this->deleted_at),
         ] + $this->authorshipFields($request);
     }
 }

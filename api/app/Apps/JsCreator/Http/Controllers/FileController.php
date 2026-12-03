@@ -29,6 +29,7 @@ use App\Apps\JsCreator\Models\CreatorTemplate;
 use App\Apps\JsCreator\Support\FontFile;
 use App\Apps\JsCreator\Support\WorkspaceFiles;
 use App\Http\Controllers\Controller;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -167,7 +168,7 @@ class FileController extends Controller
         }
         $zip->close();
 
-        return response()->download($temp, 'js-creator-' . Carbon::now()->format('Y-m-d-His') . '.zip', [
+        return response()->download($temp, 'js-creator-' . AppTime::display(Carbon::now(), 'Y-m-d-His', AppTime::zone()) . '.zip', [
             'Content-Type' => 'application/zip',
         ] + self::HEADERS)->deleteFileAfterSend();
     }
@@ -205,7 +206,7 @@ class FileController extends Controller
         $zip->close();
         $what = $fonts ? 'fonts' : 'library';
 
-        return response()->download($temp, "js-creator-{$what}-" . Carbon::now()->format('Y-m-d-His') . '.zip', [
+        return response()->download($temp, "js-creator-{$what}-" . AppTime::display(Carbon::now(), 'Y-m-d-His', AppTime::zone()) . '.zip', [
             'Content-Type' => 'application/zip',
         ] + self::HEADERS)->deleteFileAfterSend();
     }

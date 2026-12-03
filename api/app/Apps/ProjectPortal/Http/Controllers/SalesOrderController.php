@@ -41,6 +41,7 @@ use App\Apps\ProjectPortal\Support\ListQuery;
 use App\Support\Legal\LegalDocuments;
 use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
 use App\Http\Controllers\Api\TranslationController;
+use App\Support\Time\AppTime;
 use App\Traits\HandlesAttachments;
 use App\Traits\LogsActivity;
 use App\Apps\ProjectPortal\Http\Resources\SalesOrderResource;
@@ -112,7 +113,7 @@ class SalesOrderController extends Controller
         }
         ListQuery::containsFilters($query, $request, ['client_name', 'salesman_name', 'client_email']);
 
-        if ($request->filled('created_at')) $query->whereDate('created_at', $request->created_at);
+        if ($request->filled('created_at')) AppTime::whereDay($query, 'created_at', $request->created_at); // the day of the person (issue #86)
 
         // Conditions of the filter builder (field · operator · value, ListFilter).
         ListFilter::apply($query, $request, $this->filterFields());

@@ -1,6 +1,38 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "deploy.sh: a rollback across the move of times to UTC needs --with-db (it stops otherwise, also when the database cannot be checked); restore-db runs the migrations of the running release after the restore."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Coupons: the validity days are days of the shop's time zone, whatever the zone of the admin, and \"valid until\" now includes the whole last day (existing coupons are moved by a migration). Lists and details show them as days, and a new order in the admin accepts a coupon on its last day."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Times: the log detail shows changed and other times in your zone, old zone names of some browsers are understood, e-mails name the zone of their times and the clock tooltip tells which zone the admin shows."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "Times are stored in UTC: the migration moves all existing times once (back up before). APP_TIMEZONE now only sets the zone of e-mails, nightly tasks and dates without a zone, and can be changed any time."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Filters by day and the calendar use the day of your browser's time zone (coupon validity: the shop's days, as in the list); a coupon's validity dates show in the edit form again; order numbers take the month of the shop's time zone."
+        },
+        {
             "type": "fixed",
             "area": "core",
             "part": "admin",

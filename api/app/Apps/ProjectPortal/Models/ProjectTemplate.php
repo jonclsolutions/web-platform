@@ -14,6 +14,7 @@
 
 namespace App\Apps\ProjectPortal\Models;
 
+use App\Support\Time\AppTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -42,7 +43,7 @@ class ProjectTemplate extends Model
      */
     public function applyTo(Project $project, ?Carbon $start = null): int
     {
-        $start = ($start ?? now())->copy()->startOfDay();
+        $start = ($start ?? Carbon::parse(AppTime::today()))->copy()->startOfDay(); // today of the person (issue #86)
         $position = ($project->checkpoints()->max('sort_order') ?? -1) + 1;
         $count = 0;
         foreach ($this->checkpoints as $item) {

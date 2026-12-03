@@ -16,6 +16,7 @@ namespace App\Apps\Web\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Apps\Web\Models\WebRawRequestCommission;
 use App\Apps\Web\Models\WebLog;
+use App\Support\Time\AppTime;
 use App\Traits\HandlesAttachments;
 use App\Traits\HandlesImportBatches;
 use App\Traits\LogsActivity;
@@ -113,15 +114,15 @@ class WebRawRequestCommissionController extends Controller
             if ($request->filled($f)) $query->whereRaw(Like::sql($f), [Like::pattern((string) $request->input($f))]);
         }
 
-        if ($request->filled('created_at')) $query->whereDate('created_at', $request->created_at);
+        if ($request->filled('created_at')) AppTime::whereDay($query, 'created_at', $request->created_at); // the day of the person (issue #86)
 
         // GraphBuilderComponent date-range filter (admin analytics popup). Independent of the single-day 'created_at' filter above
         // this block, both conditions can (but do not have to) apply simultaneously.
         if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->input('date_from'));
+            AppTime::whereDay($query, 'created_at', $request->input('date_from'), '>=', 'date_from');
         }
         if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->input('date_to'));
+            AppTime::whereDay($query, 'created_at', $request->input('date_to'), '<=', 'date_to');
         }
 
         // Conditions of the filter builder (field · operator · value, ListFilter).

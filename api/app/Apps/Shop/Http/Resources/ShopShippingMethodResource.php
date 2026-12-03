@@ -11,6 +11,7 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use App\Http\Resources\Concerns\WithAuthorship;
@@ -49,9 +50,9 @@ class ShopShippingMethodResource extends JsonResource
             'delivery_days_max'       => $this->delivery_days_max,
             'is_active'               => (bool)$this->is_active,
             'sort_order'              => $this->sort_order,
-            'created_at'              => $this->created_at->toIso8601String(),
-            'updated_at'              => $this->updated_at->toIso8601String(),
-            'deleted_at'              => $this->deleted_at ? $this->deleted_at->toIso8601String() : null,
+            'created_at'              => AppTime::api($this->created_at),
+            'updated_at'              => AppTime::api($this->updated_at),
+            'deleted_at'              => AppTime::api($this->deleted_at),
         ] + $this->authorshipFields($request);
     }
 }

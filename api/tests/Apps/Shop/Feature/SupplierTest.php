@@ -79,7 +79,7 @@ class SupplierTest extends TestCase
         $this->assertSame([$b->id], $ids('is_active=0'));
         $this->assertSame([$b->id], $ids('email=beta'));
         $this->assertSame([$a->id], $ids('ico=12'));
-        $this->assertSame([$a->id], $ids('created_at=' . now()->subDay()->toDateString()));
+        $this->assertSame([$a->id], $ids('created_at=' . now()->subDay()->setTimezone(config('app.display_timezone'))->toDateString()));
         $this->assertSame(['Gone'], array_column($this->getJson('/api/shop/suppliers?only_trashed=1')->json('data'), 'name'));
         $this->getJson('/api/shop/suppliers?per_page=1')->assertJson(['meta' => ['total' => 2, 'last_page' => 2]]);
         $this->getJson('/api/shop/suppliers?no_pagination=1')->assertOk()->assertJsonCount(2, 'data');

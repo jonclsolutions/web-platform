@@ -31,6 +31,7 @@ use App\Services\Agenda\AgendaContext;
 use App\Services\Agenda\AgendaSource;
 use App\Services\Agenda\CoreAgendaSource;
 use App\Support\Apps\AppRegistry;
+use App\Support\Time\AppTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -60,8 +61,10 @@ class CoreAgendaController extends Controller
             'from' => ['required', 'date_format:Y-m-d'],
             'to'   => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
-        $from = Carbon::createFromFormat('Y-m-d', $validated['from'])->startOfDay();
-        $to = Carbon::createFromFormat('Y-m-d', $validated['to'])->endOfDay();
+        // the days of the person (X-Timezone, issue #86): a source compares a moment with
+        // ->utc() of these bounds, a date column with ->toDateString()
+        $from = Carbon::createFromFormat('!Y-m-d', $validated['from'], AppTime::zone());
+        $to = Carbon::createFromFormat('!Y-m-d', $validated['to'], AppTime::zone())->endOfDay();
         if ($from->diffInDays($to) > self::MAX_RANGE_DAYS) {
             return response()->json(['message' => 'The range may have at most ' . self::MAX_RANGE_DAYS . ' days.', 'errors' => ['to' => ['The range is too long.']]], 422);
         }
@@ -85,7 +88,7 @@ class CoreAgendaController extends Controller
         }
 
         return $this->respond([
-            'today'     => now()->toDateString(),
+            'today'     => AppTime::today(),
             'modules'   => $modules,
             'events'    => $events
                 ->merge(CoreCalendarEvent::where('user_id', $user->id)->whereBetween('date', [$from->toDateString(), $to->toDateString()])
@@ -93,7 +96,7 @@ class CoreAgendaController extends Controller
                 ->sortBy([['date', 'asc'], ['type', 'asc']])->values()->all(),
             'reminders' => $reminders,
             // own unfinished events of past days - also of earlier months, so none is forgotten
-            'overdue'   => CoreCalendarEvent::where('user_id', $user->id)->where('is_done', false)->where('date', '<', now()->toDateString())
+            'overdue'   => CoreCalendarEvent::where('user_id', $user->id)->where('is_done', false)->where('date', '<', AppTime::today())
                 ->orderBy('date')->orderBy('time')->limit(self::MAX_OVERDUE)->get()->map(fn ($event) => self::personalEvent($event))->all(),
         ]);
     }
@@ -135,7 +138,8 @@ class CoreAgendaController extends Controller
             'date'     => $date,
             'subject'  => $event->title,
             'link'     => null,
-            'severity' => !$event->is_done && $date < now()->toDateString() ? 'danger' : 'info',
+            // overdue after the day of the person, not of UTC (audit 2026-12-03, 3rd round V2)
+            'severity' => !$event->is_done && $date < AppTime::today() ? 'danger' : 'info',
             'icon'     => 'bell',
             'personal' => [
                 'id'   => $event->id,

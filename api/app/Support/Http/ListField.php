@@ -11,6 +11,7 @@
  *   applies one condition.
  * @usage
  *   ListField::number('id'), ListField::text('contact_email'), ListField::date('created_at'),
+ *   ListField::installationDay('valid_until'),
  *   ListField::choice('status', ['new', 'done']),
  *   ListField::choice('role_id', null, fn ($q, string $op, array $values) => ...)
  * @dependencies ListFilter (operators of each type).
@@ -18,6 +19,7 @@
 
 namespace App\Support\Http;
 
+use App\Support\Time\AppTime;
 use Closure;
 
 final class ListField
@@ -29,12 +31,14 @@ final class ListField
      * @param string[]|null $values Allowed values of a choice (null = any text up to the length limit).
      * @param Closure|null $apply `fn (Builder $query, string $op, array $values): void` - applies one
      *   condition (`eq` gets every value of the field at once: any of them).
+     * @param string|null $zone Zone of the days of a date field (null = the zone of the person).
      */
     private function __construct(
         public readonly string $type,
         public readonly ?string $column,
         public readonly ?array $values = null,
         public readonly ?Closure $apply = null,
+        public readonly ?string $zone = null,
     ) {}
 
     /** @description A number column (ID, amount, count): = ≠ > ≥ < ≤. */
@@ -47,6 +51,16 @@ final class ListField
     public static function date(?string $column, ?Closure $apply = null): self
     {
         return new self('date', $column, null, $apply);
+    }
+
+    /**
+     * @description A date-time column whose days are days of the installation, whatever the zone of
+     *   the person (e.g. the validity of a coupon - issue #86, audit 2026-12-03 U4): the filter "1. 12."
+     *   finds what the list shows as 1. 12. (3rd round V4).
+     */
+    public static function installationDay(string $column): self
+    {
+        return new self('date', $column, null, null, AppTime::displayZone());
     }
 
     /** @description A text column: contains, equals, begins with. */

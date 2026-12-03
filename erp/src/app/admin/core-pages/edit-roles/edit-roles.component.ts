@@ -33,7 +33,7 @@
  */
 
 import { Component, HostListener, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -1093,7 +1093,8 @@ export class EditRolesComponent extends BaseDataComponent<CoreRole> implements C
     try {
       const rows = this.buildExportRows(keys);
       const labels = keys.map(k => columns.find(c => c.key === k)?.label ?? k);
-      const filename = `${this.t('export_filename_prefix')}-${new Date().toISOString().slice(0, 10)}`;
+      // the day of the browser - toISOString() gave the UTC day, yesterday after midnight (audit 2026-12-03 V6)
+      const filename = `${this.t('export_filename_prefix')}-${formatDate(new Date(), 'yyyy-MM-dd', 'en-US')}`;
 
       switch (selection.format) {
         case 'csv': this.downloadCsv(rows, labels, filename); break;

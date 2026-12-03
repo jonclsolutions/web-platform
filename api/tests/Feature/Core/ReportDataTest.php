@@ -55,15 +55,16 @@ class ReportDataTest extends TestCase
     }
 
     /**
-     * @description The period counts whole days (the last day included) on a list that had no
-     *   period filter; without a period all rows; an invalid period is refused.
-     * @input Logs of 1. 6., 15. 6. 23:30, 16. 6.; date_from=2026-06-15&date_to=2026-06-15; no
-     *   period; date_to before date_from; a date-time.
+     * @description The period counts whole days (the last day included) of the person (the zone
+     *   of the installation here; the database keeps UTC, issue #86) on a list that had no period
+     *   filter; without a period all rows; an invalid period is refused.
+     * @input Logs of 1. 6., 15. 6. 23:30 and 16. 6. 00:10 Prague (21:30 / 22:10 UTC);
+     *   date_from=2026-06-15&date_to=2026-06-15; no period; date_to before date_from; a date-time.
      * @output One row (15. 6.) with event_type, module, created_at only; all three rows; 422; 422.
      */
     public function test_period_is_whole_days_and_validated(): void
     {
-        foreach (['2026-06-01 10:00:00', '2026-06-15 23:30:00', '2026-06-16 00:10:00'] as $i => $at) {
+        foreach (['2026-06-01 10:00:00', '2026-06-15 21:30:00', '2026-06-15 22:10:00'] as $i => $at) {
             CoreLog::forceCreate(['event_type' => "type{$i}", 'module' => 'User', 'description' => 'x', 'origin' => '127.0.0.1',
                 'user_plain' => 'someone@example.com', 'user_id_plain' => '0', 'created_at' => $at]);
         }

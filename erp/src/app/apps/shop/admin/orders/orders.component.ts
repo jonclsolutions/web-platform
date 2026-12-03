@@ -727,9 +727,12 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     if (!coupon) return { valid: true };
     if (!coupon.is_active) return { valid: false, error: this.t('coupon_error_inactive') };
 
-    const now = new Date();
-    if (coupon.valid_from && new Date(coupon.valid_from) > now) return { valid: false, error: this.t('coupon_error_not_started') };
-    if (coupon.valid_until && new Date(coupon.valid_until) < now) return { valid: false, error: this.t('coupon_error_expired') };
+    // The bounds as moments of the API (UTC ISO), compared by whole seconds like the server - the days
+    // "valid_from" / "valid_until" are days of the installation, read as a Date they would be midnight
+    // UTC and a coupon would end hours early (audit 2026-12-03, 2nd round R1).
+    const now = Math.floor(Date.now() / 1000) * 1000;
+    if (coupon.valid_from_at && Date.parse(coupon.valid_from_at) > now) return { valid: false, error: this.t('coupon_error_not_started') };
+    if (coupon.valid_until_at && Date.parse(coupon.valid_until_at) < now) return { valid: false, error: this.t('coupon_error_expired') };
 
     const maxUsage = coupon.max_usage ?? 0;
     if (maxUsage > 0 && (coupon.usage_count || 0) >= maxUsage) return { valid: false, error: this.t('coupon_error_exhausted') };

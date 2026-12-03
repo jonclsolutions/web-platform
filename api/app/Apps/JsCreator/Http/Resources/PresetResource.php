@@ -14,6 +14,7 @@
 namespace App\Apps\JsCreator\Http\Resources;
 
 use App\Apps\JsCreator\Support\PresetValues;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,8 +34,8 @@ class PresetResource extends JsonResource
             'set_id'      => $this->set_id,
             'name'        => $this->name,
             'values'      => PresetValues::forJson($this->payload ?? []),
-            'created_at'  => $this->created_at?->format('Y-m-d H:i:s'),
-            'updated_at'  => $this->updated_at?->format('Y-m-d H:i:s'),
+            'created_at'  => AppTime::api($this->created_at),
+            'updated_at'  => AppTime::api($this->updated_at),
         ];
     }
 }

@@ -190,7 +190,7 @@ class ServerApiTest extends TestCase
         $this->assertFalse(JsServersServer::find($id)->is_blocked);
         $this->confirmPassword("js-servers-block:{$id}");
         $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => true])->assertOk()->assertJsonPath('data.is_blocked', true)
-            ->assertJsonPath('data.blocked_at', now()->toIso8601ZuluString());
+            ->assertJsonPath('data.blocked_at', \App\Support\Time\AppTime::api(now()));
         $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => true])->assertOk();
         $this->putJson("/api/js-servers/servers/{$id}/block", ['blocked' => false])->assertOk()->assertJsonPath('data.is_blocked', false)
             ->assertJsonPath('data.blocked_at', null);

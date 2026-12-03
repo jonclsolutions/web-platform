@@ -22,7 +22,9 @@
  */
 
 import * as Core from '../../../shared/imports/core-providers';
+import { DatePipe } from '@angular/common';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
+import { adminDateFormat } from '../../shared-date/admin-date-format';
 
 /** @description Route data key of the configuration. */
 export const AUDIT_LOG_ROUTE_DATA = 'auditLog';
@@ -274,7 +276,7 @@ export function toAuditLogDetailsView(item: any, i18n: AdminLocalizationService)
     author_label: auditLogAuthor(item.user_plain, i18n) || null,
     affected_label: affected,
     changes_text: changeLines(changes, i18n),
-    context_text: valueLines(context),
+    context_text: valueLines(context, i18n),
   };
 }
 
@@ -298,10 +300,10 @@ export function changeLines(changes: unknown, i18n: AdminLocalizationService): s
     lines.push(`${entry.model ?? '?'}${entry.id != null ? ` #${entry.id}` : ''} · ${eventText}`);
     for (const [attribute, pair] of Object.entries(entry.changes ?? {})) {
       const [before, after] = Array.isArray(pair) ? pair : [undefined, pair];
-      lines.push(`  ${attribute}: ${plain(before)} → ${plain(after)}`);
+      lines.push(`  ${attribute}: ${plain(before, i18n)} → ${plain(after, i18n)}`);
     }
     for (const [attribute, value] of Object.entries(entry.values ?? {})) {
-      lines.push(`  ${attribute}: ${plain(value)}`);
+      lines.push(`  ${attribute}: ${plain(value, i18n)}`);
     }
   }
   return lines.length ? lines.join('\n') : null;
@@ -309,21 +311,32 @@ export function changeLines(changes: unknown, i18n: AdminLocalizationService): s
 
 /**
  * @description An object as "key: value" lines (a nested value as compact JSON); null when empty.
+ *   A moment of the API in the zone of the browser, as in the changes (audit 2026-12-03, 2nd round R5).
  * @param data Object.
+ * @param i18n Admin localization (the date format); without it the values as they came.
  */
-export function valueLines(data: Record<string, unknown> | null): string | null {
+export function valueLines(data: Record<string, unknown> | null, i18n?: AdminLocalizationService): string | null {
   if (!data) return null;
   const lines = Object.entries(data)
     .filter(([, value]) => value !== null && value !== undefined && value !== '')
-    .map(([key, value]) => `${key}: ${plain(value)}`);
+    .map(([key, value]) => `${key}: ${plain(value, i18n)}`);
   return lines.length ? lines.join('\n') : null;
 }
 
+/** @description A moment of the API (ISO 8601 with "Z" or an offset - ModelChanges, issue #86). */
+const ISO_MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+
 /**
- * @description One value as text ("-" for nothing, JSON for an object).
+ * @description One value as text ("-" for nothing, JSON for an object); a moment of the API in the
+ *   zone of the browser and the date format of the admin, as every other time of the page (audit
+ *   2026-12-03 U2 - it showed UTC).
  * @param value Value.
+ * @param i18n Admin localization (the date format); without it the text as it came.
  */
-function plain(value: unknown): string {
+function plain(value: unknown, i18n?: AdminLocalizationService): string {
   if (value === null || value === undefined || value === '') return '-';
+  if (i18n && typeof value === 'string' && ISO_MOMENT.test(value)) {
+    return new DatePipe(i18n.getDateLocale()).transform(value, adminDateFormat(i18n, 'datetime_seconds'))!;
+  }
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }

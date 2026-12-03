@@ -24,6 +24,7 @@ use App\Apps\JsCreator\Models\CreatorTemplate;
 use App\Apps\JsCreator\Support\TemplateDocument;
 use App\Apps\JsCreator\Support\TransferPackage;
 use App\Apps\JsCreator\Support\WorkspaceFiles;
+use App\Support\Time\AppTime;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -98,7 +99,7 @@ final class TransferExport
             'format'      => TransferPackage::FORMAT,
             'version'     => TransferPackage::VERSION,
             'section'     => $section,
-            'exported_at' => now()->toIso8601String(),
+            'exported_at' => AppTime::api(now()),
             'templates'   => $templates->map(fn (CreatorTemplate $t) => [
                 'id' => $t->id, 'name' => $t->name, 'width' => $t->width, 'height' => $t->height, 'output_format' => $t->output_format,
                 'output_quality' => $t->output_quality, 'caption_template' => $t->caption_template, 'document' => $t->document,

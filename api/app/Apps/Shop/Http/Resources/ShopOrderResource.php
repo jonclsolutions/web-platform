@@ -11,6 +11,7 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use App\Http\Resources\Concerns\WithAuthorship;
@@ -57,19 +58,19 @@ class ShopOrderResource extends JsonResource
             'shipping_country'     => $this->shipping_country,
             'notes'                => $this->notes,
             // Consent with the terms and conditions (U-04): time and the accepted wording.
-            'terms_accepted_at'    => $this->terms_accepted_at?->toIso8601String(),
+            'terms_accepted_at'    => AppTime::api($this->terms_accepted_at),
             'terms_version'        => $this->terms_version,
             'terms_hash'           => $this->terms_hash,
             // Payment reminder of an unpaid bank transfer (B-04, UnpaidOrders).
-            'payment_reminder_sent_at' => $this->payment_reminder_sent_at?->toIso8601String(),
+            'payment_reminder_sent_at' => AppTime::api($this->payment_reminder_sent_at),
             'items'                => ShopOrderItemResource::collection($this->whenLoaded('items')),
             'items_count'          => $this->whenLoaded('items', fn() => $this->items->count()),
-            'paid_at'              => $this->paid_at?->toIso8601String(),
-            'shipped_at'           => $this->shipped_at?->toIso8601String(),
-            'delivered_at'         => $this->delivered_at?->toIso8601String(),
-            'created_at'           => $this->created_at->toIso8601String(),
-            'updated_at'           => $this->updated_at->toIso8601String(),
-            'deleted_at'           => $this->deleted_at?->toIso8601String(),
+            'paid_at'              => AppTime::api($this->paid_at),
+            'shipped_at'           => AppTime::api($this->shipped_at),
+            'delivered_at'         => AppTime::api($this->delivered_at),
+            'created_at'           => AppTime::api($this->created_at),
+            'updated_at'           => AppTime::api($this->updated_at),
+            'deleted_at'           => AppTime::api($this->deleted_at),
         ] + $this->authorshipFields($request);
     }
 }

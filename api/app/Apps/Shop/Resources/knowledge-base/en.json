@@ -1332,7 +1332,7 @@
                 },
                 {
                   "label": "Valid from / until",
-                  "text": "The period in which the coupon is valid.",
+                  "text": "The period when the coupon is valid - days in the time zone of the shop (the installation): from the start of the first day to the end of the last day included.",
                   "active": false
                 },
                 {

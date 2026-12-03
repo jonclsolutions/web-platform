@@ -25,6 +25,7 @@ use App\Apps\ProjectPortal\Models\Project;
 use App\Apps\ProjectPortal\Models\ProjectApproval;
 use App\Apps\ProjectPortal\Models\ProjectApprovalDecision;
 use App\Apps\ProjectPortal\Models\ProjectThreadMessage;
+use App\Support\Time\AppTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -84,7 +85,7 @@ class ProjectActivityFeed
             ->with('thread:id,subject')
             ->latest('id')->limit(self::MESSAGE_SCAN_LIMIT)->get();
         // One item per thread and day: the newest message (time, author) + how many there were.
-        $groups = $messages->groupBy(fn (ProjectThreadMessage $message) => $message->thread_id . '|' . Carbon::parse($message->created_at)->toDateString());
+        $groups = $messages->groupBy(fn (ProjectThreadMessage $message) => $message->thread_id . '|' . Carbon::parse($message->created_at)->setTimezone(AppTime::zone())->toDateString()); // the day of the person (issue #86)
         foreach ($groups as $group) {
             $newest = $group->first();
             $items->push($this->item($client ? 'reply' : 'client_message', $newest->created_at, $newest->thread?->subject ?? '', $newest->author_label, 'threads', $newest->thread_id)
@@ -102,7 +103,7 @@ class ProjectActivityFeed
      */
     public function countNewer(Collection $items, ?Carbon $seenAt): int
     {
-        return $items->filter(fn (array $item) => $seenAt === null || $item['at'] > $seenAt->format('Y-m-d H:i:s'))->count();
+        return $items->filter(fn (array $item) => $seenAt === null || $item['at'] > AppTime::api($seenAt))->count();
     }
 
     /**
@@ -113,7 +114,7 @@ class ProjectActivityFeed
     {
         return [
             'type'   => $type,
-            'at'     => Carbon::parse($at)->format('Y-m-d H:i:s'),
+            'at'     => AppTime::api($at),
             'title'  => $title,
             'detail' => $detail,
             'actor'  => $actor,

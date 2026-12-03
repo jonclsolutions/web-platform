@@ -218,7 +218,7 @@ class SalesOrderTest extends TestCase
         $this->assertSame([$a->id], $ids("lead_id={$lead->id}"));
         $this->assertSame([$a->id], $ids('ico=123'));
         $this->assertSame([$b->id], $ids('client_email=beta'));
-        $this->assertSame([$a->id], $ids('created_at=' . now()->subDay()->toDateString()));
+        $this->assertSame([$a->id], $ids('created_at=' . now()->subDay()->setTimezone(config('app.display_timezone'))->toDateString()));
         $this->assertSame(['Gone'], array_column($this->getJson('/api/project-portal/sales_orders?only_trashed=1')->json('data'), 'client_name'));
         $this->getJson("/api/project-portal/sales_orders?id={$a->id}")->assertJsonPath('data.0.lead.id', $lead->id)->assertJsonPath('data.0.project_id', null);
         $project = $this->project(['order_id' => $a->id]);
@@ -323,7 +323,7 @@ class SalesOrderTest extends TestCase
         $a = $this->salesOrder();
         $this->salesOrder(['client_name' => 'Beta']);
         $this->project(['order_id' => $a->id]);
-        $range = '/api/core/agenda?from=' . now()->toDateString() . '&to=' . now()->addDays(10)->toDateString();
+        $range = '/api/core/agenda?from=' . now()->setTimezone(config('app.display_timezone'))->toDateString() . '&to=' . now()->addDays(10)->setTimezone(config('app.display_timezone'))->toDateString();
 
         $this->signIn($this->userWith(['view-project-portal', 'project-portal-projects-view']));
         $this->assertSame([], $this->getJson($range)->assertOk()->json('data.reminders'));

@@ -73,7 +73,7 @@
 @endif
 <tr>
 <td style="padding:12px 16px;background:#fafafa;font-size:13px;font-weight:600;color:#52525b;">{{ $emailLabelDate }}</td>
-<td style="padding:12px 16px;font-size:13px;color:#18181b;">{{ $order->created_at->format('d.m.Y H:i') }}</td>
+<td style="padding:12px 16px;font-size:13px;color:#18181b;">{{ \App\Support\Time\AppTime::display($order->created_at, 'd.m.Y H:i T') }}</td>
 </tr>
 </table>
 

@@ -77,7 +77,7 @@ class ProjectTest extends TestCase
         $this->assertSame([$b->id], $ids('visibility=private'));
         $this->assertSame([$b->id], $ids('status=development'));
         $this->assertSame([$a->id], $ids('platform=web'));
-        $this->assertSame([$a->id], $ids('created_at=' . now()->subDay()->toDateString()));
+        $this->assertSame([$a->id], $ids('created_at=' . now()->subDay()->setTimezone(config('app.display_timezone'))->toDateString()));
         $this->getJson("/api/project-portal/projects?id={$a->id}")
             ->assertJsonPath('data.0.checkpoints_total', 2)
             ->assertJsonPath('data.0.public_url', "https://www.example.com/projects/{$a->access_token}");
@@ -377,5 +377,25 @@ class ProjectTest extends TestCase
             && $m->kind === ProjectClientUpdateMail::KIND_CHECKPOINT_DATE && $m->dueDate === null
             && str_contains($m->render(), 'The due date of a project step was removed:'));
         Mail::assertQueued(ProjectClientUpdateMail::class, 3);
+    }
+
+    /**
+     * @description "Today" of the overdue deadlines is the day of the person (X-Timezone, else the
+     *   installation; issue #86): at 2026-12-02 23:30 UTC it is 3. 12. in Prague and 2. 12. in New
+     *   York - a project to be done on 2. 12. is overdue in Prague only, a step due 2. 12. likewise.
+     * @input A project estimated_completion_to 2026-12-02 with a step due 2026-12-02 (not done);
+     *   Project::overdue() / withOverdueCheckpoints() without a header and with America/New_York.
+     * @output Found ×2 (Prague); none ×2 (New York).
+     */
+    public function test_overdue_by_the_day_of_the_person(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-02 23:30:00', 'UTC'));
+        $project = $this->project(['estimated_completion_to' => '2026-12-02']);
+        $project->checkpoints()->create(['label' => 'A', 'due_date' => '2026-12-02', 'status' => 'new']);
+        $found = fn () => [Project::overdue()->pluck('id')->all(), Project::withOverdueCheckpoints()->pluck('id')->all()];
+
+        $this->assertSame([[$project->id], [$project->id]], $found());
+        $this->app['request']->headers->set('X-Timezone', 'America/New_York');
+        $this->assertSame([[], []], $found());
     }
 }

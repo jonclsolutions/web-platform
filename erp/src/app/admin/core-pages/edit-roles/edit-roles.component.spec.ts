@@ -834,7 +834,7 @@ describe('EditRolesComponent', () => {
    *   to the console; the browser writes no log.
    * @input  roles []; openExportPopup(); then roles loaded; handleExportFormatSelected({ format: 'csv', columnKeys: ['role_name'] });
    *         the request fails
-   * @output alert 'edit-roles.export_empty_error'; triggerDownload called with 'edit-roles.export_filename_prefix-<date>.csv'; popup closed;
+   * @output alert 'edit-roles.export_empty_error'; triggerDownload called with 'edit-roles.export_filename_prefix-<day of the browser>.csv'; popup closed;
    *   getCollection('core/roles', { no_pagination 'true', export 'csv' }); no POST; console.error
    */
   it('exports the roles', () => {
@@ -847,7 +847,10 @@ describe('EditRolesComponent', () => {
     expect(component.showExportPopup).toBeTrue();
     const download = spyOn(component as any, 'triggerDownload');
     component.handleExportFormatSelected({ format: 'csv', columnKeys: ['role_name'] } as any);
-    expect(download).toHaveBeenCalledWith(jasmine.any(Blob), `edit-roles.export_filename_prefix-${new Date().toISOString().slice(0, 10)}.csv`);
+    // the day of the browser in the name (3rd round V6), not the UTC day of toISOString()
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    expect(download).toHaveBeenCalledWith(jasmine.any(Blob), `edit-roles.export_filename_prefix-${today}.csv`);
     expect(component.showExportPopup).toBeFalse();
     expect(component.isExporting).toBeFalse();
     expect((ctx.dataHandler as any).getCollection).toHaveBeenCalledWith('core/roles', { no_pagination: 'true', export: 'csv' });

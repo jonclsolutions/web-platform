@@ -276,9 +276,10 @@ class SystemChecksTest extends TestCase
      */
     public function test_heartbeats_are_stored_and_aged(): void
     {
-        $this->travelTo(now()->subMinutes(10));
+        $now = now();
+        $this->travelTo($now->copy()->subMinutes(10));
         SystemHeartbeat::touch(SystemHeartbeat::SCHEDULER);
-        $this->travelBack();
+        $this->travelTo($now); // back to the clock of the test (TestCase may hold it at noon)
         $this->assertSame(10, SystemHeartbeat::ageMinutes(SystemHeartbeat::SCHEDULER));
 
         SystemHeartbeat::touch(SystemHeartbeat::SCHEDULER);

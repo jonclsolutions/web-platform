@@ -22,6 +22,7 @@ namespace App\Mail\Core;
 use App\Models\Core\CoreSystemCheck;
 use App\Support\Mail\CompanyContactInfo;
 use App\Support\SystemStatus\SystemStatusTexts;
+use App\Support\Time\AppTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -72,7 +73,7 @@ class SystemStatusAlertMail extends Mailable
             with: CompanyContactInfo::get() + [
                 'isProblem'    => $this->kind === self::PROBLEM,
                 'installation' => self::installation(),
-                'time'         => $this->run->created_at?->format('d.m.Y H:i'),
+                'time'         => AppTime::display($this->run->created_at, 'd.m.Y H:i T'), // the zone of the installation (issue #86)
                 'items'        => array_map($line, $this->keys),
                 'otherFailing' => array_map($line, array_values(array_diff($failing, $this->keys))),
                 'warnings'     => array_map($line, $this->run->keysWith('warn')),

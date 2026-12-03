@@ -373,6 +373,8 @@
     "success_maintenance": "Údržba zapnuta – návštěvníci aplikace {app} vidí stránku údržby."
   },
     "admin-layout": {
+      "clock_zone": "Časy v pásmu {zone}",
+      "clock_zone_installation": "Časy v pásmu {zone} (pásmo prohlížeče). E-maily a noční úlohy jedou v pásmu instalace {installation}.",
     "nav_system_status": "Stav systému",
     "nav_languages": "Jazyky",
     "brand": "Admin",
@@ -609,7 +611,7 @@
   "publish_success": "Verze {version} byla vydána, platí od {date}.",
   "publish_error": "Verzi se nepodařilo vydat.",
   "publish_error_empty": "Koncept nemá žádnou sekci.",
-  "publish_error_past": "Datum platnosti nesmí být v minulosti.",
+  "publish_error_past": "Datum platnosti nesmí být v minulosti – v pásmu instalace je dnes {today}.",
   "publish_error_placeholders": "Nejdřív doplňte chybějící údaje v profilu společnosti.",
   "publish_error_unchanged": "Koncept i datum jsou stejné jako u poslední verze – není co vydat."
 },

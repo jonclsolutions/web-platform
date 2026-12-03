@@ -38,7 +38,7 @@
 </tr>
 <tr>
 <td style="{{ $label }}">{{ $l['label_date'] }}</td>
-<td style="{{ $value }}">{{ $order->created_at->format('d.m.Y H:i') }}</td>
+<td style="{{ $value }}">{{ \App\Support\Time\AppTime::display($order->created_at, 'd.m.Y H:i T') }}</td>
 </tr>
 @if ($order->paymentMethod)
 <tr>

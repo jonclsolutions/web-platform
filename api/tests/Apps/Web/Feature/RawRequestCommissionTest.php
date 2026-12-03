@@ -240,11 +240,39 @@ class RawRequestCommissionTest extends TestCase
         $this->assertSame([$a->id], $ids('contact_phone=111'));
         $this->assertSame([$b->id], $ids('thema=Sho'));
         $this->assertSame([$a->id], $ids('order_description=new&thema=Log'));
-        $this->assertSame([$a->id], $ids('created_at=' . now()->subDays(10)->toDateString()));
-        $this->assertSame([$b->id], $ids('date_from=' . now()->subDay()->toDateString()));
-        $this->assertSame([$a->id], $ids('date_to=' . now()->subDays(5)->toDateString()));
+        $this->assertSame([$a->id], $ids('created_at=' . now()->subDays(10)->setTimezone(config('app.display_timezone'))->toDateString()));
+        $this->assertSame([$b->id], $ids('date_from=' . now()->subDay()->setTimezone(config('app.display_timezone'))->toDateString()));
+        $this->assertSame([$a->id], $ids('date_to=' . now()->subDays(5)->setTimezone(config('app.display_timezone'))->toDateString()));
         $this->assertSame(['Old'], array_column($this->getJson('/api/web/raw_request_commissions?only_trashed=1')->json('data'), 'thema'));
         $this->assertCount(2, $this->getJson('/api/web/raw_request_commissions?no_pagination=true')->assertOk()->json('data'));
+    }
+
+    /**
+     * @description The days of the filters are the days of the person (X-Timezone, else the
+     *   installation) - the database keeps UTC (issue #86); a value that is no day is a 422.
+     * @input A request created 2026-12-02 23:30 UTC (= 3. 12. 00:30 Prague, 2. 12. 18:30 New York);
+     *   created_at / date_from / date_to without a header and with America/New_York; created_at=abc,
+     *   date_from=2026-02-30.
+     * @output Prague: found for 3. 12. (=, from, to), not for 2. 12.; New York: found for 2. 12., not
+     *   for 3. 12.; abc / 30. 2.: 422 of the field.
+     */
+    public function test_days_of_the_filters_in_the_zone_of_the_person(): void
+    {
+        $this->signIn($this->userWith(['web-user-requests-view']));
+        $request = $this->rawRequest(['thema' => 'Late']);
+        $request->forceFill(['created_at' => \Illuminate\Support\Carbon::parse('2026-12-02 23:30:00', 'UTC')])->save();
+        $ids = fn (string $query, array $headers = []) => array_column($this->getJson("/api/web/raw_request_commissions?{$query}", $headers)->json('data'), 'id');
+        $ny = ['X-Timezone' => 'America/New_York'];
+
+        $this->assertSame([$request->id], $ids('created_at=2026-12-03'));
+        $this->assertSame([$request->id], $ids('date_from=2026-12-03&date_to=2026-12-03'));
+        $this->assertSame([], $ids('created_at=2026-12-02'));
+        $this->assertSame([$request->id], $ids('created_at=2026-12-02', $ny));
+        $this->assertSame([], $ids('date_from=2026-12-03', $ny));
+        $this->assertSame([], $ids('date_to=2026-12-01', $ny));
+        // no day: 422 with the field (audit U13)
+        $this->getJson('/api/web/raw_request_commissions?created_at=abc')->assertStatus(422)->assertJsonValidationErrors(['created_at']);
+        $this->getJson('/api/web/raw_request_commissions?date_from=2026-02-30')->assertStatus(422)->assertJsonValidationErrors(['date_from']);
     }
 
     /**

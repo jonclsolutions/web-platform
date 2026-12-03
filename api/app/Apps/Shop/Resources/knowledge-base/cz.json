@@ -1332,7 +1332,7 @@
                 },
                 {
                   "label": "Platnost od / do",
-                  "text": "Období, kdy kupón platí.",
+                  "text": "Období, kdy kupón platí - dny v časovém pásmu e-shopu (instalace): od začátku prvního dne do konce posledního dne včetně.",
                   "active": false
                 },
                 {

@@ -15,7 +15,7 @@
     /** Brand name and colour (also used by the layout) - the colour can come from the Mailable (accentColor). */
     $brand  = $companyName ?? config('app.name');
     $accent = $accentColor ?? '#18181b';
-    $time   = $event->last_seen_at?->format('d.m.Y H:i');
+    $time   = \App\Support\Time\AppTime::display($event->last_seen_at, 'd.m.Y H:i T'); // the zone of the installation (issue #86)
 @endphp
 
 @section('title', 'Security alert')

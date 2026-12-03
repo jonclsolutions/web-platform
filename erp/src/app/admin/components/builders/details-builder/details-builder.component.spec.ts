@@ -113,6 +113,18 @@ describe('DetailsBuilderComponent', () => {
   });
 
   /**
+   * @description A bare day of the API ("Y-m-d", e.g. the validity of a coupon) is that day in any
+   *   zone - never midnight UTC shown as "01:00" or as the day before (audit 2026-12-03, 2nd round R3).
+   * @input  '2026-12-31' with no format and with 'medium'
+   * @output '31. 12. 2026' both times (the day, no time)
+   */
+  it('shows a bare day as that day', () => {
+    const at = (format?: string) => component.getFormattedValue({ d: '2026-12-31' }, 'd', { key: 'd', displayName: 'D', type: 'date', format } as any);
+    expect(at()).toBe('31. 12. 2026');
+    expect(at('medium')).toBe('31. 12. 2026');
+  });
+
+  /**
    * @description Currency values are formatted as CZK without decimals (cs-CZ).
    * @input  1500 with type 'currency'
    * @output string containing '1' '500' and 'Kč'

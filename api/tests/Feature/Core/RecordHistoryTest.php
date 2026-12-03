@@ -99,6 +99,22 @@ class RecordHistoryTest extends TestCase
     }
 
     /**
+     * @description A time (datetime cast) is kept in the history as ISO 8601 UTC with the offset - the
+     *   browser shows it in its zone (issue #86); the empty side stays null.
+     * @input A user without activated_at; activated at 2026-12-02 00:14 Prague.
+     * @output activated_at null → '2026-12-01T23:14:00.000000Z'.
+     */
+    public function test_times_are_kept_with_their_offset(): void
+    {
+        $user = $this->user(['activated_at' => null]);
+        CoreRecordHistory::query()->delete();
+
+        $user->update(['activated_at' => \Illuminate\Support\Carbon::parse('2026-12-02 00:14:00', 'Europe/Prague')->utc()]);
+
+        $this->assertSame([['field' => 'activated_at', 'old' => null, 'new' => '2026-12-01T23:14:00.000000Z']], $this->entries('user', $user->id)[0]->changes);
+    }
+
+    /**
      * @description A value longer than MAX_VALUE_LENGTH is cut and marked; a JSON value too long
      *   as a whole is cut as text.
      * @input A role whose description is 10 050 characters; RecordHistory::record() of a role with

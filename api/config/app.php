@@ -21,11 +21,19 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
 
-    // Time zone of the installation (APP_TIMEZONE, an IANA name such as Europe/Madrid): the times
-    // the database keeps, the e-mails, exports and the filters by day. The admin shows times in the
-    // zone of the browser. Chosen once - changing it on a running installation shifts the stored
-    // times (deploy/production.docker.env.example).
-    'timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
+    // The application and the database work in UTC (issue #86): every stored time is UTC, the API
+    // answers times with their offset. Never change it - the zone of people is display_timezone.
+    'timezone' => 'UTC',
+
+    // Time zone of the installation (APP_TIMEZONE, an IANA name such as Europe/Madrid) - only for
+    // people: the times in e-mails, a date without a zone sent by a form, the nightly tasks
+    // (schedule_timezone). The admin shows times and filters days in the zone of the browser
+    // (header X-Timezone, App\Support\Time\AppTime). Can be changed any time - the stored times
+    // stay (deploy/production.docker.env.example).
+    'display_timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
+
+    // The scheduled tasks ("03:15") run by the clock of the installation, not of UTC.
+    'schedule_timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
 
 
     'locale' => env('APP_LOCALE', 'en'),

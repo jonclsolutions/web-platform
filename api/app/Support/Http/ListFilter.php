@@ -23,6 +23,9 @@
  *       'status' => ListField::choice('status', Model::STATUSES),
  *       'email'  => ListField::text('contact_email'),
  *   ]);
+ * @note A day of a column of date and time is the day of the person (X-Timezone, AppTime::dayRange
+ *   - the database keeps UTC, issue #86): "= 3. 12." is the range [00:00, 24:00) of that day in
+ *   the zone of the browser. A column of a date only is compared as it is.
  * @note Lists of a model with an author (HasAuthorship, issue #82) also take `created_by_type`,
  *   `created_by_label`, `updated_by_type`, `updated_by_label` - added here for every such list.
  * @security Values are bound, columns come from the code (ListField), LIKE wildcards typed by
@@ -33,8 +36,10 @@
 namespace App\Support\Http;
 
 use App\Support\Database\Like;
+use App\Support\Time\AppTime;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use App\Support\Audit\Actor;
 
@@ -84,6 +89,9 @@ final class ListFilter
 
     /** @description SQL comparison of the ordering operators. */
     private const COMPARE = ['gt' => '>', 'gte' => '>=', 'lt' => '<', 'lte' => '<='];
+
+    /** @var array<string, bool> Whether a column keeps a date only (table.column => bool), per process. */
+    private static array $dateOnly = [];
 
     /**
      * @description Applies the `conditions` of the request to the list query.
@@ -192,6 +200,75 @@ final class ListFilter
     }
 
     /**
+     * @description A condition of a day: a column of a date only compares the day as it is; a column
+     *   of date and time compares the UTC range of that day in the zone of the person (or of the
+     *   installation for ListField::installationDay) - `eq` the
+     *   range (any of the days), `gt` from the next day, `gte` from the day, `lt` before the day,
+     *   `lte` before the next day.
+     * @param Builder|\Illuminate\Database\Eloquent\Builder $query
+     * @param string $column Column.
+     * @param string $op Operator.
+     * @param string[] $days Days "Y-m-d" (validated).
+     * @param string|null $zone Zone of the days (null = the zone of the person; ListField::installationDay).
+     * @return void
+     */
+    private static function dayCondition($query, string $column, string $op, array $days, ?string $zone = null): void
+    {
+        if (self::keepsDateOnly($query, $column)) {
+            // whereDate: SQLite keeps a date cast as "Y-m-d 00:00:00"
+            if ($op === 'eq') {
+                $query->where(function ($q) use ($column, $days) {
+                    foreach ($days as $day) {
+                        $q->orWhereDate($column, '=', $day);
+                    }
+                });
+                return;
+            }
+            $query->whereDate($column, self::COMPARE[$op], $days[0]);
+            return;
+        }
+        if ($op === 'eq') {
+            $query->where(function ($q) use ($column, $days, $zone) {
+                foreach ($days as $day) {
+                    [$from, $to] = AppTime::dayRange($day, $zone);
+                    $q->orWhere(fn ($inner) => $inner->where($column, '>=', $from)->where($column, '<', $to));
+                }
+            });
+            return;
+        }
+        [$from, $to] = AppTime::dayRange($days[0], $zone);
+        match ($op) {
+            'gt'  => $query->where($column, '>=', $to),
+            'gte' => $query->where($column, '>=', $from),
+            'lt'  => $query->where($column, '<', $from),
+            default => $query->where($column, '<', $to),
+        };
+    }
+
+    /**
+     * @description Whether the column of the query keeps a date only (`date` type) - read once per
+     *   process from the schema; unknown table or column = date and time.
+     * @param Builder|\Illuminate\Database\Eloquent\Builder $query
+     * @param string $column Column (possibly "table.column").
+     * @return bool
+     */
+    private static function keepsDateOnly($query, string $column): bool
+    {
+        $table = str_contains($column, '.') ? strstr($column, '.', true) : (method_exists($query, 'getModel') ? $query->getModel()->getTable() : (string) ($query->from ?? ''));
+        $name = str_contains($column, '.') ? substr((string) strrchr($column, '.'), 1) : $column;
+        $key = "{$table}.{$name}";
+        if (!array_key_exists($key, self::$dateOnly)) {
+            try {
+                self::$dateOnly[$key] = $table !== '' && strtolower(Schema::getColumnType($table, $name)) === 'date';
+            } catch (\Throwable) {
+                self::$dateOnly[$key] = false;
+            }
+        }
+
+        return self::$dateOnly[$key];
+    }
+
+    /**
      * @description Adds one condition (for `eq`: all values of the field, any of them).
      * @param Builder|\Illuminate\Database\Eloquent\Builder $query
      * @param ListField $field Field of the condition.
@@ -209,15 +286,7 @@ final class ListFilter
         $value = $values[0];
 
         if ($field->type === 'date') {
-            if ($op === 'eq') {
-                $query->where(function ($q) use ($column, $values) {
-                    foreach ($values as $day) {
-                        $q->orWhereDate($column, '=', $day);
-                    }
-                });
-                return;
-            }
-            $query->whereDate($column, self::COMPARE[$op], $value);
+            self::dayCondition($query, $column, $op, $values, $field->zone);
             return;
         }
 

@@ -20,6 +20,7 @@ use App\Apps\JsServers\Models\JsServersLog;
 use App\Apps\JsServers\Models\JsServersRecipient;
 use App\Apps\JsServers\Support\ServerAlerts;
 use App\Http\Controllers\Controller;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -77,7 +78,7 @@ class AlertSettingsController extends Controller
             'email'                => JsServersRecipient::query()->where('user_id', $id)->exists(),
             'recipients'           => ServerAlerts::recipients()->count(),
             'pending'              => ServerAlerts::pending(),
-            'last_run_at'          => ServerAlerts::lastRun()?->toIso8601String(),
+            'last_run_at'          => AppTime::api(ServerAlerts::lastRun()),
             'silent_after_minutes' => (int) config('js-servers.silent_after_minutes', 30),
             'interval_minutes'     => ServerAlerts::INTERVAL_MINUTES,
             'cooldown_minutes'     => (int) config('js-servers.alert_cooldown_minutes', 60),

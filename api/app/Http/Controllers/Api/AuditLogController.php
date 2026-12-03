@@ -32,6 +32,7 @@ use App\Models\Core\AuditLog;
 use App\Support\Database\Like;
 use App\Support\Http\ListField;
 use App\Support\Http\ListFilter;
+use App\Support\Time\AppTime;
 use App\Traits\AppliesSafeSorting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -131,10 +132,10 @@ abstract class AuditLogController extends Controller
 
         // Day of the event (the date filters of the admin); a day without a time = the whole day.
         if ($request->filled('date_from')) {
-            $query->where('created_at', '>=', $this->dayBound((string) $request->input('date_from'), '00:00:00'));
+            $query->where('created_at', '>=', $this->dayBound((string) $request->input('date_from'), false));
         }
         if ($request->filled('date_to')) {
-            $query->where('created_at', '<=', $this->dayBound((string) $request->input('date_to'), '23:59:59'));
+            $query->where('created_at', $this->isDay((string) $request->input('date_to')) ? '<' : '<=', $this->dayBound((string) $request->input('date_to'), true));
         }
 
         if (is_string($search = $request->input('search')) && $search !== '') {
@@ -172,15 +173,33 @@ abstract class AuditLogController extends Controller
     }
 
     /**
-     * @description A date filter value: a day alone gets the time of the bound, anything else is
-     *   used as it is.
-     * @param string $value `YYYY-MM-DD` or a date with a time.
-     * @param string $time Time of the bound of the day.
-     * @return string
+     * @description Whether a filter value is a day alone ("YYYY-MM-DD").
+     * @param string $value Filter value.
+     * @return bool
      */
-    private function dayBound(string $value, string $time): string
+    private function isDay(string $value): bool
     {
-        return preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) ? "{$value} {$time}" : $value;
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) === 1;
+    }
+
+    /**
+     * @description A date filter value as a UTC bound (the logs keep UTC, issue #86): a day alone is
+     *   the day of the person (X-Timezone) - its start, or the start of the next day for the end
+     *   (compared with `<`); a time is taken in the zone of the person; anything else as it is.
+     * @param string $value `YYYY-MM-DD` or a date with a time.
+     * @param bool $end The bound of the end of the period.
+     * @return \Illuminate\Support\Carbon|string
+     */
+    private function dayBound(string $value, bool $end)
+    {
+        if ($this->isDay($value)) {
+            return AppTime::dayRange($value)[$end ? 1 : 0];
+        }
+        try {
+            return AppTime::parse($value) ?? $value;
+        } catch (\Throwable) {
+            return $value;
+        }
     }
 
     /**

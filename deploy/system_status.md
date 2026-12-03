@@ -89,11 +89,9 @@ podmínky produkčního serveru.
   jeho kontrola projde. Zastavený plánovač se tak nahlásí nejpozději za 35 minut. Najednou jen
   jeden worker (zámek v cache; když cache nejde, běží i tak, bez lhůty). Výpadek workeru hlásí
   naopak plánovač. Stojí-li oba, instalace nenahlásí nic (kapitola 7).
-- **Hodiny historie:** mřížka i `GET /runs?hour=` pracují s hodinami v UTC, databáze drží místní
-  čas aplikace (`config/app.php` `timezone` = `Europe/Prague`) – API hodinu převádí. Při podzimní
-  změně času se hodina 02:00–03:00 opakuje; obě skutečné hodiny mají v databázi stejný místní čas,
-  takže políčko té hodiny ukáže kontroly obou (6 + 6). Nic se neztratí, jen se ty dvě hodiny
-  slijí.
+- **Hodiny historie:** mřížka i `GET /runs?hour=` pracují s hodinami v UTC a databáze drží také
+  UTC (issue #86, `config/app.php` `timezone` = `UTC`) – hodina se nepřevádí a podzimní změna času
+  už žádné hodiny neslévá. Prohlížeč ukáže hodiny ve svém pásmu.
 
 Na serveru:
 

@@ -185,13 +185,14 @@ class SiteConfigurationTest extends TestCase
      *   sent; switched off it is null with a null map; a list as `lang` is a 422; no copyright /
      *   footer text (texts of the applications); empty configuration.
      * @input No row: GET; row with tagline {cz, en}: ?lang=en, ?lang=de, ?lang[]=x; tagline off.
-     * @output settings null; en 'Hello'; de null with the map; lang[] 422 (a list in the query,
+     * @output settings null, the zone of the installation Europe/Prague (issue #86); en 'Hello'; de null with the map; lang[] 422 (a list in the query,
      *   RejectArrayQuery); no copyright_text /
      *   footer_text keys; switched off null / null.
      */
     public function test_public_config(): void
     {
-        $this->getJson('/api/public/legal/config')->assertOk()->assertJsonPath('data.settings', null)->assertJsonPath('data.social_links', []);
+        $this->getJson('/api/public/legal/config')->assertOk()->assertJsonPath('data.settings', null)->assertJsonPath('data.social_links', [])
+            ->assertJsonPath('data.timezone', 'Europe/Prague');
 
         $row = SiteSetting::create($this->company(['brand_tagline_i18n' => ['cz' => 'Ahoj', 'en' => 'Hello']]));
         $en = $this->getJson('/api/public/legal/config?lang=en')->assertJsonPath('data.settings.brand_tagline', 'Hello')->json('data.settings');

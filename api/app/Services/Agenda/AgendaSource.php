@@ -31,8 +31,9 @@ interface AgendaSource
     /**
      * @description Dated events of the range the user may see.
      * @param AgendaContext $agenda Permission check and entry builder.
-     * @param Carbon $from Start (inclusive).
-     * @param Carbon $to End (inclusive).
+     * @param Carbon $from Start (inclusive) - 00:00 of the first day in the zone of the person (issue
+     *   #86): compare a moment column with `$from->copy()->utc()`, a date column with toDateString().
+     * @param Carbon $to End (inclusive) - 23:59:59 of the last day in that zone.
      * @return array<int, array<string, mixed>> Entries built by AgendaContext::event().
      */
     public function events(AgendaContext $agenda, Carbon $from, Carbon $to): array;

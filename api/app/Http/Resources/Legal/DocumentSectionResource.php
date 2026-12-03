@@ -10,6 +10,7 @@
 
 namespace App\Http\Resources\Legal;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -33,7 +34,7 @@ class DocumentSectionResource extends JsonResource
             'content' => $this->content,
             'lang' => $this->lang,
             // version of the section for the conflict check of a change (expected_updated_at)
-            'updated_at' => $this->updated_at?->toIso8601String(),
+            'updated_at' => AppTime::api($this->updated_at),
         ];
     }
 }

@@ -11,6 +11,8 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Apps\Shop\Models\ShopCoupon;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use App\Http\Resources\Concerns\WithAuthorship;
@@ -40,12 +42,17 @@ class ShopCouponResource extends JsonResource
             'usage_count' => $this->usage_count,
             'min_order_amount' => $this->min_order_amount,
             'applies_to' => $this->applies_to,
-            'valid_from' => $this->valid_from ? $this->valid_from->toIso8601String() : null,
-            'valid_until' => $this->valid_until ? $this->valid_until->toIso8601String() : null,
+            // days of the installation ("2026-12-31"), the last one valid as a whole (audit U4, U5)
+            'valid_from' => ShopCoupon::validityDay($this->valid_from),
+            'valid_until' => ShopCoupon::validityDay($this->valid_until),
+            // the same bounds as moments (UTC ISO) - a check in the browser compares moments, never a
+            // day read as midnight of another zone (audit 2026-12-03, 2nd round R1)
+            'valid_from_at' => AppTime::api($this->valid_from),
+            'valid_until_at' => AppTime::api($this->valid_until),
             'is_active' => (bool)$this->is_active,
-            'created_at' => $this->created_at->toIso8601String(),
-            'updated_at' => $this->updated_at->toIso8601String(),
-            'deleted_at' => $this->deleted_at ? $this->deleted_at->toIso8601String() : null,
+            'created_at' => AppTime::api($this->created_at),
+            'updated_at' => AppTime::api($this->updated_at),
+            'deleted_at' => AppTime::api($this->deleted_at),
         ] + $this->authorshipFields($request);
     }
 }

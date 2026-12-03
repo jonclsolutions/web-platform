@@ -34,6 +34,7 @@ use App\Services\Notifications\CoreNotificationSource;
 use App\Services\Notifications\NotificationContext;
 use App\Services\Notifications\NotificationSource;
 use App\Support\Apps\AppRegistry;
+use App\Support\Time\AppTime;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -122,7 +123,7 @@ class CoreNotificationController extends Controller
             $mark->save();
         }
 
-        return ['kinds' => array_values($kinds), 'checked_at' => $now->toIso8601String()];
+        return ['kinds' => array_values($kinds), 'checked_at' => AppTime::api($now)];
     }
 
     /**

@@ -21,6 +21,7 @@ namespace Tests;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use App\Console\Commands\SyncTranslationsCommand;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
@@ -57,7 +58,13 @@ abstract class TestCase extends BaseTestCase
 
         TestSchema::create();
         self::ensureTranslations();
+        // TEST_LATE_UTC=1: the whole run at 23:30 UTC, when the day of UTC and of Prague differ - a
+        // test that builds "today" of a person from now() fails there (issue #86, audit U14)
+        if (getenv('TEST_LATE_UTC')) {
+            $this->travelTo(Carbon::now('UTC')->setTime(23, 30));
+        }
     }
+
 
     /** @var bool The runtime translations were checked in this run. */
     private static bool $translationsChecked = false;

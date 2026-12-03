@@ -10,6 +10,7 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use App\Apps\Shop\Http\Resources\Concerns\DetectsPublicShopRequest;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -47,9 +48,9 @@ class ShopProductVariantResource extends JsonResource
             ]) : null,
             'images'            => $this->whenLoaded('images', ShopProductImageResource::collection($this->images)),
             'stock_quantity'    => $this->stockFor($request, $this->stock_quantity),  // capped publicly (finding #26)
-            'created_at'        => $this->created_at->toIso8601String(),
-            'updated_at'        => $this->updated_at->toIso8601String(),
-            'deleted_at'        => $this->deleted_at?->toIso8601String(),
+            'created_at'        => AppTime::api($this->created_at),
+            'updated_at'        => AppTime::api($this->updated_at),
+            'deleted_at'        => AppTime::api($this->deleted_at),
         ];
     }
 }

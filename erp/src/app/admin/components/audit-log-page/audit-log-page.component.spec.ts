@@ -278,7 +278,8 @@ describe('AuditLogPageComponent', () => {
    * @input a row of 'deleted account #7' about User #3 with changes (updated, created,
    *   force_deleted, _more 2) and context {email, remember}.
    * @output author 'audit-log.deleted_account' with 7; affected 'User #3'; change lines; context
-   *   lines without `changes`.
+   *   lines without `changes`; a moment of the API (activated_at in the changes, expires_at in the
+   *   context) in the zone and format of the browser, a text starting with a day as it is.
    */
   it('shows a readable detail', () => {
     ctx.i18n.getValue.and.callFake((key: string) => key === 'audit-log.deleted_account' ? 'Smazaný účet #{id}' : key);
@@ -304,6 +305,18 @@ describe('AuditLogPageComponent', () => {
     ]);
     expect(view.context_text).toBe('email: eva@x.cz\nremember: false');
     expect(changeLines([], ctx.i18n as any)).toBeNull();
+
+    // a moment of the API in the zone of the browser and the format of the admin (issue #86, U2)
+    ctx.i18n.getValue.and.callFake((p: string) => (p === 'shared.datetime_seconds_format' ? 'd. M. yyyy HH:mm:ss' : p));
+    const moment = '2026-12-03T20:15:00.000000Z';
+    const local = new Date(moment);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const expected = `${local.getDate()}. ${local.getMonth() + 1}. ${local.getFullYear()} ${pad(local.getHours())}:${pad(local.getMinutes())}:00`;
+    expect(changeLines([{ model: 'User', id: 3, event: 'updated', changes: { activated_at: [null, moment], note: ['2026-12-03 x', 'b'] } }], ctx.i18n as any)!.split('\n'))
+      .toEqual(['User #3 · audit-log.change_updated', `  activated_at: - → ${expected}`, '  note: 2026-12-03 x → b']);
+    // the other values of the context the same way (audit 2026-12-03, 2nd round R5)
+    component.showLogDetails({ id: 10, event_type: 'update', context_data: { expires_at: moment, note: '2026-12-03 x' } });
+    expect((component.selectedItemForDetails as any).context_text).toBe(`expires_at: ${expected}\nnote: 2026-12-03 x`);
   });
 
   /**

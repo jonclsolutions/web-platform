@@ -21,6 +21,7 @@
 
 namespace App\Apps\ProjectPortal\Models;
 
+use App\Support\Time\AppTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -213,7 +214,7 @@ class Project extends Model
     public function scopeOverdue($query)
     {
         return $query->where('status', '!=', 'finished')->whereNotNull('estimated_completion_to')
-            ->where('estimated_completion_to', '<', now()->toDateString());
+            ->where('estimated_completion_to', '<', AppTime::today()); // today of the person (issue #86)
     }
 
     /**
@@ -224,7 +225,7 @@ class Project extends Model
     public function scopeWithOverdueCheckpoints($query)
     {
         return $query->where('status', '!=', 'finished')->whereHas('checkpoints', fn ($q) => $q
-            ->where('status', '!=', 'done')->whereNotNull('due_date')->where('due_date', '<', now()->toDateString()));
+            ->where('status', '!=', 'done')->whereNotNull('due_date')->where('due_date', '<', AppTime::today()));
     }
 
     /**

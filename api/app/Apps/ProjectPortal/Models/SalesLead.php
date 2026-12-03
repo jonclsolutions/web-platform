@@ -14,6 +14,7 @@
 
 namespace App\Apps\ProjectPortal\Models;
 
+use App\Support\Time\AppTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -168,7 +169,7 @@ return $this->public_token;
         $limit = now()->subDays(self::FOLLOW_UP_DAYS);
 
         return $query->whereNotIn('status', self::CLOSED_STATES)
-            ->where(fn ($q) => $q->where('last_contact_date', '<', $limit->toDateString())
+            ->where(fn ($q) => $q->where('last_contact_date', '<', $limit->copy()->setTimezone(AppTime::zone())->toDateString()) // a day of the person (issue #86)
                 ->orWhere(fn ($q) => $q->whereNull('last_contact_date')->where('created_at', '<', $limit)));
     }
 }

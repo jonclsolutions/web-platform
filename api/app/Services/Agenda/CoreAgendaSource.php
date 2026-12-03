@@ -30,12 +30,12 @@ final class CoreAgendaSource implements AgendaSource
     {
         $events = [];
         if ($agenda->can('core-administrators-view')) {
-            $tokens = AccountActivationToken::whereBetween('expires_at', [$from, $to])
+            $tokens = AccountActivationToken::whereBetween('expires_at', [$from->copy()->utc(), $to->copy()->utc()])
                 ->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'user_id', 'expires_at']);
             $users = User::whereIn('id', $tokens->pluck('user_id'))->whereNull('activated_at')->pluck('user_email', 'id');
             foreach ($tokens as $token) {
                 if (isset($users[$token->user_id])) {
-                    $events[] = $agenda->event('activation_expiry', (string) $token->id, $token->expires_at, (string) $users[$token->user_id], '/admin/core/administrators', 'warning', 'user', $token->user_id);
+                    $events[] = $agenda->event('activation_expiry', (string) $token->id, $agenda->local($token->expires_at), (string) $users[$token->user_id], '/admin/core/administrators', 'warning', 'user', $token->user_id);
                 }
             }
         }

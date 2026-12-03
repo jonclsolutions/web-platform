@@ -15,6 +15,7 @@
 namespace App\Console\Commands;
 
 use App\Support\Changelog\Changelog;
+use App\Support\Time\AppTime;
 use Illuminate\Console\Command;
 use RuntimeException;
 
@@ -36,7 +37,7 @@ class ChangelogReleaseCommand extends Command
         $version = (string) $this->argument('version');
         try {
             $note = $this->option('note');
-            $count = $changelog->release($version, (string) ($this->option('date') ?: now()->toDateString()), is_string($note) ? $note : null);
+            $count = $changelog->release($version, (string) ($this->option('date') ?: now(AppTime::displayZone())->toDateString()), is_string($note) ? $note : null);
         } catch (RuntimeException $e) {
             $this->error($e->getMessage());
 

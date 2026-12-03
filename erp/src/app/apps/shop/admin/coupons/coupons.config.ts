@@ -127,7 +127,8 @@ export function createCouponColumns(i18n: AdminLocalizationService): Core.Column
     { key: 'discount_value', header: tr(i18n, 'col_discount'), type: 'text', width: 'fit' },
     { key: 'usage_count', header: tr(i18n, 'col_usage_count'), type: 'text', width: 'fit' },
     { key: 'is_active', header: tr(i18n, 'col_is_active'), type: 'boolean' },
-    { key: 'valid_until', header: tr(i18n, 'col_valid_until'), type: 'date', format: 'short' },
+    // a day of the installation, valid as a whole - no time (audit 2026-12-03, 2nd round R4)
+    { key: 'valid_until', header: tr(i18n, 'col_valid_until'), type: 'date', format: 'date' },
     // who created / changed the record last (issue #82)
     ...authorshipColumns(i18n),
   ];
@@ -194,8 +195,8 @@ export function createCouponDetailsColumns(i18n: AdminLocalizationService): Core
     { key: 'usage_count', displayName: tr(i18n, 'details_usage_count'), type: 'text', importable: true },
     { key: 'min_order_amount', displayName: tr(i18n, 'details_min_order_amount'), type: 'text', importable: true },
     { key: 'applies_to', displayName: tr(i18n, 'details_applies_to'), type: 'text', importable: true, chartable: true, chartPossibleValues: APPLIES_TO_VALUES },
-    { key: 'valid_from', displayName: tr(i18n, 'details_valid_from'), type: 'date', format: 'medium', importable: true },
-    { key: 'valid_until', displayName: tr(i18n, 'details_valid_until'), type: 'date', format: 'medium', importable: true },
+    { key: 'valid_from', displayName: tr(i18n, 'details_valid_from'), type: 'date', format: 'date', importable: true },
+    { key: 'valid_until', displayName: tr(i18n, 'details_valid_until'), type: 'date', format: 'date', importable: true },
     { key: 'is_active', displayName: tr(i18n, 'details_is_active'), type: 'text', importable: true, chartable: true, chartPossibleValues: ['1', '0'] },
     { key: 'created_at', displayName: tr(i18n, 'details_created_at'), type: 'date', format: 'medium' },
   ];

@@ -281,7 +281,7 @@
                 },
                 {
                   "label": "Podmínky Pole · Operátor · Hodnota",
-                  "text": "Tlačítkem Přidat podmínku přidáte řádek: vyberete pole (sloupec), operátor a hodnotu. U čísel a dat jsou operátory = ≠ > ≥ < ≤ (u data bez ≠), u výběru ze seznamu = a ≠, u textu obsahuje, = a začíná na. Spojku doplní systém sám: několik podmínek „=“ u stejného pole platí jako nebo (např. Stav = Vyřízeno nebo Zrušeno), ostatní podmínky jako a. Nový řádek dostane hodnotu, podle které ještě nefiltrujete (např. další stav). Podmínek může být nejvýš 20; řádek bez platné hodnoty se nepoužije a stejná podmínka dvakrát se použije jednou.",
+                  "text": "Tlačítkem Přidat podmínku přidáte řádek: vyberete pole (sloupec), operátor a hodnotu. U čísel a dat jsou operátory = ≠ > ≥ < ≤ (u data bez ≠; den je den ve vašem časovém pásmu - pásmu prohlížeče, ve kterém administrace ukazuje i všechny časy), u výběru ze seznamu = a ≠, u textu obsahuje, = a začíná na. Spojku doplní systém sám: několik podmínek „=“ u stejného pole platí jako nebo (např. Stav = Vyřízeno nebo Zrušeno), ostatní podmínky jako a. Nový řádek dostane hodnotu, podle které ještě nefiltrujete (např. další stav). Podmínek může být nejvýš 20; řádek bez platné hodnoty se nepoužije a stejná podmínka dvakrát se použije jednou.",
                   "active": false
                 },
                 {
@@ -1525,7 +1525,7 @@
                 },
                 {
                   "label": "Platné od",
-                  "text": "Zvolte den, od kterého nová verze platí (dnes nebo později). Do té doby platí předchozí verze.",
+                  "text": "Zvolte den, od kterého nová verze platí (dnes nebo později - podle dne v časovém pásmu instalace). Do té doby platí předchozí verze.",
                   "active": false
                 },
                 {

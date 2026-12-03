@@ -30,6 +30,7 @@ use App\Models\Core\CoreSecurityEvent;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use App\Support\Auth\PasswordResetLink;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -174,7 +175,7 @@ class PasswordResetController extends Controller
         $this->logAttempt('password_reset_completed', $request, $user->id, []);
 
         Mail::to($user->user_email)->queue(
-            new PasswordChangedNotification($user, now()->format('d.m.Y H:i'))
+            new PasswordChangedNotification($user, AppTime::display(now(), 'd.m.Y H:i T'))
         );
 
         return $this->respond([

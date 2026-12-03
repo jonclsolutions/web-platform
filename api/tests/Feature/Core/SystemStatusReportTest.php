@@ -126,7 +126,7 @@ class SystemStatusReportTest extends TestCase
             $this->assertSame(self::SETTING['url'], $request->url());
             $this->assertSame('application/json', $request->header('Content-Type')[0]);
             $this->assertSame(self::SETTING['id'], $request->header('X-Report-Id')[0]);
-            $this->assertEqualsWithDelta(time(), (int) $timestamp, 5);
+            $this->assertEqualsWithDelta(now()->getTimestamp(), (int) $timestamp, 5); // the clock of the test
             $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $nonce);
             $this->assertSame('sha256=' . hash_hmac('sha256', "{$timestamp}\n{$nonce}\n{$body}", self::SETTING['key']), $request->header('X-Report-Signature')[0]);
             $this->assertSame(1, $data['format']);

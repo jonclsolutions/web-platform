@@ -20,6 +20,7 @@ use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Services\UnpaidOrders;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Support\Mail\CompanyContactInfo;
+use App\Support\Time\AppTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -76,7 +77,7 @@ abstract class ShopUnpaidOrderMail extends Mailable
                 'order'          => $order,
                 'contact'        => $order->contact(),
                 'total'          => ShopOrderEmailTemplate::money($order->final_amount, $order->lang),
-                'payBy'          => $payBy?->format('d.m.Y'),
+                'payBy'          => AppTime::display($payBy, 'd.m.Y'), // the day of the installation (issue #86)
                 'paymentDetails' => $reminder && $order->paymentMethod ? $order->paymentMethod->paymentDetails($order) : [],
             ]),
         );

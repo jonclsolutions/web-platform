@@ -12,6 +12,7 @@
 
 namespace App\Apps\ProjectPortal\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -31,7 +32,7 @@ class ProjectCheckpointResource extends JsonResource
             'due_date'          => $this->due_date?->format('Y-m-d'),
             'internal_note'     => $this->internal_note,
             'status'            => $this->status,
-            'status_changed_at' => $this->status_changed_at?->format('Y-m-d H:i:s'),
+            'status_changed_at' => AppTime::api($this->status_changed_at),
             'sort_order'        => $this->sort_order,
         ];
     }

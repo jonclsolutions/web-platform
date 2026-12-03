@@ -90,6 +90,8 @@ export interface VersionSummary {
 /** Publishing state of the open document and language. */
 export interface PublishStatus {
   lang: string;
+  /** Today of the installation - the first day a version may apply from (issue #86, audit U8). */
+  today?: string;
   current: VersionSummary | null;
   upcoming: VersionSummary | null;
   draft_changed: boolean;
@@ -340,6 +342,9 @@ export class EditLegalComponent extends BaseDataComponent<DocumentSection> imple
       next: status => {
         if (typeId !== this.activeTabId || lang !== this.activeLang) return;
         this.status = status;
+        // the documents take effect by the days of the installation - an admin in another zone
+        // never picks a day the server takes as past (audit 2026-12-03 U8)
+        if (status.today && this.effectiveFrom < status.today) this.effectiveFrom = status.today;
         this.cd.markForCheck();
       },
       error: () => {
@@ -709,9 +714,9 @@ export class EditLegalComponent extends BaseDataComponent<DocumentSection> imple
 
   // ── Publishing ─────────────────────────────────────────────────────
 
-  /** Today (minimum of the effective day). */
+  /** Today of the installation (minimum of the effective day); the local day until the status loads. */
   get minEffectiveFrom(): string {
-    return EditLegalComponent.today();
+    return this.status?.today ?? EditLegalComponent.today();
   }
 
   /** The draft can be published (sections, no placeholder without a value, a change or another day). */
@@ -746,7 +751,8 @@ export class EditLegalComponent extends BaseDataComponent<DocumentSection> imple
         this.publishing = false;
         const code = err?.error?.code;
         if (code === 'placeholders') this.publishPlaceholders = err.error.placeholders ?? [];
-        this.alertDialog.open(this.t('shared.error'), this.strings['publish_error_' + code] ?? this.strings.publish_error, 'danger');
+        const text = String(this.strings['publish_error_' + code] ?? this.strings.publish_error).replace('{today}', this.formatDay(this.minEffectiveFrom));
+        this.alertDialog.open(this.t('shared.error'), text, 'danger');
         this.loadStatus();
         this.cd.markForCheck();
       },

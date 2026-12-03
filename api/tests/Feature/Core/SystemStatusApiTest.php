@@ -161,9 +161,9 @@ class SystemStatusApiTest extends TestCase
 
     /**
      * @description The runs of one hour (a cell of the grid): every run of that hour oldest first,
-     *   with their counts, nothing of the next hour - the hour of the grid is UTC, the database
-     *   keeps the local time of the application (Europe/Prague), so the cell of a run must give
-     *   back that run (winter +01:00 and summer +02:00 alike); the hour may be written with an
+     *   with their counts, nothing of the next hour - the hour of the grid is UTC as the database
+     *   keeps it (issue #86); runs at a Prague clock must come back in their cell (winter +01:00
+     *   and summer +02:00 alike); the hour may be written with an
      *   offset or milliseconds (as the browser sends it); anything else than a whole hour is a 422.
      * @input Runs at 14:59, 15:00, 15:10 (warn), 15:59 (manual), 16:00 Prague time on 1 December;
      *   the hour of the 15:10 run in the history (14:00Z); the same as 15:00+01:00 and
@@ -174,13 +174,14 @@ class SystemStatusApiTest extends TestCase
      */
     public function test_the_runs_of_an_hour(): void
     {
-        $this->assertSame('Europe/Prague', config('app.timezone'));
+        $this->assertSame(['UTC', 'Europe/Prague'], [config('app.timezone'), config('app.display_timezone')]);
+        $prague = fn (int $hour, int $minute) => now()->setTimezone('Europe/Prague')->setTime($hour, $minute)->utc();
         $this->travelTo('2026-12-01T18:00:00Z');
-        $this->runAt('ok', now()->setTime(14, 59));
-        $first = $this->runAt('ok', now()->setTime(15, 0));
-        $warn = $this->runAt('warn', now()->setTime(15, 10));
-        $manual = $this->runAt('ok', now()->setTime(15, 59), 'manual');
-        $late = $this->runAt('fail', now()->setTime(16, 0));
+        $this->runAt('ok', $prague(14, 59));
+        $first = $this->runAt('ok', $prague(15, 0));
+        $warn = $this->runAt('warn', $prague(15, 10));
+        $manual = $this->runAt('ok', $prague(15, 59), 'manual');
+        $late = $this->runAt('fail', $prague(16, 0));
         $this->signIn($this->sysadmin());
 
         $cell = collect($this->getJson('/api/core/system-status')->assertOk()->json('data.history'))->firstWhere('run_id', $warn->id);
@@ -200,7 +201,7 @@ class SystemStatusApiTest extends TestCase
         $this->getJson('/api/core/system-status/runs?hour=2026-12-01T03:00:00Z')->assertOk()->assertExactJson(['data' => []]);
 
         $this->travelTo('2026-07-01T18:00:00Z');
-        $summer = $this->runAt('ok', now()->setTime(15, 10));
+        $summer = $this->runAt('ok', $prague(15, 10));
         $cell = collect($this->getJson('/api/core/system-status')->json('data.history'))->firstWhere('run_id', $summer->id);
         $this->assertSame('2026-07-01T13:00:00Z', $cell['hour']);
         $this->assertSame([$summer->id], array_column($this->getJson('/api/core/system-status/runs?hour=' . $cell['hour'])->json('data'), 'id'));

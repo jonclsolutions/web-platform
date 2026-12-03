@@ -11,10 +11,12 @@
 #                          migrate + seed, start, smoke test; on a failure back to the previous
 #                          release (and its database) automatically
 #     rollback [--with-db] back to the previous successful release (--with-db also restores the
-#                          database backup taken before the current release)
+#                          database backup taken before the current release; required across a
+#                          one-way migration - ONE_WAY_MIGRATIONS)
 #     backup [label]       database dump + storage/app archive into backups/, retention, copy to
 #                          the backup server (BACKUP_REMOTE)
-#     restore-db <backup>  restore the database from a backup folder (asks for confirmation)
+#     restore-db <backup>  restore the database from a backup folder (asks for confirmation), then
+#                          the migrations of the running release
 #     import <folder>      move an existing site in: db.sql[.gz] (+ storage.tar.gz of storage/app)
 #                          from the former hosting, then migrate + seed (asks for confirmation)
 #     create-sysadmin      first system administrator of a new installation (interactive)
@@ -506,8 +508,46 @@ cmd_release() {
 }
 
 # -----------------------------------------------------------------------------
+# @description Migrations that change the data one way (audit 2026-12-03 U1): a release without
+# one of them cannot run on a database it already changed - e.g. 2026_12_04_000000_times_to_utc
+# moved every time to UTC, an older release would read them 1-2 hours off and write local times
+# among them. A rollback across such a migration needs --with-db.
+# -----------------------------------------------------------------------------
+ONE_WAY_MIGRATIONS=(2026_12_04_000000_times_to_utc)
+
+# -----------------------------------------------------------------------------
+# @description Whether the database ran a migration (table `migrations`). Fail-closed: when the
+# database cannot answer (not running, wrong password, no table) the script stops - an unknown
+# answer must never let a rollback across a one-way migration through (audit 2026-12-03, 2nd round R2).
+# @param $1 Name of the migration (a constant of this script - never input).
+# @return 0 ran, 1 did not run; dies when the database cannot be asked.
+# -----------------------------------------------------------------------------
+db_has_migration() {
+    local count
+    # shellcheck disable=SC2016 # expanded inside the db container
+    if ! count="$(dc exec -T -e MIGRATION="$1" db sh -c '
+        export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"
+        mariadb -uroot -N -B -e "SELECT COUNT(*) FROM migrations WHERE migration = \"$MIGRATION\"" "$MARIADB_DATABASE"' 2>/dev/null)"; then
+        die "cannot check the migrations of the database (is the db container running?) - start it, or roll back with --with-db"
+    fi
+    count="${count//[[:space:]]/}"
+    [[ "$count" =~ ^[0-9]+$ ]] \
+        || die "cannot check the migrations of the database (unexpected answer) - roll back with --with-db"
+    (( count > 0 ))
+}
+
+# -----------------------------------------------------------------------------
+# @description Whether the image of a release has a migration of the core.
+# @param $1 Release tag. @param $2 Name of the migration.
+# -----------------------------------------------------------------------------
+release_has_migration() {
+    docker run --rm --entrypoint test "$(env_get IMAGE_PREFIX)-api:$1" -f "database/migrations/$2.php" >/dev/null 2>&1
+}
+
+# -----------------------------------------------------------------------------
 # @description Back to the previous successful release (its images are on the server).
-# @param $1 Optional --with-db: also restore the backup taken before the current release.
+# @param $1 Optional --with-db: also restore the backup taken before the current release -
+# required when the current release ran a one-way migration the previous one lacks.
 # -----------------------------------------------------------------------------
 cmd_rollback() {
     local with_db="${1:-}" cur prev backup_dir=""
@@ -519,6 +559,14 @@ cmd_rollback() {
     [[ -n "$prev" ]] || die "no previous successful release in $RELEASES_LOG"
     docker image inspect "$(env_get IMAGE_PREFIX)-api:$prev" >/dev/null 2>&1 \
         || die "the images of $prev are no longer on the server - deploy it as a release instead"
+    if [[ -z "$with_db" ]]; then
+        local migration
+        for migration in "${ONE_WAY_MIGRATIONS[@]}"; do
+            if db_has_migration "$migration" && ! release_has_migration "$prev" "$migration"; then
+                die "the database was changed one way by $migration, which $prev does not know - roll back with --with-db (the backup from before $cur)"
+            fi
+        done
+    fi
     if [[ -n "$with_db" ]]; then
         backup_dir="$(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name "*-pre-$cur" | sort | tail -n1)"
         [[ -n "$backup_dir" ]] || die "no backup pre-$cur found - roll back without --with-db, or restore-db by hand"
@@ -563,6 +611,9 @@ cmd_restore_db() {
     dc stop queue scheduler app
     backup "pre-restore"
     restore_db_from "$dir"
+    # an older backup gets the migrations of the running release (e.g. its times to UTC - audit U1)
+    step "Bringing the restored data up to $(env_get RELEASE)"
+    dc run --rm -T app php artisan migrate --force --no-interaction
     dc up -d --wait --wait-timeout 300
     info "done - the current state before the restore is in $LAST_BACKUP"
 }

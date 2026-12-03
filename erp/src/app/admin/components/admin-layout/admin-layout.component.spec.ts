@@ -19,6 +19,7 @@ import { Router } from '@angular/router';
 import { throwError } from 'rxjs';
 
 import { AdminLayoutComponent, NAV_COLLAPSED_STORAGE_KEY } from './admin-layout.component';
+import { PublicDataService } from '../../../shared/services/public-data.service';
 import { ScrollLockService } from '../../../core/services/scroll-lock.service';
 import { UiThemeService } from '../../../core/services/ui-theme.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
@@ -114,6 +115,31 @@ describe('AdminLayoutComponent', () => {
     expect(ticks.length).toBeLessThanOrEqual(3);
     discardPeriodicTasks();
   }));
+
+  /**
+   * @description The clock tells the zone of its times: the browser; with the zone of the
+   *   installation when it differs (e-mails, nightly tasks - issue #86, audit U7); a browser without
+   *   a zone and settings without one.
+   * @input  browser Europe/Prague; settings without a zone, with Europe/Prague, with Atlantic/Canary;
+   *   a browser without a zone.
+   * @output 'zone Europe/Prague' ×3; 'zone Europe/Prague / Atlantic/Canary'; 'zone -'; '' without the texts.
+   */
+  it('tells the zone of the times on the clock', () => {
+    ctx.i18n.getMergedSection.and.callFake(() => ({ clock_zone: 'zone {zone}', clock_zone_installation: 'zone {zone} / {installation}' }));
+    const format = spyOn(Intl, 'DateTimeFormat').and.returnValue({ resolvedOptions: () => ({ timeZone: 'Europe/Prague' }) } as any);
+    const publicData = TestBed.inject(PublicDataService);
+    const titles: string[] = [];
+    const sub = component.clockTitle$.subscribe(t => titles.push(t));
+    publicData.setCachedSettings({ settings: null });
+    publicData.setCachedSettings({ settings: null, timezone: 'Europe/Prague' });
+    publicData.setCachedSettings({ settings: null, timezone: 'Atlantic/Canary' });
+    format.and.returnValue({ resolvedOptions: () => ({ timeZone: '' }) } as any);
+    publicData.setCachedSettings({ settings: null, timezone: 'Atlantic/Canary' });
+    ctx.i18n.getMergedSection.and.returnValue({});
+    publicData.setCachedSettings({ settings: null });
+    sub.unsubscribe();
+    expect(titles).toEqual(['zone Europe/Prague', 'zone Europe/Prague', 'zone Europe/Prague', 'zone Europe/Prague / Atlantic/Canary', 'zone -', '']);
+  });
 
   /**
    * @description Sidebar width, open state and module are restored from localStorage (desktop).

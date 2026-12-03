@@ -120,6 +120,36 @@ class ListFilterTest extends TestCase
     }
 
     /**
+     * @description A day of a moment column is the day of the person (issue #86 - the database
+     *   keeps UTC): events last seen 2. 11. 23:30 UTC (= 3. 11. 00:30 Prague) and 3. 11. 22:30 UTC
+     *   (= 3. 11. 23:30 Prague, 17:30 New York); every operator of a day.
+     * @input = 3. 11. (Prague, the installation); = 3. 11. with X-Timezone America/New_York;
+     *   > 2. 11.; ≥ 3. 11.; < 3. 11.; ≤ 2. 11. (Prague).
+     * @output [A, B]; [B]; [A, B]; [A, B]; []; [].
+     */
+    public function test_days_of_moments_in_the_zone_of_the_person(): void
+    {
+        $this->signIn($this->sysadmin());
+        foreach ([['10.0.0.1', '2026-11-02 23:30:00'], ['10.0.0.2', '2026-11-03 22:30:00']] as [$ip, $at]) {
+            CoreSecurityEvent::create(['event_type' => 'scan_probe', 'severity' => 'warning', 'ip_address' => $ip, 'status' => 'new',
+                'occurrences' => 1, 'first_seen_at' => $at, 'last_seen_at' => $at, 'fingerprint' => md5($ip)]);
+        }
+        $ips = function (array $c, array $headers = []) {
+            $ips = $this->getJson($this->withConditions('/api/core/security_events', $c), $headers)->assertOk()->json('data.*.ip_address');
+            sort($ips);
+
+            return $ips;
+        };
+
+        $this->assertSame(['10.0.0.1', '10.0.0.2'], $ips([['last_seen_at', 'eq', '2026-11-03']]));
+        $this->assertSame(['10.0.0.2'], $ips([['last_seen_at', 'eq', '2026-11-03']], ['X-Timezone' => 'America/New_York']));
+        $this->assertSame(['10.0.0.1', '10.0.0.2'], $ips([['last_seen_at', 'gt', '2026-11-02']]));
+        $this->assertSame(['10.0.0.1', '10.0.0.2'], $ips([['last_seen_at', 'gte', '2026-11-03']]));
+        $this->assertSame([], $ips([['last_seen_at', 'lt', '2026-11-03']]));
+        $this->assertSame([], $ips([['last_seen_at', 'lte', '2026-11-02']]));
+    }
+
+    /**
      * @description Every field of the core lists with every operator of its type answers 200;
      *   each field the admin page offers is declared.
      * @input Sysadmin; accounts, security events, own external links, core log.

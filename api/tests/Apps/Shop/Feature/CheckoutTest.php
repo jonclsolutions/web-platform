@@ -406,7 +406,7 @@ class CheckoutTest extends TestCase
         $tos = DocumentType::create(['slug' => 'tos', 'title' => 'Obchodní podmínky']);
         DocumentSection::create(['document_type_id' => $tos->id, 'position' => 1, 'heading' => 'Úvod', 'content' => 'Text A', 'lang' => 'cz']);
         $second = DocumentSection::create(['document_type_id' => $tos->id, 'position' => 2, 'heading' => 'Platby', 'content' => 'Text B', 'lang' => 'cz']);
-        LegalDocuments::publish($tos->id, 'cz', now()->toDateString(), null);
+        LegalDocuments::publish($tos->id, 'cz', now()->setTimezone(config('app.display_timezone'))->toDateString(), null);
         $p = $this->product(['name' => 'P']);
         $line = [['product_id' => $p->id, 'quantity' => 1]];
 
@@ -421,7 +421,7 @@ class CheckoutTest extends TestCase
 
         $this->travel(1)->days();
         $second->update(['content' => 'Text B2']);
-        LegalDocuments::publish($tos->id, 'cz', now()->toDateString(), null);
+        LegalDocuments::publish($tos->id, 'cz', now()->setTimezone(config('app.display_timezone'))->toDateString(), null);
         $other = ShopOrder::find($this->postJson('/api/shop/checkout/create-order', $this->payload($line, ['email' => 'eva@example.com']))->assertCreated()->json('data.id'));
         $this->assertNotSame($order->terms_hash, $other->terms_hash);
         $this->assertSame(now()->utc()->format('Y-m-d\TH:i:s\Z'), $other->terms_version);

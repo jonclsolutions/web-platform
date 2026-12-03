@@ -90,6 +90,24 @@ class ListFilterTest extends TestCase
     }
 
     /**
+     * @description Coupons are filtered by the days of the installation, as the list shows them,
+     *   whatever the zone of the admin (issue #86, audit 2026-12-03 3rd round V4).
+     * @input Coupons valid from 2026-12-01 and from 2026-12-02 (days of Europe/Prague); filter
+     *   valid_from = 2026-12-01 with X-Timezone America/New_York; valid_from ≥ 2026-12-02.
+     * @output only the first coupon; only the second coupon.
+     */
+    public function test_coupons_by_days_of_the_installation(): void
+    {
+        $this->signIn($this->sysadmin());
+        $first = $this->coupon(['code' => 'DEC1', 'valid_from' => '2026-12-01']);
+        $second = $this->coupon(['code' => 'DEC2', 'valid_from' => '2026-12-02']);
+        $ids = fn (array $conditions) => $this->getJson($this->withConditions('/api/shop/coupons', $conditions), ['X-Timezone' => 'America/New_York'])->assertOk()->json('data.*.id');
+
+        $this->assertSame([$first->id], $ids([['valid_from', 'eq', '2026-12-01']]));
+        $this->assertSame([$second->id], $ids([['valid_from', 'gte', '2026-12-02']]));
+    }
+
+    /**
      * @description Products by price and sorted by the price (it lives in another table, the list
      *   was sorted by the date instead - A-02).
      * @input Products with prices 121, 50, 300 (created in this order).

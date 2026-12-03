@@ -12,6 +12,7 @@
 
 namespace App\Apps\ProjectPortal\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -37,12 +38,12 @@ class ProjectAccountResource extends JsonResource
             'notify_updates'           => (bool) $this->notify_updates,
             'notify_approvals'         => (bool) $this->notify_approvals,
             'has_password'      => !empty($this->password_hash),
-            'email_verified_at' => $this->email_verified_at?->format('Y-m-d H:i:s'),
-            'invited_at'        => $this->invited_at?->format('Y-m-d H:i:s'),
-            'password_set_at' => $this->password_set_at?->format('Y-m-d H:i:s'),
-            'last_login_at'   => $this->last_login_at?->format('Y-m-d H:i:s'),
+            'email_verified_at' => AppTime::api($this->email_verified_at),
+            'invited_at'        => AppTime::api($this->invited_at),
+            'password_set_at' => AppTime::api($this->password_set_at),
+            'last_login_at'   => AppTime::api($this->last_login_at),
             'active_sessions' => $this->when(isset($this->active_sessions_count), fn () => (int) $this->active_sessions_count),
-            'created_at'      => $this->created_at?->format('Y-m-d H:i:s'),
+            'created_at'      => AppTime::api($this->created_at),
         ];
     }
 }

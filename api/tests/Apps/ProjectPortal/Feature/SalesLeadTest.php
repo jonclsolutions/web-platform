@@ -66,7 +66,7 @@ class SalesLeadTest extends TestCase
         $this->assertSame([$a->id], $ids('source_channel=referral'));
         $this->assertSame([$b->id], $ids('salesman_name=Kar'));
         $this->assertSame([$b->id], $ids('contact_email=beta'));
-        $this->assertSame([$b->id], $ids('created_at=' . now()->subDay()->toDateString()));
+        $this->assertSame([$b->id], $ids('created_at=' . now()->subDay()->setTimezone(config('app.display_timezone'))->toDateString()));
         $this->assertSame([$a->id], $ids('last_contact_date=2026-10-01'));
         $this->assertSame(['Gone'], array_column($this->getJson('/api/project-portal/sales_leads?only_trashed=1')->json('data'), 'subject_name'));
         $this->getJson('/api/project-portal/sales_leads?per_page=1')->assertJson(['meta' => ['total' => 2, 'last_page' => 2]]);
@@ -239,12 +239,12 @@ class SalesLeadTest extends TestCase
         $lead = $this->lead();
 
         $first = $this->postJson("/api/project-portal/sales_leads/{$lead->id}/generate-link")->assertOk()->json('data');
-        $this->assertSame(now()->addDays(SalesLead::PUBLIC_TOKEN_TTL_DAYS)->toIso8601String(), $first['expires_at']);
+        $this->assertSame(\App\Support\Time\AppTime::api(now()->addDays(SalesLead::PUBLIC_TOKEN_TTL_DAYS)->startOfSecond()), $first['expires_at']);
 
         $this->travel(10)->days();
         $again = $this->postJson("/api/project-portal/sales_leads/{$lead->id}/generate-link")->json('data');
         $this->assertSame($first['token'], $again['token']);
-        $this->assertSame(now()->addDays(SalesLead::PUBLIC_TOKEN_TTL_DAYS)->toIso8601String(), $again['expires_at']);
+        $this->assertSame(\App\Support\Time\AppTime::api(now()->addDays(SalesLead::PUBLIC_TOKEN_TTL_DAYS)->startOfSecond()), $again['expires_at']);
 
         $this->travel(SalesLead::PUBLIC_TOKEN_TTL_DAYS + 1)->days();
         $this->getJson("/api/project-portal/public/sales-leads/{$first['token']}")->assertStatus(410)

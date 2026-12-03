@@ -13,6 +13,7 @@
 namespace App\Apps\ProjectPortal\Http\Resources;
 
 use App\Http\Resources\Core\CoreAttachmentResource;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,7 +30,7 @@ class ProjectThreadMessageResource extends JsonResource
             'is_internal'  => (bool) $this->is_internal,
             'body'         => $this->body,
             'attachments'  => CoreAttachmentResource::collection($this->whenLoaded('attachments')),
-            'created_at'   => $this->created_at?->format('Y-m-d H:i:s'),
+            'created_at'   => AppTime::api($this->created_at),
         ];
     }
 }

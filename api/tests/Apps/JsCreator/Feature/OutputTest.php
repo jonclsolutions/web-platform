@@ -65,7 +65,8 @@ class OutputTest extends TestCase
      */
     public function test_generate_png_and_jpg(): void
     {
-        Carbon::setTestNow('2026-11-22 10:30:00');
+        // the name carries the clock of the installation (Europe/Prague), the application runs in UTC
+        Carbon::setTestNow(Carbon::parse('2026-11-22 10:30:00', 'Europe/Prague'));
         $user = $this->signIn($this->creator());
         $template = $this->template('Promo');
 

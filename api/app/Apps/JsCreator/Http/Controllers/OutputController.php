@@ -42,6 +42,7 @@ use App\Apps\JsCreator\Support\JsCreatorSections;
 use App\Apps\JsCreator\Support\OutputImage;
 use App\Apps\JsCreator\Support\WorkspaceFiles;
 use App\Http\Controllers\Controller;
+use App\Support\Time\AppTime;
 use App\Traits\AppliesSafeSorting;
 use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Builder;
@@ -259,7 +260,7 @@ class OutputController extends Controller
             $query->where('template_id', $templateId);
         }
         $since = match ((string) $request->query('period', '')) {
-            'today' => now()->startOfDay(),
+            'today' => AppTime::dayRange(AppTime::today())[0], // today of the person (issue #86)
             'week'  => now()->subDays(7),
             'month' => now()->subDays(30),
             default => null,
@@ -475,12 +476,13 @@ class OutputController extends Controller
     }
 
     /**
-     * @description Name of an output without a name: the template and the time of generating.
+     * @description Name of an output without a name: the template and the time of generating - by
+     *   the clock of the person (X-Timezone; issue #86, audit 2026-12-03 U9).
      * @param string $templateName Name of the template.
      * @return string
      */
     private function defaultName(string $templateName): string
     {
-        return mb_substr($templateName . ' ' . Carbon::now()->format('Y-m-d H:i'), 0, 150);
+        return mb_substr($templateName . ' ' . AppTime::display(Carbon::now(), 'Y-m-d H:i', AppTime::zone()), 0, 150);
     }
 }

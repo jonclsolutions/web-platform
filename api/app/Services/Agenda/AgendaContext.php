@@ -9,11 +9,15 @@
  * signed-in user for its module (view permission of the page AND the tab permission of the
  * module, the sysadmin role sees everything) and builders of the calendar entries in the shape
  * the admin page expects (only ids, short names and dates - never personal details).
- * @dependencies none
+ * @note Days are the days of the person (X-Timezone, issue #86): the range of the calendar comes
+ *   as times of that zone; a moment of the database (UTC) becomes its day by local(), a column of a
+ *   date only is a day as it is.
+ * @dependencies App\Support\Time\AppTime
  */
 
 namespace App\Services\Agenda;
 
+use App\Support\Time\AppTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
@@ -48,6 +52,26 @@ final class AgendaContext
     }
 
     /**
+     * @description A moment of the database (UTC) as a time of the person - its day is the day of
+     *   the calendar (a coupon starting 1. 12. 00:00 Prague = 30. 11. 23:00 UTC is on 1. 12.).
+     * @param Carbon|string $moment Stored moment.
+     * @return Carbon
+     */
+    public function local(Carbon|string $moment): Carbon
+    {
+        return ($moment instanceof Carbon ? $moment->copy() : Carbon::parse($moment, 'UTC'))->setTimezone(AppTime::zone());
+    }
+
+    /**
+     * @description Today of the person ("Y-m-d").
+     * @return string
+     */
+    public function today(): string
+    {
+        return AppTime::today();
+    }
+
+    /**
      * @description May the user see entries of the admin page with this view permission?
      * @param string $permission View permission key of the page.
      * @return bool
@@ -62,7 +86,7 @@ final class AgendaContext
      * @description One dated event.
      * @param string $type Kind of the event (translated by the admin page).
      * @param string $id Id of the record (unique within the kind).
-     * @param Carbon $date Day of the event.
+     * @param Carbon $date Day of the event (a moment: local() first; a date column as it is).
      * @param string $subject Short name shown in the calendar.
      * @param string $link Admin page of the record.
      * @param string $severity info | warning | danger.
@@ -105,7 +129,8 @@ final class AgendaContext
 
         return [
             'type' => $type, 'module' => $this->module, 'count' => $count, 'link' => $link,
-            'since' => $oldest ? Carbon::parse($oldest)->toDateString() : null,
+            // a moment (date and time, UTC) is the day of the person; a date column is that day
+            'since' => $oldest ? (strlen((string) $oldest) > 10 ? $this->local((string) $oldest)->toDateString() : substr((string) $oldest, 0, 10)) : null,
         ];
     }
 }

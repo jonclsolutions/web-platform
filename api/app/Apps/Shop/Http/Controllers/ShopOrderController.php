@@ -20,6 +20,7 @@ use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Http\Resources\ShopOrderResource;
 use App\Apps\Shop\Http\Requests\ShopOrder\StoreShopOrderRequest;
 use App\Apps\Shop\Http\Requests\ShopOrder\UpdateShopOrderRequest;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -111,8 +112,8 @@ class ShopOrderController extends Controller
         if ($request->filled('customer_id')) { $query->where('customer_id', $request->input('customer_id')); }
         if ($request->filled('amount_from')) { $query->where('final_amount', '>=', $request->input('amount_from')); }
         if ($request->filled('amount_to')) { $query->where('final_amount', '<=', $request->input('amount_to')); }
-        if ($request->filled('date_from')) { $query->whereDate('created_at', '>=', $request->input('date_from')); }
-        if ($request->filled('date_to')) { $query->whereDate('created_at', '<=', $request->input('date_to')); }
+        if ($request->filled('date_from')) { AppTime::whereDay($query, 'created_at', $request->input('date_from'), '>=', 'date_from'); } // days of the person (issue #86)
+        if ($request->filled('date_to')) { AppTime::whereDay($query, 'created_at', $request->input('date_to'), '<=', 'date_to'); }
 
         // Conditions of the filter builder (field · operator · value, ListFilter).
         ListFilter::apply($query, $request, $this->filterFields());
@@ -159,9 +160,9 @@ class ShopOrderController extends Controller
             if (!$coupon) { return response()->json(['message' => 'The selected coupon does not exist.'], 422); }
             if (!$coupon->is_active) { return response()->json(['message' => 'This coupon is not active.'], 422); }
 
-            $now = now();
-            if ($coupon->valid_from && $now->lt($coupon->valid_from)) { return response()->json(['message' => 'The validity of this coupon has not started yet.'], 422); }
-            if ($coupon->valid_until && $now->gt($coupon->valid_until)) { return response()->json(['message' => 'The validity of this coupon has already expired.'], 422); }
+            $validity = $coupon->validity();
+            if ($validity === 'not_started') { return response()->json(['message' => 'The validity of this coupon has not started yet.'], 422); }
+            if ($validity === 'expired') { return response()->json(['message' => 'The validity of this coupon has already expired.'], 422); }
             if ($coupon->max_usage > 0 && $coupon->usage_count >= $coupon->max_usage) { return response()->json(['message' => 'This coupon has already been exhausted.'], 422); }
             if ($coupon->min_order_amount > 0 && $totalAmount < (float)$coupon->min_order_amount) {
                 return response()->json(['message' => "The minimum order amount for this coupon is " . number_format($coupon->min_order_amount, 2) . " EUR."], 422);

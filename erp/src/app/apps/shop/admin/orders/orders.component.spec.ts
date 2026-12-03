@@ -413,7 +413,7 @@ describe('OrdersComponent', () => {
   describe('coupons and totals', () => {
     /**
      * @description Coupon rules: active, started, not expired, usage left, minimum order amount.
-     * @input  null; inactive; valid_from tomorrow; valid_until yesterday; usage 5/5; min 1000 for total 100; valid coupon with limits
+     * @input  null; inactive; valid_from_at tomorrow; valid_until_at yesterday; usage 5/5; min 1000 for total 100; valid coupon with limits
      * @output valid; coupon_error_inactive / _not_started / _expired / _exhausted / _min_amount (with amount); valid
      */
     it('validates coupons', () => {
@@ -421,12 +421,30 @@ describe('OrdersComponent', () => {
       const c = (extra: any) => ({ id: 1, code: 'X', discount_type: 'fixed', discount_value: 1, is_active: true, ...extra });
       expect(component.validateCouponRealtime(null as any, 0)).toEqual({ valid: true });
       expect(component.validateCouponRealtime(c({ is_active: false }), 0).error).toBe('shop-orders.coupon_error_inactive');
-      expect(component.validateCouponRealtime(c({ valid_from: iso(1) }), 0).error).toBe('shop-orders.coupon_error_not_started');
-      expect(component.validateCouponRealtime(c({ valid_until: iso(-1) }), 0).error).toBe('shop-orders.coupon_error_expired');
+      expect(component.validateCouponRealtime(c({ valid_from_at: iso(1) }), 0).error).toBe('shop-orders.coupon_error_not_started');
+      expect(component.validateCouponRealtime(c({ valid_until_at: iso(-1) }), 0).error).toBe('shop-orders.coupon_error_expired');
       expect(component.validateCouponRealtime(c({ max_usage: 5, usage_count: 5 }), 0).error).toBe('shop-orders.coupon_error_exhausted');
       expect(component.validateCouponRealtime(c({ min_order_amount: '1000' }), 100).error).toBe(`min ${component.formatCurrency(1000)}`);
-      expect(component.validateCouponRealtime(c({ valid_from: iso(-1), valid_until: iso(1), max_usage: 5, min_order_amount: 50 }), 100)).toEqual({ valid: true });
+      expect(component.validateCouponRealtime(c({ valid_from_at: iso(-1), valid_until_at: iso(1), max_usage: 5, min_order_amount: 50 }), 100)).toEqual({ valid: true });
       expect(component.validateCouponRealtime(c({ max_usage: 1 }), 0)).toEqual({ valid: true });
+    });
+
+    /**
+     * @description The last day of a coupon counts as a whole (audit 2026-12-03, 2nd round R1): the
+     *   check reads the moments, never the day "valid_until" (as a Date it would be midnight UTC, so
+     *   the coupon would end hours early); the end is compared by whole seconds like the server.
+     * @input  valid_until = today's day with valid_until_at in an hour; a day in the past without
+     *   moments; valid_until_at = the current second (.000Z) with the clock at .900 of it
+     * @output valid; valid (the server decides); valid
+     */
+    it('checks coupons by their moments, the last day as a whole', () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const c = (extra: any) => ({ id: 1, code: 'X', discount_type: 'fixed', discount_value: 1, is_active: true, ...extra });
+      expect(component.validateCouponRealtime(c({ valid_from: today, valid_until: today, valid_until_at: iso(1 / 24) }), 0)).toEqual({ valid: true });
+      expect(component.validateCouponRealtime(c({ valid_from: '2999-01-01', valid_until: '2000-01-01' }), 0)).toEqual({ valid: true });
+      const second = Math.floor(Date.now() / 1000) * 1000 + 3_600_000;
+      spyOn(Date, 'now').and.returnValue(second + 900);
+      expect(component.validateCouponRealtime(c({ valid_until_at: new Date(second).toISOString() }), 0)).toEqual({ valid: true });
     });
 
     /**

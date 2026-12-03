@@ -22,6 +22,7 @@ use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use App\Apps\ProjectPortal\Models\SalesOrder;
 use App\Apps\ProjectPortal\Support\ListQuery;
 use App\Models\Core\CoreSecurityEvent;
+use App\Support\Time\AppTime;
 use App\Traits\HandlesImportBatches;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
@@ -99,7 +100,7 @@ class SalesLeadController extends Controller
 
         ListQuery::containsFilters($query, $request, ['subject_name', 'contact_person', 'contact_email', 'contact_phone', 'location', 'salesman_name']);
 
-        if ($request->filled('created_at')) $query->whereDate('created_at', $request->created_at);
+        if ($request->filled('created_at')) AppTime::whereDay($query, 'created_at', $request->created_at); // the day of the person (issue #86)
         if ($request->filled('last_contact_date')) $query->whereDate('last_contact_date', $request->last_contact_date);
 
         // Conditions of the filter builder (field · operator · value, ListFilter).
@@ -490,7 +491,7 @@ class SalesLeadController extends Controller
             return $this->respond([
                     'token'      => $token,
                     'url'        => rtrim(config('app.frontend_url', $request->getSchemeAndHttpHost()), '/') . "/projects/order/{$token}",
-                    'expires_at' => $lead->public_token_used_at ? null : $lead->public_token_expires_at?->toIso8601String(),
+                    'expires_at' => $lead->public_token_used_at ? null : AppTime::api($lead->public_token_expires_at),
                 ]);
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log

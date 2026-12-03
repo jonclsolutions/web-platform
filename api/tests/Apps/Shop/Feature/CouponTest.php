@@ -66,19 +66,41 @@ class CouponTest extends TestCase
     }
 
     /**
+     * @description A day of validity is a day of the installation, whatever the zone of the admin
+     *   (the shop and its customers live there - audit 2026-12-03 U4); "Platí do" is valid as a
+     *   whole day (U5). Stored in UTC, answered as days.
+     * @input POST valid_from 2026-12-01 with X-Timezone America/New_York; valid_until 2026-12-31.
+     * @output valid_from '2026-12-01' stored 2026-11-30 23:00 UTC; valid_until '2026-12-31' stored
+     *   2026-12-31 22:59:59 UTC; the same bounds as moments valid_from_at / valid_until_at (UTC ISO,
+     *   for a check in the browser - 2nd round R1).
+     */
+    public function test_days_of_validity_in_the_zone_of_the_person(): void
+    {
+        $this->signIn($this->userWith(self::ALL));
+        $from = $this->postJson('/api/shop/coupons', $this->payload(['code' => 'NEWYORK', 'valid_from' => '2026-12-01']), ['X-Timezone' => 'America/New_York'])
+            ->assertCreated()->assertJsonPath('data.valid_from', '2026-12-01')
+            ->assertJsonPath('data.valid_from_at', '2026-11-30T23:00:00.000000Z')->json('data.id');
+        $until = $this->postJson('/api/shop/coupons', $this->payload(['code' => 'LASTDAY', 'valid_until' => '2026-12-31']))
+            ->assertCreated()->assertJsonPath('data.valid_until', '2026-12-31')
+            ->assertJsonPath('data.valid_until_at', '2026-12-31T22:59:59.000000Z')->assertJsonPath('data.valid_from_at', null)->json('data.id');
+        $stored = fn (int $id, string $column) => \Illuminate\Support\Facades\DB::table('shop_coupons')->where('id', $id)->value($column);
+        $this->assertSame(['2026-11-30 23:00:00', '2026-12-31 22:59:59'], [$stored($from, 'valid_from'), $stored($until, 'valid_until')]);
+    }
+
+    /**
      * @description Create and edit: validation (unique code, dates, type), boolean parsing of
      *   is_active, detail also of a trashed coupon, 404s, database errors.
      * @input POST valid ('false' active); POST same code; POST invalid; GET; PUT; PUT other's code;
      *        /999; failing UPDATE / INSERT.
-     * @output 201 is_active false; 422 "This coupon code already exists."; 422 errors; 200; 200; 422;
-     *   404; 500 / 500.
+     * @output 201 is_active false, valid_until the day '2026-12-01';
+     *   422 "This coupon code already exists."; 422 errors; 200; 200; 422; 404; 500 / 500.
      */
     public function test_store_show_update(): void
     {
         $this->signIn($this->userWith(self::ALL));
 
         $id = $this->postJson('/api/shop/coupons', $this->payload(['is_active' => 'false', 'valid_from' => '2026-11-01', 'valid_until' => '2026-12-01']))
-            ->assertCreated()->assertJsonPath('data.is_active', false)->assertJsonPath('data.valid_until', fn ($v) => str_starts_with($v, '2026-12-01'))->json('data.id');
+            ->assertCreated()->assertJsonPath('data.is_active', false)->assertJsonPath('data.valid_until', '2026-12-01') /* a day of the installation (U4) */->json('data.id');
         $this->assertShopLog('create', 'Created coupon: WINTER');
         $this->postJson('/api/shop/coupons', $this->payload())->assertStatus(422)->assertJsonPath('errors.code.0', 'This coupon code already exists.');
         $this->postJson('/api/shop/coupons', ['code' => 'AB', 'discount_type' => 'gift', 'valid_from' => '2026-12-01', 'valid_until' => '2026-11-01'])

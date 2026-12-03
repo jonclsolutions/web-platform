@@ -50,6 +50,7 @@ use App\Support\Auth\PasswordGuard;
 use App\Support\Auth\PasswordResetLink;
 use App\Support\Auth\UserSessions;
 use App\Support\Images\UserAvatar;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
@@ -1182,7 +1183,7 @@ class UserController extends Controller
 
         try {
             Mail::to($user->user_email)->send(
-                new PasswordChangedNotification($user, now()->format('d.m.Y H:i'))
+                new PasswordChangedNotification($user, AppTime::display(now(), 'd.m.Y H:i T'))
             );
         } catch (\Throwable $e) {
             Log::error("Password changed notification failed for user {$user->id}: " . $e->getMessage());
@@ -1226,7 +1227,7 @@ class UserController extends Controller
      */
     private function notifyEmailChanged(User $user, string $previousEmail): void
     {
-        $changedAt = now()->format('d.m.Y H:i');
+        $changedAt = AppTime::display(now(), 'd.m.Y H:i T');
         foreach ([$previousEmail, (string) $user->user_email] as $address) {
             try {
                 Mail::to($address)->send(new EmailChangedNotification($user, $previousEmail, $changedAt));
@@ -1312,7 +1313,7 @@ class UserController extends Controller
     {
         $this->logAction($request, CoreLog::class, 'two_factor_disabled', 'User', "Two-factor authentication switched off by an administrator: {$user->user_email}", $user->id, 'User');
         try {
-            Mail::to($user->user_email)->send(new TwoFactorDisabledNotification($user, now()->format('d.m.Y H:i')));
+            Mail::to($user->user_email)->send(new TwoFactorDisabledNotification($user, AppTime::display(now(), 'd.m.Y H:i T')));
         } catch (\Throwable $e) {
             Log::error("Two-factor disabled notification failed for user {$user->id}: " . $e->getMessage());
         }

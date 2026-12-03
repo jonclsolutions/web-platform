@@ -43,14 +43,15 @@ final class ProjectPortalAgendaSource implements AgendaSource
     public function events(AgendaContext $agenda, Carbon $from, Carbon $to): array
     {
         $events = [];
-        $today = now()->startOfDay();
+        // the day of the person (issue #86) - the deadlines are days (date columns)
+        $today = $agenda->today();
 
         if ($agenda->can('project-portal-projects-view')) {
             $projects = Project::where('status', '!=', 'finished')->whereBetween('estimated_completion_to', [$from->toDateString(), $to->toDateString()])
                 ->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'name', 'estimated_completion_to']);
             foreach ($projects as $project) {
                 $date = Carbon::parse($project->estimated_completion_to);
-                $events[] = $agenda->event('project_deadline', (string) $project->id, $date, $project->name, "/admin/project-portal/projects/{$project->id}", $date->lt($today) ? 'danger' : 'warning', 'flag');
+                $events[] = $agenda->event('project_deadline', (string) $project->id, $date, $project->name, "/admin/project-portal/projects/{$project->id}", $date->toDateString() < $today ? 'danger' : 'warning', 'flag');
             }
         }
 
@@ -61,12 +62,12 @@ final class ProjectPortalAgendaSource implements AgendaSource
                 ->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'subject_name', 'last_contact_date']);
             foreach ($leads as $lead) {
                 $date = Carbon::parse($lead->last_contact_date)->addDays(self::LEAD_FOLLOW_UP_DAYS);
-                $events[] = $agenda->event('lead_follow_up', (string) $lead->id, $date, $lead->subject_name, self::LEADS_ROUTE, $date->lt($today) ? 'danger' : 'info', 'phone', $lead->id);
+                $events[] = $agenda->event('lead_follow_up', (string) $lead->id, $date, $lead->subject_name, self::LEADS_ROUTE, $date->toDateString() < $today ? 'danger' : 'info', 'phone', $lead->id);
             }
-            $links = SalesLead::whereNotNull('public_token')->whereNull('public_token_used_at')->whereBetween('public_token_expires_at', [$from, $to])
+            $links = SalesLead::whereNotNull('public_token')->whereNull('public_token_used_at')->whereBetween('public_token_expires_at', [$from->copy()->utc(), $to->copy()->utc()])
                 ->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'subject_name', 'public_token_expires_at']);
             foreach ($links as $lead) {
-                $events[] = $agenda->event('lead_form_expiry', (string) $lead->id, Carbon::parse($lead->public_token_expires_at), $lead->subject_name, self::LEADS_ROUTE, 'warning', 'link', $lead->id);
+                $events[] = $agenda->event('lead_form_expiry', (string) $lead->id, $agenda->local($lead->public_token_expires_at), $lead->subject_name, self::LEADS_ROUTE, 'warning', 'link', $lead->id);
             }
         }
 

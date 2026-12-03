@@ -63,6 +63,7 @@ describe('EditLegalComponent', () => {
       discard_title: 'Unsaved', discard_message: 'Discard?', discard_confirm: 'Discard', discard_cancel: 'Back',
       publish_confirm_title: 'Publish', publish_confirm_message: '{doc} {lang} {date}', publish_button: 'Publish', cancel_button: 'Cancel',
       publish_success: 'v{version} from {date}', publish_error: 'failed', publish_error_placeholders: 'fill profile',
+      publish_error_past: 'past, today {today}',
       load_error: 'Load failed', retry_button: 'Retry',
     };
     ctx.i18n.getMergedSection.and.returnValue(new Proxy(named, { get: (target, key) => target[String(key)] ?? String(key) }));
@@ -296,7 +297,8 @@ describe('EditLegalComponent', () => {
    *   then unresolved ['VAT ID'] / no change + same day
    * @output postQuietly publish {lang cz, effective_from today}; success 'v2 from …'; then
    *   publishPlaceholders ['Company ID'], alert 'fill profile'; canPublish false for unresolved /
-   *   unchanged
+   *   unchanged; with the today of the installation 2099-02-03 the minimum and the chosen day
+   *   follow it (a later day stays), a 'past' 422 names it (issue #86, U8)
    */
   it('publishes a new version from a day', fakeAsync(async () => {
     init();
@@ -321,6 +323,23 @@ describe('EditLegalComponent', () => {
     component.effectiveFrom = '2099-01-01';
     expect(component.canPublish).toBeTrue();
     expect(component.formatDay('2026-10-01')).toBe('1. 10. 2026');
+
+    // the day of the installation (U8): the minimum, a past chosen day moved to it, the error with it
+    (ctx.dataHandler as any).getQuietly.and.callFake(() => of({ ...status, today: '2099-02-03' }));
+    component.effectiveFrom = '2099-01-01';
+    component.loadStatus();
+    expect([component.minEffectiveFrom, component.effectiveFrom]).toEqual(['2099-02-03', '2099-02-03']);
+    component.effectiveFrom = '2099-03-01';
+    component.loadStatus();
+    expect(component.effectiveFrom).toBe('2099-03-01');
+    postQuietly.and.returnValue(throwError(() => ({ status: 422, error: { code: 'past' } })));
+    await component.publish();
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'past, today 3. 2. 2099', 'danger');
+    // an error without its own text: the general one
+    ctx.i18n.getMergedSection.and.returnValue({ publish_error: 'failed', publish_confirm_title: 'Publish', publish_confirm_message: '', publish_button: 'Publish', cancel_button: 'Cancel' } as any);
+    postQuietly.and.returnValue(throwError(() => ({ status: 422, error: { code: 'other' } })));
+    await component.publish();
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'failed', 'danger');
     flush();
     discardPeriodicTasks();
   }));

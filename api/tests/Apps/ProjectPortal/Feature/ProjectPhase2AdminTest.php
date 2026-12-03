@@ -276,7 +276,7 @@ class ProjectPhase2AdminTest extends TestCase
 
         $created = $this->postJson('/api/project-portal/projects', ['name' => 'New shop', 'visibility' => 'private', 'template_id' => $template['id']])->assertCreated()->json('data');
         $this->assertSame(['Kick-off', 'Launch'], Project::find($created['id'])->checkpoints()->pluck('label')->all());
-        $this->assertSame(now()->addDays(30)->toDateString(), Project::find($created['id'])->checkpoints()->where('label', 'Launch')->first()->due_date->toDateString());
+        $this->assertSame(now()->addDays(30)->setTimezone(config('app.display_timezone'))->toDateString(), Project::find($created['id'])->checkpoints()->where('label', 'Launch')->first()->due_date->toDateString());
         $this->assertPortalLog('create', "Project created: New shop from template #{$template['id']}");
 
         $this->deleteJson("/api/project-portal/projects/templates/{$template['id']}")->assertNoContent();

@@ -51,8 +51,9 @@ class ShopCouponController extends Controller
             'discount_value' => ListField::number('discount_value'),
             'applies_to'     => ListField::choice('applies_to'),
             'is_active'      => ListField::choice('is_active', ['1', '0']),
-            'valid_from'     => ListField::date('valid_from'),
-            'valid_until'    => ListField::date('valid_until'),
+            // days of the installation, as the list shows them (audit 2026-12-03, 3rd round V4)
+            'valid_from'     => ListField::installationDay('valid_from'),
+            'valid_until'    => ListField::installationDay('valid_until'),
         ];
     }
 

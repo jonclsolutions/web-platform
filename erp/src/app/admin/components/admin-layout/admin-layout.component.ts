@@ -58,6 +58,8 @@ import { ReleaseNoticeComponent } from '../releases/release-notice.component';
 import { NewVersionBarComponent } from '../releases/new-version-bar.component';
 import { AdminNotificationsService, NavBadge } from '../../../core/services/admin-notifications.service';
 import { UiThemeService } from '../../../core/services/ui-theme.service';
+import { PublicDataService } from '../../../shared/services/public-data.service';
+import { browserTimeZone } from '../../../core/interceptors/timezone.interceptor';
 import { AdminSearchComponent } from '../admin-search/admin-search.component';
 import { NavBadgeComponent } from '../nav-badge/nav-badge.component';
 
@@ -107,6 +109,22 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     startWith(0),
     map(() => new Date()),
     distinctUntilChanged((a, b) => Math.floor(a.getTime() / 60000) === Math.floor(b.getTime() / 60000))
+  );
+
+  private readonly publicData = inject(PublicDataService);
+
+  /**
+   * @description Tooltip of the clock: the zone the administration shows the times in (the
+   *   browser); with the zone of the installation (e-mails, nightly tasks) when it differs - an
+   *   admin abroad sees why an e-mail says another hour (issue #86, audit 2026-12-03 U7).
+   */
+  readonly clockTitle$: Observable<string> = this.publicData.siteSettingsValue$.pipe(
+    map(settings => {
+      const zone = browserTimeZone() ?? '';
+      const installation = typeof settings?.timezone === 'string' ? settings.timezone : '';
+      const key = installation && zone && installation !== zone ? 'clock_zone_installation' : 'clock_zone';
+      return String(this.strings[key] ?? '').replace('{zone}', zone || '-').replace('{installation}', installation);
+    })
   );
 
   /** Name shown on the own account button: the name, the e-mail when the account has none. */

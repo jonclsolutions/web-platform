@@ -19,6 +19,7 @@
 namespace App\Apps\JsServers\Mail;
 
 use App\Support\Mail\CompanyContactInfo;
+use App\Support\Time\AppTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -67,7 +68,7 @@ class ServerAlertMail extends Mailable
             with: CompanyContactInfo::get() + [
                 'isProblem'   => $this->kind === self::PROBLEM,
                 'servers'     => $this->servers,
-                'time'        => now()->format('d.m.Y H:i'),
+                'time'        => AppTime::display(now(), 'd.m.Y H:i T'), // the zone of the installation (issue #86)
                 'buttonUrl'   => $single ? $list . '/' . (int) $this->servers[0]['id'] : $list,
                 'buttonText'  => $single ? 'Open the server' : 'Open JS Servery',
             ],

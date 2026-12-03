@@ -205,7 +205,8 @@ describe('DashboardComponent (shop)', () => {
     /**
      * @description The chart has one point per day of the last 30 days with eligible revenue; orders without date are skipped.
      * @input  orders above + one paid order without created_at
-     * @output 30 points; last point (today) 0, yesterday 100; chartMax 100; first x = padding; line and area paths start with 'M'
+     * @output 30 points; last point (today) 0, yesterday 100; chartMax 100; first x = padding; line and area paths start with 'M';
+     *   the last label is today of the browser ("d. M.")
      */
     it('builds the 30-day revenue chart', fakeAsync(() => {
       answers({ 'shop/orders?no_pagination=true&sort_by=created_at&sort_direction=desc': of({ data: [...allOrders(), { id: 6, status: 'delivered', payment_status: 'paid' }] }) });
@@ -217,6 +218,9 @@ describe('DashboardComponent (shop)', () => {
       expect(component.linePath.startsWith('M ')).toBeTrue();
       expect(component.areaPath.endsWith('Z')).toBeTrue();
       expect(component.xAxisLabels.length).toBe(7);
+      // the label is the day of its key in any zone (3rd round V3 - not the UTC midnight of new Date())
+      const now = new Date();
+      expect(component.chartPoints[29].label).toBe(`${now.getDate()}. ${now.getMonth() + 1}.`);
       discardPeriodicTasks();
     }));
 

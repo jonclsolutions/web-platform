@@ -49,6 +49,8 @@ class AlertSettingsApiTest extends TestCase
      */
     public function test_the_answer(): void
     {
+        // a fixed clock - the stored run and the expected answer must not fall into two seconds
+        $this->travelTo(now()->startOfSecond());
         $this->signIn($this->sysadmin());
         $other = $this->sysadmin(['user_email' => 'other@example.com']);
         JsServersRecipient::query()->create(['user_id' => $other->id]);
@@ -58,7 +60,7 @@ class AlertSettingsApiTest extends TestCase
         $data = $this->getJson('/api/js-servers/settings')->assertOk()->json('data');
 
         $this->assertSame([
-            'email' => false, 'recipients' => 1, 'pending' => 1, 'last_run_at' => now()->subMinutes(3)->startOfSecond()->toIso8601String(),
+            'email' => false, 'recipients' => 1, 'pending' => 1, 'last_run_at' => \App\Support\Time\AppTime::api(now()->subMinutes(3)->startOfSecond()),
             'silent_after_minutes' => 30, 'interval_minutes' => 5, 'cooldown_minutes' => 60,
         ], $data);
     }

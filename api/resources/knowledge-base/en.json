@@ -281,7 +281,7 @@
                 },
                 {
                   "label": "Conditions Field · Operator · Value",
-                  "text": "Add condition adds a row: choose a field (column), an operator and a value. Numbers and dates offer = ≠ > ≥ < ≤ (dates without ≠), choices from a list = and ≠, text contains, = and starts with. The join is filled in for you: several \"=\" conditions of the same field mean or (e.g. Status = Done or Cancelled), all other conditions mean and. A new row gets a value you do not filter by yet (e.g. the next status). At most 20 conditions; a row without a valid value is not used and the same condition twice is used once.",
+                  "text": "Add condition adds a row: choose a field (column), an operator and a value. Numbers and dates offer = ≠ > ≥ < ≤ (dates without ≠; a day is the day of your time zone - the zone of the browser, in which the administration also shows every time), choices from a list = and ≠, text contains, = and starts with. The join is filled in for you: several \"=\" conditions of the same field mean or (e.g. Status = Done or Cancelled), all other conditions mean and. A new row gets a value you do not filter by yet (e.g. the next status). At most 20 conditions; a row without a valid value is not used and the same condition twice is used once.",
                   "active": false
                 },
                 {
@@ -1525,7 +1525,7 @@
                 },
                 {
                   "label": "Effective from",
-                  "text": "Choose the day the new version applies from (today or later). Until then the previous version applies.",
+                  "text": "Choose the day the new version applies from (today or later - by the day in the time zone of the installation). Until then the previous version applies.",
                   "active": false
                 },
                 {

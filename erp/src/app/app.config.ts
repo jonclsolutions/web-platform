@@ -8,6 +8,7 @@
  * @dependencies
  * - AuthTokenInterceptor: Handles automatic JWT injection into outgoing requests.
  * - LoadingInterceptor: Manages global HTTP request state tracking.
+ * - TimezoneInterceptor: Sends the time zone of the browser to the API (X-Timezone).
  * - AppBootstrapService: Preloads translations + site settings before the app renders,
  *   so the first paint never shows an empty/blank state.
  * - PageTitleStrategy: Resolves route `title` keys ("web.home") to the client-editable
@@ -26,6 +27,7 @@ import { routes } from './app.routes';
 import { AuthTokenInterceptor } from './core/interceptors/auth-token.interceptor';
 import { LoadingInterceptor } from './core/interceptors/loading.interceptor';
 import { PasswordConfirmationInterceptor } from './core/interceptors/password-confirmation.interceptor';
+import { TimezoneInterceptor } from './core/interceptors/timezone.interceptor';
 import { LocationStrategy, registerLocaleData } from '@angular/common';
 import localeCs from '@angular/common/locales/cs';
 import localeEn from '@angular/common/locales/en';
@@ -117,6 +119,16 @@ export const appConfig: ApplicationConfig = {
     {
       provide: HTTP_INTERCEPTORS,
       useClass: AuthTokenInterceptor,
+      multi: true
+    },
+
+    /**
+     * @description Sends the time zone of the browser (X-Timezone) to the API - days of filters and
+     *   dates of forms in the zone of the person (issue #86).
+     */
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: TimezoneInterceptor,
       multi: true
     },
 

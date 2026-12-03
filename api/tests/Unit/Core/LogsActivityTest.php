@@ -258,7 +258,9 @@ class LogsActivityTest extends TestCase
      *   touch) is not noted; non-string values are stored as JSON / formatted dates.
      * @input Role touched (updated_at only); record('created') of a model whose raw attributes are an
      *   array and a DateTime.
-     * @output no entry for the touch; values meta '{"a":1}', when '2026-01-02 03:04:05'.
+     * @output no entry for the touch; values meta '{"a":1}', when '2026-01-02T02:04:05.000000Z' (03:04:05
+     *   Prague as UTC with its offset, issue #86); a user activated at 00:14 Prague: activated_at
+     *   [null, '2026-12-01T23:14:00.000000Z'] (audit U2).
      */
     public function test_collector_edge_cases(): void
     {
@@ -270,9 +272,15 @@ class LogsActivityTest extends TestCase
         $this->assertSame([], $collector->flush());
 
         $model = new CoreRole();
-        $model->setRawAttributes(['meta' => ['a' => 1], 'when' => new \DateTime('2026-01-02 03:04:05')]);
+        $model->setRawAttributes(['meta' => ['a' => 1], 'when' => new \DateTime('2026-01-02 03:04:05', new \DateTimeZone('Europe/Prague'))]);
         $collector->record('created', $model);
-        $this->assertSame(['meta' => '{"a":1}', 'when' => '2026-01-02 03:04:05'], $collector->flush()[0]['values']);
+        // a time with its offset, in UTC (issue #86)
+        $this->assertSame(['meta' => '{"a":1}', 'when' => '2026-01-02T02:04:05.000000Z'], $collector->flush()[0]['values']);
+        // a changed moment of a datetime cast: ISO UTC on both sides, not the raw text (U2)
+        $user = $this->user(['activated_at' => null]);
+        $collector->flush();
+        $user->update(['activated_at' => \Illuminate\Support\Carbon::parse('2026-12-02 00:14:00', 'Europe/Prague')->utc()]);
+        $this->assertSame([null, '2026-12-01T23:14:00.000000Z'], $collector->flush()[0]['changes']['activated_at']);
     }
 
     /**

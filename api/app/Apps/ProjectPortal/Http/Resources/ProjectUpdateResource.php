@@ -12,6 +12,7 @@
 namespace App\Apps\ProjectPortal\Http\Resources;
 
 use App\Http\Resources\Core\CoreAttachmentResource;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,10 +31,10 @@ class ProjectUpdateResource extends JsonResource
             'body'         => $this->body,
             'author_label' => $this->author_label,
             'is_published' => $this->published_at !== null,
-            'published_at' => $this->published_at?->format('Y-m-d H:i:s'),
+            'published_at' => AppTime::api($this->published_at),
             'attachments'  => CoreAttachmentResource::collection($this->whenLoaded('attachments')),
-            'created_at'   => $this->created_at?->format('Y-m-d H:i:s'),
-            'updated_at'   => $this->updated_at?->format('Y-m-d H:i:s'),
+            'created_at'   => AppTime::api($this->created_at),
+            'updated_at'   => AppTime::api($this->updated_at),
         ];
     }
 }

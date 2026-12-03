@@ -155,6 +155,10 @@ export interface Coupon {
   min_order_amount?: number;
   applies_to: string;
   is_active: boolean;
-  valid_from?: string | Date; 
-  valid_until?: string | Date;
+  /** Days of the installation ("2026-12-31"), the last one valid as a whole - for display. */
+  valid_from?: string | null;
+  valid_until?: string | null;
+  /** The same bounds as moments (UTC ISO) - for any check of validity (audit 2026-12-03 R1). */
+  valid_from_at?: string | null;
+  valid_until_at?: string | null;
 }

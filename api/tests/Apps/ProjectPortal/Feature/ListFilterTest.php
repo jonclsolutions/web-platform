@@ -69,4 +69,23 @@ class ListFilterTest extends TestCase
         sort($names);
         $this->assertSame(['Alfa', 'Beta'], $names);
     }
+
+    /**
+     * @description A column of a date only (last contact) compares the day as it is - no zone, no
+     *   range (issue #86); the zone of the browser does not move it.
+     * @input Leads A (last contact 2026-11-02), B (2026-11-03); = 3. 11. with X-Timezone
+     *   America/New_York; < 3. 11.; ≥ 3. 11.
+     * @output [B]; [A]; [B].
+     */
+    public function test_days_of_date_columns_as_they_are(): void
+    {
+        $this->signIn($this->sysadmin());
+        $this->lead(['subject_name' => 'A', 'last_contact_date' => '2026-11-02']);
+        $this->lead(['subject_name' => 'B', 'last_contact_date' => '2026-11-03']);
+        $names = fn (array $c, array $headers = []) => $this->getJson($this->withConditions('/api/project-portal/sales_leads', $c), $headers)->assertOk()->json('data.*.subject_name');
+
+        $this->assertSame(['B'], $names([['last_contact_date', 'eq', '2026-11-03']], ['X-Timezone' => 'America/New_York']));
+        $this->assertSame(['A'], $names([['last_contact_date', 'lt', '2026-11-03']]));
+        $this->assertSame(['B'], $names([['last_contact_date', 'gte', '2026-11-03']]));
+    }
 }

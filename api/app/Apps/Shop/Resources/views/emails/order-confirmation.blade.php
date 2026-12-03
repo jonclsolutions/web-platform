@@ -45,7 +45,7 @@
 </tr>
 <tr>
 <td style="{{ $label }}border-bottom:0;">{{ $l['label_date'] }}</td>
-<td style="{{ $value }}border-bottom:0;">{{ $order->created_at->format('d.m.Y H:i') }}</td>
+<td style="{{ $value }}border-bottom:0;">{{ \App\Support\Time\AppTime::display($order->created_at, 'd.m.Y H:i T') }}</td>
 </tr>
 </table>
 

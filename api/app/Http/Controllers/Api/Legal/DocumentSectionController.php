@@ -30,6 +30,7 @@ use App\Http\Requests\Legal\DocumentSection\StoreDocumentSectionRequest;
 use App\Http\Requests\Legal\DocumentSection\UpdateDocumentSectionRequest;
 use App\Support\Legal\LegalDocuments;
 use App\Support\Http\RequestText;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -112,7 +113,7 @@ class DocumentSectionController extends Controller
     {
         $section = DocumentSection::findOrFail($id);
         $expected = $request->input('expected_updated_at');
-        if (is_string($expected) && $expected !== '' && $expected !== $section->updated_at?->toIso8601String()) {
+        if (is_string($expected) && $expected !== '' && $expected !== AppTime::api($section->updated_at)) {
             return response()->json([
                 'message' => 'The section was changed meanwhile by somebody else.',
                 'data'    => new DocumentSectionResource($section),

@@ -112,13 +112,13 @@ class ShopPublicController extends Controller
             return response()->json(['message' => 'Coupon does not exist or is not active.'], 404);
         }
 
-        $now = now();
+        $validity = $coupon->validity();
 
-        if ($coupon->valid_from && $now->lt($coupon->valid_from)) {
+        if ($validity === 'not_started') {
             return response()->json(['message' => 'Coupon is not valid yet.'], 422);
         }
 
-        if ($coupon->valid_until && $now->gt($coupon->valid_until)) {
+        if ($validity === 'expired') {
             return response()->json(['message' => 'Coupon has expired.'], 422);
         }
 

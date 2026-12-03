@@ -117,6 +117,16 @@ interface RecentOrder {
  * @note Implements an automatic data-polling mechanism to ensure the dashboard remains up-to-date
  * without page reloads. Every aggregated piece is additionally gated by `PermissionService`.
  */
+/**
+ * @description Day "yyyy-MM-dd" of a moment in the zone of the browser.
+ * @param date Moment.
+ * @returns string
+ */
+function localDay(date: Date): string {
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -383,7 +393,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * @description Calculates 30-day revenue trends by aggregating order totals per calendar day.
+   * @description Calculates 30-day revenue trends by aggregating order totals per calendar day -
+   *   the days of the browser: the API sends the moments in UTC (issue #86), an order at 23:30 UTC
+   *   belongs to the next day in Prague.
    */
   private buildChartData(orders: any[]): void {
     const eligibleOrders = orders.filter(o => this.isRevenueEligible(o));
@@ -393,12 +405,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
     for (let i = 29; i >= 0; i--) {
       const d = new Date(now);
       d.setDate(now.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      days[key] = 0;
+      days[localDay(d)] = 0;
     }
 
     for (const o of eligibleOrders) {
-      const key = (o.created_at ?? '').slice(0, 10);
+      const at = new Date(o.created_at ?? '');
+      const key = isNaN(at.getTime()) ? '' : localDay(at);
       if (key in days) {
         days[key] += parseFloat(o.final_amount ?? 0);
       }
@@ -410,8 +422,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.chartPoints = entries.map(([date, value], i) => {
       const x = this.chartPadL + (i / (entries.length - 1)) * this.chartInnerW;
       const y = this.chartPadT + this.chartInnerH - (value / this.chartMax) * this.chartInnerH;
-      const d = new Date(date);
-      const label = `${d.getDate()}. ${d.getMonth() + 1}.`;
+      // the key is a day of the browser: read as text - new Date('yyyy-MM-dd') is midnight UTC, the
+      // day before west of UTC (audit 2026-12-03, 3rd round V3)
+      const [, month, day] = date.split('-').map(Number);
+      const label = `${day}. ${month}.`;
       return { label, value, x, y };
     });
   }

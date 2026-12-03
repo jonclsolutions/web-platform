@@ -138,6 +138,9 @@ class RecordHistoryTest extends TestCase
         $entries = CoreRecordHistory::where('record_type', 'shop_customer')->where('record_id', $customer->id)->get();
         $this->assertSame([['anonymized', $admin->user_email, []]], $entries->map(fn ($entry) => [$entry->event, $entry->actor_label, $entry->changes])->all());
         $this->assertStringNotContainsString('eva@example.com', json_encode(CoreRecordHistory::all()->toArray()));
-        $this->assertStringNotContainsString('777', json_encode(CoreRecordHistory::all()->toArray()));
+        // the whole numbers - '777' alone also appears in a random request id now and then
+        foreach (['777 111 222', '777 333 444'] as $phone) {
+            $this->assertStringNotContainsString($phone, json_encode(CoreRecordHistory::all()->toArray(), JSON_UNESCAPED_UNICODE));
+        }
     }
 }

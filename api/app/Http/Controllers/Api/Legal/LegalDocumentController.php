@@ -25,10 +25,10 @@ use App\Models\Core\CoreLog;
 use App\Models\Legal\DocumentType;
 use App\Models\Legal\DocumentVersion;
 use App\Support\Legal\LegalDocuments;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use RuntimeException;
 
 class LegalDocumentController extends Controller
@@ -39,20 +39,23 @@ class LegalDocumentController extends Controller
      * @description Publishing state of one document type and language.
      * @param Request $request `lang`.
      * @param int|string $typeId Document type.
-     * @return JsonResponse { lang, current, upcoming, draft_changed, sections_count, preview,
-     *   unresolved, versions } - current / upcoming / versions[] = summary().
+     * @return JsonResponse { lang, today (the day of the installation), current, upcoming,
+     *   draft_changed, sections_count, preview, unresolved, versions } - current / upcoming /
+     *   versions[] = summary().
      */
     public function status(Request $request, $typeId): JsonResponse
     {
         $type = DocumentType::findOrFail($typeId);
         $lang = $this->lang($request);
-        $today = Carbon::today()->toDateString();
+        $today = AppTime::today(AppTime::displayZone()); // the day of the installation (issue #86)
         $preview = LegalDocuments::preview($type->id, $lang, $today);
         $versions = DocumentVersion::with('publisher:id,full_name')->where('document_type_id', $type->id)->where('lang', $lang)
             ->orderByDesc('version')->get();
 
         return $this->respond([
             'lang'           => $lang,
+            // the first day a version may apply from - the day of the installation (audit U8)
+            'today'          => $today,
             'current'        => $this->summary(LegalDocuments::effective($type->id, $lang)),
             'upcoming'       => $this->summary(LegalDocuments::upcoming($type->id, $lang)),
             'draft_changed'  => LegalDocuments::draftChanged($type->id, $lang),
@@ -133,7 +136,7 @@ class LegalDocumentController extends Controller
             'version'        => $version->version,
             'lang'           => $version->lang,
             'effective_from' => $version->effective_from->toDateString(),
-            'published_at'   => $version->published_at->toIso8601String(),
+            'published_at'   => AppTime::api($version->published_at),
             'published_by'   => $version->publisher?->full_name,
             'hash'           => $version->hash,
             'auto_numbering' => $version->auto_numbering,

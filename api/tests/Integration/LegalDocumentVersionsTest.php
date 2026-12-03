@@ -77,7 +77,7 @@ class LegalDocumentVersionsTest extends TestCase
             ->assertJsonPath('data.unresolved', ['VAT ID', 'Hosting provider'])
             ->assertJsonPath('data.current', null)->assertJsonPath('data.draft_changed', true)->assertJsonPath('data.versions', []);
 
-        $today = now()->toDateString();
+        $today = now()->setTimezone(config('app.display_timezone'))->toDateString();
         $this->postJson("/api/legal/documents/{$gdpr->id}/publish", ['lang' => 'cz', 'effective_from' => $today])
             ->assertStatus(422)->assertJsonPath('code', 'placeholders')->assertJsonPath('placeholders', ['VAT ID', 'Hosting provider']);
         DocumentSection::where('heading', 'Controller')->first()->update(['content' => '[Company name], IČO [Company ID], hosting Example Cloud']);
@@ -85,14 +85,14 @@ class LegalDocumentVersionsTest extends TestCase
         $this->postJson("/api/legal/documents/{$gdpr->id}/publish", ['lang' => 'cz', 'effective_from' => $today])->assertCreated()
             ->assertJsonPath('data.version', 1)->assertJsonPath('data.effective_from', $today)->assertJsonPath('data.published_by', $user->full_name);
         $version = DocumentVersion::firstOrFail();
-        $this->assertSame([['heading' => 'Controller', 'content' => 'Acme s.r.o., IČO 123, hosting Example Cloud'], ['heading' => 'Validity', 'content' => now()->format('d.m.Y') . ' [masked]']], $version->sections);
+        $this->assertSame([['heading' => 'Controller', 'content' => 'Acme s.r.o., IČO 123, hosting Example Cloud'], ['heading' => 'Validity', 'content' => now()->setTimezone(config('app.display_timezone'))->format('d.m.Y') . ' [masked]']], $version->sections);
         $this->assertSame(LegalDocuments::hash($version->sections), $version->hash);
         $this->assertCoreLog('create', "Published gdpr (cz) version 1, effective from {$today}");
 
         $this->getJson("/api/legal/documents/{$gdpr->id}/status?lang=cz")->assertJsonPath('data.current.version', 1)
             ->assertJsonPath('data.draft_changed', false)->assertJsonPath('data.versions.*.version', [1])->assertJsonPath('data.upcoming', null);
         $this->postJson("/api/legal/documents/{$gdpr->id}/publish", ['lang' => 'cz', 'effective_from' => $today])->assertStatus(422)->assertJsonPath('code', 'unchanged');
-        $this->postJson("/api/legal/documents/{$gdpr->id}/publish", ['lang' => 'cz', 'effective_from' => now()->subDay()->toDateString()])->assertStatus(422)->assertJsonPath('code', 'past');
+        $this->postJson("/api/legal/documents/{$gdpr->id}/publish", ['lang' => 'cz', 'effective_from' => now()->subDay()->setTimezone(config('app.display_timezone'))->toDateString()])->assertStatus(422)->assertJsonPath('code', 'past');
         $tos = DocumentType::where('slug', 'tos')->value('id');
         $this->postJson("/api/legal/documents/{$tos}/publish", ['lang' => 'cz', 'effective_from' => $today])->assertStatus(422)->assertJsonPath('code', 'empty');
         $this->postJson("/api/legal/documents/{$tos}/publish", ['lang' => 'czech', 'effective_from' => '29.11.2026'])->assertStatus(422)->assertJsonValidationErrors(['lang', 'effective_from']);
@@ -103,26 +103,28 @@ class LegalDocumentVersionsTest extends TestCase
      *   visitors until that day; the archive keeps both and returns the full wording of each.
      *   Only a viewer may read, only an editor publish.
      * @input gdpr cz v1 today; draft changed, v2 for in 3 days; GET version 1; a viewer; nobody.
-     * @output status current v1, upcoming v2, versions [2, 1]; version 1 wording 'Old'; in 3 days
+     * @output status current v1, upcoming v2, versions [2, 1], today of the installation; version 1 wording 'Old'; in 3 days
      *   current v2; the viewer: status 200, publish 403; no permission: 403.
      */
     public function test_upcoming_version_and_archive(): void
     {
         $gdpr = $this->document('gdpr', [['Intro', 'Old']]);
-        $v1 = LegalDocuments::publish($gdpr->id, 'cz', now()->toDateString(), null);
+        $v1 = LegalDocuments::publish($gdpr->id, 'cz', now()->setTimezone(config('app.display_timezone'))->toDateString(), null);
         DocumentSection::first()->update(['content' => 'New']);
         $this->signIn($this->userWith(self::EDIT));
-        $this->postJson("/api/legal/documents/{$gdpr->id}/publish", ['lang' => 'cz', 'effective_from' => now()->addDays(3)->toDateString()])->assertCreated();
+        $this->postJson("/api/legal/documents/{$gdpr->id}/publish", ['lang' => 'cz', 'effective_from' => now()->addDays(3)->setTimezone(config('app.display_timezone'))->toDateString()])->assertCreated();
 
         $this->getJson("/api/legal/documents/{$gdpr->id}/status?lang=cz")->assertJsonPath('data.current.version', 1)
-            ->assertJsonPath('data.upcoming.version', 2)->assertJsonPath('data.versions.*.version', [2, 1]);
+            ->assertJsonPath('data.upcoming.version', 2)->assertJsonPath('data.versions.*.version', [2, 1])
+            // the first day a version may apply from - the day of the installation (audit U8)
+            ->assertJsonPath('data.today', now()->setTimezone(config('app.display_timezone'))->toDateString());
         $this->getJson("/api/legal/document-versions/{$v1->id}")->assertOk()->assertJsonPath('data.sections.0.content', 'Old')->assertJsonPath('data.version', 1);
         $this->travel(3)->days();
         $this->getJson("/api/legal/documents/{$gdpr->id}/status?lang=cz")->assertJsonPath('data.current.version', 2)->assertJsonPath('data.upcoming', null);
 
         $this->signIn($this->userWith(['core-legal-documents-view']));
         $this->getJson("/api/legal/documents/{$gdpr->id}/status?lang=cz")->assertOk();
-        $this->postJson("/api/legal/documents/{$gdpr->id}/publish", ['lang' => 'cz', 'effective_from' => now()->toDateString()])->assertStatus(403);
+        $this->postJson("/api/legal/documents/{$gdpr->id}/publish", ['lang' => 'cz', 'effective_from' => now()->setTimezone(config('app.display_timezone'))->toDateString()])->assertStatus(403);
         $this->signIn($this->userWith([]));
         $this->getJson("/api/legal/documents/{$gdpr->id}/status?lang=cz")->assertStatus(403);
         $this->getJson("/api/legal/document-versions/{$v1->id}")->assertStatus(403);
@@ -140,12 +142,12 @@ class LegalDocumentVersionsTest extends TestCase
     {
         $gdpr = $this->document('gdpr', [['A', 'a']], 'en');
         $tos = $this->document('tos', [['B', 'b']], 'en');
-        LegalDocuments::publish($gdpr->id, 'en', now()->toDateString(), null);
+        LegalDocuments::publish($gdpr->id, 'en', now()->setTimezone(config('app.display_timezone'))->toDateString(), null);
 
         $this->assertSame(1, LanguageCompleteness::missing('web', 'en')['legal_documents'] ?? 0);
         $this->assertSame(2, LegalDocumentsMissing::forLanguage('de'));
         $this->assertSame(['en' => 1, 'de' => 2], LegalDocumentsMissing::byLanguage(['en', 'de']));
-        LegalDocuments::publish($tos->id, 'en', now()->toDateString(), null);
+        LegalDocuments::publish($tos->id, 'en', now()->setTimezone(config('app.display_timezone'))->toDateString(), null);
         $this->assertArrayNotHasKey('legal_documents', LanguageCompleteness::missing('web', 'en'));
     }
 

@@ -11,6 +11,7 @@
 
 namespace App\Http\Resources\Core;
 
+use App\Support\Time\AppTime;
 use App\Support\Uploads\AttachmentPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -33,7 +34,7 @@ class CoreAttachmentResource extends JsonResource
             // download only; the server decides again from the content when serving.
             'view_url'          => $this->path && AttachmentPolicy::isInlineFileName($this->original_filename ?: $this->path)
                 ? $this->signedUrl('attachments.view') : null,
-            'created_at'        => $this->created_at?->format('Y-m-d H:i:s'),
+            'created_at'        => AppTime::api($this->created_at),
         ];
     }
 

@@ -95,8 +95,8 @@ class OrderTest extends TestCase
         $this->assertSame([$a->id], $ids("customer_id={$eva->id}"));
         $this->assertSame([$b->id], $ids('amount_from=200'));
         $this->assertSame([$a->id], $ids('amount_to=200'));
-        $this->assertSame([$a->id], $ids('date_to=' . now()->subDay()->toDateString()));
-        $this->assertSame([$b->id], $ids('date_from=' . now()->toDateString()));
+        $this->assertSame([$a->id], $ids('date_to=' . now()->subDay()->setTimezone(config('app.display_timezone'))->toDateString()));
+        $this->assertSame([$b->id], $ids('date_from=' . now()->setTimezone(config('app.display_timezone'))->toDateString()));
         $this->assertSame([$b->id, $a->id], $ids('sort_by=customer.email&sort_direction=desc'));
         $this->assertCount(1, $this->getJson('/api/shop/orders?only_trashed=1')->json('data'));
         $this->getJson("/api/shop/orders?id={$a->id}")->assertJsonPath('data.0.items_count', 1)->assertJsonPath('data.0.customer.email', 'eva@example.com');

@@ -33,6 +33,7 @@ use App\Apps\ProjectPortal\Models\ProjectThread;
 use App\Apps\ProjectPortal\Models\ProjectThreadMessage;
 use App\Apps\ProjectPortal\Services\ProjectNotifier;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
+use App\Support\Time\AppTime;
 use App\Traits\HandlesAttachments;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
@@ -143,8 +144,8 @@ class ProjectThreadController extends Controller
             'messages'              => ProjectThreadMessageResource::collection($messages)->resolve($request),
             'status'                => $thread->status,
             'waiting_on'            => $thread->waitingOn(),
-            'last_message_at'       => $thread->last_message_at?->format('Y-m-d H:i:s'),
-            'customer_last_read_at' => $thread->customer_last_read_at?->format('Y-m-d H:i:s'),
+            'last_message_at'       => AppTime::api($thread->last_message_at),
+            'customer_last_read_at' => AppTime::api($thread->customer_last_read_at),
         ]);
     }
 

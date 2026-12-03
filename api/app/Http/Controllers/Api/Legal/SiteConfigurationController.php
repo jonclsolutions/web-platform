@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\TranslationController;
 use App\Support\I18n\I18nText;
 use App\Support\I18n\MissingTranslations;
 use App\Support\Legal\LegalDocuments;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -167,6 +168,9 @@ class SiteConfigurationController extends Controller
             'settings'              => $public,
             'social_links'          => $socialLinks,
             'cookie_policy_version' => LegalDocuments::cookiePolicyMarker(),
+            // the zone of the installation (e-mails, nightly tasks) - the admin tells it beside the
+            // zone of the browser (issue #86, audit 2026-12-03 U7)
+            'timezone'              => AppTime::displayZone(),
         ]);
     }
 

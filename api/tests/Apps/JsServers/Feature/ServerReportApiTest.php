@@ -92,13 +92,14 @@ class ServerReportApiTest extends TestCase
     public function test_the_overview(): void
     {
         $this->travelTo('2026-12-01T18:00:00Z');
+        $prague = fn (int $hour, int $minute) => now()->setTimezone('Europe/Prague')->setTime($hour, $minute)->utc();
         $server = $this->server();
-        $this->report($server, 'ok', now()->setTime(15, 0));
-        $fail = $this->report($server, 'fail', now()->setTime(15, 10));
-        $this->report($server, 'ok', now()->setTime(15, 20));
-        $this->report($server, 'warn', now()->setTime(16, 0));
+        $this->report($server, 'ok', $prague(15, 0));
+        $fail = $this->report($server, 'fail', $prague(15, 10));
+        $this->report($server, 'ok', $prague(15, 20));
+        $this->report($server, 'warn', $prague(16, 0));
         for ($i = 0; $i < 8; $i++) {
-            $newest = $this->report($server, 'ok', now()->setTime(17, $i));
+            $newest = $this->report($server, 'ok', $prague(17, $i));
         }
         $this->signIn($this->sysadmin());
 
@@ -167,8 +168,8 @@ class ServerReportApiTest extends TestCase
     }
 
     /**
-     * @description The reports of an hour of the grid (UTC, converted to the local time of the
-     *   database): the cell 14:00Z = 15:00-15:59 Prague, oldest first; an empty hour []; anything
+     * @description The reports of an hour of the grid (UTC, as the database keeps it - issue #86):
+     *   the cell 14:00Z = 15:00-15:59 Prague, oldest first; an empty hour []; anything
      *   else than a whole hour 422; one report with its checks; a report of another server 404.
      * @input Reports at 15:00, 15:10, 16:00 Prague; hour 14:00Z; 03:00Z; 'abc', 14:30Z, month 13;
      *   GET one; the same id under another server.
@@ -177,10 +178,11 @@ class ServerReportApiTest extends TestCase
     public function test_the_reports_of_an_hour_and_one_report(): void
     {
         $this->travelTo('2026-12-01T18:00:00Z');
+        $prague = fn (int $hour, int $minute) => now()->setTimezone('Europe/Prague')->setTime($hour, $minute)->utc();
         $server = $this->server();
-        $first = $this->report($server, 'ok', now()->setTime(15, 0));
-        $second = $this->report($server, 'fail', now()->setTime(15, 10));
-        $this->report($server, 'ok', now()->setTime(16, 0));
+        $first = $this->report($server, 'ok', $prague(15, 0));
+        $second = $this->report($server, 'fail', $prague(15, 10));
+        $this->report($server, 'ok', $prague(16, 0));
         $this->signIn($this->sysadmin());
 
         $runs = $this->getJson("/api/js-servers/servers/{$server->id}/reports/hour?hour=2026-12-01T14:00:00Z")->assertOk()->json('data');

@@ -49,12 +49,15 @@ export function portalTexts(): PortalTexts {
 
 /**
  * @description Date (Y-m-d or ISO) in the portal language, e.g. "24. prosince 2026" / "December 24, 2026".
+ *   A day ("2026-12-24", a deadline) is that day; a moment with its time and offset (the API keeps
+ *   UTC, issue #86) is the day of the browser - 23:30 UTC is the next day in Prague.
  * @param iso Date; empty = ''.
  * @param language Portal language ('en' = English, otherwise Czech).
  */
 export function formatPortalDate(iso: string | null | undefined, language: string): string {
   if (!iso) return '';
-  return new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString(
+  const moment = iso.length > 10 && !isNaN(new Date(iso).getTime());
+  return (moment ? new Date(iso) : new Date(iso.slice(0, 10) + 'T00:00:00')).toLocaleDateString(
     language === 'en' ? 'en-US' : 'cs-CZ',
     { day: 'numeric', month: 'long', year: 'numeric' }
   );

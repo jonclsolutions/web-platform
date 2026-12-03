@@ -19,6 +19,7 @@ use App\Apps\ProjectPortal\Http\Resources\ProjectCheckpointResource;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use App\Apps\ProjectPortal\Models\Project;
 use App\Apps\ProjectPortal\Models\ProjectTemplate;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -188,7 +189,7 @@ class ProjectTemplateController extends Controller
             'checkpoints' => $template->checkpoints->map(fn ($c) => [
                 'id' => $c->id, 'label' => $c->label, 'description' => $c->description, 'offset_days' => $c->offset_days, 'sort_order' => $c->sort_order,
             ])->values(),
-            'updated_at'  => $template->updated_at?->format('Y-m-d H:i:s'),
+            'updated_at'  => AppTime::api($template->updated_at),
         ];
     }
 }

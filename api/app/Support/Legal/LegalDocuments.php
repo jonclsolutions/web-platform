@@ -25,6 +25,7 @@ namespace App\Support\Legal;
 
 use App\Models\Legal\DocumentSection;
 use App\Models\Legal\DocumentVersion;
+use App\Support\Time\AppTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -130,7 +131,8 @@ final class LegalDocuments
      */
     public static function effective(int $typeId, string $lang, ?Carbon $day = null): ?DocumentVersion
     {
-        $day ??= Carbon::today();
+        // the documents take effect by the days of the installation (issue #86)
+        $day ??= Carbon::parse(AppTime::today(AppTime::displayZone()));
 
         return DocumentVersion::where('document_type_id', $typeId)->where('lang', $lang)
             ->whereDate('effective_from', '<=', $day->toDateString())
@@ -146,7 +148,7 @@ final class LegalDocuments
     public static function upcoming(int $typeId, string $lang): ?DocumentVersion
     {
         return DocumentVersion::where('document_type_id', $typeId)->where('lang', $lang)
-            ->whereDate('effective_from', '>', Carbon::today()->toDateString())
+            ->whereDate('effective_from', '>', AppTime::today(AppTime::displayZone()))
             ->orderBy('effective_from')->orderByDesc('version')->first();
     }
 
@@ -261,7 +263,7 @@ final class LegalDocuments
         if ($draft === []) {
             throw new RuntimeException('empty');
         }
-        if ($effectiveFrom < Carbon::today()->toDateString()) {
+        if ($effectiveFrom < AppTime::today(AppTime::displayZone())) {
             throw new RuntimeException('past');
         }
         $sections = self::preview($typeId, $lang, $effectiveFrom);

@@ -32,6 +32,7 @@ use App\Models\Core\CoreLog;
 use App\Models\Core\CoreSystemCheck;
 use App\Support\SystemStatus\CheckResult;
 use App\Support\SystemStatus\SystemStatus;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -110,8 +111,8 @@ class CoreSystemStatusController extends Controller
      * @description Start of an hour from its ISO text - null for an impossible date (month 13,
      *   hour 25 …), which PHP would otherwise roll over into another hour.
      * @param string $value ISO text matching HOUR_PATTERN.
-     * @return Carbon|null The hour in the time zone of the application - the database stores the
-     *   local time of the application (config app.timezone), so the query must use it too.
+     * @return Carbon|null The hour in the time zone of the application (config app.timezone - UTC,
+     *   as the database stores the times, issue #86), so the query uses it too.
      */
     private static function parseHour(string $value): ?Carbon
     {
@@ -261,7 +262,7 @@ class CoreSystemStatusController extends Controller
             'id'          => (int) $run->id,
             'status'      => (string) $run->status,
             'trigger'     => (string) $run->trigger,
-            'created_at'  => $run->created_at?->toIso8601ZuluString(),
+            'created_at'  => AppTime::api($run->created_at),
             'duration_ms' => (int) $run->duration_ms,
             'failed'      => count($run->keysWith(CheckResult::FAIL)),
             'warnings'    => count($run->keysWith(CheckResult::WARN)),

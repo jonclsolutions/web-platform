@@ -11,6 +11,7 @@
 
 namespace App\Apps\ProjectPortal\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use App\Http\Resources\Concerns\WithAuthorship;
@@ -50,8 +51,8 @@ class ProjectResource extends JsonResource
             'waiting_threads_count'      => $this->when(isset($this->waiting_threads_count), fn () => (int) $this->waiting_threads_count),
             'checkpoints_done'           => $this->when(isset($this->checkpoints_done_count), $this->checkpoints_done_count),
             'checkpoints'                => ProjectCheckpointResource::collection($this->whenLoaded('checkpoints')),
-            'created_at'                 => $this->created_at?->format('Y-m-d H:i:s'),
-            'updated_at'                 => $this->updated_at?->format('Y-m-d H:i:s'),
+            'created_at'                 => AppTime::api($this->created_at),
+            'updated_at'                 => AppTime::api($this->updated_at),
         ] + $this->authorshipFields($request);
     }
 }

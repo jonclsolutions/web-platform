@@ -14,6 +14,7 @@
 namespace App\Apps\JsCreator\Http\Resources;
 
 use App\Apps\JsCreator\Support\WorkspaceFiles;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,11 +42,11 @@ class TemplateResource extends JsonResource
             'version'          => $this->version,
             // Personal helpers: starred, last generated, default folder of its outputs.
             'favorite'          => (bool) $this->favorite,
-            'last_used_at'      => $this->last_used_at?->format('Y-m-d H:i:s'),
+            'last_used_at'      => AppTime::api($this->last_used_at),
             'default_folder_id' => $this->default_folder_id,
-            'created_at'       => $this->created_at?->format('Y-m-d H:i:s'),
-            'updated_at'       => $this->updated_at?->format('Y-m-d H:i:s'),
-            'deleted_at'       => $this->deleted_at?->format('Y-m-d H:i:s'),
+            'created_at'       => AppTime::api($this->created_at),
+            'updated_at'       => AppTime::api($this->updated_at),
+            'deleted_at'       => AppTime::api($this->deleted_at),
         ];
     }
 }

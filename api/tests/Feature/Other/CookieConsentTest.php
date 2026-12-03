@@ -87,7 +87,7 @@ class CookieConsentTest extends TestCase
         $en = $this->publishLegalDocument('cookies', 'en');
         $type = \App\Models\Legal\DocumentType::where('slug', 'cookies')->sole();
         \App\Models\Legal\DocumentSection::where('document_type_id', $type->id)->where('lang', 'cz')->update(['content' => 'Changed']);
-        \App\Support\Legal\LegalDocuments::publish($type->id, 'cz', now()->addDay()->toDateString(), null);
+        \App\Support\Legal\LegalDocuments::publish($type->id, 'cz', now()->addDay()->setTimezone(config('app.display_timezone'))->toDateString(), null);
         $this->getJson('/api/public/legal/config')->assertJsonPath('data.cookie_policy_version', $en->id);
 
         $this->postJson('/api/cookie-consents', ['policy_version_id' => $en->id] + self::BODY)->assertNoContent();

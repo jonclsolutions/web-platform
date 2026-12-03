@@ -12,6 +12,7 @@
 
 namespace App\Apps\Shop\Models;
 
+use App\Support\Time\AppTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -208,10 +209,12 @@ class ShopOrder extends Model
 
     /**
      * Generates a new unique order number based on the current date sequence.
+     * The month of the prefix is the month of the installation - an order at 0:30 on 1 January
+     * (Prague) belongs to January, not to December of UTC (issue #86, audit 2026-12-03, 3rd round V1).
      */
     public static function generateOrderNumber(): string
     {
-        $prefix = now()->format('Ym');
+        $prefix = AppTime::display(now(), 'Ym');
         
         $lastOrder = self::withTrashed()
             ->where('order_number', 'like', $prefix . '%')

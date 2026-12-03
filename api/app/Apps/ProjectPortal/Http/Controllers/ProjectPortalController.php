@@ -26,6 +26,7 @@ use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use App\Apps\ProjectPortal\Models\ProjectApproval;
 use App\Apps\ProjectPortal\Services\ProjectActivityFeed;
 use App\Apps\ProjectPortal\Services\ProjectNotifier;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,12 +60,12 @@ class ProjectPortalController extends Controller
                 $own = ($item[ProjectActivityFeed::DECIDED_BY_KEY] ?? null) === $account->id;
                 unset($item[ProjectActivityFeed::DECIDED_BY_KEY]);
 
-                return $item + ['is_new' => !$own && ($seenAt === null || $item['at'] > $seenAt->format('Y-m-d H:i:s'))];
+                return $item + ['is_new' => !$own && ($seenAt === null || $item['at'] > AppTime::api($seenAt))];
             });
 
         return $this->respond($items->values(), 200, [
             'unseen'  => $items->where('is_new', true)->count(),
-            'seen_at' => $account->news_seen_at?->format('Y-m-d H:i:s'),
+            'seen_at' => AppTime::api($account->news_seen_at),
         ]);
     }
 
@@ -78,7 +79,7 @@ class ProjectPortalController extends Controller
         $account = $request->attributes->get('current_project_account');
         $account->forceFill(['news_seen_at' => now()])->save();
 
-        return $this->respond(['seen_at' => $account->news_seen_at->format('Y-m-d H:i:s')]);
+        return $this->respond(['seen_at' => AppTime::api($account->news_seen_at)]);
     }
 
     /**

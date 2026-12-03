@@ -13,6 +13,7 @@
 namespace App\Apps\ProjectPortal\Http\Resources;
 
 use App\Http\Resources\Core\CoreAttachmentResource;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,8 +35,8 @@ class ProjectApprovalResource extends JsonResource
             'checkpoint_id'      => $this->checkpoint_id,
             'checkpoint_label'   => $this->whenLoaded('checkpoint', fn () => $this->checkpoint?->label),
             'requested_by_label' => $this->requested_by_label,
-            'requested_at'       => $this->requested_at?->format('Y-m-d H:i:s'),
-            'decided_at'         => $this->decided_at?->format('Y-m-d H:i:s'),
+            'requested_at'       => AppTime::api($this->requested_at),
+            'decided_at'         => AppTime::api($this->decided_at),
             'attachments'        => CoreAttachmentResource::collection($this->whenLoaded('attachments')),
             'decisions'          => $this->whenLoaded('decisions', fn () => $this->decisions->map(fn ($decision) => [
                 'id'           => $decision->id,
@@ -43,9 +44,9 @@ class ProjectApprovalResource extends JsonResource
                 'comment'      => $decision->comment,
                 'author_label' => $decision->author_label,
                 'account_id'   => $decision->account_id,
-                'created_at'   => $decision->created_at?->format('Y-m-d H:i:s'),
+                'created_at'   => AppTime::api($decision->created_at),
             ])->values()),
-            'created_at'         => $this->created_at?->format('Y-m-d H:i:s'),
+            'created_at'         => AppTime::api($this->created_at),
         ];
     }
 }

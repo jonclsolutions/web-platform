@@ -20,6 +20,7 @@ namespace App\Http\Resources\Concerns;
 use App\Models\User;
 use App\Support\Audit\Authorship;
 use App\Support\History\RecordHistory;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 
 trait WithAuthorship
@@ -41,7 +42,7 @@ trait WithAuthorship
             $fields[$column] = match (true) {
                 $value === null => null,
                 str_ends_with($column, '_id') => (int) $value,
-                $value instanceof \DateTimeInterface => $value->format(DATE_ATOM),
+                $value instanceof \DateTimeInterface => AppTime::api($value),
                 default => $value,
             };
         }

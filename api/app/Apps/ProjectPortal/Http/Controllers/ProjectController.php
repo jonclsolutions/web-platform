@@ -46,6 +46,7 @@ use App\Apps\ProjectPortal\Models\ProjectTemplate;
 use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use App\Apps\ProjectPortal\Models\SalesOrder;
 use App\Apps\ProjectPortal\Support\ListQuery;
+use App\Support\Time\AppTime;
 use App\Traits\HandlesAttachments;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
@@ -114,7 +115,7 @@ class ProjectController extends Controller
             if ($request->filled($f)) $query->where($f, $request->input($f));
         }
 
-        if ($request->filled('created_at')) $query->whereDate('created_at', $request->created_at);
+        if ($request->filled('created_at')) AppTime::whereDay($query, 'created_at', $request->created_at); // the day of the person (issue #86)
 
         // Only projects with client messages the administration has not read yet.
         if (filter_var($request->input('unread', false), FILTER_VALIDATE_BOOLEAN)) {
@@ -342,7 +343,7 @@ class ProjectController extends Controller
         return $this->respond($orders->map(fn (SalesOrder $order) => [
             'id'          => $order->id,
             'client_name' => $order->client_name,
-            'created_at'  => $order->created_at?->format('Y-m-d H:i:s'),
+            'created_at'  => AppTime::api($order->created_at),
             'project_id'  => isset($taken[$order->id]) ? (int) $taken[$order->id] : null,
         ])->values());
     }

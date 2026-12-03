@@ -10,6 +10,7 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,7 +36,7 @@ class ShopProductImageResource extends JsonResource
             'alt_text'   => $this->alt_text,
             'is_primary' => (bool)$this->is_primary,
             'sort_order' => $this->sort_order,
-            'created_at' => $this->created_at->toIso8601String(),
+            'created_at' => AppTime::api($this->created_at),
         ];
     }
 }

@@ -11,9 +11,9 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Carbon;
 use App\Http\Resources\Concerns\WithAuthorship;
 
 /**
@@ -41,8 +41,8 @@ class ShopCategoryResource extends JsonResource
             'is_active' => (bool)$this->is_active,
             'sort_order' => $this->sort_order,
             'products_count' => $this->products_count ?? 0,
-            'created_at' => $this->created_at ? Carbon::parse($this->created_at)->toIso8601String() : null,
-            'updated_at' => $this->updated_at ? Carbon::parse($this->updated_at)->toIso8601String() : null,
+            'created_at' => AppTime::api($this->created_at),
+            'updated_at' => AppTime::api($this->updated_at),
             
             'parent_name' => $this->parent?->name,
             'children' => ShopCategoryResource::collection($this->whenLoaded('children')),

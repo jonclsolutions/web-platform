@@ -189,12 +189,19 @@ class SecurityMonitoringTest extends TestCase
     }
 
     /**
-     * @description The chart statistics sum occurrences per day and severity within the window.
-     * @input Today: 2 warning events (3 + 4 occurrences), 1 critical (2); 20 days ago 1 warning; GET /stats?days=7.
-     * @output 200 {data: [{day: today, severity: critical, total: 2}, {…warning, total: 7}]} as integers.
+     * @description The chart statistics sum occurrences per day and severity within the window - the
+     *   days of the person (the database keeps UTC, issue #86).
+     * @input Now 2026-12-03 12:00 UTC. Today: 2 warning events (3 + 4 occurrences), 1 critical (2);
+     *   20 days ago 1 warning; GET /stats?days=7; then a warning at 2026-12-02 23:30 UTC with
+     *   X-Timezone Europe/Prague and America/New_York; then a warning at 2026-12-02 18:15 UTC with
+     *   Asia/Kolkata.
+     * @output 200 {data: [{day: today, severity: critical, total: 2}, {…warning, total: 7}]} as
+     *   integers; the late warning on 3. 12. in Prague (total 8), on 2. 12. in New York; in India a
+     *   warning at 18:15 UTC on 2. 12. (23:45 local) by its quarter of an hour.
      */
     public function test_stats(): void
     {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-03 12:00:00', 'UTC'));
         $this->securityAdmin(['core-security-view']);
         $this->event(['occurrences' => 3]);
         $this->event(['occurrences' => 4]);
@@ -208,6 +215,15 @@ class SecurityMonitoringTest extends TestCase
             ['day' => now()->toDateString(), 'severity' => 'critical', 'total' => 2],
             ['day' => now()->toDateString(), 'severity' => 'warning', 'total' => 7],
         ], $rows);
+
+        $this->event(['occurrences' => 1, 'last_seen_at' => '2026-12-02 23:30:00']);
+        $warnings = fn (string $zone) => collect($this->getJson('/api/core/security_events/stats?days=7', ['X-Timezone' => $zone])->json('data'))
+            ->where('severity', 'warning')->mapWithKeys(fn ($row) => [$row['day'] => $row['total']])->all();
+        $this->assertSame(['2026-12-03' => 8], $warnings('Europe/Prague'));
+        $this->assertSame(['2026-12-02' => 1, '2026-12-03' => 7], $warnings('America/New_York'));
+        // India (+5:30): 23:30 UTC is 05:00 of 3. 12.; an event at 18:15 UTC is 23:45 of 2. 12. (U12)
+        $this->event(['occurrences' => 2, 'last_seen_at' => '2026-12-02 18:15:00']);
+        $this->assertSame(['2026-12-02' => 2, '2026-12-03' => 8], $warnings('Asia/Kolkata'));
     }
 
     /**

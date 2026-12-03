@@ -20,6 +20,7 @@ use App\Apps\Web\Http\Resources\WebJobApplicationResource;
 use App\Apps\Web\Http\Requests\WebJobApplication\StorePublicJobApplicationRequest;
 use App\Apps\Web\Http\Requests\WebJobApplication\StoreWebJobApplicationRequest;
 use App\Apps\Web\Http\Requests\WebJobApplication\UpdateWebJobApplicationRequest;
+use App\Support\Time\AppTime;
 use App\Traits\HandlesAttachments;
 use App\Traits\LogsActivity;
 use App\Support\I18n\MissingTranslations;
@@ -102,7 +103,7 @@ class WebJobApplicationController extends Controller
         }
 
         if ($request->filled('created_at')) {
-            $query->whereDate('created_at', $request->created_at);
+            AppTime::whereDay($query, 'created_at', $request->created_at); // the day of the person (issue #86)
         }
 
         // Conditions of the filter builder (field · operator · value, ListFilter).

@@ -405,10 +405,11 @@ class ShopCheckoutController extends Controller
         if (!$coupon || !$coupon->is_active) {
             return 'The coupon is invalid or inactive.';
         }
-        if ($coupon->valid_from && now()->lt($coupon->valid_from)) {
+        $validity = $coupon->validity();
+        if ($validity === 'not_started') {
             return 'The coupon is not valid yet.';
         }
-        if ($coupon->valid_until && now()->gt($coupon->valid_until)) {
+        if ($validity === 'expired') {
             return 'The coupon has already expired.';
         }
         if ($coupon->max_usage > 0 && $coupon->usage_count >= $coupon->max_usage) {

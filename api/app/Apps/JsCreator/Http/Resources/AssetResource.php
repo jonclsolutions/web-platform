@@ -13,6 +13,7 @@
 namespace App\Apps\JsCreator\Http\Resources;
 
 use App\Apps\JsCreator\Support\WorkspaceFiles;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,8 +37,8 @@ class AssetResource extends JsonResource
             'url'        => WorkspaceFiles::assetUrl($this->resource, 'original'),
             'thumb_url'  => WorkspaceFiles::assetUrl($this->resource, 'thumb'),
             'download_url' => WorkspaceFiles::assetUrl($this->resource, 'download'),
-            'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
-            'deleted_at' => $this->deleted_at?->format('Y-m-d H:i:s'),
+            'created_at' => AppTime::api($this->created_at),
+            'deleted_at' => AppTime::api($this->deleted_at),
             // Templates and blocks using the image (only in the list - TemplateUsages::usedBy()).
             'used_by'    => $this->when($this->resource->relationLoaded('usedBy'), fn () => $this->resource->getRelation('usedBy')->values()->all()),
         ];

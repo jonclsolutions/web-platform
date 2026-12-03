@@ -187,6 +187,30 @@ describe('FormBuilderComponent', () => {
     });
 
     /**
+     * @description A time of the API in a date field becomes the day of the browser (the date input
+     *   shows only yyyy-MM-dd; issue #86); a plain day, a broken time and other fields stay.
+     * @input  date fields: an ISO time of noon UTC, '2026-12-24', 'xT'; a text field with an ISO time
+     * @output the local day of that time; '2026-12-24'; 'xT'; the text unchanged
+     */
+    it('shows a time of a date field as the day of the browser', () => {
+      component.inputDefinitions = [
+        { column_name: 'valid_from', label: 'From', type: 'date' },
+        { column_name: 'valid_until', label: 'Until', type: 'date' },
+        { column_name: 'broken', label: 'Broken', type: 'date' },
+        { column_name: 'name', label: 'Name', type: 'text' },
+      ] as any;
+      const noon = '2026-12-01T12:00:00+00:00';
+      component.formDataToEdit = { id: 1, valid_from: noon, valid_until: '2026-12-24', broken: 'xT', name: noon };
+      component.ngOnInit();
+      const local = new Date(noon);
+      const day = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')}`;
+      expect(component.formData['valid_from']).toBe(day);
+      expect(component.formData['valid_until']).toBe('2026-12-24');
+      expect(component.formData['broken']).toBe('xT');
+      expect(component.formData['name']).toBe(noon);
+    });
+
+    /**
      * @description Existing files are not re-sent; multiselect values become strings.
      * @input  files [{ id: 1 }], tags [1, 2]
      * @output files [], tags ['1', '2']

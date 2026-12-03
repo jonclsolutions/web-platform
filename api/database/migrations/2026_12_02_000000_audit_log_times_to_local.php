@@ -18,6 +18,10 @@
  *   The shift follows the summer time: one UPDATE per period of the same offset, the latest
  *   first (a moved row is never moved again). Only the rows that exist when it starts.
  * @note down() changes nothing - the old times were wrong.
+ * @note Since issue #86 (2026_12_04_000000_times_to_utc) the application works in UTC: the zone of
+ *   the installation is app.display_timezone and the session of the database is +00:00 - the check
+ *   of the server asks for its own zone (`SET time_zone = DEFAULT`). An installation updated across
+ *   both migrations gets its rows local here and UTC again in the next one.
  * @dependencies AppRegistry (log models of the installed applications), CoreLog.
  */
 
@@ -40,7 +44,7 @@ return new class extends Migration
             return;
         }
         foreach ($this->tables() as $table) {
-            $this->shift($table, (string) config('app.timezone', 'UTC'));
+            $this->shift($table, (string) config('app.display_timezone', config('app.timezone', 'UTC')));
         }
     }
 
@@ -83,7 +87,13 @@ return new class extends Migration
             return true;
         }
         if (in_array($driver, ['mysql', 'mariadb'], true)) {
-            return (int) DB::selectOne('SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW()) AS diff')->diff === 0;
+            // the zone of the server, not of the session (+00:00 since issue #86)
+            DB::statement('SET time_zone = DEFAULT');
+            try {
+                return (int) DB::selectOne('SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW()) AS diff')->diff === 0;
+            } finally {
+                DB::statement("SET time_zone = '+00:00'");
+            }
         }
 
         return false;

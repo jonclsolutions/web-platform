@@ -373,6 +373,8 @@
     "success_maintenance": "Maintenance started – visitors of {app} see the maintenance page."
   },
     "admin-layout": {
+      "clock_zone": "Times in the zone {zone}",
+      "clock_zone_installation": "Times in the zone {zone} (of the browser). E-mails and nightly tasks use the zone of the installation {installation}.",
     "nav_system_status": "System status",
     "nav_languages": "Languages",
     "brand": "Admin",
@@ -609,7 +611,7 @@
   "publish_success": "Version {version} was published, effective from {date}.",
   "publish_error": "The version could not be published.",
   "publish_error_empty": "The draft has no section.",
-  "publish_error_past": "The effective date must not be in the past.",
+  "publish_error_past": "The effective date must not be in the past - today in the zone of the installation is {today}.",
   "publish_error_placeholders": "Fill in the missing data in the company profile first.",
   "publish_error_unchanged": "The draft and the date are the same as the last version – nothing to publish."
 },

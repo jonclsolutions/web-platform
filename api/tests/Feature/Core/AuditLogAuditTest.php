@@ -220,11 +220,11 @@ class AuditLogAuditTest extends TestCase
         $this->assertSame([], $this->getJson('/api/core/logs?user_plain=' . urlencode('%'))->json('data'));
         $this->assertSame([$underscore->id], array_column($this->getJson('/api/core/logs?search=a_b')->json('data'), 'id'));
 
-        $today = now()->toDateString();
+        $today = now()->setTimezone(config('app.display_timezone'))->toDateString();
         $ids = array_column($this->getJson("/api/core/logs?date_from={$today}&date_to={$today}")->json('data'), 'id');
         $this->assertNotContains($old->id, $ids);
         $this->assertContains($underscore->id, $ids);
-        $this->assertSame([$old->id], array_column($this->getJson('/api/core/logs?date_to=' . now()->subDays(2)->toDateString())->json('data'), 'id'));
+        $this->assertSame([$old->id], array_column($this->getJson('/api/core/logs?date_to=' . now()->subDays(2)->setTimezone(config('app.display_timezone'))->toDateString())->json('data'), 'id'));
 
         $limit = new \ReflectionClassConstant(AuditLogController::class, 'EXPORT_LIMIT');
         $this->assertSame(50000, $limit->getValue());

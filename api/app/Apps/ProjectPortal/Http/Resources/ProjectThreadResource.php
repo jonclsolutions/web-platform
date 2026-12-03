@@ -13,6 +13,7 @@
 
 namespace App\Apps\ProjectPortal\Http\Resources;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,9 +34,9 @@ class ProjectThreadResource extends JsonResource
             'assignee_name'          => $this->when($this->relationLoaded('assignee'), fn () => $this->assignee?->full_name),
             // 'supplier' | 'customer' | null - whose turn it is (ProjectThread::waitingOn()).
             'waiting_on'             => $this->waitingOn(),
-            'last_message_at'        => $this->last_message_at?->format('Y-m-d H:i:s'),
+            'last_message_at'        => AppTime::api($this->last_message_at),
             // Until when the client has read the thread - "read by the client" of admin replies.
-            'customer_last_read_at'  => $this->customer_last_read_at?->format('Y-m-d H:i:s'),
+            'customer_last_read_at'  => AppTime::api($this->customer_last_read_at),
             // Client messages the administration has not read yet (admin list only).
             'admin_unread_count'     => $this->when(isset($this->admin_unread_count), fn () => (int) $this->admin_unread_count),
             // Client list (VP-10): counted by the database (withClientUnreadCount), no messages loaded.
@@ -52,7 +53,7 @@ class ProjectThreadResource extends JsonResource
                 )->count();
             }),
             'messages'               => ProjectThreadMessageResource::collection($this->whenLoaded('messages')),
-            'created_at'             => $this->created_at?->format('Y-m-d H:i:s'),
+            'created_at'             => AppTime::api($this->created_at),
         ];
     }
 }

@@ -178,10 +178,16 @@ if (value === null || value === undefined || value === '') return null;
 switch (columnDef.type) {
 case 'currency':
 return this.currencyPipe.transform(value, 'CZK', 'symbol-narrow', '1.0-0', 'cs-CZ');
-case 'date':
+case 'date': {
+// A bare day of the API ("2026-12-31", e.g. the validity of a coupon) is that day: DatePipe reads
+// it as a local day; new Date() would make it midnight UTC - the day before west of UTC and
+// "01:00" here (audit 2026-12-03, 2nd round R3). The ONE admin format in the admin language.
+if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+return this.datePipe.transform(value, adminDateFormat(this.i18n, 'date'), undefined, this.i18n.getDateLocale());
+}
 const date = new Date(value);
-// The ONE admin format in the admin language (admin-date-format.ts; was a fixed cs-CZ pattern).
 return isNaN(date.getTime()) ? value : this.datePipe.transform(date, adminDateFormat(this.i18n, adminDateKind(columnDef.format, 'datetime')), undefined, this.i18n.getDateLocale());
+}
 case 'boolean':
 return (value == true || value == 1) ? this.i18n.getValue('shared.yes') : this.i18n.getValue('shared.no');
 default:

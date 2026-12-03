@@ -138,6 +138,6 @@ trait CommonFixtures
             ['heading' => 'Intro', 'content' => $text]
         );
 
-        return \App\Support\Legal\LegalDocuments::publish($type->id, $lang, now()->toDateString(), null);
+        return \App\Support\Legal\LegalDocuments::publish($type->id, $lang, now()->setTimezone(config('app.display_timezone'))->toDateString(), null);
     }
 }

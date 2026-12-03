@@ -26,6 +26,7 @@ namespace App\Support\Media;
 
 use App\Models\Core\CoreMedia;
 use App\Support\Apps\AppRegistry;
+use App\Support\Time\AppTime;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -235,7 +236,7 @@ final class MediaStore
             'width' => $media->width,
             'height' => $media->height,
             'size_bytes' => $media->size_bytes,
-            'updated_at' => $media->updated_at?->toIso8601String(),
+            'updated_at' => AppTime::api($media->updated_at),
         ];
     }
 

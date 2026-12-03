@@ -20,6 +20,7 @@
 
 namespace App\Http\Resources\Core;
 
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,7 +43,7 @@ class CoreRecordHistoryResource extends JsonResource
 
         return [
             'id'         => $this->id,
-            'at'         => $this->created_at?->toIso8601String(),
+            'at'         => AppTime::api($this->created_at),
             'event'      => $this->event,
             'record'     => [
                 'type'  => $this->record_type,

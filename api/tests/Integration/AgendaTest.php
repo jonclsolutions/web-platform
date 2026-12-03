@@ -177,6 +177,32 @@ class AgendaTest extends TestCase
     }
 
     /**
+     * @description The days of the calendar in another zone (issue #86, audit 2026-12-03 3rd round):
+     *   a coupon starts / ends on the day of the installation, as the list of coupons shows it (V5);
+     *   an own event of today of the person is not overdue yet although UTC is already the next day
+     *   (V2).
+     * @input Clock 2026-11-20 03:00 UTC (19. 11. 22:00 in New York); X-Timezone America/New_York;
+     *   own open events 2026-11-19 and 2026-11-18.
+     * @output coupon_start XMAS 2026-11-20 and coupon_end 2026-11-30 (not the day before); event
+     *   11-19 severity info, 11-18 danger.
+     */
+    public function test_days_in_another_zone(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-20 03:00:00', 'UTC'));
+        $admin = $this->sysadmin();
+        foreach (['2026-11-19', '2026-11-18'] as $date) {
+            \App\Models\Core\CoreCalendarEvent::forceCreate(['user_id' => $admin->id, 'date' => $date, 'title' => "E {$date}", 'is_done' => false]);
+        }
+        $this->signIn($admin);
+
+        $events = collect($this->getJson(self::RANGE, ['X-Timezone' => 'America/New_York'])->assertOk()->json('data.events'));
+        $coupon = $events->where('subject', 'XMAS')->map(fn ($event) => [$event['type'], $event['date']])->values()->all();
+        $this->assertSame([['coupon_start', '2026-11-20'], ['coupon_end', '2026-11-30']], $coupon);
+        $personal = $events->where('type', 'personal')->mapWithKeys(fn ($event) => [$event['date'] => $event['severity']])->all();
+        $this->assertSame(['2026-11-18' => 'danger', '2026-11-19' => 'info'], collect($personal)->sortKeys()->all());
+    }
+
+    /**
      * @description Own unfinished events of past days are listed as overdue (also of an earlier
      *   month, the oldest first); done, future and other admins' events are not.
      * @input Sysadmin with events 2026-09-01 (open), 2026-11-10 (open), 2026-11-09 (done),

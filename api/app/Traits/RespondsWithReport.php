@@ -22,6 +22,7 @@
 
 namespace App\Traits;
 
+use App\Support\Time\AppTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,11 +59,12 @@ trait RespondsWithReport
             'fields'    => ['nullable', 'string', 'max:500'],
         ]);
 
+        // the days of the person (X-Timezone) as UTC ranges - the database keeps UTC (issue #86)
         if ($request->filled('date_from')) {
-            $query->whereDate($dateField, '>=', $request->input('date_from'));
+            $query->where($dateField, '>=', AppTime::dayRange((string) $request->input('date_from'))[0]);
         }
         if ($request->filled('date_to')) {
-            $query->whereDate($dateField, '<=', $request->input('date_to'));
+            $query->where($dateField, '<', AppTime::dayRange((string) $request->input('date_to'))[1]);
         }
 
         // field => path in the resolved Resource

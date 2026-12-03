@@ -14,6 +14,7 @@
 namespace App\Apps\JsServers\Http\Resources;
 
 use App\Apps\JsServers\Models\JsServersServer;
+use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use App\Http\Resources\Concerns\WithAuthorship;
@@ -40,19 +41,19 @@ class ServerResource extends JsonResource
             'is_blocked'        => (bool) $this->is_blocked,
             // blocked | never | silent | ok | warn | fail (JsServersServer::state())
             'state'             => $this->state(),
-            'secret_rotated_at' => $this->secret_rotated_at?->toIso8601ZuluString(),
-            'last_report_at'    => $this->last_report_at?->toIso8601ZuluString(),
-            'first_report_at'   => $this->first_report_at?->toIso8601ZuluString(),
-            'blocked_at'        => $this->blocked_at?->toIso8601ZuluString(),
+            'secret_rotated_at' => AppTime::api($this->secret_rotated_at),
+            'last_report_at'    => AppTime::api($this->last_report_at),
+            'first_report_at'   => AppTime::api($this->first_report_at),
+            'blocked_at'        => AppTime::api($this->blocked_at),
             // the last refused report of this server: time | blocked | signature | invalid | replay
-            'refused_at'        => $this->refused_at?->toIso8601ZuluString(),
+            'refused_at'        => AppTime::api($this->refused_at),
             'refused_reason'    => $this->refused_reason,
             'last_status'       => $this->last_status,
             'last_version'      => $this->last_version,
             'last_failed'       => (int) $this->last_failed,
             'last_warnings'     => (int) $this->last_warnings,
-            'created_at'        => $this->created_at?->toIso8601ZuluString(),
-            'updated_at'        => $this->updated_at?->toIso8601ZuluString(),
+            'created_at'        => AppTime::api($this->created_at),
+            'updated_at'        => AppTime::api($this->updated_at),
         ] + $this->authorshipFields($request);
     }
 }

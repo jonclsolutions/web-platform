@@ -12,6 +12,8 @@
 
 namespace App\Apps\Shop\Models;
 
+use App\Support\Time\AppTime;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Carbon\Carbon;
@@ -62,6 +64,58 @@ class ShopCoupon extends Model
     ];
 
     /**
+     * @description "Platí od": a day of the form ("2026-12-01") is 00:00 of that day in the zone of
+     *   the installation - the shop and its customers live there, whatever the zone of the admin
+     *   (issue #86, audit 2026-12-03 U4); stored in UTC.
+     * @return Attribute
+     */
+    protected function validFrom(): Attribute
+    {
+        return Attribute::make(set: fn ($value) => AppTime::installationDay($value)?->format('Y-m-d H:i:s'));
+    }
+
+    /**
+     * @description "Platí do": a day of the form is valid as a whole - 23:59:59 of that day in the
+     *   zone of the installation (audit U5; before, the last day did not count).
+     * @return Attribute
+     */
+    protected function validUntil(): Attribute
+    {
+        return Attribute::make(set: fn ($value) => AppTime::installationDay($value, true)?->format('Y-m-d H:i:s'));
+    }
+
+    /**
+     * @description A day of validity as the day of the installation ("2026-12-31") - the admin shows
+     *   and edits days, never a time of another zone (audit U4).
+     * @param \DateTimeInterface|null $value valid_from / valid_until.
+     * @return string|null
+     */
+    public static function validityDay(?\DateTimeInterface $value): ?string
+    {
+        return AppTime::display($value, 'Y-m-d');
+    }
+
+    /**
+     * @description Whether the coupon is within its validity now. Compared by whole seconds - the
+     *   columns keep whole seconds, so "until 23:59:59" lasts to the end of that second instead of
+     *   ending half a second early (audit 2026-12-03, 2nd round R7).
+     * @param \DateTimeInterface|null $now Moment to check (default: now).
+     * @return string|null "not_started", "expired", or null when within the validity.
+     */
+    public function validity(?\DateTimeInterface $now = null): ?string
+    {
+        $second = Carbon::instance($now ?? Carbon::now())->startOfSecond();
+        if ($this->valid_from && $second->lt($this->valid_from)) {
+            return 'not_started';
+        }
+        if ($this->valid_until && $second->gt($this->valid_until)) {
+            return 'expired';
+        }
+
+        return null;
+    }
+
+    /**
      * Validate if the coupon is applicable based on activity, duration, usage limits, and order value.
      *
      * @param float $currentTotal The total amount of the current order.
@@ -73,11 +127,7 @@ class ShopCoupon extends Model
             return false;
         }
 
-        $now = Carbon::now();
-        if ($this->valid_from && $this->valid_from->isFuture()) {
-            return false;
-        }
-        if ($this->valid_until && $this->valid_until->isPast()) {
+        if ($this->validity() !== null) {
             return false;
         }
 

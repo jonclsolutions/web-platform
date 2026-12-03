@@ -18,6 +18,7 @@ use App\Apps\Shop\Http\Requests\ShopSupplier\StoreShopSupplierRequest;
 use App\Apps\Shop\Http\Requests\ShopSupplier\UpdateShopSupplierRequest;
 use App\Services\Import\ImportFileParser;
 use App\Services\Import\ImportRowValidator;
+use App\Support\Time\AppTime;
 use App\Traits\HandlesImportBatches;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
@@ -99,7 +100,7 @@ class ShopSupplierController extends Controller
         }
 
         if ($request->filled('created_at')) {
-            $query->whereDate('created_at', $request->created_at);
+            AppTime::whereDay($query, 'created_at', $request->created_at); // the day of the person (issue #86)
         }
 
         // Conditions of the filter builder (field · operator · value, ListFilter).

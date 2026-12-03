@@ -165,6 +165,7 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
       this.formData = { ...this.formDataToEdit };
       this.visibleInputDefinitions = this.inputDefinitions.filter(input => input.show_in_edit !== false);
       this.normalizeSelectValues();
+      this.normalizeDateValues();
       this.resetFileArrayFields();
       this.normalizeMultiselectFields();
     } else {
@@ -245,6 +246,25 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
           this.formData[input.column_name] = valueAsString;
         }
       }
+    });
+  }
+
+  /**
+   * @description A time of the API in a date field ("2026-11-30T23:00:00+00:00", a timestamp column
+   *   edited as a day - e.g. "Platí od" of a coupon) as the day of the browser "2026-12-01" - the
+   *   <input type="date"> shows only "yyyy-MM-dd" (it stayed empty before). The server takes the day
+   *   back in the zone of the browser (X-Timezone, issue #86) - or in the zone of the installation
+   *   where the API says so (the validity of a coupon, which the API already sends as a day; audit
+   *   2026-12-03 U4, 3rd round V7).
+   */
+  private normalizeDateValues(): void {
+    this.visibleInputDefinitions.forEach(input => {
+      const value = this.formData[input.column_name];
+      if (input.type !== 'date' || typeof value !== 'string' || !value.includes('T')) return;
+      const time = new Date(value);
+      if (isNaN(time.getTime())) return;
+      const pad = (part: number) => String(part).padStart(2, '0');
+      this.formData[input.column_name] = `${time.getFullYear()}-${pad(time.getMonth() + 1)}-${pad(time.getDate())}`;
     });
   }
 

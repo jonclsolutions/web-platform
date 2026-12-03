@@ -26,6 +26,7 @@ use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
 use App\Http\Controllers\Api\TranslationController;
 use App\Services\Notifications\NotificationContext;
 use App\Services\Notifications\NotificationSource;
+use App\Support\Time\AppTime;
 use Illuminate\Support\Carbon;
 
 final class ProjectPortalNotificationSource implements NotificationSource
@@ -65,8 +66,8 @@ final class ProjectPortalNotificationSource implements NotificationSource
 
         return SalesLead::whereNotIn('status', ProjectPortalAgendaSource::LEAD_CLOSED_STATES)
             ->where(fn ($q) => $q
-                ->where(fn ($q) => $q->where('last_contact_date', '<', $limitNow->toDateString())
-                    ->where('last_contact_date', '>=', $limitThen->toDateString()))
+                ->where(fn ($q) => $q->where('last_contact_date', '<', $limitNow->copy()->setTimezone(AppTime::zone())->toDateString()) // days of the person (issue #86)
+                    ->where('last_contact_date', '>=', $limitThen->copy()->setTimezone(AppTime::zone())->toDateString()))
                 ->orWhere(fn ($q) => $q->whereNull('last_contact_date')
                     ->where('created_at', '<', $limitNow)->where('created_at', '>=', $limitThen)))
             ->count();

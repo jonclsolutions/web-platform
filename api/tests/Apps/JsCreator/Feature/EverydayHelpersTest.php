@@ -70,7 +70,7 @@ class EverydayHelpersTest extends TestCase
         $this->getJson(self::TEMPLATES . '?used=1')->assertJsonCount(0, 'data');
         $this->post("/api/js-creator/images/outputs", ['file' => $this->png(100, 100, 'o.png'), 'template_id' => $b, 'name' => 'Výstup'], ['Accept' => 'application/json'])->assertCreated();
         $this->getJson(self::TEMPLATES . '?used=1&sort_by=last_used_at')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $b)
-            ->assertJsonPath('data.0.last_used_at', now()->format('Y-m-d H:i:s'));
+            ->assertJsonPath('data.0.last_used_at', \App\Support\Time\AppTime::api(now()->startOfSecond())); // UTC, the form of the API (issue #86)
 
         $this->deleteJson("/api/js-creator/folders/{$folder}")->assertNoContent();
         $this->deleteJson("/api/js-creator/folders/{$folder}?force=1")->assertNoContent();

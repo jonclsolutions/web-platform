@@ -47,6 +47,7 @@ use App\Models\Core\CoreSecurityEvent;
 use App\Models\User;
 use App\Services\Security\IpNetwork;
 use App\Models\Core\CoreSecuritySetting;
+use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -268,8 +269,9 @@ class CoreSecurityEventController extends Controller
             'summary' => [
                 'events' => (int) $totals->sum('events'),
                 'occurrences' => (int) $totals->sum('total'),
-                'first_seen_at' => $totals->min('first_at'),
-                'last_seen_at' => $totals->max('last_at'),
+                // raw aggregates come without a zone - UTC as stored (issue #86)
+                'first_seen_at' => AppTime::api($totals->min('first_at')),
+                'last_seen_at' => AppTime::api($totals->max('last_at')),
                 'types' => $types,
                 'tools' => $tools,
                 'kind' => $this->actorKind(array_keys($types), $network, $accounts->isNotEmpty(), $tools->isNotEmpty()),
@@ -324,7 +326,7 @@ class CoreSecurityEventController extends Controller
             $kinds[$kind]++;
             $types = $actor['types'];
             arsort($types);
-            $actors[$ip] = ['network' => $network, 'kind' => $kind, 'types' => $types] + $actor;
+            $actors[$ip] = ['network' => $network, 'kind' => $kind, 'types' => $types, 'last_seen_at' => AppTime::api($actor['last_seen_at'])] + $actor;
             if ($network !== null) {
                 $key = (string) ($network['asn'] ?? $network['org'] ?? '?');
                 $networks[$key] ??= ['asn' => $network['asn'], 'org' => $network['org'], 'country' => $network['country'], 'hosting' => $network['hosting'], 'actors' => 0, 'occurrences' => 0];
@@ -543,23 +545,38 @@ class CoreSecurityEventController extends Controller
      * grouped by day for the last `$days` days (default 14), broken down by severity.
      * Sums `occurrences`, not row count - thanks to bucketing there are few rows, but `occurrences`
      * corresponds to the actual volume of suspicious requests.
+     * @note The days are the days of the person (X-Timezone, issue #86) - the database keeps UTC, so
+     *   the rows are summed by quarters of an hour of UTC in SQL and the quarters put into the local
+     *   days here (every zone of the world is a whole quarter from UTC - India +5:30, Nepal +5:45;
+     *   audit 2026-12-03 U12).
+     * @return JsonResponse [{ day: "Y-m-d", severity, total: int }] by day.
      */
     public function stats(Request $request): JsonResponse
     {
         $days = max(1, min(self::MAX_STATS_DAYS, (int) $request->input('days', 14)));
-        $from = Carbon::now()->subDays($days)->startOfDay();
+        $zone = AppTime::zone($request);
+        $from = Carbon::now($zone)->subDays($days)->startOfDay()->utc();
+        $quarter = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m-%d %H:', last_seen_at) || printf('%02d', (CAST(strftime('%M', last_seen_at) AS INTEGER) / 15) * 15) || ':00'"
+            : "CONCAT(DATE_FORMAT(last_seen_at, '%Y-%m-%d %H:'), LPAD(FLOOR(MINUTE(last_seen_at) / 15) * 15, 2, '0'), ':00')";
 
-        $rows = CoreSecurityEvent::query()
+        $totals = [];
+        CoreSecurityEvent::query()
             // CAST to UNSIGNED - MySQL/PDO without explicit conversion often returns the result of
             // SUM() as a string, not an integer. Frontend then does `0 + "127"`, which in JS is
             // string concatenation ("0127"), not addition - see fix in
             // security-events.component.ts (buildChartDays) for defense on the other side as well.
-            ->selectRaw('DATE(last_seen_at) as day, severity, CAST(SUM(occurrences) AS UNSIGNED) as total')
+            ->selectRaw("{$quarter} as quarter, severity, CAST(SUM(occurrences) AS UNSIGNED) as total")
             ->where('last_seen_at', '>=', $from)
-            ->groupBy('day', 'severity')
-            ->orderBy('day')
-            ->get();
+            ->groupBy('quarter', 'severity')
+            ->get()
+            ->each(function ($row) use (&$totals, $zone) {
+                $day = Carbon::parse((string) $row->quarter, 'UTC')->setTimezone($zone)->toDateString();
+                $key = $day . '|' . $row->severity;
+                $totals[$key] = ['day' => $day, 'severity' => $row->severity, 'total' => ($totals[$key]['total'] ?? 0) + (int) $row->total];
+            });
+        ksort($totals);
 
-        return $this->respond($rows);
+        return $this->respond(array_values($totals));
     }
 }

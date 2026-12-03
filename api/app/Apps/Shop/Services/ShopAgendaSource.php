@@ -8,7 +8,7 @@
  * @description Calendar entries of the e-shop: start / end of active coupons (events), orders to
  * process and products at / below their stock warning level (reminders). Registered in
  * ShopApp::agendaSources().
- * @dependencies AgendaContext, ShopCoupon, ShopOrder, ShopProduct
+ * @dependencies AgendaContext, AppTime, ShopCoupon, ShopOrder, ShopProduct
  */
 
 namespace App\Apps\Shop\Services;
@@ -19,6 +19,7 @@ use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Services\Agenda\AgendaContext;
 use App\Services\Agenda\AgendaSource;
+use App\Support\Time\AppTime;
 use Illuminate\Support\Carbon;
 
 final class ShopAgendaSource implements AgendaSource
@@ -38,11 +39,19 @@ final class ShopAgendaSource implements AgendaSource
     {
         $events = [];
         if ($agenda->can('shop-coupons-view')) {
-            foreach (ShopCoupon::where('is_active', true)->whereBetween('valid_from', [$from, $to])->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'code', 'valid_from']) as $coupon) {
-                $events[] = $agenda->event('coupon_start', (string) $coupon->id, $coupon->valid_from, $coupon->code, '/admin/shop/coupons', 'info', 'tag', $coupon->id);
+            // The days of a coupon are days of the installation (audit 2026-12-03 U4): the same days
+            // of the calendar, taken in that zone, so the calendar shows the day the list of coupons
+            // shows, whatever the zone of the person (3rd round V5).
+            $range = [
+                AppTime::installationDay($from->toDateString()),
+                AppTime::installationDay($to->toDateString(), true),
+            ];
+            $day = fn ($moment) => Carbon::parse((string) ShopCoupon::validityDay($moment));
+            foreach (ShopCoupon::where('is_active', true)->whereBetween('valid_from', $range)->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'code', 'valid_from']) as $coupon) {
+                $events[] = $agenda->event('coupon_start', (string) $coupon->id, $day($coupon->valid_from), $coupon->code, '/admin/shop/coupons', 'info', 'tag', $coupon->id);
             }
-            foreach (ShopCoupon::where('is_active', true)->whereBetween('valid_until', [$from, $to])->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'code', 'valid_until']) as $coupon) {
-                $events[] = $agenda->event('coupon_end', (string) $coupon->id, $coupon->valid_until, $coupon->code, '/admin/shop/coupons', 'warning', 'tag', $coupon->id);
+            foreach (ShopCoupon::where('is_active', true)->whereBetween('valid_until', $range)->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'code', 'valid_until']) as $coupon) {
+                $events[] = $agenda->event('coupon_end', (string) $coupon->id, $day($coupon->valid_until), $coupon->code, '/admin/shop/coupons', 'warning', 'tag', $coupon->id);
             }
         }
 

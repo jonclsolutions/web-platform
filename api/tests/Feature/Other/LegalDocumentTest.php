@@ -183,15 +183,15 @@ class LegalDocumentTest extends TestCase
         $gdpr = $this->type();
         $tos = $this->type('tos');
         $intro = $this->section($gdpr, ['heading' => 'Intro', 'content' => 'Published', 'position' => 1]);
-        LegalDocuments::publish($gdpr->id, 'cz', now()->toDateString(), null);
+        LegalDocuments::publish($gdpr->id, 'cz', now()->setTimezone(config('app.display_timezone'))->toDateString(), null);
         $intro->update(['content' => 'Draft only']);
         $this->section($gdpr, ['heading' => 'English', 'lang' => 'en', 'position' => 1]);
-        LegalDocuments::publish($gdpr->id, 'en', now()->addDay()->toDateString(), null);
+        LegalDocuments::publish($gdpr->id, 'en', now()->addDay()->setTimezone(config('app.display_timezone'))->toDateString(), null);
         $this->section($tos, ['position' => 1]);
 
         $this->getJson('/api/public/legal/gdpr?lang=cz')->assertOk()
-            ->assertJsonPath('data.header_main', 'GDPR policy')->assertJsonPath('data.last_update_date', now()->format('d.m.Y'))
-            ->assertJsonPath('data.footer_effective', 'This policy is effective from ' . now()->format('d.m.Y') . '.')
+            ->assertJsonPath('data.header_main', 'GDPR policy')->assertJsonPath('data.last_update_date', now()->setTimezone(config('app.display_timezone'))->format('d.m.Y'))
+            ->assertJsonPath('data.footer_effective', 'This policy is effective from ' . now()->setTimezone(config('app.display_timezone'))->format('d.m.Y') . '.')
             ->assertJsonPath('data.sections.0.content', 'Published')->assertJsonPath('data.sections.0.position', 1)
             ->assertJsonPath('data.fallback_lang', null)->assertJsonPath('data.auto_numbering', true)->assertJsonPath('data.version', 1);
         $this->getJson('/api/public/legal/gdpr?lang=en')->assertOk()->assertJsonPath('data.fallback_lang', 'cz')->assertJsonPath('data.sections.0.heading', 'Intro');
@@ -213,7 +213,7 @@ class LegalDocumentTest extends TestCase
         $cookies = $this->type('cookies');
         $this->section($cookies, ['heading' => 'Second', 'position' => 2, 'lang' => 'en']);
         $this->section($cookies, ['heading' => 'First', 'position' => 1, 'lang' => 'en']);
-        LegalDocuments::publish($cookies->id, 'en', now()->toDateString(), null);
+        LegalDocuments::publish($cookies->id, 'en', now()->setTimezone(config('app.display_timezone'))->toDateString(), null);
 
         $this->getJson('/api/public/legal/cookies?lang=cz')->assertOk()->assertJsonPath('data.sections.*.heading', ['First', 'Second'])->assertJsonPath('data.fallback_lang', 'en');
         $this->getJson('/api/public/legal/cookies?lang=xxx')->assertOk()->assertJsonPath('data.fallback_lang', 'en');

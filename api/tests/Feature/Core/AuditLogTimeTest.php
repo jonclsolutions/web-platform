@@ -6,11 +6,12 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description The time of the audit log rows: the application writes it in its own zone (never
- *   the UTC default of the database) - an event after midnight is in the right day; the
- *   migration moves the existing UTC rows of every audit log into the zone of the application
- *   (winter +1 h, summer +2 h, both sides of the switch), leaves the rows of the application log
- *   (`log_…`, written in the zone already) and the rows added later.
+ * @description The time of the audit log rows: the application writes it itself - in UTC since
+ *   issue #86 - and an event after midnight of the installation is found by the filter of its
+ *   day (the day of the person); the migration 2026_12_02 (the step before UTC) moves the existing
+ *   UTC rows of every audit log into the zone of the installation (winter +1 h, summer +2 h, both
+ *   sides of the switch), leaves the rows of the application log (`log_…`) and the rows added
+ *   later.
  * @dependencies Tests\TestCase.
  */
 
@@ -28,22 +29,26 @@ use Tests\TestCase;
 class AuditLogTimeTest extends TestCase
 {
     /**
-     * @description A new row gets the time of the application: an event 14 minutes after midnight
-     *   (Prague) is stored as 00:14 and found by the filter of its day; a time given on purpose is
-     *   kept.
+     * @description A new row gets the time of the application in UTC: an event 14 minutes after
+     *   midnight (Prague) is stored as 23:14 UTC of the day before and found by the filter of its
+     *   day in Prague (header X-Timezone, else the installation), not by the day of New York; a time
+     *   given on purpose is kept.
      * @input now 2026-12-02 00:14:00 Europe/Prague; a CoreLog row; GET core/logs?date_from=date_to=
-     *   2026-12-02; a row with created_at 2026-11-30 08:00.
-     * @output stored '2026-12-02 00:14:00'; found; the given time kept.
+     *   2026-12-02 without a header, with X-Timezone Europe/Prague, with America/New_York; a row with
+     *   created_at 2026-11-30 08:00.
+     * @output stored '2026-12-01 23:14:00'; found, found, not found; the given time kept.
      */
     public function test_a_new_row_has_the_time_of_the_application(): void
     {
         $this->travelTo(Carbon::parse('2026-12-02 00:14:00', 'Europe/Prague'));
         $log = CoreLog::create(['origin' => '10.0.0.1', 'event_type' => 'login_success', 'module' => 'Auth', 'description' => 'In', 'user_id_plain' => '0', 'user_plain' => 'a@x.cz']);
 
-        $this->assertSame('2026-12-02 00:14:00', DB::table('core_logs')->where('id', $log->id)->value('created_at'));
+        $this->assertSame('2026-12-01 23:14:00', DB::table('core_logs')->where('id', $log->id)->value('created_at'));
         $this->signIn($this->userWith(['core-logs-view']));
-        $ids = array_column($this->getJson('/api/core/logs?date_from=2026-12-02&date_to=2026-12-02')->json('data'), 'id');
-        $this->assertContains($log->id, $ids);
+        $day = fn (array $headers) => array_column($this->getJson('/api/core/logs?date_from=2026-12-02&date_to=2026-12-02', $headers)->json('data'), 'id');
+        $this->assertContains($log->id, $day([]));
+        $this->assertContains($log->id, $day(['X-Timezone' => 'Europe/Prague']));
+        $this->assertNotContains($log->id, $day(['X-Timezone' => 'America/New_York']));
 
         $given = new CoreLog(['origin' => 'x', 'event_type' => 'update', 'module' => 'User', 'description' => 'd', 'user_id_plain' => '0', 'user_plain' => 's']);
         $given->created_at = Carbon::parse('2026-11-30 08:00:00');
@@ -90,33 +95,34 @@ class AuditLogTimeTest extends TestCase
     }
 
     /**
-     * @description The zone of the installation comes from APP_TIMEZONE (default Europe/Prague) and
-     *   is used for a new row: an installation in Madrid in summer stores its own local time.
-     * @input config/app.php; app.timezone; Europe/Madrid with now 2026-07-01 10:00 UTC.
-     * @output env('APP_TIMEZONE', 'Europe/Prague') in the config; Europe/Prague in the tests;
-     *   stored '2026-07-01 12:00:00'.
+     * @description The application works in UTC; the zone of the installation comes from
+     *   APP_TIMEZONE (default Europe/Prague) as display_timezone and schedule_timezone: an
+     *   installation in Madrid in summer stores UTC all the same.
+     * @input config/app.php; the configs; display_timezone Europe/Madrid with now 2026-07-01 10:00 UTC.
+     * @output 'timezone' => 'UTC' and env('APP_TIMEZONE', 'Europe/Prague') ×2 in the config; UTC,
+     *   Europe/Prague, Europe/Prague in the tests; the nightly tasks by the clock of Prague;
+     *   stored '2026-07-01 10:00:00'.
      */
     public function test_the_zone_comes_from_the_env(): void
     {
-        $this->assertStringContainsString("'timezone' => env('APP_TIMEZONE', 'Europe/Prague')", (string) file_get_contents(config_path('app.php')));
-        $this->assertSame('Europe/Prague', config('app.timezone'));
+        $file = (string) file_get_contents(config_path('app.php'));
+        $this->assertStringContainsString("'timezone' => 'UTC'", $file);
+        $this->assertStringContainsString("'display_timezone' => env('APP_TIMEZONE', 'Europe/Prague')", $file);
+        $this->assertStringContainsString("'schedule_timezone' => env('APP_TIMEZONE', 'Europe/Prague')", $file);
+        $this->assertSame(['UTC', 'Europe/Prague', 'Europe/Prague'], [config('app.timezone'), config('app.display_timezone'), config('app.schedule_timezone')]);
+        $this->assertSame(['Europe/Prague'], array_values(array_unique(array_map(fn ($event) => (string) $event->timezone, app(\Illuminate\Console\Scheduling\Schedule::class)->events()))));
 
-        config(['app.timezone' => 'Europe/Madrid']);
-        date_default_timezone_set('Europe/Madrid');
-        try {
-            $this->travelTo(Carbon::parse('2026-07-01 10:00:00', 'UTC'));
-            $log = CoreLog::create(['origin' => 'x', 'event_type' => 'update', 'module' => 'M', 'description' => 'd', 'user_id_plain' => '0', 'user_plain' => 's']);
-            $this->assertSame('2026-07-01 12:00:00', DB::table('core_logs')->where('id', $log->id)->value('created_at'));
-        } finally {
-            date_default_timezone_set('Europe/Prague');
-        }
+        config(['app.display_timezone' => 'Europe/Madrid']);
+        $this->travelTo(Carbon::parse('2026-07-01 10:00:00', 'UTC'));
+        $log = CoreLog::create(['origin' => 'x', 'event_type' => 'update', 'module' => 'M', 'description' => 'd', 'user_id_plain' => '0', 'user_plain' => 's']);
+        $this->assertSame('2026-07-01 10:00:00', DB::table('core_logs')->where('id', $log->id)->value('created_at'));
     }
 
     /**
      * @description A database that did not write UTC is left alone (the session time of MySQL /
      *   MariaDB differs from UTC, another driver): nothing moves; neither on an application in UTC.
      * @input A row 2026-12-01 23:14:00; the migration with a connection reporting the driver
-     *   'pgsql'; app.timezone UTC.
+     *   'pgsql'; an installation in UTC (display_timezone).
      * @output The row unchanged both times.
      */
     public function test_a_database_in_another_zone_is_left_alone(): void
@@ -138,7 +144,7 @@ class AuditLogTimeTest extends TestCase
         }
         $this->assertSame('2026-12-01 23:14:00', DB::table('core_logs')->where('id', $id)->value('created_at'));
 
-        config(['app.timezone' => 'UTC']);
+        config(['app.display_timezone' => 'UTC']);
         $migration->up();
         $this->assertSame('2026-12-01 23:14:00', DB::table('core_logs')->where('id', $id)->value('created_at'));
     }

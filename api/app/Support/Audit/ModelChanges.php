@@ -31,6 +31,7 @@ use App\Support\Apps\AppRegistry;
 use App\Models\Core\CoreSecurityEvent;
 use App\Models\PasswordResetToken;
 use App\Models\RefreshToken;
+use App\Support\Time\AppTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -141,7 +142,7 @@ class ModelChanges
                 }
                 $changes[$attribute] = $this->masked($model, $attribute)
                     ? [self::MASK, self::MASK]
-                    : [$this->value($previous[$attribute] ?? null), $this->value($value)];
+                    : [$this->value($previous[$attribute] ?? null, $this->isTime($model, $attribute)), $this->value($value, $this->isTime($model, $attribute))];
             }
             if ($changes === []) {
                 return;
@@ -151,7 +152,7 @@ class ModelChanges
             $values = [];
             foreach ($model->getAttributes() as $attribute => $value) {
                 if (!$this->skipped($model, $attribute) && $value !== null) {
-                    $values[$attribute] = $this->masked($model, $attribute) ? self::MASK : $this->value($value);
+                    $values[$attribute] = $this->masked($model, $attribute) ? self::MASK : $this->value($value, $this->isTime($model, $attribute));
                 }
             }
             $entry['values'] = $values;
@@ -218,17 +219,42 @@ class ModelChanges
     }
 
     /**
-     * @description Storable form of a value: scalars as they are (strings cut), the rest as JSON.
+     * @description Whether an attribute keeps a moment (a datetime cast, timestamps) - its raw text
+     *   is UTC without a zone (issue #86).
+     * @param Model $model The model.
+     * @param string $attribute Attribute.
+     * @return bool
+     */
+    private function isTime(Model $model, string $attribute): bool
+    {
+        $cast = strtolower((string) ($model->getCasts()[$attribute] ?? ''));
+
+        return preg_match('/^(immutable_)?(datetime|timestamp)(:|$)/', $cast) === 1
+            || in_array($attribute, [$model->getCreatedAtColumn(), $model->getUpdatedAtColumn()], true);
+    }
+
+    /**
+     * @description Storable form of a value: scalars as they are (strings cut), a moment as ISO 8601
+     *   UTC (the detail of the log shows it in the zone of the browser - audit 2026-12-03 U2), the
+     *   rest as JSON.
      * @param mixed $value Raw attribute value.
+     * @param bool $time The attribute keeps a moment (raw text = UTC).
      * @return mixed
      */
-    private function value(mixed $value): mixed
+    private function value(mixed $value, bool $time = false): mixed
     {
         if ($value === null || is_bool($value) || is_int($value) || is_float($value)) {
             return $value;
         }
+        if ($time && is_string($value) && $value !== '') {
+            try {
+                return (string) AppTime::api($value);
+            } catch (\Throwable) {
+                // not a time after all - kept as text
+            }
+        }
         if (!is_string($value)) {
-            $value = $value instanceof \DateTimeInterface ? $value->format('Y-m-d H:i:s') : (string) json_encode($value, JSON_UNESCAPED_UNICODE);
+            $value = $value instanceof \DateTimeInterface ? (string) AppTime::api($value) : (string) json_encode($value, JSON_UNESCAPED_UNICODE);
         }
 
         return Str::limit($value, self::MAX_VALUE_LENGTH);

@@ -29,9 +29,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Core\AuditLog;
 use App\Support\Apps\AppManifest;
 use App\Support\Apps\AppRegistry;
+use App\Support\Time\AppTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -79,7 +79,7 @@ class CoreAppStatusController extends Controller
         } catch (Throwable $e) {
             Log::warning('Application status check failed', ['app' => $app->id(), 'error' => $e->getMessage()]);
 
-            return ['id' => $app->id(), 'health' => 'error', 'active' => null, 'maintenance_message' => null, 'diagnostics' => null, 'checked_at' => now()->toIso8601String()];
+            return ['id' => $app->id(), 'health' => 'error', 'active' => null, 'maintenance_message' => null, 'diagnostics' => null, 'checked_at' => AppTime::api(now())];
         }
 
         $active = $availability?->active;
@@ -101,7 +101,7 @@ class CoreAppStatusController extends Controller
                 'last_activity_at' => $this->iso($lastActivity),
                 'last_error_at'    => $this->iso($lastError),
             ],
-            'checked_at'          => now()->toIso8601String(),
+            'checked_at'          => AppTime::api(now()),
         ];
     }
 
@@ -112,6 +112,6 @@ class CoreAppStatusController extends Controller
      */
     private function iso(mixed $value): ?string
     {
-        return $value === null ? null : Carbon::parse($value)->toIso8601String();
+        return AppTime::api($value === null ? null : (string) $value); // one form of a time (audit U15)
     }
 }

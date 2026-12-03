@@ -45,7 +45,8 @@
       <app-admin-icon class="header-user-chevron" name="chevron-down" [size]="11" />
     </button>
 
-    <div class="header-clock time-hide-mobile">
+    <!-- the zone of the times (browser; the installation too when it differs - issue #86) -->
+    <div class="header-clock time-hide-mobile" [attr.title]="clockTitle$ | async">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="10"/>
         <polyline points="12 6 12 12 16 14"/>
