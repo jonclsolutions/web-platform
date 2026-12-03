@@ -14,7 +14,10 @@
  *   the paths bots and people try on any server (`*.php`, `/wp-*`, `/.env`, `/.git` …, matcher
  *   @probe of the Caddyfile). Every method of every other path outside `/api` ends here: recorded
  *   as `scan_probe` (+ RequestInspector), answered with a plain 404. `/api` keeps its own fallback
- *   (routes/api.php) - excluded by the path pattern.
+ *   (routes/api.php) - excluded by the path pattern. The internal door of the proxy
+ *   (http://127.0.0.1:8080, bound to 127.0.0.1 inside its container - never reachable from
+ *   outside) is answered the same but NOT recorded: the smoke test of every release
+ *   (deploy/vps/deploy.sh) checks /wp-login.php there.
  * @dependencies PublicSeoController, CoreSecurityEvent, RequestInspector
  */
 
@@ -31,8 +34,10 @@ Route::get('/sitemap.xml', [PublicSeoController::class, 'sitemap']);
 // Probe fallback - MUST stay last (see @note). `throttle` keeps it from being a load source, the
 // events are aggregated per IP and 5 minutes (CoreSecurityEvent::record()).
 Route::match(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], '{probePath}', function (Request $request) {
-    CoreSecurityEvent::record('scan_probe', 'warning', $request->ip(), CoreSecurityEvent::contextFromRequest($request));
-    RequestInspector::inspect($request);
+    if ($request->getHttpHost() !== '127.0.0.1:8080') {
+        CoreSecurityEvent::record('scan_probe', 'warning', $request->ip(), CoreSecurityEvent::contextFromRequest($request));
+        RequestInspector::inspect($request);
+    }
 
     return response('Not Found.', 404, ['Content-Type' => 'text/plain; charset=UTF-8']);
 })->where('probePath', '(?!api(?:/|$)).*')->fallback()->middleware('throttle:30,1,scan-probe');

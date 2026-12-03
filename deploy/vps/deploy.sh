@@ -361,7 +361,9 @@ restore_storage_from() {
 # internal door of the Caddyfile (http://127.0.0.1:8080 inside the proxy container - works before
 # the DNS points here): /api/version answers the release, the page contains the app (the root
 # redirects to the language), /robots.txt is answered by Laravel (Sitemap line), /.env is
-# 404. Then the public HTTPS address on this server: a missing certificate is only a warning
+# 404 and a probe path (/wp-login.php) reaches Laravel - its plain "Not Found." of the probe
+# fallback (routes/seo.php, matcher @probe of the Caddyfile: the security monitoring records it).
+# Then the public HTTPS address on this server: a missing certificate is only a warning
 # (DNS not switched yet - Caddy obtains it as soon as the domain points here).
 # @param $1 Expected release tag.
 # -----------------------------------------------------------------------------
@@ -389,6 +391,16 @@ smoke_test() {
         return 1
     fi
     info "/.env = 404"
+    # BusyBox wget prints no body of a 404, so a raw request through BusyBox nc: the probe
+    # fallback answers the body "Not Found." - Caddy's own 404 has no body. (The internal door
+    # is never recorded as a probe - routes/seo.php.)
+    local probe
+    probe="$(dc exec -T proxy sh -c "printf 'GET /wp-login.php HTTP/1.0\r\nHost: 127.0.0.1:8080\r\n\r\n' | nc -w 5 127.0.0.1 8080" 2>/dev/null || true)"
+    if [[ "$probe" != "HTTP/1."?" 404"* || "$probe" != *$'\r\n\r\nNot Found.' ]]; then
+        warn "/wp-login.php does not reach the security monitoring (matcher @probe of the Caddyfile)"
+        return 1
+    fi
+    info "/wp-login.php = 404 of the security monitoring"
 
     domain="$(env_get SITE_DOMAIN)"
     if curl --silent --fail --max-time 10 --resolve "$domain:443:127.0.0.1" -o /dev/null "https://$domain/api/version"; then

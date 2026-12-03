@@ -254,6 +254,22 @@ class SecurityProbingTest extends TestCase
     }
 
     /**
+     * @description The internal door of the proxy (127.0.0.1:8080 - the smoke test of a release)
+     *   gets the same answer of the probe fallback, but is never recorded; the public address is.
+     * @input GET http://127.0.0.1:8080/wp-login.php with the User-Agent "sqlmap"; GET
+     *   http://example.com/wp-login.php.
+     * @output Both 404 'Not Found.'; one scan_probe (of example.com), no tool_signature.
+     */
+    public function test_internal_door_is_not_recorded(): void
+    {
+        $this->get('http://127.0.0.1:8080/wp-login.php', ['User-Agent' => 'sqlmap/1.8'])->assertNotFound()->assertSeeText('Not Found.');
+        $this->assertSame(0, CoreSecurityEvent::count());
+
+        $this->get('http://example.com/wp-login.php')->assertNotFound()->assertSeeText('Not Found.');
+        $this->assertSame(['scan_probe'], CoreSecurityEvent::pluck('event_type')->all());
+    }
+
+    /**
      * @description An ordinary request of the application is no event and has no hit.
      * @input GET /api/version with a browser User-Agent; POST /api/login with valid JSON.
      * @output No tool_signature / injection_attempt / malformed_request; no hit except of the

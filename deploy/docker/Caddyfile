@@ -23,7 +23,8 @@
 #     uploads go on as a stream, limited by read_body and by request_terminate_timeout of php-fpm;
 #   - the pages of the client portal and of the order form carry X-Robots-Tag: noindex (private
 #     links - the SPA also sets the robots meta tag).
-#   Validate a change before a release (no Caddy on the development machine is needed):
+#   Validated automatically by CI (.github/workflows/ci.yml, job `caddyfile`); by hand before a
+#   release (no Caddy on the development machine is needed):
 #     docker run --rm -e SITE_DOMAIN=example.com -e ACME_EMAIL=a@example.com \
 #       -v "$PWD/deploy/docker/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine \
 #       caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

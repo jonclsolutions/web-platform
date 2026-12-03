@@ -37,7 +37,13 @@ kapitoly 10 a 11).
 **Caddy (`@probe`).** Adresy návnad se posílají do Laravelu ještě před pravidlem skrytých souborů
 (`/.env`, `/.git` …) a před přesměrováním starých adres. Laravel je zapíše a odpoví prostým 404 –
 nic z toho na serveru neexistuje. Limit `throttle:30,1` chrání, aby se z toho nestal zdroj zátěže.
-Po změně Caddyfile ověř konfiguraci (příkaz je v hlavičce souboru).
+
+Hlídá se to automaticky:
+- **CI** (`.github/workflows/ci.yml`, job `caddyfile`): `caddy validate` v tom samém obrazu Caddy
+  jako proxy – rozbitá konfigurace neprojde už v pull requestu.
+- **Smoke test vydání** (`deploy.sh`): `/wp-login.php` přes interní dveře `127.0.0.1:8080` musí
+  vrátit 404 s tělem „Not Found.“ z Laravelu – jinak se vydání vrátí na předchozí verzi.
+  Požadavek z interních dveří se do monitoringu nezapisuje (zvenku nedostupné).
 
 ## 2. Zkoušené požadavky a metadata
 
@@ -122,4 +128,4 @@ zablokovaný, neaktivovaný účet ani e-mail mimo povolené domény (`SecurityA
 | `security:update-ip-database` končí chybou | server nemá přístup na `download.db-ip.com`, nebo edice měsíce ještě nevyšla (zkusí se i minulý měsíc); stará databáze zůstává |
 | Moc událostí `injection_attempt` od běžných návštěvníků | detail → zkoušené požadavky ukážou pole a vzor; jde-li o planý poplach (kód vložený do zprávy), označ ho tak |
 | Ukázka chybí | požadavek měl token / cookie, šlo o přihlášení nebo veřejný formulář, nebo už uplynulo 30 dní – záměr (kapitola 4) |
-| `/.env` vrací 404 bez záznamu | proxy běží se starým Caddyfile – vydej aktuální verzi |
+| `/.env` vrací 404 bez záznamu | proxy běží se starým Caddyfile – vydej aktuální verzi (smoke test vydání to hlídá) |

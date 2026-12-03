@@ -9,6 +9,9 @@
 #   release.yml before the images of a release are built. The report is kept as an artifact.
 # @note The API tests run on SQLite in memory (api/phpunit.xml) - no database service. A
 #   throw-away APP_KEY is generated for the run (never a production key).
+# @note Job `caddyfile`: `caddy validate` of deploy/docker/Caddyfile in the same Caddy image as the
+#   proxy (the FROM of deploy/docker/web.Dockerfile, one source of the version) - a broken
+#   configuration fails here, not only in the smoke test of a release (which rolls it back).
 # @security Read-only token; the actions are pinned to commit SHAs (the comment names the tag).
 # =============================================================================
 name: CI
@@ -23,6 +26,24 @@ permissions:
   contents: read
 
 jobs:
+  caddyfile:
+    name: Caddyfile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: caddy validate
+        run: |
+          image="$(sed -n 's/^FROM \(caddy:[^ ]*\) AS runtime$/\1/p' deploy/docker/web.Dockerfile)"
+          test -n "$image" || { echo "No Caddy image in deploy/docker/web.Dockerfile"; exit 1; }
+          docker run --rm -e SITE_DOMAIN=example.com -e ACME_EMAIL=ci@example.com \
+            -v "$PWD/deploy/docker/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
   unit-tests:
     name: Unit tests
     runs-on: ubuntu-24.04
