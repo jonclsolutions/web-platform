@@ -454,7 +454,9 @@ class AuthController extends Controller
         $accessToken = $user->createToken(UserSessions::accessTokenName($family), ['*'], now()->addMinutes(60))->plainTextToken;
         $refreshToken = Str::random(60);
 
-        // One refresh session per user: a new login replaces the previous family.
+        // One refresh session per user: a new login replaces the previous family - the open tabs
+        // of the previous one (another device) are told at once (instant updates).
+        UserSessions::announceEnded($user);
         RefreshToken::where('user_id', $user->id)->delete();
         $sessionExpiresAt = now()->addDays(AuthCookies::SESSION_MAX_DAYS);
         RefreshToken::create([
@@ -625,6 +627,9 @@ class AuthController extends Controller
         }
 
         $user = $used->user;
+        if ($user) {
+            UserSessions::announceEnded($user);
+        }
         $this->deleteFamily($used);
         $user?->tokens()->delete();
 

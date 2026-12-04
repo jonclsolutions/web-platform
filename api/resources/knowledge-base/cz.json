@@ -1954,7 +1954,9 @@
               "items": [
                 "Volba platí jen v tomto prohlížeči - v jiném prohlížeči nebo na jiném zařízení ji nastavíte zvlášť.",
                 "Červená čísla nepřečtených záznamů, oranžové tečky práce, která na vás čeká, a šedé tečky jazyků, které teprve připravujete (vypnutý jazyk, kterému něco chybí), se v menu zobrazují vždy, i když upozornění vypnete.",
-                "Upozornění obsahuje jen počet a druh záznamů, nikdy jména ani e-maily."
+                "Upozornění obsahuje jen počet a druh záznamů, nikdy jména ani e-maily.",
+                "Čísla v menu a upozornění se objeví do několika sekund od vzniku záznamu (okamžité aktualizace). Když otevřete stránku v jedné kartě, číslo zmizí i v ostatních kartách. Pokud okamžité aktualizace nejsou dostupné, čísla se obnovují každou minutu jako dřív.",
+                "Když vám někdo změní oprávnění, menu se upraví samo; stránku, kterou už otevřít nesmíte, nahradí stránka Přístup odepřen. Když vaše přihlášení skončí jinde (změna hesla, přihlášení na jiném zařízení, zablokování účtu), otevřená administrace se do několika sekund odhlásí a data skryje."
               ]
             }
           ]
@@ -4140,7 +4142,7 @@
             },
             {
               "type": "text",
-              "content": "Oranžový stav drží jen chyba z poslední hodiny; starší chyba zůstává jen v počtu za 24 h, takže vyřešený problém nesvítí celý den. Stav a diagnostika se samy obnovují každých 10 sekund, dokud je stránka otevřená a karta prohlížeče aktivní; čas posledního ověření je v záhlaví u tlačítka Obnovit. Na telefonu je diagnostika sbalená pod odkazem Zobrazit diagnostiku."
+              "content": "Oranžový stav drží jen chyba z poslední hodiny; starší chyba zůstává jen v počtu za 24 h, takže vyřešený problém nesvítí celý den. Stav a diagnostika se samy obnovují každých 10 sekund, dokud je stránka otevřená a karta prohlížeče aktivní (s okamžitými aktualizacemi každou minutu - zapnutí nebo vypnutí údržby kolegou se ukáže hned); čas posledního ověření je v záhlaví u tlačítka Obnovit. Na telefonu je diagnostika sbalená pod odkazem Zobrazit diagnostiku."
             }
           ]
         },
@@ -4242,6 +4244,10 @@
                 {
                   "title": "Selhané úlohy",
                   "text": "Úlohy na pozadí, které za 24 hodin selhaly. Varování od jedné, chyba nad 20."
+                },
+                {
+                  "title": "Okamžité aktualizace (WebSocket)",
+                  "text": "Server okamžitých aktualizací (kontejner realtime) odpovídá a signály za poslední hodinu došly. Když neodpovídá, je to varování – stránky se dál obnovují pravidelným dotazováním. Vypnuto v .env (REALTIME_ENABLED=false) = netýká se."
                 },
                 {
                   "title": "Plánovač",

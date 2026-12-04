@@ -90,6 +90,15 @@ final class JsServersApp extends AppManifest
     }
 
     /**
+     * @description See AppManifest::notificationModels() - new / changed records of the kinds of
+     *   the menu (instant updates).
+     */
+    public function notificationModels(): array
+    {
+        return [JsServersServer::class];
+    }
+
+    /**
      * @description See AppManifest::schedule() - the reports older than 7 days go every hour (GDPR
      *   storage limitation, although they hold technical data only); the e-mails about the problems
      *   of the servers every 5 minutes (ServerAlerts - no withoutOverlapping(): its lock lives in

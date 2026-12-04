@@ -19,6 +19,7 @@
 
 namespace App\Http\Controllers\Api\Core;
 
+use App\Support\Auth\UserSessions;
 use App\Http\Controllers\Controller;
 use App\Models\Core\CoreEmailAccessRule;
 use App\Models\Core\CoreLog;
@@ -275,6 +276,8 @@ class CoreEmailAccessPolicyController extends Controller
                 if ($allowed((string) $user->user_email)) {
                     continue;
                 }
+                // the open tabs of its sessions are told at once (instant updates)
+                UserSessions::announceEnded($user);
                 $ended = $user->tokens()->delete()
                     + RefreshToken::where('user_id', $user->id)->delete()
                     + TwoFactorCode::where('user_id', $user->id)->delete();

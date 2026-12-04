@@ -36,7 +36,6 @@ use App\Mail\Auth\AccountActivationMail;
 use App\Mail\Auth\EmailChangedNotification;
 use App\Mail\Auth\PasswordChangedNotification;
 use App\Models\AccountActivationToken;
-use App\Models\RefreshToken;
 use App\Models\User;
 use App\Models\Core\CoreEmailAccessRule;
 use App\Models\Core\CorePermission;
@@ -49,6 +48,8 @@ use App\Support\Auth\AccountAuthority;
 use App\Support\Auth\PasswordGuard;
 use App\Support\Auth\PasswordResetLink;
 use App\Support\Auth\UserSessions;
+use App\Support\Realtime\AdminAudience;
+use App\Support\Realtime\Realtime;
 use App\Support\Images\UserAvatar;
 use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
@@ -613,8 +614,8 @@ class UserController extends Controller
             // otherwise a compromised account could keep using the system until its
             // access token expires on its own.
             if (!$wasBlocked && $user->is_blocked) {
-                $user->tokens()->delete();
-                RefreshToken::where('user_id', $user->id)->delete();
+                // every session ends - its open tabs are told at once (instant updates)
+                UserSessions::endAll($user);
                 $this->logAction($request, CoreLog::class, 'account_blocked', 'User', "Account blocked, active tokens invalidated: {$user->user_email}", $user->id, 'User');
             }
 
@@ -1006,6 +1007,11 @@ class UserController extends Controller
         $after = $this->accessOf($user);
         RecordHistory::noteRelation($user, 'roles', $before['roles'], $after['roles']);
         RecordHistory::noteRelation($user, 'permissions', $before['permissions'], $after['permissions']);
+        $sorted = fn (array $access) => array_map(function (array $names) { sort($names); return $names; }, $access);
+        if ($sorted($after) !== $sorted($before)) {
+            // its open tabs reload the permissions and the menu at once (instant updates)
+            Realtime::signal('auth.permissions.changed', [], AdminAudience::users([$user->id]));
+        }
     }
 
     /**

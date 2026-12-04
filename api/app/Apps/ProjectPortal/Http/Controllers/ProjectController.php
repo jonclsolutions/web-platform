@@ -23,6 +23,8 @@
 
 namespace App\Apps\ProjectPortal\Http\Controllers;
 
+use App\Apps\ProjectPortal\Support\PortalAudience;
+use App\Apps\ProjectPortal\Support\PortalSignals;
 use App\Models\Core\CoreAttachment;
 use App\Http\Controllers\Controller;
 use App\Apps\ProjectPortal\Http\Requests\ReorderProjectCheckpointsRequest;
@@ -235,6 +237,7 @@ class ProjectController extends Controller
             // later switch back to public does not bring them back signed in (PP-03).
             $endedSessions = 0;
             if ($before['visibility'] !== 'private' && $project->visibility === 'private') {
+                PortalSignals::sessionsEnding(PortalAudience::project((int) $project->id));
                 $endedSessions = ProjectSession::where('project_id', $project->id)->delete();
             }
 
@@ -364,6 +367,7 @@ class ProjectController extends Controller
         $ended = DB::transaction(function () use ($project) {
             $project->access_token = Project::generateAccessToken();
             $project->save();
+            PortalSignals::sessionsEnding(PortalAudience::project((int) $project->id));
 
             return ProjectSession::where('project_id', $project->id)->delete();
         });
@@ -570,6 +574,7 @@ class ProjectController extends Controller
      */
     private function cascadeDeleteProjectRelations(Project $project): void
     {
+        PortalSignals::sessionsEnding(PortalAudience::project((int) $project->id));
         ProjectSession::where('project_id', $project->id)->delete();
         $project->accounts()->delete();
 

@@ -10,6 +10,7 @@
 #   api        Laravel API – `php artisan serve`            http://127.0.0.1:8000
 #   queue      `php artisan queue:listen`
 #   scheduler  `php artisan schedule:work`                  (only with --with-scheduler)
+#   realtime   `php artisan reverb:start` - instant updates (WebSocket, through ng serve /realtime)
 #   erp        Angular – `ng serve`                          https://localhost:4200
 #   db         MariaDB                                       127.0.0.1:3307 (from the host)
 #   mailpit    catches every e-mail                          http://127.0.0.1:8025
@@ -75,7 +76,7 @@ PID_DIR="$ROOT_DIR/dev/pids"      # PIDs of the log writers (git-ignored)
 DOCKER_ENV="$ROOT_DIR/dev/.env"   # settings of the Docker environment (git-ignored)
 
 # Services of dev/compose.yaml (scheduler only with --with-scheduler).
-SERVICES=(api queue erp db mailpit phpmyadmin)
+SERVICES=(api queue realtime erp db mailpit phpmyadmin)
 
 c_reset=$'\e[0m'; c_green=$'\e[32m'; c_yellow=$'\e[33m'; c_red=$'\e[31m'; c_blue=$'\e[34m'
 info() { printf '%s[dev]%s %s\n' "$c_blue" "$c_reset" "$*"; }

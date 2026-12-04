@@ -20,6 +20,8 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use App\Console\Commands\SyncTranslationsCommand;
+use App\Support\Realtime\Realtime;
+use App\Support\Realtime\RealtimeFake;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +38,9 @@ use Tests\Support\TestSchema;
  */
 abstract class TestCase extends BaseTestCase
 {
+    /** @var RealtimeFake Recorded signals of the instant updates (Realtime::fake()). */
+    protected RealtimeFake $realtime;
+
     use InteractsWithAccounts;
 
     /**
@@ -58,6 +63,9 @@ abstract class TestCase extends BaseTestCase
 
         TestSchema::create();
         self::ensureTranslations();
+        // Instant updates are recorded, never sent (no realtime server in the tests): every signal
+        // is still validated and its audience resolved - see RealtimeFake.
+        $this->realtime = Realtime::fake();
         // TEST_LATE_UTC=1: the whole run at 23:30 UTC, when the day of UTC and of Prague differ - a
         // test that builds "today" of a person from now() fails there (issue #86, audit U14)
         if (getenv('TEST_LATE_UTC')) {

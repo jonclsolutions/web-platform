@@ -128,6 +128,24 @@ export class AuthGuard implements CanActivate, CanActivateChild {
   }
 
   /**
+   * @description Checks the page that is already open again - its permissions changed while it
+   *   was open (instant updates, `auth.permissions.changed`); guards run only on a navigation.
+   * @returns Where to go instead (the result of `denyAccess()` for the first route of the page the
+   *   user may no longer open), or null when the whole page is still allowed.
+   */
+  public recheckCurrent(): UrlTree | RedirectCommand | null {
+    const url = this.router.url;
+    let route: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
+    while (route) {
+      const result = this.authorize(route, url);
+      // authorize() answers true or where to go instead (denyAccess()) - never false
+      if (result !== true) return result as UrlTree | RedirectCommand;
+      route = route.firstChild;
+    }
+    return null;
+  }
+
+  /**
    * @description Permission check shared by both guard hooks.
    * @param route Snapshot of the route to check.
    * @param url Requested URL, used only for the console warning.

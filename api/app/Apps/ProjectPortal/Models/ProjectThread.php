@@ -24,10 +24,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use App\Models\Concerns\HasAuthorship;
 use App\Models\Concerns\HasHistory;
+use App\Apps\ProjectPortal\Support\PortalSignals;
 
 class ProjectThread extends Model
 {
     use HasAuthorship, HasHistory;
+
+    /**
+     * @description A new or changed thread (state, assignee, read marks) tells both sides at once
+     *   (instant updates, PortalSignals).
+     * @return void
+     */
+    protected static function booted(): void
+    {
+        static::created(fn (self $thread) => PortalSignals::threadCreated($thread));
+        static::updated(fn (self $thread) => PortalSignals::threadUpdated($thread));
+    }
 
     /** @description Attributes the application changes by itself - no author / history change (issue #82). */
     public const UNTRACKED_ATTRIBUTES = ['last_message_at', 'customer_last_read_at', 'admin_last_read_at', 'last_public_author'];

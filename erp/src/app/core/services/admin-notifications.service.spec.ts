@@ -20,8 +20,11 @@ import { DataHandler } from './data-handler.service';
 import { AlertDialogService } from './alert-dialog.service';
 import { AdminLocalizationService } from './admin-localization.service';
 import {
-  AdminNotificationsService, NotificationKind, NOTIFICATIONS_POLL_MS, NOTIFICATION_TOASTS_STORAGE_KEY,
+  AdminNotificationsService, NotificationKind, NOTIFICATIONS_POLL_CONNECTED_MS, NOTIFICATIONS_POLL_MS,
+  NOTIFICATIONS_SIGNAL_DEBOUNCE_MS, NOTIFICATION_TOASTS_STORAGE_KEY,
 } from './admin-notifications.service';
+import { AdminRealtimeService } from '../realtime/admin-realtime.service';
+import { RealtimeStub, createRealtimeStub } from '../../../testing/realtime-stub';
 
 describe('AdminNotificationsService', () => {
   let service: AdminNotificationsService;
@@ -30,6 +33,7 @@ describe('AdminNotificationsService', () => {
   let alert: { open: jasmine.Spy };
   let router: { url: string; events: Subject<any>; navigateByUrl: jasmine.Spy };
   let hidden: boolean;
+  let realtime: RealtimeStub;
 
   const TEXTS: Record<string, string> = {
     'notifications.kind_web_inquiries': 'Nové poptávky',
@@ -68,8 +72,10 @@ describe('AdminNotificationsService', () => {
     };
     alert = { open: jasmine.createSpy('open').and.returnValue(Promise.resolve()) };
     router = { url: '/admin/core/dashboard', events: new Subject<any>(), navigateByUrl: jasmine.createSpy('navigateByUrl') };
+    realtime = createRealtimeStub();
     TestBed.configureTestingModule({
       providers: [
+        { provide: AdminRealtimeService, useValue: realtime },
         { provide: DataHandler, useValue: dataHandler },
         { provide: AlertDialogService, useValue: alert },
         { provide: Router, useValue: router },
@@ -295,4 +301,50 @@ describe('AdminNotificationsService', () => {
   it('formats badges', () => {
     expect([0, 7, 99, 100, 2500].map(n => service.badge(n))).toEqual([null, '7', '99', '99+', '99+']);
   });
+
+  /**
+   * @description Instant updates (backlog B-02): a signal of a changed number, of a kind seen in
+   *   another tab or a re-connection asks at once (a burst once); while connected the polling is
+   *   rare (every 5 minutes), a lost connection brings the minute back at once.
+   * @input start + first answer; connected; 60 s; core.notifications.changed twice + .seen within
+   *   the debounce; resync; 5 min; connection lost.
+   * @output a request when connected; none after 60 s; one request for the burst; one for the
+   *   resync; one after 5 min; one at once when the connection is lost, then every minute.
+   */
+  it('asks at once on signals and rarely while connected', fakeAsync(() => {
+    service.start();
+    tick();
+    respond(kind('user-request', 1));
+    const calls = () => dataHandler.getQuietly.calls.count();
+
+    realtime.setState('connected');
+    tick();
+    expect(calls()).toBe(2);
+    respond(kind('user-request', 1));
+    tick(NOTIFICATIONS_POLL_MS);
+    expect(calls()).toBe(2);
+
+    realtime.emit('core.notifications.changed');
+    realtime.emit('core.notifications.changed');
+    realtime.emit('core.notifications.seen');
+    tick(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
+    expect(calls()).toBe(3);
+    respond(kind('user-request', 2));
+    realtime.resync();
+    tick(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
+    expect(calls()).toBe(4);
+    respond(kind('user-request', 2));
+
+    tick(NOTIFICATIONS_POLL_CONNECTED_MS - NOTIFICATIONS_POLL_MS - 2 * NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
+    expect(calls()).toBe(5);
+    respond(kind('user-request', 2));
+    realtime.setState('unavailable');
+    tick();
+    expect(calls()).toBe(6);
+    respond(kind('user-request', 2));
+    tick(NOTIFICATIONS_POLL_MS);
+    expect(calls()).toBe(7);
+    respond(kind('user-request', 2));
+    discardPeriodicTasks();
+  }));
 });

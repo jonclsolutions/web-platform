@@ -54,6 +54,15 @@ real pages on top of it.
   frontend manifest, a middleware answering 503 on the public routes and a guard → maintenance page
   (see the project portal); the core then shows its state on the page Applications and in the
   header of its dashboard (`appId` of the dashboard).
+- **Instant updates** (optional, backlog B-02): register the signal types in `realtimeSignals()`
+  of the API manifest (`<id>.<thing>.<change>`, e.g. `myapp.ticket.created`) and send them with
+  `Realtime::signal($type, ['ticket' => $ticket->id], AdminAudience::permission('<id>-tickets-view', '<id>'))`
+  (ids only – never data; a client audience of your own implements `Audience`). The admin page
+  listens with `inject(AdminRealtimeService).on('<id>.ticket.*')`, loads the data through its API
+  and keeps its polling (rarer while `state$` is `connected`, at once on `resync$`). New / changed
+  records of the kinds of the menu: `notificationModels()`; the maintenance switch:
+  `availabilityModels()` – the core then signals by itself. Tests: `$this->realtime` (RealtimeFake)
+  in the API, `ctx.realtime` (RealtimeStub) in the erp tests.
 - Every admin page has a sidebar item, `data.permission` and `data.help` (a manual page with the
   same permission) – `admin-navigation.config.spec.ts` and `KnowledgeBaseTest` check it.
 

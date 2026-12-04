@@ -24,13 +24,13 @@ describe('security-events.config', () => {
   /**
    * @description Every event type of the core has its label, "what happened" and "we recommend"
    *   in Czech and in English (17 types had none before 2026-11 and showed their technical key).
-   * @input CORE_EVENT_TYPE_VALUES (with the 4 probing types of issue #84); the `security-events`
-   *   sections of cz.json and en.json.
-   * @output 36 types; no type without event_<type>, explain_<type>_what or
+   * @input CORE_EVENT_TYPE_VALUES (with the 4 probing types of issue #84 and the refused realtime
+   *   channel of backlog B-02); the `security-events` sections of cz.json and en.json.
+   * @output 37 types; no type without event_<type>, explain_<type>_what or
    *   explain_<type>_recommendation.
    */
   it('has the texts of every core event type in both languages', () => {
-    expect(Config.CORE_EVENT_TYPE_VALUES.length).toBe(36);
+    expect(Config.CORE_EVENT_TYPE_VALUES.length).toBe(37);
     for (const [lang, file] of [['cz', adminCz], ['en', adminEn]] as const) {
       const section = (file as any)['security-events'];
       const missing = Config.CORE_EVENT_TYPE_VALUES.flatMap(type =>

@@ -25,7 +25,10 @@ import { ComponentFixture, TestBed, fakeAsync, tick, flush, discardPeriodicTasks
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 
-import { ProjectDetailComponent, THREAD_MESSAGES_POLL_SECONDS, THREAD_REFRESH_SECONDS } from './project-detail.component';
+import {
+  ProjectDetailComponent, THREAD_MESSAGES_POLL_CONNECTED_SECONDS, THREAD_MESSAGES_POLL_SECONDS, THREAD_REFRESH_CONNECTED_SECONDS,
+  THREAD_REFRESH_SECONDS, THREAD_SIGNAL_DEBOUNCE_MS,
+} from './project-detail.component';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 import { TEST_UPLOAD_RULES } from '../../../../../testing/upload-rules-stub';
 
@@ -954,6 +957,50 @@ describe('ProjectDetailComponent', () => {
       component.closeThread();
       tick(THREAD_MESSAGES_POLL_SECONDS * 1000);
       expect(dh().getQuietly).not.toHaveBeenCalled();
+      discardPeriodicTasks();
+    }));
+
+    /**
+     * @description Instant updates (backlog B-02): a signal of the conversations of THIS project
+     *   reloads the list and "Moje" at once (a burst once) and a signal of the open thread asks
+     *   for its new messages (also "přečteno klientem"); a signal of another project does nothing;
+     *   while connected the list is reloaded every 5 minutes and the open thread every 2 minutes.
+     * @input page of project 7, thread 3 open; message of project 7 / thread 3 twice; read of
+     *   project 8; connected; 60 s; 5 min.
+     * @output one silent list reload + my threads + one new-messages request; nothing for project
+     *   8; nothing after 60 s connected; the list after 5 min and the open thread after 2 min.
+     */
+    it('follows the signals of the conversations of the project', fakeAsync(() => {
+      init();
+      const message = { id: 10, author_type: 'customer' as const, author_label: null, body: 'Hi', is_internal: false, created_at: '2026-11-20 10:00:00' };
+      component.selectedThread = { ...threads()[0], customer_last_read_at: null, messages: [message] };
+      const reload = spyOn(component, 'loadThreads').and.callThrough();
+      const mine = spyOn(component, 'loadMyThreads').and.callThrough();
+      dh().getQuietly.calls.reset();
+      dh().getQuietly.and.returnValue(of({ messages: [], status: 'active', waiting_on: 'supplier', last_message_at: null, customer_last_read_at: '2026-11-20 10:04:00' }));
+      const newMessages = () => dh().getQuietly.calls.all().filter((c: jasmine.CallInfo<any>) => String(c.args[0]).includes('/new-messages')).length;
+
+      ctx.realtime.emit('portal.thread.message', { project: 7, thread: 3, message: 11 });
+      ctx.realtime.emit('portal.thread.read', { project: 7, thread: 3 });
+      tick(THREAD_SIGNAL_DEBOUNCE_MS);
+      expect(reload).toHaveBeenCalledOnceWith(true);
+      expect(mine).toHaveBeenCalledTimes(1);
+      expect(newMessages()).toBe(1);
+      expect(component.selectedThread!.customer_last_read_at).toBe('2026-11-20 10:04:00');
+
+      ctx.realtime.emit('portal.thread.read', { project: 8, thread: 3 });
+      tick(THREAD_SIGNAL_DEBOUNCE_MS);
+      expect(reload).toHaveBeenCalledTimes(1);
+
+      reload.calls.reset();
+      ctx.realtime.setState('connected');
+      tick(THREAD_REFRESH_SECONDS * 1000);
+      expect(reload).not.toHaveBeenCalled();
+      expect(newMessages()).toBe(1);
+      tick((THREAD_MESSAGES_POLL_CONNECTED_SECONDS - THREAD_REFRESH_SECONDS) * 1000);
+      expect(newMessages()).toBe(2);
+      tick((THREAD_REFRESH_CONNECTED_SECONDS - THREAD_MESSAGES_POLL_CONNECTED_SECONDS) * 1000);
+      expect(reload).toHaveBeenCalledOnceWith(true);
       discardPeriodicTasks();
     }));
 

@@ -1954,7 +1954,9 @@
               "items": [
                 "The choice applies only in this browser - set it separately in another browser or on another device.",
                 "The red numbers of unread records, the orange dots of work waiting for you and the grey dots of languages you are still preparing (a switched off language that lacks something) are always shown in the menu, even when the notices are off.",
-                "A notice holds only the number and the kind of records, never names or e-mails."
+                "A notice holds only the number and the kind of records, never names or e-mails.",
+                "The numbers of the menu and the notices appear within a few seconds of a new record (instant updates). Opening the page in one tab clears the number in your other tabs too. When the instant updates are not available, the numbers refresh every minute as before.",
+                "When somebody changes your permissions, the menu adjusts itself; a page you may no longer open is replaced by the Access denied page. When your sign-in ends elsewhere (a new password, a sign-in on another device, a blocked account), the open administration signs out within a few seconds and hides the data."
               ]
             }
           ]
@@ -4140,7 +4142,7 @@
             },
             {
               "type": "text",
-              "content": "Only an error of the last hour keeps the state orange; an older one stays only in the 24-hour count, so a fixed problem does not glow all day. The state and diagnosis refresh by themselves every 10 seconds while the page is open and the browser tab is active; the time of the last check is in the header next to the Refresh button. On a phone the diagnosis is folded under Show diagnostics."
+              "content": "Only an error of the last hour keeps the state orange; an older one stays only in the 24-hour count, so a fixed problem does not glow all day. The state and diagnosis refresh by themselves every 10 seconds while the page is open and the browser tab is active (every minute with the instant updates - a colleague switching maintenance on or off shows at once); the time of the last check is in the header next to the Refresh button. On a phone the diagnosis is folded under Show diagnostics."
             }
           ]
         },
@@ -4242,6 +4244,10 @@
                 {
                   "title": "Failed jobs",
                   "text": "Background jobs that failed in 24 hours. Warning from one, failure above 20."
+                },
+                {
+                  "title": "Instant updates (WebSocket)",
+                  "text": "The server of the instant updates (container realtime) answers and the signals of the last hour were delivered. When it does not answer it is a warning - the pages keep refreshing by polling. Switched off in .env (REALTIME_ENABLED=false) = not applicable."
                 },
                 {
                   "title": "Scheduler",

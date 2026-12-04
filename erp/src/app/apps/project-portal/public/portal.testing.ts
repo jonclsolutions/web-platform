@@ -24,6 +24,8 @@ import { provideUploadRulesStub } from '../../../../testing/upload-rules-stub';
 import { PROJECT_PORTAL_AVAILABLE_LANGUAGES, ProjectPortalLocalizationService } from './project-portal-localization.service';
 import { PortalSessionService } from './portal-session.service';
 import { PublicProject } from './portal.models';
+import { REALTIME_CONNECTION_FACTORY } from '../../../core/realtime/realtime-connection';
+import { RealtimeStub, createRealtimeStub } from '../../../../testing/realtime-stub';
 
 /** Project of the API: 3 steps (1 done, B active with a due date, A with a description), account 5. */
 export const testProject = (): PublicProject => ({
@@ -72,6 +74,8 @@ export interface PortalTestContext {
   /** Cached public configuration (siteSettingsValue$) - null until a test sets it. */
   siteSettings$: BehaviorSubject<any>;
   session: PortalSessionService;
+  /** Instant updates of the session (a stub - signals are emitted by the test). */
+  realtime: RealtimeStub;
 }
 
 /**
@@ -107,6 +111,7 @@ export function setUpPortal(options: { imports?: any[]; providers?: (Provider | 
     language$: new BehaviorSubject('cz'),
     translations$: new BehaviorSubject<any>({}),
     siteSettings$: new BehaviorSubject<any>(null),
+    realtime: createRealtimeStub(),
   } as PortalTestContext;
   const route = (url: string) => {
     const path = url.split('?')[0];
@@ -128,12 +133,13 @@ export function setUpPortal(options: { imports?: any[]; providers?: (Provider | 
         // Headers are passed on only when given (a background refresh, VP-10).
         get: (path: string, _p: unknown, h: unknown, context?: HttpContext) => portalRequest(context, () => (h ? ctx.get(path, h) : ctx.get(path))),
         getWithMeta: (path: string, _p: unknown, h: unknown, context?: HttpContext) => portalRequest(context, () => (h ? ctx.getWithMeta(path, h) : ctx.getWithMeta(path))),
-        post: (path: string, body: unknown, _h: unknown, context?: HttpContext) => portalRequest(context, () => ctx.post(path, body)),
+        post: (path: string, body: unknown, h: unknown, context?: HttpContext) => portalRequest(context, () => (h ? ctx.post(path, body, h) : ctx.post(path, body))),
         getFresh: () => of({ is_portal_active: true, maintenance_message: null }),
         getSiteSettings: () => ctx.getSiteSettings(),
         siteSettingsValue$: ctx.siteSettings$,
       } },
       provideUploadRulesStub(),
+      { provide: REALTIME_CONNECTION_FACTORY, useValue: () => ctx.realtime },
       { provide: ProjectPortalLocalizationService, useValue: {
         translations$: ctx.translations$, currentLanguage$: ctx.language$, availableLanguages: PROJECT_PORTAL_AVAILABLE_LANGUAGES,
         getValue: (k: string) => k, getCurrentLanguage: () => ctx.language$.value, setLanguage: jasmine.createSpy('setLanguage'),

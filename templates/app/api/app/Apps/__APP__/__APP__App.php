@@ -10,7 +10,9 @@
  * @note Add only what the application uses: retentionSources() (GDPR storage limitation),
  *   agendaSources() (dates in the admin calendar), uploadProfiles() / uploadFolders() (files),
  *   morphMap() (attachments), historyModels() (the history of records, with HasAuthorship +
- *   HasHistory on the models), middlewareAliases(), commands() - see AppManifest.
+ *   HasHistory on the models), middlewareAliases(), commands(), realtimeSignals() /
+ *   notificationModels() / availabilityModels() (instant updates - templates/app/README.md) - see
+ *   AppManifest.
  * @dependencies AppManifest; __APP__BaseDataSeeder, __APP__Log.
  */
 

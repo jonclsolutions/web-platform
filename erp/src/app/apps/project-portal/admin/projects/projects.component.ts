@@ -10,14 +10,16 @@
  * conversations, progress, approvals, updates, access, files and settings; the toolbar opens the
  * project templates (project-portal/projects/templates), the create form can start from a template. The table shows the responsible administrator
  * (assignee), the number of new client messages and of the threads waiting on the team per project;
- * the filter "My projects" keeps the projects of the signed-in administrator.
+ * the filter "My projects" keeps the projects of the signed-in administrator. The table reloads
+ * quietly on a signal of the conversations (instant updates, backlog B-02), so the unread numbers
+ * are always current.
  * @note A new project opens its Access sub-page, where the client accounts are added. Old links
  * `?open_project=<id>` open the project page. `?order_id=<id>` (button "Project" of the orders)
  * opens the project of that order (GET project-portal/projects?order_id=), or the create form
  * with the order preselected and its client name and contact filled in when it has none yet.
  */
 
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import * as Core from '../../../../shared/imports/core-providers';
@@ -27,6 +29,13 @@ import * as Config from './projects.config';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
 import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
+import { debounceTime, filter } from 'rxjs';
+import { AdminRealtimeService } from '../../../../core/realtime/admin-realtime.service';
+
+/** Signals of the conversations that change the Unread column (instant updates). */
+export const PROJECTS_RELOAD_SIGNALS = ['portal.thread.message', 'portal.thread.created', 'portal.thread.read'];
+/** A burst of signals reloads the table once (ms). */
+export const PROJECTS_SIGNAL_DEBOUNCE_MS = 2000;
 
 @Component({
   selector: 'app-projects',
@@ -60,6 +69,8 @@ export class ProjectsComponent extends BaseDataComponent<any> implements Core.On
 
   /** @description Administrators who can be responsible for a project (GET project-portal/projects/assignees). */
   private assignees: { id: number; full_name: string }[] = [];
+  /** Instant updates of the session (signals of the conversations). */
+  private readonly realtime = inject(AdminRealtimeService);
 
   graphColumns: GraphColumnOption[] = [];
 
@@ -130,6 +141,13 @@ export class ProjectsComponent extends BaseDataComponent<any> implements Core.On
     this.loadAssignees();
     // Clickable rows: the record popup, also `?record=ID` of a link or a reload.
     this.watchRecordParam();
+    // The Unread column follows the conversations (instant updates, backlog B-02): a message, a
+    // new thread or a read mark of any project reloads the table quietly (a burst once).
+    this.realtime.on('portal.thread.*').pipe(
+      filter(signal => PROJECTS_RELOAD_SIGNALS.includes(signal.type)),
+      debounceTime(PROJECTS_SIGNAL_DEBOUNCE_MS),
+      Core.takeUntil(this.destroy$)
+    ).subscribe(() => this.forceFullRefresh(this.currentActiveFilters));
   }
 
   /** @description Loads the possible assignees once for the create / edit form. */

@@ -17,7 +17,7 @@
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { PortalTestContext, failWith, fileEvent, setUpPortal, testFile, testProject, testThreadDetail } from '../../portal.testing';
-import { DRAFT_KEY_PREFIX } from '../../portal-session.service';
+import { DRAFT_KEY_PREFIX, PORTAL_POLL_CONNECTED_MS, PORTAL_POLL_INTERVAL_MS, PORTAL_SIGNAL_DEBOUNCE_MS } from '../../portal-session.service';
 import { MESSAGE_MAX_LENGTH, PortalThreadsComponent, THREAD_SEARCH_DEBOUNCE_MS } from './portal-threads.component';
 
 /** Removes the drafts of the portal from the tab storage. */
@@ -53,6 +53,44 @@ describe('PortalThreadsComponent', () => {
     fixture.destroy();
     discardPeriodicTasks();
   }
+
+  /**
+   * @description Instant updates (backlog B-02): a signal of the OPEN thread (a reply of the
+   *   supplier, its state) or a re-connection asks for its new messages at once; a signal of
+   *   another thread does not; while connected the polling of the open thread is every 5 minutes.
+   * @input openThread(1); connected; signal of thread 1 (new message 11); signal of thread 2;
+   *   resync; 15 s; 5 min.
+   * @output messages [10, 11] right after the signal; no request for thread 2; one for the resync;
+   *   none after 15 s; one after 5 min.
+   */
+  it('asks for the new messages of the open thread on a signal', fakeAsync(() => {
+    create();
+    threads.openThread(ctx.session.threads()[0]);
+    tick();
+    ctx.realtime.setState('connected');
+    tick();
+    const polls = () => ctx.getWithMeta.calls.all().filter(c => String(c.args[0]).includes('/new-messages')).length;
+    const before = polls();
+
+    ctx.replies['/new-messages'] = () => of({ data: [{ id: 11, body: 'New', author_type: 'admin', author_label: 'PM', created_at: '' }], meta: { status: 'active' } });
+    ctx.realtime.emit('portal.thread.message', { thread: 1, message: 11 });
+    tick(PORTAL_SIGNAL_DEBOUNCE_MS);
+    expect(threads.selectedThread!.messages!.map(m => m.id)).toEqual([10, 11]);
+    expect(polls()).toBe(before + 1);
+    ctx.replies['/new-messages'] = () => of({ data: [], meta: { status: 'active' } });
+    ctx.realtime.emit('portal.thread.message', { thread: 2, message: 20 });
+    tick(PORTAL_SIGNAL_DEBOUNCE_MS);
+    expect(polls()).toBe(before + 1);
+    ctx.realtime.resync();
+    tick(PORTAL_SIGNAL_DEBOUNCE_MS);
+    expect(polls()).toBe(before + 2);
+
+    tick(PORTAL_POLL_INTERVAL_MS);
+    expect(polls()).toBe(before + 2);
+    tick(PORTAL_POLL_CONNECTED_MS - PORTAL_POLL_INTERVAL_MS - 3 * PORTAL_SIGNAL_DEBOUNCE_MS);
+    expect(polls()).toBe(before + 3);
+    finish();
+  }));
 
   /**
    * @description Opening a thread loads the detail, clears its unread badge (also against the

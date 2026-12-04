@@ -32,6 +32,7 @@ use App\Apps\ProjectPortal\Services\ProjectPortalNotificationSource;
 use App\Apps\ProjectPortal\Services\ProjectPortalRetentionSource;
 use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
 use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
+use App\Apps\ProjectPortal\Support\PortalSignals;
 use App\Support\I18n\I18nText;
 use App\Support\Apps\AppAvailability;
 use App\Support\Apps\AppManifest;
@@ -140,6 +141,27 @@ final class ProjectPortalApp extends AppManifest
     public function notificationSources(): array
     {
         return [ProjectPortalNotificationSource::class];
+    }
+
+    /**
+     * @description See AppManifest::notificationModels() - new / changed records of the kinds of
+     *   the menu (instant updates).
+     */
+    public function notificationModels(): array
+    {
+        return [SalesOrder::class, SalesLead::class];
+    }
+
+    /** @description See AppManifest::realtimeSignals() - the conversations of the portal (PortalSignals). */
+    public function realtimeSignals(): array
+    {
+        return PortalSignals::TYPES;
+    }
+
+    /** @description See AppManifest::availabilityModels() - the maintenance switch of the application. */
+    public function availabilityModels(): array
+    {
+        return [ProjectPortalSetting::class];
     }
 
     /** @description See AppManifest::uploadProfiles(). */

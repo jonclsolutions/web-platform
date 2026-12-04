@@ -58,7 +58,7 @@
 # To diagnose a broken page, rename the header to Content-Security-Policy-Report-Only.
 (security_headers) {
 	header {
-		Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests; report-uri /api/csp-report"
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data:; connect-src 'self' wss://{$SITE_DOMAIN} https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests; report-uri /api/csp-report"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
@@ -111,6 +111,20 @@ www.{$SITE_DOMAIN} {
 			not path /.well-known/*
 		}
 		respond @hidden 404
+
+		# Instant updates (backlog B-02): the WebSocket of the browser → the container `realtime`
+		# (Laravel Reverb). Only /realtime/app/*: the HTTP API of the server (/realtime/apps/* -
+		# publishing, signed with the secret) and its health address stay inside the Docker network.
+		# stream_close_delay: a reload of Caddy keeps the open WebSockets for a while instead of
+		# cutting all of them at once (the browsers also reconnect spread over time).
+		@realtime path /realtime/app/*
+		handle @realtime {
+			reverse_proxy realtime:8080 {
+				stream_close_delay 5m
+			}
+		}
+		@realtimeInternal path /realtime /realtime/*
+		respond @realtimeInternal 404
 
 		# Old public addresses without a language (before 2026-11: /services, /shop/catalog …) → the
 		# same page in Czech, the language they were indexed in: a permanent redirect, so search

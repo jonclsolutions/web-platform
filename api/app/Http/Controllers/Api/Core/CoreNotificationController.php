@@ -34,6 +34,8 @@ use App\Services\Notifications\CoreNotificationSource;
 use App\Services\Notifications\NotificationContext;
 use App\Services\Notifications\NotificationSource;
 use App\Support\Apps\AppRegistry;
+use App\Support\Realtime\AdminAudience;
+use App\Support\Realtime\Realtime;
 use App\Support\Time\AppTime;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -78,8 +80,13 @@ class CoreNotificationController extends Controller
         $user = $request->user();
         $visible = array_column($this->kinds($user)['kinds'], 'kind');
         $now = now();
-        foreach (array_intersect(array_unique($validated['kinds']), $visible) as $kind) {
+        $marked = array_intersect(array_unique($validated['kinds']), $visible);
+        foreach ($marked as $kind) {
             CoreNotificationMark::where('user_id', $user->id)->where('kind', $kind)->update(['seen_at' => $now]);
+        }
+        if ($marked !== []) {
+            // the other open tabs of the account clear the numbers at once (instant updates)
+            Realtime::signal('core.notifications.seen', [], AdminAudience::sessionsOf($user));
         }
 
         return $this->respond($this->kinds($user));

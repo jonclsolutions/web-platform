@@ -648,7 +648,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Conversations show the threads of this project, split into Mine, Active, Closed and All. A thread with unread messages shows their number; opening it marks it read for the whole administration - only when someone who may answer the client opens it (a read-only colleague does not hide the unread messages from the assignee). An open thread shows Waiting on us or Waiting on the client and the thread assignee. The list refreshes itself every minute. An open thread adds its new messages every 15 s - from the client, replies of colleagues and their internal notes - and updates “read by the client”; new client messages are marked read by this. If you scrolled up in the messages, the position stays. A hidden browser tab checks nothing."
+              "content": "Conversations show the threads of this project, split into Mine, Active, Closed and All. A thread with unread messages shows their number; opening it marks it read for the whole administration - only when someone who may answer the client opens it (a read-only colleague does not hide the unread messages from the assignee). An open thread shows Waiting on us or Waiting on the client and the thread assignee. A new message of the client or a colleague, a new thread, a changed state or assignee and “read by the client” show at once thanks to the instant updates (within seconds). When the instant updates do not run, the list refreshes itself every minute and an open thread adds its new messages every 15 s - from the client, replies of colleagues and their internal notes - and updates “read by the client”; new client messages are marked read by this. If you scrolled up in the messages, the position stays. A hidden browser tab checks nothing."
             },
             {
               "type": "grid",
@@ -826,7 +826,7 @@
                 },
                 {
                   "label": "Working in the portal",
-                  "text": "The thread list (badges) is refreshed every 15 s, the open thread too - only in a visible tab and without extending the session. A failed refresh is just skipped; 401 ends the work and opens the sign-in. A message being written stays in the browser tab and comes back after a new sign-in."
+                  "text": "With the instant updates a new message of the supplier, a new thread or a changed state shows at once (within seconds) and the regular refresh runs every 5 minutes only as a safety net; without them the thread list (badges) is refreshed every 15 s, the open thread too - only in a visible tab and without extending the session. A failed refresh is just skipped; 401 ends the work and opens the sign-in. A message being written stays in the browser tab and comes back after a new sign-in."
                 },
                 {
                   "label": "Logout",

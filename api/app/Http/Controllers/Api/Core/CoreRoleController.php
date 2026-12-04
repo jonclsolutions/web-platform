@@ -18,6 +18,8 @@
 
 namespace App\Http\Controllers\Api\Core;
 
+use App\Support\Realtime\AdminAudience;
+use App\Support\Realtime\Realtime;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Core\CoreRole\StoreCoreRoleRequest;
 use App\Http\Requests\Core\CoreRole\SyncRolePermissionsRequest;
@@ -182,6 +184,10 @@ class CoreRoleController extends Controller
         $removed = array_values(array_diff($before, $after));
         sort($added);
         sort($removed);
+        if ($added || $removed) {
+            // the open tabs of its accounts reload the permissions and the menu (instant updates)
+            Realtime::signal('auth.permissions.changed', [], AdminAudience::users($role->users()->pluck('users.id')->all()));
+        }
 
         $this->logAction(
             $request,

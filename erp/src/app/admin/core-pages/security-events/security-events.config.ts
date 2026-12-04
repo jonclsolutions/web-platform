@@ -37,7 +37,7 @@ export const CORE_EVENT_TYPE_VALUES: readonly string[] = [
   'account_activation_token_invalid', 'account_activation_blocked_account', 'invalid_signed_url',
   'unauthenticated_access_attempt', 'permission_denied', 'user_create_domain_not_whitelisted',
   'user_update_domain_not_whitelisted', 'scan_probe', 'method_not_allowed',
-  'path_traversal_attempt', 'csp_violation',
+  'path_traversal_attempt', 'csp_violation', 'realtime_channel_denied',
   // Exploring the server, by a bot or by hand (RequestInspector, issue #84).
   'tool_signature', 'resource_enumeration', 'injection_attempt', 'malformed_request',
 ];

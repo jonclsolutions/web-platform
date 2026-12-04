@@ -10,6 +10,8 @@
 #     app        PHP-FPM + Laravel (requests)
 #     queue      php artisan queue:work (e-mails, imports)
 #     scheduler  php artisan schedule:work (GDPR clean-up, reminders)
+#     realtime   php artisan reverb:start - WebSocket server of the instant updates (signals only,
+#                backlog B-02); Caddy serves /realtime/app/* to it, its HTTP API stays internal
 #     db         MariaDB 10.11 - only on the internal network, no published port
 #     redis      Redis 8 - the cache of Laravel (rate limits, sign-in locks, e-mail cooldowns,
 #                cache locks); memory only, no persistence, only on the internal network
@@ -29,7 +31,11 @@
 #   of dev/.env.example; a new major version is a planned change (backup first).
 # @note Memory limits keep the whole stack within the 4 GB of the FORPSI VPS 2-4 with room for
 #   the system and the backups: db 768 MB, app 512 MB, queue 256 MB, scheduler 192 MB, proxy 128 MB,
-#   redis 96 MB (Redis itself at most 64 MB, the oldest keys are dropped first).
+#   realtime 128 MB, redis 96 MB (Redis itself at most 64 MB, the oldest keys are dropped first).
+# @note realtime: REALTIME_ENABLED=false in .env switches the instant updates off - deploy.sh then
+#   runs the service with 0 containers (REALTIME_SCALE) and every page keeps its polling. The
+#   credentials of the realtime server are derived from APP_KEY (api/config/realtime.php) - no
+#   new secret in .env.
 # @note Redis (audit of the public part 2026-11): CACHE_STORE / REDIS_HOST are set here, not in
 #   .env. REDIS_PASSWORD of .env protects it (written by provision.sh; on an older installation add
 #   it before the release - deploy/deploy_workflow.md, chapter "Redis"); without it Redis still
@@ -123,6 +129,22 @@ services:
     command: ["scheduler"]
     healthcheck: { disable: true }
     mem_limit: 192m
+
+  # WebSocket server of the instant updates (Laravel Reverb, api/config/reverb.php). Only signals
+  # (a type and ids) pass through it, the data stay behind the API. REALTIME_SCALE is set by
+  # deploy.sh from REALTIME_ENABLED (1 / 0).
+  realtime:
+    <<: *api
+    command: ["realtime"]
+    scale: ${REALTIME_SCALE:-1}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/realtime/up') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    stop_grace_period: 10s
+    mem_limit: 128m
 
   db:
     image: mariadb:10.11@sha256:e5fe75b2b9de0eb9f6f9a4d9c97272fb3a7480e389ccd487a786bab2a12cc0d7

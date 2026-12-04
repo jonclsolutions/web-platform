@@ -45,6 +45,7 @@ return [
         Checks\CacheCheck::class,
         Checks\QueueWorkerCheck::class,
         Checks\FailedJobsCheck::class,
+        Checks\RealtimeCheck::class,
         Checks\SchedulerCheck::class,
         Checks\DiskSpaceCheck::class,
         Checks\StorageCheck::class,

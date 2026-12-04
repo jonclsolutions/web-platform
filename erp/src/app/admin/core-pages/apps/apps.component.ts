@@ -16,17 +16,18 @@
  *   "Manage", which opens the first page of the application the user may open. The cards keep
  *   fixed columns, so the states line up whether a card has the switch or not; on a phone the
  *   diagnosis is folded under a button. The states refresh themselves every 10 s while the tab is
- *   visible (AppStatusService.poll); the header shows when they were checked.
+ *   visible (AppStatusService.poll; every 60 s while the instant updates are connected - a changed
+ *   state comes as a signal at once); the header shows when they were checked.
  * @dependencies AdminModulesService (which applications / landing page / log page),
  *   AppStatusService (state, texts and diagnosis, `core/apps/status`), AppStatusControlComponent
  *   (switch), AdminLocalizationService (section `apps`, `app-status`; names and descriptions in
- *   `admin-layout`), AdminIconComponent, PageHeaderComponent.
+ *   `admin-layout`), AdminIconComponent, PageHeaderComponent, AdminRealtimeService.
  * @note No permission - the page lists only what the user may open (nothing without any application).
  */
 
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, timer } from 'rxjs';
+import { distinctUntilChanged, filter, map, merge, switchMap, timer } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
@@ -36,6 +37,7 @@ import { PageHeaderComponent } from '../../components/page-header/page-header.co
 import { AppManifest } from '../../../apps/apps.registry';
 import { AppStatus, AppStatusService, AppTone } from '../../components/app-status/app-status.service';
 import { AppStatusControlComponent } from '../../components/app-status/app-status-control.component';
+import { AdminRealtimeService } from '../../../core/realtime/admin-realtime.service';
 
 /** One row of the page. */
 export interface AppCard {
@@ -57,6 +59,11 @@ export interface AppCard {
 export class AppsComponent implements OnInit {
   /** Interval of the automatic refresh of the states and the diagnosis (ms). */
   static readonly POLL_INTERVAL_MS = 10_000;
+  /**
+   * Interval while the instant updates are connected: a change of the maintenance switch comes
+   * as a signal (core.apps.changed) at once; the health is measured, so it is still asked for.
+   */
+  static readonly POLL_CONNECTED_MS = 60_000;
   /** Format of the dates of the diagnosis (with the year - a last error may be months old). */
   static readonly DATE_FORMAT = 'd. M. yyyy HH:mm';
   /** Query of the log link: only the errors (AuditLogPageComponent preset). */
@@ -72,15 +79,25 @@ export class AppsComponent implements OnInit {
   private readonly modules = inject(AdminModulesService);
   private readonly destroyRef = inject(DestroyRef);
   readonly status = inject(AppStatusService);
+  private readonly realtime = inject(AdminRealtimeService);
 
   /**
    * @description Loads the states, then refreshes them quietly every 10 s while the page is open
-   *   and the browser tab is visible (a hidden tab sends nothing).
+   *   and the browser tab is visible (a hidden tab sends nothing) - every 60 s while the instant
+   *   updates are connected, whose signal core.apps.changed (a colleague switched an application
+   *   to maintenance …) refreshes them at once.
    */
   ngOnInit(): void {
     this.status.load(true);
-    timer(AppsComponent.POLL_INTERVAL_MS, AppsComponent.POLL_INTERVAL_MS)
-      .pipe(filter(() => !document.hidden), takeUntilDestroyed(this.destroyRef))
+    this.realtime.state$.pipe(
+      map(state => (state === 'connected' ? AppsComponent.POLL_CONNECTED_MS : AppsComponent.POLL_INTERVAL_MS)),
+      distinctUntilChanged(),
+      switchMap(every => timer(every, every)),
+      filter(() => !document.hidden),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.status.poll());
+    merge(this.realtime.on('core.apps.changed'), this.realtime.resync$)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.status.poll());
   }
 

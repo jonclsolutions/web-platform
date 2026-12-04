@@ -14,11 +14,11 @@
  *   params), Router.navigate (spy), sessionStorage (removal of the legacy stored passwords)
  */
 
-import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { ProjectsComponent } from './projects.component';
+import { PROJECTS_SIGNAL_DEBOUNCE_MS, ProjectsComponent } from './projects.component';
 import {
   CHECKPOINT_STATUS_VALUES, PROJECT_PLATFORM_VALUES, PROJECT_STATUS_VALUES, PROJECT_VISIBILITY_VALUES,
   createCheckpointStatusLabels, projectDefaultsFromOrder
@@ -182,6 +182,28 @@ describe('ProjectsComponent', () => {
       expect(navigate).not.toHaveBeenCalled();
       component.refreshData();
       expect(ctx.genericTable.getPaginatedData.calls.mostRecent().args[0]).toBe('project-portal/projects');
+      discardPeriodicTasks();
+    }));
+
+    /**
+     * @description Instant updates (backlog B-02): a message, a new thread or a read mark of any
+     *   project reloads the table quietly once per burst (the Unread column); a changed state of
+     *   a thread does not.
+     * @input  ngOnInit(); portal.thread.message twice + portal.thread.read; then portal.thread.updated.
+     * @output forceFullRefresh once after the debounce; not again for the update.
+     */
+    it('reloads the table on signals of the conversations', fakeAsync(() => {
+      ctx.genericTable.getPaginatedData.and.returnValue(of(paginated([])));
+      component.ngOnInit();
+      const refresh = spyOn(component as any, 'forceFullRefresh');
+      ctx.realtime.emit('portal.thread.message', { project: 7, thread: 1 });
+      ctx.realtime.emit('portal.thread.message', { project: 8, thread: 2 });
+      ctx.realtime.emit('portal.thread.read', { project: 7, thread: 1 });
+      tick(PROJECTS_SIGNAL_DEBOUNCE_MS);
+      expect(refresh).toHaveBeenCalledTimes(1);
+      ctx.realtime.emit('portal.thread.updated', { project: 7, thread: 1 });
+      tick(PROJECTS_SIGNAL_DEBOUNCE_MS);
+      expect(refresh).toHaveBeenCalledTimes(1);
       discardPeriodicTasks();
     }));
 

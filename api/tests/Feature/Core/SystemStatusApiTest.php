@@ -237,7 +237,7 @@ class SystemStatusApiTest extends TestCase
      *   the core log; a second click within a minute - also by another sysadmin - is refused with
      *   the seconds to wait; after the minute it runs again.
      * @input POST check; POST again (another sysadmin); GET overview; 61 s later POST.
-     * @output 201 trigger manual with the 17 checks in the configured order + core log row; 429
+     * @output 201 trigger manual with the 18 checks in the configured order + core log row; 429
      *   CHECK_TOO_SOON, retry_after 1-60 and the Retry-After header; manual_retry_after > 0; 201.
      */
     public function test_check_now(): void
@@ -247,7 +247,7 @@ class SystemStatusApiTest extends TestCase
         $run = $this->postJson('/api/core/system-status/check')->assertCreated()->json('data');
         $this->assertSame('manual', $run['trigger']);
         $this->assertSame(
-            ['database', 'migrations', 'cache', 'queue_worker', 'failed_jobs', 'scheduler', 'disk_space', 'storage', 'backups', 'containers', 'system_updates', 'host_status', 'certificate', 'environment', 'mail', 'version', 'report'],
+            ['database', 'migrations', 'cache', 'queue_worker', 'failed_jobs', 'realtime', 'scheduler', 'disk_space', 'storage', 'backups', 'containers', 'system_updates', 'host_status', 'certificate', 'environment', 'mail', 'version', 'report'],
             array_column($run['checks'], 'key')
         );
         $this->assertCoreLog('system_check_run', 'System checks run by hand');

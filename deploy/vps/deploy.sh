@@ -74,9 +74,22 @@ die()  { printf '\e[31mERROR: %s\e[0m\n' "$*" >&2; exit 1; }
 trap 'die "unexpected failure at line $LINENO: $BASH_COMMAND"' ERR
 
 # -----------------------------------------------------------------------------
-# @description docker compose of this installation (project directory /srv/app, its .env).
+# @description docker compose of this installation (project directory /srv/app, its .env). The
+# container `realtime` (instant updates, backlog B-02) runs only while REALTIME_ENABLED is on -
+# compose.yaml scales it by REALTIME_SCALE (1 / 0); a compose.yaml without the service ignores it.
 # -----------------------------------------------------------------------------
-dc() { docker compose --project-directory "$APP_DIR" -f "$COMPOSE_FILE" "$@"; }
+dc() { REALTIME_SCALE="$(realtime_scale)" docker compose --project-directory "$APP_DIR" -f "$COMPOSE_FILE" "$@"; }
+
+# -----------------------------------------------------------------------------
+# @description Whether the instant updates are on (REALTIME_ENABLED of .env; empty = on, the
+# default of api/config/realtime.php).
+# -----------------------------------------------------------------------------
+realtime_enabled() { [[ ! "$(env_get REALTIME_ENABLED)" =~ ^(false|0|off|no)$ ]]; }
+
+# -----------------------------------------------------------------------------
+# @description Number of `realtime` containers (1 on, 0 off).
+# -----------------------------------------------------------------------------
+realtime_scale() { if realtime_enabled; then echo 1; else echo 0; fi; }
 
 # -----------------------------------------------------------------------------
 # @description Value of KEY in /srv/app/.env (last occurrence, without quotes / \r).
@@ -207,6 +220,12 @@ check_env() {
     fi
     v="$(env_get CACHE_STORE)"
     [[ -n "$v" && "$v" != "redis" ]] && warnings+=("CACHE_STORE=$v in .env is ignored - compose.yaml uses Redis; remove the line")
+
+    # --- instant updates (realtime) ---
+    v="$(env_get REALTIME_ENABLED)"
+    [[ -z "$v" || "$v" =~ ^(true|false|1|0|on|off|yes|no)$ ]] \
+        || errors+=("REALTIME_ENABLED must be true or false (is '$v')")
+    realtime_enabled || warnings+=("REALTIME_ENABLED is off - no instant updates, every page uses its polling")
 
     # --- shop ---
     [[ "$(env_get SHOP_PAYMENT_SIMULATION)" =~ ^(true|1|on|yes)$ ]] && errors+=("SHOP_PAYMENT_SIMULATION is on - anybody could mark orders as paid")
@@ -403,6 +422,23 @@ smoke_test() {
         return 1
     fi
     info "/wp-login.php = 404 of the security monitoring"
+
+    # Instant updates: the server answers inside the network (the API publishes there), its
+    # internal addresses are not served by Caddy (only the WebSocket /realtime/app/* is).
+    if realtime_enabled; then
+        if ! dc exec -T app php -r "exit(@file_get_contents('http://realtime:8080/realtime/up') === false ? 1 : 0);" >/dev/null 2>&1; then
+            warn "the realtime server does not answer inside the network (docker compose logs realtime; is laravel/reverb installed?)"
+            return 1
+        fi
+        info "realtime server OK"
+        if dc exec -T proxy wget -q --spider http://127.0.0.1:8080/realtime/up >/dev/null 2>&1; then
+            warn "/realtime/up is served from outside - it must be 404 (Caddyfile @realtimeInternal)"
+            return 1
+        fi
+        info "/realtime/* except the WebSocket = 404"
+    else
+        info "realtime switched off (REALTIME_ENABLED) - not checked"
+    fi
 
     domain="$(env_get SITE_DOMAIN)"
     if curl --silent --fail --max-time 10 --resolve "$domain:443:127.0.0.1" -o /dev/null "https://$domain/api/version"; then

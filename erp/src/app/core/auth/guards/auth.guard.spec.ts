@@ -152,6 +152,26 @@ describe('AuthGuard', () => {
   });
 
   /**
+   * @description The page already open is checked again after its permissions changed (instant
+   *   updates): every route of the current state from the root; the first refused one decides.
+   * @input current state /admin/core/users (leaf needs 'users'): granted {users}; then nothing.
+   * @output null; the 403 page with deniedUrl '/admin/core/users'.
+   */
+  it('checks the open page again', () => {
+    const leaf = leafSnap('users', 'users');
+    const chain = leaf.pathFromRoot;
+    chain.forEach((node, i) => ((node as any).firstChild = chain[i + 1] ?? null));
+    const router = TestBed.inject(Router) as any;
+    router.url = '/admin/core/users';
+    router.routerState = { snapshot: { root: chain[0] } };
+
+    perms.granted = new Set(['users']);
+    expect(guard.recheckCurrent()).toBeNull();
+    perms.granted = new Set();
+    expectForbidden(guard.recheckCurrent(), '/admin/core/users');
+  });
+
+  /**
    * @description The refused ENTRY page (target of the '' redirect, opened automatically after
    *   login) redirects silently to the first accessible page: sibling (redirects, '**', ':param',
    *   guarded and error-page routes skipped; groups searched), then an ancestor; nothing

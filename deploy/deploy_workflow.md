@@ -606,3 +606,27 @@ jeho kontejneru, z `.env` přečte jen `SITE_DOMAIN` a `RELEASE`).
 - Může se jednou zeptat na passphrase klíče (zvlášť pro `deploy` a pro root), pokud ji nemáš
   v `ssh-agent`.
 - Doporučení: po každém vydání a jednou týdně.
+
+## 18. Okamžité aktualizace – realtime (WebSocket)
+
+Kontejner `realtime` (Laravel Reverb) posílá otevřené administraci a portálu klienta krátké
+**signály** („ve vlákně 12 je nová zpráva“, „změnila se čísla v menu“, „tvoje relace skončila“).
+Data v nich nejsou nikdy – prohlížeč si je načte přes běžné API, které kontroluje oprávnění.
+Zadání a plán: `claude/websocket-realtime-zadani-2026-11.md`, `claude/websocket-realtime-plan-2026-12.md`.
+
+| Co | Jak |
+|---|---|
+| Zapnutí | `REALTIME_ENABLED=true` v `/srv/app/.env` (výchozí); `false` = `deploy.sh` kontejner nespustí (`REALTIME_SCALE=0`), stránky jedou na pollingu jako dřív |
+| Klíče | **nic nastavovat** – klíč a secret se odvozují z `APP_KEY` (`api/config/realtime.php`); `REVERB_APP_KEY` / `REVERB_APP_SECRET` je jen přepíší |
+| Cesta | prohlížeč `wss://<doména>/realtime/app/<klíč>` → Caddy → `realtime:8080`; zbytek `/realtime/*` (HTTP API serveru, `/realtime/up`) je zvenku 404 – publikuje jen API uvnitř sítě Dockeru |
+| Paměť | `mem_limit: 128m` |
+| Spojení | každá otevřená karta = 1 trvalé spojení; počítá se do limitu spojení na IP (`CONN_LIMIT`, kap. 16.3) |
+| Kontrola | `deploy.sh` smoke test (server odpovídá uvnitř sítě, `/realtime/up` zvenku 404), Core → Stav systému „Okamžité aktualizace“, `verify.sh` (kontejner běží / healthy) |
+| Logy | `docker compose logs realtime` – bez obsahu zpráv; selhání odeslání loguje API jen s typem signálu |
+
+**Před prvním vydáním s realtime (jednou, v repozitáři):** balíček serveru do `api/composer.json` a
+`composer.lock` – `cd api && composer require laravel/reverb:^1.6`, commit obou souborů. Bez něj
+kontejner `realtime` nenaběhne, `docker compose up --wait` selže a vydání se vrátí (rollback) –
+nebo dočasně `REALTIME_ENABLED=false`.
+
+Výpadek realtime **nic nerozbije**: stránky poznají, že spojení neběží, a obnovují data jako dřív.

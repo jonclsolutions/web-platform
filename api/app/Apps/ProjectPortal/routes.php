@@ -31,6 +31,7 @@ use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalLogController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalMaintenanceController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalPreferenceController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPublicController;
+use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalRealtimeController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectTemplateController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectThreadController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectUpdateController;
@@ -70,6 +71,9 @@ Route::middleware('project-portal.active')->group(function () {
         ->group(function () {
             Route::get('/',       [ProjectPublicController::class, 'me'])->name(PortalCookie::ROUTE);
             Route::post('logout', [ProjectPublicController::class, 'logout']);
+            // Instant updates of this client session (sent as background requests - VP-10).
+            Route::get('realtime', [ProjectPortalRealtimeController::class, 'config']);
+            Route::post('realtime/auth', [ProjectPortalRealtimeController::class, 'auth']);
 
             Route::get('threads',            [ProjectPublicController::class, 'threadsIndex']);
             Route::get('threads/{threadId}', [ProjectPublicController::class, 'threadShow']);

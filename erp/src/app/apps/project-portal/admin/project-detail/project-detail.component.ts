@@ -41,7 +41,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, exhaustMap, filter, firstValueFrom, interval, map } from 'rxjs';
+import {
+  EMPTY, catchError, debounceTime, distinctUntilChanged, exhaustMap, filter, firstValueFrom, interval, map, merge, switchMap,
+} from 'rxjs';
+import { AdminRealtimeService } from '../../../../core/realtime/admin-realtime.service';
 import { DataHandler } from '../../../../core/services/data-handler.service';
 import { GenericTableService } from '../../../../core/services/generic-table.service';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
@@ -235,6 +238,16 @@ export const THREAD_REFRESH_SECONDS = 60;
 /** @description Seconds between two checks for new messages of the open thread (as the client portal). */
 export const THREAD_MESSAGES_POLL_SECONDS = 15;
 
+/**
+ * @description The same intervals while the instant updates are connected (backlog B-02): the
+ *   signals of the conversations bring the changes at once, the polling only catches a lost one.
+ */
+export const THREAD_REFRESH_CONNECTED_SECONDS = 300;
+export const THREAD_MESSAGES_POLL_CONNECTED_SECONDS = 120;
+
+/** @description Signals of a burst are answered with one request (ms). */
+export const THREAD_SIGNAL_DEBOUNCE_MS = 300;
+
 /** @description Distance from the bottom (px) within which the message list follows new messages. */
 const FOLLOW_NEW_MESSAGES_PX = 80;
 
@@ -280,6 +293,8 @@ export class ProjectDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  /** Instant updates of the session - signals of the conversations of this project (backlog B-02). */
+  private readonly realtime = inject(AdminRealtimeService);
 
   projectId = 0;
   project: any | null = null;
@@ -457,12 +472,34 @@ export class ProjectDetailComponent implements OnInit {
     this.loadFiles();
     this.loadThreads();
     this.loadMyThreads();
-    interval(THREAD_REFRESH_SECONDS * 1000)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    // The intervals follow the instant updates: rare while connected, as before otherwise.
+    const connected$ = this.realtime.state$.pipe(map(state => state === 'connected'), distinctUntilChanged());
+    connected$
+      .pipe(
+        switchMap(connected => interval((connected ? THREAD_REFRESH_CONNECTED_SECONDS : THREAD_REFRESH_SECONDS) * 1000)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe(() => this.loadThreads(true));
+    // Signals of the conversations of THIS project (a message of the client or a colleague, a new
+    // thread, a state, an assignee, a read mark) and a re-connection: the list and "Moje" at once.
+    const projectSignals$ = this.realtime.on('portal.thread.*').pipe(filter(signal => signal.ids['project'] === this.projectId));
+    merge(projectSignals$, this.realtime.resync$)
+      .pipe(debounceTime(THREAD_SIGNAL_DEBOUNCE_MS), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadThreads(true);
+        this.loadMyThreads();
+      });
     // New messages of the open thread - only while one is open and loaded and the tab is visible;
     // a poll still running skips the next tick, a failed one is quiet (the next one tries again).
-    interval(THREAD_MESSAGES_POLL_SECONDS * 1000)
+    // A signal of the open thread (also "přečteno klientem") asks at once.
+    const messageTicks$ = connected$.pipe(
+      switchMap(connected => interval((connected ? THREAD_MESSAGES_POLL_CONNECTED_SECONDS : THREAD_MESSAGES_POLL_SECONDS) * 1000))
+    );
+    const openThreadSignals$ = merge(
+      projectSignals$.pipe(filter(signal => signal.ids['thread'] === this.selectedThread?.id)),
+      this.realtime.resync$
+    ).pipe(debounceTime(THREAD_SIGNAL_DEBOUNCE_MS));
+    merge(messageTicks$, openThreadSignals$)
       .pipe(
         filter(() => !!this.selectedThread && !this.threadLoading && !document.hidden),
         exhaustMap(() => this.pollNewMessages()),

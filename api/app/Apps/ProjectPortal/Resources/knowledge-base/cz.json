@@ -648,7 +648,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Konverzace ukazují vlákna tohoto projektu, rozdělená na Moje, Aktivní, Uzavřené a Vše. Vlákno s nepřečtenými zprávami má u sebe počet; otevřením se označí jako přečtené pro celou administraci – jen když ho otevře někdo, kdo smí klientovi odpovídat (kolega jen se čtením nepřečtené zprávy řešiteli neschová). U otevřeného vlákna je štítek Čeká na nás nebo Čeká na klienta a jméno řešitele vlákna. Seznam se sám obnovuje každou minutu. Otevřené vlákno se každých 15 s doplní o nové zprávy – klienta, odpovědi kolegů i jejich interní poznámky – a aktualizuje se u něj „přečteno klientem“; nové zprávy klienta se tím označí jako přečtené. Pokud jste v seznamu zpráv odrolovali nahoru, pozice zůstane. Na skryté kartě prohlížeče se nic nekontroluje."
+              "content": "Konverzace ukazují vlákna tohoto projektu, rozdělená na Moje, Aktivní, Uzavřené a Vše. Vlákno s nepřečtenými zprávami má u sebe počet; otevřením se označí jako přečtené pro celou administraci – jen když ho otevře někdo, kdo smí klientovi odpovídat (kolega jen se čtením nepřečtené zprávy řešiteli neschová). U otevřeného vlákna je štítek Čeká na nás nebo Čeká na klienta a jméno řešitele vlákna. Nová zpráva klienta i kolegy, nové vlákno, změna stavu nebo řešitele a „přečteno klientem“ se díky okamžitým aktualizacím ukážou hned (do pár sekund). Když okamžité aktualizace neběží, seznam se sám obnovuje každou minutu a otevřené vlákno se každých 15 s doplní o nové zprávy – klienta, odpovědi kolegů i jejich interní poznámky – a aktualizuje se u něj „přečteno klientem“; nové zprávy klienta se tím označí jako přečtené. Pokud jste v seznamu zpráv odrolovali nahoru, pozice zůstane. Na skryté kartě prohlížeče se nic nekontroluje."
             },
             {
               "type": "grid",
@@ -826,7 +826,7 @@
                 },
                 {
                   "label": "Práce v portálu",
-                  "text": "Seznam vláken (odznaky) se obnovuje každých 15 s, otevřené vlákno také – jen na viditelné záložce a bez prodloužení session. Neúspěšné obnovení se jen přeskočí; 401 ukončí práci a otevře přihlášení. Rozepsaná zpráva zůstane v záložce prohlížeče a po novém přihlášení se vrátí."
+                  "text": "S okamžitými aktualizacemi se nová zpráva dodavatele, nové vlákno nebo změna stavu ukáže hned (do pár sekund) a pravidelné obnovení běží jen každých 5 minut jako pojistka; bez nich se seznam vláken (odznaky) obnovuje každých 15 s, otevřené vlákno také – jen na viditelné záložce a bez prodloužení session. Neúspěšné obnovení se jen přeskočí; 401 ukončí práci a otevře přihlášení. Rozepsaná zpráva zůstane v záložce prohlížeče a po novém přihlášení se vrátí."
                 },
                 {
                   "label": "Odhlášení",

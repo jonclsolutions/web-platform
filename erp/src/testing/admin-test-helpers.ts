@@ -34,6 +34,8 @@ import { TableRefreshBusService } from '../app/core/services/table-refresh-bus.s
 import { LocalizationService } from '../app/shared/services/localization.service';
 import { PublicDataService } from '../app/shared/services/public-data.service';
 import { provideUploadRulesStub } from './upload-rules-stub';
+import { AdminRealtimeService } from '../app/core/realtime/admin-realtime.service';
+import { RealtimeStub, createRealtimeStub } from './realtime-stub';
 
 // The admin formats dates and money with 'cs-CZ' (registered in app.config.ts in the app).
 registerLocaleData(localeCs, 'cs-CZ');
@@ -215,6 +217,8 @@ export interface AdminTestContext {
   alert: jasmine.SpyObj<AlertDialogService>;
   confirm: jasmine.SpyObj<ConfirmDialogService>;
   refreshAll$: Subject<void>;
+  /** Instant updates of the session (AdminRealtimeService) - no WebSocket in the tests. */
+  realtime: RealtimeStub;
 }
 
 /**
@@ -236,9 +240,10 @@ export function createAdminTestContext(options: { granted?: string[] | 'all'; lo
   confirm.open.and.returnValue(Promise.resolve(true));
   const refreshAll$ = new Subject<void>();
   const refreshBus = { refreshAll$: refreshAll$.asObservable(), triggerGlobalRefresh: jasmine.createSpy('triggerGlobalRefresh') };
+  const realtime = createRealtimeStub();
 
   return {
-    i18n, permissions, auth, dataHandler, genericTable, alert, confirm, refreshAll$,
+    i18n, permissions, auth, dataHandler, genericTable, alert, confirm, refreshAll$, realtime,
     providers: [
       provideRouter([]),
       provideHttpClient(),
@@ -251,6 +256,7 @@ export function createAdminTestContext(options: { granted?: string[] | 'all'; lo
       { provide: AlertDialogService, useValue: alert },
       { provide: ConfirmDialogService, useValue: confirm },
       { provide: TableRefreshBusService, useValue: refreshBus },
+      { provide: AdminRealtimeService, useValue: realtime },
       provideUploadRulesStub()
     ]
   };

@@ -134,6 +134,21 @@ final class ShopApp extends AppManifest
         return [ShopNotificationSource::class];
     }
 
+    /**
+     * @description See AppManifest::notificationModels() - new / changed records of the kinds of
+     *   the menu (instant updates).
+     */
+    public function notificationModels(): array
+    {
+        return [ShopOrder::class, ShopProduct::class, ShopProductVariant::class];
+    }
+
+    /** @description See AppManifest::availabilityModels() - the maintenance switch of the application. */
+    public function availabilityModels(): array
+    {
+        return [ShopSiteSetting::class];
+    }
+
     /** @description See AppManifest::translationPermission(). */
     public function translationPermission(): ?string
     {

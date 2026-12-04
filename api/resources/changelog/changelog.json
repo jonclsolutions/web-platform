@@ -157,6 +157,30 @@
             "area": "web",
             "part": "admin",
             "text": "Inquiries, job applications and sales orders created in the administration show the consent as \"not required (created in the administration)\" instead of \"not recorded\"."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Instant updates over WebSocket: a new container realtime (Laravel Reverb) sends short signals (what changed, never data) to the open administration and client portal. Keys come from APP_KEY, REALTIME_ENABLED=false switches it off; new check in System status."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Instant updates in the administration: menu numbers and notices appear within seconds and clear in all your tabs, a sign-in ended elsewhere signs the tab out at once, changed permissions update the menu, Applications show maintenance changes at once."
+        },
+        {
+            "type": "added",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Conversations: a new message of the client or a colleague, a new thread, a changed state or assignee and \"read by the client\" show within seconds on the project page and in the Unread column of the projects - no more waiting a minute."
+        },
+        {
+            "type": "added",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Conversations: a reply of the supplier, a new thread or a changed state show within seconds in the open portal; an ended sign-in (password reset, removed account, private project) opens the login at once."
         }
     ],
     "releases": [

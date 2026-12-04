@@ -849,6 +849,13 @@ summary() {
     else
         warn "PHP of the dev image does not satisfy api/composer.lock – run './dev.sh composer check-platform-reqs --lock'"
     fi
+    # Instant updates (backlog B-02): the WebSocket server is the package laravel/reverb; without it
+    # the container realtime waits and every page uses its polling.
+    if [[ -d "$API_DIR/vendor/laravel/reverb" ]]; then
+        info "laravel/reverb installed – instant updates run in the container realtime"
+    else
+        warn "laravel/reverb is not installed – instant updates are off locally (cd api && composer require laravel/reverb)"
+    fi
 
     local db; db="$(env_get DB_DATABASE)"
     echo

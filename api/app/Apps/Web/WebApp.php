@@ -118,6 +118,21 @@ final class WebApp extends AppManifest
         return [WebNotificationSource::class];
     }
 
+    /**
+     * @description See AppManifest::notificationModels() - new / changed records of the kinds of
+     *   the menu (instant updates).
+     */
+    public function notificationModels(): array
+    {
+        return [WebRawRequestCommission::class, WebJobApplication::class];
+    }
+
+    /** @description See AppManifest::availabilityModels() - the maintenance switch of the application. */
+    public function availabilityModels(): array
+    {
+        return [WebSiteSetting::class];
+    }
+
     /** @description See AppManifest::uploadProfiles(). */
     public function uploadProfiles(): array
     {

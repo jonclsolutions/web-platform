@@ -41,6 +41,8 @@
 
 namespace App\Models\Core;
 
+use App\Support\Realtime\AdminAudience;
+use App\Support\Realtime\Realtime;
 use App\Models\User;
 use App\Services\Security\SecurityAlerts;
 use Illuminate\Database\Eloquent\Builder;
@@ -300,6 +302,13 @@ class CoreSecurityEvent extends Model
         );
 
         self::recordHit($fingerprint, $context, $meta, $now);
+
+        // The number of the menu of who may see it, instantly (backlog B-02) - at most once per
+        // 10 s (a scan records hundreds), never for the events without evaluation.
+        if ($severity !== self::NO_TRIAGE_SEVERITY) {
+            Realtime::signalAtMostEvery('security-events', 10, 'core.notifications.changed', [],
+                fn () => AdminAudience::permission('core-security-view'));
+        }
 
         if ($severity === 'critical') {
             SecurityAlerts::critical($eventType, $fingerprint);

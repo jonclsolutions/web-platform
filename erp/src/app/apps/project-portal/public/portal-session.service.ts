@@ -6,7 +6,8 @@
  * @created 2026
  * @description State of one signed-in portal session, shared by the layout and the sections of
  *   /projects/:token: the project with the account, the conversations (silently polled every
- *   15 s for the unread badges), "What is new", the approval requests (menu badges) and the data
+ *   15 s for the unread badges; at once on a signal of the instant updates, then every 5 min),
+ *   "What is new", the approval requests (menu badges) and the data
  *   a section keeps while the client moves between sections (updates, files, company data,
  *   expanded steps). Every request goes through `get` / `getWithMeta` / `post`.
  * @usage Provided by PortalLayoutComponent (one instance per opened portal, destroyed with it);
@@ -29,22 +30,34 @@
  *   BACKGROUND_HEADER) - they do not extend the session, so an unattended tab signs out after
  *   24 h; the list of threads carries no messages. After a 401 the login opens with the section
  *   the client was in; an explicit logout removes the drafts of messages of the tab.
- * @dependencies PublicDataService, Router, maintenance/portal-maintenance (leaveOnMaintenance)
+ * @dependencies PublicDataService, Router, maintenance/portal-maintenance (leaveOnMaintenance),
+ *   RealtimeConnection (REALTIME_CONNECTION_FACTORY - instant updates, backlog B-02)
  */
 
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { EMPTY, Observable, Subject, catchError, filter, finalize, fromEvent, merge, switchMap, takeUntil, throttleTime, throwError, timer } from 'rxjs';
+import {
+  EMPTY, Observable, Subject, catchError, debounceTime, distinctUntilChanged, filter, finalize, fromEvent, map, merge, switchMap,
+  takeUntil, throttleTime, throwError, timer,
+} from 'rxjs';
 import { PublicDataService } from '../../../shared/services/public-data.service';
 import { SKIP_ADMIN_AUTH_CONTEXT } from '../../../core/interceptors/skip-admin-auth';
 import { ApiEnvelope } from '../../../shared/interfaces/api-envelope';
 import { leaveOnMaintenance } from './maintenance/portal-maintenance';
+import { REALTIME_CONNECTION_FACTORY, RealtimeConfig, RealtimeHandle } from '../../../core/realtime/realtime-connection';
 import {
   CompanySettings, PortalActivityItem, PortalApproval, PortalFile, PortalSection, PortalUpdate, ProjectThread, PublicProject, isPortalSection,
 } from './portal.models';
 
 /** Interval of the thread list polling and of the polling of an open thread. */
 export const PORTAL_POLL_INTERVAL_MS = 15000;
+/**
+ * Interval of the same refreshes while the instant updates are connected (backlog B-02) - the
+ * signals bring the changes at once, the polling only catches a lost one.
+ */
+export const PORTAL_POLL_CONNECTED_MS = 5 * 60_000;
+/** Signals of a burst are answered with one request. */
+export const PORTAL_SIGNAL_DEBOUNCE_MS = 300;
 
 /** Header of an automatic refresh - the API does not extend the session for it (ProjectSession::BACKGROUND_HEADER). */
 export const PORTAL_BACKGROUND_HEADER = 'X-Portal-Background';
@@ -61,6 +74,15 @@ export function pageVisible(): boolean {
 export class PortalSessionService implements OnDestroy {
   private readonly api = inject(PublicDataService);
   private readonly router = inject(Router);
+  /**
+   * Instant updates of this client session (backlog B-02): signals of the conversations of the
+   * project and of an ended session - asked for as background requests (VP-10).
+   */
+  readonly realtime: RealtimeHandle = inject(REALTIME_CONNECTION_FACTORY)({
+    config: () => this.api.get<RealtimeConfig>(this.path('realtime'), undefined, { [PORTAL_BACKGROUND_HEADER]: '1' }, SKIP_ADMIN_AUTH_CONTEXT),
+    authorize: (socketId, channel) => this.api.post<{ auth: string }>(
+      this.path('realtime/auth'), { socket_id: socketId, channel_name: channel }, { [PORTAL_BACKGROUND_HEADER]: '1' }, SKIP_ADMIN_AUTH_CONTEXT),
+  });
   private readonly destroy$ = new Subject<void>();
   private readonly stopGlobalPolling$ = new Subject<void>();
 
@@ -119,6 +141,7 @@ export class PortalSessionService implements OnDestroy {
   });
 
   ngOnDestroy(): void {
+    this.realtime.stop();
     this.destroy$.next();
     this.destroy$.complete();
     this.stopGlobalPolling$.next();
@@ -189,6 +212,9 @@ export class PortalSessionService implements OnDestroy {
     this.loadApprovals();
     this.startGlobalThreadsPolling();
     this.watchSignedInAccount();
+    // a fresh connection for the session of this project (another project = another channel)
+    this.realtime.stop();
+    this.realtime.start();
   }
 
   /** @description The portal holds a session (not logged out). */
@@ -205,6 +231,7 @@ export class PortalSessionService implements OnDestroy {
   goToLogin(keepSection = true): void {
     this.hasSession = false;
     this.stopGlobalPolling$.next();
+    this.realtime.stop();
     const section = keepSection ? this.currentSection() : null;
     this.router.navigate(['/projects/login', this.token], section ? { replaceUrl: true, queryParams: { section } } : { replaceUrl: true });
   }
@@ -354,10 +381,23 @@ export class PortalSessionService implements OnDestroy {
    * @description While the client is signed in, silently reloads the thread list every 15 s - the
    *   unread badges update in every section. The open thread keeps 0 (its own polling shows its
    *   messages). A failed poll is skipped silently; a 401 opens the login and stops the polling.
+   *   With the instant updates connected the list reloads at once on a signal of the
+   *   conversations (a reply, a new thread, a read mark of another tab / account) and after a
+   *   re-connection, the polling every 5 minutes only; a signal of an ended session opens the login.
    */
   private startGlobalThreadsPolling(): void {
     this.stopGlobalPolling$.next();
-    timer(PORTAL_POLL_INTERVAL_MS, PORTAL_POLL_INTERVAL_MS).pipe(
+    this.realtime.on('portal.session.ended').pipe(
+      takeUntil(this.stopGlobalPolling$),
+      takeUntil(this.destroy$)
+    ).subscribe(() => this.goToLogin());
+    const polling$ = this.realtime.state$.pipe(
+      map(state => (state === 'connected' ? PORTAL_POLL_CONNECTED_MS : PORTAL_POLL_INTERVAL_MS)),
+      distinctUntilChanged(),
+      switchMap(every => timer(every, every))
+    );
+    const signals$ = merge(this.realtime.on('portal.thread.*'), this.realtime.resync$).pipe(debounceTime(PORTAL_SIGNAL_DEBOUNCE_MS));
+    merge(polling$, signals$).pipe(
       // Only a visible page asks, as a background request (VP-10).
       filter(() => pageVisible()),
       // A failed poll is skipped - the next one tries again (a 401 has stopped the polling).

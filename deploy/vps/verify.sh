@@ -146,7 +146,10 @@ else
     else say WARN "deploy.sh check: $warnings warning(s) - run /srv/app/deploy.sh check"; fi
 fi
 
-for service in proxy app queue scheduler db redis; do
+# the WebSocket server of the instant updates runs only while REALTIME_ENABLED is on (deploy.sh)
+services="proxy app queue scheduler db redis"
+[[ "$(envv REALTIME_ENABLED)" =~ ^(false|0|off|no)$ ]] || services="$services realtime"
+for service in $services; do
     line="$(docker compose ps --format '{{.Service}} {{.State}} {{.Health}}' "$service" </dev/null 2>/dev/null | head -n1)"
     state="$(echo "$line" | awk '{print $2}')"
     health="$(echo "$line" | awk '{print $3}')"

@@ -201,6 +201,34 @@ describe('AppsComponent', () => {
   }));
 
   /**
+   * @description Instant updates (backlog B-02): a changed state of an application (signal
+   *   core.apps.changed) or a re-connection refreshes at once; while connected the states are
+   *   asked for every 60 s, after a lost connection every 10 s again.
+   * @input render; core.apps.changed; resync; connected + 10 s; 60 s; unavailable + 10 s.
+   * @output 1 request each for the signal and the resync; none after 10 s connected; one after
+   *   60 s; one 10 s after the connection was lost.
+   */
+  it('refreshes at once on a signal and rarely while connected', fakeAsync(() => {
+    const quiet = (ctx.dataHandler as any).getQuietly as jasmine.Spy;
+    quiet.and.returnValue(of(statuses));
+    fixture.detectChanges();
+    ctx.realtime.emit('core.apps.changed');
+    expect(quiet).toHaveBeenCalledTimes(1);
+    ctx.realtime.resync();
+    expect(quiet).toHaveBeenCalledTimes(2);
+
+    ctx.realtime.setState('connected');
+    tick(AppsComponent.POLL_INTERVAL_MS);
+    expect(quiet).toHaveBeenCalledTimes(2);
+    tick(AppsComponent.POLL_CONNECTED_MS - AppsComponent.POLL_INTERVAL_MS);
+    expect(quiet).toHaveBeenCalledTimes(3);
+    ctx.realtime.setState('unavailable');
+    tick(AppsComponent.POLL_INTERVAL_MS);
+    expect(quiet).toHaveBeenCalledTimes(4);
+    fixture.destroy();
+  }));
+
+  /**
    * @description A failed status request is announced; the rows stay with the unknown state.
    * @input Status request fails; one application.
    * @output Alert 'apps.status_failed'; row `apps-card--unknown`.

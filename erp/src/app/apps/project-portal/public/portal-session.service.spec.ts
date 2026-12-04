@@ -18,7 +18,9 @@ import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/te
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { PortalTestContext, failWith, setUpPortal, testProject, testThreads } from './portal.testing';
-import { DRAFT_KEY_PREFIX } from './portal-session.service';
+import { DRAFT_KEY_PREFIX, PORTAL_POLL_CONNECTED_MS, PORTAL_POLL_INTERVAL_MS, PORTAL_SIGNAL_DEBOUNCE_MS, PortalSessionService } from './portal-session.service';
+import { REALTIME_CONNECTION_FACTORY } from '../../../core/realtime/realtime-connection';
+import { createRealtimeStub } from '../../../../testing/realtime-stub';
 
 describe('PortalSessionService', () => {
   let ctx: PortalTestContext;
@@ -311,6 +313,64 @@ describe('PortalSessionService', () => {
     window.dispatchEvent(new Event('focus'));
     expect(ctx.navigate).toHaveBeenCalledWith(['/projects/login', 'tok'], { replaceUrl: true });
     expect(ctx.session.active).toBeFalse();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Instant updates (backlog B-02): start() opens the connection of the session
+   *   (a fresh one), a signal of the conversations or a re-connection reloads the thread list at
+   *   once (a burst once, as a background request), the polling is every 5 minutes while
+   *   connected; a signal of an ended session opens the login; the login closes the connection.
+   * @input started session; portal.thread.message twice + resync within the debounce; connected
+   *   15 s, then 5 min; portal.session.ended.
+   * @output realtime stop + start; one background reload of the threads; none after 15 s
+   *   connected; one after 5 min; navigate to the login, realtime stopped.
+   */
+  it('follows the instant updates of the session', fakeAsync(() => {
+    ctx = setUpPortal();
+    expect(ctx.realtime.stop).toHaveBeenCalled();
+    expect(ctx.realtime.start).toHaveBeenCalledTimes(1);
+    const threadLoads = () => ctx.get.calls.all().filter(c => c.args[0] === 'projects/public/tok/threads' && c.args[1]).length;
+
+    ctx.realtime.emit('portal.thread.message', { thread: 1 });
+    ctx.realtime.emit('portal.thread.read', { thread: 1 });
+    ctx.realtime.resync();
+    tick(PORTAL_SIGNAL_DEBOUNCE_MS);
+    expect(threadLoads()).toBe(1);
+    expect(ctx.get).toHaveBeenCalledWith('projects/public/tok/threads', { 'X-Portal-Background': '1' });
+
+    ctx.realtime.setState('connected');
+    tick(PORTAL_POLL_INTERVAL_MS);
+    expect(threadLoads()).toBe(1);
+    tick(PORTAL_POLL_CONNECTED_MS - PORTAL_POLL_INTERVAL_MS);
+    expect(threadLoads()).toBe(2);
+
+    ctx.realtime.stop.calls.reset();
+    ctx.realtime.emit('portal.session.ended');
+    expect(ctx.navigate).toHaveBeenCalledWith(['/projects/login', 'tok'], { replaceUrl: true });
+    expect(ctx.realtime.stop).toHaveBeenCalled();
+    expect(ctx.session.active).toBeFalse();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The connection of the portal asks the API of THIS project, as background
+   *   requests (never extending the session) without the admin session.
+   * @input the endpoints given to the connection factory: config(); authorize('1.2', 'private-portal.x').
+   * @output GET projects/public/tok/realtime and POST …/realtime/auth {socket_id, channel_name},
+   *   both with X-Portal-Background 1.
+   */
+  it('connects through the endpoints of the project', fakeAsync(() => {
+    let endpoints: any;
+    const stub = createRealtimeStub();
+    ctx = setUpPortal({ providers: [{ provide: REALTIME_CONNECTION_FACTORY, useValue: (e: any) => { endpoints = e; return stub; } }] });
+    endpoints.config().subscribe();
+    expect(ctx.get).toHaveBeenCalledWith('projects/public/tok/realtime', { 'X-Portal-Background': '1' });
+    endpoints.authorize('1.2', 'private-portal.x').subscribe();
+    expect(ctx.post).toHaveBeenCalledWith('projects/public/tok/realtime/auth', { socket_id: '1.2', channel_name: 'private-portal.x' }, { 'X-Portal-Background': '1' });
+    stub.stop.calls.reset();
+    TestBed.inject(PortalSessionService).ngOnDestroy();
+    expect(stub.stop).toHaveBeenCalled();
     discardPeriodicTasks();
   }));
 });

@@ -25,8 +25,10 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, filter, finalize, of, switchMap, takeUntil, timer } from 'rxjs';
-import { DRAFT_KEY_PREFIX, PORTAL_POLL_INTERVAL_MS, PortalSessionService, pageVisible } from '../../portal-session.service';
+import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, filter, finalize, map, merge, of, switchMap, takeUntil, timer } from 'rxjs';
+import {
+  DRAFT_KEY_PREFIX, PORTAL_POLL_CONNECTED_MS, PORTAL_POLL_INTERVAL_MS, PORTAL_SIGNAL_DEBOUNCE_MS, PortalSessionService, pageVisible,
+} from '../../portal-session.service';
 import { ProjectThread, ProjectThreadMessage } from '../../portal.models';
 import { formatFileSize, portalTexts } from '../../portal-ui';
 import { UploadRulesService } from '../../../../../shared/services/upload-rules.service';
@@ -280,10 +282,21 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
    * @description While the thread is open, asks every 15 s only for messages newer than the last
    *   locally known one (`after_id`); new messages are APPENDED and the view scrolls down; a
    *   failed poll is logged and skipped. Stopped in `closeThread()` / `ngOnDestroy()`.
+   *   With the instant updates connected it asks at once on a signal of THIS thread (a reply, its
+   *   state) and after a re-connection, the polling every 5 minutes only (backlog B-02).
    */
   private startPollingNewMessages(): void {
     this.stopPolling$.next();
-    timer(0, PORTAL_POLL_INTERVAL_MS).pipe(
+    const polling$ = this.session.realtime.state$.pipe(
+      map(state => (state === 'connected' ? PORTAL_POLL_CONNECTED_MS : PORTAL_POLL_INTERVAL_MS)),
+      distinctUntilChanged(),
+      switchMap(every => timer(0, every))
+    );
+    const signals$ = merge(
+      this.session.realtime.on('portal.thread.*').pipe(filter(signal => signal.ids['thread'] === this.selectedThread?.id)),
+      this.session.realtime.resync$
+    ).pipe(debounceTime(PORTAL_SIGNAL_DEBOUNCE_MS));
+    merge(polling$, signals$).pipe(
       // Only a visible page asks, as a background request - it does not extend the session (VP-10).
       filter(() => !!this.selectedThread && pageVisible()),
       switchMap(() => {

@@ -18,11 +18,14 @@
  * signed out. An access token without a family (issued by an older version, lives at most 60
  * minutes) keeps the refresh tokens - the family of the current session is unknown.
  * @dependencies
- * - App\Models\RefreshToken, App\Models\User (Sanctum `tokens()`), Laravel\Sanctum\PersonalAccessToken.
+ * - App\Models\RefreshToken, App\Models\User (Sanctum `tokens()`), Laravel\Sanctum\PersonalAccessToken,
+ *   Realtime (signal auth.session.ended to the ending sessions).
  */
 
 namespace App\Support\Auth;
 
+use App\Support\Realtime\AdminAudience;
+use App\Support\Realtime\Realtime;
 use App\Models\RefreshToken;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -51,6 +54,7 @@ final class UserSessions
      */
     public static function endAll(User $user): void
     {
+        self::announceEnded($user);
         $user->tokens()->delete();
         RefreshToken::where('user_id', $user->id)->delete();
     }
@@ -73,7 +77,22 @@ final class UserSessions
         $user->tokens()->when($currentId !== null, fn ($query) => $query->whereKeyNot($currentId))->delete();
 
         if ($family !== '') {
+            self::announceEnded($user, $family);
             RefreshToken::where('user_id', $user->id)->where(fn ($query) => $query->whereNull('family')->orWhere('family', '!=', $family))->delete();
         }
+    }
+
+    /**
+     * @description Tells the open tabs of the ending sessions to sign out at once (instant
+     *   updates, backlog B-02) - call it BEFORE the tokens are deleted (the channels are taken from
+     *   the live sessions). The API refuses the ended sessions anyway; this only hides the data
+     *   already on their screens without waiting for their next request.
+     * @param User $user Account.
+     * @param string|null $exceptFamily Session that stays (the one making the change).
+     * @return void
+     */
+    public static function announceEnded(User $user, ?string $exceptFamily = null): void
+    {
+        Realtime::signal('auth.session.ended', [], AdminAudience::sessionsOf($user, $exceptFamily));
     }
 }

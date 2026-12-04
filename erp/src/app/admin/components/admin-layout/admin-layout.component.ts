@@ -26,6 +26,7 @@
  * - ReleaseNoticeComponent: the notice after an update of the current module (the running
  *   version and the release notes are on the page Core → Releases).
  * - UiThemeService: the colour mode of the account (attach / detach - dark only inside the admin).
+ * - AdminRealtimeService: instant updates of the session (signals; backlog B-02).
  * - AdminNotificationsService + NavBadgeComponent: unread records - red numbers at the menu
  *   items, the sections and the module switcher; things needing attention (texts missing in a
  *   language …) - an orange dot at the same places; the label names what is behind them
@@ -57,6 +58,7 @@ import { KNOWLEDGE_BASE_URL } from '../page-help/page-help.component';
 import { ReleaseNoticeComponent } from '../releases/release-notice.component';
 import { NewVersionBarComponent } from '../releases/new-version-bar.component';
 import { AdminNotificationsService, NavBadge } from '../../../core/services/admin-notifications.service';
+import { AdminRealtimeService } from '../../../core/realtime/admin-realtime.service';
 import { UiThemeService } from '../../../core/services/ui-theme.service';
 import { PublicDataService } from '../../../shared/services/public-data.service';
 import { browserTimeZone } from '../../../core/interceptors/timezone.interceptor';
@@ -176,6 +178,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   /** Unread records of the signed-in admin (numbers in the menus). */
   readonly notifications = inject(AdminNotificationsService);
+  /** Instant updates of the session (backlog B-02) - started / stopped with the sign-in. */
+  private readonly realtime = inject(AdminRealtimeService);
   /** Colour mode of the account (light / dark) - applies while the administration is shown. */
   private readonly uiTheme = inject(UiThemeService);
 
@@ -301,8 +305,14 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     this.authSubscription = this.authService.isLoggedIn$.subscribe(loggedIn => {
       this.isLoggedIn = loggedIn;
       this.userRole = loggedIn ? this.authService.getUserRole() : null;
-      if (loggedIn) this.notifications.start();
-      else this.notifications.stop();
+      // instant updates of the session first - the notifications listen to its signals
+      if (loggedIn) {
+        this.realtime.start();
+        this.notifications.start();
+      } else {
+        this.notifications.stop();
+        this.realtime.stop();
+      }
       this.cdr.markForCheck();
     });
 
@@ -762,6 +772,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   logout(): void {
     this.notifications.stop();
+    this.realtime.stop();
     this.authService.logout().subscribe({
       next: () => {
         this.permissionService.clearPermissions();
@@ -774,6 +785,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.uiTheme.detach('admin');  // leaving the admin: the public web is never dark
     this.notifications.stop();
+    this.realtime.stop();
     this.authSubscription?.unsubscribe();
     this.userEmailSubscription?.unsubscribe();
     this.avatarSubscription?.unsubscribe();

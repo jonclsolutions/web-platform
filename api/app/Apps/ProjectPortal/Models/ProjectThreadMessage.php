@@ -20,10 +20,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use App\Models\Concerns\HasAuthorship;
+use App\Apps\ProjectPortal\Support\PortalSignals;
 
 class ProjectThreadMessage extends Model
 {
     use HasAuthorship;
+
+    /**
+     * @description A new message tells both sides at once (instant updates, PortalSignals) - an
+     *   internal note only the admins.
+     * @return void
+     */
+    protected static function booted(): void
+    {
+        static::created(fn (self $message) => PortalSignals::messageCreated($message));
+    }
 
     /** @description Database table of the model. */
     protected $table = 'project_portal_project_thread_messages';

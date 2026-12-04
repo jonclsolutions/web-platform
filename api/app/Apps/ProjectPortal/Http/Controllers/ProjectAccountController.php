@@ -24,6 +24,8 @@
 
 namespace App\Apps\ProjectPortal\Http\Controllers;
 
+use App\Apps\ProjectPortal\Support\PortalAudience;
+use App\Apps\ProjectPortal\Support\PortalSignals;
 use App\Http\Controllers\Controller;
 use App\Apps\ProjectPortal\Http\Requests\ResetProjectAccountPasswordRequest;
 use App\Apps\ProjectPortal\Http\Requests\StoreProjectAccountRequest;
@@ -204,6 +206,8 @@ class ProjectAccountController extends Controller
 
         $account->setPassword($password);
         $account->save();
+        // its open portal goes to the login at once (instant updates)
+        PortalSignals::sessionsEnding(PortalAudience::account((int) $account->id));
         $ended = $account->sessions()->delete();
 
         $this->logAction($request, ProjectPortalLog::class, 'account_password_reset', 'ProjectAccount',
@@ -224,6 +228,7 @@ class ProjectAccountController extends Controller
     public function endSessions(Request $request, $projectId, $accountId): JsonResponse
     {
         $account = $this->accountOf($projectId, $accountId);
+        PortalSignals::sessionsEnding(PortalAudience::account((int) $account->id));
         $ended = $account->sessions()->delete();
 
         $this->logAction($request, ProjectPortalLog::class, 'account_sessions_end', 'ProjectAccount',
@@ -245,6 +250,7 @@ class ProjectAccountController extends Controller
     public function destroy(Request $request, $projectId, $accountId): JsonResponse
     {
         $account = $this->accountOf($projectId, $accountId);
+        PortalSignals::sessionsEnding(PortalAudience::account((int) $account->id));
         $account->sessions()->delete();
         $account->delete();
 

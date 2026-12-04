@@ -9,7 +9,8 @@
  *   limit, overdue leads, security events …) - `core/notifications`, counted by the API as what
  *   came after the admin's last look at the kind. The side menu shows a number at the page of a
  *   kind, the module switcher the totals of the modules. The service asks every minute while the
- *   tab is visible (a hidden tab does not ask; it asks at once when it becomes visible again),
+ *   tab is visible (every 5 minutes while the instant updates are connected - their signals
+ *   core.notifications.changed / .seen ask at once, backlog B-02) (a hidden tab does not ask; it asks at once when it becomes visible again),
  *   quietly (no error dialog on a failure). Opening the page of a kind (or clicking its menu
  *   item) marks the kind as seen. When a number grows, a notice pops up top right (toast; a click
  *   opens the page) - the admin can switch the notices off in this browser (personal info page).
@@ -24,18 +25,21 @@
  *   lacks - visitors do not see it, so it is not in the count) gives a GREY dot on the same
  *   places, only when nothing is orange; the label says "vypnuté jazyky: polština 14".
  * @usage AdminLayoutComponent calls start() while a user is signed in and stop() otherwise.
- * @dependencies DataHandler (getQuietly / postQuietly), Router, AlertDialogService,
+ * @dependencies DataHandler (getQuietly / postQuietly), Router, AlertDialogService, AdminRealtimeService,
  *   AdminLocalizationService (section `notifications`, the admin locale for language names),
  *   language-url (`cz` -> `cs` for Intl language names).
  */
 
 import { Injectable, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import { EMPTY, Subscription, distinctUntilChanged, filter, fromEvent, map, startWith, switchMap, timer } from 'rxjs';
+import {
+  EMPTY, Subscription, combineLatest, debounceTime, distinctUntilChanged, filter, fromEvent, map, merge, startWith, switchMap, timer,
+} from 'rxjs';
 import { DataHandler } from './data-handler.service';
 import { AlertDialogService } from './alert-dialog.service';
 import { AdminLocalizationService } from './admin-localization.service';
 import { urlCodeOfLanguage } from '../../shared/utils/language-url';
+import { AdminRealtimeService } from '../realtime/admin-realtime.service';
 
 /** One kind of records with the number of unread ones (`core/notifications`). */
 export interface NotificationKind {
@@ -81,6 +85,13 @@ interface NotificationsAnswer {
 
 /** How often the counts are asked for while the tab is visible. */
 export const NOTIFICATIONS_POLL_MS = 60_000;
+/**
+ * Interval while the instant updates are connected - the signals bring the changes, the polling
+ * is only a safety net (a lost signal, kinds that change with time like overdue leads).
+ */
+export const NOTIFICATIONS_POLL_CONNECTED_MS = 5 * 60_000;
+/** Signals of a burst (e.g. many records saved at once) are answered with one request. */
+export const NOTIFICATIONS_SIGNAL_DEBOUNCE_MS = 500;
 /** Highest number shown in a badge; more shows as "99+". */
 export const NOTIFICATIONS_BADGE_MAX = 99;
 /** Browser storage key of the "pop-up notices" choice ('off' = switched off). */
@@ -92,6 +103,7 @@ export class AdminNotificationsService {
   private readonly router = inject(Router);
   private readonly alert = inject(AlertDialogService);
   private readonly i18n = inject(AdminLocalizationService);
+  private readonly realtime = inject(AdminRealtimeService);
 
   /** Kinds the signed-in admin may see, with their unread counts (empty until the first answer). */
   readonly kinds = signal<NotificationKind[]>([]);
@@ -117,9 +129,20 @@ export class AdminNotificationsService {
       map(() => !document.hidden),
       distinctUntilChanged()
     );
-    this.subscription = visible$
-      .pipe(switchMap(visible => (visible ? timer(0, NOTIFICATIONS_POLL_MS) : EMPTY)))
+    // rare polling while the instant updates are connected (a change of the connection asks at once)
+    const every$ = this.realtime.state$.pipe(
+      map(state => (state === 'connected' ? NOTIFICATIONS_POLL_CONNECTED_MS : NOTIFICATIONS_POLL_MS)),
+      distinctUntilChanged()
+    );
+    this.subscription = combineLatest([visible$, every$])
+      .pipe(switchMap(([visible, every]) => (visible ? timer(0, every) : EMPTY)))
       .subscribe(() => this.refresh());
+    // a number changed / a kind was seen in another tab, or connected again: ask now
+    this.subscription.add(merge(
+      this.realtime.on('core.notifications.changed'),
+      this.realtime.on('core.notifications.seen'),
+      this.realtime.resync$
+    ).pipe(debounceTime(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS)).subscribe(() => this.refresh()));
     this.subscription.add(this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe(event => this.markSeenAt(event.urlAfterRedirects)));

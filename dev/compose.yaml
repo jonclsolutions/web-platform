@@ -9,6 +9,9 @@
 #     api        Laravel API - `php artisan serve`                 http://127.0.0.1:${API_PORT}
 #     queue      queue worker - `php artisan queue:listen` (restarts by itself, e.g. after sleep)
 #     scheduler  `php artisan schedule:work` (profile "scheduler", off by default)
+#     realtime   `php artisan reverb:start` - WebSocket of the instant updates (backlog B-02);
+#                ng serve proxies /realtime to it. Without the package laravel/reverb it waits
+#                (the pages keep their polling) - `cd api && composer require laravel/reverb`.
 #     erp        Angular - `ng serve` with the dev certificate     https://localhost:${ERP_PORT}
 #     db         MariaDB (data in the volume db-data)              127.0.0.1:${DB_PORT}
 #     mailpit    catches every outgoing e-mail                      http://127.0.0.1:${MAILPIT_PORT}
@@ -53,6 +56,8 @@ x-app: &app
     MAIL_MAILER: smtp
     MAIL_HOST: mailpit
     MAIL_PORT: "1025"
+    # the API publishes the signals of the instant updates to the container realtime
+    REALTIME_INTERNAL_URL: http://realtime:8080
   init: true
 
 services:
@@ -83,6 +88,22 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
+  realtime:
+    <<: *app
+    working_dir: /workspace/api
+    # Laravel Reverb (api/config/reverb.php: port 8080, path /realtime). Not published to the host -
+    # the browser reaches it through ng serve (erp/proxy.conf.js). Without laravel/reverb installed
+    # the container waits instead of restarting in a loop.
+    command:
+      - sh
+      - -c
+      - >-
+        if php artisan list --raw 2>/dev/null | grep -q '^reverb:start';
+        then exec php artisan reverb:start;
+        else echo 'realtime: laravel/reverb is not installed (cd api && composer require laravel/reverb) - the pages use polling';
+        exec sleep infinity; fi
+    restart: unless-stopped
+
   erp:
     <<: *app
     working_dir: /workspace/erp
@@ -91,6 +112,7 @@ services:
       <<: *app-env
       # proxy.conf.js: /api, /storage, /erp of ng serve go to the api container.
       API_PROXY_TARGET: http://api:8000
+      REALTIME_PROXY_TARGET: http://realtime:8080
     ports:
       - "${BIND_IP:-127.0.0.1}:${ERP_PORT:-4200}:4200"
     depends_on:

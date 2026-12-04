@@ -57,6 +57,7 @@ use App\Http\Controllers\Api\Core\CoreNotificationController;
 use App\Http\Controllers\Api\Core\CoreCalendarEventController;
 use App\Http\Controllers\Api\Core\CoreEmailAccessPolicyController;
 use App\Http\Controllers\Api\Core\CoreRecordHistoryController;
+use App\Http\Controllers\Api\Core\CoreRealtimeController;
 use App\Http\Controllers\Api\Legal\PageTitleController;
 
 /*
@@ -193,6 +194,10 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user',    [AuthController::class, 'user']);
+    // Instant updates (backlog B-02): the connection of this session and the authorization of its
+    // one channel - no permission, every admin listens to its own session (CoreRealtimeController).
+    Route::get('/realtime', [CoreRealtimeController::class, 'config'])->middleware('throttle:60,1,realtime-config');
+    Route::post('/realtime/auth', [CoreRealtimeController::class, 'auth'])->middleware('throttle:60,1,realtime-auth');
     // Media of the public pages of an application (Texts → Media, the visual editor) - the
     // permissions of the application are checked by the controller (module from the address).
     Route::prefix('media/{module}')

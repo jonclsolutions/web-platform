@@ -308,6 +308,13 @@ neukazuje). Prázdné zůstávají jen `RELEASE`, `TRUSTED_PROXIES`, `CORS_ALLOW
 
 ---
 
+**Okamžité aktualizace (WebSocket):** `REALTIME_ENABLED=true` je výchozí, klíče se odvozují
+z `APP_KEY` – nic dalšího se nenastavuje. Kontejner `realtime` běží na tomtéž VPS (data neopouštějí
+server ani EU) a posílá jen signály bez osobních údajů (co se změnilo, čísla záznamů). Nevzniká
+tím nová kategorie zpracování – do popisu zpracování stačí uvést, že administrace a portál klienta
+dostávají okamžitá upozornění přes šifrované spojení se serverem. Podrobnosti:
+`deploy/deploy_workflow.md`, kap. 18.
+
 ## 11. Cloudflare Turnstile
 
 Captcha přihlášení a veřejných formulářů.

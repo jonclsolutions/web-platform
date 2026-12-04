@@ -10,6 +10,7 @@
 #     app        php-fpm (requests from Caddy)
 #     queue      php artisan queue:work (e-mails, imports)
 #     scheduler  php artisan schedule:work (GDPR clean-up, reminders)
+#     realtime   php artisan reverb:start (WebSocket server of the instant updates, backlog B-02)
 #     anything else is run as a command (e.g. `php artisan migrate --force`).
 #   Before a role starts, the storage skeleton is completed (a new or older volume), the `app`
 #   container brings the base translations of the release into the volume (translations:sync -
@@ -39,12 +40,14 @@ fi
 # Caches of this container from its environment. A wrong setting stops the start here (visible in
 # `docker compose logs`) instead of failing on the first request.
 case "$role" in
-    app|queue|scheduler) php artisan optimize --no-interaction ;;
+    app|queue|scheduler|realtime) php artisan optimize --no-interaction ;;
 esac
 
 case "$role" in
     app)       exec php-fpm --nodaemonize ;;
     queue)     exec php artisan queue:work --sleep=3 --tries=3 --timeout=90 --max-time=3600 --memory=192 ;;
     scheduler) exec php artisan schedule:work ;;
+    # WebSocket server of the instant updates (laravel/reverb; host / port / path of config/reverb.php)
+    realtime)  exec php artisan reverb:start --no-interaction ;;
     *)         exec "$@" ;;
 esac

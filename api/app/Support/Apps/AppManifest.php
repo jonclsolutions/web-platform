@@ -207,6 +207,40 @@ abstract class AppManifest
     }
 
     /**
+     * @description Signal types of the instant updates the application sends
+     *   (App\Support\Realtime\Realtime::signal(); `<app>.<thing>.<change>`, ids only - never data).
+     *   Unregistered types are refused, so a removed application leaves no signals behind.
+     * @return array<int, string>
+     */
+    public function realtimeSignals(): array
+    {
+        return [];
+    }
+
+    /**
+     * @description Models whose new or changed records may change a number of the admin menu of
+     *   the application (its notification kinds): every save / delete tells the admins of the
+     *   application's tab to load the numbers again (core.notifications.changed) - instead of
+     *   waiting for the next minute. Only ids-free signals, the numbers come from the API.
+     * @return array<int, class-string<\Illuminate\Database\Eloquent\Model>>
+     */
+    public function notificationModels(): array
+    {
+        return [];
+    }
+
+    /**
+     * @description Models of the maintenance switch of the application (availability()): a saved
+     *   record tells the admins of its tab that the state of the application changed
+     *   (core.apps.changed) - two admins never work with a different idea of whether it is online.
+     * @return array<int, class-string<\Illuminate\Database\Eloquent\Model>>
+     */
+    public function availabilityModels(): array
+    {
+        return [];
+    }
+
+    /**
      * @description Upload profiles of the application (AttachmentPolicy): name => extensions,
      *   max_files, max_file_kb, max_total_bytes. Names must be unique over all applications.
      * @return array<string, array{extensions: list<string>, max_files: int, max_file_kb: int, max_total_bytes: int|null}>
