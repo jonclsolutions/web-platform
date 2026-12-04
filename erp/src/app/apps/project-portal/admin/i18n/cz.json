@@ -536,6 +536,8 @@
     "my_mail_client_messages": "Posílat mi e-mail o nových zprávách klientů",
     "my_mail_approval_decisions": "Posílat mi e-mail o rozhodnutích klientů ke schválení",
     "my_mail_hint": "Platí pro všechny projekty. Upozornění v administraci zůstávají; o jedné konverzaci přijde nejvýš jeden e-mail za 10 minut.",
+    "my_mail_on": "Zapnuto",
+    "my_mail_off": "Vypnuto",
     "activity_approval_approved": "Klient schválil",
     "activity_approval_changes_requested": "Klient chce změny",
     "activity_approval_requested": "Žádost o schválení",

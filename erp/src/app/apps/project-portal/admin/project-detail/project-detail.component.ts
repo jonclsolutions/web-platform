@@ -42,7 +42,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  EMPTY, catchError, debounceTime, distinctUntilChanged, exhaustMap, filter, firstValueFrom, interval, map, merge, switchMap,
+  EMPTY, catchError, debounceTime, distinctUntilChanged, filter, finalize, firstValueFrom, interval, map, merge, switchMap,
 } from 'rxjs';
 import { AdminRealtimeService } from '../../../../core/realtime/admin-realtime.service';
 import { DataHandler } from '../../../../core/services/data-handler.service';
@@ -295,6 +295,9 @@ export class ProjectDetailComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   /** Instant updates of the session - signals of the conversations of this project (backlog B-02). */
   private readonly realtime = inject(AdminRealtimeService);
+  /** A poll of new messages of the open thread runs / was asked for meanwhile (audit R-06). */
+  private messagesPolling = false;
+  private messagesPollAgain = false;
 
   projectId = 0;
   project: any | null = null;
@@ -490,8 +493,9 @@ export class ProjectDetailComponent implements OnInit {
         this.loadMyThreads();
       });
     // New messages of the open thread - only while one is open and loaded and the tab is visible;
-    // a poll still running skips the next tick, a failed one is quiet (the next one tries again).
-    // A signal of the open thread (also "přečteno klientem") asks at once.
+    // a failed poll is quiet (the next one tries again). A signal of the open thread (also
+    // "přečteno klientem"), a re-connection and a tab shown again ask at once; asked while a poll
+    // runs, it asks once more when that one ends (its answer may predate the change - audit R-06).
     const messageTicks$ = connected$.pipe(
       switchMap(connected => interval((connected ? THREAD_MESSAGES_POLL_CONNECTED_SECONDS : THREAD_MESSAGES_POLL_SECONDS) * 1000))
     );
@@ -500,9 +504,27 @@ export class ProjectDetailComponent implements OnInit {
       this.realtime.resync$
     ).pipe(debounceTime(THREAD_SIGNAL_DEBOUNCE_MS));
     merge(messageTicks$, openThreadSignals$)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.pollMessagesNow());
+  }
+
+  /** @description Asks for new messages of the open thread now (or once more after the running poll). */
+  private pollMessagesNow(): void {
+    if (!this.selectedThread || this.threadLoading || document.hidden) return;
+    if (this.messagesPolling) {
+      this.messagesPollAgain = true;
+      return;
+    }
+    this.messagesPolling = true;
+    this.pollNewMessages()
       .pipe(
-        filter(() => !!this.selectedThread && !this.threadLoading && !document.hidden),
-        exhaustMap(() => this.pollNewMessages()),
+        finalize(() => {
+          this.messagesPolling = false;
+          if (this.messagesPollAgain) {
+            this.messagesPollAgain = false;
+            this.pollMessagesNow();
+          }
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();

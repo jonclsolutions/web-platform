@@ -81,6 +81,7 @@
   "error_invalid_login": "Invalid login name or password.",
   "error_server": "The server is not available right now. Please try again in a moment.",
   "login_email_confirmed": "Your new e-mail is confirmed. Please sign in.",
+  "login_session_ended": "Your sign-in has ended - you signed out in another tab, the password changed, your access was ended or the project is no longer available. Please sign in again.",
   "login_email_link_invalid": "The e-mail confirmation link is invalid, expired or already used. After signing in, ask for a new one in My account.",
   "error_too_many_attempts": "Too many sign-in attempts. Please try again in a moment.",
   "menu_label": "Menu",

@@ -11,7 +11,8 @@
 #     scheduler  `php artisan schedule:work` (profile "scheduler", off by default)
 #     realtime   `php artisan reverb:start` - WebSocket of the instant updates (backlog B-02);
 #                ng serve proxies /realtime to it. Without the package laravel/reverb it waits
-#                (the pages keep their polling) - `cd api && composer require laravel/reverb`.
+#                (the pages keep their polling) and starts by itself within 10 s of
+#                `./dev.sh composer require laravel/reverb:^1.8.1` - no restart needed.
 #     erp        Angular - `ng serve` with the dev certificate     https://localhost:${ERP_PORT}
 #     db         MariaDB (data in the volume db-data)              127.0.0.1:${DB_PORT}
 #     mailpit    catches every outgoing e-mail                      http://127.0.0.1:${MAILPIT_PORT}
@@ -93,15 +94,17 @@ services:
     working_dir: /workspace/api
     # Laravel Reverb (api/config/reverb.php: port 8080, path /realtime). Not published to the host -
     # the browser reaches it through ng serve (erp/proxy.conf.js). Without laravel/reverb installed
-    # the container waits instead of restarting in a loop.
+    # the container waits (a hint once, then a check every 10 s - no restart loop) and starts the
+    # server as soon as the package appears; the open pages connect by themselves.
     command:
       - sh
       - -c
       - >-
-        if php artisan list --raw 2>/dev/null | grep -q '^reverb:start';
-        then exec php artisan reverb:start;
-        else echo 'realtime: laravel/reverb is not installed (cd api && composer require laravel/reverb) - the pages use polling';
-        exec sleep infinity; fi
+        hinted=;
+        until [ -d vendor/laravel/reverb ] && php artisan list --raw 2>/dev/null | grep -q '^reverb:start'; do
+        [ -n "$$hinted" ] || echo 'realtime: laravel/reverb is not installed (./dev.sh composer require laravel/reverb:^1.8.1) - the pages use polling; the server starts by itself once it is there';
+        hinted=1; sleep 10; done;
+        exec php artisan reverb:start
     restart: unless-stopped
 
   erp:

@@ -23,7 +23,7 @@
 
 import { ComponentFixture, TestBed, fakeAsync, tick, flush, discardPeriodicTasks, flushMicrotasks } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
 import {
   ProjectDetailComponent, THREAD_MESSAGES_POLL_CONNECTED_SECONDS, THREAD_MESSAGES_POLL_SECONDS, THREAD_REFRESH_CONNECTED_SECONDS,
@@ -1005,6 +1005,48 @@ describe('ProjectDetailComponent', () => {
     }));
 
     /**
+     * @description A signal of the open thread while its poll is still running asks once more when
+     *   that one ends - the running answer may predate the change (audit R-06); signals while the
+     *   tab is hidden ask nothing, and a hidden tab shown again (resync 'visible') asks at once.
+     * @input thread 3 open; a pending poll (signal); two more signals while it runs; its answer;
+     *   the tab hidden + a signal; shown again with resync 'visible'.
+     * @output 1 request, still 1 during the pending one, exactly 2 after its answer; none while
+     *   hidden; one for the resync.
+     */
+    it('asks once more for a signal during a running poll', fakeAsync(() => {
+      init();
+      component.selectedThread = { ...threads()[0], customer_last_read_at: null, messages: [] };
+      const pending = new Subject<any>();
+      dh().getQuietly.calls.reset();
+      dh().getQuietly.and.returnValue(pending);
+      const newMessages = () => dh().getQuietly.calls.all().filter((c: jasmine.CallInfo<any>) => String(c.args[0]).includes('/new-messages')).length;
+
+      ctx.realtime.emit('portal.thread.message', { project: 7, thread: 3, message: 11 });
+      tick(THREAD_SIGNAL_DEBOUNCE_MS);
+      expect(newMessages()).toBe(1);
+      ctx.realtime.emit('portal.thread.message', { project: 7, thread: 3, message: 12 });
+      tick(THREAD_SIGNAL_DEBOUNCE_MS);
+      ctx.realtime.emit('portal.thread.read', { project: 7, thread: 3 });
+      tick(THREAD_SIGNAL_DEBOUNCE_MS);
+      expect(newMessages()).toBe(1);
+      const answer = { messages: [], status: 'active', waiting_on: null, last_message_at: null, customer_last_read_at: null };
+      dh().getQuietly.and.returnValue(of(answer));
+      pending.next(answer);
+      pending.complete();
+      expect(newMessages()).toBe(2);
+
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      ctx.realtime.emit('portal.thread.message', { project: 7, thread: 3, message: 13 });
+      tick(THREAD_SIGNAL_DEBOUNCE_MS);
+      delete (document as any).hidden;
+      expect(newMessages()).toBe(2);
+      ctx.realtime.resync('visible');
+      tick(THREAD_SIGNAL_DEBOUNCE_MS);
+      expect(newMessages()).toBe(3);
+      discardPeriodicTasks();
+    }));
+
+    /**
      * @description Changing the status updates the open thread and the list; no thread or no permission sends nothing.
      * @input  thread 3 open; changeThreadStatus('closed'); then guards
      * @output put('project-portal/project-threads/3/status', { status: 'closed' }); both copies closed; put once
@@ -1671,15 +1713,17 @@ describe('ProjectDetailComponent', () => {
 
   describe('own e-mails of the user (VP-16)', () => {
     /**
-     * @description An editor sees the switch of the e-mails about client messages on Conversations
-     *   (loaded once for the page - the Approvals tab shares it); switching saves only that
-     *   switch; a reader neither loads nor sees it. Several client messages of one thread and day
-     *   are one item of the activity with their number (VP-15).
+     * @description An editor sees the small envelope toggle of the e-mails about client messages
+     *   at the edge of the head of Conversations (loaded once for the page - the Approvals tab
+     *   shares it); a click saves only that switch and a notice says what it does; a reader
+     *   neither loads nor sees it. Several client messages of one thread and day are one item of
+     *   the activity with their number (VP-15).
      * @input my-notifications { notify_client_messages true, notify_approval_decisions false };
      *   conversations; click (off); approvals tab; reader; activity item with count 3.
      * @output getQuietly('project-portal/my-notifications') once, also after the Approvals tab;
-     *   checked → putQuietly(…, { notify_client_messages: false }), unchecked; reader: no request,
-     *   no .pd-my-mail; label 'projects.activity_client_message_count'.
+     *   .pd-card-head-actions .pd-mail-toggle pressed (is-on, title "…: …my_mail_on") →
+     *   putQuietly(…, { notify_client_messages: false }), not pressed, notice opened; label
+     *   'projects.activity_client_message_count'.
      */
     it('lets an editor switch the e-mails about client messages', fakeAsync(() => {
       dh().getQuietly.and.callFake((url: string) => of(url === 'project-portal/my-notifications'
@@ -1687,13 +1731,18 @@ describe('ProjectDetailComponent', () => {
       init();
       go('conversations');
       const el = fixture.nativeElement as HTMLElement;
-      const box = () => el.querySelector('.pd-my-mail input') as HTMLInputElement;
-      expect(box().checked).toBeTrue();
+      const toggle = () => el.querySelector('.pd-card-head-actions .pd-mail-toggle') as HTMLButtonElement;
+      expect(toggle().getAttribute('aria-pressed')).toBe('true');
+      expect(toggle().classList).toContain('is-on');
+      expect(toggle().title).toBe('projects.my_mail_client_messages: projects.my_mail_on');
+      expect(toggle().getAttribute('aria-label')).toBe('projects.my_mail_client_messages');
       dh().putQuietly.and.returnValue(of({ notify_client_messages: false, notify_approval_decisions: false }));
-      box().click();
+      toggle().click();
       fixture.detectChanges();
       expect(dh().putQuietly).toHaveBeenCalledWith('project-portal/my-notifications', { notify_client_messages: false });
-      expect(box().checked).toBeFalse();
+      expect(toggle().getAttribute('aria-pressed')).toBe('false');
+      expect(toggle().classList).not.toContain('is-on');
+      expect(ctx.alert.open).toHaveBeenCalledWith('projects.my_mail_client_messages', 'projects.my_mail_off. projects.my_mail_hint', 'info');
       go('approvals');
       expect(dh().getQuietly.calls.allArgs().filter((a: unknown[]) => a[0] === 'project-portal/my-notifications').length).toBe(1);
 
@@ -1706,14 +1755,14 @@ describe('ProjectDetailComponent', () => {
     /**
      * @description A reader (no project-portal-projects-update) gets no switch and no request.
      * @input permissions none; conversations.
-     * @output no my-notifications request; no .pd-my-mail.
+     * @output no my-notifications request; no .pd-mail-toggle.
      */
     it('hides the switch from a reader', fakeAsync(() => {
       ctx.permissions.granted = new Set();
       init();
       go('conversations');
       expect(dh().getQuietly).not.toHaveBeenCalledWith('project-portal/my-notifications');
-      expect((fixture.nativeElement as HTMLElement).querySelector('.pd-my-mail')).toBeNull();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.pd-mail-toggle')).toBeNull();
       fixture.destroy();
       discardPeriodicTasks();
     }));

@@ -10,11 +10,11 @@
  *   AuthGuard / Router / NewVersionService
  */
 
-import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
+import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { DOCUMENT } from '@angular/common';
 import { RedirectCommand, Router, UrlTree } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { AdminRealtimeService } from './admin-realtime.service';
+import { AdminRealtimeService, RECONNECT_SPREAD_MS } from './admin-realtime.service';
 import { REALTIME_CLIENT_FACTORY, RealtimeClient, RealtimeClientOptions } from './realtime-connection';
 import { DataHandler } from '../services/data-handler.service';
 import { AuthService } from '../auth/auth.service';
@@ -31,6 +31,7 @@ describe('AdminRealtimeService', () => {
   let handlers: Map<string, (data?: unknown) => void>;
   let options: RealtimeClientOptions;
   let client: RealtimeClient & { disconnect: jasmine.Spy };
+  let doc: { hidden: boolean; visibility: (() => void) | null };
 
   beforeEach(() => {
     handlers = new Map();
@@ -47,6 +48,7 @@ describe('AdminRealtimeService', () => {
     guard = { recheckCurrent: jasmine.createSpy('recheckCurrent').and.returnValue(null) };
     router = { navigateByUrl: jasmine.createSpy('navigateByUrl') };
     newVersion = { check: jasmine.createSpy('check') };
+    doc = { hidden: false, visibility: null };
     TestBed.configureTestingModule({
       providers: [
         { provide: DataHandler, useValue: dataHandler },
@@ -54,7 +56,12 @@ describe('AdminRealtimeService', () => {
         { provide: AuthGuard, useValue: guard },
         { provide: Router, useValue: router },
         { provide: NewVersionService, useValue: newVersion },
-        { provide: DOCUMENT, useValue: { hidden: false, location: { protocol: 'https:', hostname: 'a.cz', port: '' }, addEventListener: () => {}, removeEventListener: () => {} } },
+        { provide: DOCUMENT, useValue: {
+          get hidden() { return doc.hidden; },
+          location: { protocol: 'https:', hostname: 'a.cz', port: '' },
+          addEventListener: (_event: string, cb: () => void) => (doc.visibility = cb),
+          removeEventListener: () => (doc.visibility = null),
+        } },
         { provide: REALTIME_CLIENT_FACTORY, useValue: (_key: string, opts: RealtimeClientOptions) => { options = opts; return Promise.resolve(client); } },
       ],
     });
@@ -92,24 +99,31 @@ describe('AdminRealtimeService', () => {
   }));
 
   /**
-   * @description An ended session is checked at once: a refused refresh opens the login page and
-   *   stops listening; a session that is still valid stays.
+   * @description An ended session is checked at once: a refused refresh opens the login page
+   *   saying why ('ended' - R-08) and stops listening; a session that is still valid (a newer
+   *   session of this browser) stays and connects again with its own channel (R-11).
    * @input auth.session.ended with a refresh that fails; again with a refresh that succeeds.
-   * @output openLoginPage once + disconnected; nothing for the valid session.
+   * @output openLoginPage('ended') once + disconnected; for the valid session no login, the old
+   *   client disconnected and the configuration asked again.
    */
   it('signs out a session that ended elsewhere', fakeAsync(() => {
     service.start();
     flushMicrotasks();
     auth.refreshAccessToken.and.returnValue(throwError(() => new Error('401')));
     signal('auth.session.ended');
-    expect(auth.openLoginPage).toHaveBeenCalledTimes(1);
+    expect(auth.openLoginPage).toHaveBeenCalledOnceWith('ended');
     expect(client.disconnect).toHaveBeenCalled();
 
     service.start();
     flushMicrotasks();
+    client.disconnect.calls.reset();
+    dataHandler.getQuietly.calls.reset();
     auth.refreshAccessToken.and.returnValue(of({}));
     signal('auth.session.ended');
+    flushMicrotasks();
     expect(auth.openLoginPage).toHaveBeenCalledTimes(1);
+    expect(client.disconnect).toHaveBeenCalled();
+    expect(dataHandler.getQuietly).toHaveBeenCalledOnceWith('realtime');
   }));
 
   /**
@@ -138,20 +152,46 @@ describe('AdminRealtimeService', () => {
 
     auth.refreshAccessToken.and.returnValue(throwError(() => new Error('401')));
     signal('auth.permissions.changed');
-    expect(auth.openLoginPage).toHaveBeenCalled();
+    expect(auth.openLoginPage).toHaveBeenCalledWith('ended');
   }));
 
   /**
-   * @description A re-connection (e.g. after a deployment) checks the version of the frontend.
-   * @input subscription succeeded twice.
-   * @output newVersion.check() once.
+   * @description A re-connection (e.g. after a deployment) checks the version of the frontend and
+   *   reloads the permissions - a signal of changed permissions may have been missed meanwhile
+   *   (R-07); a hidden tab shown again (resync 'visible') does neither.
+   *   The checks wait a random pause of up to RECONNECT_SPREAD_MS (A2-06); stop() cancels it.
+   * @input subscription succeeded twice (random 0.5); hidden 10 s and shown while connected; a
+   *   re-connection and stop() before the pause ends.
+   * @output nothing until 5 s, then newVersion.check() and refreshAccessToken() once each;
+   *   nothing more for the tab shown again; nothing after stop().
    */
-  it('checks the version after a re-connection', fakeAsync(() => {
+  it('checks the version and the permissions after a re-connection', fakeAsync(() => {
+    spyOn(Math, 'random').and.returnValue(0.5);
     service.start();
     flushMicrotasks();
     handlers.get('pusher:subscription_succeeded')!();
     expect(newVersion.check).not.toHaveBeenCalled();
     handlers.get('pusher:subscription_succeeded')!();
+    // spread: half of RECONNECT_SPREAD_MS with this random value (A2-06)
+    tick(RECONNECT_SPREAD_MS / 2 - 1);
+    expect(newVersion.check).not.toHaveBeenCalled();
+    tick(1);
+    expect(newVersion.check).toHaveBeenCalledTimes(1);
+    expect(auth.refreshAccessToken).toHaveBeenCalledTimes(1);
+    expect(guard.recheckCurrent).toHaveBeenCalledTimes(1);
+
+    doc.hidden = true;
+    doc.visibility!();
+    tick(10_000);
+    doc.hidden = false;
+    doc.visibility!();
+    tick(RECONNECT_SPREAD_MS);
+    expect(newVersion.check).toHaveBeenCalledTimes(1);
+    expect(auth.refreshAccessToken).toHaveBeenCalledTimes(1);
+
+    handlers.get('pusher:subscription_succeeded')!();
+    service.stop();
+    tick(RECONNECT_SPREAD_MS);
     expect(newVersion.check).toHaveBeenCalledTimes(1);
   }));
 });

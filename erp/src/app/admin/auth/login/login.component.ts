@@ -9,6 +9,8 @@
  *   accounts remembered in this browser), the inline "forgot password" step and the language
  *   switcher (top right) - in the shared sign-in layout (AdminAuthShellComponent; look of the
  *   card: shared/styles/auth-form.css).
+ * @note `?ended=1` (AuthService.openLoginPage('ended') - the session was ended elsewhere: block,
+ *   password / e-mail change, sign-in on another device) shows why above the form (audit R-08).
  * @note The page is never skipped and never signs in on its own; the user chooses an account or
  *   signs in with another one. Several accounts may be signed in in one browser (each tab works
  *   with one of them, see AuthService) - a login or a chosen account signs in THIS tab only.
@@ -21,8 +23,8 @@
 import { ChangeDetectorRef, Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
-import { AuthError, AuthService, LoginError, RememberedAccount, TwoFactorError } from '../../../core/auth/auth.service';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { AuthError, AuthService, LOGIN_REASON_PARAM, LoginError, RememberedAccount, TwoFactorError } from '../../../core/auth/auth.service';
 import { UserAvatarComponent } from '../../components/user-avatar/user-avatar.component';
 import { AdminAuthShellComponent } from '../admin-auth-shell/admin-auth-shell.component';
 import { TurnstileService } from '../../../core/services/turnstile.service';
@@ -45,6 +47,10 @@ export class LoginComponent implements OnInit, OnDestroy {
   private readonly i18n = inject(AdminLocalizationService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly cdr = inject(ChangeDetectorRef);
+  private readonly route = inject(ActivatedRoute);
+
+  /** The session of the tab was ended elsewhere (`?ended=1`) - the page says why. */
+  readonly sessionEnded = this.route.snapshot.queryParamMap.get(LOGIN_REASON_PARAM) === '1';
 
   /**
    * Texts of the page (section `login` merged with `shared`, nested groups: hero, accounts,

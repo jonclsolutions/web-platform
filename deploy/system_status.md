@@ -21,7 +21,7 @@ stránce **Core → Stav systému** a může si nechat posílat e-mail, když ko
 | Cache (`cache`) | zápis + čtení + smazání náhodného klíče | pomaleji než 100 ms | nedostupná, vrátí jinou hodnotu |
 | Fronta úloh (`queue_worker`) | signál mladší než 5 min | 5–15 min | starší než 15 min, nikdy se neohlásil |
 | Selhané úlohy (`failed_jobs`) | žádná za 24 h | 1–20 | víc než 20 |
-| Okamžité aktualizace (`realtime`) | server realtime odpovídá uvnitř sítě, žádný ztracený signál za hodinu | neodpovídá (stránky jedou na pollingu), ztracené signály | – (vypnuto `REALTIME_ENABLED=false` = netýká se) |
+| Okamžité aktualizace (`realtime`) | server realtime odpovídá uvnitř sítě a přijímá podpis API, žádný ztracený signál za hodinu | neodpovídá (stránky jedou na pollingu), odmítá podpis API (laravel/reverb starší než 1.8.1 nebo jiný `APP_KEY`), obsazeno ≥ 80 % spojení, ztracené signály | – (vypnuto `REALTIME_ENABLED=false` = netýká se) |
 | Plánovač (`scheduler`) | signál mladší než 5 min | 5–15 min | starší než 15 min, nikdy neběžel |
 | Místo na disku (`disk_space`) | volno 15 % a víc | méně než 15 % | méně než 5 % |
 | Úložiště souborů (`storage`) | zkušební soubor na discích `local` a `public`; zapisovatelné `storage/logs` a `storage/framework/views` | – | cokoli nejde zapsat |

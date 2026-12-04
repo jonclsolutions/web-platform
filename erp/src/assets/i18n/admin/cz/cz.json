@@ -231,6 +231,8 @@
     "result_realtime_ok": "Běží.",
     "result_realtime_disabled": "Vypnuto (REALTIME_ENABLED=false) – stránky se obnovují pravidelným dotazováním.",
     "result_realtime_unreachable": "Server okamžitých aktualizací neodpovídá – stránky se obnovují pravidelným dotazováním.",
+    "result_realtime_signature": "Server okamžitých aktualizací odmítá podpis API – žádný signál nedojde, stránky se obnovují pravidelným dotazováním. Aktualizuj laravel/reverb na 1.8.1 nebo novější; kontejnery app a realtime musí mít stejný APP_KEY.",
+    "result_realtime_busy": "Obsazeno {connections} z {max} spojení serveru – další prohlížeče se nemusí připojit a obnovují se dotazováním. Zvyš REVERB_APP_MAX_CONNECTIONS (a paměť kontejneru realtime), nebo zjisti, kdo drží spojení otevřená.",
     "result_realtime_send_errors": "Nedoručené signály za poslední hodinu: {count}.",
     "result_scheduler_ok": "Běží.",
     "result_scheduler_late": "Neběžel {minutes} min.",
@@ -2531,6 +2533,9 @@
     "upload_failed_error": "Nahrání se nezdařilo. Zkontrolujte připojení k serveru."
   },
   "login": {
+  "notices": {
+    "session_ended": "Vaše přihlášení bylo ukončeno jinde – účet byl zablokován, změnilo se jeho heslo nebo e-mail, nebo se přihlásil na jiném zařízení. Přihlaste se znovu."
+  },
   "hero": {
     "title": "Engineering better tomorrows."
   },

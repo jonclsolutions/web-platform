@@ -50,6 +50,8 @@ use App\Support\Http\RequestText;
 use App\Apps\ProjectPortal\Support\PortalCookie;
 use App\Traits\HandlesAttachments;
 use App\Apps\ProjectPortal\Http\Controllers\Concerns\StartsPortalSession;
+use App\Apps\ProjectPortal\Support\PortalAudience;
+use App\Apps\ProjectPortal\Support\PortalSignals;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -229,7 +231,12 @@ class ProjectPublicController extends Controller
     public function logout(Request $request, string $token): JsonResponse
     {
         $session = $request->attributes->get('current_project_session');
-        $session?->delete();
+        if ($session !== null) {
+            // the other tabs of this browser share the session - they open the login at once
+            // (instant updates, audit R-03)
+            PortalSignals::sessionsEnding(PortalAudience::session((int) $session->id));
+            $session->delete();
+        }
         $project = $request->attributes->get('current_project');
         $account = $request->attributes->get('current_project_account');
         $this->logAction($request, ProjectPortalLog::class, 'portal_logout', self::LOG_MODULE,

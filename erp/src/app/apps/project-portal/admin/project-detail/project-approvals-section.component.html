@@ -14,23 +14,26 @@
       <h2 class="pd-card-title" id="pd-approvals-title">{{ t('section_approvals') }}</h2>
       <app-row-button-builder size="sm" [items]="filterItems" [active]="filter" [ariaLabel]="t('section_approvals')" (selected)="filter = $any($event)" />
     </div>
-    @if (canEdit && formMode !== 'add') {
+    @if (canEdit) {
       <div class="pd-card-head-actions">
-        <button type="button" class="pd-btn pd-btn--primary" (click)="openAdd()"><app-icon name="plus" [size]="14"></app-icon>{{ t('approval_add_button') }}</button>
+        @if (formMode !== 'add') {
+          <button type="button" class="pd-btn pd-btn--primary" (click)="openAdd()"><app-icon name="plus" [size]="14"></app-icon>{{ t('approval_add_button') }}</button>
+        }
+        <!-- The user's own e-mails about the client's decisions - for every project (VP-16); set
+             once, so only a small toggle at the edge (the notice after a change explains it). -->
+        @if (myNotifications.state(); as mine) {
+          <button type="button" class="pd-icon-btn pd-mail-toggle" [class.is-on]="mine.notify_approval_decisions"
+                  [attr.aria-pressed]="mine.notify_approval_decisions" [disabled]="myNotifications.saving()"
+                  [title]="t('my_mail_approval_decisions') + ': ' + t(mine.notify_approval_decisions ? 'my_mail_on' : 'my_mail_off')"
+                  [attr.aria-label]="t('my_mail_approval_decisions')" (click)="myNotifications.flip('notify_approval_decisions')">
+            <app-icon name="mail" [size]="15"></app-icon>
+          </button>
+        }
       </div>
     }
   </div>
   <div class="pd-card-body">
     <p class="pd-hint">{{ t('approvals_lead') }}</p>
-    <!-- The user's own e-mails about the client's decisions - for every project (VP-16). -->
-    @if (canEdit && myNotifications.state(); as mine) {
-      <label class="pd-my-mail">
-        <input #myMailBox type="checkbox" [checked]="mine.notify_approval_decisions" [disabled]="myNotifications.saving()"
-               (change)="myNotifications.toggle('notify_approval_decisions', myMailBox)">
-        <span class="pd-my-mail-text">{{ t('my_mail_approval_decisions') }}<span class="pd-my-mail-hint">{{ t('my_mail_hint') }}</span></span>
-      </label>
-    }
-
     @if (canEdit && formMode) {
       <form class="ps-form" (ngSubmit)="save()">
         <div class="pd-cp-new-title">{{ formMode === 'add' ? t('approval_add_button') : t('approval_edit') }}</div>

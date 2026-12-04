@@ -6,10 +6,10 @@
  * @created 2026
  * @description Unit tests of MyPortalNotificationsService (the user's own e-mails about the
  *   clients' activity, VP-16): loaded once (again only after a failed load), one switch saved at a
- *   time, the answer of the API taken over, a failed save restoring the previous state, turning the
- *   checkbox back and reporting the error.
- * @dependencies testing/admin-test-helpers (DataHandler double); the service is provided by the
- *   test like the project page does.
+ *   time, the answer of the API taken over, a failed save restoring the previous state and
+ *   reporting the error; flip() turning a switch over with a notice after the save.
+ * @dependencies testing/admin-test-helpers (DataHandler, AlertDialogService and i18n doubles); the
+ *   service is provided by the test like the project page does.
  */
 
 import { TestBed } from '@angular/core/testing';
@@ -47,7 +47,7 @@ describe('MyPortalNotificationsService', () => {
 
   /**
    * @description A switch is shown changed at once and saved alone; while saving another change
-   *   waits (refused, its checkbox turned back); the answer of the API wins; a failure restores
+   *   waits (refused, its onFailure called); the answer of the API wins; a failure restores
    *   the previous state, calls onFailure and reports the error; nothing is saved before the load.
    * @input set before load; loaded { true, true }; set(client, false) pending + set(approval, false);
    *   answer { false, true }; set(approval, false) failing.
@@ -86,25 +86,35 @@ describe('MyPortalNotificationsService', () => {
   });
 
   /**
-   * @description toggle() saves the new state of the checkbox and turns it back after a failure.
-   * @input checkbox checked → unchecked by the user; save fails; then unchecked → checked, save ok.
-   * @output putQuietly { notify_client_messages: false }; checkbox checked again; then
-   *   { notify_client_messages: true } and the checkbox stays checked.
+   * @description flip() turns a switch over; after the save a notice titled with the switch says
+   *   its new state and what it does (success when on, info when off); nothing before the load;
+   *   a failed save shows no notice and keeps the previous state; onSaved of set() runs after the
+   *   answer only.
+   * @input flip before load; loaded { client false, approval true }; flip(client) ok; flip(approval)
+   *   ok; flip(client) failing.
+   * @output no request; putQuietly { notify_client_messages: true } + notice (…my_mail_client_messages,
+   *   "…my_mail_on. …my_mail_hint", success); { notify_approval_decisions: false } + notice
+   *   (…my_mail_approval_decisions, "…my_mail_off. …", info); failure: state unchanged, no 3rd notice.
    */
-  it('turns the checkbox back after a failed save', () => {
-    dh().getQuietly.and.returnValue(of({ notify_client_messages: true, notify_approval_decisions: true }));
-    service.load();
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.checked = false;
-    dh().putQuietly.and.returnValue(throwError(() => new Error('offline')));
-    service.toggle('notify_client_messages', box);
-    expect(dh().putQuietly).toHaveBeenCalledWith(MY_PORTAL_NOTIFICATIONS_URL, { notify_client_messages: false });
-    expect(box.checked).toBeTrue();
+  it('flips a switch and explains it after the save', () => {
+    service.flip('notify_client_messages');
+    expect(dh().putQuietly).not.toHaveBeenCalled();
 
+    dh().getQuietly.and.returnValue(of({ notify_client_messages: false, notify_approval_decisions: true }));
+    service.load();
     dh().putQuietly.and.returnValue(of({ notify_client_messages: true, notify_approval_decisions: true }));
-    box.checked = true;
-    service.toggle('notify_client_messages', box);
-    expect(box.checked).toBeTrue();
+    service.flip('notify_client_messages');
+    expect(dh().putQuietly).toHaveBeenCalledWith(MY_PORTAL_NOTIFICATIONS_URL, { notify_client_messages: true });
+    expect(ctx.alert.open).toHaveBeenCalledWith('projects.my_mail_client_messages', 'projects.my_mail_on. projects.my_mail_hint', 'success');
+
+    dh().putQuietly.and.returnValue(of({ notify_client_messages: true, notify_approval_decisions: false }));
+    service.flip('notify_approval_decisions');
+    expect(dh().putQuietly).toHaveBeenCalledWith(MY_PORTAL_NOTIFICATIONS_URL, { notify_approval_decisions: false });
+    expect(ctx.alert.open).toHaveBeenCalledWith('projects.my_mail_approval_decisions', 'projects.my_mail_off. projects.my_mail_hint', 'info');
+
+    dh().putQuietly.and.returnValue(throwError(() => new Error('offline')));
+    service.flip('notify_client_messages');
+    expect(service.state()).toEqual({ notify_client_messages: true, notify_approval_decisions: false });
+    expect(ctx.alert.open).toHaveBeenCalledTimes(2);
   });
 });

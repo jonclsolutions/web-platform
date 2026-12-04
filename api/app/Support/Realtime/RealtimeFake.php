@@ -7,7 +7,8 @@
  * @created 2026
  * @description Hub of the tests (Realtime::fake(), on by default in Tests\TestCase): validates
  *   and resolves every signal like the real hub, honours the commit, but records it instead of
- *   sending it - so a test can check WHO received WHAT.
+ *   sending it - so a test can check WHO received WHAT. Deferred signals (signalDeferred()) are
+ *   resolved when the test asks (sent(), sentTo(), assert*()) - once per key, as at flush().
  * @dependencies RealtimeHub
  */
 
@@ -38,6 +39,9 @@ final class RealtimeFake extends RealtimeHub
      */
     public function sent(?string $type = null): array
     {
+        // deferred signals count as sent once asked for (their audience as at this moment)
+        $this->resolveDeferred();
+
         return array_values(array_filter($this->sent, fn (array $s) => $type === null || $s['type'] === $type));
     }
 
@@ -48,6 +52,8 @@ final class RealtimeFake extends RealtimeHub
      */
     public function sentTo(string $channel): array
     {
+        $this->resolveDeferred();
+
         return array_values(array_filter($this->sent, fn (array $s) => in_array($channel, $s['channels'], true)));
     }
 
@@ -76,12 +82,14 @@ final class RealtimeFake extends RealtimeHub
     /** @description Asserts nothing was sent. */
     public function assertNothingSent(): void
     {
+        $this->resolveDeferred();
         Assert::assertSame([], $this->sent, 'Realtime signals were sent.');
     }
 
     /** @description Forgets the recorded signals. */
     public function reset(): void
     {
+        $this->deferred = [];
         $this->sent = [];
     }
 }

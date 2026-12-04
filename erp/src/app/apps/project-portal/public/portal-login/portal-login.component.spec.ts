@@ -170,4 +170,19 @@ describe('PortalLoginComponent', () => {
     create({ email: 'other' });
     expect([component.loginInfo, component.loginError]).toEqual([null, null]);
   });
+
+  /**
+   * @description A session ended by the supplier (instant updates) opens the login with
+   *   `?ended=1`: the page says why (audit R-08); another value says nothing.
+   * @input Query ended=1; ended=0.
+   * @output .info-message 'login_session_ended'; no info.
+   */
+  it('says why the login opened after an ended session', () => {
+    TestBed.resetTestingModule();
+    create({ ended: '1' });
+    expect(el().querySelector('.info-message')!.textContent).toBe('login_session_ended');
+    TestBed.resetTestingModule();
+    create({ ended: '0' });
+    expect(component.loginInfo).toBeNull();
+  });
 });

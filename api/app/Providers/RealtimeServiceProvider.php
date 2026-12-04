@@ -44,33 +44,35 @@ class RealtimeServiceProvider extends ServiceProvider
 
         // numbers of the menu of the core: the system status (sysadmin); the security events tell
         // it themselves (CoreSecurityEvent::record() writes without the model)
-        self::watch(CoreSystemCheck::class, fn () => AdminAudience::sysadmins());
+        self::watch(CoreSystemCheck::class, 'core', fn () => AdminAudience::sysadmins());
         foreach (AppRegistry::apps() as $app) {
             $id = $app->id();
             foreach ($app->notificationModels() as $model) {
-                self::watch($model, fn () => AdminAudience::app($id));
+                self::watch($model, $id, fn () => AdminAudience::app($id));
             }
             // the maintenance switch of the application: its state for the admins of its tab
             foreach ($app->availabilityModels() as $model) {
-                self::watch($model, fn () => AdminAudience::app($id), 'core.apps.changed');
+                self::watch($model, $id, fn () => AdminAudience::app($id), 'core.apps.changed');
             }
         }
     }
 
     /**
      * @description A saved / deleted record of the model tells its admins (by default: to reload
-     *   the numbers of the menu).
+     *   the numbers of the menu) - one deferred signal per request and part, however many records
+     *   were saved (the audience is resolved once at the end - audit R-01).
      * @param class-string<\Illuminate\Database\Eloquent\Model> $model Model.
-     * @param \Closure(): Audience $audience Receivers (resolved when the record changes).
+     * @param string $part Id of the application ('core' for the core) - identity of the signal.
+     * @param \Closure(): Audience $audience Receivers (resolved when the request is over).
      * @param string $type Signal type.
      * @return void
      */
-    private static function watch(string $model, \Closure $audience, string $type = 'core.notifications.changed'): void
+    private static function watch(string $model, string $part, \Closure $audience, string $type = 'core.notifications.changed'): void
     {
         if (!class_exists($model)) {
             return;
         }
-        $notify = fn () => Realtime::signal($type, [], $audience());
+        $notify = fn () => Realtime::signalDeferred("watch:{$type}:{$part}", $type, [], $audience);
         $model::saved($notify);
         $model::deleted($notify);
     }

@@ -9,7 +9,8 @@
  *   (backlog B-02): the live sessions (ProjectSession - not expired, not older than MAX_AGE_DAYS)
  *   of ONE project, or of one account. A client never receives anything of another project; the
  *   channel of a session is `private-portal.<hash>` (RealtimeChannels, scope SCOPE).
- * @usage PortalAudience::project($projectId), PortalAudience::account($accountId)
+ * @usage PortalAudience::project($projectId), PortalAudience::account($accountId),
+ *   PortalAudience::session($sessionId)
  * @dependencies ProjectSession, RealtimeChannels, Audience
  */
 
@@ -50,6 +51,16 @@ final class PortalAudience implements Audience
     public static function account(int $accountId): self
     {
         return new self('account_id', $accountId);
+    }
+
+    /**
+     * @description One client session - its other tabs in the same browser (a logout there).
+     * @param int $sessionId ProjectSession id.
+     * @return self
+     */
+    public static function session(int $sessionId): self
+    {
+        return new self('id', $sessionId);
     }
 
     /**

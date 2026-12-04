@@ -187,23 +187,43 @@ describe('ProjectsComponent', () => {
 
     /**
      * @description Instant updates (backlog B-02): a message, a new thread or a read mark of any
-     *   project reloads the table quietly once per burst (the Unread column); a changed state of
-     *   a thread does not.
-     * @input  ngOnInit(); portal.thread.message twice + portal.thread.read; then portal.thread.updated.
-     * @output forceFullRefresh once after the debounce; not again for the update.
+     *   project reloads the SHOWN table quietly once per burst (the Unread column) - not the other
+     *   table too (audit R-15); a changed state of a thread does not; a failure stays quiet.
+     * @input  ngOnInit(); portal.thread.message twice + portal.thread.read; then portal.thread.updated;
+     *   the trash shown + a signal; a failing reload + a signal.
+     * @output one request of the active table (no only_trashed) after the debounce; none for the
+     *   update; then one of the trash (only_trashed 'true'); no error dialog for the failure.
      */
-    it('reloads the table on signals of the conversations', fakeAsync(() => {
+    it('reloads the shown table on signals of the conversations', fakeAsync(() => {
       ctx.genericTable.getPaginatedData.and.returnValue(of(paginated([])));
       component.ngOnInit();
-      const refresh = spyOn(component as any, 'forceFullRefresh');
+      tick();
+      const load = ctx.genericTable.getPaginatedData;
+      load.calls.reset();
       ctx.realtime.emit('portal.thread.message', { project: 7, thread: 1 });
       ctx.realtime.emit('portal.thread.message', { project: 8, thread: 2 });
       ctx.realtime.emit('portal.thread.read', { project: 7, thread: 1 });
       tick(PROJECTS_SIGNAL_DEBOUNCE_MS);
-      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(load).toHaveBeenCalledTimes(1);
+      expect((load.calls.mostRecent().args[3] as any)?.['only_trashed']).toBeUndefined();
+      expect(ctx.genericTable.invalidateEndpoint).toHaveBeenCalled();
       ctx.realtime.emit('portal.thread.updated', { project: 7, thread: 1 });
       tick(PROJECTS_SIGNAL_DEBOUNCE_MS);
-      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(load).toHaveBeenCalledTimes(1);
+
+      component.showTrashTable = true;
+      ctx.realtime.emit('portal.thread.read', { project: 7, thread: 1 });
+      tick(PROJECTS_SIGNAL_DEBOUNCE_MS);
+      expect(load).toHaveBeenCalledTimes(2);
+      expect((load.calls.mostRecent().args[3] as any)['only_trashed']).toBe('true');
+
+      // the reload fails (its retry re-subscribes the same answer): quiet, no dialog
+      let failures = 1;
+      load.and.callFake(() => (failures-- > 0 ? throwError(() => new Error('offline')) : of(paginated([]))));
+      ctx.realtime.emit('portal.thread.message', { project: 7, thread: 1 });
+      tick(PROJECTS_SIGNAL_DEBOUNCE_MS);
+      expect(failures).toBe(0);
+      expect(ctx.alert.open).not.toHaveBeenCalled();
       discardPeriodicTasks();
     }));
 

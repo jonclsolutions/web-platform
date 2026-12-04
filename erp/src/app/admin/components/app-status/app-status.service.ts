@@ -13,14 +13,19 @@
  *   older than the newest request or switch is ignored. toneOf() / labelKeyOf() turn a state
  *   into the colour and the text shown everywhere (the state reports the switch and the log, it
  *   does not test the public pages - so the texts say "on", not "online").
- * @dependencies DataHandler, apps.registry (manifests), PermissionService.
+ * @note Instant updates (backlog B-02, audit R-13): a switch made by a colleague
+ *   (`core.apps.changed`) or a re-connection refreshes the loaded states quietly - on every page
+ *   that shows them (Applications, the dashboards), not only on the page Applications. Asked
+ *   while a request runs, it asks once more when that one ends (R-06).
+ * @dependencies DataHandler, apps.registry (manifests), PermissionService, AdminRealtimeService.
  */
 
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, filter, finalize, merge, tap } from 'rxjs';
 import { DataHandler } from '../../../core/services/data-handler.service';
 import { PermissionService } from '../../../core/auth/services/permission.service';
 import { AppManifest, appById } from '../../../apps/apps.registry';
+import { AdminRealtimeService } from '../../../core/realtime/admin-realtime.service';
 
 /** Maximum length of the text of a maintenance page (the API validation of every application). */
 export const MAINTENANCE_MESSAGE_MAX = 500;
@@ -60,6 +65,7 @@ export interface AppStatus {
 export class AppStatusService {
   private readonly dataHandler = inject(DataHandler);
   private readonly permissions = inject(PermissionService);
+  private readonly realtime = inject(AdminRealtimeService);
 
   /** States of the applications (null until the first answer). */
   readonly statuses = signal<AppStatus[] | null>(null);
@@ -70,12 +76,37 @@ export class AppStatusService {
 
   /** A quiet poll (poll()) is running. */
   private polling = false;
+  /** A signal came while a request ran - polled once more when it ends. */
+  private again = false;
   /** Number of the newest request / local change - an older answer arriving later is ignored. */
   private sequence = 0;
 
   /** Time of the last answer (ms) - a load within MAX_AGE_MS reuses it. */
   private loadedAt = 0;
   private static readonly MAX_AGE_MS = 30 * 1000;
+
+  constructor() {
+    // a colleague switched an application / connected again: the loaded states follow at once
+    merge(this.realtime.on('core.apps.changed'), this.realtime.resync$.pipe(filter(reason => reason === 'reconnect')))
+      .subscribe(() => this.refreshOnSignal());
+  }
+
+  /** @description Quiet refresh after a signal - only states already loaded; after a running request. */
+  private refreshOnSignal(): void {
+    if (this.statuses() === null) return;
+    if (this.loading() || this.polling) {
+      this.again = true;
+      return;
+    }
+    this.poll();
+  }
+
+  /** A request ended: poll once more when a signal came meanwhile. */
+  private settled(): void {
+    if (!this.again) return;
+    this.again = false;
+    this.poll();
+  }
 
   /**
    * @description Loads the states (reuses an answer younger than 30 s unless forced).
@@ -88,7 +119,10 @@ export class AppStatusService {
     const sequence = ++this.sequence;
     this.loading.set(true);
     this.dataHandler.get<AppStatus[]>('core/apps/status')
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(finalize(() => {
+        this.loading.set(false);
+        this.settled();
+      }))
       .subscribe({
         next: list => {
           if (sequence !== this.sequence) return;
@@ -110,7 +144,10 @@ export class AppStatusService {
     const sequence = ++this.sequence;
     this.polling = true;
     this.dataHandler.getQuietly<AppStatus[]>('core/apps/status')
-      .pipe(finalize(() => (this.polling = false)))
+      .pipe(finalize(() => {
+        this.polling = false;
+        this.settled();
+      }))
       .subscribe({
         next: list => {
           if (sequence !== this.sequence) return;

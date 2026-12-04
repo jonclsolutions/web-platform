@@ -127,17 +127,18 @@
             <button type="button" class="pd-icon-btn" [title]="t('detail_refresh')" [attr.aria-label]="t('detail_refresh')" [disabled]="threadsLoading" (click)="loadThreads()">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [class.pd-spin]="threadsLoading"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             </button>
+            <!-- The user's own e-mails about client messages - for every project (VP-16); set once,
+                 so only a small toggle at the edge (the notice after a change explains it). -->
+            @if (canEdit && myNotifications.state(); as mine) {
+              <button type="button" class="pd-icon-btn pd-mail-toggle" [class.is-on]="mine.notify_client_messages"
+                      [attr.aria-pressed]="mine.notify_client_messages" [disabled]="myNotifications.saving()"
+                      [title]="t('my_mail_client_messages') + ': ' + t(mine.notify_client_messages ? 'my_mail_on' : 'my_mail_off')"
+                      [attr.aria-label]="t('my_mail_client_messages')" (click)="myNotifications.flip('notify_client_messages')">
+                <app-icon name="mail" [size]="15"></app-icon>
+              </button>
+            }
           </div>
         </div>
-
-        <!-- The user's own e-mails about client messages - for every project (VP-16). -->
-        @if (canEdit && myNotifications.state(); as mine) {
-          <label class="pd-my-mail">
-            <input #myMailBox type="checkbox" [checked]="mine.notify_client_messages" [disabled]="myNotifications.saving()"
-                   (change)="myNotifications.toggle('notify_client_messages', myMailBox)">
-            <span class="pd-my-mail-text">{{ t('my_mail_client_messages') }}<span class="pd-my-mail-hint">{{ t('my_mail_hint') }}</span></span>
-          </label>
-        }
 
         <div class="pd-conv-body" [class.pd-conv-body--open]="!!selectedThread || composingThread">
           <!-- Thread list -->

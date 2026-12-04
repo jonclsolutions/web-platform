@@ -619,14 +619,21 @@ Zadání a plán: `claude/websocket-realtime-zadani-2026-11.md`, `claude/websock
 | Zapnutí | `REALTIME_ENABLED=true` v `/srv/app/.env` (výchozí); `false` = `deploy.sh` kontejner nespustí (`REALTIME_SCALE=0`), stránky jedou na pollingu jako dřív |
 | Klíče | **nic nastavovat** – klíč a secret se odvozují z `APP_KEY` (`api/config/realtime.php`); `REVERB_APP_KEY` / `REVERB_APP_SECRET` je jen přepíší |
 | Cesta | prohlížeč `wss://<doména>/realtime/app/<klíč>` → Caddy → `realtime:8080`; zbytek `/realtime/*` (HTTP API serveru, `/realtime/up`) je zvenku 404 – publikuje jen API uvnitř sítě Dockeru |
-| Paměť | `mem_limit: 128m` |
-| Spojení | každá otevřená karta = 1 trvalé spojení; počítá se do limitu spojení na IP (`CONN_LIMIT`, kap. 16.3) |
-| Kontrola | `deploy.sh` smoke test (server odpovídá uvnitř sítě, `/realtime/up` zvenku 404), Core → Stav systému „Okamžité aktualizace“, `verify.sh` (kontejner běží / healthy) |
-| Logy | `docker compose logs realtime` – bez obsahu zpráv; selhání odeslání loguje API jen s typem signálu |
+| Paměť | `mem_limit: 192m` |
+| Spojení | každá otevřená karta = 1 trvalé spojení; počítá se do limitu spojení na IP (`CONN_LIMIT`, kap. 16.3). Server přijme nejvýš `REVERB_APP_MAX_CONNECTIONS` (výchozí 800) – připojit se může kdokoli i bez přihlášení (kanál ale jen přihlášený), proto Stav systému varuje od 80 % („busy“); pak zjisti, kdo spojení drží, nebo limit zvyš. **Bez PHP rozšíření `uv` je strop 900** (`config/reverb.php` vyšší hodnotu sníží): výchozí smyčka Reverbu (`stream_select`) zvládne asi 1024 otevřených souborů. Nad 900 spojení nejdřív přidat `uv` do obrazu API (`install-php-extensions uv` v `api.Dockerfile`, Reverb ho použije sám) a zvýšit `mem_limit`. Stránky bez spojení jedou dál na pollingu |
+| Domény | WebSocket přijme jen `Origin` z domén `APP_URL` / `FRONTEND_URL`. Běží-li web nebo portál ještě na jiné doméně, vyjmenuj všechny v `REVERB_ALLOWED_ORIGINS=example.com,shop.example.com` (a doplň ji do CSP `connect-src` v Caddyfile) |
+| Odolnost | odesílá se až po odpovědi; po chybě odeslání se 30 s neposílá (zaseknutý server nedrží PHP procesy), `migrate` / `db:seed` neposílají nic |
+| Kontrola | `deploy.sh` smoke test (`php artisan realtime:check`: server odpovídá uvnitř sítě **a přijímá podpis API**; `/realtime/up` zvenku 404), Core → Stav systému „Okamžité aktualizace“, `verify.sh` (kontejner běží / healthy) |
+| Logy | `docker compose logs realtime` – bez obsahu zpráv; selhání odeslání loguje API s typem signálu a odpovědí serveru (např. „HTTP 401“) |
 
 **Před prvním vydáním s realtime (jednou, v repozitáři):** balíček serveru do `api/composer.json` a
-`composer.lock` – `cd api && composer require laravel/reverb:^1.6`, commit obou souborů. Bez něj
+`composer.lock` – `./dev.sh composer require laravel/reverb:^1.8.1`, commit obou souborů. Bez něj
 kontejner `realtime` nenaběhne, `docker compose up --wait` selže a vydání se vrátí (rollback) –
-nebo dočasně `REALTIME_ENABLED=false`.
+nebo dočasně `REALTIME_ENABLED=false`. **Nejméně 1.8.1:** starší Reverb s cestou `/realtime` odmítá
+podpis API (HTTP 401) a žádný signál nedojde – Stav systému to ukáže jako „odmítá podpis API“ a
+smoke test vydání zastaví. Verzi ukáže `./dev.sh composer show laravel/reverb`.
+
+Lokálně kontejner `realtime` na balíček čeká a sám se spustí do 10 s po jeho instalaci – restart není
+potřeba; otevřené stránky se připojí samy.
 
 Výpadek realtime **nic nerozbije**: stránky poznají, že spojení neběží, a obnovují data jako dřív.

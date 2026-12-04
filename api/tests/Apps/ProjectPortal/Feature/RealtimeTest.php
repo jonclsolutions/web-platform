@@ -187,4 +187,40 @@ class RealtimeTest extends TestCase
         $this->assertCount(1, $sent);
         $this->assertEqualsCanonicalizing($both, $sent[0]['channels']);
     }
+
+    /**
+     * @description A logout in the portal tells the other tabs of the same session (same
+     *   browser) at once - only that session (audit R-03).
+     * @input Project with sessions of Klient (logging out) and Petr; POST logout with Klient's.
+     * @output portal.session.ended to Klient's channel only; the session is gone.
+     */
+    public function test_logout_tells_the_other_tabs(): void
+    {
+        $project = $this->project();
+        $token = $this->portalSession($project);
+        $this->portalSession($project, $this->portalAccount($project, 'petr', 'Petr'));
+        $own = ProjectSession::where('account_id', $project->accounts()->first()->id)->firstOrFail();
+
+        $this->portal($token, 'POST', '/logout', $project)->assertOk();
+
+        $sent = $this->realtime->sent('portal.session.ended');
+        $this->assertCount(1, $sent);
+        $this->assertSame([PortalAudience::channelOf($own)], $sent[0]['channels']);
+        $this->assertNull(ProjectSession::find($own->id));
+    }
+
+    /**
+     * @description The signal types of the portal use its own prefix "portal" (shorter than the
+     *   id) - every type starts with it (the core test checks the rule for all applications).
+     * @input ProjectPortalApp manifest.
+     * @output realtimePrefix() "portal"; every realtimeSignals() type starts with "portal.".
+     */
+    public function test_signal_types_use_the_prefix_of_the_portal(): void
+    {
+        $app = \App\Support\Apps\AppRegistry::installed()['project-portal'];
+        $this->assertSame('portal', $app->realtimePrefix());
+        foreach ($app->realtimeSignals() as $type) {
+            $this->assertStringStartsWith('portal.', $type);
+        }
+    }
 }

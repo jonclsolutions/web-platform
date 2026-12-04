@@ -283,14 +283,22 @@ export class PortalThreadsComponent implements OnInit, OnDestroy {
    *   locally known one (`after_id`); new messages are APPENDED and the view scrolls down; a
    *   failed poll is logged and skipped. Stopped in `closeThread()` / `ngOnDestroy()`.
    *   With the instant updates connected it asks at once on a signal of THIS thread (a reply, its
-   *   state) and after a re-connection, the polling every 5 minutes only (backlog B-02).
+   *   state), after a re-connection and when the hidden page is shown again, the polling every 5
+   *   minutes only (backlog B-02).
    */
   private startPollingNewMessages(): void {
     this.stopPolling$.next();
+    let first = true;
     const polling$ = this.session.realtime.state$.pipe(
       map(state => (state === 'connected' ? PORTAL_POLL_CONNECTED_MS : PORTAL_POLL_INTERVAL_MS)),
       distinctUntilChanged(),
-      switchMap(every => timer(0, every))
+      // at once only when the thread opens - a change of the connection is no reason to ask
+      // again at once (audit R-14)
+      switchMap(every => {
+        const start = first ? 0 : every;
+        first = false;
+        return timer(start, every);
+      })
     );
     const signals$ = merge(
       this.session.realtime.on('portal.thread.*').pipe(filter(signal => signal.ids['thread'] === this.selectedThread?.id)),

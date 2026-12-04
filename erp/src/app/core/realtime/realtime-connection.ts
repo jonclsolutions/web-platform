@@ -10,8 +10,13 @@
  *   lets the API authorize the one private channel and passes on its SIGNALS - a type and ids,
  *   never data (the owners load the data through the usual API).
  * @note Never the only way: while it is not `connected` the owners keep their polling; after a
- *   re-connection (`resync$`) they load what they may have missed. A hidden tab closes the
- *   connection after HIDDEN_DISCONNECT_MS and opens it again when it is shown.
+ *   re-connection (`resync$` 'reconnect') they load what they may have missed. A hidden tab
+ *   closes the connection after HIDDEN_DISCONNECT_MS and opens it again when it is shown; shown
+ *   again sooner (the connection kept), it still says `resync$` 'visible' after VISIBLE_RESYNC_MS
+ *   - the owners skip signals while hidden (audit R-04).
+ * @note A failed attempt (configuration, library, authorization of the channel, a connection
+ *   refused by the server - e.g. over capacity) is tried again after RETRY_DELAYS_MS (audit
+ *   R-12); realtime switched off by the API (`enabled: false`) is not.
  * @note The client library (pusher-js) is loaded only when a connection is opened (its own
  *   chunk - not part of the initial bundle); the factory is replaceable in the tests.
  * @usage new RealtimeConnection({ config: () => …, authorize: (socketId, channel) => … }, factory, document)
@@ -89,6 +94,19 @@ export const REALTIME_EVENT = 'signal';
 /** A hidden tab keeps the connection this long, then closes it (opens it again when shown). */
 export const HIDDEN_DISCONNECT_MS = 120_000;
 
+/** A tab hidden at least this long says `resync$` 'visible' when shown (signals were skipped). */
+export const VISIBLE_RESYNC_MS = 5_000;
+
+/** Delays of the next attempt after a failure (the last one repeats). */
+export const RETRY_DELAYS_MS = [30_000, 60_000, 120_000, 300_000];
+
+/**
+ * Why the owners should load again: 'reconnect' = subscribed again after an interruption or a
+ * pause (signals may have been lost); 'visible' = a hidden tab shown again (its owners skipped
+ * signals while hidden).
+ */
+export type RealtimeResync = 'reconnect' | 'visible';
+
 /** Form of a signal type (Signal::TYPE_PATTERN of the API). */
 const TYPE_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,4}$/;
 
@@ -113,7 +131,7 @@ export const REALTIME_CLIENT_FACTORY = new InjectionToken<RealtimeClientFactory>
 export interface RealtimeHandle {
   readonly state: Signal<RealtimeState>;
   readonly state$: Observable<RealtimeState>;
-  readonly resync$: Observable<void>;
+  readonly resync$: Observable<RealtimeResync>;
   start(): void;
   stop(): void;
   on(type: string): Observable<RealtimeSignal>;
@@ -141,10 +159,10 @@ export class RealtimeConnection implements RealtimeHandle {
   readonly state$ = this.stateSubject.pipe(distinctUntilChanged());
 
   private readonly signalsSubject = new Subject<RealtimeSignal>();
-  private readonly resyncSubject = new Subject<void>();
+  private readonly resyncSubject = new Subject<RealtimeResync>();
   /** Every signal of the channel. */
   readonly signals$ = this.signalsSubject.asObservable();
-  /** Connected again after an interruption or a pause - load what may have been missed. */
+  /** Load what may have been missed: connected again ('reconnect') or a hidden tab shown ('visible'). */
   readonly resync$ = this.resyncSubject.asObservable();
 
   private client: RealtimeClient | null = null;
@@ -155,6 +173,11 @@ export class RealtimeConnection implements RealtimeHandle {
   /** The channel was subscribed once (a later subscription is a re-connection). */
   private subscribedOnce = false;
   private hiddenTimer: ReturnType<typeof setTimeout> | null = null;
+  /** When the tab was hidden (null = visible). */
+  private hiddenAt: number | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Failed attempts in a row (index into RETRY_DELAYS_MS). */
+  private failures = 0;
   private readonly onVisibility = () => this.visibilityChanged();
 
   /**
@@ -183,7 +206,19 @@ export class RealtimeConnection implements RealtimeHandle {
     this.clearHiddenTimer();
     this.close();
     this.subscribedOnce = false;
+    this.failures = 0;
+    this.hiddenAt = null;
     this.setState('off');
+  }
+
+  /**
+   * @description Opens the connection again with a fresh configuration - the session of the tab
+   *   changed (another channel); nothing when not started.
+   */
+  restart(): void {
+    if (!this.started) return;
+    this.stop();
+    this.start();
   }
 
   /**
@@ -209,13 +244,14 @@ export class RealtimeConnection implements RealtimeHandle {
       next: config => {
         if (attempt !== this.attempt) return;
         if (!config?.enabled || !config.key || !config.path || !config.channel) {
+          // switched off by the API (or a session without a channel) - not tried again
           this.setState('unavailable');
           return;
         }
         this.open(config.key, config.path, config.channel, attempt);
       },
       error: () => {
-        if (attempt === this.attempt) this.setState('unavailable');
+        if (attempt === this.attempt) this.failed();
       },
     });
   }
@@ -234,14 +270,21 @@ export class RealtimeConnection implements RealtimeHandle {
           return;
         }
         this.client = client;
-        client.connection.bind('state_change', change => this.connectionChanged(change?.current));
+        // events of a client closed by us (a newer attempt) are ignored
+        client.connection.bind('state_change', change => {
+          if (attempt === this.attempt) this.connectionChanged(change?.current);
+        });
         const subscription = client.subscribe(channel);
-        subscription.bind('pusher:subscription_succeeded', () => this.subscribed());
-        subscription.bind('pusher:subscription_error', () => this.setState('unavailable'));
+        subscription.bind('pusher:subscription_succeeded', () => {
+          if (attempt === this.attempt) this.subscribed();
+        });
+        subscription.bind('pusher:subscription_error', () => {
+          if (attempt === this.attempt) this.failed();
+        });
         subscription.bind(REALTIME_EVENT, data => this.received(data));
       },
       () => {
-        if (attempt === this.attempt) this.setState('unavailable');
+        if (attempt === this.attempt) this.failed();
       },
     );
   }
@@ -272,9 +315,16 @@ export class RealtimeConnection implements RealtimeHandle {
     };
   }
 
-  /** The library's connection changed (it reconnects by itself). */
+  /**
+   * The library's connection changed. While 'unavailable' it reconnects by itself; 'failed' /
+   * 'disconnected' (e.g. refused by the server - over capacity) it does not, so we try later.
+   */
   private connectionChanged(current: string | undefined): void {
     if (current === 'connected') return; // connected = the subscription confirms it
+    if (current === 'failed' || current === 'disconnected') {
+      this.failed();
+      return;
+    }
     this.setState(current === 'connecting' || current === 'initialized' ? 'connecting' : 'unavailable');
   }
 
@@ -282,8 +332,27 @@ export class RealtimeConnection implements RealtimeHandle {
   private subscribed(): void {
     const again = this.subscribedOnce;
     this.subscribedOnce = true;
+    this.failures = 0;
     this.setState('connected');
-    if (again) this.resyncSubject.next();
+    if (again) this.resyncSubject.next('reconnect');
+  }
+
+  /** An attempt failed: close what is open, try again after the next delay of RETRY_DELAYS_MS. */
+  private failed(): void {
+    this.close();
+    this.setState('unavailable');
+    const delay = RETRY_DELAYS_MS[Math.min(this.failures, RETRY_DELAYS_MS.length - 1)];
+    this.failures++;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      // (stop() clears this timer - it fires only while started)
+      if (this.doc.hidden) {
+        // a hidden tab waits - it connects when shown (visibilityChanged)
+        this.setState('off');
+        return;
+      }
+      this.connect();
+    }, delay);
   }
 
   /** A message of the channel: passed on only in the shape of a signal. */
@@ -296,9 +365,13 @@ export class RealtimeConnection implements RealtimeHandle {
     this.signalsSubject.next({ v: 1, type: signal.type, ids: signal.ids });
   }
 
-  /** Hidden: close after a while; shown again: open again (and resync when subscribed). */
+  /**
+   * Hidden: close after a while; shown again: open again (resync 'reconnect' when subscribed) or,
+   * when the connection was kept, resync 'visible' after a longer absence.
+   */
   private visibilityChanged(): void {
     if (this.doc.hidden) {
+      this.hiddenAt = Date.now();
       this.clearHiddenTimer();
       this.hiddenTimer = setTimeout(() => {
         this.hiddenTimer = null;
@@ -307,8 +380,15 @@ export class RealtimeConnection implements RealtimeHandle {
       }, HIDDEN_DISCONNECT_MS);
       return;
     }
+    const hiddenFor = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt;
+    this.hiddenAt = null;
     this.clearHiddenTimer();
-    if (this.started && this.client === null && this.state() === 'off') this.connect();
+    // (stop() removes this listener - it is called only while started)
+    if (this.client === null && this.state() === 'off') {
+      this.connect();
+    } else if (this.state() === 'connected' && hiddenFor >= VISIBLE_RESYNC_MS) {
+      this.resyncSubject.next('visible');
+    }
   }
 
   /** Sets the state (signal and observable). */
@@ -324,9 +404,13 @@ export class RealtimeConnection implements RealtimeHandle {
     }
   }
 
-  /** Closes the client; a pending attempt becomes stale. */
+  /** Closes the client; a pending attempt (and a planned retry) becomes stale. */
   private close(): void {
     this.attempt++;
+    if (this.retryTimer !== null) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
     this.client?.disconnect();
     this.client = null;
   }

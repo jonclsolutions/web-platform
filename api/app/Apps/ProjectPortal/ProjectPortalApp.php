@@ -158,6 +158,12 @@ final class ProjectPortalApp extends AppManifest
         return PortalSignals::TYPES;
     }
 
+    /** @description See AppManifest::realtimePrefix() - `portal.*` (shorter than project_portal). */
+    public function realtimePrefix(): string
+    {
+        return 'portal';
+    }
+
     /** @description See AppManifest::availabilityModels() - the maintenance switch of the application. */
     public function availabilityModels(): array
     {

@@ -175,4 +175,50 @@ describe('AppStatusService', () => {
       'state_on', 'state_on_errors', 'state_admin', 'state_admin_errors', 'state_maintenance', 'state_error', 'state_unknown',
     ]);
   });
+
+  /**
+   * @description Instant updates (backlog B-02, audit R-13): a switch made by a colleague
+   *   (core.apps.changed) or a re-connection refreshes the loaded states quietly - on every page
+   *   that shows them; nothing before the first load; a resync 'visible' does nothing; a signal
+   *   while a request runs polls once more when it ends (R-06), after a load as after a poll.
+   * @input signal before any load; load(); signal; resync 'visible'; resync; a pending poll +
+   *   two signals; answer; a pending load + a signal; answer.
+   * @output no request; one quiet request for the signal; none for 'visible'; one for the resync;
+   *   one more (not two) after the pending poll; one quiet request after the pending load.
+   */
+  it('follows the signals of the applications', () => {
+    const quiet = (ctx.dataHandler as any).getQuietly as jasmine.Spy;
+    quiet.and.returnValue(of([web]));
+    ctx.realtime.emit('core.apps.changed');
+    expect(quiet).not.toHaveBeenCalled();
+
+    service.load();
+    ctx.realtime.emit('core.apps.changed');
+    expect(quiet).toHaveBeenCalledTimes(1);
+    ctx.realtime.resync('visible');
+    expect(quiet).toHaveBeenCalledTimes(1);
+    ctx.realtime.resync();
+    expect(quiet).toHaveBeenCalledTimes(2);
+
+    const pending = new Subject<AppStatus[]>();
+    quiet.and.returnValue(pending);
+    service.poll();
+    expect(quiet).toHaveBeenCalledTimes(3);
+    ctx.realtime.emit('core.apps.changed');
+    ctx.realtime.emit('core.apps.changed');
+    expect(quiet).toHaveBeenCalledTimes(3);
+    quiet.and.returnValue(of([web]));
+    pending.next([web]);
+    pending.complete();
+    expect(quiet).toHaveBeenCalledTimes(4);
+
+    const loading = new Subject<AppStatus[]>();
+    get().and.returnValue(loading);
+    service.load(true);
+    ctx.realtime.emit('core.apps.changed');
+    expect(quiet).toHaveBeenCalledTimes(4);
+    loading.next([web]);
+    loading.complete();
+    expect(quiet).toHaveBeenCalledTimes(5);
+  });
 });

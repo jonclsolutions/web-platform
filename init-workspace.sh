@@ -854,7 +854,7 @@ summary() {
     if [[ -d "$API_DIR/vendor/laravel/reverb" ]]; then
         info "laravel/reverb installed – instant updates run in the container realtime"
     else
-        warn "laravel/reverb is not installed – instant updates are off locally (cd api && composer require laravel/reverb)"
+        warn "laravel/reverb is not installed – instant updates are off locally (./dev.sh composer require laravel/reverb:^1.8.1)"
     fi
 
     local db; db="$(env_get DB_DATABASE)"

@@ -44,6 +44,7 @@
  * - UiThemeService: the colour mode of the account (`user.ui_theme` of every session answer).
  */
 
+import { DOCUMENT } from '@angular/common';
 import { Injectable, OnDestroy, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, BehaviorSubject, NEVER, of, throwError, timer, Subject, distinctUntilChanged } from 'rxjs';
@@ -54,6 +55,18 @@ import { PermissionService } from './services/permission.service';
 import { GenericTableService } from '../services/generic-table.service';
 import { ResourceCacheService } from '../services/resource-cache.service';
 import { UiThemeService } from '../services/ui-theme.service';
+
+/** Query parameter of the login page: the session was ended elsewhere (`?ended=1`). */
+export const LOGIN_REASON_PARAM = 'ended';
+
+/**
+ * @description Address of the login page, with the reason when the session was ended elsewhere.
+ * @param reason 'ended' or none.
+ * @returns {string} `/auth/login` or `/auth/login?ended=1`.
+ */
+export function loginPageUrl(reason?: 'ended'): string {
+  return reason ? `/auth/login?${LOGIN_REASON_PARAM}=1` : '/auth/login';
+}
 
 /** Translation key (login.errors.*) of an auth error the backend sent no message for. */
 export type AuthErrorKey = 'too_many_attempts' | 'login_failed' | 'verification_failed' | 'request_failed';
@@ -214,8 +227,14 @@ export class AuthService implements OnDestroy {
   /** Colour mode of the administration - the account's choice comes with every session answer. */
   private readonly uiTheme = inject(UiThemeService);
 
-  /** Opens the login page (full page load) - a property so that the unit tests can replace it. */
-  public openLoginPage: () => void = () => window.location.assign('/auth/login');
+  /** The page (its location - the login page opens with a full page load). */
+  private readonly doc = inject(DOCUMENT);
+
+  /**
+   * Opens the login page (full page load) - a property so that the unit tests can replace it.
+   * `reason` 'ended' = the session was ended elsewhere (the page says so - audit R-08).
+   */
+  public openLoginPage: (reason?: 'ended') => void = reason => this.doc.location.assign(loginPageUrl(reason));
 
   constructor(
     private http: HttpClient,

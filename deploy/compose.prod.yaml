@@ -144,7 +144,7 @@ services:
       start_period: 20s
       retries: 3
     stop_grace_period: 10s
-    mem_limit: 128m
+    mem_limit: 192m
 
   db:
     image: mariadb:10.11@sha256:e5fe75b2b9de0eb9f6f9a4d9c97272fb3a7480e389ccd487a786bab2a12cc0d7

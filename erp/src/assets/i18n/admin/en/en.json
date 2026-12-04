@@ -231,6 +231,8 @@
     "result_realtime_ok": "Running.",
     "result_realtime_disabled": "Switched off (REALTIME_ENABLED=false) - the pages refresh by polling.",
     "result_realtime_unreachable": "The server of the instant updates does not answer - the pages refresh by polling.",
+    "result_realtime_signature": "The server of the instant updates refuses the signature of the API - no signal arrives, the pages refresh by polling. Update laravel/reverb to 1.8.1 or newer; the containers app and realtime must share one APP_KEY.",
+    "result_realtime_busy": "{connections} of {max} connections of the server are taken - more browsers may not connect and refresh by polling. Raise REVERB_APP_MAX_CONNECTIONS (and the memory of the container realtime) or check whether someone holds connections open.",
     "result_realtime_send_errors": "Signals not delivered in the last hour: {count}.",
     "result_scheduler_ok": "Running.",
     "result_scheduler_late": "No run for {minutes} min.",
@@ -2530,6 +2532,9 @@
     "upload_failed_error": "Upload failed. Check server connectivity."
   },
   "login": {
+    "notices": {
+      "session_ended": "Your sign-in was ended elsewhere - the account was blocked, its password or e-mail changed, or it signed in on another device. Sign in again."
+    },
     "hero": {
       "title": "Engineering better tomorrows."
     },

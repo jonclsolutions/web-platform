@@ -10,6 +10,7 @@
  * - `loadInitial()` - "soft" load on entering the page (mount). Invalidates nothing - when the
  *   `GenericTableService` cache of the page / filters is still fresh (< TTL), no network
  *   request is made.
+ * - `refreshShown()` - quiet refresh of the shown table only (background signals).
  * - `forceFullRefresh()` - "hard" refresh. Calls `genericTableService.invalidateEndpoint()`
  *   first (drops ALL cached pages of the resource), then refetches. Used by the refresh button
  *   of the table, after create / update / delete / restore (through the `refreshData()`
@@ -134,6 +135,23 @@ export class PaginatedListStore<T extends { id?: number; deleted_at?: string | n
     ]).pipe(
       finalize(() => this.cd.markForCheck())
     ).subscribe();
+  }
+
+  /**
+   * @description Quiet refresh of the table on the screen only (active or trash) with its current
+   *   filters - for background signals (instant updates) that change a column: the cached pages
+   *   are dropped, the other table loads when it is opened; a failure is quiet (the next signal
+   *   or refresh tries again).
+   */
+  refreshShown(): void {
+    this.genericTableService.invalidateEndpoint(this.endpoint);
+    const trash = this.showTrashTable;
+    this.fetchPaginatedData(
+      trash,
+      trash ? this.trashCurrentPage : this.currentPage,
+      trash ? this.trashItemsPerPage : this.itemsPerPage,
+      trash ? this.currentTrashFilters : this.currentActiveFilters
+    ).subscribe({ error: () => undefined });
   }
 
   onHandlePageChange(page: number, filters: FilterParams = this.currentActiveFilters): void {

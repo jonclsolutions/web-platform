@@ -202,8 +202,8 @@ describe('AppsComponent', () => {
 
   /**
    * @description Instant updates (backlog B-02): a changed state of an application (signal
-   *   core.apps.changed) or a re-connection refreshes at once; while connected the states are
-   *   asked for every 60 s, after a lost connection every 10 s again.
+   *   core.apps.changed) or a re-connection refreshes at once (AppStatusService); while connected
+   *   the states are asked for every 60 s, after a lost connection every 10 s again.
    * @input render; core.apps.changed; resync; connected + 10 s; 60 s; unavailable + 10 s.
    * @output 1 request each for the signal and the resync; none after 10 s connected; one after
    *   60 s; one 10 s after the connection was lost.

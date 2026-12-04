@@ -191,6 +191,23 @@ describe('BaseDataComponent', () => {
     }));
 
     /**
+     * @description refreshShownQuietly() (background signals of the instant updates) reloads
+     *   only the shown table of a paginated page; a page without a list uses refreshData().
+     * @input  paginated page: refreshShownQuietly(); usesPaginatedList = false: refreshShownQuietly().
+     * @output one getPaginatedData call (active table); then refreshData() once, no more requests.
+     */
+    it('refreshes only the shown table quietly', () => {
+      ctx.genericTable.getPaginatedData.calls.reset();
+      component.refreshShownQuietly();
+      expect(ctx.genericTable.getPaginatedData).toHaveBeenCalledTimes(1);
+      component.setUsesPaginatedList(false);
+      const before = component.refreshCalls;
+      component.refreshShownQuietly();
+      expect(component.refreshCalls).toBe(before + 1);
+      expect(ctx.genericTable.getPaginatedData).toHaveBeenCalledTimes(1);
+    });
+
+    /**
      * @description Background refresh runs every 15 minutes while the tab is visible.
      * @input  15 minutes pass after init
      * @output invalidateEndpoint('core/things') called once

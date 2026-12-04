@@ -13,7 +13,8 @@
  *   instead of "wrong login name or password" (VP-18); 429 of a locked login name says to wait
  *   (VP-14); the tagline is the company's (brand tagline of the company profile, in the language
  *   of the page - the portal text only when none is set); `?email=confirmed|invalid` (the
- *   confirmation link of a new e-mail, VP-09) shows its result above the form.
+ *   confirmation link of a new e-mail, VP-09) shows its result above the form; `?ended=1` (the
+ *   session was ended - signal of the instant updates) says why the login opened (audit R-08).
  * @dependencies PublicDataService, ProjectPortalLocalizationService (texts, languages),
  *   AuthShellComponent, AuthLanguageSwitcherComponent, leaveOnMaintenance.
  */
@@ -28,7 +29,7 @@ import { ProjectPortalLocalizationService } from '../project-portal-localization
 import { AuthShellComponent } from '../../../../shared/components/auth-shell/auth-shell.component';
 import { AuthLanguageSwitcherComponent } from '../../../../shared/components/auth-language-switcher/auth-language-switcher.component';
 import { leaveOnMaintenance } from '../maintenance/portal-maintenance';
-import { keepPortalOutOfSearch } from '../portal-ui';
+import { PORTAL_ENDED_PARAM, keepPortalOutOfSearch } from '../portal-ui';
 
 /** How the login screen signs in: password, or a code e-mailed to the account. */
 export type PortalLoginMode = 'password' | 'code';
@@ -113,6 +114,8 @@ export class PortalLoginComponent implements OnInit, OnDestroy {
     const emailResult = query.get('email');
     if (emailResult === 'confirmed') this.loginInfo = 'login_email_confirmed';
     if (emailResult === 'invalid') this.loginError = 'login_email_link_invalid';
+    // The session was ended (signal of the instant updates - audit R-08): say why.
+    if (query.get(PORTAL_ENDED_PARAM) === '1') this.loginInfo = 'login_session_ended';
 
     this.portalI18n.translations$.pipe(takeUntil(this.destroy$)).subscribe(() => this.cdr.markForCheck());
 

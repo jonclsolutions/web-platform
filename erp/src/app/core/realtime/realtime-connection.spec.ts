@@ -6,15 +6,16 @@
  * @created 2026
  * @description Unit tests of RealtimeConnection: configuration, the client options (same origin,
  *   path of the server, our channel authorization), the states, the signals (only in the shape of
- *   a signal), re-connections, a hidden tab and stale attempts.
+ *   a signal), re-connections, a hidden tab (paused / shown again), retries after failures, a
+ *   restart and stale attempts.
  * @dependencies RealtimeConnection, fake client / document
  */
 
 import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import {
-  HIDDEN_DISCONNECT_MS, REALTIME_CLIENT_FACTORY, REALTIME_CONNECTION_FACTORY, RealtimeClient, RealtimeClientOptions,
-  RealtimeConfig, RealtimeConnection, RealtimeSignal, loadPusherClient,
+  HIDDEN_DISCONNECT_MS, REALTIME_CLIENT_FACTORY, REALTIME_CONNECTION_FACTORY, RETRY_DELAYS_MS, RealtimeClient,
+  RealtimeClientOptions, RealtimeConfig, RealtimeConnection, RealtimeSignal, VISIBLE_RESYNC_MS, loadPusherClient,
 } from './realtime-connection';
 
 /** Channel of the fake client. */
@@ -208,9 +209,10 @@ describe('RealtimeConnection', () => {
     expect(connection.state()).toBe('unavailable');
     channel().fire('pusher:subscription_succeeded');
     expect(connection.state()).toBe('connected');
-    expect(resyncs).toHaveBeenCalledTimes(1);
+    expect(resyncs).toHaveBeenCalledOnceWith('reconnect');
     channel().fire('pusher:subscription_error');
     expect(connection.state()).toBe('unavailable');
+    connection.stop();
   }));
 
   /**
@@ -308,7 +310,7 @@ describe('RealtimeConnection', () => {
     expect(config).toHaveBeenCalledTimes(2);
     expect(clients.length).toBe(2);
     channel().fire('pusher:subscription_succeeded');
-    expect(resyncs).toHaveBeenCalledTimes(1);
+    expect(resyncs).toHaveBeenCalledOnceWith('reconnect');
 
     doc.hidden = true;
     visibility();
@@ -318,6 +320,7 @@ describe('RealtimeConnection', () => {
     tick(HIDDEN_DISCONNECT_MS);
     expect(clients.length).toBe(2);
     expect(clients[1].disconnect).not.toHaveBeenCalled();
+    expect(resyncs).toHaveBeenCalledTimes(1); // 1 s hidden - nothing was skipped
 
     doc.hidden = true;
     visibility();
@@ -325,6 +328,173 @@ describe('RealtimeConnection', () => {
     expect(doc.removeEventListener).toHaveBeenCalledWith('visibilitychange', jasmine.any(Function));
     tick(HIDDEN_DISCONNECT_MS);
     expect(connection.state()).toBe('off');
+  }));
+
+  /**
+   * @description A tab hidden for a while but shown before the pause keeps its connection and
+   *   says resync 'visible' (its owners skipped signals while hidden - audit R-04); not when it
+   *   is not connected.
+   * @input connected; hidden VISIBLE_RESYNC_MS, shown; hidden VISIBLE_RESYNC_MS - 1, shown; the
+   *   library unavailable, hidden long (< pause), shown.
+   * @output one resync 'visible'; none for the short absence; none while not connected; one client.
+   */
+  it('says visible when a hidden tab is shown again', fakeAsync(() => {
+    const resyncs = jasmine.createSpy('resync');
+    connection.resync$.subscribe(resyncs);
+    connection.start();
+    flushMicrotasks();
+    channel().fire('pusher:subscription_succeeded');
+    const visibility = (hidden: boolean) => { doc.hidden = hidden; listeners.get('visibilitychange')!(); };
+
+    visibility(true);
+    tick(VISIBLE_RESYNC_MS);
+    visibility(false);
+    expect(resyncs).toHaveBeenCalledOnceWith('visible');
+    visibility(true);
+    tick(VISIBLE_RESYNC_MS - 1);
+    visibility(false);
+    expect(resyncs).toHaveBeenCalledTimes(1);
+
+    clients[0].stateHandler!({ current: 'unavailable' });
+    visibility(true);
+    tick(VISIBLE_RESYNC_MS * 2);
+    visibility(false);
+    expect(resyncs).toHaveBeenCalledTimes(1);
+    expect(clients.length).toBe(1);
+    connection.stop();
+  }));
+
+  /**
+   * @description A failed attempt is tried again after RETRY_DELAYS_MS (the last delay repeats):
+   *   a failing configuration, a library that cannot load, a refused channel or a connection the
+   *   library gives up ('failed' / 'disconnected' - e.g. over capacity: the client is closed);
+   *   success resets the delays; realtime switched off by the API is not tried again; a retry
+   *   due while the tab is hidden waits until it is shown; events of a closed client are ignored.
+   * @input config failing ×3 (30 s, 60 s); then ok + subscribed; subscription_error; library
+   *   'failed', 'disconnected'; the old client's 'disconnected'; factory rejecting; hidden at the
+   *   retry, shown; enabled false + 10 min; stop() with a retry pending.
+   * @output config asked at 0, 30 s, 90 s; connected; retry after 30 s each (delays reset); old
+   *   clients disconnected; nothing from the old client; state off while hidden, connects when
+   *   shown; no retry for "off" or after stop().
+   */
+  it('tries again after a failure', fakeAsync(() => {
+    config.and.returnValue(throwError(() => new Error('down')));
+    connection.start();
+    expect(connection.state()).toBe('unavailable');
+    tick(RETRY_DELAYS_MS[0] - 1);
+    expect(config).toHaveBeenCalledTimes(1);
+    tick(1);
+    expect(config).toHaveBeenCalledTimes(2);
+    tick(RETRY_DELAYS_MS[1] - 1);
+    expect(config).toHaveBeenCalledTimes(2);
+    config.and.returnValue(of(CONFIG));
+    tick(1);
+    flushMicrotasks();
+    expect(config).toHaveBeenCalledTimes(3);
+    channel().fire('pusher:subscription_succeeded');
+    expect(connection.state()).toBe('connected');
+
+    // refused channel: the socket is closed, tried again after the FIRST delay (reset)
+    channel().fire('pusher:subscription_error');
+    expect(clients[0].disconnect).toHaveBeenCalled();
+    expect(connection.state()).toBe('unavailable');
+    tick(RETRY_DELAYS_MS[0]);
+    flushMicrotasks();
+    expect(clients.length).toBe(2);
+    channel().fire('pusher:subscription_succeeded');
+
+    for (const given of ['failed', 'disconnected']) {
+      const client = clients[clients.length - 1];
+      client.stateHandler!({ current: given });
+      expect(client.disconnect).toHaveBeenCalled();
+      expect(connection.state()).toBe('unavailable');
+      // a late event of the closed client changes nothing
+      client.stateHandler!({ current: 'connecting' });
+      client.channels.get(CONFIG.channel!)!.fire('pusher:subscription_succeeded');
+      expect(connection.state()).toBe('unavailable');
+      tick(RETRY_DELAYS_MS[0]);
+      flushMicrotasks();
+      channel().fire('pusher:subscription_succeeded');
+      expect(connection.state()).toBe('connected');
+    }
+
+    // the library cannot load; the retry falls into a hidden tab - it waits for the tab
+    factory.and.callFake(() => Promise.reject(new Error('chunk')));
+    clients[clients.length - 1].stateHandler!({ current: 'failed' });
+    tick(RETRY_DELAYS_MS[0]);
+    flushMicrotasks();
+    expect(connection.state()).toBe('unavailable');
+    doc.hidden = true;
+    listeners.get('visibilitychange')!();
+    tick(RETRY_DELAYS_MS[1]);
+    expect(connection.state()).toBe('off');
+    const asked = config.calls.count();
+    factory.and.callFake((_key: string, opts: RealtimeClientOptions) => {
+      const client = new FakeClient();
+      clients.push(client);
+      options.push(opts);
+      return Promise.resolve(client);
+    });
+    doc.hidden = false;
+    listeners.get('visibilitychange')!();
+    flushMicrotasks();
+    expect(config.calls.count()).toBe(asked + 1);
+    channel().fire('pusher:subscription_succeeded');
+    expect(connection.state()).toBe('connected');
+
+    // switched off by the API: not tried again; stop() cancels a planned retry
+    connection.stop();
+    config.calls.reset();
+    config.and.returnValue(of({ ...CONFIG, enabled: false }));
+    connection.start();
+    tick(RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1] * 2);
+    expect(config).toHaveBeenCalledTimes(1);
+    connection.stop();
+    config.and.returnValue(throwError(() => new Error('down')));
+    connection.start();
+    connection.stop();
+    tick(RETRY_DELAYS_MS[0] * 2);
+    expect(config).toHaveBeenCalledTimes(2);
+  }));
+
+  /**
+   * @description The last delay repeats however many attempts fail.
+   * @input config failing for 1 + 6 attempts.
+   * @output asked at the sum of the delays, the last one repeated.
+   */
+  it('repeats the last retry delay', fakeAsync(() => {
+    config.and.returnValue(throwError(() => new Error('down')));
+    connection.start();
+    let elapsed = 0;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const delay = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
+      tick(delay);
+      elapsed += delay;
+      expect(config).toHaveBeenCalledTimes(attempt + 2);
+    }
+    expect(elapsed).toBe(30_000 + 60_000 + 120_000 + 3 * 300_000);
+    connection.stop();
+  }));
+
+  /**
+   * @description restart() opens the connection again with a fresh configuration (the session of
+   *   the tab changed); not started - nothing.
+   * @input restart() before start; started + subscribed; restart().
+   * @output no config; the old client disconnected, config asked again, a new client, connecting.
+   */
+  it('restarts with a fresh configuration', fakeAsync(() => {
+    connection.restart();
+    expect(config).not.toHaveBeenCalled();
+    connection.start();
+    flushMicrotasks();
+    channel().fire('pusher:subscription_succeeded');
+    connection.restart();
+    flushMicrotasks();
+    expect(clients[0].disconnect).toHaveBeenCalled();
+    expect(config).toHaveBeenCalledTimes(2);
+    expect(clients.length).toBe(2);
+    expect(connection.state()).toBe('connecting');
+    connection.stop();
   }));
 
   /**

@@ -105,23 +105,21 @@
 
 /*
     @module: The user's own e-mails (audit of the public part 2026-11, VP-16)
-    @description: Switch "E-mail me …" on the Conversations and Approvals tabs - valid for every
-        project; a quiet row under the head of the card.
+    @description: Envelope toggle "E-mail me …" at the edge of the head of the Conversations and
+        Approvals tabs - valid for every project and set once, so it stays small: off = muted
+        icon, on = full icon with a green dot (state also in aria-pressed and the title).
+    @usage: button.pd-icon-btn.pd-mail-toggle(.is-on)
 */
-.pd-my-mail {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0 0 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-zinc-200);
-  border-radius: 10px;
-  background: var(--color-zinc-50);
-  font-size: 0.8rem;
-  color: var(--color-zinc-700);
-  cursor: pointer;
+.pd-mail-toggle { position: relative; color: var(--text-muted, var(--color-zinc-500)); }
+.pd-mail-toggle.is-on { color: var(--text, var(--color-zinc-900)); }
+.pd-mail-toggle.is-on::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-emerald-500);
+  box-shadow: 0 0 0 2px var(--surface, var(--color-white));
 }
-.pd-my-mail input { margin-top: 2px; accent-color: var(--color-zinc-900); }
-.pd-my-mail-text { display: flex; flex-direction: column; gap: 2px; }
-.pd-my-mail-hint { font-size: 0.72rem; color: var(--color-zinc-500); }
-.pd-conv .pd-my-mail { margin: 0 16px 10px; }

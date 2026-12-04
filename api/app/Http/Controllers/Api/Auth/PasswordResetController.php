@@ -30,6 +30,7 @@ use App\Models\Core\CoreSecurityEvent;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use App\Support\Auth\PasswordResetLink;
+use App\Support\Auth\UserSessions;
 use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
@@ -157,7 +158,9 @@ class PasswordResetController extends Controller
             $resetToken->used_at = now();
             $resetToken->save();
 
-            // Invalidate every existing login of the user.
+            // Invalidate every existing login of the user - its open tabs are told at once (instant
+            // updates, audit R-02; the channels are taken from the sessions before they go).
+            UserSessions::announceEnded($user);
             DB::table('personal_access_tokens')
                 ->where('tokenable_type', User::class)
                 ->where('tokenable_id', $user->id)

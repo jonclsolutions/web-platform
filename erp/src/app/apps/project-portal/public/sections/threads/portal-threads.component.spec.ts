@@ -57,19 +57,23 @@ describe('PortalThreadsComponent', () => {
   /**
    * @description Instant updates (backlog B-02): a signal of the OPEN thread (a reply of the
    *   supplier, its state) or a re-connection asks for its new messages at once; a signal of
-   *   another thread does not; while connected the polling of the open thread is every 5 minutes.
+   *   another thread does not; while connected the polling of the open thread is every 5 minutes
+   *   and the change of the connection itself asks nothing (R-14).
    * @input openThread(1); connected; signal of thread 1 (new message 11); signal of thread 2;
    *   resync; 15 s; 5 min.
-   * @output messages [10, 11] right after the signal; no request for thread 2; one for the resync;
-   *   none after 15 s; one after 5 min.
+   * @output no request when connected; messages [10, 11] right after the signal; no request for
+   *   thread 2; one for the resync; none after 15 s; one after 5 min.
    */
   it('asks for the new messages of the open thread on a signal', fakeAsync(() => {
     create();
     threads.openThread(ctx.session.threads()[0]);
     tick();
+    const polls = () => ctx.getWithMeta.calls.all().filter(c => String(c.args[0]).includes('/new-messages')).length;
+    const opened = polls();
     ctx.realtime.setState('connected');
     tick();
-    const polls = () => ctx.getWithMeta.calls.all().filter(c => String(c.args[0]).includes('/new-messages')).length;
+    // a change of the connection does not ask again at once (audit R-14)
+    expect(polls()).toBe(opened);
     const before = polls();
 
     ctx.replies['/new-messages'] = () => of({ data: [{ id: 11, body: 'New', author_type: 'admin', author_label: 'PM', created_at: '' }], meta: { status: 'active' } });

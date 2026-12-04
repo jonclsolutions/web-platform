@@ -20,6 +20,7 @@ use App\Mail\Auth\PasswordResetRequested;
 use App\Models\PasswordResetToken;
 use App\Models\RefreshToken;
 use App\Models\User;
+use App\Support\Realtime\RealtimeChannels;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
@@ -195,16 +196,19 @@ class PasswordResetTest extends TestCase
 
     /**
      * @description A valid token sets the new password, marks the token used, signs the
-     *   account out everywhere, clears the per-e-mail limiter and queues a notification.
-     * @input Valid token, account with an access and a refresh token and one counted request.
-     * @output 200 {email}; new password works; no tokens left; PasswordChangedNotification queued.
+     *   account out everywhere - its open tabs are told at once (instant updates, audit R-02) -
+     *   clears the per-e-mail limiter and queues a notification.
+     * @input Valid token, account with an access and a refresh token (session "fam") and one
+     *   counted request.
+     * @output 200 {email}; new password works; no tokens left; auth.session.ended to the channel
+     *   of "fam"; PasswordChangedNotification queued.
      */
     public function test_reset_sets_new_password(): void
     {
         Mail::fake();
         $user = $this->user();
         $user->createToken('access-token');
-        RefreshToken::create(['user_id' => $user->id, 'token' => hash('sha256', 'r'), 'expires_at' => now()->addDay()]);
+        RefreshToken::create(['user_id' => $user->id, 'token' => hash('sha256', 'r'), 'family' => 'fam', 'expires_at' => now()->addDay()]);
         RateLimiter::hit('password-reset-email:' . $user->user_email, 900);
         $token = $this->resetToken($user);
 
@@ -216,6 +220,7 @@ class PasswordResetTest extends TestCase
         $this->assertNotNull($token->fresh()->used_at);
         $this->assertSame(0, PersonalAccessToken::count());
         $this->assertSame(0, RefreshToken::count());
+        $this->realtime->assertSent('auth.session.ended', fn (array $s) => $s['channels'] === [RealtimeChannels::forSession('admin', 'fam')]);
         $this->assertSame(0, RateLimiter::attempts('password-reset-email:' . $user->user_email));
         Mail::assertQueued(PasswordChangedNotification::class, fn ($mail) => $mail->hasTo($user->user_email));
         $this->assertCoreLog('password_reset_completed');

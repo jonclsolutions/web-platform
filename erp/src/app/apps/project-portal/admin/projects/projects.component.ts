@@ -142,12 +142,13 @@ export class ProjectsComponent extends BaseDataComponent<any> implements Core.On
     // Clickable rows: the record popup, also `?record=ID` of a link or a reload.
     this.watchRecordParam();
     // The Unread column follows the conversations (instant updates, backlog B-02): a message, a
-    // new thread or a read mark of any project reloads the table quietly (a burst once).
+    // new thread or a read mark of any project reloads the shown table quietly (a burst once;
+    // not the other table - audit R-15).
     this.realtime.on('portal.thread.*').pipe(
       filter(signal => PROJECTS_RELOAD_SIGNALS.includes(signal.type)),
       debounceTime(PROJECTS_SIGNAL_DEBOUNCE_MS),
       Core.takeUntil(this.destroy$)
-    ).subscribe(() => this.forceFullRefresh(this.currentActiveFilters));
+    ).subscribe(() => this.refreshShownQuietly());
   }
 
   /** @description Loads the possible assignees once for the create / edit form. */

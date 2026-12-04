@@ -9,10 +9,16 @@
  *   that concern the whole administration:
  *   - `auth.session.ended` - this session was ended elsewhere (password, e-mail, block, sign-in on
  *     another device): the session is checked at once (a refresh) and the tab opens the login
- *     page, so no data stay on the screen (zadání 4.6);
+ *     page with the reason (`?ended=1`, audit R-08), so no data stay on the screen (zadání 4.6);
+ *     a refresh that succeeds (the tab took over a newer session of the browser) reconnects with
+ *     the channel of that session (audit R-11);
  *   - `auth.permissions.changed` - the permissions are reloaded (menu, buttons) and a page the
  *     admin may no longer open is left for the 403 page (zadání 4.7);
- *   - a re-connection - the server may have been redeployed: the version is checked (zadání 4.9).
+ *   - a re-connection - the server may have been redeployed: the version is checked (zadání 4.9),
+ *     and the permissions are reloaded like after the signal, which may have been missed while
+ *     disconnected (audit R-07) - after a random pause of up to RECONNECT_SPREAD_MS, so the tabs
+ *     of a restarted server do not ask together (A2-06). A hidden tab shown again ('visible')
+ *     does neither.
  *   Pages subscribe to their own signals with on() and resync$.
  * @note The API keeps refusing ended sessions and missing permissions by itself - the signals only
  *   make the screen follow at once instead of at the next request.
@@ -23,7 +29,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject } from '@angular/core';
 import { RedirectCommand, Router } from '@angular/router';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subscription, filter, switchMap, timer } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { DataHandler } from '../services/data-handler.service';
@@ -31,6 +37,9 @@ import { NewVersionService } from '../../admin/components/releases/new-version.s
 import {
   REALTIME_CLIENT_FACTORY, RealtimeConfig, RealtimeConnection, RealtimeSignal,
 } from './realtime-connection';
+
+/** Longest random pause before the checks after a re-connection (they are spread over it). */
+export const RECONNECT_SPREAD_MS = 10_000;
 
 @Injectable({ providedIn: 'root' })
 export class AdminRealtimeService {
@@ -66,7 +75,15 @@ export class AdminRealtimeService {
     if (this.reactions) return;
     this.reactions = this.connection.on('auth.session.ended').subscribe(() => this.sessionEnded());
     this.reactions.add(this.connection.on('auth.permissions.changed').subscribe(() => this.permissionsChanged()));
-    this.reactions.add(this.connection.resync$.subscribe(() => this.newVersion.check()));
+    // after a random pause: a restarted server (deploy) reconnects every tab at once - their
+    // checks are spread instead of hitting the API together (audit A2-06)
+    this.reactions.add(this.connection.resync$.pipe(
+      filter(reason => reason === 'reconnect'),
+      switchMap(() => timer(Math.floor(Math.random() * RECONNECT_SPREAD_MS))),
+    ).subscribe(() => {
+      this.newVersion.check();
+      this.permissionsChanged();
+    }));
     this.connection.start();
   }
 
@@ -86,14 +103,21 @@ export class AdminRealtimeService {
     return this.connection.on(type);
   }
 
-  /** The session may have ended: a refresh decides; a refused one opens the login page. */
+  /**
+   * The session may have ended: a refresh decides; a refused one opens the login page with the
+   * reason; a successful one means a newer session of this browser - its channel is another one.
+   */
   private sessionEnded(): void {
     this.auth.refreshAccessToken().subscribe({
-      error: () => {
-        this.stop();
-        this.auth.openLoginPage();
-      },
+      next: () => this.connection.restart(),
+      error: () => this.ended(),
     });
+  }
+
+  /** The session is gone: no more signals, the login page says why. */
+  private ended(): void {
+    this.stop();
+    this.auth.openLoginPage('ended');
   }
 
   /** New permissions: reloaded with the session; the open page is checked again. */
@@ -107,10 +131,7 @@ export class AdminRealtimeService {
           this.router.navigateByUrl(target);
         }
       },
-      error: () => {
-        this.stop();
-        this.auth.openLoginPage();
-      },
+      error: () => this.ended(),
     });
   }
 }

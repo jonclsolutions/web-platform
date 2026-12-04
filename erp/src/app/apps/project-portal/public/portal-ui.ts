@@ -22,6 +22,9 @@ import { ProjectPortalLocalizationService } from './project-portal-localization.
 /** @description Robots value of the portal pages (private links with the client's data). */
 export const PORTAL_ROBOTS = 'noindex, nofollow';
 
+/** Query parameter of the portal login: the session was ended (`?ended=1`, instant updates). */
+export const PORTAL_ENDED_PARAM = 'ended';
+
 /**
  * @description Keeps the current page out of search engines (VP-08): `<meta name="robots"
  *   content="noindex, nofollow">`. The portal has no public layout, so SeoService (which reads the

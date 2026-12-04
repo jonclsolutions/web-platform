@@ -304,12 +304,16 @@ describe('AdminNotificationsService', () => {
 
   /**
    * @description Instant updates (backlog B-02): a signal of a changed number, of a kind seen in
-   *   another tab or a re-connection asks at once (a burst once); while connected the polling is
-   *   rare (every 5 minutes), a lost connection brings the minute back at once.
+   *   another tab or a re-connection asks at once (a burst once); a hidden tab shown again asks by
+   *   itself, so its resync 'visible' adds nothing; a signal while a request runs asks once more
+   *   when it ends (R-06); while connected the polling is rare (every 5 minutes); a change of the
+   *   connection alone asks nothing at once, the interval changes (R-14).
    * @input start + first answer; connected; 60 s; core.notifications.changed twice + .seen within
-   *   the debounce; resync; 5 min; connection lost.
-   * @output a request when connected; none after 60 s; one request for the burst; one for the
-   *   resync; one after 5 min; one at once when the connection is lost, then every minute.
+   *   the debounce; resync 'visible'; resync; two signals while a request is pending; 5 min;
+   *   connection lost; 60 s.
+   * @output nothing when connected nor after 60 s; one request for the burst; none for 'visible';
+   *   one for the resync; the pending one + exactly one more after its answer; one after 5 min;
+   *   none when lost; one after a minute.
    */
   it('asks at once on signals and rarely while connected', fakeAsync(() => {
     service.start();
@@ -319,32 +323,52 @@ describe('AdminNotificationsService', () => {
 
     realtime.setState('connected');
     tick();
-    expect(calls()).toBe(2);
-    respond(kind('user-request', 1));
+    expect(calls()).toBe(1);
     tick(NOTIFICATIONS_POLL_MS);
-    expect(calls()).toBe(2);
+    expect(calls()).toBe(1);
 
     realtime.emit('core.notifications.changed');
     realtime.emit('core.notifications.changed');
     realtime.emit('core.notifications.seen');
     tick(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
-    expect(calls()).toBe(3);
+    expect(calls()).toBe(2);
     respond(kind('user-request', 2));
+    realtime.resync('visible');
+    tick(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
+    expect(calls()).toBe(2);
     realtime.resync();
     tick(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
-    expect(calls()).toBe(4);
-    respond(kind('user-request', 2));
+    expect(calls()).toBe(3);
 
-    tick(NOTIFICATIONS_POLL_CONNECTED_MS - NOTIFICATIONS_POLL_MS - 2 * NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
-    expect(calls()).toBe(5);
+    // still pending: two more signals ask exactly once more, after the answer
+    realtime.emit('core.notifications.changed');
+    tick(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
+    realtime.emit('core.notifications.changed');
+    tick(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
+    expect(calls()).toBe(3);
     respond(kind('user-request', 2));
+    expect(calls()).toBe(4);
+    respond(kind('user-request', 3));
+    expect(calls()).toBe(4);
+
+    tick(NOTIFICATIONS_POLL_CONNECTED_MS - NOTIFICATIONS_POLL_MS - 5 * NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
+    expect(calls()).toBe(5);
+    respond(kind('user-request', 3));
     realtime.setState('unavailable');
     tick();
-    expect(calls()).toBe(6);
-    respond(kind('user-request', 2));
+    expect(calls()).toBe(5);
     tick(NOTIFICATIONS_POLL_MS);
+    expect(calls()).toBe(6);
+    respond(kind('user-request', 3));
+
+    // stopped while a request runs: no repeat afterwards
+    realtime.emit('core.notifications.changed');
+    tick(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS);
     expect(calls()).toBe(7);
-    respond(kind('user-request', 2));
+    service.refresh();
+    service.stop();
+    respond(kind('user-request', 3));
+    expect(calls()).toBe(7);
     discardPeriodicTasks();
   }));
 });

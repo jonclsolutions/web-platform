@@ -27,7 +27,7 @@
 
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { distinctUntilChanged, filter, map, merge, switchMap, timer } from 'rxjs';
+import { distinctUntilChanged, filter, map, switchMap, timer } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
@@ -85,7 +85,7 @@ export class AppsComponent implements OnInit {
    * @description Loads the states, then refreshes them quietly every 10 s while the page is open
    *   and the browser tab is visible (a hidden tab sends nothing) - every 60 s while the instant
    *   updates are connected, whose signal core.apps.changed (a colleague switched an application
-   *   to maintenance …) refreshes them at once.
+   *   to maintenance …) refreshes them at once (AppStatusService - on every page with states).
    */
   ngOnInit(): void {
     this.status.load(true);
@@ -96,9 +96,6 @@ export class AppsComponent implements OnInit {
       filter(() => !document.hidden),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(() => this.status.poll());
-    merge(this.realtime.on('core.apps.changed'), this.realtime.resync$)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.status.poll());
   }
 
   /** @description Loads the state of the applications again. */

@@ -44,6 +44,7 @@ import { PublicDataService } from '../../../shared/services/public-data.service'
 import { SKIP_ADMIN_AUTH_CONTEXT } from '../../../core/interceptors/skip-admin-auth';
 import { ApiEnvelope } from '../../../shared/interfaces/api-envelope';
 import { leaveOnMaintenance } from './maintenance/portal-maintenance';
+import { PORTAL_ENDED_PARAM } from './portal-ui';
 import { REALTIME_CONNECTION_FACTORY, RealtimeConfig, RealtimeHandle } from '../../../core/realtime/realtime-connection';
 import {
   CompanySettings, PortalActivityItem, PortalApproval, PortalFile, PortalSection, PortalUpdate, ProjectThread, PublicProject, isPortalSection,
@@ -225,15 +226,20 @@ export class PortalSessionService implements OnDestroy {
   /**
    * @description Opens the login of this project (no session / logged out); Back does not return
    *   here. After an ended session the section the client was in opens again after the sign-in
-   *   (VP-17); an explicit logout starts on the overview.
+   *   (VP-17); an explicit logout starts on the overview. A session ended by the supplier (signal
+   *   of the instant updates) tells the login page to say why (`?ended=1`, audit R-08).
    * @param keepSection Whether to come back to the current section (false for a logout).
+   * @param ended The session was ended elsewhere (the login page says so).
    */
-  goToLogin(keepSection = true): void {
+  goToLogin(keepSection = true, ended = false): void {
     this.hasSession = false;
     this.stopGlobalPolling$.next();
     this.realtime.stop();
     const section = keepSection ? this.currentSection() : null;
-    this.router.navigate(['/projects/login', this.token], section ? { replaceUrl: true, queryParams: { section } } : { replaceUrl: true });
+    const queryParams: Record<string, string> = {};
+    if (section) queryParams['section'] = section;
+    if (ended) queryParams[PORTAL_ENDED_PARAM] = '1';
+    this.router.navigate(['/projects/login', this.token], Object.keys(queryParams).length ? { replaceUrl: true, queryParams } : { replaceUrl: true });
   }
 
   /**
@@ -247,9 +253,15 @@ export class PortalSessionService implements OnDestroy {
     return section && isPortalSection(section) && section !== 'overview' ? section : null;
   }
 
-  /** @description Ends the session on the API (the cookie is dropped) and opens the login. */
+  /**
+   * @description Ends the session on the API (the cookie is dropped) and opens the login. It stops
+   *   listening first: the API tells the other tabs of this session (portal.session.ended), and
+   *   this tab must not take its own logout for a session ended by the supplier (audit A2-02).
+   */
   logout(): void {
     if (!this.hasSession) { this.goToLogin(false); return; }
+    this.stopGlobalPolling$.next();
+    this.realtime.stop();
     this.post(this.path('logout'), {})
       .pipe(takeUntil(this.destroy$))
       .subscribe({ complete: () => this.finishLogout(), error: () => this.finishLogout() });
@@ -390,7 +402,7 @@ export class PortalSessionService implements OnDestroy {
     this.realtime.on('portal.session.ended').pipe(
       takeUntil(this.stopGlobalPolling$),
       takeUntil(this.destroy$)
-    ).subscribe(() => this.goToLogin());
+    ).subscribe(() => this.goToLogin(true, true));
     const polling$ = this.realtime.state$.pipe(
       map(state => (state === 'connected' ? PORTAL_POLL_CONNECTED_MS : PORTAL_POLL_INTERVAL_MS)),
       distinctUntilChanged(),

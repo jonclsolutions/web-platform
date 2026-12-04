@@ -208,13 +208,26 @@ abstract class AppManifest
 
     /**
      * @description Signal types of the instant updates the application sends
-     *   (App\Support\Realtime\Realtime::signal(); `<app>.<thing>.<change>`, ids only - never data).
-     *   Unregistered types are refused, so a removed application leaves no signals behind.
+     *   (App\Support\Realtime\Realtime::signal(); `<prefix>.<thing>.<change>`, ids only - never
+     *   data). Unregistered types are refused, so a removed application leaves no signals behind.
+     *   Every type starts with realtimePrefix() + "." (RealtimeTypesTest).
      * @return array<int, string>
      */
     public function realtimeSignals(): array
     {
         return [];
+    }
+
+    /**
+     * @description First segment of the signal types of the application (audit R-18): its own,
+     *   never `core` / `auth` nor the prefix of another application - so two applications never
+     *   send the same type and a frontend listening to `<prefix>.*` hears only this one. Default:
+     *   the id with `_` instead of `-` (a type segment has no hyphen).
+     * @return string
+     */
+    public function realtimePrefix(): string
+    {
+        return str_replace('-', '_', $this->id());
     }
 
     /**

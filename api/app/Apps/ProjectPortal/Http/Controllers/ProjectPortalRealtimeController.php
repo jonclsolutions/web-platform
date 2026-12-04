@@ -11,7 +11,7 @@
  *   never extends the session of an unattended tab (VP-10).
  * @note Another channel is refused (403) and recorded as a security event; what a client
  *   receives is chosen by the server (PortalAudience - its project only, never an internal note).
- * @dependencies PortalAudience, RealtimeChannels, CoreSecurityEvent
+ * @dependencies PortalAudience, AuthorizesRealtimeChannel
  */
 
 namespace App\Apps\ProjectPortal\Http\Controllers;
@@ -19,13 +19,14 @@ namespace App\Apps\ProjectPortal\Http\Controllers;
 use App\Apps\ProjectPortal\Models\ProjectSession;
 use App\Apps\ProjectPortal\Support\PortalAudience;
 use App\Http\Controllers\Controller;
-use App\Models\Core\CoreSecurityEvent;
-use App\Support\Realtime\RealtimeChannels;
+use App\Traits\AuthorizesRealtimeChannel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProjectPortalRealtimeController extends Controller
 {
+    use AuthorizesRealtimeChannel;
+
     /**
      * @description GET projects/public/{token}/realtime - connection of this client session.
      * @param Request $request Request of a valid client session.
@@ -33,7 +34,7 @@ class ProjectPortalRealtimeController extends Controller
      */
     public function config(Request $request): JsonResponse
     {
-        return $this->respond(RealtimeChannels::clientConfig(self::channelOf($request)));
+        return $this->realtimeConfig(self::channelOf($request));
     }
 
     /**
@@ -44,19 +45,7 @@ class ProjectPortalRealtimeController extends Controller
      */
     public function auth(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'socket_id' => ['required', 'string', 'max:50', 'regex:' . RealtimeChannels::SOCKET_ID_PATTERN],
-            'channel_name' => ['required', 'string', 'max:100'],
-        ]);
-        $own = config('realtime.enabled') ? self::channelOf($request) : null;
-        if ($own === null || !hash_equals($own, (string) $validated['channel_name'])) {
-            CoreSecurityEvent::record('realtime_channel_denied', 'warning', $request->ip(),
-                CoreSecurityEvent::contextFromRequest($request, ['scope' => PortalAudience::SCOPE]));
-
-            return response()->json(['message' => 'This channel is not available.'], 403);
-        }
-
-        return $this->respond(RealtimeChannels::authorize((string) $validated['socket_id'], $own));
+        return $this->realtimeAuthorize($request, self::channelOf($request), PortalAudience::SCOPE);
     }
 
     /**

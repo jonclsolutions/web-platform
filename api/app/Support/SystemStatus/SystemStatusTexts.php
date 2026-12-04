@@ -71,6 +71,8 @@ final class SystemStatusTexts
         'realtime.ok'               => 'Running.',
         'realtime.disabled'         => 'Switched off (REALTIME_ENABLED=false) - the pages use polling.',
         'realtime.unreachable'      => 'The realtime server does not answer - the pages fall back to polling.',
+        'realtime.signature'        => 'The realtime server refuses the signature of the API - no signal arrives (laravel/reverb 1.8.1+ and one APP_KEY needed).',
+        'realtime.busy'             => '{connections} of {max} connections taken - new browsers may not connect (they use polling).',
         'realtime.send_errors'      => '{count} signal(s) not delivered in the last hour.',
         'scheduler.ok'              => 'Running.',
         'scheduler.late'            => 'No run for {minutes} min.',

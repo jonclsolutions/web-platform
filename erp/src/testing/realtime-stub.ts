@@ -13,14 +13,14 @@
 
 import { signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject, filter } from 'rxjs';
-import { RealtimeSignal, RealtimeState } from '../app/core/realtime/realtime-connection';
+import { RealtimeResync, RealtimeSignal, RealtimeState } from '../app/core/realtime/realtime-connection';
 
 /** The stub - the public shape of AdminRealtimeService plus the helpers of the tests. */
 export interface RealtimeStub {
   state: ReturnType<typeof signal<RealtimeState>>;
   state$: Observable<RealtimeState>;
   connected: () => boolean;
-  resync$: Observable<void>;
+  resync$: Observable<RealtimeResync>;
   start: jasmine.Spy;
   stop: jasmine.Spy;
   on(type: string): Observable<RealtimeSignal>;
@@ -28,7 +28,7 @@ export interface RealtimeStub {
   /** Test helper: a signal arrives. */
   emit(type: string, ids?: Record<string, number>): void;
   /** Test helper: the connection is (re)established after an interruption. */
-  resync(): void;
+  resync(reason?: RealtimeResync): void;
   /** Test helper: the state of the connection changes. */
   setState(state: RealtimeState): void;
 }
@@ -41,7 +41,7 @@ export function createRealtimeStub(): RealtimeStub {
   const state = signal<RealtimeState>('off');
   const state$ = new BehaviorSubject<RealtimeState>('off');
   const signals$ = new Subject<RealtimeSignal>();
-  const resync$ = new Subject<void>();
+  const resync$ = new Subject<RealtimeResync>();
   return {
     state,
     state$: state$.asObservable(),
@@ -55,7 +55,7 @@ export function createRealtimeStub(): RealtimeStub {
     },
     isConnected: () => state() === 'connected',
     emit: (type: string, ids: Record<string, number> = {}) => signals$.next({ v: 1, type, ids }),
-    resync: () => resync$.next(),
+    resync: (reason: RealtimeResync = 'reconnect') => resync$.next(reason),
     setState: (next: RealtimeState) => {
       state.set(next);
       state$.next(next);

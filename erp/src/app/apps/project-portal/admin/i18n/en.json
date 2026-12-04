@@ -536,6 +536,8 @@
     "my_mail_client_messages": "E-mail me new client messages",
     "my_mail_approval_decisions": "E-mail me client decisions on approvals",
     "my_mail_hint": "Applies to all projects. The notifications in the administration stay; one conversation sends at most one e-mail per 10 minutes.",
+    "my_mail_on": "On",
+    "my_mail_off": "Off",
     "activity_approval_approved": "Client approved",
     "activity_approval_changes_requested": "Client requested changes",
     "activity_approval_requested": "Approval requested",

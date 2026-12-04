@@ -20,10 +20,12 @@
  */
 
 import { TestBed, fakeAsync, tick, discardPeriodicTasks } from '@angular/core/testing';
+import { DOCUMENT } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import {
-  AuthService, AuthSessionResponse, LAST_ACCOUNT_KEY, RefreshLockManager, RememberedAccount, SESSION_HINT_KEY, SESSION_SLOT_HEADER, SESSION_SLOT_KEY, SessionChannel
+  AuthService, AuthSessionResponse, LAST_ACCOUNT_KEY, RefreshLockManager, RememberedAccount, SESSION_HINT_KEY, SESSION_SLOT_HEADER, SESSION_SLOT_KEY, SessionChannel,
+  loginPageUrl,
 } from './auth.service';
 import { PermissionService } from './services/permission.service';
 import { GenericTableService } from '../services/generic-table.service';
@@ -943,5 +945,32 @@ describe('AuthService', () => {
       expect(errorOf(() => service.resetPassword('t', 'p', 'p'), 'reset-password', 422, { message: 'Token expired' }).message).toBe('Token expired');
       expect(errorOf(() => service.resetPassword('t', 'p', 'p'), 'reset-password', 500).messageKey).toBe('request_failed');
     });
+  });
+
+  /**
+   * @description Address of the login page: plain, or with the reason of a session ended
+   *   elsewhere (instant updates - the page says why, audit R-08).
+   * @input loginPageUrl(); loginPageUrl('ended').
+   * @output '/auth/login'; '/auth/login?ended=1'.
+   */
+  it('builds the address of the login page', () => {
+    expect(loginPageUrl()).toBe('/auth/login');
+    expect(loginPageUrl('ended')).toBe('/auth/login?ended=1');
+  });
+
+  /**
+   * @description openLoginPage() opens the login page with a full page load (the location of the
+   *   page), with the reason of an ended session when given.
+   * @input DOCUMENT with a spy location; openLoginPage('ended'); openLoginPage().
+   * @output location.assign('/auth/login?ended=1'), then ('/auth/login').
+   */
+  it('opens the login page with a full page load', () => {
+    const assign = jasmine.createSpy('assign');
+    TestBed.overrideProvider(DOCUMENT, { useValue: { location: { assign } } });
+    const own = TestBed.inject(AuthService);
+    own.sessionChannel?.close();
+    own.openLoginPage('ended');
+    own.openLoginPage();
+    expect(assign.calls.allArgs()).toEqual([['/auth/login?ended=1'], ['/auth/login']]);
   });
 });

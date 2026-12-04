@@ -13,6 +13,7 @@
  *   MyPortalNotificationsService (normally provided by the project page).
  */
 
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
@@ -196,47 +197,60 @@ describe('ProjectApprovalsSectionComponent', () => {
   });
 
   /**
-   * @description The user's own e-mails about the client's decisions: the switch is loaded once
-   *   (project-portal/my-notifications) and shown only to an editor; switching it saves only that
-   *   switch; a failed save puts the previous state back and reports the error.
+   * @description The user's own e-mails about the client's decisions: the small envelope toggle
+   *   at the edge of the head is loaded once (project-portal/my-notifications) and shown only to an
+   *   editor - also while the new request form is open (its Add button is hidden then); a click
+   *   saves only that switch and a notice says what it does; a failed save puts the previous
+   *   state back, reports the error and shows no notice.
    * @input my-notifications { notify_client_messages true, notify_approval_decisions true }; click
-   *   (off) → answer; click again → failure; read-only.
-   * @output getQuietly('project-portal/my-notifications') once; .pd-my-mail checked;
-   *   putQuietly(…, { notify_approval_decisions: false }) and unchecked; reportError + still
-   *   unchecked; read-only: no switch, no request.
+   *   (off) → answer; form 'add'; click again → failure.
+   * @output getQuietly('project-portal/my-notifications') once; toggle pressed with title
+   *   "…: …my_mail_on"; putQuietly(…, { notify_approval_decisions: false }), not pressed, notice
+   *   (…my_mail_off, info); with the form: toggle, no Add button; failure: reportError, still off,
+   *   one notice in total.
    */
   it('lets the user switch the e-mails about decisions', () => {
     dh().getQuietly.and.returnValue(of({ notify_client_messages: true, notify_approval_decisions: true }));
     fixture.detectChanges();
     fixture.detectChanges();
     expect(dh().getQuietly).toHaveBeenCalledOnceWith('project-portal/my-notifications');
-    const box = () => fixture.nativeElement.querySelector('.pd-my-mail input') as HTMLInputElement;
-    expect(box().checked).toBeTrue();
+    const toggle = () => fixture.nativeElement.querySelector('.pd-card-head-actions .pd-mail-toggle') as HTMLButtonElement;
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(toggle().title).toBe('projects.my_mail_approval_decisions: projects.my_mail_on');
 
     dh().putQuietly.and.returnValue(of({ notify_client_messages: true, notify_approval_decisions: false }));
-    box().click();
+    toggle().click();
     fixture.detectChanges();
     expect(dh().putQuietly).toHaveBeenCalledWith('project-portal/my-notifications', { notify_approval_decisions: false });
-    expect(box().checked).toBeFalse();
+    expect(toggle().getAttribute('aria-pressed')).toBe('false');
+    expect(toggle().title).toBe('projects.my_mail_approval_decisions: projects.my_mail_off');
+    expect(ctx.alert.open).toHaveBeenCalledOnceWith('projects.my_mail_approval_decisions', 'projects.my_mail_off. projects.my_mail_hint', 'info');
+
+    component.openAdd();
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(toggle()).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.pd-card-head-actions .pd-btn--primary')).toBeNull();
 
     const failure = new Error('offline');
     dh().putQuietly.and.returnValue(throwError(() => failure));
-    box().click();
+    toggle().click();
     fixture.detectChanges();
     expect(dh().reportError).toHaveBeenCalledWith(failure);
     expect(TestBed.inject(MyPortalNotificationsService).state()!.notify_approval_decisions).toBeFalse();
-    expect(box().checked).toBeFalse();
+    expect(toggle().getAttribute('aria-pressed')).toBe('false');
+    expect(ctx.alert.open).toHaveBeenCalledTimes(1);
   });
 
   /**
    * @description Without the right to edit the project the switch is neither loaded nor shown.
    * @input canEdit false.
-   * @output no my-notifications request; no .pd-my-mail.
+   * @output no my-notifications request; no .pd-mail-toggle.
    */
   it('hides the e-mail switch from a reader', () => {
     component.canEdit = false;
     fixture.detectChanges();
     expect(dh().getQuietly).not.toHaveBeenCalledWith('project-portal/my-notifications');
-    expect(fixture.nativeElement.querySelector('.pd-my-mail')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.pd-mail-toggle')).toBeNull();
   });
 });

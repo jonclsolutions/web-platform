@@ -8,8 +8,8 @@
  * @description Instant updates of the administration (backlog B-02): the connection and the
  *   channel authorization of a session, the audiences (same rules as the API), the sending after
  *   the commit and after the answer, failures that never break a request, the numbers of the menu
- *   and the system check.
- * @dependencies CoreRealtimeController, AdminAudience, RealtimeHub, RealtimeCheck, RealtimeServiceProvider
+ *   and the system check (also `php artisan realtime:check`).
+ * @dependencies CoreRealtimeController, AdminAudience, RealtimeHub, RealtimeCheck, RealtimeCheckCommand, RealtimeServiceProvider
  */
 
 namespace Tests\Feature\Core;
@@ -26,8 +26,11 @@ use App\Support\Realtime\RealtimeChannels;
 use App\Support\Realtime\RealtimeHub;
 use App\Support\SystemStatus\Checks\RealtimeCheck;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Queue\CallQueuedClosure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -194,16 +197,37 @@ class RealtimeTest extends TestCase
      * @description A failure never breaks the request: an unreachable server is counted for the
      *   system check; an invalid signal throws in the tests (a programming error) and is dropped
      *   with a log line elsewhere.
-     * @input Hub with the server answering 500; an unknown type in the tests; the same outside the tests.
-     * @output flush() without an exception and sendErrors() 1; InvalidArgumentException; no exception.
+     * @input Hub with the server answering 401; a second signal at once (paused); 31 s later an
+     *   unreachable server; an unknown type in the tests; the same outside the tests.
+     * @output flush() without an exception, sendErrors() 1 and a log line with the answer
+     *   ("HTTP 401"); during the pause (audit R-09) nothing is sent, the signal counts as failed
+     *   (2) without a log line; after the pause a connection error logged by its class only (its
+     *   message may hold the signed URL), sendErrors() 3; InvalidArgumentException; no exception.
      */
     public function test_failures_never_break_a_request(): void
     {
-        Http::fake(['*' => Http::response('', 500)]);
+        Log::spy();
+        Http::fake(['*' => Http::response('', 401)]);
         $hub = new RealtimeHub(new PusherPublisher());
         $hub->signal('core.apps.changed', [], new ChannelAudience(['private-admin.a']));
         $hub->flush();
         $this->assertSame(1, RealtimeHub::sendErrors());
+        Log::shouldHaveReceived('warning')->with('realtime: send failed', ['type' => 'core.apps.changed', 'error' => 'The realtime server answered HTTP 401.'])->once();
+        $this->assertTrue(RealtimeHub::paused());
+
+        $hub->signal('core.apps.changed', ['app' => 1], new ChannelAudience(['private-admin.a']));
+        $hub->flush();
+        Http::assertSentCount(1);
+        $this->assertSame(2, RealtimeHub::sendErrors());
+
+        $this->travel(31)->seconds();
+        $this->assertFalse(RealtimeHub::paused());
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 7 for http://realtime:8080/realtime/apps/x/events?auth_signature=abc'));
+        $hub->signal('core.apps.changed', [], new ChannelAudience(['private-admin.a']));
+        $hub->flush();
+        $this->assertSame(3, RealtimeHub::sendErrors());
+        Log::shouldHaveReceived('warning')->with('realtime: send failed', ['type' => 'core.apps.changed', 'error' => \Illuminate\Http\Client\ConnectionException::class])->once();
 
         try {
             $hub->signal('nope.unknown', [], new ChannelAudience(['private-admin.a']));
@@ -215,42 +239,118 @@ class RealtimeTest extends TestCase
         $hub->signal('nope.unknown', [], new ChannelAudience(['private-admin.a']));
         $this->app['env'] = 'testing';
         $hub->flush();
-        $this->assertSame(1, RealtimeHub::sendErrors());
+        $this->assertSame(3, RealtimeHub::sendErrors());
+    }
+
+    /**
+     * @description Deferred signals (the watchers of the models of the menu numbers - audit R-01):
+     *   one signal per key and request, the audience resolved ONCE when the request is over
+     *   (however many records were saved), nothing after a rollback; a session that appeared
+     *   before the end still receives it. Not even the hub works in migrate / db:seed (R-16).
+     * @input Real hub with Http::fake; 25 deferred signals with one key inside a transaction, one
+     *   in a rolled back transaction with another key; the audience closure counted; flush();
+     *   then argv "artisan db:seed".
+     * @output Audience made once, one request with the session of the account; nothing for the
+     *   rolled back key; in db:seed nothing queued, nothing sent.
+     */
+    public function test_deferred_signals_resolve_their_audience_once(): void
+    {
+        Http::fake(['*' => Http::response('{}', 200)]);
+        $hub = new RealtimeHub(new PusherPublisher());
+        $made = 0;
+        $audience = function () use (&$made) {
+            $made++;
+
+            return AdminAudience::everyone();
+        };
+        DB::transaction(function () use ($hub, $audience) {
+            foreach (range(1, 25) as $_) {
+                $hub->signalDeferred('watch:core.notifications.changed:shop', 'core.notifications.changed', [], $audience);
+            }
+        });
+        try {
+            DB::transaction(function () use ($hub, $audience) {
+                $hub->signalDeferred('watch:core.apps.changed:shop', 'core.apps.changed', [], $audience);
+                throw new \RuntimeException('rollback');
+            });
+        } catch (\RuntimeException) {
+        }
+        $this->assertSame(0, $made);
+        $this->liveSession($this->user(), 'late');
+        $hub->flush();
+
+        $this->assertSame(1, $made);
+        Http::assertSentCount(1);
+        $body = json_decode(Http::recorded()[0][0]->body(), true);
+        $this->assertSame([RealtimeChannels::forSession('admin', 'late')], $body['channels']);
+        $this->assertSame('core.notifications.changed', json_decode($body['data'], true)['type']);
+
+        $argv = $_SERVER['argv'];
+        $_SERVER['argv'] = ['artisan', 'db:seed'];
+        try {
+            $hub->signalDeferred('watch:core.notifications.changed:core', 'core.notifications.changed', [], $audience);
+            $hub->signal('core.apps.changed', [], AdminAudience::everyone());
+            $hub->flush();
+        } finally {
+            $_SERVER['argv'] = $argv;
+        }
+        Http::assertSentCount(1);
+        $this->assertSame(1, $made);
     }
 
     /**
      * @description A new security event tells the admins who may see it to reload the numbers of
-     *   the menu - not the others; at most once per 10 s (a scan records hundreds); events
+     *   the menu - not the others; at most once per 10 s (a scan records hundreds), the later
+     *   events of the window once more when it ends (a delayed queued job - audit R-05); events
      *   without evaluation (info) never.
-     * @input Sessions of an account with core-security-view and of one without; two recorded
-     *   events in a row; 11 s later an info event, then a warning one.
-     * @output core.notifications.changed to the first session only, without ids, once; once more
-     *   after the window (not for the info event).
+     * @input Sessions of an account with core-security-view and of one without; three recorded
+     *   events in a row (queue faked); the queued job serialized and run; 11 s later an info
+     *   event, then a warning one.
+     * @output core.notifications.changed to the first session only, without ids, once; ONE
+     *   closure job delayed by 10 s; running it (after a serialize round trip) signals once more;
+     *   after the window once more again (not for the info event).
      */
     public function test_menu_numbers_follow_new_records(): void
     {
+        Queue::fake();
         $this->liveSession($this->userWith(['core-security-view']), 'sec');
         $this->liveSession($this->userWith(['core-logs-view']), 'other');
 
         CoreSecurityEvent::record('permission_denied', 'warning', '10.0.0.1', []);
         CoreSecurityEvent::record('permission_denied', 'warning', '10.0.0.2', []);
+        CoreSecurityEvent::record('permission_denied', 'warning', '10.0.0.5', []);
 
         $this->realtime->assertSent('core.notifications.changed', fn (array $s) => $s['ids'] === []
             && $s['channels'] === [RealtimeChannels::forSession('admin', 'sec')]);
         $this->assertCount(1, $this->realtime->sent('core.notifications.changed'));
         $this->assertSame([], $this->realtime->sentTo(RealtimeChannels::forSession('admin', 'other')));
+
+        // the trailing signal of the window: one delayed job, serializable, signals when run
+        Queue::assertPushed(CallQueuedClosure::class, 1);
+        $job = Queue::pushed(CallQueuedClosure::class)->first();
+        $this->assertSame(10, (int) round(now()->diffInSeconds($job->delay)));
+        unserialize(serialize($job))->handle($this->app);
+        $this->assertCount(2, $this->realtime->sent('core.notifications.changed'));
+        $this->assertSame([RealtimeChannels::forSession('admin', 'sec')], $this->realtime->sent('core.notifications.changed')[1]['channels']);
+
         $this->travel(11)->seconds();
         CoreSecurityEvent::record('unauthenticated_access_attempt', 'info', '10.0.0.3', []);
-        $this->assertCount(1, $this->realtime->sent('core.notifications.changed'));
-        CoreSecurityEvent::record('permission_denied', 'warning', '10.0.0.4', []);
         $this->assertCount(2, $this->realtime->sent('core.notifications.changed'));
+        CoreSecurityEvent::record('permission_denied', 'warning', '10.0.0.4', []);
+        $this->assertCount(3, $this->realtime->sent('core.notifications.changed'));
     }
 
     /**
-     * @description System check `realtime`: skip when off, warning when the server does not answer
-     *   or signals were lost, ok otherwise; the health address inside the network.
-     * @input off; server 500; server unreachable (exception); server 200; 200 with 2 failed sends.
-     * @output skip disabled; warn unreachable (twice); ok; warn send_errors {count: 2}.
+     * @description System check `realtime`: skip when off; a warning when the server does not
+     *   answer, refuses the API's signature (every signal would be lost - laravel/reverb older
+     *   than 1.8.1 or another APP_KEY), is near its connection limit (audit R-10) or signals were
+     *   lost; ok otherwise. It asks with a signed `GET /apps/<id>/connections` inside the network
+     *   (path without the prefix, no body_md5).
+     * @input off; server 500; unreachable (exception); 401; 403; 200 {connections: 3}; 800 of
+     *   1000; 799; 200 with 2 failed sends.
+     * @output skip disabled; warn unreachable (twice); warn signature (twice); ok with one signed
+     *   GET to http://realtime:8080/realtime/apps/web-platform/connections; warn busy {800, 1000};
+     *   ok; warn send_errors {count: 2}.
      */
     public function test_system_check(): void
     {
@@ -268,13 +368,86 @@ class RealtimeTest extends TestCase
         $this->assertSame(['warn', 'unreachable'], [$check->run()->status, $check->run()->code]);
         $answer(fn () => throw new \Illuminate\Http\Client\ConnectionException('down'));
         $this->assertSame('unreachable', $check->run()->code);
-        $answer(['http://realtime:8080/realtime/up' => Http::response('{}', 200)]);
-        $this->assertSame(['ok', 'ok'], [$check->run()->status, $check->run()->code]);
+        $answer(['*' => Http::response('{"error":"Authentication signature invalid."}', 401)]);
+        $this->assertSame(['warn', 'signature'], [$check->run()->status, $check->run()->code]);
+        $answer(['*' => Http::response('', 403)]);
+        $this->assertSame('signature', $check->run()->code);
+
+        $answer(['http://realtime:8080/realtime/apps/web-platform/connections?*' => Http::response('{"connections":3}', 200)]);
+        $result = $check->run();
+        $this->assertSame(['ok', 'ok'], [$result->status, $result->code]);
+        $requests = Http::recorded();
+        $this->assertCount(1, $requests);
+        /** @var HttpRequest $probe */
+        [$probe] = $requests[0];
+        $this->assertSame('GET', $probe->method());
+        parse_str((string) parse_url($probe->url(), PHP_URL_QUERY), $query);
+        $this->assertArrayNotHasKey('body_md5', $query);
+        $expected = PusherPublisher::signedQuery('GET', '/apps/web-platform/connections', '', config('realtime.key'), config('realtime.secret'), (int) $query['auth_timestamp']);
+        $this->assertSame($expected['auth_signature'], $query['auth_signature']);
+
+        config(['reverb.apps.apps.0.max_connections' => 1000]);
+        $answer(['*' => Http::response('{"connections":800}', 200)]);
+        $result = $check->run();
+        $this->assertSame(['warn', 'busy', ['connections' => 800, 'max' => 1000]], [$result->status, $result->code, $result->values]);
+        $answer(['*' => Http::response('{"connections":799}', 200)]);
+        $this->assertSame('ok', $check->run()->code);
+
         RealtimeHub::recordError();
         RealtimeHub::recordError();
         $result = $check->run();
         $this->assertSame(['warn', 'send_errors', 2], [$result->status, $result->code, $result->values['count']]);
         $this->assertSame('realtime', $check->key());
+    }
+
+    /**
+     * @description Connection limit of the server (audit A2-01): default 800; without the PHP
+     *   extension uv (Reverb's stream_select loop holds ~1024 open files) never above 900, a lower
+     *   value is kept.
+     * @input config/reverb.php with REVERB_APP_MAX_CONNECTIONS unset; 5000; 300 (no ext-uv here).
+     * @output 800; 900; 300.
+     */
+    public function test_connection_limit_of_the_server(): void
+    {
+        $this->assertFalse(extension_loaded('uv'));
+        $limit = fn () => (require base_path('config/reverb.php'))['apps']['apps'][0]['max_connections'];
+        try {
+            $this->setEnvironment('REVERB_APP_MAX_CONNECTIONS', null);
+            $this->assertSame(800, $limit());
+            $this->setEnvironment('REVERB_APP_MAX_CONNECTIONS', '5000');
+            $this->assertSame(900, $limit());
+            $this->setEnvironment('REVERB_APP_MAX_CONNECTIONS', '300');
+            $this->assertSame(300, $limit());
+        } finally {
+            $this->setEnvironment('REVERB_APP_MAX_CONNECTIONS', null);
+        }
+    }
+
+    /**
+     * @description `php artisan realtime:check` (smoke test of deploy.sh): one line with the state
+     *   and the code; exit 1 only when no signal can get through.
+     * @input off; server answering 200; 200 with a failed send earlier; 401; unreachable.
+     * @output 0 "SKIP realtime disabled"; 0 "OK realtime ok"; 0 "WARN realtime send_errors";
+     *   1 "WARN realtime signature"; 1 "WARN realtime unreachable".
+     */
+    public function test_check_command(): void
+    {
+        $answer = function ($stub) {
+            Http::swap(new \Illuminate\Http\Client\Factory());
+            Http::fake($stub);
+        };
+        config(['realtime.enabled' => false]);
+        $this->artisan('realtime:check')->expectsOutput('SKIP realtime disabled')->assertExitCode(0);
+        config(['realtime.enabled' => true]);
+
+        $answer(['*' => Http::response('{"channels":{}}', 200)]);
+        $this->artisan('realtime:check')->expectsOutput('OK realtime ok')->assertExitCode(0);
+        RealtimeHub::recordError();
+        $this->artisan('realtime:check')->expectsOutput('WARN realtime send_errors')->assertExitCode(0);
+        $answer(['*' => Http::response('', 401)]);
+        $this->artisan('realtime:check')->expectsOutput('WARN realtime signature')->assertExitCode(1);
+        $answer(fn () => throw new \Illuminate\Http\Client\ConnectionException('down'));
+        $this->artisan('realtime:check')->expectsOutput('WARN realtime unreachable')->assertExitCode(1);
     }
 
     /**

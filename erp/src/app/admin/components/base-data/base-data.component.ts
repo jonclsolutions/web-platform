@@ -299,6 +299,19 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
     this.list.forceFullRefresh(currentFilters);
   }
 
+  /**
+   * @description Quiet refresh of the shown table only (paginated pages, its current filters) -
+   *   for background signals of the instant updates; pages with their own data source reload
+   *   through refreshData().
+   */
+  public refreshShownQuietly(): void {
+    if (!this.usesPaginatedList) {
+      this.refreshData();
+      return;
+    }
+    this.list.refreshShown();
+  }
+
   onHandlePageChange(page: number, filters: Core.FilterParams = this.currentActiveFilters): void {
     this.list.onHandlePageChange(page, filters);
   }

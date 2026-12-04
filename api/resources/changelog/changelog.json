@@ -162,7 +162,7 @@
             "type": "added",
             "area": "core",
             "part": "admin",
-            "text": "Instant updates over WebSocket: a new container realtime (Laravel Reverb) sends short signals (what changed, never data) to the open administration and client portal. Keys come from APP_KEY, REALTIME_ENABLED=false switches it off; new check in System status."
+            "text": "Instant updates over WebSocket: a new container realtime (Laravel Reverb 1.8.1+) sends short signals (what changed, never data) to the open administration and client portal. Keys come from APP_KEY, REALTIME_ENABLED=false switches it off; System status checks the server and its signature."
         },
         {
             "type": "added",
@@ -181,6 +181,54 @@
             "area": "project-portal",
             "part": "public",
             "text": "Conversations: a reply of the supplier, a new thread or a changed state show within seconds in the open portal; an ended sign-in (password reset, removed account, private project) opens the login at once."
+        },
+        {
+            "type": "changed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "The e-mail switches on Conversations and Approvals are a small envelope toggle at the edge of the tab's head instead of a box above the list (green dot = on); after a change a short notice says what it does."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Instant updates: a password reset by link signs the open tabs of the account out at once; security events right after the first one still update the menu number; saving many records (a product with variants) no longer slows the request."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "System status warns when 80 % of the connections of the realtime server are taken (REVERB_APP_MAX_CONNECTIONS, default 800, at most 900 without the PHP extension uv); after a failed send the API pauses sending for 30 s, so a stuck realtime server never holds the requests."
+        },
+        {
+            "type": "fixed",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Logging out of the client portal signs the other tabs of the same browser out at once (their login says the sign-in ended); the tab logging out shows the plain login."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Instant updates: a tab shown again catches up on what it skipped while hidden, a change during a running refresh is never lost, missed permission changes reload after a reconnection, and a failed connection is tried again (30 s to 5 min)."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "After an instant sign-out (account blocked, password or e-mail changed, signed in on another device) the login page says why; dashboards follow a maintenance switch made by a colleague at once."
+        },
+        {
+            "type": "added",
+            "area": "project-portal",
+            "part": "public",
+            "text": "When the supplier ends a client's session (password reset, ended access, private project), the login page of the portal says why."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "After the realtime server restarts (a deployment), the open tabs check the version and the permissions spread over 10 s instead of all at once."
         }
     ],
     "releases": [

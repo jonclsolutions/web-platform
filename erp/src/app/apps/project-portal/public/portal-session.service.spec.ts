@@ -16,7 +16,7 @@
 
 import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { PortalTestContext, failWith, setUpPortal, testProject, testThreads } from './portal.testing';
 import { DRAFT_KEY_PREFIX, PORTAL_POLL_CONNECTED_MS, PORTAL_POLL_INTERVAL_MS, PORTAL_SIGNAL_DEBOUNCE_MS, PortalSessionService } from './portal-session.service';
 import { REALTIME_CONNECTION_FACTORY } from '../../../core/realtime/realtime-connection';
@@ -161,8 +161,11 @@ describe('PortalSessionService', () => {
    *   state and the drafts of messages of this project in the tab (not those of another project);
    *   without a session it only opens the login; the login does not return to the section (an
    *   explicit logout starts on the overview).
-   * @input logout ok; new session with a failing logout; logout again.
-   * @output post('…/logout'); project null, threads [], expanded steps empty; login opened.
+   *   Listening to the instant updates stops before the request (A2-02).
+   * @input logout ok; new session with a failing logout; logout again; a pending logout with a
+   *   portal.session.ended signal meanwhile.
+   * @output post('…/logout'); project null, threads [], expanded steps empty; login opened;
+   *   realtime stopped, the signal opens nothing, the login without ?ended after the answer.
    */
   it('logs out', fakeAsync(() => {
     ctx = setUpPortal();
@@ -188,6 +191,21 @@ describe('PortalSessionService', () => {
     ctx.replies['/tok/logout'] = failWith(500);
     ctx.session.logout();
     expect(ctx.session.project()).toBeNull();
+
+    // the own logout is never taken for a session ended by the supplier (A2-02): listening stops
+    // before the request, the signal the API sends to the session changes nothing here
+    ctx.session.start('tok', testProject());
+    const pending = new Subject<unknown>();
+    ctx.replies['/tok/logout'] = () => pending;
+    ctx.navigate.calls.reset();
+    ctx.realtime.stop.calls.reset();
+    ctx.session.logout();
+    expect(ctx.realtime.stop).toHaveBeenCalled();
+    ctx.realtime.emit('portal.session.ended');
+    expect(ctx.navigate).not.toHaveBeenCalled();
+    pending.next({});
+    pending.complete();
+    expect(ctx.navigate).toHaveBeenCalledOnceWith(['/projects/login', 'tok'], { replaceUrl: true });
     discardPeriodicTasks();
   }));
 
@@ -320,11 +338,12 @@ describe('PortalSessionService', () => {
    * @description Instant updates (backlog B-02): start() opens the connection of the session
    *   (a fresh one), a signal of the conversations or a re-connection reloads the thread list at
    *   once (a burst once, as a background request), the polling is every 5 minutes while
-   *   connected; a signal of an ended session opens the login; the login closes the connection.
+   *   connected; a signal of an ended session opens the login saying why (`?ended=1`, R-08); the
+   *   login closes the connection.
    * @input started session; portal.thread.message twice + resync within the debounce; connected
    *   15 s, then 5 min; portal.session.ended.
    * @output realtime stop + start; one background reload of the threads; none after 15 s
-   *   connected; one after 5 min; navigate to the login, realtime stopped.
+   *   connected; one after 5 min; navigate to the login with { ended: '1' }, realtime stopped.
    */
   it('follows the instant updates of the session', fakeAsync(() => {
     ctx = setUpPortal();
@@ -347,7 +366,7 @@ describe('PortalSessionService', () => {
 
     ctx.realtime.stop.calls.reset();
     ctx.realtime.emit('portal.session.ended');
-    expect(ctx.navigate).toHaveBeenCalledWith(['/projects/login', 'tok'], { replaceUrl: true });
+    expect(ctx.navigate).toHaveBeenCalledWith(['/projects/login', 'tok'], { replaceUrl: true, queryParams: { ended: '1' } });
     expect(ctx.realtime.stop).toHaveBeenCalled();
     expect(ctx.session.active).toBeFalse();
     discardPeriodicTasks();

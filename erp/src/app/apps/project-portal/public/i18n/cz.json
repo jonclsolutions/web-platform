@@ -81,6 +81,7 @@
   "error_invalid_login": "Neplatné přihlašovací jméno nebo heslo.",
   "error_server": "Server je teď nedostupný. Zkuste to prosím za chvíli.",
   "login_email_confirmed": "Nový e-mail je potvrzený. Přihlaste se prosím.",
+  "login_session_ended": "Přihlášení skončilo – odhlásili jste se v jiné kartě, změnilo se heslo, přístup byl ukončen nebo projekt už není dostupný. Přihlaste se prosím znovu.",
   "login_email_link_invalid": "Odkaz pro potvrzení e-mailu je neplatný, vypršel nebo už byl použit. Po přihlášení si v Můj účet nechte poslat nový.",
   "error_too_many_attempts": "Příliš mnoho pokusů o přihlášení. Zkuste to prosím za chvíli.",
   "menu_label": "Menu",

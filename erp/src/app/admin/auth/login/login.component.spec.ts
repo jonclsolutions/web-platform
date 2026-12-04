@@ -6,13 +6,14 @@
  * @created 2026
  * @description Unit tests of LoginComponent – admin sign-in: credentials, CAPTCHA after failed
  *   attempts, two-factor (OTP) step with countdown and resend limit, forgot-password modal,
- *   chooser of the accounts remembered in this browser and clearing secrets on destroy.
+ *   chooser of the accounts remembered in this browser, the notice of a session ended elsewhere
+ *   and clearing secrets on destroy.
  * @dependencies
  * - src/testing/admin-test-helpers.ts (auth stub, admin i18n stub), TurnstileService (spy)
  */
 
 import { ComponentFixture, TestBed, fakeAsync, tick, discardPeriodicTasks } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { LoginComponent } from './login.component';
@@ -20,7 +21,7 @@ import { TurnstileService } from '../../../core/services/turnstile.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 
 /** Groups of the admin translation section 'login' (assets/i18n/admin/<lang>.json) read by the template. */
-const LOGIN_GROUPS = ['hero', 'language', 'accounts', 'labels', 'placeholders', 'buttons', 'otp', 'forgot', 'errors'];
+const LOGIN_GROUPS = ['hero', 'language', 'notices', 'accounts', 'labels', 'placeholders', 'buttons', 'otp', 'forgot', 'errors'];
 
 /**
  * @description Texts of the section 'login' as the template reads them: every group is present and
@@ -379,4 +380,31 @@ describe('LoginComponent', () => {
     tick();
     expect(component.errorMessage).toBe('Captcha failed');
   }));
+
+  /**
+   * @description A session ended elsewhere opens the login with `?ended=1` (instant updates): the
+   *   page says why above the form (audit R-08); a normal visit shows nothing.
+   * @input query ended=1; the default page (no query).
+   * @output .session-ended with notices.session_ended (role status); no .session-ended.
+   */
+  it('says why the login opened after a session ended elsewhere', async () => {
+    expect(fixture.nativeElement.querySelector('.session-ended')).toBeNull();
+    expect(component.sessionEnded).toBeFalse();
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        ...ctx.providers,
+        { provide: TurnstileService, useValue: turnstile },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ ended: '1' }) } } },
+      ],
+    }).compileComponents();
+    const ended = TestBed.createComponent(LoginComponent);
+    ended.detectChanges();
+    const notice = ended.nativeElement.querySelector('.session-ended') as HTMLElement;
+    expect(ended.componentInstance.sessionEnded).toBeTrue();
+    expect(notice.getAttribute('role')).toBe('status');
+    expect(notice.textContent!.trim()).toBe('notices.session_ended');
+  });
 });

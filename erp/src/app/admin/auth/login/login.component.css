@@ -4,7 +4,8 @@
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Admin login - only what is its own: the account chooser above the form. The
+    @description: Admin login - only what is its own: the notice of an ended session and the
+        account chooser above the form. The
         layout with the language switcher (AdminAuthShellComponent) and the
         controls of the card (shared/styles/auth-form.css) are shared with the other sign-in pages.
     @dependencies: ../../../shared/styles/auth-form.css (tokens)
@@ -48,6 +49,19 @@
 .account-chooser-divider::before,
 .account-chooser-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
+/*
+    @module: Ended session
+    @description: Why the login opened by itself (`?ended=1` - the session was ended elsewhere);
+        the look of .info-message (auth-form.css), aligned with the card.
+    @usage: .info-message.session-ended above the chooser / form
+*/
+.session-ended { margin: 22px 28px 0; }
+.session-ended + .account-chooser,
+.session-ended + .auth-form { padding-top: 16px; }
+
 @media (max-width: 480px) {
   .account-chooser { padding: 20px 20px 0; }
+  .session-ended { margin: 20px 20px 0; }
+  .session-ended + .account-chooser,
+  .session-ended + .auth-form { padding-top: 14px; }
 }

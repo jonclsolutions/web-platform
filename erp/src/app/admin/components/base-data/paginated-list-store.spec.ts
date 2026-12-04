@@ -114,6 +114,32 @@ describe('PaginatedListStore', () => {
   });
 
   /**
+   * @description refreshShown() (background signals) drops the cache and reloads only the shown
+   *   table with its current filters and page; a failure is quiet.
+   * @input  active page 2 with { q: 'a' }; refreshShown(); trash shown, page 3 with { q: 't' };
+   *   refreshShown(); a failing answer.
+   * @output invalidateEndpoint; one request (page 2, { q: 'a' }); one request of the trash
+   *   (page 3, only_trashed); no error thrown.
+   */
+  it('refreshShown() reloads only the shown table', () => {
+    store.currentPage = 2;
+    store.currentActiveFilters = { q: 'a' };
+    store.refreshShown();
+    expect(table.invalidateEndpoint).toHaveBeenCalledWith('core/items');
+    expect(table.getPaginatedData).toHaveBeenCalledOnceWith('core/items', 2, 15, { q: 'a' });
+
+    store.showTrashTable = true;
+    store.trashCurrentPage = 3;
+    store.currentTrashFilters = { q: 't' };
+    table.getPaginatedData.calls.reset();
+    store.refreshShown();
+    expect(table.getPaginatedData).toHaveBeenCalledOnceWith('core/items', 3, 15, { q: 't', only_trashed: 'true' });
+
+    table.getPaginatedData.and.returnValue(throwError(() => new Error('offline')));
+    expect(() => store.refreshShown()).not.toThrow();
+  });
+
+  /**
    * @description Page change outside the valid range or to the current page does nothing.
    * @input  totalPages = 3, currentPage = 1; onHandlePageChange(0), (4), (1)
    * @output getPaginatedData not called

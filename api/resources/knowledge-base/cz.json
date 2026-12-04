@@ -4247,7 +4247,7 @@
                 },
                 {
                   "title": "Okamžité aktualizace (WebSocket)",
-                  "text": "Server okamžitých aktualizací (kontejner realtime) odpovídá a signály za poslední hodinu došly. Když neodpovídá, je to varování – stránky se dál obnovují pravidelným dotazováním. Vypnuto v .env (REALTIME_ENABLED=false) = netýká se."
+                  "text": "Server okamžitých aktualizací (kontejner realtime) odpovídá, přijímá podpis API a signály za poslední hodinu došly. Když neodpovídá nebo podpis odmítá, je to varování – stránky se dál obnovují pravidelným dotazováním. Odmítnutý podpis znamená, že nedojde žádný signál: laravel/reverb je starší než 1.8.1, nebo kontejnery app a realtime nemají stejný APP_KEY. Varování i tehdy, když je obsazeno 80 % povolených spojení (REVERB_APP_MAX_CONNECTIONS) – další prohlížeče by se nepřipojily. Vypnuto v .env (REALTIME_ENABLED=false) = netýká se."
                 },
                 {
                   "title": "Plánovač",
@@ -4267,7 +4267,7 @@
                 },
                 {
                   "title": "Kontejnery",
-                  "text": "Všechny služby (proxy, app, queue, scheduler, db, redis) běží. Chyba = služba stojí nebo neprošla kontrolou zdraví, varování = teprve se spouští."
+                  "text": "Všechny služby (proxy, app, queue, scheduler, db, redis a realtime, je-li zapnutý) běží. Chyba = služba stojí nebo neprošla kontrolou zdraví, varování = teprve se spouští."
                 },
                 {
                   "title": "Aktualizace systému",

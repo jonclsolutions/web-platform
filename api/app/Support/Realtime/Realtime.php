@@ -52,14 +52,31 @@ final class Realtime
     }
 
     /**
+     * @description Queues a signal whose audience is resolved once when the request / job is over
+     *   (see RealtimeHub::signalDeferred()) - for signals many saved records repeat.
+     * @param string $key Identity (the same key = one signal per request).
+     * @param string $type Registered type.
+     * @param array<string, int> $ids Ids of the changed records.
+     * @param \Closure(): Audience $audience Makes the receiving sessions.
+     * @return void
+     */
+    public static function signalDeferred(string $key, string $type, array $ids, \Closure $audience): void
+    {
+        app(RealtimeHub::class)->signalDeferred($key, $type, $ids, $audience);
+    }
+
+    /**
      * @description Queues a signal at most once per a number of seconds (over all requests) - for
-     *   frequent sources (e.g. security events of a scan) whose receivers only reload a number;
-     *   a change within the window is caught by the next signal or the polling of the page.
+     *   frequent sources (e.g. security events of a scan) whose receivers only reload a number.
+     *   The first change of a window signals at once; later changes of the same window signal
+     *   once more when it ends (a delayed queued job - audit R-05), so the last change is never
+     *   left to the slow polling.
      * @param string $key Name of the window (a fixed name of the code).
      * @param int $seconds Length of the window.
      * @param string $type Registered type.
      * @param array<string, int> $ids Ids of the changed records.
-     * @param \Closure(): Audience $audience Receiving sessions (resolved only when sent).
+     * @param \Closure(): Audience $audience Receiving sessions (resolved only when sent; it must
+     *   be serializable - no objects of the request in its `use`).
      * @return void
      */
     public static function signalAtMostEvery(string $key, int $seconds, string $type, array $ids, \Closure $audience): void
@@ -74,6 +91,18 @@ final class Realtime
         }
         if ($first) {
             self::signal($type, $ids, $audience());
+
+            return;
+        }
+        try {
+            $trailing = Cache::add('realtime:trailing:' . $key, 1, $seconds);
+        } catch (\Throwable) {
+            $trailing = false;
+        }
+        if ($trailing) {
+            dispatch(static function () use ($type, $ids, $audience): void {
+                Realtime::signal($type, $ids, $audience());
+            })->delay(now()->addSeconds($seconds));
         }
     }
 

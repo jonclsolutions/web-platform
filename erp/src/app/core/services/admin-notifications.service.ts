@@ -115,6 +115,8 @@ export class AdminNotificationsService {
   private loaded = false;
   /** A poll is running (the next tick is skipped). */
   private polling = false;
+  /** Asked for while a poll was running - asked once more when it ends. */
+  private again = false;
   /** Number of the newest request / local change - an older answer arriving later is ignored. */
   private sequence = 0;
 
@@ -129,19 +131,26 @@ export class AdminNotificationsService {
       map(() => !document.hidden),
       distinctUntilChanged()
     );
-    // rare polling while the instant updates are connected (a change of the connection asks at once)
+    // rare polling while the instant updates are connected; at once only when the tab is shown
+    // (first start, shown again) - a change of the connection alone waits for the next tick (R-14)
     const every$ = this.realtime.state$.pipe(
       map(state => (state === 'connected' ? NOTIFICATIONS_POLL_CONNECTED_MS : NOTIFICATIONS_POLL_MS)),
       distinctUntilChanged()
     );
+    let wasVisible = false;
     this.subscription = combineLatest([visible$, every$])
-      .pipe(switchMap(([visible, every]) => (visible ? timer(0, every) : EMPTY)))
+      .pipe(switchMap(([visible, every]) => {
+        const shown = visible && !wasVisible;
+        wasVisible = visible;
+        return visible ? timer(shown ? 0 : every, every) : EMPTY;
+      }))
       .subscribe(() => this.refresh());
-    // a number changed / a kind was seen in another tab, or connected again: ask now
+    // a number changed / a kind was seen in another tab, or connected again: ask now (a tab shown
+    // again asks by itself above)
     this.subscription.add(merge(
       this.realtime.on('core.notifications.changed'),
       this.realtime.on('core.notifications.seen'),
-      this.realtime.resync$
+      this.realtime.resync$.pipe(filter(reason => reason === 'reconnect'))
     ).pipe(debounceTime(NOTIFICATIONS_SIGNAL_DEBOUNCE_MS)).subscribe(() => this.refresh()));
     this.subscription.add(this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
@@ -155,21 +164,38 @@ export class AdminNotificationsService {
     this.sequence++;
     this.loaded = false;
     this.polling = false;
+    this.again = false;
     this.kinds.set([]);
   }
 
-  /** @description Asks for the counts now (quietly; skipped while another poll runs). */
+  /**
+   * @description Asks for the counts now (quietly). While another request runs, it is asked once
+   *   more when that one ends - its answer may have been read before the change that called
+   *   (audit R-06).
+   */
   refresh(): void {
-    if (this.polling) return;
+    if (this.polling) {
+      this.again = true;
+      return;
+    }
     const sequence = ++this.sequence;
     this.polling = true;
     this.dataHandler.getQuietly<NotificationsAnswer>('core/notifications').subscribe({
       next: answer => {
-        this.polling = false;
+        this.polled();
         if (sequence === this.sequence) this.apply(answer?.kinds ?? [], true);
       },
-      error: () => (this.polling = false),
+      error: () => this.polled(),
     });
+  }
+
+  /** A request ended: the next one may run - at once when one was asked for meanwhile. */
+  private polled(): void {
+    this.polling = false;
+    if (this.again && this.subscription) {
+      this.again = false;
+      this.refresh();
+    }
   }
 
   /**

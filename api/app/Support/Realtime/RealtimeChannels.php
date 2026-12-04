@@ -10,7 +10,7 @@
  *   is an HMAC of the session id under the realtime secret - the channel name reveals nothing and
  *   cannot be guessed; the session learns its own name only from the API (GET realtime).
  * @note Authorization of a subscription = `<key>:<HMAC-SHA256(secret, "<socket_id>:<channel>")>`
- *   (Pusher "private channel authorization"; RealtimeChannelsTest checks the documented example).
+ *   (Pusher "private channel authorization"; RealtimeProtocolTest checks the documented example).
  *   The controllers authorize ONLY the channel of the session of the request.
  * @dependencies config/realtime.php
  */

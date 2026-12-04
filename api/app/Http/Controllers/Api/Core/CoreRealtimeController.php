@@ -13,21 +13,23 @@
  * @note A session without a family (an access token of an older version) gets `enabled: false`
  *   and keeps the polling; a request for another channel is refused (403) and recorded as a
  *   security event.
- * @dependencies RealtimeChannels, UserSessions, CoreSecurityEvent
+ * @dependencies RealtimeChannels, UserSessions, AuthorizesRealtimeChannel
  */
 
 namespace App\Http\Controllers\Api\Core;
 
 use App\Http\Controllers\Controller;
-use App\Models\Core\CoreSecurityEvent;
 use App\Support\Auth\UserSessions;
 use App\Support\Realtime\RealtimeChannels;
+use App\Traits\AuthorizesRealtimeChannel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class CoreRealtimeController extends Controller
 {
+    use AuthorizesRealtimeChannel;
+
     /**
      * @description GET /api/realtime - connection of this session.
      * @param Request $request Signed-in admin.
@@ -35,7 +37,7 @@ class CoreRealtimeController extends Controller
      */
     public function config(Request $request): JsonResponse
     {
-        return $this->respond(RealtimeChannels::clientConfig(self::channelOf($request)));
+        return $this->realtimeConfig(self::channelOf($request));
     }
 
     /**
@@ -46,19 +48,7 @@ class CoreRealtimeController extends Controller
      */
     public function auth(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'socket_id' => ['required', 'string', 'max:50', 'regex:' . RealtimeChannels::SOCKET_ID_PATTERN],
-            'channel_name' => ['required', 'string', 'max:100'],
-        ]);
-        $own = config('realtime.enabled') ? self::channelOf($request) : null;
-        if ($own === null || !hash_equals($own, (string) $validated['channel_name'])) {
-            CoreSecurityEvent::record('realtime_channel_denied', 'warning', $request->ip(),
-                CoreSecurityEvent::contextFromRequest($request, ['scope' => RealtimeChannels::ADMIN]));
-
-            return response()->json(['message' => 'This channel is not available.'], 403);
-        }
-
-        return $this->respond(RealtimeChannels::authorize((string) $validated['socket_id'], $own));
+        return $this->realtimeAuthorize($request, self::channelOf($request), RealtimeChannels::ADMIN);
     }
 
     /**

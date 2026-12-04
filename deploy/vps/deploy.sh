@@ -423,19 +423,32 @@ smoke_test() {
     fi
     info "/wp-login.php = 404 of the security monitoring"
 
-    # Instant updates: the server answers inside the network (the API publishes there), its
-    # internal addresses are not served by Caddy (only the WebSocket /realtime/app/* is).
-    if realtime_enabled; then
-        if ! dc exec -T app php -r "exit(@file_get_contents('http://realtime:8080/realtime/up') === false ? 1 : 0);" >/dev/null 2>&1; then
+    # Instant updates: the server answers inside the network and accepts the API's signature
+    # (artisan realtime:check - a refused signature loses every signal without a trace: reverb
+    # older than 1.8.1, another APP_KEY); its internal addresses are not served by Caddy (only
+    # the WebSocket /realtime/app/* is). A release without the service (a rollback to an older
+    # one) is not checked; one without realtime:check only for the answer of the server.
+    if realtime_enabled && dc config --services 2>/dev/null | grep -qx realtime; then
+        local realtime_state
+        if dc exec -T app php artisan list --raw 2>/dev/null | grep -q '^realtime:check'; then
+            if ! realtime_state="$(dc exec -T app php artisan realtime:check 2>&1)"; then
+                warn "instant updates: ${realtime_state:0:200} (docker compose logs realtime; laravel/reverb 1.8.1 or newer installed?)"
+                return 1
+            fi
+        elif dc exec -T app php -r "exit(@file_get_contents('http://realtime:8080/realtime/up') === false ? 1 : 0);" >/dev/null 2>&1; then
+            realtime_state="answers"
+        else
             warn "the realtime server does not answer inside the network (docker compose logs realtime; is laravel/reverb installed?)"
             return 1
         fi
-        info "realtime server OK"
+        info "realtime server OK (${realtime_state:0:60})"
         if dc exec -T proxy wget -q --spider http://127.0.0.1:8080/realtime/up >/dev/null 2>&1; then
             warn "/realtime/up is served from outside - it must be 404 (Caddyfile @realtimeInternal)"
             return 1
         fi
         info "/realtime/* except the WebSocket = 404"
+    elif realtime_enabled; then
+        info "release $1 has no realtime server - not checked"
     else
         info "realtime switched off (REALTIME_ENABLED) - not checked"
     fi

@@ -12,7 +12,8 @@
  * @note Signature (Pusher REST API "authentication signatures"): HMAC-SHA256 hex of
  *   "POST\n<path>\n<sorted query>", the query holding auth_key, auth_timestamp, auth_version=1.0
  *   and body_md5. The path is signed WITHOUT the prefix of the server (Reverb strips it before
- *   checking). RealtimeChannelsTest checks the example of the Pusher documentation.
+ *   checking since 1.8.1 - an older Reverb refuses every signal with HTTP 401, probe() tells).
+ *   RealtimeProtocolTest checks the example of the Pusher documentation.
  * @note No SDK: the package pusher/pusher-php-server is not needed for this one request.
  * @dependencies Illuminate\Support\Facades\Http, config/realtime.php
  */
@@ -50,6 +51,27 @@ class PusherPublisher
         if (!$response->successful()) {
             throw new RuntimeException('The realtime server answered HTTP ' . $response->status() . '.');
         }
+    }
+
+    /**
+     * @description Asks the server whether it accepts the API's signature and how many browsers
+     *   are connected: a signed `GET <path>/apps/<app_id>/connections` (Pusher protocol / Reverb -
+     *   reads nothing of the signals). 2xx = signals get through; 401 = the signature is refused
+     *   (laravel/reverb older than 1.8.1 with the /realtime prefix, or the server runs with another
+     *   APP_KEY).
+     * @return array{status: int, connections: int|null} HTTP status and the number of connections.
+     * @throws \Throwable When the server does not answer at all.
+     */
+    public function probe(): array
+    {
+        $path = '/apps/' . config('realtime.app_id') . '/connections';
+        $query = self::signedQuery('GET', $path, '', RealtimeChannels::key(), RealtimeChannels::secret(), time());
+        $response = Http::timeout((int) config('realtime.timeout_seconds'))
+            ->connectTimeout((int) config('realtime.timeout_seconds'))
+            ->get(config('realtime.internal_url') . config('realtime.path') . $path . '?' . http_build_query($query));
+        $connections = $response->json('connections');
+
+        return ['status' => $response->status(), 'connections' => is_int($connections) ? $connections : null];
     }
 
     /**
