@@ -2077,64 +2077,6 @@
     "error_network": "Unable to connect to the server. Please check your connection and try again.",
     "error_generic": "The link is invalid or has expired. Please request a new one."
   },
-  "login": {
-    "accounts": {
-      "title": "Choose an account",
-      "continue_as": "Continue as",
-      "current": "Signed in in this window",
-      "other": "or sign in with another account",
-      "unavailable": "This account is no longer remembered. Please sign in with your password."
-    },
-    "labels": {
-      "email": "Sign-in e-mail",
-      "password": "Password",
-      "remember_me": "Remember me"
-    },
-    "placeholders": {
-      "email": "john.smith@studio.com"
-    },
-    "links": {
-      "forgot_password": "Forgot your password?",
-      "back_to_home": "Back to the home page"
-    },
-    "aria": {
-      "show_password": "Show password",
-      "hide_password": "Hide password"
-    },
-    "buttons": {
-      "submit": "Sign in",
-      "submitting": "Signing in..."
-    },
-    "errors": {
-      "captcha_required": "Please confirm that you are not a robot.",
-      "captcha_load": "The security check could not be loaded. Try reloading the page.",
-      "too_many_attempts": "Too many attempts. Please try again in a moment.",
-      "login_failed": "Sign-in failed.",
-      "verification_failed": "Verification failed. Please try again.",
-      "request_failed": "The request could not be sent. Please try again."
-    },
-    "otp": {
-      "subtitle": "A 6-digit verification code has been sent to your e-mail.",
-      "valid_for": "The code is valid for",
-      "label": "Verification code",
-      "placeholder": "123456",
-      "expired": "The code has expired. Please request a new one.",
-      "verify_btn": "Verify and sign in",
-      "verifying_btn": "Verifying...",
-      "resend": "Send a new code",
-      "back": "← Back to sign-in"
-    },
-    "forgot": {
-      "title": "Password reset",
-      "subtitle": "Enter the e-mail of your account. We will send you a link to reset your password.",
-      "email_label": "E-mail address",
-      "email_placeholder": "you@email.com",
-      "sent": "The instructions have been sent to the e-mail.",
-      "cancel": "Cancel",
-      "submit": "Send instructions",
-      "close_aria": "Close"
-    }
-  },
   "activate-account": {
     "title_loading": "Verifying link…",
     "title_invalid": "This link can't be used",

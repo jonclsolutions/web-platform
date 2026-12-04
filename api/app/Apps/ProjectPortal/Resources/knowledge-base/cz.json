@@ -95,7 +95,7 @@
                 },
                 {
                   "label": "Odkaz na formulář",
-                  "text": "Tlačítko Link vytvoří odkaz na objednávkový formulář pro klienta.",
+                  "text": "Tlačítko Odkaz na formulář vytvoří odkaz na objednávkový formulář pro klienta.",
                   "active": false
                 },
                 {
@@ -200,9 +200,9 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Odkaz platí 30 dní; každé nové stisknutí Link platnost prodlouží o dalších 30 dní od této chvíle.",
+                "Odkaz platí 30 dní; každé nové stisknutí Odkazu na formulář platnost prodlouží o dalších 30 dní od této chvíle.",
                 "Z jednoho leadu jde odeslat jen jedna objednávka. Když ji klient už odeslal, tlačítko odkaz nevydá a nabídne otevření objednávky; klient na starém odkazu uvidí, že formulář už odeslal.",
-                "Prošlý nepoužitý odkaz se při dalším stisknutí Link nahradí novým (starý přestane fungovat).",
+                "Prošlý nepoužitý odkaz se při dalším stisknutí Odkazu na formulář nahradí novým (starý přestane fungovat).",
                 "Konec platnosti odkazu ukazuje kalendář (Vyprší formulář).",
                 "Odkaz obsahuje jen náhodný kód, nikdy interní číslo leadu. Neplatné pokusy se zapisují do bezpečnostního monitoringu."
               ]
@@ -520,7 +520,7 @@
                 },
                 {
                   "title": "Nové zprávy a Čeká na nás",
-                  "text": "Nové zprávy = zprávy klienta, které ještě nikdo z administrace nečetl (filtr Nepřečtené zprávy). Čeká na nás = otevřená vlákna, kde poslední zprávu napsal klient a čeká na odpověď."
+                  "text": "Nové zprávy = zprávy klienta, které ještě nikdo z administrace nečetl (filtr Nepřečtené zprávy). Čeká na nás = otevřená vlákna, kde poslední zprávu napsal klient a čeká na odpověď. Díky okamžitým aktualizacím se oba sloupce obnoví samy do pár sekund od nové zprávy."
                 },
                 {
                   "title": "Filtr Vyžaduje pozornost",
@@ -675,7 +675,7 @@
                 },
                 {
                   "title": "Moje e-maily o zprávách klientů",
-                  "text": "Přepínač nad seznamem vláken (jen s oprávněním odpovídat klientům): zapíná a vypíná e-maily o nových zprávách klientů – pro vás a pro všechny projekty najednou. Výchozí stav je zapnuto. I se zapnutým přepínačem přijde e-mail o jednom vláknu nejvýš jednou za 10 minut, ať vás klient, který píše víc zpráv za sebou, nezahltí. Kdo e-maily nechce, třeba u 15 souběžných konverzací, přepínač vypne; zprávy dál vidí v administraci."
+                  "text": "Ikona obálky vpravo v záhlaví Konverzací, vedle tlačítka obnovení (jen s oprávněním upravovat projekty): zapíná a vypíná e-maily o nových zprávách klientů – pro vás a pro všechny projekty najednou. Zelená tečka u obálky = zapnuto (výchozí stav); po kliknutí krátká zpráva řekne, co volba dělá. I se zapnutými e-maily přijde e-mail o jednom vláknu nejvýš jednou za 10 minut, ať vás klient, který píše víc zpráv za sebou, nezahltí. Kdo e-maily nechce, třeba u 15 souběžných konverzací, je obálkou vypne; zprávy dál vidí v administraci."
                 }
               ]
             }
@@ -714,14 +714,14 @@
             },
             {
               "type": "text",
-              "content": "Přepínač E-maily o rozhodnutích klienta nad seznamem žádostí (jen s oprávněním upravovat projekt) zapíná a vypíná vaše e-maily o tom, že klient žádost schválil nebo vyžádal změny – pro všechny projekty najednou, výchozí stav je zapnuto. Stejný přepínač e-mailů o zprávách klientů najdete v Konverzacích."
+              "content": "Ikona obálky vpravo v záhlaví Schvalování, vedle tlačítka Požádat o schválení (jen s oprávněním upravovat projekty), zapíná a vypíná vaše e-maily o tom, že klient žádost schválil nebo vyžádal změny – pro všechny projekty najednou. Zelená tečka u obálky = zapnuto (výchozí stav); po kliknutí krátká zpráva řekne, co volba dělá. Stejnou obálku pro e-maily o zprávách klientů najdete v Konverzacích."
             },
             {
               "type": "flow",
               "steps": [
                 {
                   "label": "Požádat o schválení",
-                  "text": "Tlačítko Nová žádost. Dokud klient nerozhodl, jde žádost upravit (i přílohy).",
+                  "text": "Tlačítko Požádat o schválení, ve formuláři Odeslat ke schválení. Dokud klient nerozhodl, jde žádost upravit (i přílohy).",
                   "active": true
                 },
                 {
@@ -730,7 +730,7 @@
                 },
                 {
                   "label": "Po změnách",
-                  "text": "U žádosti se stavem Vyžádány změny zvolte Požádat znovu – žádost se vrátí klientovi, historie rozhodnutí zůstane."
+                  "text": "U žádosti se stavem Klient chce změny zvolte Požádat znovu – žádost se vrátí klientovi, historie rozhodnutí zůstane."
                 },
                 {
                   "label": "Zrušení a smazání",
@@ -806,7 +806,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Přihlášení klienta drží výhradně server: po úspěšném přihlášení API nastaví cookie (HttpOnly, Secure, SameSite=Strict) platnou jen pro adresy daného projektu. JavaScript portálu ji nevidí a nic se neukládá do localStorage, takže ji nejde ukrást skriptem. Session vyprší po 24 hodinách bez činnosti klienta (automatické obnovování portálu ji neprodlužuje, takže zapomenutá otevřená záložka se odhlásí), nejpozději 30 dní od přihlášení, odhlášením (smaže se na serveru), resetem hesla nebo odebráním uživatele. Každý požadavek API kontroluje znovu; jakmile odpoví 401, portál klienta pošle na přihlašovací stránku projektu a po přihlášení ho vrátí do části, ve které byl."
+              "content": "Přihlášení klienta drží výhradně server: po úspěšném přihlášení API nastaví cookie (HttpOnly, Secure, SameSite=Strict) platnou jen pro adresy daného projektu. JavaScript portálu ji nevidí a nic se neukládá do localStorage, takže ji nejde ukrást skriptem. Session vyprší po 24 hodinách bez činnosti klienta (automatické obnovování portálu ji neprodlužuje, takže zapomenutá otevřená záložka se odhlásí), nejpozději 30 dní od přihlášení, odhlášením (smaže se na serveru), resetem hesla nebo odebráním uživatele. Každý požadavek API kontroluje znovu; jakmile odpoví 401, portál klienta pošle na přihlašovací stránku projektu a po přihlášení ho vrátí do části, ve které byl. Když session ukončí dodavatel (reset hesla, odebrání účtu, odhlášení ze všech zařízení, neveřejný projekt, nový odkaz portálu), otevřený portál to díky okamžitým aktualizacím pozná do pár sekund a otevře přihlášení s vysvětlením."
             },
             {
               "type": "flow",
@@ -830,7 +830,7 @@
                 },
                 {
                   "label": "Odhlášení",
-                  "text": "Tlačítko Odhlásit se ukončí session na serveru; stejná cookie už nikde neplatí. Rozepsané zprávy se ze záložky smažou."
+                  "text": "Tlačítko Odhlásit se ukončí session na serveru; stejná cookie už nikde neplatí. Rozepsané zprávy se ze záložky smažou. Ostatní záložky téhož prohlížeče se odhlásí hned a jejich přihlašovací stránka napíše, že přihlášení skončilo."
                 }
               ]
             },

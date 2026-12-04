@@ -115,7 +115,7 @@
                 },
                 {
                   "title": "Hodiny",
-                  "text": "Aktuální datum a čas (hodiny a minuty). Hodí se při práci s časy v logech a v kalendáři."
+                  "text": "Aktuální datum a čas (hodiny a minuty) v časovém pásmu vašeho prohlížeče - ve stejném pásmu ukazuje časy celá administrace. Po najetí myší uvidíte, o které pásmo jde (a když se liší, i pásmo instalace, ve kterém chodí e-maily a běží noční úlohy). Hodí se při práci s časy v logech a v kalendáři."
                 },
                 {
                   "title": "Přepínač modulů",
@@ -129,7 +129,7 @@
             },
             {
               "type": "text",
-              "content": "Červené číslo u položky menu říká, kolik je na stránce nových záznamů, které jste ještě neviděli - například nové poptávky, přihlášky uchazečů, objednávky, produkty pod skladovým limitem, leady po termínu kontaktu nebo bezpečnostní události. Číslo je osobní: počítá se od vaší poslední návštěvy stránky a zmizí, jakmile ji otevřete. Nad 99 záznamů se ukazuje „99+“. Součet nepřečtených ze všech modulů má i přepínač modulů (v jeho seznamu má každý modul svůj počet) a sbalená sekce menu svůj součet; na mobilu upozorní tečka na tlačítku menu. Systém se na novinky ptá jednou za minutu, a jen když je karta s administrací otevřená v popředí. Když nějaké číslo vzroste, vpravo nahoře se ukáže upozornění - kliknutím otevřete příslušnou stránku. Čísla vidíte jen u stránek, ke kterým máte oprávnění. Oranžová tečka znamená práci, která čeká na vás - například texty webu nebo e-shopu a obsah webu (FAQ, kariéra, reference, znalostní báze), kterým v některém zapnutém jazyce chybí překlad (typicky po aktualizaci aplikace). Tečka je u stránky, u sekce menu, u modulu v přepínači i na přepínači samotném - i vedle červeného čísla, aby nezapadla. Otevřením stránky nezmizí, zmizí až po doplnění. Po najetí myší na číslo nebo tečku uvidíte, co přesně počítá - například „Chybějící texty webu: 123 (angličtina 120, čeština 3)“."
+              "content": "Červené číslo u položky menu říká, kolik je na stránce nových záznamů, které jste ještě neviděli - například nové poptávky, přihlášky uchazečů, objednávky, produkty pod skladovým limitem, leady po termínu kontaktu nebo bezpečnostní události. Číslo je osobní: počítá se od vaší poslední návštěvy stránky a zmizí, jakmile ji otevřete. Nad 99 záznamů se ukazuje „99+“. Součet nepřečtených ze všech modulů má i přepínač modulů (v jeho seznamu má každý modul svůj počet) a sbalená sekce menu svůj součet; na mobilu upozorní tečka na tlačítku menu. Díky okamžitým aktualizacím se čísla objeví do několika sekund od vzniku záznamu a otevřením stránky zmizí ve všech vašich kartách; bez nich se systém na novinky ptá jednou za minutu. Skrytá karta se neptá - po návratu do ní se čísla hned doplní. Když nějaké číslo vzroste a máte zapnutá vyskakovací upozornění ([Můj účet → Předvolby](kb:personal-info)), vpravo nahoře se ukáže upozornění - kliknutím otevřete příslušnou stránku. Čísla vidíte jen u stránek, ke kterým máte oprávnění. Oranžová tečka znamená práci, která čeká na vás - například texty webu nebo e-shopu a obsah webu (FAQ, kariéra, reference, znalostní báze), kterým v některém zapnutém jazyce chybí překlad (typicky po aktualizaci aplikace). Tečka je u stránky, u sekce menu, u modulu v přepínači i na přepínači samotném - i vedle červeného čísla, aby nezapadla. Otevřením stránky nezmizí, zmizí až po doplnění. Po najetí myší na číslo nebo tečku uvidíte, co přesně počítá - například „Chybějící texty webu: 123 (angličtina 120, čeština 3)“."
             },
             {
               "type": "note",
@@ -276,7 +276,7 @@
                 },
                 {
                   "label": "Hledat a rychlé volby",
-                  "text": "Do pole Hledat ve všech sloupcích napište libovolný výraz - tabulka ukáže záznamy, které ho obsahují v kterémkoli sloupci. Některé stránky mají i Rychlé volby (např. Nepřečtené, Přiřazené mně, Po termínu), které se zapínají jedním kliknutím.",
+                  "text": "Do pole Hledat ve všech sloupcích napište libovolný výraz - tabulka ukáže záznamy, které ho obsahují v kterémkoli sloupci. Některé stránky mají i Rychlé volby (např. Nepřečtené zprávy, Moje projekty, Vyžaduje pozornost nebo Stav skladu), které se zapínají jedním kliknutím.",
                   "active": false
                 },
                 {
@@ -532,7 +532,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Po aktualizaci systému se nad stránkou krátce objeví pruh „Aktualizováno na verzi … - N změn zde“. Zobrazí se jen v části, ve které pracujete, a jen když ji aktualizace změnila. Tlačítko Co je nového otevře seznam změn, křížek pruh skryje do další aktualizace. Všechny verze a změny najdete na stránce Verze."
+              "content": "Po aktualizaci systému se nad stránkou krátce objeví pruh „Aktualizováno na … – N změn v této části“. Zobrazí se jen v části, ve které pracujete, a jen když ji aktualizace změnila. Tlačítko Co je nového otevře seznam změn, křížek pruh skryje do další aktualizace. Všechny verze a změny najdete na stránce Verze."
             }
           ]
         },
@@ -653,6 +653,10 @@
               "type": "note",
               "highlight": "Více účtů v jednom prohlížeči",
               "content": "V jednom prohlížeči můžete mít přihlášeno více účtů - každá karta (záložka prohlížeče) pracuje s jedním z nich. Přihlášení nebo volba účtu se týká jen aktuální karty, ostatní karty zůstanou u svého účtu."
+            },
+            {
+              "type": "text",
+              "content": "Jeden účet je přihlášený vždy jen v jednom prohlížeči. Když se stejným účtem přihlásíte v jiném prohlížeči nebo na jiném zařízení, předchozí přihlášení skončí - jeho otevřené karty se do několika sekund odhlásí a přihlašovací stránka napíše proč. Karty téhož prohlížeče sdílejí jedno přihlášení."
             },
             {
               "type": "alert",
@@ -778,7 +782,7 @@
               "ordered": false,
               "items": [
                 "Heslo si změníte na stránce Můj účet (záložka Zabezpečení) tlačítkem Změnit heslo: zadáte staré heslo, nové heslo a jeho potvrzení.",
-                "Po změně hesla se ukončí všechna ostatní přihlášení vašeho účtu (jiné prohlížeče, jiná zařízení, ostatní karty) - aktuální karta zůstane přihlášená.",
+                "Po změně hesla se ukončí přihlášení vašeho účtu v jiných prohlížečích a na jiných zařízeních (jejich otevřené karty se do několika sekund odhlásí) - karty v tomto prohlížeči zůstanou přihlášené.",
                 "Přihlašovací e-mail mění administrátor účtů. Pokud ho měníte sami (jen s oprávněním), systém nejdřív ověří vaše heslo, ukončí ostatní přihlášení a pošle upozornění na starou i novou adresu.",
                 "Pokud vám přijde upozornění na změnu, kterou jste nedělali, okamžitě kontaktujte administrátora."
               ]
@@ -862,7 +866,7 @@
                 },
                 {
                   "title": "Systém mě odhlásil",
-                  "text": "Přihlášení vypršelo nebo bylo ukončeno (změna hesla, blokace, podezření na krádež přihlášení). Přihlaste se znovu."
+                  "text": "Přihlášení vypršelo nebo bylo ukončeno (změna hesla nebo e-mailu, blokace, přihlášení stejného účtu jinde, podezření na krádež přihlášení). Když skončilo jinde, přihlašovací stránka napíše proč. Přihlaste se znovu."
                 },
                 {
                   "title": "Mám podezření na zneužití účtu",
@@ -1908,7 +1912,7 @@
                 },
                 {
                   "label": "Aktualizovat heslo",
-                  "text": "Po uložení se zobrazí potvrzení. Všechna ostatní přihlášení vašeho účtu (jiné prohlížeče, zařízení i karty) se ukončí, aktuální karta zůstane přihlášená.",
+                  "text": "Po uložení se zobrazí potvrzení. Přihlášení vašeho účtu v jiných prohlížečích a na jiných zařízeních se ukončí, karty v tomto prohlížeči zůstanou přihlášené.",
                   "active": false
                 }
               ]
@@ -1997,6 +2001,16 @@
                 "Každý uživatel si vzhled volí sám; jiným účtům ho nenastavíte.",
                 "Export grafů do PDF je vždy ve světlém vzhledu (pro tisk)."
               ]
+            }
+          ]
+        },
+        {
+          "key": "system-status-alerts",
+          "heading": "10. Předvolby - e-mail o chybě stavu systému (jen sysadmin)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Sysadmin má na záložce Předvolby políčko Posílat mi e-mail při chybě stavu systému. Když automatická kontrola ([Stav systému](kb:system-status#chapter-04)) najde chybu, přijde jeden e-mail - a další, až se chyba vyřeší; varování e-mailem nechodí. Ve výchozím stavu je vypnuté, každý sysadmin si ho zapíná sám a volba se ukládá k účtu."
             }
           ]
         }
@@ -2441,7 +2455,7 @@
             },
             {
               "type": "text",
-              "content": "Uložené změny se projeví všem uživatelům s touto rolí - nejpozději do 20 minut, ihned po obnovení stránky v jejich prohlížeči. Oprávnění, která má uživatel navíc nad rámec role, se nastavují u účtu na stránce Účty."
+              "content": "Uložené změny platí na serveru hned. Uživatelům s touto rolí se díky okamžitým aktualizacím menu a oprávnění v otevřených kartách upraví samy do několika sekund (stránku, kterou už otevřít nesmí, nahradí Přístup odepřen); bez okamžitých aktualizací nejpozději do 20 minut nebo po obnovení stránky. Oprávnění, která má uživatel navíc nad rámec role, se nastavují u účtu na stránce Účty."
             },
             {
               "type": "text",
@@ -4301,7 +4315,7 @@
             },
             {
               "type": "text",
-              "content": "Limity jsou v konfiguraci api/config/system_status.php a stránka je ukazuje pod každou kontrolou. Kontrola, která se instalace netýká (fronta bez workeru), je šedá - Netýká se."
+              "content": "Limity jsou v konfiguraci api/config/system_status.php a stránka je ukazuje pod každou kontrolou. Kontroly, které se instalace netýkají (např. hlášení na centrálu bez nastavení), nejsou samostatné řádky - vypíše je jeden šedý řádek pod výsledky: Netýká se: …"
             }
           ]
         },

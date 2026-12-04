@@ -115,7 +115,7 @@
                 },
                 {
                   "title": "Clock",
-                  "text": "Current date and time (hours and minutes). Handy when working with times in the logs and the calendar."
+                  "text": "Current date and time (hours and minutes) in the time zone of your browser - the whole administration shows times in the same zone. Hover over it to see which zone it is (and, when it differs, the zone of the installation that e-mails and nightly tasks use). Handy when working with times in the logs and the calendar."
                 },
                 {
                   "title": "Module switcher",
@@ -129,7 +129,7 @@
             },
             {
               "type": "text",
-              "content": "A red number at a menu item tells how many new records you have not seen yet are on the page - for example new inquiries, job applications, orders, products below the stock limit, leads overdue for contact or security events. The number is personal: it counts from your last visit of the page and disappears once you open it. Above 99 records it shows “99+”. The module switcher shows the sum of unread records of all modules (in its list every module has its own number) and a collapsed menu section its sum too; on a phone a dot on the menu button tells you. The system asks for news once a minute, and only while the admin tab is open in the foreground. When a number grows, a notice appears at the top right - click it to open the page. You see numbers only at pages you have permission for. An orange dot means work waiting for you - for example website or e-shop texts and website content (FAQ, jobs, references, knowledge base) missing a translation in an active language (typically after an update of the application). The dot is at the page, the menu section, the module in the switcher and on the switcher itself - also next to a red number, so it does not get lost. Opening the page does not clear it, filling the texts does. Hover over a number or a dot to see what exactly it counts - for example “Missing website texts: 123 (English 120, Czech 3)”."
+              "content": "A red number at a menu item tells how many new records you have not seen yet are on the page - for example new inquiries, job applications, orders, products below the stock limit, leads overdue for contact or security events. The number is personal: it counts from your last visit of the page and disappears once you open it. Above 99 records it shows “99+”. The module switcher shows the sum of unread records of all modules (in its list every module has its own number) and a collapsed menu section its sum too; on a phone a dot on the menu button tells you. With the instant updates the numbers appear within a few seconds of a new record and opening the page clears them in all your tabs; without them the system asks for news once a minute. A hidden tab does not ask - the numbers catch up as soon as you return to it. When a number grows and you have the pop-up notices switched on ([My account → Preferences](kb:personal-info)), a notice appears at the top right - click it to open the page. You see numbers only at pages you have permission for. An orange dot means work waiting for you - for example website or e-shop texts and website content (FAQ, jobs, references, knowledge base) missing a translation in an active language (typically after an update of the application). The dot is at the page, the menu section, the module in the switcher and on the switcher itself - also next to a red number, so it does not get lost. Opening the page does not clear it, filling the texts does. Hover over a number or a dot to see what exactly it counts - for example “Missing website texts: 123 (English 120, Czech 3)”."
             },
             {
               "type": "note",
@@ -276,7 +276,7 @@
                 },
                 {
                   "label": "Search and quick choices",
-                  "text": "Type any term into Search in all columns - the table shows records that contain it in any column. Some pages also have Quick choices (e.g. Unread, Assigned to me, Overdue) switched on with one click.",
+                  "text": "Type any term into Search in all columns - the table shows records that contain it in any column. Some pages also have Quick choices (e.g. Unread messages, My projects, Needs attention or Stock status) switched on with one click.",
                   "active": false
                 },
                 {
@@ -532,7 +532,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "After an update of the system a bar “Updated to … - N change(s) here” briefly appears above the page. It is shown only in the part you work in and only when the update changed it. What's new opens the list of changes, the cross hides the bar until the next update. All versions and changes are on the Releases page."
+              "content": "After an update of the system a bar “Updated to … – N change(s) in this part” briefly appears above the page. It is shown only in the part you work in and only when the update changed it. What's new opens the list of changes, the cross hides the bar until the next update. All versions and changes are on the Releases page."
             }
           ]
         },
@@ -653,6 +653,10 @@
               "type": "note",
               "highlight": "Several accounts in one browser",
               "content": "One browser can have several accounts signed in - every tab works with one of them. Signing in or choosing an account affects only the current tab; the other tabs keep their account."
+            },
+            {
+              "type": "text",
+              "content": "One account is signed in in one browser at a time. When you sign in with the same account in another browser or on another device, the previous sign-in ends - its open tabs sign out within a few seconds and the sign-in page says why. The tabs of one browser share one sign-in."
             },
             {
               "type": "alert",
@@ -778,7 +782,7 @@
               "ordered": false,
               "items": [
                 "Change your password on the My account page (Security tab) with Change password: enter the current password, the new password and its confirmation.",
-                "After a password change all other sign-ins of your account end (other browsers, other devices, other tabs) - the current tab stays signed in.",
+                "After a password change the sign-ins of your account in other browsers and on other devices end (their open tabs sign out within a few seconds) - the tabs in this browser stay signed in.",
                 "The login e-mail is changed by the accounts administrator. If you change it yourself (only with the permission), the system first checks your password, ends the other sign-ins and sends a notice to the old and the new address.",
                 "If you receive a notice of a change you did not make, contact the administrator immediately."
               ]
@@ -862,7 +866,7 @@
                 },
                 {
                   "title": "The system logged me out",
-                  "text": "The sign-in expired or was ended (password change, blocking, suspected stolen sign-in). Sign in again."
+                  "text": "The sign-in expired or was ended (a password or e-mail change, blocking, the same account signing in elsewhere, a suspected stolen sign-in). When it was ended elsewhere, the sign-in page says why. Sign in again."
                 },
                 {
                   "title": "I suspect misuse of my account",
@@ -1908,7 +1912,7 @@
                 },
                 {
                   "label": "Update password",
-                  "text": "After saving a confirmation is shown. All other sign-ins of your account (other browsers, devices and tabs) end, the current tab stays signed in.",
+                  "text": "After saving a confirmation is shown. The sign-ins of your account in other browsers and on other devices end, the tabs in this browser stay signed in.",
                   "active": false
                 }
               ]
@@ -1997,6 +2001,16 @@
                 "Every user chooses the appearance for themselves; you cannot set it for other accounts.",
                 "The PDF export of charts is always in the light appearance (for printing)."
               ]
+            }
+          ]
+        },
+        {
+          "key": "system-status-alerts",
+          "heading": "10. Preferences - e-mail about a failing system check (sysadmin only)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The sysadmin has the checkbox E-mail me when a system check fails on the Preferences tab. When an automatic check ([System status](kb:system-status#chapter-04)) finds a failure, one e-mail comes - and another once it is fixed; warnings are not e-mailed. It is off by default, every sysadmin switches it on for themselves and the choice is stored with the account."
             }
           ]
         }
@@ -2441,7 +2455,7 @@
             },
             {
               "type": "text",
-              "content": "Saved changes apply to all users with this role - at the latest within 20 minutes, at once after the page is reloaded in their browser. Permissions a user has on top of the role are set at the account on the Accounts page."
+              "content": "Saved changes apply on the server at once. Thanks to the instant updates the menu and the permissions of the users with this role update in their open tabs within a few seconds (a page they may no longer open is replaced by Access denied); without the instant updates within 20 minutes at the latest or after a page reload. Permissions a user has on top of the role are set at the account on the Accounts page."
             },
             {
               "type": "text",
@@ -4301,7 +4315,7 @@
             },
             {
               "type": "text",
-              "content": "The limits are set in api/config/system_status.php and the page shows them under every check. A check that does not apply to the installation (a queue without a worker) is grey - Not applicable."
+              "content": "The limits are set in api/config/system_status.php and the page shows them under every check. Checks that do not apply to the installation (e.g. the report to the central installation without its settings) are not rows of their own - one grey line under the results names them: Not applicable: …"
             }
           ]
         },

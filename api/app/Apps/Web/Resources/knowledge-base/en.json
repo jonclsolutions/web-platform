@@ -207,7 +207,7 @@
             },
             {
               "type": "text",
-              "content": "Filter by ID, topic, e-mail, status and priority. Open an inquiry by clicking its row (the topic is underlined on hover; with the keyboard Tab and Enter). One window opens with the whole inquiry - at the top the data that do not change (ID, when it arrived, the last change), below them the form with the phone, the full description, the internal note and the attachments (View / Download). The window also shows the proof of the consent: when the visitor agreed and to which version of the privacy policy (\"not recorded\" for older and manually added inquiries)."
+              "content": "Filter by ID, topic, e-mail, status and priority. Open an inquiry by clicking its row (the topic is underlined on hover; with the keyboard Tab and Enter). One window opens with the whole inquiry - at the top the data that do not change (ID, when it arrived, the last change), below them the form with the phone, the full description, the internal note and the attachments (View / Download). The window also shows the proof of the consent: when the visitor agreed and to which version of the privacy policy (\"not recorded\" for older inquiries, \"not required (created in the administration)\" for inquiries added in the administration)."
             },
             {
               "type": "text",
@@ -1104,7 +1104,7 @@
             },
             {
               "type": "text",
-              "content": "Filter by ID, last name, position name and status. Click a row to open the application: the full name, position, e-mail, phone, status, cover letter, internal HR note, the proof of the consent (when and to which version of the privacy policy; \"not recorded\" for older applications), the CV (View / Download) and the date received."
+              "content": "Filter by ID, last name, position name and status. Click a row to open the application: the full name, position, e-mail, phone, status, cover letter, internal HR note, the proof of the consent (when and to which version of the privacy policy; \"not recorded\" for older applications, \"not required (created in the administration)\" for applications added in the administration), the CV (View / Download) and the date received."
             }
           ]
         },

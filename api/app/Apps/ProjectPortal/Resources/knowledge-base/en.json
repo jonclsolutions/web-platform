@@ -95,7 +95,7 @@
                 },
                 {
                   "label": "Link to the form",
-                  "text": "The Link button creates a link to the order form for the client.",
+                  "text": "The Order form link button creates a link to the order form for the client.",
                   "active": false
                 },
                 {
@@ -200,9 +200,9 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "The link is valid for 30 days; every new press of Link extends the validity by another 30 days from that moment.",
+                "The link is valid for 30 days; every new press of Order form link extends the validity by another 30 days from that moment.",
                 "Only one order can be sent from one lead. Once the client sent it, the button hands out no link and offers to open the order; on the old link the client sees they already sent the form.",
-                "An expired unused link is replaced by a new one on the next press of Link (the old one stops working).",
+                "An expired unused link is replaced by a new one on the next press of Order form link (the old one stops working).",
                 "The end of the link's validity is shown in the calendar (Form expires).",
                 "The link contains only a random code, never the internal number of the lead. Invalid attempts are written to the security monitoring."
               ]
@@ -520,7 +520,7 @@
                 },
                 {
                   "title": "New messages and Waiting on us",
-                  "text": "New messages = client messages nobody in the administration has read yet (filter Unread messages). Waiting on us = open threads where the client wrote last and waits for a reply."
+                  "text": "New messages = client messages nobody in the administration has read yet (filter Unread messages). Waiting on us = open threads where the client wrote last and waits for a reply. Thanks to the instant updates both columns refresh by themselves within a few seconds of a new message."
                 },
                 {
                   "title": "Needs attention filter",
@@ -675,7 +675,7 @@
                 },
                 {
                   "title": "My e-mails about client messages",
-                  "text": "The switch above the thread list (only with the right to answer clients) turns the e-mails about new client messages on and off - for you and for all projects at once. It is on by default. Even when it is on, an e-mail about one thread comes at most once in 10 minutes, so a client writing several messages in a row does not flood you. Whoever does not want the e-mails, e.g. with 15 conversations at once, turns the switch off; the messages are still in the administration."
+                  "text": "The envelope icon at the right of the Conversations header, next to the refresh button (only with the right to edit projects), turns the e-mails about new client messages on and off - for you and for all projects at once. A green dot at the envelope = on (the default); after a click a short notice says what the choice does. Even when they are on, an e-mail about one thread comes at most once in 10 minutes, so a client writing several messages in a row does not flood you. Whoever does not want the e-mails, e.g. with 15 conversations at once, turns them off with the envelope; the messages are still in the administration."
                 }
               ]
             }
@@ -714,14 +714,14 @@
             },
             {
               "type": "text",
-              "content": "The switch E-mails about the client's decisions above the list of requests (only with the right to edit the project) turns your e-mails about a client approving a request or asking for changes on and off - for all projects at once, on by default. The same switch for the e-mails about client messages is in Conversations."
+              "content": "The envelope icon at the right of the Approvals header, next to the Request approval button (only with the right to edit projects), turns your e-mails about a client approving a request or asking for changes on and off - for all projects at once. A green dot at the envelope = on (the default); after a click a short notice says what the choice does. The same envelope for the e-mails about client messages is in Conversations."
             },
             {
               "type": "flow",
               "steps": [
                 {
                   "label": "Ask for approval",
-                  "text": "The New request button. Until the client decides, the request can be changed (files too).",
+                  "text": "The Request approval button, in the form Send for approval. Until the client decides, the request can be changed (files too).",
                   "active": true
                 },
                 {
@@ -806,7 +806,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The sign-in of a client is held by the server only: after a successful sign-in the API sets a cookie (HttpOnly, Secure, SameSite=Strict) valid only for the addresses of that project. The JavaScript of the portal cannot see it and nothing is stored in localStorage, so a script cannot steal it. The session ends after 24 hours without any action of the client (the automatic refreshes of the portal do not extend it, so a forgotten open tab signs out), 30 days after the sign-in at the latest, with a logout (deleted on the server), a password reset or when the user is removed. The API checks it on every request; as soon as it answers 401 the portal sends the client to the sign-in page of the project and after the sign-in back to the part the client was in."
+              "content": "The sign-in of a client is held by the server only: after a successful sign-in the API sets a cookie (HttpOnly, Secure, SameSite=Strict) valid only for the addresses of that project. The JavaScript of the portal cannot see it and nothing is stored in localStorage, so a script cannot steal it. The session ends after 24 hours without any action of the client (the automatic refreshes of the portal do not extend it, so a forgotten open tab signs out), 30 days after the sign-in at the latest, with a logout (deleted on the server), a password reset or when the user is removed. The API checks it on every request; as soon as it answers 401 the portal sends the client to the sign-in page of the project and after the sign-in back to the part the client was in. When the supplier ends the session (password reset, removed account, sign-out of every device, private project, new portal link), the open portal learns it within a few seconds thanks to the instant updates and opens the sign-in with an explanation."
             },
             {
               "type": "flow",
@@ -830,7 +830,7 @@
                 },
                 {
                   "label": "Logout",
-                  "text": "The Log out button ends the session on the server; the same cookie is not valid anywhere any more. Messages being written are removed from the tab."
+                  "text": "The Log out button ends the session on the server; the same cookie is not valid anywhere any more. Messages being written are removed from the tab. The other tabs of the same browser sign out at once and their sign-in page says the sign-in has ended."
                 }
               ]
             },

@@ -229,6 +229,18 @@
             "area": "core",
             "part": "admin",
             "text": "After the realtime server restarts (a deployment), the open tabs check the version and the permissions spread over 10 s instead of all at once."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Manual: matches the administration again - menu numbers and permission changes arrive within seconds, one sign-in per account and the sign-in page says why it ended, times in the browser's zone, checks that do not apply in one line, the sysadmin e-mail of System status in My account."
+        },
+        {
+            "type": "fixed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Manual: the e-mail switches of Conversations and Approvals are described as the envelope at the edge of the tab's head; the open portal signs out at once when the supplier ends the session or another tab logs out."
         }
     ],
     "releases": [

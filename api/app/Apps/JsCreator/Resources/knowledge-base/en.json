@@ -86,7 +86,7 @@
             },
             {
               "type": "alert",
-              "content": "Templates in the trash are deleted for good after the retention period (30 days by default, Core → Legal documents → Data retention, \"JS Creator - trash\").",
+              "content": "Templates in the trash are deleted for good after the retention period (30 days by default, Core → Legal documents → Data retention, “JS Creator – trash”).",
               "variant": "warning"
             }
           ]

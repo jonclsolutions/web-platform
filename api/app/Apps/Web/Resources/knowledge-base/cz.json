@@ -207,7 +207,7 @@
             },
             {
               "type": "text",
-              "content": "Filtrovat můžete podle ID, tématu, e-mailu, stavu a priority. Poptávku otevřete kliknutím na její řádek (při najetí myší se podtrhne téma; klávesnicí Tab a Enter). Otevře se jedno okno s celou poptávkou - nahoře údaje, které se nemění (ID, kdy přišla, poslední změna), pod nimi formulář s telefonem, celým popisem, interní poznámkou a přílohami (Zobrazit / Stáhnout). Okno ukazuje i doklad souhlasu: kdy návštěvník souhlasil a s jakou verzí zásad ochrany osobních údajů (u starších a ručně přidaných poptávek „nezaznamenáno“)."
+              "content": "Filtrovat můžete podle ID, tématu, e-mailu, stavu a priority. Poptávku otevřete kliknutím na její řádek (při najetí myší se podtrhne téma; klávesnicí Tab a Enter). Otevře se jedno okno s celou poptávkou - nahoře údaje, které se nemění (ID, kdy přišla, poslední změna), pod nimi formulář s telefonem, celým popisem, interní poznámkou a přílohami (Zobrazit / Stáhnout). Okno ukazuje i doklad souhlasu: kdy návštěvník souhlasil a s jakou verzí zásad ochrany osobních údajů (u starších poptávek „nezaznamenáno“, u poptávek přidaných v administraci „nepožaduje se (vytvořeno v administraci)“)."
             },
             {
               "type": "text",
@@ -1104,7 +1104,7 @@
             },
             {
               "type": "text",
-              "content": "Filtrovat můžete podle ID, příjmení, názvu pozice a stavu. Kliknutím na řádek otevřete přihlášku: celé jméno, pozici, e-mail, telefon, stav, průvodní dopis, interní poznámku HR, doklad souhlasu (kdy a s jakou verzí zásad ochrany osobních údajů; u starších žádostí „nezaznamenáno“), životopis (Zobrazit / Stáhnout) a datum doručení."
+              "content": "Filtrovat můžete podle ID, příjmení, názvu pozice a stavu. Kliknutím na řádek otevřete přihlášku: celé jméno, pozici, e-mail, telefon, stav, průvodní dopis, interní poznámku HR, doklad souhlasu (kdy a s jakou verzí zásad ochrany osobních údajů; u starších žádostí „nezaznamenáno“, u žádostí přidaných v administraci „nepožaduje se (vytvořeno v administraci)“), životopis (Zobrazit / Stáhnout) a datum doručení."
             }
           ]
         },
