@@ -341,6 +341,17 @@ abstract class AppManifest
     }
 
     /**
+     * @description Paths of the application search engines must not crawl (robots.txt `Disallow`),
+     *   e.g. private links with a secret in the address; an asterisk segment stands for the
+     *   language prefix (see BookingApp). Listed whatever the availability of the application.
+     * @return array<int, string> Paths; none by default.
+     */
+    public function robotsDisallowed(): array
+    {
+        return [];
+    }
+
+    /**
      * @description Whether the public part of the application may show its release notes
      *   (GET public/releases/{id} - the `public` changes of this application in the changelog).
      *   Off by default: visitors of a web, a shop or a portal are not interested in them; an

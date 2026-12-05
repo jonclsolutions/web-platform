@@ -98,7 +98,8 @@ s okrajem 24 px nahoře a dole. Při scrollu se vykreslí od středu.
   `/cs/…`. `/sitemap.xml` a `/robots.txt` generuje API (`PublicSeoController`) – **nová veřejná
   stránka** = cesta v `sitemapPaths()` manifestu aplikace (`WebApp`, `ShopApp`). Jazykové verze
   stránky (`hreflang` + `x-default`) a canonical doplňuje `SeoService` sám. Stránka, která do
-  výsledků hledání nepatří (404, údržba), má v routě `data: { [SEO_NOINDEX_DATA]: true }`.
+  výsledků hledání nepatří (404, údržba), má v routě `data: { [SEO_NOINDEX_DATA]: true }`;
+  soukromé odkazy s tajemstvím v adrese navíc v `robotsDisallowed()` manifestu (`BookingApp`).
   Odkaz na stránku musí být skutečné `<a routerLink>` (ne `div` / `button`), aby ho vyhledávač
   prošel.
 - Fixní header zabírá nahoře ~92 px (top 20 + výška 52 + rezerva). První obsah stránky

@@ -1,0 +1,112 @@
+<!--
+    @file: reservation-dialog.component.html
+    @path: src/app/apps/booking/admin/reservation-dialog/reservation-dialog.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Popup "Nová rezervace": the event, the length and the persons, the day with its
+        times, the contact and the notes, the confirmation e-mail - Create / Cancel in the footer.
+-->
+<app-admin-modal [heading]="t('create_heading')" [subheading]="t('create_subheading')" size="lg" [closeDisabled]="saving" (dismissed)="close()">
+  <form class="rd" id="booking-reservation-form" (ngSubmit)="save()" novalidate>
+    @if (events.length === 0) {
+      <p class="rd-note rd-note--warn" role="status">{{ t('no_events') }}</p>
+    } @else {
+      <div class="rd-row">
+        <label class="rd-field rd-field--grow">
+          <span class="rd-label">{{ t('col_event') }}</span>
+          <select class="rd-input" name="event" [ngModel]="eventId" (ngModelChange)="selectEvent($event)" data-autofocus>
+            @for (item of events; track item.id) { <option [ngValue]="item.id">{{ item.name }}</option> }
+          </select>
+        </label>
+        @if (event?.mode === 'duration') {
+          <label class="rd-field">
+            <span class="rd-label">{{ t('field_duration') }}</span>
+            <select class="rd-input" name="duration" [(ngModel)]="duration" (ngModelChange)="loadSlots()">
+              @for (length of event?.durations ?? []; track length) { <option [ngValue]="length">{{ lengthLabel(length) }}</option> }
+            </select>
+          </label>
+        }
+        @if (countsPersons) {
+          <label class="rd-field">
+            <span class="rd-label">{{ t('col_persons') }}</span>
+            <input class="rd-input rd-input--num" type="number" min="1" [max]="maxPersons" name="persons" [(ngModel)]="persons" (change)="loadSlots()" [attr.aria-invalid]="!!errors['persons']">
+            @if (errors['persons']) { <span class="rd-error">{{ errors['persons'] }}</span> }
+          </label>
+        }
+      </div>
+
+      <div class="rd-field">
+        <span class="rd-label" id="rd-day-label">{{ t('field_day') }}</span>
+        <div class="rd-day" role="group" aria-labelledby="rd-day-label">
+          <button type="button" class="am-btn am-btn--secondary rd-arrow" (click)="shiftDay(-1)" [attr.aria-label]="t('day_previous')">‹</button>
+          <input class="rd-input" type="date" name="day" [(ngModel)]="day" (change)="loadSlots()" [attr.aria-label]="t('field_day')">
+          <button type="button" class="am-btn am-btn--secondary rd-arrow" (click)="shiftDay(1)" [attr.aria-label]="t('day_next')">›</button>
+        </div>
+        @if (otherZone) { <span class="rd-hint">{{ t('zone_note').replace('{zone}', zone) }}</span> }
+      </div>
+
+      <div class="rd-slots" role="radiogroup" [attr.aria-label]="t('field_time')" aria-live="polite" (keydown)="onSlotKey($event)">
+        @if (loadingSlots) {
+          <p class="rd-hint">{{ t('slots_loading') }}</p>
+        } @else {
+          @for (item of slots ?? []; track item.starts_at; let i = $index) {
+            <button type="button" role="radio" class="rd-slot" [class.rd-slot--on]="slot?.starts_at === item.starts_at"
+                    [class.rd-slot--full]="!item.free" [attr.aria-checked]="slot?.starts_at === item.starts_at"
+                    [tabIndex]="slotTabIndex(i)" (click)="pick(item)">
+              <strong>{{ item.start }}–{{ item.end }}</strong>
+              <small>{{ freeLabel(item) }}</small>
+            </button>
+          } @empty {
+            <p class="rd-hint">{{ t(isToday ? 'slots_none_today' : 'slots_none') }}</p>
+          }
+        }
+      </div>
+      @if (errors['slot']) { <span class="rd-error" role="alert">{{ errors['slot'] }}</span> }
+      @if (slot && !slot.free) { <p class="rd-note rd-note--warn" role="status">{{ t('slot_full_note') }}</p> }
+
+      <div class="rd-grid">
+        <label class="rd-field">
+          <span class="rd-label">{{ t('field_name') }} *</span>
+          <input class="rd-input" name="name" [(ngModel)]="name" maxlength="160" autocomplete="off" [attr.aria-invalid]="!!errors['name']">
+          @if (errors['name']) { <span class="rd-error">{{ errors['name'] }}</span> }
+        </label>
+        <label class="rd-field">
+          <span class="rd-label">{{ t('field_email') }} *</span>
+          <input class="rd-input" type="email" name="email" [(ngModel)]="email" maxlength="190" autocomplete="off" [attr.aria-invalid]="!!errors['email']">
+          @if (errors['email']) { <span class="rd-error">{{ errors['email'] }}</span> }
+        </label>
+        <label class="rd-field">
+          <span class="rd-label">{{ t('field_phone') }}</span>
+          <input class="rd-input" type="tel" name="phone" [(ngModel)]="phone" maxlength="40" autocomplete="off" [attr.aria-invalid]="!!errors['phone']">
+          @if (errors['phone']) { <span class="rd-error">{{ errors['phone'] }}</span> }
+        </label>
+        <label class="rd-field rd-field--wide">
+          <span class="rd-label">{{ t('field_note') }}</span>
+          <textarea class="rd-input" name="note" [(ngModel)]="note" maxlength="2000" rows="2"></textarea>
+        </label>
+        <label class="rd-field rd-field--wide">
+          <span class="rd-label">{{ t('field_admin_note') }}</span>
+          <textarea class="rd-input" name="admin_note" [(ngModel)]="adminNote" maxlength="2000" rows="2" [placeholder]="t('field_admin_note_placeholder')"></textarea>
+        </label>
+        @if (languages.length > 1) {
+          <label class="rd-field">
+            <span class="rd-label">{{ t('field_lang') }}</span>
+            <select class="rd-input" name="lang" [(ngModel)]="lang">
+              @for (language of languages; track language.code) { <option [value]="language.code">{{ language.name }}</option> }
+            </select>
+            <span class="rd-hint">{{ t('field_lang_hint') }}</span>
+          </label>
+        }
+        <label class="rd-check rd-field--wide">
+          <input type="checkbox" name="send_email" [(ngModel)]="sendEmail">
+          <span>{{ t('field_send_email') }}</span>
+        </label>
+      </div>
+    }
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="close()">{{ i18nCancel }}</button>
+    <button type="submit" class="am-btn am-btn--primary" form="booking-reservation-form" [disabled]="saving || events.length === 0">{{ saving ? t('creating') : t('create_button') }}</button>
+  </ng-container>
+</app-admin-modal>

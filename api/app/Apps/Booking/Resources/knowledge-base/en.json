@@ -1,0 +1,647 @@
+{
+  "pages": {
+    "booking-dashboard": {
+      "navLabel": "Dashboard",
+      "header": "JS Reservations - Dashboard",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The reservations dashboard shows at the top the list of today's reservations (time, visitor, event; a row opens the reservation), the number of today's and upcoming reservations, the active events, quick links, the recent activity and the state of the public reservation pages."
+            },
+            {
+              "type": "text",
+              "content": "How it works: in [Reservation events](/admin/booking/events) you set what people book (times, capacity, form), visitors pick a time on the public page /booking or by a secret link, and their reservations are on the page [Reservations](/admin/booking/reservations)."
+            }
+          ]
+        },
+        {
+          "heading": "01. Header and the state of the public pages",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "On the right of the header is the state of the public reservation pages: On, On · errors (an error in the log within the last hour), Maintenance or Unknown. With the permission to switch the public reservation pages off / on (booking-set-maintenance-mode) there is a button to start and end the maintenance; you confirm the change with your password."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The maintenance switches the public pages off completely - visitors see only the maintenance page and cannot even cancel by the link of the e-mail. To stop taking new reservations for a while, use the pause in [Settings](/admin/booking/settings)."
+            }
+          ]
+        },
+        {
+          "heading": "02. Numbers, navigation and activity",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Today's reservations",
+                  "text": "Reservations with a time today that are not cancelled."
+                },
+                {
+                  "title": "Upcoming reservations",
+                  "text": "Confirmed reservations with a time in the future."
+                },
+                {
+                  "title": "Active events",
+                  "text": "Events in the state Active (only for those who may manage the events)."
+                },
+                {
+                  "title": "Log records",
+                  "text": "Number of records in the reservations log."
+                },
+                {
+                  "title": "Recent activity",
+                  "text": "The last eight log records; Show all opens Logs."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Each tile and card is shown only with the permission of its page."
+            }
+          ]
+        }
+      ]
+    },
+    "booking-reservations": {
+      "navLabel": "Reservations",
+      "header": "JS Reservations - Reservations",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The list of the reservations of all events: who, when, how many persons, in which state and where the reservation came from. Reservations by phone or in person you enter yourself."
+            }
+          ]
+        },
+        {
+          "heading": "01. Views and filters",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Upcoming",
+                  "text": "The default view: confirmed reservations in the future, from the nearest."
+                },
+                {
+                  "title": "Today",
+                  "text": "Today's reservations that are not cancelled (also those already over)."
+                },
+                {
+                  "title": "To close",
+                  "text": "Confirmed reservations of the last 30 days that have ended without a result – mark them Attended / No-show. Older ones do not pile up here."
+                },
+                {
+                  "title": "All",
+                  "text": "All reservations from the latest time."
+                },
+                {
+                  "title": "Cancelled",
+                  "text": "Reservations cancelled by the visitor or by us."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The Filters narrow the list by event, time, name, e-mail, phone, persons, state, source or author. Clear returns to the view Upcoming. The times are shown in the time zone of your browser."
+            },
+            {
+              "type": "text",
+              "content": "The state Confirmed · outside the times (orange) means the reservation stands, but the event no longer offers that time - somebody changed the times of the event meanwhile. Decide whether to contact the visitor or keep the reservation."
+            }
+          ]
+        },
+        {
+          "key": "manage",
+          "heading": "02. New reservation, edits and cancelling",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "New reservation (menu Actions): choose the event, the length of stay and the persons if asked, the day and the time. You also see full times and times outside the window of the visitors (e.g. today or in a year) - the administration may book them.",
+                "A full time is booked over the capacity after a confirmation (e.g. an agreed exception).",
+                "Fill in the name and the e-mail (required), the phone and the notes. The confirmation e-mail sends the visitor the same e-mail as the form does – only when you tick it (off by default).",
+                "A click on a row edits the contact, the notes and the attendance (Attended / No-show – from the start of the time). The time does not change - cancel the reservation and create a new one."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Only an upcoming confirmed reservation can be cancelled (the row button or in the reservation window) – one that has begun or taken place is not. Write a reason the visitor sees; the cancellation e-mail goes only when you tick it (off by default). Cancel a day (menu Actions) cancels all upcoming confirmed reservations of one event on one day - you see them listed first."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Cancelling a day also closes it (the exception Closed in the [event](/admin/booking/events)), so visitors cannot book it again – you can switch this off in the window. A day without reservations can only be closed there."
+            },
+            {
+              "type": "text",
+              "content": "Language of the visitor: a reservation of the public form has the language of the page it was made on; for a new reservation in the administration you choose it (more languages). The e-mails, the calendar file and the cancel link are in this language. The language is shown in the detail of the reservation."
+            }
+          ]
+        },
+        {
+          "heading": "03. Personal data",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "A reservation holds the name, e-mail, phone and note of the visitor. The detail shows the proof of the consent to the processing (time and version of the privacy policy); reservations entered by the administration have no consent - you process the data to handle the reservation."
+            },
+            {
+              "type": "text",
+              "content": "After the period from the reservation (12 months by default – Core → Legal documents → Data retention, row Reservations) the name, e-mail, phone and notes are erased. The reservation stays in the list as \"Anonymised\" for the numbers of the events and can no longer be edited."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Do not write health or other sensitive data into the internal note or the reason of a cancellation. Protect exports and delete them after use."
+            }
+          ]
+        },
+        {
+          "key": "notify",
+          "heading": "04. Notifications, e-mails and the calendar",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Number in the menu",
+                  "text": "New reservations of the public pages show a red number at the item Reservations. It disappears when you open the page. Everybody who may see the reservations sees it."
+                },
+                {
+                  "title": "Instant updates",
+                  "text": "When somebody books, cancels a reservation or another admin changes one, the list of the reservations, the list of the events and the dashboard reload by themselves."
+                },
+                {
+                  "title": "E-mail about new reservations",
+                  "text": "The envelope in the header of the page Reservations. It is switched for your account only and for every event, off by default. The e-mail has the event, the time, the name and a link to the reservation – never the contact or the note of the visitor."
+                },
+                {
+                  "title": "Calendar",
+                  "text": "Reservations that take place (not the cancelled ones) are in Core → Calendar with the time, the event and the name; a no-show is marked. A click opens the detail of the reservation. The reminders of the calendar show the number of reservations To close."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Reservations you enter in the administration yourself raise neither the number in the menu nor the e-mail."
+            }
+          ]
+        },
+        {
+          "heading": "05. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "booking-reservations-view - list, detail, export."
+                },
+                {
+                  "title": "Manage",
+                  "text": "booking-reservations-manage - new reservation, edits, attendance, cancelling and cancelling a day."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "booking-events": {
+      "navLabel": "Reservation events",
+      "header": "JS Reservations - Reservation events",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "A reservation event is what visitors book - a massage, a tour, a consultation, a sauna. Each has its own times, capacity, rules, form and links."
+            }
+          ]
+        },
+        {
+          "heading": "01. New event",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Name and mode",
+                  "text": "New event (menu Actions) asks only for the name and the mode; the address is made of the name. A new event is private (link only) – it appears in the list on /booking only after it is published.",
+                  "active": true
+                },
+                {
+                  "label": "Settings",
+                  "text": "The settings page of the event opens at once - add the times, the capacity and the form and save.",
+                  "active": false
+                },
+                {
+                  "label": "Publication",
+                  "text": "Once the event has times, switch the visibility to Public (list on /booking), or send the secret link. The header of the detail links Reservations of this event and Open the page for visitors, and shows the author and the History of changes (also of the times and exceptions).",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Modes and times",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Fixed times",
+                  "text": "Each time has a start and a length (e.g. 9:00 for 60 minutes). The visitor picks one of the offered times."
+                },
+                {
+                  "title": "Opening hours",
+                  "text": "For each day an interval from-to, a step of the starts (e.g. every 30 minutes) and lengths of stay (e.g. 60, 90, 120). The visitor picks a length and a start; the occupancy counts at the busiest moment of the stay."
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "The generator adds times to several days at once: choose the days, from, to (or until midnight) and for fixed times the step and the length (e.g. from 9:00, last end by 17:00, every 60 min, length 60 min). Enter in a field of the generator adds the times.",
+                "Remove a single time by its cross, a whole day by Clear; Copy to the chosen days replaces the times of the days chosen in the generator.",
+                "Exceptions apply to one date: Closed (holiday, leave) or Own times instead of the weekly ones. Exceptions of past days are folded under Show older exceptions.",
+                "Save everything by Save in the bar at the bottom; leaving with unsaved changes asks first."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Time zone",
+              "content": "The times are the times of the place of the event (the time zone of the installation). On a change of the clock a time that does not exist (spring) is skipped and an ambiguous time (autumn) takes the later occurrence."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Changing the mode removes the weekly times and the own times of the exceptions. Changing the times does not cancel existing reservations - those whose time the event no longer offers are marked outside the times in Reservations."
+            }
+          ]
+        },
+        {
+          "heading": "03. State, publication and links",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Active",
+                  "text": "Takes reservations."
+                },
+                {
+                  "title": "Paused",
+                  "text": "The page is shown with the pause message, it takes no new reservations."
+                },
+                {
+                  "title": "Archived",
+                  "text": "Visitors do not see it, not even by the link; the reservations stay in the administration."
+                },
+                {
+                  "title": "Public / Link only",
+                  "text": "A public event is listed on /booking and has the address /booking/<address>. Link only works only by the secret link."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The secret link works for public and non-public events. A new link invalidates the old one at once - use it when the link reached somebody it should not have."
+            }
+          ]
+        },
+        {
+          "heading": "04. Capacity and limits",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The capacity counts reservations (each takes one place) or persons (a reservation takes as many places as persons it brings; the persons per reservation can be limited).",
+                "Book at the latest before and at most ahead set the window in which the form offers times.",
+                "The limit per e-mail (on, 2 by default) prevents blocking times: an address may hold only this many future reservations of the event at once.",
+                "The limit per IP address (optional, off by default) stops one device from booking more times under different e-mails. A whole company, school or mobile network may share one IP, so set a sensible number. Only an encrypted fingerprint of the IP is stored (not the address), only while the limit is on; cancelling the reservation erases it. An attempt over the limit shows in the Security events.",
+                "Cancellation by the visitor: the confirmation e-mail contains a cancel link valid until the chosen time before the start."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "05. Form and data protection",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The name and the e-mail are always required; the phone and the note can be required, optional or hidden. The visitor must confirm having read the privacy policy - the version of the policy is stored with the reservation."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "For treatments and services switch on the warning not to write health data into the note (a special category of personal data under the GDPR). Ask only for the data you really need."
+            }
+          ]
+        },
+        {
+          "heading": "06. Deleting",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Only an event without upcoming reservations can be deleted - it goes with all its past reservations. Archive an event you no longer offer but whose reservations you want to keep. Delete several events at once by selecting them in the table (Actions → Delete selected); events with upcoming reservations are skipped and you are told how many."
+            }
+          ]
+        },
+        {
+          "heading": "07. Texts in the languages",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The name, the description, the place, the pause text and the text of the confirmation are written for every language of the reservations – the language bar above the cards (only with more languages). Czech is the default: the Czech name is required and an empty text of another language uses the Czech one (the field shows it in grey). A language missing a text has an orange number in the bar; the missing texts of the switched on languages also show as an orange number in the menu at Reservation events. The other settings (times, capacity, form) apply to every language."
+            }
+          ]
+        },
+        {
+          "heading": "08. Who may do what",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The page and the settings of the events: permission booking-events-manage."
+            }
+          ]
+        }
+      ]
+    },
+    "booking-texts": {
+      "navLabel": "Booking texts",
+      "header": "JS Reservations - Booking texts",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The page Booking texts manages the texts of the public reservation pages in every language (headings, buttons, the form, messages), the languages of the reservations and the browser titles of the reservation pages."
+            },
+            {
+              "type": "text",
+              "content": "It works the same as the page Website texts (application Web) – its chapters Translations and Page titles describe every step ([help Website texts](kb:edit-website)). Here only what differs for the reservations."
+            }
+          ]
+        },
+        {
+          "key": "tab-translations",
+          "heading": "01. Tab Translations",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The row of the languages of the reservations – adding a language from the central languages ([Core → Languages](/admin/core/languages)); an added language is switched off. Only a complete language can be switched on: the window Languages says what is missing – the texts, the page titles, the texts of the reservation events, the pause text and the e-mails to the visitors; every item links the place where it is filled in. Czech is the default language.",
+                "The language is in the address of the public pages too, e.g. /cs/booking in Czech and /en/booking in English – like the website and the e-shop.",
+                "The table with the readable path of a text and its exact key below, search, the statistics line and the switch Missing; JSON download and upload for translators; Save stores the changed texts of the current language.",
+                "The texts of the events (name, description, place, pause text, text of the confirmation) are translated in the settings of every event (Reservation events → an event → the language bar), the texts of the e-mails in Settings → Texts of the e-mails."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "tab-page_titles",
+          "heading": "02. Tab Page titles",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "List of events",
+                  "text": "The page /booking."
+                },
+                {
+                  "title": "Booking a time",
+                  "text": "The page of one event (also by the secret link). The name of the event goes in front of this title in the browser tab."
+                },
+                {
+                  "title": "Cancelling a reservation",
+                  "text": "The page of the cancel link of the e-mail."
+                },
+                {
+                  "title": "Reservations maintenance",
+                  "text": "The maintenance page."
+                },
+                {
+                  "title": "Privacy policy",
+                  "text": "The privacy policy in the reservation layout (/booking/privacy-policy)."
+                },
+                {
+                  "title": "Page not found",
+                  "text": "An unknown address below /booking."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Choose the language, edit the title and save. An empty title is shown to the visitors as \"Cannot load text\"."
+            }
+          ]
+        },
+        {
+          "key": "public-pages",
+          "heading": "03. Public pages",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Visitors always see the reservations with the language in the address (/cs/booking, /en/booking …); the language switcher is in the footer. The texts of these pages are on the Translations tab (groups Header, Footer, List of the events, Event page, Form, Errors, Cancelling a booking …)."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "List of the events",
+                  "text": "/booking – the public events (active, and paused with a mark). Link-only events are not listed."
+                },
+                {
+                  "title": "Event page",
+                  "text": "/booking/{slug} of a public event or the secret link /booking/link/{token}. The secret link stays a secret link – it never turns into the slug address and search engines do not index it."
+                },
+                {
+                  "title": "Choice of the time",
+                  "text": "Length (length mode), number of persons (capacity in persons), a month calendar of the days that can be booked and the free times of the day. The times are in the time zone of the installation."
+                },
+                {
+                  "title": "Form",
+                  "text": "Name, e-mail, phone and note as the event asks for them, the health data warning, the acknowledgement of the privacy policy (opens in a new tab, the filled form stays; Book can be pressed only after the acknowledgement) and the protection against robots."
+                },
+                {
+                  "title": "Cancelling a booking",
+                  "text": "/booking/cancel/{token} of the confirmation e-mail – only the event, the time, the place and the persons (never the name or the e-mail), the deadline and the button with a confirmation."
+                },
+                {
+                  "title": "Maintenance and pause",
+                  "text": "During maintenance every page leads to /booking/maintenance and when it is on again the visitor returns where he came from (the secret link too). A paused event or all paused reservations show the pause text – the own one or the default text of the language."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The footer shows the operator (company name, address, company ID, VAT ID) and the contacts of the company profile (Core → Company profile) and the link to the privacy policy. The reservation pages measure nothing – no cookie bar and no analytics."
+            }
+          ]
+        },
+        {
+          "heading": "04. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Viewing",
+                  "text": "booking-settings-view"
+                },
+                {
+                  "title": "Editing the texts and languages",
+                  "text": "booking-settings-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "booking-settings": {
+      "navLabel": "Settings",
+      "header": "JS Reservations - Settings",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Pausing all reservations at once (with a message for the visitors in every language of the reservations) and the e-mails to the visitors – the confirmation and the cancellation of a reservation in the language of the visitor."
+            }
+          ]
+        },
+        {
+          "key": "update",
+          "heading": "01. Pausing the reservations",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Switching Take new reservations off pauses all events: the pages are still shown with a message for the visitors, but the form takes nothing. Existing reservations stay and cancelling by the link of the e-mail still works. Pausing and resuming are written to the log."
+            },
+            {
+              "type": "text",
+              "content": "The message for the visitors is written for every language of the reservations (the language bar above the field; a language without the message has an orange number). An empty message = the default text of the public pages in the language of the visitor."
+            },
+            {
+              "type": "note",
+              "highlight": "Pause or maintenance?",
+              "content": "The maintenance (page Applications or the dashboard) switches the public pages off completely. One event can be paused too - by the state Paused in its settings."
+            }
+          ]
+        },
+        {
+          "key": "update-texts",
+          "heading": "02. E-mails to the visitors",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The tab Texts of the e-mails → Edit the texts of the e-mails opens the same editor as the e-mails of the orders: per language the subject, the title, the greeting, the intro, the labels of the summary, the cancel button and deadline, the closing and the texts of the cancellation e-mail (cancelled by the visitor / by us, the reason). Use {name} (name of the visitor) and {event} (name of the event in the language of the visitor); the summary, the calendar (.ics) and the cancel link are added by themselves. The cancellation e-mail also removes the calendar entry."
+            },
+            {
+              "type": "note",
+              "highlight": "Language of the e-mail",
+              "content": "A visitor gets the e-mail in the language of the page he booked on; a reservation entered by the administration in the language you choose in the window New reservation. Czech must be complete (otherwise it cannot be saved), an empty text of another language uses the Czech one. Missing texts are shown by the dot of the tab and of the menu (orange = a switched on language, grey = one being prepared)."
+            }
+          ]
+        },
+        {
+          "heading": "03. Texts and page titles",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The texts of the public reservation pages, their browser titles and the languages of the reservations are on the page [Booking texts](/admin/booking/texts)."
+            }
+          ]
+        },
+        {
+          "heading": "04. Privacy policy",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The reservation form links the privacy policy and stores its version with the reservation. Add a paragraph about the reservations to the policy (Legal documents) – for example:"
+            },
+            {
+              "type": "note",
+              "highlight": "Sample",
+              "content": "Booking a time: we process the name, the e-mail and possibly the phone and the note to handle the reservation and send the confirmation (Art. 6(1)(b) GDPR – contract / steps before it). When an event limits the reservations per IP address, we keep only a fingerprint of the IP address that the address cannot be read from, until the reservation is cancelled or over (protection against blocking the times – legitimate interest, Art. 6(1)(f)). We keep the name, the e-mail, the phone and the note 12 months after the time, then we delete them. Please do not write health data into the note."
+            }
+          ]
+        },
+        {
+          "heading": "05. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "booking-settings-view"
+                },
+                {
+                  "title": "Edit",
+                  "text": "booking-settings-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "booking-logs": {
+      "navLabel": "Logs",
+      "header": "JS Reservations - Logs",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The reservations log is the history of actions: new, edited and cancelled reservations, changes of events and their links, pauses, maintenance, exports and errors."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Records cannot be edited or deleted. The descriptions of reservation records hold no names or e-mails of visitors - only the numbers of the reservations."
+            }
+          ]
+        },
+        {
+          "heading": "01. Working with the log",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Filter the records by user, event, module and IP address, open the detail with the technical data and export - the same as in System logs."
+            },
+            {
+              "type": "note",
+              "highlight": "Typical questions",
+              "content": "Who cancelled a reservation? - the event Reservation cancelled. Who changed the times? - Event updated (the description names the changed fields). When were the reservations paused? - Reservations paused."
+            }
+          ]
+        },
+        {
+          "heading": "02. Who sees the page",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The permission to view the log history of the reservations (booking-view-logs)."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

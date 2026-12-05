@@ -1,0 +1,83 @@
+/*
+    @file: reservation-dialog.component.css
+    @path: src/app/apps/booking/admin/reservation-dialog/reservation-dialog.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Layout of the popup "Nová rezervace": rows of fields, the day with its arrows, the
+        grid of the times (free / full / chosen) and the contact.
+    @dependencies: admin/shared-styles/theme.css (tokens), admin/shared-styles/modal.css (buttons)
+*/
+
+/*
+    @module: Fields
+    @description: Column of the form, rows and a two-column grid of fields, inputs, hints, mistakes.
+    @usage: form.rd > .rd-row / .rd-grid > .rd-field(--grow|--wide) > .rd-label + .rd-input
+*/
+.rd { display: flex; flex-direction: column; gap: 14px; }
+.rd-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.rd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.rd-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.rd-field--grow { flex: 1; min-width: 200px; }
+.rd-field--wide { grid-column: 1 / -1; }
+.rd-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted, var(--color-zinc-600)); }
+.rd-hint { margin: 0; font-size: 0.76rem; color: var(--text-muted, var(--color-zinc-500)); }
+.rd-error { font-size: 0.75rem; font-weight: 600; color: var(--color-rose-600); }
+
+.rd-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--border-mid, var(--color-sand-300));
+  border-radius: 8px;
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+.rd-input:focus { outline: 2px solid var(--color-zinc-900); outline-offset: 0; border-color: transparent; }
+.rd-input[aria-invalid="true"] { border-color: var(--color-rose-500); }
+.rd-input--num { max-width: 100px; }
+textarea.rd-input { resize: vertical; line-height: 1.45; }
+
+.rd-check { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; cursor: pointer; }
+.rd-check input { accent-color: var(--color-zinc-900); }
+
+.rd-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--color-zinc-50); font-size: 0.8rem; }
+.rd-note--warn { background: var(--color-amber-50); color: var(--color-amber-700); }
+
+/*
+    @module: Day and times
+    @description: The date with the previous / next arrows; the times as buttons (chosen = dark,
+        full = amber).
+    @usage: .rd-day > .rd-arrow + input; .rd-slots > button.rd-slot(--on|--full) > strong + small
+*/
+.rd-day { display: flex; align-items: center; gap: 6px; max-width: 280px; }
+.rd-arrow { padding: 6px 12px; font-size: 1rem; line-height: 1; }
+
+.rd-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.rd-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-mid, var(--color-sand-300));
+  border-radius: 10px;
+  background: var(--surface, var(--color-white));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rd-slot strong { font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.rd-slot small { font-size: 0.72rem; color: var(--text-muted, var(--color-zinc-500)); }
+.rd-slot--full { border-color: var(--color-amber-200); background: var(--color-amber-50); }
+.rd-slot--full small { color: var(--color-amber-700); }
+.rd-slot--on { border-color: var(--color-zinc-900); background: var(--color-zinc-900); color: var(--color-white); opacity: 1; }
+.rd-slot--on small { color: var(--color-zinc-200); }
+.rd-slot:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .rd-grid { grid-template-columns: minmax(0, 1fr); }
+}

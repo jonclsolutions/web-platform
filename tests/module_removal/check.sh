@@ -7,8 +7,9 @@
 # @created 2026
 # @description Proves that an application can be removed: in a temporary copy of the working
 #   tree it deletes the application exactly as the README describes (API folder app/Apps/<App>,
-#   its tests, its line in config/apps.php and its test suite; frontend folder apps/<id> and its
-#   line in apps.registry.ts) and then checks that the rest still works:
+#   its tests, its line in config/apps.php and its test suite, its changes in the changelog;
+#   frontend folder apps/<id> and its line in apps.registry.ts) and then checks that the rest
+#   still works:
 #     1. API   - `php artisan route:list` (every route loads, none of the removed application),
 #     2. API   - the test suites of the core, "Other" and the remaining applications,
 #     3. erp   - the production build (`ng build`),
@@ -102,6 +103,20 @@ for path, subs in edits.items():
             sys.exit(f'Cannot remove {pattern!r} from {path}')
         text = new
     open(path, 'w').write(text)
+
+# The changes of the application in the changelog (its area is no longer valid); a release left
+# without any change is left out (an installation without the application never saw it).
+import json
+changelog = f'{copy}/api/resources/changelog/changelog.json'
+data = json.load(open(changelog))
+data['unreleased'] = [c for c in data.get('unreleased', []) if c.get('area') != app_id]
+releases = []
+for release in data.get('releases', []):
+    release['changes'] = [c for c in release.get('changes', []) if c.get('area') != app_id]
+    if release['changes']:
+        releases.append(release)
+data['releases'] = releases
+open(changelog, 'w').write(json.dumps(data, ensure_ascii=False, indent=4) + '\n')
 PY
   [ $? -eq 0 ] || { echo "   FAILED: the application could not be removed from the registries"; return 1; }
 

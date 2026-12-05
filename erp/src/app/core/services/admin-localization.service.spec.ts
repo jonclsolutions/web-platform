@@ -140,4 +140,25 @@ describe('AdminLocalizationService', () => {
     expect(service.getValue('sales-orders.x')).toBe('X');
     expect(console.error).toHaveBeenCalled();
   });
+
+  /**
+   * @description Nested groups of a shared section are merged too: an application adds its own
+   *   error texts to `data-handler.codes` and the ones of the core stay; a list or a text of the
+   *   application replaces the value of the core.
+   * @input core {data-handler: {codes: {CORE}, title, list: [1]}}; app {data-handler: {codes: {APP},
+   *   list: [2]}, other: 'x'}
+   * @output codes {CORE, APP}; title kept; list [2]; other 'x'; the core input unchanged
+   */
+  it('merges nested groups of the texts of the applications', () => {
+    // the requests of the service (the afterEach verifies them)
+    create();
+    http.expectOne('assets/i18n/admin/cz/cz.json').flush({});
+    flushApps('cz');
+    const core = { 'data-handler': { codes: { CORE: 'Core error' }, title: 'Error', list: [1] } };
+    const merged = AdminLocalizationService.mergeSections(core, [{ 'data-handler': { codes: { APP: 'App error' }, list: [2] }, other: 'x' }]);
+    expect(merged['data-handler']).toEqual({ codes: { CORE: 'Core error', APP: 'App error' }, title: 'Error', list: [2] });
+    expect(merged['other']).toBe('x');
+    expect(core['data-handler'].codes).toEqual({ CORE: 'Core error' });
+    expect(AdminLocalizationService.mergeSections(core, [null as any])).toEqual(core);
+  });
 });

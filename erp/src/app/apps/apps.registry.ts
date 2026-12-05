@@ -20,6 +20,7 @@ import { SHOP_APP } from './shop/shop.app';
 import { PROJECT_PORTAL_APP } from './project-portal/project-portal.app';
 import { JS_CREATOR_APP } from './js-creator/js-creator.app';
 import { JS_SERVERS_APP } from './js-servers/js-servers.app';
+import { BOOKING_APP } from './booking/booking.app';
 
 export type { AppId, AppManifest } from './app-manifest';
 
@@ -30,6 +31,7 @@ export const APPS: readonly AppManifest[] = [
   PROJECT_PORTAL_APP,
   JS_CREATOR_APP,
   JS_SERVERS_APP,
+  BOOKING_APP,
 ];
 
 /** Ids of the installed applications. */

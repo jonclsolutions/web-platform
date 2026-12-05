@@ -1,0 +1,141 @@
+{
+  "header": {
+    "logo_alt": "Logo",
+    "title": "Rezervace",
+    "home_aria": "Přehled rezervací"
+  },
+  "footer": {
+    "contact_header": "Kontakt",
+    "links_header": "Rezervace",
+    "all_link": "Všechny rezervace",
+    "privacy_link": "Zásady ochrany osobních údajů",
+    "language_label": "Jazyk",
+    "copyright_text": "© {year} Všechna práva vyhrazena.",
+    "ico_label": "IČO",
+    "dic_label": "DIČ"
+  },
+  "list": {
+    "heading": "Rezervace",
+    "lead": "Vyberte, co si chcete zarezervovat, a zvolte termín, který vám vyhovuje.",
+    "empty": "Teď tu nejsou žádné události k rezervaci.",
+    "paused_badge": "Dočasně nepřijímá rezervace",
+    "select": "Vybrat termín",
+    "loading": "Načítám…",
+    "error": "Rezervace se nepodařilo načíst.",
+    "retry": "Zkusit znovu"
+  },
+  "event": {
+    "back": "Všechny rezervace",
+    "not_found_heading": "Rezervace nenalezena",
+    "not_found_text": "Tato rezervace neexistuje nebo už není dostupná.",
+    "paused_heading": "Rezervace jsou pozastavené",
+    "paused_event_default": "Tato událost teď nepřijímá nové rezervace.",
+    "paused_all_default": "Rezervace dočasně nepřijímáme. Zkuste to prosím později.",
+    "step_time": "Vyberte termín",
+    "step_details": "Vaše údaje",
+    "duration_label": "Délka",
+    "persons_label": "Počet osob",
+    "prev_month": "Předchozí měsíc",
+    "next_month": "Další měsíc",
+    "calendar_label": "Kalendář volných termínů",
+    "day_free": "volné termíny",
+    "day_none": "bez volných termínů",
+    "times_heading": "Časy – {day}",
+    "pick_day": "Vyberte den v kalendáři.",
+    "no_times_day": "V tento den nejsou volné časy. Vyberte prosím jiný den.",
+    "no_times_month": "V tomto měsíci nejsou volné termíny.",
+    "full": "obsazeno",
+    "places_left": "volná místa: {count}",
+    "loading_times": "Načítám volné časy…",
+    "zone_note": "Časy jsou uvedené v časovém pásmu {zone}.",
+    "selected": "Vybraný termín",
+    "change": "Změnit",
+    "hours": "h",
+    "minutes": "min"
+  },
+  "form": {
+    "name": "Jméno a příjmení",
+    "email": "E-mail",
+    "phone": "Telefon",
+    "note": "Poznámka",
+    "optional": "nepovinné",
+    "health_warning": "Do poznámky prosím neuvádějte údaje o zdravotním stavu.",
+    "privacy_ack": "Beru na vědomí zpracování osobních údajů podle",
+    "privacy_link": "zásad ochrany osobních údajů",
+    "submit": "Rezervovat",
+    "submitting": "Rezervuji…",
+    "required": "Vyplňte prosím toto pole.",
+    "invalid_email": "Zadejte platný e-mail.",
+    "invalid_phone": "Zadejte platné telefonní číslo.",
+    "privacy_required": "Potvrďte prosím, že berete na vědomí zásady ochrany osobních údajů.",
+    "invalid_value": "Zkontrolujte prosím tento údaj."
+  },
+  "success": {
+    "heading": "Rezervace je potvrzená",
+    "text": "Potvrzení jsme poslali na e-mail {email}.",
+    "cancel_until": "Zrušit ji můžete odkazem z e-mailu nejpozději {deadline}.",
+    "no_cancel": "Pokud nebudete moci přijít, ozvěte se nám prosím.",
+    "another": "Rezervovat další termín"
+  },
+  "summary": {
+    "event_label": "Rezervace",
+    "when_label": "Termín",
+    "location_label": "Místo",
+    "persons_label": "Počet osob"
+  },
+  "errors": {
+    "generic": "Něco se nepovedlo. Zkuste to prosím znovu.",
+    "network": "Nepodařilo se spojit se serverem. Zkontrolujte připojení a zkuste to znovu.",
+    "too_many_requests": "Příliš mnoho pokusů. Zkuste to prosím za chvíli.",
+    "slot_taken": "Tento termín mezitím někdo zarezervoval. Vyberte prosím jiný.",
+    "slot_invalid": "Tento termín už nejde rezervovat. Vyberte prosím jiný.",
+    "email_limit": "Na tento e-mail už máte nejvíc povolených rezervací této události.",
+    "ip_limit": "Z vašeho připojení už je nejvíc povolených rezervací této události.",
+    "recipient_limit": "Na tento e-mail jsme už poslali příliš mnoho potvrzení. Zkuste to prosím později.",
+    "captcha": "Ověření, že nejste robot, se nepodařilo. Zkuste to prosím znovu.",
+    "captcha_load": "Nepodařilo se načíst ochranu formuláře. Obnovte prosím stránku.",
+    "check_fields": "Zkontrolujte prosím označená pole."
+  },
+  "cancel": {
+    "heading": "Zrušení rezervace",
+    "lead": "Tady můžete svou rezervaci zrušit.",
+    "until": "Zrušit ji můžete nejpozději {deadline}.",
+    "button": "Zrušit rezervaci",
+    "confirm": "Opravdu chcete tuto rezervaci zrušit?",
+    "confirm_yes": "Ano, zrušit",
+    "confirm_no": "Ne, ponechat",
+    "cancelling": "Ruším…",
+    "done_heading": "Rezervace je zrušená",
+    "done_text": "Potvrzení o zrušení jsme vám poslali e-mailem.",
+    "cancelled": "Tato rezervace už je zrušená.",
+    "past": "Tato rezervace už proběhla.",
+    "closed": "Rezervaci už tady zrušit nejde – ozvěte se nám prosím.",
+    "not_found_heading": "Odkaz nefunguje",
+    "not_found_text": "Rezervace k tomuto odkazu neexistuje. Zkontrolujte prosím odkaz z e-mailu.",
+    "back": "Přejít na rezervace"
+  },
+  "booking_maintenance": {
+    "heading": "Rezervace jsou dočasně mimo provoz",
+    "text": "Pracujeme na vylepšeních, brzy budeme zpět.",
+    "sub_text": "Pokud potřebujete termín hned, napište nám nebo zavolejte.",
+    "admin_login": "Přihlášení do administrace",
+    "language": "Jazyk"
+  },
+  "not_found": {
+    "header": "Stránka nenalezena",
+    "text": "Tato stránka neexistuje. Všechny rezervace najdete na přehledu.",
+    "button": "Přejít na rezervace"
+  },
+  "privacy_policy": {
+    "header_main": "Zásady ochrany osobních údajů",
+    "last_update_text": "Poslední aktualizace:",
+    "effective_from_text": "Tyto zásady jsou účinné od {date}.",
+    "fallback_text": "Tento dokument zatím není k dispozici ve vašem jazyce. Zobrazujeme jeho znění v jazyce {lang}.",
+    "unpublished_text": "Dokument se připravuje. Zkuste to prosím později."
+  },
+  "language_suggestion": {
+    "text": "Tato stránka je dostupná i v češtině.",
+    "action": "Přepnout do češtiny",
+    "dismiss": "Zavřít"
+  }
+}

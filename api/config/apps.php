@@ -27,6 +27,7 @@ return [
         App\Apps\ProjectPortal\ProjectPortalApp::class,
         App\Apps\JsCreator\JsCreatorApp::class,
         App\Apps\JsServers\JsServersApp::class,
+        App\Apps\Booking\BookingApp::class,
     ],
 
     'enabled' => [

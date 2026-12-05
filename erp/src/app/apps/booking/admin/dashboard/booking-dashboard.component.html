@@ -1,0 +1,41 @@
+<!--
+    @file: booking-dashboard.component.html
+    @path: src/app/apps/booking/admin/dashboard/booking-dashboard.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Dashboard of the reservations: the shared dashboard layout with today's
+        reservations at the top (time, visitor, event, persons; a row opens the reservation).
+-->
+<app-dashboard-view [d]="this">
+  @if (canSeeToday) {
+    <section cdTop class="bd-today" aria-labelledby="bd-today-title">
+      <div class="cd-section-label" id="bd-today-title">{{ t('today_title') }}</div>
+      <div class="cd-card bd-today-card">
+        @if (today === null) {
+          <p class="bd-today-empty">{{ t('today_loading') }}</p>
+        } @else {
+          <ul class="bd-today-list">
+            @for (item of todayShown; track item.id) {
+              <li>
+                <a class="bd-today-row" [routerLink]="['/admin/booking/reservations']" [queryParams]="{ preset: 'today', record: item.id }" [title]="whenOf(item)">
+                  <span class="bd-today-time">{{ timeOf(item) }}</span>
+                  <span class="bd-today-name">{{ item.name }}</span>
+                  <span class="bd-today-event">{{ item.event?.name }}@if (item.event?.capacity_unit === 'persons') { · {{ t('today_persons').replace('{count}', '' + item.persons) }} }</span>
+                  @if (item.status !== 'confirmed') {
+                    <span class="bd-today-state" [attr.data-status]="item.status">{{ t('today_status_' + item.status) }}</span>
+                  }
+                </a>
+              </li>
+            } @empty {
+              <li class="bd-today-empty">{{ t('today_empty') }}</li>
+            }
+          </ul>
+          @if (today.length > todayShown.length) {
+            <a class="bd-today-more" [routerLink]="['/admin/booking/reservations']" [queryParams]="{ preset: 'today' }">{{ t('today_more').replace('{count}', '' + today.length) }}</a>
+          }
+        }
+      </div>
+    </section>
+  }
+</app-dashboard-view>

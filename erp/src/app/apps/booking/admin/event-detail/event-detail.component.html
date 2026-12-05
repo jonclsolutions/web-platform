@@ -1,0 +1,445 @@
+<!--
+    @file: event-detail.component.html
+    @path: src/app/apps/booking/admin/event-detail/event-detail.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Settings of one reservation event: header (back, name, state; the links to the
+        reservations and to the page for visitors on the right with the help), the cards Basic
+        data, Publication and links, Times (mode, weekly times with the generator), Exceptions,
+        Capacity and limits, Cancellation by the visitor, Reservation form, Delete - and the save bar
+        (floats at the bottom while there are unsaved changes). The texts for the visitors (name,
+        description, place, pause text, note of the confirmation) follow the language bar above
+        the cards (only with more languages); a text missing in the language is orange.
+-->
+<div class="ed-page">
+  <app-page-header [title]="event?.name || t('title')">
+    <button phBefore type="button" class="ed-back" (click)="goBack()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      {{ t('back') }}
+    </button>
+    @if (event) {
+      <span phMeta class="ed-chip" [attr.data-status]="event.status">{{ t('status_' + event.status) }}</span>
+    }
+    @if (event) {
+      <span phSub>{{ t(event.visibility === 'public' ? 'visibility_public' : 'visibility_link') }} · {{ t(event.mode === 'slots' ? 'mode_slots' : 'mode_duration') }}</span>
+    }
+    <!-- links of the event: on the right with the help (on a phone one row under the title) -->
+    @if (event) {
+      @if (canSeeReservations) {
+        <a class="ed-head-action" [routerLink]="['/admin/booking/reservations']" [queryParams]="{ event_id: event.id }">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          {{ t('open_reservations') }}
+        </a>
+      }
+      @if (visitorUrl && event.status !== 'archived') {
+        <a class="ed-head-action" [href]="visitorUrl" target="_blank" rel="noopener noreferrer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
+          {{ t('open_public') }}
+        </a>
+      }
+    }
+  </app-page-header>
+
+  @if (loading) {
+    <p class="ed-state">{{ t('loading') }}</p>
+  } @else if (notFound) {
+    <div class="ed-state ed-state--error" role="alert">
+      <p>{{ t('not_found') }}</p>
+      <a class="ed-btn" routerLink="/admin/booking/events">{{ t('back') }}</a>
+    </div>
+  } @else {
+    @if (event) {
+      <app-record-authorship class="ed-authorship" [item]="event" [recordName]="event.name" />
+    }
+    <form class="ed-form" (ngSubmit)="save()" novalidate>
+
+      <!-- ── Language of the texts (only with more languages of the reservations) ── -->
+      @if (languages.length > 1) {
+        <div class="ed-lang-bar" appStickyBar>
+          <span class="ed-lang-label" id="ed-lang-label">{{ t('lang_label') }}</span>
+          <app-row-button-builder size="sm" [items]="langItems" [active]="lang" [ariaLabel]="t('lang_label')" (selected)="switchLang($event)" />
+          <span class="ed-lang-hint">{{ t(lang === primaryLang ? 'lang_hint_primary' : 'lang_hint_other') }}</span>
+        </div>
+      }
+
+      <!-- ── Basic data ─────────────────────────────────────────── -->
+      <section class="ed-card" aria-labelledby="ed-basic">
+        <header class="ed-card-head"><h2 class="ed-card-title" id="ed-basic">{{ t('section_basic') }}</h2></header>
+        <div class="ed-grid">
+          <label class="ed-field ed-field--wide">
+            <span class="ed-label">{{ t('field_name') }}{{ lang === primaryLang ? ' *' : '' }}</span>
+            <input class="ed-input" name="name" [(ngModel)]="draft.texts.name[lang]" maxlength="160" [required]="lang === primaryLang"
+                   [placeholder]="placeholderOf('name')" [class.ed-input--missing]="isMissing('name')"
+                   [class.ed-input--error]="errors['name']" [attr.aria-invalid]="!!errors['name']">
+            @if (errors['name']) { <span class="ed-error">{{ errors['name'] }}</span> }
+          </label>
+          <label class="ed-field ed-field--wide">
+            <span class="ed-label">{{ t('field_description') }}</span>
+            <textarea class="ed-input ed-textarea" name="description" [(ngModel)]="draft.texts.description[lang]" maxlength="5000" rows="3"
+                      [placeholder]="placeholderOf('description')" [class.ed-input--missing]="isMissing('description')"></textarea>
+            <span class="ed-hint">{{ t('field_description_hint') }}</span>
+          </label>
+          <label class="ed-field">
+            <span class="ed-label">{{ t('field_location') }}</span>
+            <input class="ed-input" name="location" [(ngModel)]="draft.texts.location[lang]" maxlength="255"
+                   [placeholder]="placeholderOf('location', t('field_location_placeholder'))" [class.ed-input--missing]="isMissing('location')">
+          </label>
+          <label class="ed-field">
+            <span class="ed-label">{{ t('field_status') }}</span>
+            <select class="ed-input" name="status" [(ngModel)]="draft.status">
+              <option value="active">{{ t('status_active') }}</option>
+              <option value="paused">{{ t('status_paused') }}</option>
+              <option value="archived">{{ t('status_archived') }}</option>
+            </select>
+            <span class="ed-hint">{{ t('status_hint_' + draft.status) }}</span>
+          </label>
+          @if (draft.status === 'paused') {
+            <label class="ed-field ed-field--wide">
+              <span class="ed-label">{{ t('field_pause_message') }}</span>
+              <textarea class="ed-input ed-textarea" name="pause_message" [(ngModel)]="draft.texts.pause_message[lang]" maxlength="500" rows="2"
+                        [placeholder]="placeholderOf('pause_message', t('field_pause_message_placeholder'))" [class.ed-input--missing]="isMissing('pause_message')"></textarea>
+            </label>
+          }
+        </div>
+      </section>
+
+      <!-- ── Publication and links ──────────────────────────────── -->
+      <section class="ed-card" aria-labelledby="ed-links">
+        <header class="ed-card-head"><h2 class="ed-card-title" id="ed-links">{{ t('section_links') }}</h2></header>
+        <div class="ed-grid">
+          <fieldset class="ed-field ed-field--wide ed-choices">
+            <legend class="ed-label">{{ t('field_visibility') }}</legend>
+            <label class="ed-choice" [class.ed-choice--on]="draft.visibility === 'public'">
+              <input type="radio" name="visibility" value="public" [(ngModel)]="draft.visibility">
+              <span><strong>{{ t('visibility_public') }}</strong><small>{{ t('visibility_public_hint') }}</small></span>
+            </label>
+            <label class="ed-choice" [class.ed-choice--on]="draft.visibility === 'link'">
+              <input type="radio" name="visibility" value="link" [(ngModel)]="draft.visibility">
+              <span><strong>{{ t('visibility_link') }}</strong><small>{{ t('visibility_link_hint') }}</small></span>
+            </label>
+          </fieldset>
+          <label class="ed-field ed-field--wide">
+            <span class="ed-label">{{ t('field_slug') }}</span>
+            <span class="ed-prefixed"><span class="ed-prefix">/booking/</span>
+              <input class="ed-input" name="slug" [(ngModel)]="draft.slug" maxlength="80" [class.ed-input--error]="errors['slug']" [attr.aria-invalid]="!!errors['slug']" autocomplete="off" spellcheck="false">
+            </span>
+            @if (errors['slug']) { <span class="ed-error">{{ errors['slug'] }}</span> } @else { <span class="ed-hint">{{ t('field_slug_hint') }}</span> }
+          </label>
+          @if (event?.public_url && draft.visibility === 'public') {
+            <div class="ed-field ed-field--wide">
+              <span class="ed-label">{{ t('public_url') }}</span>
+              <div class="ed-url-row">
+                <code class="ed-url">{{ event?.public_url }}</code>
+                <button type="button" class="ed-btn" (click)="copyLink('public')">{{ copied === 'public' ? t('copied') : t('copy') }}</button>
+              </div>
+            </div>
+          }
+          <div class="ed-field ed-field--wide">
+            <span class="ed-label">{{ t('link_url') }}</span>
+            <div class="ed-url-row">
+              <code class="ed-url">{{ event?.link_url }}</code>
+              <button type="button" class="ed-btn" (click)="copyLink('link')">{{ copied === 'link' ? t('copied') : t('copy') }}</button>
+              <button type="button" class="ed-btn" (click)="regenerateLink()">{{ t('link_new') }}</button>
+            </div>
+            <span class="ed-hint">{{ t('link_url_hint') }}</span>
+          </div>
+          @if (isDirty && (draft.visibility !== event?.visibility || draft.slug !== event?.slug)) {
+            <p class="ed-note ed-field--wide" role="status">{{ t('links_after_save') }}</p>
+          }
+        </div>
+      </section>
+
+      <!-- ── Times ───────────────────────────────────────────────── -->
+      <section class="ed-card" aria-labelledby="ed-times">
+        <header class="ed-card-head">
+          <h2 class="ed-card-title" id="ed-times">{{ t('section_times') }}</h2>
+          <span class="ed-card-meta">{{ t('times_zone_hint') }}</span>
+        </header>
+        <div class="ed-grid">
+          <!-- Buttons, not radios: a change of the mode asks first and may be cancelled. -->
+          <div class="ed-field ed-field--wide ed-choices" role="radiogroup" aria-labelledby="ed-mode-label">
+            <span class="ed-label" id="ed-mode-label">{{ t('field_mode') }}</span>
+            <button type="button" role="radio" class="ed-choice" [class.ed-choice--on]="isSlots" [attr.aria-checked]="isSlots" (click)="changeMode('slots')">
+              <span><strong>{{ t('mode_slots') }}</strong><small>{{ t('mode_slots_hint') }}</small></span>
+            </button>
+            <button type="button" role="radio" class="ed-choice" [class.ed-choice--on]="!isSlots" [attr.aria-checked]="!isSlots" (click)="changeMode('duration')">
+              <span><strong>{{ t('mode_duration') }}</strong><small>{{ t('mode_duration_hint') }}</small></span>
+            </button>
+          </div>
+
+          @if (!isSlots) {
+            <label class="ed-field">
+              <span class="ed-label">{{ t('field_durations') }}</span>
+              <input class="ed-input" name="durations" [(ngModel)]="draft.durations" inputmode="numeric" [class.ed-input--error]="errors['durations']" [attr.aria-invalid]="!!errors['durations']">
+              @if (errors['durations']) { <span class="ed-error">{{ errors['durations'] }}</span> } @else { <span class="ed-hint">{{ t('field_durations_hint') }}</span> }
+            </label>
+            <label class="ed-field">
+              <span class="ed-label">{{ t('field_step') }}</span>
+              <select class="ed-input" name="slot_step_minutes" [(ngModel)]="draft.slot_step_minutes" [class.ed-input--error]="errors['slot_step_minutes']">
+                @for (step of slotSteps; track step) { <option [ngValue]="step">{{ lengthLabel(step) }}</option> }
+              </select>
+              @if (errors['slot_step_minutes']) { <span class="ed-error">{{ errors['slot_step_minutes'] }}</span> } @else { <span class="ed-hint">{{ t('field_step_hint') }}</span> }
+            </label>
+          }
+
+          <!-- Generator: the same times for many days at once. -->
+          <div class="ed-generator ed-field--wide" role="group" [attr.aria-label]="t('generator_title')" (keydown.enter)="onGeneratorEnter($event)">
+            <p class="ed-generator-title">{{ t(isSlots ? 'generator_title' : 'generator_title_duration') }}</p>
+            <div class="ed-days">
+              @for (day of weekdays; track day) {
+                <label class="ed-day" [class.ed-day--on]="generator.days[day]">
+                  <input type="checkbox" [name]="'gen_day_' + day" [(ngModel)]="generator.days[day]">{{ t('weekday_short_' + day) }}
+                </label>
+              }
+            </div>
+            <div class="ed-generator-row">
+              <label class="ed-mini"><span>{{ t('gen_from') }}</span><input class="ed-input ed-input--sm" type="time" name="gen_from" [(ngModel)]="generator.from"></label>
+              <label class="ed-mini"><span>{{ t(isSlots ? 'gen_until' : 'gen_to') }}</span><input class="ed-input ed-input--sm" type="time" name="gen_to" [(ngModel)]="generator.to" [disabled]="generator.midnight"></label>
+              <label class="ed-mini ed-mini--check"><input type="checkbox" name="gen_midnight" [(ngModel)]="generator.midnight"><span>{{ t('until_midnight') }}</span></label>
+              @if (isSlots) {
+                <label class="ed-mini"><span>{{ t('gen_every') }}</span><input class="ed-input ed-input--sm ed-input--num" type="number" min="5" step="5" name="gen_every" [(ngModel)]="generator.every"></label>
+                <label class="ed-mini"><span>{{ t('gen_length') }}</span><input class="ed-input ed-input--sm ed-input--num" type="number" min="5" step="5" name="gen_length" [(ngModel)]="generator.length"></label>
+              }
+              <button type="button" class="ed-btn ed-btn--primary" (click)="addGenerated()">{{ t('gen_add') }}</button>
+            </div>
+            <p class="ed-hint">{{ t(isSlots ? 'gen_preview' : 'gen_preview_duration').replace('{count}', '' + generatedTimes().length).replace('{days}', '' + generatorDays.length) }}</p>
+            @if (errors['generator']) { <span class="ed-error" role="alert">{{ errors['generator'] }}</span> }
+          </div>
+
+          <!-- Weekly times by day. -->
+          <div class="ed-week ed-field--wide">
+            @for (day of weekdays; track day) {
+              <div class="ed-weekday">
+                <span class="ed-weekday-name">{{ weekdayLabel(day) }}</span>
+                <div class="ed-chips">
+                  @for (rule of rulesOf(day); track $index) {
+                    <span class="ed-time">{{ ruleLabel(rule) }}
+                      <button type="button" class="ed-time-x" (click)="removeRule(rule)" [attr.aria-label]="t('remove_time').replace('{time}', ruleLabel(rule))">×</button>
+                    </span>
+                  } @empty {
+                    <span class="ed-closed">{{ t('day_closed') }}</span>
+                  }
+                </div>
+                @if (rulesOf(day).length > 0) {
+                  <span class="ed-weekday-actions">
+                    <button type="button" class="ed-link" (click)="copyDay(day)" [title]="t('copy_day_hint')">{{ t('copy_day') }}</button>
+                    <button type="button" class="ed-link ed-link--danger" (click)="clearDay(day)">{{ t('clear_day') }}</button>
+                  </span>
+                }
+              </div>
+            }
+          </div>
+          @if (rulesCount === 0) {
+            <p class="ed-note ed-note--warn ed-field--wide" role="status">{{ t('no_times') }}</p>
+          }
+        </div>
+      </section>
+
+      <!-- ── Exceptions ─────────────────────────────────────────── -->
+      <section class="ed-card" aria-labelledby="ed-exceptions">
+        <header class="ed-card-head">
+          <h2 class="ed-card-title" id="ed-exceptions">{{ t('section_exceptions') }}</h2>
+          <span class="ed-card-meta">{{ t('exceptions_hint') }}</span>
+        </header>
+        <div class="ed-grid">
+          <div class="ed-field ed-field--wide">
+            <div class="ed-generator-row">
+              <label class="ed-mini"><span>{{ t('exception_date') }}</span><input class="ed-input ed-input--sm" type="date" name="new_exception_date" [(ngModel)]="newExceptionDate"></label>
+              <button type="button" class="ed-btn" (click)="addException()">{{ t('exception_add') }}</button>
+            </div>
+            @if (errors['new_exception']) { <span class="ed-error" role="alert">{{ errors['new_exception'] }}</span> }
+          </div>
+          @if (pastExceptionsCount > 0) {
+            <button type="button" class="ed-link ed-field--wide ed-past-toggle" (click)="showPastExceptions = !showPastExceptions">
+              {{ t(showPastExceptions ? 'exceptions_hide_past' : 'exceptions_show_past').replace('{count}', '' + pastExceptionsCount) }}
+            </button>
+          }
+          @for (exception of exceptions; track exception.date; let i = $index) {
+            @if (showsException(exception.date)) {
+            <div class="ed-exception ed-field--wide" [class.ed-exception--past]="isPastException(exception.date)">
+              <div class="ed-exception-head">
+                <strong>{{ exceptionDateLabel(exception.date) }}</strong>
+                <select class="ed-input ed-input--sm" [name]="'exception_closed_' + i" [(ngModel)]="exception.closed" [attr.aria-label]="t('exception_kind')">
+                  <option [ngValue]="true">{{ t('exception_closed') }}</option>
+                  <option [ngValue]="false">{{ t('exception_open') }}</option>
+                </select>
+                <input class="ed-input ed-input--sm ed-exception-note" [name]="'exception_note_' + i" [(ngModel)]="exception.note" maxlength="160" [placeholder]="t('exception_note')" [attr.aria-label]="t('exception_note')">
+                <button type="button" class="ed-link ed-link--danger" (click)="removeException(i)">{{ t('exception_remove') }}</button>
+              </div>
+              @if (!exception.closed) {
+                <div class="ed-chips">
+                  @for (rule of exception.rules; track $index) {
+                    <span class="ed-time">{{ ruleLabel(rule) }}
+                      <button type="button" class="ed-time-x" (click)="removeExceptionTime(i, rule)" [attr.aria-label]="t('remove_time').replace('{time}', ruleLabel(rule))">×</button>
+                    </span>
+                  }
+                </div>
+                <div class="ed-generator-row">
+                  <label class="ed-mini"><span>{{ t('gen_from') }}</span><input class="ed-input ed-input--sm" type="time" [name]="'exception_from_' + i" [(ngModel)]="exceptionAdders[i].from"></label>
+                  @if (isSlots) {
+                    <label class="ed-mini"><span>{{ t('gen_length') }}</span><input class="ed-input ed-input--sm ed-input--num" type="number" min="5" step="5" [name]="'exception_length_' + i" [(ngModel)]="exceptionAdders[i].length"></label>
+                  } @else {
+                    <label class="ed-mini"><span>{{ t('gen_to') }}</span><input class="ed-input ed-input--sm" type="time" [name]="'exception_to_' + i" [(ngModel)]="exceptionAdders[i].to" [disabled]="exceptionAdders[i].midnight"></label>
+                    <label class="ed-mini ed-mini--check"><input type="checkbox" [name]="'exception_midnight_' + i" [(ngModel)]="exceptionAdders[i].midnight"><span>{{ t('until_midnight') }}</span></label>
+                  }
+                  <button type="button" class="ed-btn" (click)="addExceptionTime(i)">{{ t('exception_add_time') }}</button>
+                </div>
+              }
+              @if (errors['exception_' + i]) { <span class="ed-error" role="alert">{{ errors['exception_' + i] }}</span> }
+            </div>
+            }
+          } @empty {
+            <p class="ed-hint ed-field--wide">{{ t('exceptions_empty') }}</p>
+          }
+        </div>
+      </section>
+
+      <!-- ── Capacity and limits ─────────────────────────────────── -->
+      <section class="ed-card" aria-labelledby="ed-capacity">
+        <header class="ed-card-head"><h2 class="ed-card-title" id="ed-capacity">{{ t('section_capacity') }}</h2></header>
+        <div class="ed-grid">
+          <label class="ed-field">
+            <span class="ed-label">{{ t('field_capacity_unit') }}</span>
+            <select class="ed-input" name="capacity_unit" [(ngModel)]="draft.capacity_unit">
+              <option value="reservations">{{ t('unit_reservations') }}</option>
+              <option value="persons">{{ t('unit_persons') }}</option>
+            </select>
+            <span class="ed-hint">{{ t('unit_hint_' + draft.capacity_unit) }}</span>
+          </label>
+          <label class="ed-field">
+            <span class="ed-label">{{ t('field_capacity') }}</span>
+            <input class="ed-input" type="number" min="1" max="1000" name="capacity" [(ngModel)]="draft.capacity" [class.ed-input--error]="errors['capacity']" [attr.aria-invalid]="!!errors['capacity']">
+            @if (errors['capacity']) { <span class="ed-error">{{ errors['capacity'] }}</span> } @else { <span class="ed-hint">{{ t('field_capacity_hint') }}</span> }
+          </label>
+          @if (draft.capacity_unit === 'persons') {
+            <label class="ed-field">
+              <span class="ed-label">{{ t('field_max_persons') }}</span>
+              <input class="ed-input" type="number" min="1" max="100" name="max_persons" [(ngModel)]="draft.max_persons" [class.ed-input--error]="errors['max_persons']" [attr.aria-invalid]="!!errors['max_persons']">
+              @if (errors['max_persons']) { <span class="ed-error">{{ errors['max_persons'] }}</span> } @else { <span class="ed-hint">{{ t('field_max_persons_hint') }}</span> }
+            </label>
+          }
+          <div class="ed-field">
+            <span class="ed-label" id="ed-notice-label">{{ t('field_notice') }}</span>
+            <span class="ed-span" role="group" aria-labelledby="ed-notice-label">
+              <input class="ed-input ed-input--num" type="number" min="0" step="any" name="notice_value" [(ngModel)]="draft.notice_value" [class.ed-input--error]="errors['notice']" [attr.aria-label]="t('field_notice')">
+              <select class="ed-input" name="notice_unit" [(ngModel)]="draft.notice_unit" [attr.aria-label]="t('unit')">
+                @for (unit of spanUnits; track unit) { <option [value]="unit">{{ t('span_' + unit) }}</option> }
+              </select>
+            </span>
+            @if (errors['notice']) { <span class="ed-error">{{ errors['notice'] }}</span> } @else { <span class="ed-hint">{{ t('field_notice_hint') }}</span> }
+          </div>
+          <label class="ed-field">
+            <span class="ed-label">{{ t('field_days_ahead') }}</span>
+            <input class="ed-input" type="number" min="1" max="730" name="max_days_ahead" [(ngModel)]="draft.max_days_ahead" [class.ed-input--error]="errors['max_days_ahead']" [attr.aria-invalid]="!!errors['max_days_ahead']">
+            @if (errors['max_days_ahead']) { <span class="ed-error">{{ errors['max_days_ahead'] }}</span> } @else { <span class="ed-hint">{{ t('field_days_ahead_hint') }}</span> }
+          </label>
+        </div>
+        <!-- Limits of the public form (switch + number); off = 0 to the API -->
+        <div class="ed-grid ed-grid--limits">
+          <div class="ed-field ed-field--wide ed-limit">
+            <label class="ed-check">
+              <input type="checkbox" name="limit_email" [(ngModel)]="draft.limit_email">
+              <span><strong>{{ t('field_limit_email') }}</strong><small>{{ t('field_limit_email_hint') }}</small></span>
+            </label>
+            @if (draft.limit_email) {
+              <label class="ed-field ed-limit-value">
+                <span class="ed-label">{{ t('field_per_email') }}</span>
+                <input class="ed-input ed-input--num" type="number" min="1" max="100" name="max_active_per_email" [(ngModel)]="draft.max_active_per_email" [class.ed-input--error]="errors['max_active_per_email']" [attr.aria-invalid]="!!errors['max_active_per_email']">
+                @if (errors['max_active_per_email']) { <span class="ed-error">{{ errors['max_active_per_email'] }}</span> }
+              </label>
+            }
+          </div>
+          <div class="ed-field ed-field--wide ed-limit">
+            <label class="ed-check">
+              <input type="checkbox" name="limit_ip" [(ngModel)]="draft.limit_ip">
+              <span><strong>{{ t('field_limit_ip') }}</strong><small>{{ t('field_limit_ip_hint') }}</small></span>
+            </label>
+            @if (draft.limit_ip) {
+              <label class="ed-field ed-limit-value">
+                <span class="ed-label">{{ t('field_per_ip') }}</span>
+                <input class="ed-input ed-input--num" type="number" min="1" max="100" name="max_active_per_ip" [(ngModel)]="draft.max_active_per_ip" [class.ed-input--error]="errors['max_active_per_ip']" [attr.aria-invalid]="!!errors['max_active_per_ip']">
+                @if (errors['max_active_per_ip']) { <span class="ed-error">{{ errors['max_active_per_ip'] }}</span> }
+              </label>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Cancellation by the visitor ────────────────────────── -->
+      <section class="ed-card" aria-labelledby="ed-cancel">
+        <header class="ed-card-head"><h2 class="ed-card-title" id="ed-cancel">{{ t('section_cancel') }}</h2></header>
+        <div class="ed-grid">
+          <label class="ed-check ed-field--wide">
+            <input type="checkbox" name="allow_client_cancel" [(ngModel)]="draft.allow_client_cancel">
+            <span><strong>{{ t('field_allow_cancel') }}</strong><small>{{ t('field_allow_cancel_hint') }}</small></span>
+          </label>
+          @if (draft.allow_client_cancel) {
+            <div class="ed-field">
+              <span class="ed-label" id="ed-cancel-label">{{ t('field_cancel_notice') }}</span>
+              <span class="ed-span" role="group" aria-labelledby="ed-cancel-label">
+                <input class="ed-input ed-input--num" type="number" min="0" step="any" name="cancel_value" [(ngModel)]="draft.cancel_value" [class.ed-input--error]="errors['cancel']" [attr.aria-label]="t('field_cancel_notice')">
+                <select class="ed-input" name="cancel_unit" [(ngModel)]="draft.cancel_unit" [attr.aria-label]="t('unit')">
+                  @for (unit of spanUnits; track unit) { <option [value]="unit">{{ t('span_' + unit) }}</option> }
+                </select>
+              </span>
+              @if (errors['cancel']) { <span class="ed-error">{{ errors['cancel'] }}</span> } @else { <span class="ed-hint">{{ t('field_cancel_notice_hint') }}</span> }
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- ── Reservation form ────────────────────────────────────── -->
+      <section class="ed-card" aria-labelledby="ed-form">
+        <header class="ed-card-head">
+          <h2 class="ed-card-title" id="ed-form">{{ t('section_form') }}</h2>
+          <span class="ed-card-meta">{{ t('form_hint') }}</span>
+        </header>
+        <div class="ed-grid">
+          <label class="ed-field">
+            <span class="ed-label">{{ t('field_phone') }}</span>
+            <select class="ed-input" name="field_phone" [(ngModel)]="draft.field_phone">
+              @for (state of fieldStates; track state) { <option [value]="state">{{ t('field_state_' + state) }}</option> }
+            </select>
+          </label>
+          <label class="ed-field">
+            <span class="ed-label">{{ t('field_note') }}</span>
+            <select class="ed-input" name="field_note" [(ngModel)]="draft.field_note">
+              @for (state of fieldStates; track state) { <option [value]="state">{{ t('field_state_' + state) }}</option> }
+            </select>
+          </label>
+          @if (draft.field_note !== 'hidden') {
+            <label class="ed-check ed-field--wide">
+              <input type="checkbox" name="note_health_warning" [(ngModel)]="draft.note_health_warning">
+              <span><strong>{{ t('field_health_warning') }}</strong><small>{{ t('field_health_warning_hint') }}</small></span>
+            </label>
+          }
+          <label class="ed-field ed-field--wide">
+            <span class="ed-label">{{ t('field_confirmation_note') }}</span>
+            <textarea class="ed-input ed-textarea" name="confirmation_note" [(ngModel)]="draft.texts.confirmation_note[lang]" maxlength="2000" rows="3"
+                      [placeholder]="placeholderOf('confirmation_note', t('field_confirmation_note_placeholder'))" [class.ed-input--missing]="isMissing('confirmation_note')"></textarea>
+            <span class="ed-hint">{{ t('field_confirmation_note_hint') }}</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- ── Delete ─────────────────────────────────────────────── -->
+      <section class="ed-card ed-card--danger" aria-labelledby="ed-delete">
+        <header class="ed-card-head"><h2 class="ed-card-title" id="ed-delete">{{ t('section_delete') }}</h2></header>
+        <div class="ed-grid">
+          <p class="ed-hint ed-field--wide">{{ t('delete_hint') }}</p>
+          @if ((event?.upcoming_count ?? 0) > 0) {
+            <p class="ed-note ed-note--warn ed-field--wide" role="status">{{ t('delete_has_upcoming').replace('{count}', '' + event?.upcoming_count) }}</p>
+          }
+          <div class="ed-field--wide"><button type="button" class="ed-btn ed-btn--danger" [disabled]="(event?.upcoming_count ?? 0) > 0" (click)="remove()">{{ t('delete_button') }}</button></div>
+        </div>
+      </section>
+
+      <div class="ed-savebar" [class.ed-savebar--dirty]="isDirty" appStickyBar="bottom">
+        <span class="ed-savebar-text" role="status">{{ isDirty ? t('unsaved') : t('saved_state') }}</span>
+        <button type="button" class="ed-btn" [disabled]="!isDirty || saving" (click)="discard()">{{ t('discard') }}</button>
+        <button type="submit" class="ed-btn ed-btn--primary" [disabled]="!isDirty || saving">{{ saving ? t('saving') : t('save') }}</button>
+      </div>
+    </form>
+  }
+</div>

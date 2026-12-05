@@ -737,6 +737,7 @@
   "pt_saving_label": "Ukládám…",
   "pt_saved_message": "Názvy stránek byly uloženy.",
   "pt_load_error": "Názvy stránek se nepodařilo načíst. Zkuste stránku obnovit.",
+  "pt_no_pages": "Tato aplikace zatím nemá žádné stránky k pojmenování – doplní se při příští aktualizaci systému.",
   "pt_language_label": "Jazyk názvů:",
   "pt_missing_lang_title": "Stránky bez názvu v tomto jazyce: {count}",
   "pt_missing_banner": "Chybějící názvy stránek v jazyce {lang}: {count}. Návštěvníci místo nich uvidí „Cannot load text“.",

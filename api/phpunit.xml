@@ -33,6 +33,9 @@
         <testsuite name="JsServers">
             <directory>tests/Apps/JsServers</directory>
         </testsuite>
+        <testsuite name="Booking">
+            <directory>tests/Apps/Booking</directory>
+        </testsuite>
         <testsuite name="Other">
             <directory>tests/Unit/Other</directory>
             <directory>tests/Feature/Other</directory>

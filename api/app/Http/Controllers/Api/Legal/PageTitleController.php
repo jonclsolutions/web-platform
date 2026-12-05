@@ -15,7 +15,7 @@
  *              UI (assets/i18n/admin, PageTitleStrategy). Removing a module from a branched application therefore removes its page
  *              titles with it. Public: map "area.page_key" => { lang: title } for the
  *              Angular PageTitleStrategy.
- * @dependencies PageTitle; AppRegistry::logModel() (audit log of the area's application, CoreLog
+ * @dependencies PageTitle; ModuleBaseDataSeeder::pageTitles() (defaults of the rows not seeded yet); AppRegistry::logModel() (audit log of the area's application, CoreLog
  *   as the last resort); TranslationController::languageCodes() (titles are stored only in the
  *   languages of the area).
  */
@@ -121,6 +121,9 @@ class PageTitleController extends Controller
     /**
      * Public map of titles for the Angular PageTitleStrategy.
      * Empty translations are left out, so the frontend can fall back cleanly.
+     * A page whose row is not in the database yet (a new application before its base data is
+     * seeded) gets the default title of its application (ModuleBaseDataSeeder::pageTitles()) -
+     * never the bare "Loading" title of the page shell.
      *
      * @return JsonResponse { data: { "web.home": { "cz": "...", "en": "..." }, ... } }
      */
@@ -134,6 +137,17 @@ class PageTitleController extends Controller
                 fn ($value) => is_string($value) && $value !== ''
             );
             $titles["{$row->area}.{$row->page_key}"] = (object) $filled;
+        }
+        foreach (AppRegistry::baseDataSeeders() as $seeder) {
+            foreach ($seeder::pageTitles() as $default) {
+                $key = "{$default['area']}.{$default['page_key']}";
+                if (!array_key_exists($key, $titles)) {
+                    $titles[$key] = (object) array_filter(
+                        (array) ($default['title_i18n'] ?? []),
+                        fn ($value) => is_string($value) && $value !== ''
+                    );
+                }
+            }
         }
 
         return $this->respond((object) $titles);

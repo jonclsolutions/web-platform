@@ -8,7 +8,8 @@
         header with refresh (and the state + maintenance switch of the application `d.appId`), the
         "needs attention" counts of a module, hero metric + comparison bars, distribution bar, quick navigation,
         recent activity of the module log with its breakdown; extra sections of the dashboard
-        (e.g. the maintenance toggle of the web) are projected before the footer.
+        (e.g. the maintenance toggle of the web) are projected before the footer, a section marked
+        `cdTop` (e.g. today's reservations) after the "needs attention" counts.
 -->
 
 <div class="core-dashboard">
@@ -62,6 +63,10 @@
       </div>
     </div>
   }
+
+  <!-- @component: Own section of a module shown at the top (content marked `cdTop`, e.g. today's
+       reservations); other projected sections go before the footer. -->
+  <ng-content select="[cdTop]"></ng-content>
 
   <!-- @component: Hero row — first allowed metric as a large tile, the other allowed metrics
        as a comparison bar chart. -->

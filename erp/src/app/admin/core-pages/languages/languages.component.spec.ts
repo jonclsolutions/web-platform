@@ -53,8 +53,10 @@ describe('LanguagesComponent', () => {
     const rows = fixture.nativeElement.querySelectorAll('.lang-row');
     expect(rows.length).toBe(2);
     const [cz, de] = component.languages!;
-    expect(component.appsOf(cz).map(a => [a.id, a.state])).toEqual([['web', 'on'], ['shop', 'on']]);
-    expect(component.appsOf(de).map(a => [a.id, a.state])).toEqual([['web', 'off'], ['shop', 'none']]);
+    // the applications of this test (another installed application with its own languages is listed too)
+    const states = (language: typeof cz) => component.appsOf(language).filter(a => a.id === 'web' || a.id === 'shop').map(a => [a.id, a.state]);
+    expect(states(cz)).toEqual([['web', 'on'], ['shop', 'on']]);
+    expect(states(de)).toEqual([['web', 'off'], ['shop', 'none']]);
     const link = rows[1].querySelector('a.lang-app') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/admin/web/edit-website?languages=open');
     expect(rows[0].querySelectorAll('.am-btn--danger').length).toBe(0);

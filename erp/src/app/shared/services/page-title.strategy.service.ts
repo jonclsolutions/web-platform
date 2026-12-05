@@ -31,10 +31,14 @@
  *   <title> from index.html. Routes without any `title` in their
  *   route chain also get the index.html title (admin + auth use 'admin.panel'). The title is set via Angular `Title`
  *   (document.title = text), so client text can never inject HTML.
+ * @note The subject of a detail page (setSubject(): e.g. the name of a reservation event) goes in
+ *   front of its title ("Konzultace – Rezervace | Firma") - only while that page is shown (its path
+ *   without the language); every other page has its title alone. Public pages only.
  */
 
 import { Injectable, Injector, inject } from '@angular/core';
 import { MISSING_TEXT } from '../utils/missing-text';
+import { stripLanguagePrefix } from '../utils/language-url';
 import { DOCUMENT } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
@@ -76,6 +80,10 @@ export class PageTitleStrategy extends TitleStrategy {
 
   private titles: PageTitleMap = {};
   private currentKey: string | null = null;
+  /** Path of the shown page without the language and the query ("/booking/konzultace"). */
+  private currentPath = '';
+  /** Subject of a detail page and the path of that page (setSubject()). */
+  private subject: { text: string; path: string } | null = null;
 
   /**
    * @description Called by the router after every navigation.
@@ -83,8 +91,30 @@ export class PageTitleStrategy extends TitleStrategy {
    */
   override updateTitle(snapshot: RouterStateSnapshot): void {
     this.currentKey = this.buildTitle(snapshot) ?? null;
+    this.currentPath = PageTitleStrategy.pathOf(snapshot?.url);
     this.ensureInit();
     this.apply();
+  }
+
+  /**
+   * @description Sets (or clears) the subject of a detail page - it goes in front of the title of
+   *   that page only (e.g. the name of the event loaded in the language of the page).
+   * @param text Subject ('' / null = none).
+   * @param path Path of the page without the language ("/booking/link/<token>").
+   */
+  setSubject(text: string | null, path: string): void {
+    const clean = (text ?? '').trim();
+    this.subject = clean ? { text: clean, path: PageTitleStrategy.pathOf(path) } : null;
+    this.apply();
+  }
+
+  /**
+   * @description Path of an address without the language prefix, the query and the fragment.
+   * @param url Address ("/cs/booking/konzultace?x=1").
+   * @returns "/booking/konzultace".
+   */
+  private static pathOf(url: string | undefined): string {
+    return stripLanguagePrefix(url ?? '').split(/[?#]/)[0];
   }
 
   /**
@@ -110,9 +140,12 @@ export class PageTitleStrategy extends TitleStrategy {
     this.localization.currentLanguage$.subscribe(() => this.apply());
   }
 
-  /** @description Writes the resolved title into the document. */
+  /** @description Writes the resolved title (with the subject of the shown page) into the document. */
   private apply(): void {
-    this.titleService.setTitle(this.resolve(this.currentKey));
+    const title = this.resolve(this.currentKey);
+    const subject = this.subject;
+    const own = subject !== null && subject.path === this.currentPath && !this.currentKey?.startsWith(ADMIN_KEY_PREFIX);
+    this.titleService.setTitle(own ? `${subject.text} – ${title}` : title);
   }
 
   /**

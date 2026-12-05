@@ -145,22 +145,45 @@ public getDateLocale(): string {
 
   /**
    * @description Merges the texts of the applications into the core texts: a section only one
-   *   file has is taken as it is, a section of both is merged key by key (application keys win).
+   *   file has is taken as it is, a section of both is merged key by key (application keys win) -
+   *   also inside nested groups of keys, so an application adds e.g. its own error texts to
+   *   `data-handler.codes` without dropping the ones of the core.
    * @param core Core texts of the language.
    * @param apps Texts of the applications.
    * @returns The merged texts.
    */
   static mergeSections(core: Record<string, any>, apps: Record<string, any>[]): Record<string, any> {
-    const merged: Record<string, any> = { ...core };
+    let merged: Record<string, any> = { ...core };
     for (const texts of apps) {
-      for (const [section, value] of Object.entries(texts ?? {})) {
-        const current = merged[section];
-        merged[section] = current && typeof current === 'object' && value && typeof value === 'object'
-          ? { ...current, ...value }
-          : value;
-      }
+      merged = AdminLocalizationService.mergeTexts(merged, texts ?? {});
     }
     return merged;
+  }
+
+  /**
+   * @description Merges two groups of texts: keys of both groups that are groups themselves are
+   *   merged the same way, any other value of `extra` wins.
+   * @param base Texts kept unless `extra` has the key.
+   * @param extra Texts added (and winning).
+   * @returns A new merged group (the inputs are not changed).
+   */
+  private static mergeTexts(base: Record<string, any>, extra: Record<string, any>): Record<string, any> {
+    const merged: Record<string, any> = { ...base };
+    for (const [key, value] of Object.entries(extra)) {
+      const current = merged[key];
+      merged[key] = AdminLocalizationService.isGroup(current) && AdminLocalizationService.isGroup(value)
+        ? AdminLocalizationService.mergeTexts(current, value)
+        : value;
+    }
+    return merged;
+  }
+
+  /**
+   * @description Whether a value is a group of texts (a plain object, not a list).
+   * @param value Any value of a texts file.
+   */
+  private static isGroup(value: unknown): value is Record<string, any> {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
   }
 
   /**

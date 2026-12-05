@@ -1,0 +1,141 @@
+{
+  "header": {
+    "logo_alt": "Logo",
+    "title": "Bookings",
+    "home_aria": "All bookings"
+  },
+  "footer": {
+    "contact_header": "Contact",
+    "links_header": "Bookings",
+    "all_link": "All bookings",
+    "privacy_link": "Privacy policy",
+    "language_label": "Language",
+    "copyright_text": "© {year} All rights reserved.",
+    "ico_label": "Company ID",
+    "dic_label": "VAT ID"
+  },
+  "list": {
+    "heading": "Bookings",
+    "lead": "Choose what you would like to book and pick a time that suits you.",
+    "empty": "There is nothing to book at the moment.",
+    "paused_badge": "Not taking bookings at the moment",
+    "select": "Choose a time",
+    "loading": "Loading…",
+    "error": "The bookings could not be loaded.",
+    "retry": "Try again"
+  },
+  "event": {
+    "back": "All bookings",
+    "not_found_heading": "Booking not found",
+    "not_found_text": "This booking does not exist or is no longer available.",
+    "paused_heading": "Bookings are paused",
+    "paused_event_default": "This event is not taking new bookings at the moment.",
+    "paused_all_default": "We are not taking bookings at the moment. Please try again later.",
+    "step_time": "Choose a time",
+    "step_details": "Your details",
+    "duration_label": "Length",
+    "persons_label": "Persons",
+    "prev_month": "Previous month",
+    "next_month": "Next month",
+    "calendar_label": "Calendar of free times",
+    "day_free": "free times",
+    "day_none": "no free times",
+    "times_heading": "Times – {day}",
+    "pick_day": "Choose a day in the calendar.",
+    "no_times_day": "There are no free times on this day. Please choose another day.",
+    "no_times_month": "There are no free times in this month.",
+    "full": "full",
+    "places_left": "places left: {count}",
+    "loading_times": "Loading free times…",
+    "zone_note": "The times are in the time zone {zone}.",
+    "selected": "Chosen time",
+    "change": "Change",
+    "hours": "h",
+    "minutes": "min"
+  },
+  "form": {
+    "name": "Full name",
+    "email": "E-mail",
+    "phone": "Phone",
+    "note": "Note",
+    "optional": "optional",
+    "health_warning": "Please do not write any health data into the note.",
+    "privacy_ack": "I acknowledge the processing of my personal data under the",
+    "privacy_link": "privacy policy",
+    "submit": "Book",
+    "submitting": "Booking…",
+    "required": "Please fill in this field.",
+    "invalid_email": "Enter a valid e-mail.",
+    "invalid_phone": "Enter a valid phone number.",
+    "privacy_required": "Please confirm that you acknowledge the privacy policy.",
+    "invalid_value": "Please check this value."
+  },
+  "success": {
+    "heading": "Your booking is confirmed",
+    "text": "We have sent the confirmation to {email}.",
+    "cancel_until": "You can cancel it by the link in the e-mail until {deadline}.",
+    "no_cancel": "If you cannot come, please let us know.",
+    "another": "Book another time"
+  },
+  "summary": {
+    "event_label": "Booking",
+    "when_label": "Date and time",
+    "location_label": "Place",
+    "persons_label": "Persons"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Could not reach the server. Check your connection and try again.",
+    "too_many_requests": "Too many attempts. Please try again in a while.",
+    "slot_taken": "Somebody has just booked this time. Please choose another one.",
+    "slot_invalid": "This time can no longer be booked. Please choose another one.",
+    "email_limit": "This e-mail already holds the most bookings allowed for this event.",
+    "ip_limit": "The most bookings allowed for this event have already been made from your connection.",
+    "recipient_limit": "We have already sent too many confirmations to this e-mail. Please try again later.",
+    "captcha": "The check that you are not a robot failed. Please try again.",
+    "captcha_load": "The protection of the form could not be loaded. Please reload the page.",
+    "check_fields": "Please check the marked fields."
+  },
+  "cancel": {
+    "heading": "Cancelling a booking",
+    "lead": "Here you can cancel your booking.",
+    "until": "You can cancel it until {deadline}.",
+    "button": "Cancel the booking",
+    "confirm": "Do you really want to cancel this booking?",
+    "confirm_yes": "Yes, cancel",
+    "confirm_no": "No, keep it",
+    "cancelling": "Cancelling…",
+    "done_heading": "Your booking is cancelled",
+    "done_text": "We have sent you the confirmation of the cancellation by e-mail.",
+    "cancelled": "This booking is already cancelled.",
+    "past": "This booking has already taken place.",
+    "closed": "The booking can no longer be cancelled here – please contact us.",
+    "not_found_heading": "The link does not work",
+    "not_found_text": "There is no booking for this link. Please check the link in the e-mail.",
+    "back": "Go to the bookings"
+  },
+  "booking_maintenance": {
+    "heading": "Bookings are temporarily unavailable",
+    "text": "We are making improvements and will be back soon.",
+    "sub_text": "If you need a time right away, write to us or call us.",
+    "admin_login": "Sign in to the administration",
+    "language": "Language"
+  },
+  "not_found": {
+    "header": "Page not found",
+    "text": "This page does not exist. You will find all bookings in the overview.",
+    "button": "Go to the bookings"
+  },
+  "privacy_policy": {
+    "header_main": "Privacy Policy",
+    "last_update_text": "Last updated:",
+    "effective_from_text": "This policy is effective from {date}.",
+    "fallback_text": "This document is not available in your language yet. It is shown in {lang}.",
+    "unpublished_text": "The document is being prepared. Please try again later."
+  },
+  "language_suggestion": {
+    "text": "This page is also available in English.",
+    "action": "Switch to English",
+    "dismiss": "Close"
+  }
+}

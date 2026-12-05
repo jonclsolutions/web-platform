@@ -202,6 +202,19 @@ describe('PageTitlesEditorComponent', () => {
   });
 
   /**
+   * @description An area without pages (base data not added yet) shows a note instead of the
+   *   language bar, the empty preview, the inputs and the hint.
+   * @input web/page-titles → [].
+   * @output .pt-empty rendered; no .pt-preview, .pt-input, .pt-i18n-bar, .pt-hint.
+   */
+  it('shows a note when the area has no pages', () => {
+    create({}, (url: string) => url === 'languages/web' ? of(web) : of([]));
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.pt-empty')?.textContent).toContain('pt_no_pages');
+    expect(['.pt-preview', '.pt-input', '.pt-i18n-bar', '.pt-hint'].map(sel => el.querySelector(sel))).toEqual([null, null, null, null]);
+  });
+
+  /**
    * @description A switch of the admin language redraws the editor at once (OnPush).
    * @input translations$ emits.
    * @output markForCheck called.

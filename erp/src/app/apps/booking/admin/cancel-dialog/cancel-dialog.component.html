@@ -1,0 +1,65 @@
+<!--
+    @file: cancel-dialog.component.html
+    @path: src/app/apps/booking/admin/cancel-dialog/cancel-dialog.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Popup of cancelling: one reservation (its summary) or a whole day (event, date and
+        the list of its reservations), the reason, the e-mail to the visitors - Cancel in the footer.
+-->
+<app-admin-modal [heading]="dayMode ? t('cancel_day_heading') : t('cancel_heading')" size="md" [closeDisabled]="saving" (dismissed)="close()">
+  <form class="cd" id="booking-cancel-form" (ngSubmit)="submit()" novalidate>
+    @if (dayMode) {
+      <p class="cd-hint">{{ t('cancel_day_hint') }}</p>
+      <div class="cd-row">
+        <label class="cd-field cd-field--grow">
+          <span class="cd-label">{{ t('col_event') }}</span>
+          <select class="cd-input" name="event" [(ngModel)]="eventId" (ngModelChange)="loadDay()" data-autofocus>
+            @for (item of events; track item.id) { <option [ngValue]="item.id">{{ item.name }}</option> }
+          </select>
+        </label>
+        <label class="cd-field">
+          <span class="cd-label">{{ t('field_day') }}</span>
+          <input class="cd-input" type="date" name="day" [(ngModel)]="day" (change)="loadDay()">
+        </label>
+      </div>
+      <div class="cd-list" aria-live="polite">
+        @if (dayReservations === null) {
+          <p class="cd-hint">{{ t('slots_loading') }}</p>
+        } @else {
+          @for (item of dayReservations; track item.id) {
+            <div class="cd-item"><span>{{ when(item) }}</span><strong>{{ item.name }}</strong><small>{{ item.email }}</small></div>
+          } @empty {
+            <p class="cd-hint">{{ t('cancel_day_none') }}</p>
+          }
+        }
+      </div>
+    } @else {
+      <div class="cd-item cd-item--single">
+        <span>{{ when(reservation!) }}</span><strong>{{ reservation!.name }}</strong><small>{{ reservation!.event?.name }} · {{ reservation!.email }}</small>
+      </div>
+    }
+    <label class="cd-field">
+      <span class="cd-label">{{ t('field_reason') }}</span>
+      <textarea class="cd-input" name="reason" [(ngModel)]="reason" maxlength="500" rows="3" [placeholder]="t('field_reason_placeholder')"></textarea>
+    </label>
+    @if (dayMode) {
+      <label class="cd-check">
+        <input type="checkbox" name="close_day" [(ngModel)]="closeDay">
+        <span>{{ t('field_close_day') }}</span>
+      </label>
+    }
+    @if (count > 0) {
+      <label class="cd-check">
+        <input type="checkbox" name="send_email" [(ngModel)]="sendEmail">
+        <span>{{ t('field_send_cancel_email') }}</span>
+      </label>
+    }
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="close()">{{ closeLabel }}</button>
+    <button type="submit" class="am-btn am-btn--danger" form="booking-cancel-form" [disabled]="saving || !canSubmit">
+      {{ saving ? t('cancelling') : submitLabel }}
+    </button>
+  </ng-container>
+</app-admin-modal>

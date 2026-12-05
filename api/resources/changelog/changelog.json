@@ -241,6 +241,42 @@
             "area": "project-portal",
             "part": "admin",
             "text": "Manual: the e-mail switches of Conversations and Approvals are described as the envelope at the edge of the tab's head; the open portal signs out at once when the supplier ends the session or another tab logs out."
+        },
+        {
+            "type": "added",
+            "area": "booking",
+            "part": "admin",
+            "text": "New application JS Rezervace: reservation events with fixed times or a chosen length, capacity in reservations or persons, booking window, pause, limits per e-mail or connection, reservations with states and bulk cancel, e-mails with a calendar file, dashboard and texts per language."
+        },
+        {
+            "type": "added",
+            "area": "booking",
+            "part": "public",
+            "text": "Public reservation pages /<language>/booking: list of the events, calendar of free times, form with the privacy notice and captcha, confirmation, cancel link and maintenance page. The secret link of a link-only event stays a secret link."
+        },
+        {
+            "type": "added",
+            "area": "booking",
+            "part": "admin",
+            "text": "Reservations: the number of new public reservations in the menu, instant updates of the lists, reservations in the calendar and an e-mail about every new reservation for whoever switches it on (envelope on the Reservations page, off by default)."
+        },
+        {
+            "type": "added",
+            "area": "booking",
+            "part": "admin",
+            "text": "Reservations are anonymised 12 months after they took place (period in Core → Legal documents → retention); the stored network fingerprints of finished reservations are erased every night."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "public",
+            "text": "Public pages of a new application show its base texts even before the texts are synchronised on the server (until then they had no texts at all)."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "public",
+            "text": "Browser tab titles of a new application's pages show its default titles even before its base data is added on the server (until then the tab said \"Loading\")."
         }
     ],
     "releases": [

@@ -1,0 +1,164 @@
+/*
+    @file: booking-event.component.css
+    @path: src/app/apps/booking/public/event/booking-event.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page of a reservation event - heading, the two steps (choice of the time with
+        the month calendar and the free times beside it, the form), the chosen time, the summary of
+        a finished reservation and the pause. One column on a phone.
+    @dependencies: booking-theme.css (tokens, bk-* blocks)
+*/
+
+/*
+    @module: Heading of the event
+    @description: Chips of the place and of the one length (icon + value) and the description
+        under the name.
+    @usage: header.be-head > h1.bk-title + ul.be-meta > li.be-chip + p.be-description
+*/
+.be-head { margin-bottom: 26px; }
+.be-meta { list-style: none; margin: 4px 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.be-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--border-mid); background: var(--accent-dim); color: var(--text); font-size: 0.88rem;
+}
+.be-chip svg { flex-shrink: 0; color: var(--accent); }
+.be-description { margin-bottom: 0; max-width: 70ch; }
+.be-missing { text-align: center; }
+
+/*
+    @module: Focus targets
+    @description: Headings and the notice the page moves the focus to after a change of the view
+        (not controls - no focus ring); brought into view below the fixed header.
+    @usage: .be-focus[tabindex="-1"]
+*/
+.be-focus { scroll-margin-top: 96px; }
+.be-focus:focus { outline: none; }
+
+/*
+    @module: Steps
+    @description: Cards of the two steps - a heading row with the number of the step separated by
+        a line from the content.
+    @usage: .be-steps > .bk-card.be-step > h2.bk-card-title.be-step-title > span.be-step-num
+*/
+.be-steps { display: flex; flex-direction: column; gap: 18px; }
+.be-steps .bk-card + .bk-card { margin-top: 0; }
+.be-step-title {
+  display: flex; align-items: center; gap: 12px; min-height: 32px; margin: -2px 0 20px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.be-step-num {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px;
+  border-radius: 50%; background: linear-gradient(135deg, var(--accent-dark), var(--accent)); color: #fff;
+  font-size: 0.9rem; font-weight: 700; box-shadow: 0 6px 18px -6px rgba(166, 125, 255, 0.6);
+}
+.be-notice { margin-bottom: 16px; }
+.be-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 240px)); gap: 14px; margin-bottom: 20px; }
+
+/*
+    @module: Picker
+    @description: Calendar and the times of the chosen day side by side (stacked on a phone).
+    @usage: .be-picker > .be-calendar + .be-times
+*/
+.be-picker { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 28px; align-items: start; }
+
+/*
+    @module: Calendar
+    @description: Panel with the month heading and the arrows, names of the days, weeks of day
+        buttons - free days violet with a dot, the chosen one filled, the others muted.
+    @usage: .be-calendar > .be-month + .be-weekdays + .be-week > button.be-day(--free|--selected)
+*/
+.be-calendar { padding: 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.be-month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.be-month-title { font-family: var(--ff-heading); font-weight: 600; color: var(--heading); text-transform: capitalize; }
+.be-nav {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-mid); background: transparent;
+  color: var(--text); font-size: 1.2rem; line-height: 1; cursor: pointer;
+}
+.be-nav:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.be-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+.be-weekdays, .be-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.be-weekdays { margin-bottom: 4px; }
+.be-weekdays span { text-align: center; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; padding: 4px 0; }
+.be-week + .be-week { margin-top: 4px; }
+.be-day {
+  position: relative; aspect-ratio: 1; min-height: 38px; border-radius: 10px; border: 1px solid transparent; background: transparent;
+  color: var(--text-muted); font-family: inherit; font-size: 0.92rem; opacity: 0.5;
+}
+.be-day--free::after {
+  content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: var(--accent);
+}
+.be-day--selected::after { background: #fff; }
+.be-day--blank { display: block; }
+.be-day--free { opacity: 1; color: var(--heading); background: var(--accent-soft); border-color: var(--border-mid); cursor: pointer; font-weight: 600; }
+.be-day--free:hover { border-color: var(--accent); }
+.be-day--selected { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+.be-day:focus-visible, .be-nav:focus-visible, .be-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/*
+    @module: Times
+    @description: Heading of the day and the buttons of its times - a free one raised with the
+        places left in green, a full one flat with a dashed border, the time struck through and the
+        "full" pill (told apart without the colour too); the dashed empty state.
+    @usage: .be-times > h3.be-times-heading + ul.be-slots > li > button.be-slot(--full); p.be-empty
+*/
+.be-times-heading { font-family: var(--ff-heading); font-size: 1rem; font-weight: 600; color: var(--heading); margin: 6px 0 12px; }
+.be-times-heading::first-letter { text-transform: uppercase; }
+.be-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.be-slot {
+  width: 100%; min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 10px 8px; border-radius: 12px; border: 1px solid var(--border-mid); background: var(--surface-2); color: var(--heading);
+  font-family: inherit; cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+.be-slot:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+.be-slot-time { font-weight: 600; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
+.be-slot-note { font-size: 0.75rem; color: var(--success); }
+.be-slot--full { background: transparent; border-style: dashed; border-color: var(--border); color: var(--text-muted); cursor: not-allowed; }
+.be-slot--full .be-slot-time { text-decoration: line-through; font-weight: 400; }
+.be-slot--full .be-slot-note {
+  padding: 1px 8px; border-radius: 999px; background: rgba(136, 136, 153, 0.12); color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.68rem; font-weight: 600;
+}
+.be-empty {
+  margin: 0; padding: 28px 18px; border-radius: 14px; border: 1px dashed var(--border-mid); text-align: center;
+  color: var(--text-muted); font-size: 0.92rem; line-height: 1.5;
+}
+.be-empty:empty { display: none; }
+.be-retry { margin-top: 12px; }
+.be-zone { margin: 14px 0 0; }
+
+/*
+    @module: Chosen time
+    @description: The chosen time with the button to change it - one plain row (no box of its own,
+        the card of the step is the frame).
+    @usage: .be-chosen > .be-chosen-text > span + strong.be-chosen-when; button.be-change
+*/
+.be-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.be-chosen .be-change { padding: 8px 18px; font-size: 0.88rem; }
+.be-chosen-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.be-chosen-text > .bk-muted { font-size: 0.8rem; }
+.be-chosen-when { color: var(--heading); }
+.be-chosen-when::first-letter { text-transform: uppercase; }
+
+/*
+    @module: Form
+    @description: Name and e-mail side by side, the other fields under them.
+    @usage: form.be-form > .be-row > label.bk-field
+*/
+.be-form { display: flex; flex-direction: column; gap: 16px; }
+.be-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.be-health { margin-top: 2px; }
+
+/*
+    @module: Finished reservation
+    @description: Summary card - heading, text, the rows of the reservation.
+    @usage: .bk-card.be-done > h2 + p + dl.bk-summary
+*/
+.be-done p { line-height: 1.55; }
+
+@media (max-width: 760px) {
+  .be-picker { grid-template-columns: 1fr; gap: 20px; }
+  .be-row { grid-template-columns: 1fr; }
+  .be-chosen .be-change { width: 100%; }
+}

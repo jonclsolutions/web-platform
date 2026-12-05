@@ -341,7 +341,10 @@ class TranslationController extends Controller
      * @description Texts of a language of a module: as stored (the editors), or with `complete=1`
      *   as the visitors get them (the public pages) - every key of Czech, a missing or empty text
      *   'Cannot load text', also for a language without a file yet; never the texts of another
-     *   language (MissingTranslations::complete()).
+     *   language (MissingTranslations::complete()). A module without any server copy yet (a new
+     *   application before the first `translations:sync` - no Czech file on the server) gives the
+     *   visitors the base texts of the release - never an empty page; the editors still see that
+     *   the file is missing.
      * @param Request $request `complete` (boolean).
      * @param string $module Module.
      * @param string $lang Language code.
@@ -353,7 +356,11 @@ class TranslationController extends Controller
         $stored = File::exists($filePath) ? (json_decode(File::get($filePath), true) ?? []) : null;
 
         if ($request->boolean('complete')) {
-            $completed = MissingTranslations::complete($module, is_array($stored) ? $stored : []);
+            // A module without any server copy yet (a new application before the first sync) gets the
+            // base texts of the release; a module on the server keeps a missing language missing.
+            $unsynced = MissingTranslations::primary($module) === null;
+            $texts = is_array($stored) ? $stored : (($unsynced ? MissingTranslations::seed($module, $lang) : null) ?? []);
+            $completed = MissingTranslations::complete($module, $texts);
             if ($completed !== null) {
                 return $this->respond((object) $completed);
             }

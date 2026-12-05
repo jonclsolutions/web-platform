@@ -1,0 +1,148 @@
+<!--
+    @file: booking-layout.component.html
+    @path: src/app/apps/booking/public/layout/booking-layout.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the layout of the reservation pages: header (logo and the title →
+        list of the events, contacts), the page, footer in the look of the public website (large
+        logo, operator with IČO / DIČ, links of the reservations, contacts; bottom bar with the
+        language, the copyright and the privacy policy) and the offer of the visitor's language.
+        A heading without its text is left out (no lonely divider line). The privacy policy (once,
+        in the bottom bar like on the website) opens on a new tab - a half filled reservation form
+        stays as it is. The large logo loads at once (on a short page it is the largest element).
+    @dependencies: BookingLayoutComponent
+-->
+<div class="bk-shell">
+  <header class="bk-header">
+    <div class="bk-header-inner">
+      <a routerLink="/booking" class="bk-brand" [attr.aria-label]="t?.home_aria">
+        @if (settings?.logo_path) {
+          <img class="bk-logo" [src]="getIconUrl(settings.logo_path)" [alt]="t?.logo_alt ?? ''">
+        }
+        @if (t?.title) {
+          <span class="bk-brand-title">{{ t?.title }}</span>
+        }
+      </a>
+      @if (settings?.contact_email || settings?.contact_phone) {
+        <div class="bk-header-contact">
+          @if (settings?.contact_phone) {
+            <a [href]="phoneHref">{{ settings.contact_phone }}</a>
+          }
+          @if (settings?.contact_email) {
+            <a [href]="emailHref">{{ settings.contact_email }}</a>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  <main class="bk-main">
+    <router-outlet></router-outlet>
+  </main>
+
+  <footer class="bf">
+    <div class="bf-grid-bg" aria-hidden="true"></div>
+
+    <!-- Large wordmark (decorative - the company name is in the text below) -->
+    <div class="bf-logo">
+      <div class="bf-inner">
+        <img [src]="logoBig" class="bf-logo-img" alt="" aria-hidden="true" width="796" height="200" decoding="async" draggable="false">
+      </div>
+    </div>
+
+    <div class="bf-top">
+      <div class="bf-inner">
+        <!-- Operator: name, tagline, social networks, identification -->
+        <div class="bf-col bf-col--brand">
+          <div>
+            @if (settings?.company_name) {
+              <span class="bf-brand-name">{{ settings.company_name }}</span>
+            }
+            @if (tagline) {
+              <p class="bf-tagline">{{ tagline }}</p>
+            }
+          </div>
+          @if (socialLinks.length) {
+            <div class="bf-social">
+              @for (link of socialLinks; track link.id) {
+                <a [href]="link.url" target="_blank" rel="noopener" [title]="link.name" class="bf-social-link">
+                  <img [src]="getIconUrl(link.icon_path)" [alt]="link.name" width="18" height="18">
+                </a>
+              }
+            </div>
+          }
+          @if (settings?.ico || settings?.dic) {
+            <div class="bf-meta">
+              @if (settings?.ico) {
+                <span class="bf-meta-item"><span class="bf-meta-label">{{ footer?.['ico_label'] }}</span><span>{{ settings.ico }}</span></span>
+              }
+              @if (settings?.dic) {
+                <span class="bf-meta-item"><span class="bf-meta-label">{{ footer?.['dic_label'] }}</span><span>{{ settings.dic }}</span></span>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Links of the reservations -->
+        <nav class="bf-col" [attr.aria-label]="footer?.['links_header']">
+          @if (footer?.['links_header']) {
+            <h3 class="bf-heading">{{ footer?.['links_header'] }}</h3>
+          }
+          <ul class="bf-list">
+            <li><a routerLink="/booking" class="bf-link">{{ footer?.['all_link'] }}</a></li>
+          </ul>
+        </nav>
+
+        <!-- Contact -->
+        <div class="bf-col bf-col--contact">
+          @if (footer?.['contact_header']) {
+            <h3 class="bf-heading">{{ footer?.['contact_header'] }}</h3>
+          }
+          <ul class="bf-list bf-contact">
+            @if (settings?.contact_email) {
+              <li class="bf-contact-item">
+                <span class="bf-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
+                </span>
+                <a [href]="emailHref" class="bf-link">{{ settings.contact_email }}</a>
+              </li>
+            }
+            @if (settings?.contact_phone) {
+              <li class="bf-contact-item">
+                <span class="bf-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </span>
+                <a [href]="phoneHref" class="bf-link">{{ settings.contact_phone }}</a>
+              </li>
+            }
+            @if (settings?.address) {
+              <li class="bf-contact-item">
+                <span class="bf-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </span>
+                <address class="bf-address">{{ settings.address }}</address>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom bar: language · copyright | privacy policy -->
+    <div class="bf-bottom">
+      <div class="bf-inner bf-bottom-inner">
+        <div class="bf-bottom-start">
+          <app-footer-language-switcher [label]="footer?.['language_label'] ?? ''" />
+          @if (copyright) {
+            <p class="bf-copy">{{ copyright }}</p>
+          }
+        </div>
+        <a routerLink="/booking/privacy-policy" target="_blank" rel="noopener" class="bf-bottom-link">{{ footer?.['privacy_link'] }}</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- Offer of the visitor's own language (e.g. a shared /en/ link in a Czech browser) -->
+<app-language-suggestion theme="dark" />

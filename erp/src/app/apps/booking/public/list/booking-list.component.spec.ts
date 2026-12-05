@@ -1,0 +1,117 @@
+/**
+ * @file booking-list.component.spec.ts
+ * @path src/app/apps/booking/public/list/booking-list.component.spec.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description Unit tests of BookingListComponent: the events of the API in the language of the
+ *   page (cards with the paused mark, place, description and the link to the event), the empty
+ *   list, an error with "try again", and a new load after a change of the language.
+ * @dependencies createPublicPageContext (area booking).
+ */
+
+import { TestBed } from '@angular/core/testing';
+import { NEVER, of, throwError } from 'rxjs';
+import { BookingListComponent } from './booking-list.component';
+import { PublicPageContext, createPublicPageContext, textOf } from '../../../../../testing/public-test-helpers';
+import { BOOKING_PUBLIC_AREA } from '../booking-public.routes';
+
+describe('BookingListComponent', () => {
+  const TEXTS = {
+    list: { heading: 'Rezervace', lead: 'Vyberte', empty: 'Nic tu není', paused_badge: 'Pozastaveno', select: 'Vybrat termín', error: 'Chyba', retry: 'Znovu', loading: 'Načítám' },
+  };
+  let ctx: PublicPageContext;
+
+  beforeEach(() => {
+    ctx = createPublicPageContext({ translations: TEXTS, area: BOOKING_PUBLIC_AREA });
+    TestBed.configureTestingModule({ imports: [BookingListComponent], providers: ctx.providers });
+  });
+
+  /**
+   * @description The events as cards; a paused one marked; the list asked again in the new
+   *   language after a switch.
+   * @input Two events (one not accepting, one without place / description); language cz → en.
+   * @output 2 cards, 1 badge, link /booking/kurz; GET with lang cz, then with lang en.
+   */
+  it('shows the events and reloads them in another language', () => {
+    ctx.publicData.get.and.returnValue(of([
+      { ref: 'kurz', name: 'Kurz', description: 'Popis kurzu', location: 'Praha', accepting: false },
+      { ref: 'konzultace', name: 'Konzultace', description: null, location: null, accepting: true },
+    ]));
+    const fixture = TestBed.createComponent(BookingListComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(textOf(el, '.bk-title')).toBe('Rezervace');
+    expect(el.querySelectorAll('.bl-card').length).toBe(2);
+    expect(el.querySelectorAll('.bl-badge').length).toBe(1);
+    expect(textOf(el, '.bl-location')).toBe('Praha');
+    expect(textOf(el, '.bl-description')).toBe('Popis kurzu');
+    expect(el.querySelector('.bl-select')!.getAttribute('href')).toContain('/booking/kurz');
+    expect(ctx.publicData.get.calls.mostRecent().args[1]).toEqual({ lang: 'cz' });
+
+    ctx.localization.setLanguage('en');
+    fixture.detectChanges();
+    expect(ctx.publicData.get.calls.mostRecent().args[1]).toEqual({ lang: 'en' });
+  });
+
+  /**
+   * @description No event → the empty text; an answer without a body → empty too.
+   * @input [] ; null.
+   * @output .bl-empty 'Nic tu není' both times.
+   */
+  it('says when there is nothing to book', () => {
+    ctx.publicData.get.and.returnValue(of([]));
+    const fixture = TestBed.createComponent(BookingListComponent);
+    fixture.detectChanges();
+    expect(textOf(fixture.nativeElement, '.bl-empty')).toBe('Nic tu není');
+
+    ctx.publicData.get.and.returnValue(of(null));
+    fixture.componentInstance.retry();
+    fixture.detectChanges();
+    expect(textOf(fixture.nativeElement, '.bl-empty')).toBe('Nic tu není');
+  });
+
+  /**
+   * @description An error → the error text and "try again", which loads the list again.
+   * @input GET fails, then answers one event.
+   * @output .bk-alert 'Chyba'; after the button one card, no alert.
+   */
+  it('offers another try after an error', () => {
+    ctx.publicData.get.and.returnValue(throwError(() => ({ status: 500 })));
+    const fixture = TestBed.createComponent(BookingListComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(textOf(el, '.bk-alert')).toBe('Chyba');
+
+    ctx.publicData.get.and.returnValue(of([{ ref: 'kurz', name: 'Kurz', description: null, location: null, accepting: true }]));
+    el.querySelector<HTMLButtonElement>('.bl-state button')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.bk-alert')).toBeNull();
+    expect(el.querySelectorAll('.bl-card').length).toBe(1);
+  });
+
+  /**
+   * @description Back on the list: the remembered list at once (no spinner) and refreshed by the
+   *   answer; a failed refresh keeps the remembered list without the error.
+   * @input First visit answers one event; second visit: the answer never comes; third visit: error.
+   * @output Second visit: 1 card, no spinner while waiting; third visit: 1 card, no alert.
+   */
+  it('shows the remembered list at once on the way back', () => {
+    ctx.publicData.get.and.returnValue(of([{ ref: 'kurz', name: 'Kurz', description: null, location: null, accepting: true }]));
+    TestBed.createComponent(BookingListComponent).detectChanges();
+
+    ctx.publicData.get.and.returnValue(NEVER);
+    const waiting = TestBed.createComponent(BookingListComponent);
+    waiting.detectChanges();
+    expect(waiting.nativeElement.querySelector('.bk-spinner')).toBeNull();
+    expect(waiting.nativeElement.querySelectorAll('.bl-card').length).toBe(1);
+
+    ctx.publicData.get.and.returnValue(throwError(() => ({ status: 500 })));
+    const failed = TestBed.createComponent(BookingListComponent);
+    failed.detectChanges();
+    expect(failed.nativeElement.querySelector('.bk-alert')).toBeNull();
+    expect(failed.componentInstance.failed).toBeFalse();
+    expect(failed.nativeElement.querySelectorAll('.bl-card').length).toBe(1);
+  });
+});

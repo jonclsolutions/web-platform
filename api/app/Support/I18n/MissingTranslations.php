@@ -22,11 +22,13 @@
  *   forLanguage(): the same count for any language (also a switched off one - may it be switched on?).
  * @note Keys an application switched off on its public pages (AppManifest::hiddenTextKeys() - e.g.
  *   the copyright line of the footer) are not counted (countedKeys()).
- * @dependencies TranslationController::activeLanguageCodes(), AppRegistry
+ * @dependencies TranslationController::activeLanguageCodes(), AppRegistry, SyncTranslationsCommand::SEED
+ *   (base texts of the release)
  */
 
 namespace App\Support\I18n;
 
+use App\Console\Commands\SyncTranslationsCommand;
 use App\Http\Controllers\Api\TranslationController;
 use App\Support\Apps\AppRegistry;
 use Illuminate\Support\Facades\File;
@@ -128,11 +130,14 @@ final class MissingTranslations
      *   the language has stay. Never a text of another language.
      * @param string $module Translation module.
      * @param array<mixed> $texts Stored texts of the language ([] when it has no file).
-     * @return array<mixed>|null The completed texts, null when the module has no Czech file.
+     * @return array<mixed>|null The completed texts, null when the module has no Czech file
+     *   (neither on the server nor in the base texts of the release).
+     * @note Before the first `translations:sync` of a release a new module (e.g. a new application)
+     *   has no server copy yet - the structure then comes from the base texts of the release.
      */
     public static function complete(string $module, array $texts): ?array
     {
-        $primary = self::read($module, self::PRIMARY);
+        $primary = self::read($module, self::PRIMARY) ?? self::seed($module, self::PRIMARY);
 
         return $primary === null ? null : self::completeWith($primary, $texts);
     }
@@ -197,6 +202,19 @@ final class MissingTranslations
     }
 
     /**
+     * @description Base texts of a language of a module from the release (resources/translations,
+     *   code - never written): what the visitors get until `translations:sync` copies them to the
+     *   server (a new application right after the update).
+     * @param string $module Module (MODULE_PATTERN of the route - no dots or slashes).
+     * @param string $code Language code (LANG_PATTERN of the route).
+     * @return array<mixed>|null Null when the release has no such file or it is not valid JSON.
+     */
+    public static function seed(string $module, string $code): ?array
+    {
+        return self::decode(base_path(SyncTranslationsCommand::SEED . "/{$module}/{$code}.json"));
+    }
+
+    /**
      * @description Decodes the translation file of a language.
      * @param string $module Module.
      * @param string $code Language code (file name).
@@ -204,7 +222,16 @@ final class MissingTranslations
      */
     private static function read(string $module, string $code): ?array
     {
-        $path = storage_path("app/public/translations/{$module}/{$code}.json");
+        return self::decode(storage_path("app/public/translations/{$module}/{$code}.json"));
+    }
+
+    /**
+     * @description Decodes a JSON file of texts.
+     * @param string $path Absolute path.
+     * @return array<mixed>|null Null when it does not exist or is not valid JSON.
+     */
+    private static function decode(string $path): ?array
+    {
         if (!File::exists($path)) {
             return null;
         }

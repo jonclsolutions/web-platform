@@ -111,9 +111,11 @@ class CoreLanguageTest extends TestCase
 
         $this->assertSame(['cz', 'en', 'de'], $data->keys()->all());
         $this->assertTrue($data['cz']['isBuiltIn']);
-        $this->assertSame([['module' => 'web', 'active' => true], ['module' => 'shop', 'active' => true]], $data['cz']['apps']);
-        $this->assertSame([['module' => 'web', 'active' => true]], $data['en']['apps']);
-        $this->assertSame([['module' => 'shop', 'active' => false]], $data['de']['apps']);
+        // the modules of this test (another installed application offers its default languages too)
+        $of = fn (string $code) => array_values(array_filter($data[$code]['apps'], fn (array $app) => in_array($app['module'], ['web', 'shop'], true)));
+        $this->assertSame([['module' => 'web', 'active' => true], ['module' => 'shop', 'active' => true]], $of('cz'));
+        $this->assertSame([['module' => 'web', 'active' => true]], $of('en'));
+        $this->assertSame([['module' => 'shop', 'active' => false]], $of('de'));
         $this->assertStringEndsWith('/storage/translation_images/core/de.png', $data['de']['iconUrl']);
         // a language switched on only in a removed application is not shown to visitors anywhere
         $this->assertSame(['cz', 'en'], LanguageCatalog::activeCodesOfAll());

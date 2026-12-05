@@ -1,0 +1,43 @@
+<!--
+    @file: booking-list.component.html
+    @path: src/app/apps/booking/public/list/booking-list.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the list of the reservation events: heading, lead, cards of the
+        events (paused mark, place, description, link), empty list, loading and error states.
+    @dependencies: BookingListComponent
+-->
+<section class="bk-page">
+  <h1 class="bk-title">{{ t?.heading }}</h1>
+  <p class="bk-lead">{{ t?.lead }}</p>
+
+  @if (failed) {
+    <div class="bl-state">
+      <p class="bk-alert" role="alert">{{ t?.error }}</p>
+      <button type="button" class="bk-btn bk-btn--ghost" (click)="retry()">{{ t?.retry }}</button>
+    </div>
+  } @else if (events === null) {
+    <div class="bk-spinner" role="status" [attr.aria-label]="t?.loading"></div>
+  } @else if (events.length === 0) {
+    <p class="bk-card bl-empty">{{ t?.empty }}</p>
+  } @else {
+    <ul class="bl-grid">
+      @for (event of events; track event.ref) {
+        <li class="bk-card bl-card">
+          @if (!event.accepting) {
+            <span class="bl-badge">{{ t?.paused_badge }}</span>
+          }
+          <h2 class="bk-card-title bl-name">{{ event.name }}</h2>
+          @if (event.location) {
+            <p class="bl-location"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>{{ event.location }}</span></p>
+          }
+          @if (event.description) {
+            <p class="bl-description">{{ event.description }}</p>
+          }
+          <a class="bk-btn bl-select" [routerLink]="['/booking', event.ref]">{{ t?.select }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+        </li>
+      }
+    </ul>
+  }
+</section>

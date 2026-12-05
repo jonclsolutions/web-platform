@@ -1,0 +1,41 @@
+/*
+    @file: booking-list.component.css
+    @path: src/app/apps/booking/public/list/booking-list.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: List of the reservation events - responsive grid of cards (the button at the
+        bottom), the paused mark, the empty and error states.
+    @dependencies: booking-theme.css (tokens, bk-* blocks)
+*/
+
+/*
+    @module: Grid of the events
+    @description: Cards of the same height (still - no movement on hover), the place with a pin
+        icon, the description muted, the link with an arrow at the bottom.
+    @usage: ul.bl-grid > li.bk-card.bl-card
+*/
+.bl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+.bl-card { display: flex; flex-direction: column; gap: 10px; margin: 0 !important; }
+.bl-name { margin: 0; }
+.bl-location { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 0.9rem; }
+.bl-location svg { flex-shrink: 0; color: var(--accent); }
+.bl-description {
+  margin: 0; color: var(--text-muted); font-size: 0.92rem; line-height: 1.55; white-space: pre-line;
+  display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.bl-select { margin-top: auto; align-self: flex-start; }
+/* at least 14px under the text when the card is no higher than its content */
+.bl-card > :nth-last-child(2) { margin-bottom: 14px; }
+.bl-badge {
+  align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+  color: var(--warning); background: var(--warning-dim); border: 1px solid rgba(232, 195, 122, 0.25);
+}
+
+/*
+    @module: States
+    @description: Empty list, error with "try again".
+    @usage: p.bl-empty; .bl-state
+*/
+.bl-empty { margin: 0; color: var(--text-muted); text-align: center; }
+.bl-state { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }

@@ -4,7 +4,8 @@
   @project JS web-platform
   @author JS
   @created 2026
-  @description Developer guide to the texts of the public website and the e-shop: the base texts
+  @description Developer guide to the texts of the public website, the e-shop and the public
+  reservation pages: the base texts
   of the repository (this folder, the seed) and the runtime texts of an installation, the primary
   language, how a release brings new texts to a client without overwriting the client's own edits
   (translations:sync), the orange "missing texts" number of the admin and what that means for
@@ -17,13 +18,16 @@
 
 The texts visitors see on the public website and in the e-shop (buttons, headings, checkout
 messages …) are not compiled into the frontend. They are JSON files loaded at runtime and edited
-by the client in the admin (**Web → Texty webu**, **E-shop → Texty e-shopu**).
+by the client in the admin (**Web → Texty webu**, **E-shop → Texty e-shopu**, **JS Rezervace →
+Texty rezervací**).
 
 ```
 translations/
 ├── languages.json      central languages (code, name, flag) + which of them each module offers / has on
 ├── web/cz.json         texts of the public website - primary language
-└── shop/cz.json        texts of the e-shop - primary language
+├── shop/cz.json        texts of the e-shop - primary language
+└── booking/            texts of the public reservation pages - cz.json (primary) and en.json
+                        (a new module offers Czech and English - both ship complete)
 ```
 
 Admin texts (`erp/src/assets/i18n/admin`, `erp/src/app/apps/*/admin/i18n`) are a different

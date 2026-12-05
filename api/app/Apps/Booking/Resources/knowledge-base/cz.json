@@ -1,0 +1,647 @@
+{
+  "pages": {
+    "booking-dashboard": {
+      "navLabel": "Nástěnka",
+      "header": "JS Rezervace - Nástěnka",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Nástěnka rezervací ukazuje nahoře seznam dnešních rezervací (čas, návštěvník, událost; řádek otevře rezervaci), počty dnešních a nadcházejících rezervací, aktivní události, rychlé odkazy, poslední aktivitu a stav veřejných stránek rezervací."
+            },
+            {
+              "type": "text",
+              "content": "Aplikace funguje takto: v [Rezervačních událostech](/admin/booking/events) nastavíte, co si lidé rezervují (časy, kapacitu, formulář), návštěvníci si termín vyberou na veřejné stránce /booking nebo přes tajný odkaz a jejich rezervace najdete na stránce [Rezervace](/admin/booking/reservations)."
+            }
+          ]
+        },
+        {
+          "heading": "01. Záhlaví a stav veřejných stránek",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Vpravo v záhlaví je stav veřejných stránek rezervací: Zapnuto, Zapnuto · chyby (chyba v logu za poslední hodinu), Údržba nebo Stav nelze zjistit. S oprávněním Vypnout / zapnout veřejné stránky rezervací (booking-set-maintenance-mode) je vedle tlačítko pro zapnutí a ukončení údržby; změnu potvrdíte svým heslem."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Údržba vypne veřejné stránky úplně - návštěvníci uvidí jen stránku údržby a nezruší ani rezervaci odkazem z e-mailu. Pokud chcete jen dočasně nepřijímat nové rezervace, použijte pozastavení v [Nastavení](/admin/booking/settings)."
+            }
+          ]
+        },
+        {
+          "heading": "02. Čísla, navigace a aktivita",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Dnešní rezervace",
+                  "text": "Rezervace s termínem dnes, které nejsou zrušené."
+                },
+                {
+                  "title": "Nadcházející rezervace",
+                  "text": "Potvrzené rezervace s termínem v budoucnu."
+                },
+                {
+                  "title": "Aktivní události",
+                  "text": "Události ve stavu Aktivní (vidí jen ten, kdo smí spravovat události)."
+                },
+                {
+                  "title": "Záznamy v logu",
+                  "text": "Počet záznamů v logu rezervací."
+                },
+                {
+                  "title": "Poslední aktivita",
+                  "text": "Posledních osm záznamů logu; Zobrazit vše otevře Logy."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Každá dlaždice a karta se zobrazí jen s oprávněním k příslušné stránce."
+            }
+          ]
+        }
+      ]
+    },
+    "booking-reservations": {
+      "navLabel": "Rezervace",
+      "header": "JS Rezervace - Rezervace",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Seznam rezervací všech událostí: kdo, kdy, kolik osob, v jakém stavu a odkud rezervace přišla. Rezervace zadané telefonem nebo osobně sem zapíšete sami."
+            }
+          ]
+        },
+        {
+          "heading": "01. Zobrazení a filtry",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Nadcházející",
+                  "text": "Výchozí zobrazení: potvrzené rezervace v budoucnu, od nejbližší."
+                },
+                {
+                  "title": "Dnes",
+                  "text": "Dnešní rezervace, které nejsou zrušené (včetně těch, které už proběhly)."
+                },
+                {
+                  "title": "K uzavření",
+                  "text": "Potvrzené rezervace posledních 30 dní, které už skončily a nemají výsledek – označte je Dorazil(a) / Nedorazil(a). Starší se tu nehromadí."
+                },
+                {
+                  "title": "Vše",
+                  "text": "Všechny rezervace od nejnovějšího termínu."
+                },
+                {
+                  "title": "Zrušené",
+                  "text": "Rezervace zrušené návštěvníkem nebo námi."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Ve Filtrech zúžíte seznam podle události, termínu, jména, e-mailu, telefonu, počtu osob, stavu, zdroje nebo autora. Vymazat vrátí zobrazení Nadcházející. Časy se ukazují v časovém pásmu vašeho prohlížeče."
+            },
+            {
+              "type": "text",
+              "content": "Stav Potvrzená · mimo časy (oranžově) znamená, že rezervace platí, ale událost ten čas už nenabízí - někdo mezitím změnil časy události. Rozhodněte, zda návštěvníka kontaktovat, nebo rezervaci ponechat."
+            }
+          ]
+        },
+        {
+          "key": "manage",
+          "heading": "02. Nová rezervace, úpravy a zrušení",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Nová rezervace (menu Akce): vyberte událost, případně délku pobytu a počet osob, den a čas. Vidíte i plné časy a časy mimo okno návštěvníků (např. dnešní nebo za rok) - administrace smí rezervovat i tam.",
+                "Plný čas se po potvrzení zarezervuje nad kapacitu (např. domluvená výjimka).",
+                "Vyplňte jméno a e-mail (povinné), telefon a poznámky. Potvrzení e-mailem pošle návštěvníkovi stejný e-mail jako z formuláře – jen když ho zaškrtnete (výchozí vypnuto).",
+                "Kliknutím na řádek upravíte kontakt, poznámky a stav účasti (Dorazil(a) / Nedorazil(a) – až od začátku termínu). Termín se nemění – zrušte rezervaci a vytvořte novou."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Zrušit jde jen nadcházející potvrzenou rezervaci (tlačítko řádku nebo v okně rezervace) – rezervace, která už začala nebo proběhla, se nezruší. Napište důvod, který návštěvník uvidí; e-mail o zrušení odejde, jen když ho zaškrtnete (výchozí vypnuto). Zrušit den (menu Akce) zruší všechny nadcházející potvrzené rezervace jedné události v jednom dni – nejdřív je uvidíte v seznamu."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Zrušení dne zároveň den uzavře (výjimka Zavřeno v [události](/admin/booking/events)), aby si ho návštěvníci znovu nezarezervovali – volbu můžete v okně vypnout. Den bez rezervací jde v tom okně jen uzavřít."
+            },
+            {
+              "type": "text",
+              "content": "Jazyk návštěvníka: rezervace z veřejného formuláře má jazyk stránky, na které vznikla; u nové rezervace v administraci ho zvolíte (víc jazyků). V tomto jazyce chodí e-maily, soubor do kalendáře a odkaz na zrušení. Jazyk je vidět v detailu rezervace."
+            }
+          ]
+        },
+        {
+          "heading": "03. Osobní údaje",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Rezervace obsahuje jméno, e-mail, telefon a poznámku návštěvníka. V detailu je doklad souhlasu se zpracováním (čas a verze zásad ochrany osobních údajů); rezervace zadané administrací souhlas nemají - údaje zpracováváte k vyřízení rezervace."
+            },
+            {
+              "type": "text",
+              "content": "Po uplynutí lhůty od termínu (výchozí 12 měsíců – Core → Právní dokumenty → Retence dat, řádek Rezervace) se jméno, e-mail, telefon a poznámky smažou. Rezervace zůstane v seznamu jako „Anonymizováno“ pro počty událostí a už nejde upravit."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Do interní poznámky ani do důvodu zrušení nepište zdravotní ani jiné citlivé údaje. Exporty chraňte a po použití smažte."
+            }
+          ]
+        },
+        {
+          "key": "notify",
+          "heading": "04. Upozornění, e-maily a kalendář",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Číslo v menu",
+                  "text": "Nové rezervace z veřejných stránek ukazuje červené číslo u položky Rezervace. Zmizí, když stránku otevřete. Vidí ho každý, kdo smí rezervace zobrazit."
+                },
+                {
+                  "title": "Okamžité aktualizace",
+                  "text": "Když někdo rezervuje, zruší rezervaci nebo ji upraví jiný admin, seznam rezervací, seznam událostí i nástěnka se samy obnoví."
+                },
+                {
+                  "title": "E-mail o nových rezervacích",
+                  "text": "Obálka v hlavičce stránky Rezervace. Zapíná se jen pro váš účet a pro všechny události, výchozí je vypnuto. E-mail obsahuje událost, termín, jméno a odkaz na rezervaci – nikdy kontakt ani poznámku návštěvníka."
+                },
+                {
+                  "title": "Kalendář",
+                  "text": "Rezervace, které se konají (ne zrušené), jsou v Core → Kalendář s časem, událostí a jménem; nedostavení se je označeno. Kliknutím otevřete detail rezervace. V připomínkách kalendáře je počet rezervací K uzavření."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Rezervace, které zadáte v administraci sami, číslo v menu ani e-mail nevyvolají."
+            }
+          ]
+        },
+        {
+          "heading": "05. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "booking-reservations-view - seznam, detail, export."
+                },
+                {
+                  "title": "Správa",
+                  "text": "booking-reservations-manage - nová rezervace, úpravy, účast, zrušení a zrušení dne."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "booking-events": {
+      "navLabel": "Rezervační události",
+      "header": "JS Rezervace - Rezervační události",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Rezervační událost je to, co si návštěvníci rezervují - masáž, prohlídka, konzultace, sauna. Každá má své časy, kapacitu, pravidla, formulář a odkazy."
+            }
+          ]
+        },
+        {
+          "heading": "01. Nová událost",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Název a režim",
+                  "text": "Nová událost (menu Akce) se ptá jen na název a režim; adresa se vytvoří z názvu. Nová událost je soukromá (jen s odkazem) – v seznamu na /booking se objeví až po zveřejnění.",
+                  "active": true
+                },
+                {
+                  "label": "Nastavení",
+                  "text": "Hned se otevře stránka nastavení události - doplňte časy, kapacitu a formulář a uložte.",
+                  "active": false
+                },
+                {
+                  "label": "Zveřejnění",
+                  "text": "Až má událost časy, přepněte viditelnost na Veřejná (seznam na /booking), nebo pošlete tajný odkaz. V záhlaví detailu jsou odkazy Rezervace této události a Otevřít stránku pro návštěvníky, autor a Historie změn (včetně časů a výjimek).",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Režimy a časy",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Pevné časy",
+                  "text": "Každý čas má začátek a délku (např. 9:00 na 60 minut). Návštěvník vybírá z nabídnutých časů."
+                },
+                {
+                  "title": "Otevírací doba",
+                  "text": "Pro každý den interval od-do, krok začátků (např. každých 30 minut) a délky pobytu (např. 60, 90, 120). Návštěvník zvolí délku a začátek; obsazenost se počítá v nejvytíženější chvíli jeho pobytu."
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Generátorem přidáte časy do více dnů najednou: vyberte dny, od, do (nebo do půlnoci) a u pevných časů krok a délku (např. od 9:00, poslední konec do 17:00, každých 60 min, délka 60 min). Enter v poli generátoru časy přidá.",
+                "Jednotlivý čas odeberete křížkem, celý den tlačítkem Vymazat; Kopírovat do vybraných dnů nahradí časy dnů vybraných v generátoru.",
+                "Výjimky platí pro jedno datum: Zavřeno (svátek, dovolená) nebo Vlastní časy místo týdenních. Výjimky minulých dní jsou schované pod Zobrazit starší výjimky.",
+                "Vše uložíte tlačítkem Uložit v liště dole; odchod s neuloženými změnami se zeptá."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Časové pásmo",
+              "content": "Časy jsou časy místa konání (časové pásmo instalace). Při změně času se neexistující čas (jarní posun) přeskočí a dvojznačný čas (podzimní posun) bere pozdější výskyt."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Změna režimu smaže týdenní časy i vlastní časy výjimek. Změna časů neruší existující rezervace - ty, jejichž čas už událost nenabízí, se v Rezervacích označí mimo časy."
+            }
+          ]
+        },
+        {
+          "heading": "03. Stav, zveřejnění a odkazy",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Aktivní",
+                  "text": "Přijímá rezervace."
+                },
+                {
+                  "title": "Pozastavená",
+                  "text": "Stránka se zobrazí se zprávou při pozastavení, nové rezervace nepřijímá."
+                },
+                {
+                  "title": "Archivovaná",
+                  "text": "Návštěvníci ji nevidí ani přes odkaz; rezervace zůstávají v administraci."
+                },
+                {
+                  "title": "Veřejná / Jen s odkazem",
+                  "text": "Veřejná je v seznamu na /booking a má adresu /booking/<adresa>. Jen s odkazem funguje jen přes tajný odkaz."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Tajný odkaz funguje pro veřejné i neveřejné události. Nový odkaz okamžitě zneplatní starý - použijte ho, když se odkaz dostal ke komu neměl."
+            }
+          ]
+        },
+        {
+          "heading": "04. Kapacita a limity",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Kapacita počítá rezervace (každá zabere jedno místo) nebo osoby (rezervace zabere tolik míst, kolik osob přivede; lze omezit nejvíc osob na rezervaci).",
+                "Rezervovat nejpozději předem a nejdéle dopředu určují okno, ve kterém formulář časy nabízí.",
+                "Omezení na jeden e-mail (zapnuto, výchozí 2) brání zabírání termínů: e-mail může mít najednou jen daný počet budoucích rezervací události.",
+                "Omezení na jednu IP adresu (volitelné, výchozí vypnuto) brání jednomu zařízení vyplnit víc termínů pod různými e-maily. Jednu IP může sdílet celá firma, škola nebo mobilní síť, proto nastavte rozumné číslo. Ukládá se jen šifrovaný otisk IP (ne adresa) a jen při zapnutém limitu; zrušením rezervace se smaže. Pokus nad limit uvidíte v Bezpečnostních událostech.",
+                "Zrušení návštěvníkem: potvrzovací e-mail obsahuje odkaz na zrušení, platný do zvolené doby před začátkem."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "05. Formulář a ochrana údajů",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Jméno a e-mail jsou vždy povinné; telefon a poznámku nastavíte jako povinné, nepovinné nebo skryté. Návštěvník musí potvrdit, že se seznámil se zásadami ochrany osobních údajů - verze zásad se k rezervaci uloží."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "U procedur a služeb zapněte upozornění, ať do poznámky nepíší zdravotní údaje (zvláštní kategorie osobních údajů podle GDPR). Ptejte se jen na údaje, které opravdu potřebujete."
+            }
+          ]
+        },
+        {
+          "heading": "06. Smazání",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Smazat jde jen událost bez nadcházejících rezervací - smaže se i se všemi minulými rezervacemi. Událost, kterou už nechcete nabízet, ale chcete si ponechat její rezervace, archivujte. Více událostí najednou smažete výběrem v tabulce (Akce → Smazat vybrané); události s nadcházejícími rezervacemi se přeskočí a dozvíte se jejich počet."
+            }
+          ]
+        },
+        {
+          "heading": "07. Texty v jazycích",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Název, popis, místo, text pozastavení a text v potvrzení se zadávají pro každý jazyk rezervací – lišta jazyků nad kartami (jen když rezervace mají víc jazyků). Čeština je výchozí: český název je povinný a prázdný text jiného jazyka nahradí český (pole ho ukazuje šedě). Jazyk, kterému text chybí, má na liště oranžové číslo; chybějící texty zapnutých jazyků ukazuje i oranžové číslo v menu u Rezervačních událostí. Ostatní nastavení (časy, kapacita, formulář) platí pro všechny jazyky."
+            }
+          ]
+        },
+        {
+          "heading": "08. Kdo smí co",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Stránka i nastavení událostí: oprávnění booking-events-manage."
+            }
+          ]
+        }
+      ]
+    },
+    "booking-texts": {
+      "navLabel": "Texty rezervací",
+      "header": "JS Rezervace - Texty rezervací",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Stránka Texty rezervací spravuje texty veřejných stránek rezervací ve všech jazycích (nadpisy, tlačítka, formulář, hlášky), jazyky rezervací a názvy stránek rezervací v prohlížeči."
+            },
+            {
+              "type": "text",
+              "content": "Ovládání je stejné jako u stránky Texty webu (aplikace Web) – kapitoly Překlady a Názvy stránek tam popisují každý krok ([nápověda Texty webu](kb:edit-website)). Zde jen to, co je pro rezervace jiné."
+            }
+          ]
+        },
+        {
+          "key": "tab-translations",
+          "heading": "01. Záložka Překlady",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Řada jazyků rezervací – přidání jazyka z centrálních jazyků ([Core → Jazyky](/admin/core/languages)); přidaný jazyk je vypnutý. Zapnout jde jen kompletní jazyk: okno Jazyky napíše, co chybí – texty, názvy stránek, texty rezervačních událostí, text pozastavení a e-maily návštěvníkům; každá položka je odkaz na místo, kde se doplní. Čeština je výchozí jazyk.",
+                "Jazyk je i v adrese veřejných stránek, například /cs/booking česky a /en/booking anglicky – stejně jako u webu a e-shopu.",
+                "Tabulka s čitelnou cestou textu a pod ní přesným klíčem, hledání, řádek se statistikou a přepínač Chybí; stažení a nahrání JSON pro překladatele; Uložit uloží změněné texty aktuálního jazyka.",
+                "Texty událostí (název, popis, místo, text pozastavení, text v potvrzení) se překládají v nastavení každé události (Rezervační události → událost → lišta jazyků), texty e-mailů v Nastavení → Texty e-mailů."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "tab-page_titles",
+          "heading": "02. Záložka Názvy stránek",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Seznam událostí",
+                  "text": "Stránka /booking."
+                },
+                {
+                  "title": "Rezervace termínu",
+                  "text": "Stránka jedné události (i přes tajný odkaz). V záložce prohlížeče se před tento název přidá název události."
+                },
+                {
+                  "title": "Zrušení rezervace",
+                  "text": "Stránka odkazu na zrušení z e-mailu."
+                },
+                {
+                  "title": "Údržba rezervací",
+                  "text": "Stránka údržby."
+                },
+                {
+                  "title": "Ochrana osobních údajů",
+                  "text": "Zásady ochrany osobních údajů v rozložení rezervací (/booking/privacy-policy)."
+                },
+                {
+                  "title": "Stránka nenalezena",
+                  "text": "Neznámá adresa pod /booking."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Zvolte jazyk, upravte název a uložte. Prázdný název se návštěvníkům ukáže jako „Cannot load text“."
+            }
+          ]
+        },
+        {
+          "key": "public-pages",
+          "heading": "03. Veřejné stránky",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Návštěvníci vidí rezervace vždy s jazykem v adrese (/cs/booking, /en/booking …); přepínač jazyka je v patičce. Texty těchto stránek jsou na záložce Překlady (skupiny Hlavička, Patička, Seznam událostí, Stránka události, Formulář, Chyby, Zrušení rezervace …)."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Seznam událostí",
+                  "text": "/booking – veřejné události (aktivní i pozastavené s označením). Události jen s odkazem tu nejsou."
+                },
+                {
+                  "title": "Stránka události",
+                  "text": "/booking/{slug} veřejné události nebo tajný odkaz /booking/link/{token}. Tajný odkaz zůstává tajným odkazem – nikdy se nepřevede na adresu se slugem a vyhledávače ho neindexují."
+                },
+                {
+                  "title": "Výběr termínu",
+                  "text": "Délka (režim délky), počet osob (kapacita v osobách), měsíční kalendář dnů, které jde rezervovat, a volné časy dne. Časy jsou v časovém pásmu instalace."
+                },
+                {
+                  "title": "Formulář",
+                  "text": "Jméno, e-mail, telefon a poznámka podle nastavení události, upozornění na zdravotní údaje, potvrzení zásad ochrany osobních údajů (otevřou se na nové kartě, vyplněný formulář zůstane; Rezervovat jde stisknout až po potvrzení) a ochrana proti robotům."
+                },
+                {
+                  "title": "Zrušení rezervace",
+                  "text": "/booking/cancel/{token} z potvrzovacího e-mailu – jen událost, termín, místo a počet osob (nikdy jméno ani e-mail), lhůta a tlačítko s potvrzením."
+                },
+                {
+                  "title": "Údržba a pozastavení",
+                  "text": "Při údržbě vede každá stránka na /booking/maintenance a po zapnutí se návštěvník vrátí, odkud přišel (i na tajný odkaz). Pozastavená událost nebo všechny rezervace ukáží text pozastavení – vlastní, nebo výchozí text jazyka."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Patička ukazuje provozovatele (název firmy, adresu, IČO, DIČ) a kontakty z profilu firmy (Core → Firemní profil) a odkaz na zásady ochrany osobních údajů. Stránky rezervací nic neměří – nemají lištu cookies ani analytiku."
+            }
+          ]
+        },
+        {
+          "heading": "04. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "booking-settings-view"
+                },
+                {
+                  "title": "Úprava textů a jazyků",
+                  "text": "booking-settings-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "booking-settings": {
+      "navLabel": "Nastavení",
+      "header": "JS Rezervace - Nastavení",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Pozastavení všech rezervací najednou (se zprávou pro návštěvníky ve všech jazycích rezervací) a e-maily návštěvníkům – potvrzení a zrušení rezervace v jazyce návštěvníka."
+            }
+          ]
+        },
+        {
+          "key": "update",
+          "heading": "01. Pozastavení rezervací",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Vypnutím Přijímat nové rezervace pozastavíte všechny události: stránky se dál zobrazí se zprávou pro návštěvníky, ale formulář nic nepřijme. Stávající rezervace zůstávají a zrušení odkazem z e-mailu funguje dál. Pozastavení i obnovení se zapíše do logu."
+            },
+            {
+              "type": "text",
+              "content": "Zprávu pro návštěvníky napíšete pro každý jazyk rezervací zvlášť (lišta jazyků nad polem; jazyk s chybějící zprávou má oranžové číslo). Prázdná zpráva = výchozí text veřejných stránek v jazyce návštěvníka."
+            },
+            {
+              "type": "note",
+              "highlight": "Pozastavení, nebo údržba?",
+              "content": "Údržba (stránka Aplikace nebo nástěnka) vypne veřejné stránky úplně. Pozastavit jde i jednu událost - stavem Pozastavená v jejím nastavení."
+            }
+          ]
+        },
+        {
+          "key": "update-texts",
+          "heading": "02. E-maily návštěvníkům",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Záložka Texty e-mailů → Upravit texty e-mailů otevře stejný editor, jako mají e-maily objednávek: pro každý jazyk předmět, nadpis, pozdrav, úvod, popisky shrnutí, tlačítko a lhůtu zrušení, závěr a texty e-mailu o zrušení (zrušil návštěvník / zrušili jsme my, důvod). Do textů vložíte {name} (jméno návštěvníka) a {event} (název události v jazyce návštěvníka); shrnutí rezervace, kalendář (.ics) a odkaz na zrušení se doplní samy. E-mail o zrušení obsahuje i zrušení položky kalendáře."
+            },
+            {
+              "type": "note",
+              "highlight": "Jazyk e-mailu",
+              "content": "Návštěvník dostane e-mail v jazyce stránky, na které rezervoval; u rezervace zadané administrací v jazyce, který zvolíte v okně Nová rezervace. Čeština musí být vyplněná celá (jinak nejde uložit), prázdný text jiného jazyka nahradí český. Chybějící texty ukazuje tečka záložky a menu (oranžová = zapnutý jazyk, šedá = připravovaný)."
+            }
+          ]
+        },
+        {
+          "heading": "03. Texty a názvy stránek",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Texty veřejných stránek rezervací, jejich názvy v prohlížeči a jazyky rezervací jsou na stránce [Texty rezervací](/admin/booking/texts)."
+            }
+          ]
+        },
+        {
+          "heading": "04. Zásady ochrany osobních údajů",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Formulář rezervace odkazuje na zásady ochrany osobních údajů a ukládá jejich verzi k rezervaci. Doplňte do zásad (Právní dokumenty) odstavec o rezervacích – například:"
+            },
+            {
+              "type": "note",
+              "highlight": "Vzor",
+              "content": "Rezervace termínu: zpracováváme jméno, e-mail, případně telefon a poznámku, abychom rezervaci vyřídili a poslali potvrzení (čl. 6 odst. 1 písm. b GDPR – plnění smlouvy / jednání o ní). Je-li u události zapnutý limit rezervací z jedné IP adresy, ukládáme jen otisk IP adresy, ze kterého adresu zjistit nejde, a to do zrušení nebo konce rezervace (ochrana před zabíráním termínů – oprávněný zájem, čl. 6 odst. 1 písm. f). Jméno, e-mail, telefon a poznámku uchováváme 12 měsíců po termínu, pak je smažeme. Do poznámky prosím neuvádějte zdravotní údaje."
+            }
+          ]
+        },
+        {
+          "heading": "05. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "booking-settings-view"
+                },
+                {
+                  "title": "Úprava",
+                  "text": "booking-settings-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "booking-logs": {
+      "navLabel": "Logy",
+      "header": "JS Rezervace - Logy",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Log rezervací je historie akcí: nové, upravené a zrušené rezervace, změny událostí a jejich odkazů, pozastavení, údržba, exporty a chyby."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Záznamy nejde upravit ani smazat. Popisy záznamů rezervací neobsahují jména ani e-maily návštěvníků - jen čísla rezervací."
+            }
+          ]
+        },
+        {
+          "heading": "01. Práce s logem",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Záznamy filtrujete podle uživatele, události, modulu a IP adresy, otevřete detail s technickými daty a exportujete - stejně jako v Logy systému."
+            },
+            {
+              "type": "note",
+              "highlight": "Typické dotazy",
+              "content": "Kdo zrušil rezervaci? - událost Zrušení rezervace. Kdo změnil časy? - Úprava události (v popisu jsou změněná pole). Kdy byly rezervace pozastavené? - Pozastavení rezervací."
+            }
+          ]
+        },
+        {
+          "heading": "02. Kdo stránku vidí",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Oprávnění Zobrazit historii logů rezervací (booking-view-logs)."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -22,6 +22,7 @@ use App\Models\Legal\SiteSetting;
 use App\Support\Mail\CompanyContactInfo;
 use App\Models\Legal\SocialLink;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -343,5 +344,31 @@ class SiteConfigurationTest extends TestCase
         $this->assertSame(['cz' => 'Úvod x', 'en' => 'Home', 'de' => str_repeat('d', 110)], $public['web.home']);
         $this->assertSame(['cz' => 'Košík'], $public['shop.cart']);
         $this->assertSame([], $public['web.about']);
+    }
+
+    /**
+     * @description A page whose title row is not in the database yet (a new application before its
+     *   base data is seeded) gets the default title of its application; a stored row wins over the
+     *   default. The application is any registered one (the core depends on none).
+     * @input Empty legal_page_titles; first default title of the registered seeders; then that
+     *   row stored with its own Czech title.
+     * @output Default title_i18n (filled texts); then only the stored title.
+     */
+    public function test_public_titles_fall_back_to_the_defaults_of_the_applications(): void
+    {
+        DB::table('legal_page_titles')->delete();
+        $default = collect(\App\Support\Apps\AppRegistry::baseDataSeeders())
+            ->flatMap(fn (string $seeder) => $seeder::pageTitles())->first();
+        if ($default === null) {
+            $this->markTestSkipped('No registered application has page titles.');
+        }
+        $key = "{$default['area']}.{$default['page_key']}";
+        $filled = array_filter($default['title_i18n'], fn ($value) => is_string($value) && $value !== '');
+
+        $this->assertSame($filled, $this->getJson('/api/public/legal/page-titles')->assertOk()->json('data')[$key] ?? null);
+
+        DB::table('legal_page_titles')->insert(['area' => $default['area'], 'page_key' => $default['page_key'],
+            'route_path' => $default['route_path'], 'title_i18n' => json_encode(['cz' => 'Vlastní']), 'sort_order' => 1, 'updated_at' => now()]);
+        $this->assertSame(['cz' => 'Vlastní'], $this->getJson('/api/public/legal/page-titles')->assertOk()->json('data')[$key] ?? null);
     }
 }

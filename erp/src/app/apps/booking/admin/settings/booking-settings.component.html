@@ -1,0 +1,102 @@
+<!--
+    @file: booking-settings.component.html
+    @path: src/app/apps/booking/admin/settings/booking-settings.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page "Nastavení rezervací" in two tabs: Obecné (the pause of all reservations
+        with its message per language - a language bar with more languages - and the place of the
+        maintenance switch) and Texty e-mailů (what the e-mails say, the button of the shared
+        e-mail editor, a note when texts are missing). The tabs are only hidden ([hidden]), so
+        unsaved edits survive a switch.
+-->
+<div class="bs-settings">
+  <app-page-header [title]="t('header')" [subtitle]="t('subtitle')"></app-page-header>
+
+  <app-row-button-builder class="bs-tabs" kind="tabs" [stretch]="true" [items]="tabItems" [active]="tab"
+                          [ariaLabel]="t('tabs_label')" (selected)="switchTab($event)" />
+
+  <!-- Tab Obecné -->
+  <div class="bs-panel" [hidden]="tab !== 'general'">
+    <section class="bs-card" aria-labelledby="bs-pause-title">
+      <header class="bs-card-head">
+        <h2 class="bs-card-title" id="bs-pause-title">{{ t('pause_section') }}</h2>
+        @if (stored) {
+          <span class="bs-chip" [class.bs-chip--off]="!stored.is_accepting" role="status">{{ stored.is_accepting ? t('state_accepting') : t('state_paused') }}</span>
+        }
+      </header>
+      @if (stored) {
+        <form class="bs-body" (ngSubmit)="savePause()" novalidate>
+          <p class="bs-hint">{{ t('pause_hint') }}</p>
+          <label class="bs-check">
+            <input type="checkbox" name="accepting" [(ngModel)]="accepting" [disabled]="!canUpdate">
+            <span><strong>{{ t('field_accepting') }}</strong><small>{{ t('field_accepting_hint') }}</small></span>
+          </label>
+          @if (!accepting) {
+            <div class="bs-field">
+              <span class="bs-label" id="bs-pause-label">{{ t('field_pause_message') }}</span>
+              @if (languages.length > 1) {
+                <app-row-button-builder class="bs-langs" size="sm" [items]="langItems" [active]="lang" [ariaLabel]="t('lang_label')" (selected)="switchLang($event)" />
+              }
+              <textarea class="bs-input" name="pause_message" [(ngModel)]="pauseTexts[lang]" maxlength="500" rows="3" [disabled]="!canUpdate"
+                        aria-labelledby="bs-pause-label" [placeholder]="pausePlaceholder" [class.bs-input--missing]="isPauseMissing()"></textarea>
+              <small class="bs-hint">{{ t('field_pause_message_hint') }}</small>
+            </div>
+          }
+          @if (canUpdate) {
+            <div class="bs-actions">
+              <button type="submit" class="bs-btn bs-btn--primary" [disabled]="!pauseDirty || saving">{{ saving ? t('saving') : t('save') }}</button>
+            </div>
+          }
+        </form>
+      } @else {
+        <p class="bs-body bs-hint">{{ t('loading') }}</p>
+      }
+    </section>
+
+    <section class="bs-card" aria-labelledby="bs-more-title">
+      <header class="bs-card-head"><h2 class="bs-card-title" id="bs-more-title">{{ t('more_title') }}</h2></header>
+      <ul class="bs-links">
+        <li><a routerLink="/admin/booking/texts">{{ t('more_texts') }}</a><span>{{ t('more_texts_hint') }}</span></li>
+        @if (canMaintain) {
+          <li><a routerLink="/admin/core/apps">{{ t('more_maintenance') }}</a><span>{{ t('more_maintenance_hint') }}</span></li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <!-- Tab Texty e-mailů -->
+  <div class="bs-panel" [hidden]="tab !== 'emails'">
+    <section class="bs-card" aria-labelledby="bs-texts-title">
+      <header class="bs-card-head">
+        <h2 class="bs-card-title" id="bs-texts-title">{{ t('texts_section') }}</h2>
+        @if (emailTone) {
+          <span class="bs-chip bs-chip--off" [class.bs-chip--grey]="emailTone === 'preparing'" role="status">{{ t(emailTone === 'attention' ? 'texts_missing' : 'texts_preparing') }}</span>
+        }
+      </header>
+      <div class="bs-body">
+        <p class="bs-hint">{{ t('texts_hint') }}</p>
+        <ul class="bs-mails">
+          <li><strong>{{ t('texts_mail_confirm') }}</strong><span>{{ t('texts_mail_confirm_hint') }}</span></li>
+          <li><strong>{{ t('texts_mail_cancel') }}</strong><span>{{ t('texts_mail_cancel_hint') }}</span></li>
+        </ul>
+        @if (canUpdate) {
+          <div class="bs-actions">
+            <button type="button" class="bs-btn bs-btn--primary" (click)="openEmailEditor()">{{ t('texts_edit') }}</button>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</div>
+
+@if (showEmailEditor) {
+  <app-email-template-editor
+    endpoint="booking/settings/email-template"
+    fieldPrefix="booking_email"
+    i18nSection="booking-settings"
+    languagesEndpoint="languages/booking"
+    [rows]="emailRows"
+    [initialLang]="emailLang"
+    (closed)="closeEmailEditor()" />
+}

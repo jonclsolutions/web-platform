@@ -14,7 +14,7 @@
  *                          language, with hreflang alternates and x-default.
  *   The proxy (deploy/docker/Caddyfile) sends exactly these three paths here; routes/seo.php,
  *   without the `api` prefix and without the session middleware (no cookie).
- * @dependencies AppRegistry (applications: servesSiteRoot, sitemapPaths, availability),
+ * @dependencies AppRegistry (applications: servesSiteRoot, sitemapPaths, robotsDisallowed, availability),
  *   TranslationController::activeLanguageCodes(), PublicLanguage, config('app.frontend_url').
  * @note The root redirect is temporary (302) and varies by Accept-Language: it depends on the
  *   visitor. A concrete address is never redirected by language - only the frontend shows a
@@ -33,7 +33,8 @@ use Illuminate\Http\Response;
 
 class PublicSeoController extends Controller
 {
-    /** @description Paths search engines should not crawl (private links, sign-in, utility pages). */
+    /** @description Paths search engines should not crawl (private links, sign-in, utility pages);
+     *  the applications add their own (AppManifest::robotsDisallowed()). */
     private const DISALLOWED = ['/admin', '/auth/', '/*/projects/', '/*/maintenance', '/*/shop/cart', '/*/shop/checkout'];
 
     /**
@@ -56,14 +57,19 @@ class PublicSeoController extends Controller
     }
 
     /**
-     * @description Crawling rules: everything except the private / utility pages; the sitemap.
+     * @description Crawling rules: everything except the private / utility pages of the core and of
+     *   the installed applications (AppManifest::robotsDisallowed()); the sitemap.
      * @return Response text/plain.
      * @note The API (`/api/…`) stays allowed - search engines render the pages with its data.
      */
     public function robots(): Response
     {
         $lines = ['User-agent: *'];
-        foreach (self::DISALLOWED as $path) {
+        $paths = self::DISALLOWED;
+        foreach (AppRegistry::apps() as $app) {
+            array_push($paths, ...$app->robotsDisallowed());
+        }
+        foreach (array_values(array_unique($paths)) as $path) {
             $lines[] = 'Disallow: ' . $path;
         }
         $lines[] = '';

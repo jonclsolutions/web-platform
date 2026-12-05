@@ -1,0 +1,279 @@
+<!--
+    @file: booking-event.component.html
+    @path: src/app/apps/booking/public/event/booking-event.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the page of a reservation event: heading with the chips of the place
+        and of the one length (label only for the screen readers - no dangling colon when the texts
+        are missing) and the description, the pause, step 1 (length, persons, month calendar, free times of the day),
+        step 2 (the chosen time and the form with the privacy policy - a link to a new tab, so the
+        filled form stays - and the captcha; the button works once the policy is acknowledged), the
+        summary of a finished reservation; loading, missing event and error states.
+    @dependencies: BookingEventComponent
+-->
+<section class="bk-page">
+  @if (!viaLink) {
+    <a routerLink="/booking" class="bk-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>{{ t?.back }}</a>
+  }
+
+  @switch (state) {
+    @case ('loading') {
+      <div class="bk-spinner" role="status" [attr.aria-label]="tx('list', 'loading')"></div>
+    }
+    @case ('not_found') {
+      <div class="bk-card be-missing">
+        <h1 class="bk-title">{{ t?.not_found_heading }}</h1>
+        <p class="bk-lead">{{ t?.not_found_text }}</p>
+        <a routerLink="/booking" class="bk-btn">{{ tx('cancel', 'back') }}</a>
+      </div>
+    }
+    @case ('error') {
+      <p class="bk-alert" role="alert">{{ tx('errors', 'generic') }}</p>
+    }
+    @default {
+      @if (event) {
+        <header class="be-head">
+          <h1 class="bk-title">{{ event.name }}</h1>
+          @if (event.location || fixedDuration) {
+            <ul class="be-meta">
+              @if (event.location) {
+                <li class="be-chip be-location"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="bk-sr">{{ srLabel(tx('summary', 'location_label')) }}</span>{{ event.location }}</li>
+              }
+              @if (fixedDuration) {
+                <li class="be-chip be-fixed"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="bk-sr">{{ srLabel(t?.duration_label) }}</span>{{ durationLabel(fixedDuration) }}</li>
+              }
+            </ul>
+          }
+          @if (event.description) {
+            <p class="bk-lead be-description">{{ event.description }}</p>
+          }
+        </header>
+
+        @if (done) {
+          <div class="bk-card be-done" role="status">
+            <h2 class="bk-card-title be-focus" id="be-done" tabindex="-1">{{ tx('success', 'heading') }}</h2>
+            <p>{{ tx('success', 'text', { email: done.email }) }}</p>
+            <dl class="bk-summary">
+              <div><dt>{{ tx('summary', 'event_label') }}</dt><dd>{{ done.event }}</dd></div>
+              <div><dt>{{ tx('summary', 'when_label') }}</dt><dd>{{ done.when }}</dd></div>
+              @if (done.location) {
+                <div><dt>{{ tx('summary', 'location_label') }}</dt><dd>{{ done.location }}</dd></div>
+              }
+              @if (event.capacity_unit === 'persons') {
+                <div><dt>{{ tx('summary', 'persons_label') }}</dt><dd>{{ done.persons }}</dd></div>
+              }
+            </dl>
+            <p class="bk-muted">{{ done.cancelUntil ? tx('success', 'cancel_until', { deadline: done.cancelUntil }) : tx('success', 'no_cancel') }}</p>
+            <button type="button" class="bk-btn bk-btn--ghost" (click)="another()">{{ tx('success', 'another') }}</button>
+          </div>
+        } @else if (!event.accepting) {
+          <div class="bk-card be-paused">
+            <h2 class="bk-card-title">{{ t?.paused_heading }}</h2>
+            <p class="bk-alert bk-alert--warning">{{ pauseText }}</p>
+          </div>
+        } @else {
+          <div class="be-steps">
+            <!-- Step 1: the time -->
+            <div class="bk-card be-step">
+              <h2 class="bk-card-title be-step-title be-focus" id="be-time" tabindex="-1"><span class="be-step-num">1</span>{{ t?.step_time }}</h2>
+
+              @if (noticeKey) {
+                <p class="bk-alert be-notice be-focus" role="alert" tabindex="-1">{{ tx('errors', noticeKey) }}</p>
+              }
+
+              @if ((event.mode === 'duration' && event.durations.length > 1) || (event.capacity_unit === 'persons' && event.max_persons > 1)) {
+                <div class="be-options">
+                  @if (event.mode === 'duration' && event.durations.length > 1) {
+                    <label class="bk-field">
+                      <span>{{ t?.duration_label }}</span>
+                      <select class="bk-input" name="duration" [value]="duration" (change)="setDuration($any($event.target).value)">
+                        @for (minutes of event.durations; track minutes) {
+                          <option [value]="minutes" [selected]="minutes === duration">{{ durationLabel(minutes) }}</option>
+                        }
+                      </select>
+                    </label>
+                  }
+                  @if (event.capacity_unit === 'persons' && event.max_persons > 1) {
+                    <label class="bk-field">
+                      <span>{{ t?.persons_label }}</span>
+                      <select class="bk-input" name="persons" [value]="persons" (change)="setPersons($any($event.target).value)">
+                        @for (count of personOptions; track count) {
+                          <option [value]="count" [selected]="count === persons">{{ count }}</option>
+                        }
+                      </select>
+                    </label>
+                  }
+                </div>
+              }
+
+              @if (selectedSlot) {
+                <div class="be-chosen">
+                  <div class="be-chosen-text">
+                    <span class="bk-muted">{{ t?.selected }}</span>
+                    <strong class="be-chosen-when">{{ selectedWhen }}</strong>
+                  </div>
+                  <button type="button" class="bk-btn bk-btn--ghost be-change" (click)="changeSlot()">{{ t?.change }}</button>
+                </div>
+              } @else {
+                <div class="be-picker">
+                  <div class="be-calendar" [attr.aria-label]="t?.calendar_label" role="group">
+                    <div class="be-month">
+                      <button type="button" class="be-nav" [disabled]="!canPrev" (click)="moveMonth(-1)" [attr.aria-label]="t?.prev_month">‹</button>
+                      <span class="be-month-title" aria-live="polite">{{ monthLabel }}</span>
+                      <button type="button" class="be-nav" [disabled]="!canNext" (click)="moveMonth(1)" [attr.aria-label]="t?.next_month">›</button>
+                    </div>
+                    <div class="be-weekdays" aria-hidden="true">
+                      @for (name of weekdays; track $index) {
+                        <span>{{ name }}</span>
+                      }
+                    </div>
+                    @for (week of weeks; track $index) {
+                      <div class="be-week">
+                        @for (cell of week; track $index) {
+                          @if (cell.date) {
+                            <button type="button" class="be-day"
+                              [class.be-day--free]="dayState(cell.date) === 'free'"
+                              [class.be-day--selected]="cell.date === selectedDay"
+                              [disabled]="dayState(cell.date) !== 'free'"
+                              [attr.aria-pressed]="cell.date === selectedDay"
+                              [attr.aria-label]="dayLabel(cell.date)"
+                              (click)="selectDay(cell.date)">{{ cell.day }}</button>
+                          } @else {
+                            <span class="be-day be-day--blank" aria-hidden="true"></span>
+                          }
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  <div class="be-times">
+                    @if (loadingTimes) {
+                      <div class="bk-spinner" role="status" [attr.aria-label]="t?.loading_times"></div>
+                    } @else if (timesFailed) {
+                      <p class="bk-alert" role="alert">{{ tx('errors', 'generic') }}</p>
+                      <button type="button" class="bk-btn bk-btn--ghost be-retry" (click)="retryTimes()">{{ tx('list', 'retry') }}</button>
+                    } @else if (monthEmpty) {
+                      <p class="be-empty">{{ t?.no_times_month }}</p>
+                    } @else if (!selectedDay) {
+                      <p class="be-empty">{{ t?.pick_day }}</p>
+                    } @else {
+                      <h3 class="be-times-heading">{{ timesHeading }}</h3>
+                      @if (slotsOfDay.length) {
+                        <ul class="be-slots">
+                          @for (slot of slotsOfDay; track slot.starts_at) {
+                            <li>
+                              <button type="button" class="be-slot" [class.be-slot--full]="!slot.free" [disabled]="!slot.free" (click)="selectSlot(slot)">
+                                <span class="be-slot-time">{{ slot.start }}–{{ slot.end }}</span>
+                                @if (!slot.free) {
+                                  <span class="be-slot-note">{{ t?.full }}</span>
+                                } @else if (placesLeft(slot)) {
+                                  <span class="be-slot-note">{{ placesLeft(slot) }}</span>
+                                }
+                              </button>
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <p class="be-empty">{{ t?.no_times_day }}</p>
+                      }
+                    }
+                    @if (zoneNote) {
+                      <p class="bk-hint be-zone">{{ zoneNote }}</p>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- Step 2: the details of the visitor -->
+            @if (selectedSlot) {
+              <div class="bk-card be-step">
+                <h2 class="bk-card-title be-step-title be-focus" id="be-details" tabindex="-1"><span class="be-step-num">2</span>{{ t?.step_details }}</h2>
+                <form class="be-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+                  <div class="be-row">
+                    <label class="bk-field">
+                      <span>{{ tx('form', 'name') }} <span class="bk-req">*</span></span>
+                      <input class="bk-input" name="name" formControlName="name" autocomplete="name" [attr.maxlength]="160"
+                        [class.bk-input--error]="fieldError('name')">
+                      @if (fieldError('name')) {
+                        <small class="bk-error">{{ fieldError('name') }}</small>
+                      }
+                    </label>
+                    <label class="bk-field">
+                      <span>{{ tx('form', 'email') }} <span class="bk-req">*</span></span>
+                      <input class="bk-input" type="email" name="email" formControlName="email" autocomplete="email" [attr.maxlength]="190"
+                        [class.bk-input--error]="fieldError('email')">
+                      @if (fieldError('email')) {
+                        <small class="bk-error">{{ fieldError('email') }}</small>
+                      }
+                    </label>
+                  </div>
+                  @if (shows('phone')) {
+                    <label class="bk-field">
+                      <span>{{ tx('form', 'phone') }}
+                        @if (requires('phone')) {
+                          <span class="bk-req">*</span>
+                        } @else {
+                          @if (tx('form', 'optional')) {
+                            <span class="bk-optional">({{ tx('form', 'optional') }})</span>
+                          }
+                        }
+                      </span>
+                      <input class="bk-input" type="tel" name="phone" formControlName="phone" autocomplete="tel" [attr.maxlength]="phoneMax"
+                        [class.bk-input--error]="fieldError('phone')">
+                      @if (fieldError('phone')) {
+                        <small class="bk-error">{{ fieldError('phone') }}</small>
+                      }
+                    </label>
+                  }
+                  @if (shows('note')) {
+                    <label class="bk-field">
+                      <span>{{ tx('form', 'note') }}
+                        @if (requires('note')) {
+                          <span class="bk-req">*</span>
+                        } @else {
+                          @if (tx('form', 'optional')) {
+                            <span class="bk-optional">({{ tx('form', 'optional') }})</span>
+                          }
+                        }
+                      </span>
+                      <textarea class="bk-input" name="note" formControlName="note" rows="4" [attr.maxlength]="noteMax"
+                        [class.bk-input--error]="fieldError('note')"></textarea>
+                      @if (event.note_health_warning) {
+                        <small class="bk-hint be-health">{{ tx('form', 'health_warning') }}</small>
+                      }
+                      @if (fieldError('note')) {
+                        <small class="bk-error">{{ fieldError('note') }}</small>
+                      }
+                    </label>
+                  }
+                  <div class="bk-field">
+                    <label class="bk-check">
+                      <input type="checkbox" name="privacy" formControlName="privacy">
+                      <span>{{ tx('form', 'privacy_ack') }}
+                        <a routerLink="/booking/privacy-policy" target="_blank" rel="noopener" class="bk-link be-privacy">{{ tx('form', 'privacy_link') }}</a>
+                        <span class="bk-req">*</span></span>
+                    </label>
+                    @if (fieldError('privacy')) {
+                      <small class="bk-error">{{ fieldError('privacy') }}</small>
+                    }
+                  </div>
+
+                  <app-captcha theme="dark" [loadErrorText]="tx('errors', 'captcha_load')" />
+
+                  @if (errorKey) {
+                    <p class="bk-alert be-error" role="alert">{{ tx('errors', errorKey) }}</p>
+                  }
+                  <button type="submit" class="bk-btn bk-btn--block be-submit" [disabled]="!canSubmit">
+                    {{ submitting ? tx('form', 'submitting') : tx('form', 'submit') }}
+                  </button>
+                </form>
+              </div>
+            }
+          </div>
+        }
+      }
+    }
+  }
+</section>

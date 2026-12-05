@@ -1,0 +1,135 @@
+/*
+    @file: booking-layout.component.css
+    @path: src/app/apps/booking/public/layout/booking-layout.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Layout of the reservation pages - the page grid background, the fixed header
+        (blurred), the page area and the footer in the look of the public website.
+    @dependencies: booking-theme.css (tokens)
+*/
+
+/*
+    @module: Shell
+    @description: Full-height column with the grid background of the public website.
+    @usage: .bk-shell > header.bk-header + main.bk-main + footer.bk-footer
+*/
+.bk-shell {
+  min-height: 100vh; display: flex; flex-direction: column;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.bk-main { flex: 1 0 auto; }
+
+/*
+    @module: Header
+    @description: Fixed bar with the logo and the title of the pages, contacts on the right.
+    @usage: header.bk-header > .bk-header-inner > a.bk-brand + .bk-header-contact
+*/
+.bk-header {
+  position: fixed; inset: 0 0 auto 0; z-index: 40; height: 72px;
+  background: rgba(13, 13, 27, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.bk-header-inner {
+  /* the same column as the footer (1200px + gutters) - the logo above the company name */
+  max-width: 1248px; height: 100%; margin: 0 auto; padding: 0 24px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.bk-brand { display: inline-flex; align-items: center; gap: 12px; color: var(--heading); text-decoration: none; min-width: 0; }
+.bk-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.bk-logo { height: 36px; width: auto; max-width: 150px; object-fit: contain; }
+.bk-brand-title {
+  font-family: var(--ff-heading); font-weight: 600; font-size: 1.05rem; padding-left: 12px;
+  border-left: 1px solid var(--border-mid); white-space: nowrap;
+}
+.bk-header-contact { display: flex; gap: 18px; font-size: 0.9rem; }
+.bk-header-contact a { color: var(--text-muted); text-decoration: none; }
+.bk-header-contact a:hover, .bk-header-contact a:focus-visible { color: var(--accent); }
+
+/*
+    @module: Footer
+    @description: The footer of the public website (its look is repeated here - an application never
+        includes the files of another one): grid background with a violet glow at the bottom, the
+        large logo, three columns (operator, links of the reservations, contact) and the bottom bar.
+    @usage: footer.bf > .bf-logo + .bf-top > .bf-inner > .bf-col; .bf-bottom
+*/
+.bf {
+  position: relative; overflow: hidden; background: #0a0a18; color: var(--text);
+  border-top: 1px solid var(--border-mid);
+}
+.bf-grid-bg {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(166, 125, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(166, 125, 255, 0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.bf::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(107, 46, 145, 0.07) 0%, transparent 70%);
+}
+.bf-inner { position: relative; z-index: 1; max-width: 1248px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+.bf-logo { padding-top: 72px; }
+.bf-logo-img { display: block; width: 100%; height: auto; user-select: none; pointer-events: none; }
+
+.bf-top { padding: 72px 0 56px; }
+.bf-top .bf-inner { display: grid; grid-template-columns: 1.6fr 1fr 1.3fr; gap: 40px; align-items: start; }
+.bf-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.bf-col--brand { gap: 24px; }
+.bf-brand-name {
+  display: block; margin-bottom: 10px; font-family: var(--ff-heading); font-size: 1.4rem; font-weight: 700;
+  letter-spacing: -0.01em; color: #fff;
+}
+.bf-tagline { margin: 0; font-size: 0.88rem; line-height: 1.65; color: var(--text-muted); }
+.bf-social { display: flex; gap: 10px; flex-wrap: wrap; }
+.bf-social-link { display: inline-flex; }
+.bf-social-link img { width: 30px; height: 30px; object-fit: contain; }
+.bf-meta { display: flex; flex-direction: column; gap: 6px; padding-top: 20px; border-top: 1px solid var(--border); }
+.bf-meta-item { display: flex; gap: 8px; font-size: 0.8rem; font-weight: 500; }
+.bf-meta-label { min-width: 36px; color: var(--text-muted); font-weight: 400; }
+.bf-heading {
+  margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-family: var(--ff-heading);
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
+}
+.bf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bf-contact { gap: 12px; }
+.bf-link {
+  display: inline-flex; font-size: 0.88rem; line-height: 1.5; color: var(--text-muted); text-decoration: none;
+  overflow-wrap: anywhere; transition: color 0.22s ease, transform 0.15s ease;
+}
+.bf-list > li > .bf-link:hover { color: var(--accent); }
+.bf-col:not(.bf-col--contact) .bf-link:hover { transform: translateX(4px); }
+.bf-link:focus-visible, .bf-bottom-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.bf-contact-item { display: flex; align-items: flex-start; gap: 10px; }
+.bf-icon { display: inline-flex; flex-shrink: 0; width: 18px; margin-top: 4px; color: var(--accent); opacity: 0.8; }
+.bf-address { font-style: normal; font-size: 0.88rem; line-height: 1.6; color: var(--text-muted); white-space: pre-line; }
+
+.bf-bottom { position: relative; z-index: 1; border-top: 1px solid var(--border); padding: 20px 0; }
+.bf-bottom-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.bf-bottom-start { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.bf-copy { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-muted); opacity: 0.75; }
+.bf-bottom-link { font-size: 0.8rem; color: var(--text-muted); text-decoration: none; opacity: 0.65; transition: color 0.22s ease, opacity 0.22s ease; }
+.bf-bottom-link:hover { color: var(--accent); opacity: 1; }
+
+@media (max-width: 900px) {
+  .bf-top .bf-inner { grid-template-columns: 1fr 1fr; gap: 32px 24px; }
+  .bf-col--brand { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+  .bf-inner, .bk-header-inner { padding: 0 16px; }
+  .bf-logo { padding-top: 36px; }
+  .bf-top { padding: 48px 0 36px; }
+  .bf-top .bf-inner { grid-template-columns: 1fr; }
+  .bf-bottom-inner, .bf-bottom-start { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+}
+@media (hover: none) { .bf-col:not(.bf-col--contact) .bf-link:hover { transform: none; } }
+
+@media (max-width: 640px) {
+  .bk-header { height: 60px; }
+  .bk-header-contact { display: none; }
+  .bk-logo { height: 30px; }
+}

@@ -130,10 +130,11 @@ www.{$SITE_DOMAIN} {
 		# same page in Czech, the language they were indexed in: a permanent redirect, so search
 		# engines move their ranking to the new address. Not: the root (language of the visitor,
 		# below), the API, uploads, files, admin / sign-in (no language), the portal and its order
-		# form (private links - the frontend adds the visitor's language) and addresses that
-		# already start with a language (/cs/…, /en/…, /pt-br/…).
+		# form, the secret link of a reservation event and the cancel link of a reservation (private
+		# links - the frontend adds the visitor's language) and addresses that already start with a
+		# language (/cs/…, /en/…, /pt-br/…).
 		@legacy {
-			not path / /api /api/* /storage/* /admin /admin/* /auth/* /projects/* /order_form/* /.well-known/* /up
+			not path / /api /api/* /storage/* /admin /admin/* /auth/* /projects/* /order_form/* /booking/link/* /booking/cancel/* /.well-known/* /up
 			not path_regexp ^/[A-Za-z]{2}(-[A-Za-z]{2,4})?(/|$)
 			not path_regexp \.[A-Za-z0-9]+$
 		}

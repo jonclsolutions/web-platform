@@ -47,6 +47,19 @@ abstract class ModuleBaseDataSeeder extends Seeder
     }
 
     /**
+     * @description Default browser tab titles of the module (data/page_titles.php; [] without the
+     *   file) - the rows the seeder adds, also the titles the public pages get while a row is not
+     *   in the database yet (PageTitleController::publicIndex - a release before its seeding).
+     * @return array<int, array<string, mixed>>
+     */
+    public static function pageTitles(): array
+    {
+        $file = static::moduleDir() . '/data/page_titles.php';
+
+        return is_file($file) ? require $file : [];
+    }
+
+    /**
      * @description Loads one data file of the module (data/<name>.php).
      * @param string $name File name without .php.
      * @return array<mixed>

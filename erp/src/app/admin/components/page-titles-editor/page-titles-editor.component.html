@@ -5,7 +5,8 @@
     @author: JS
     @created: 2026
     @description: Browser page titles of one area: language bar, live tab preview, one input per
-        page; save / discard at the top right of the card header. Logic: page-titles-editor.component.ts.
+        page; save / discard at the top right of the card header; an area without pages (base
+        data not added yet) shows a short note instead of an empty preview. Logic: page-titles-editor.component.ts.
 -->
 <div class="pt-card">
 
@@ -63,90 +64,94 @@
 
       <p class="pt-intro">{{ strings.pt_intro }}</p>
 
-      <!-- Language switch -->
-      @if (languages.length > 1) {
-        <div class="pt-i18n-bar">
-          <span class="pt-i18n-bar-label">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="2" y1="12" x2="22" y2="12"/>
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-            </svg>
-            {{ strings.pt_language_label }}
-          </span>
-          <app-row-button-builder size="sm" [items]="langItems" [active]="lang" [ariaLabel]="strings.pt_language_label" (selected)="switchLang($event)" />
-        </div>
-      }
-
-      <!-- Live browser-tab preview -->
-      <div class="pt-preview" aria-hidden="true">
-        <span class="pt-preview-label">{{ strings.pt_preview_label }}</span>
-        <div class="pt-preview-bar">
-          <div class="pt-preview-tab">
-            @if (faviconSrc) {
-              <img [src]="faviconSrc" class="pt-preview-favicon" alt="">
-            } @else {
-              <span class="pt-preview-favicon pt-preview-favicon--empty"></span>
-            }
-            <span class="pt-preview-text">{{ previewText }}</span>
-            <span class="pt-preview-close">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      @if (!rows.length) {
+        <!-- No pages of the area yet: the base data seeder adds them (deploy / ./dev.sh start). -->
+        <p class="pt-empty" role="status">{{ strings.pt_no_pages }}</p>
+      } @else {
+        <!-- Language switch -->
+        @if (languages.length > 1) {
+          <div class="pt-i18n-bar">
+            <span class="pt-i18n-bar-label">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
               </svg>
+              {{ strings.pt_language_label }}
             </span>
+            <app-row-button-builder size="sm" [items]="langItems" [active]="lang" [ariaLabel]="strings.pt_language_label" (selected)="switchLang($event)" />
           </div>
-        </div>
-      </div>
+        }
 
-      <!-- Titles missing in the edited language (the visitor sees another language instead). -->
-      @if (missingBanner) {
-        <p class="pt-missing-banner" role="status">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          {{ missingBanner }}
-        </p>
-      }
-
-      <!-- One row per page -->
-      <div class="pt-list">
-        @for (row of rows; track row.id) {
-          <div class="pt-row" [class.pt-row--dirty]="isRowDirty(row)">
-            <label class="pt-row-head" [for]="'pt-input-' + row.id">
-              <span class="pt-row-name">{{ labelFor(row) }}</span>
-              <span class="pt-row-path">{{ row.route_path }}</span>
-            </label>
-            <div class="pt-row-field">
-              <input
-                class="pt-input"
-                [class.pt-input--missing]="isMissing(row)"
-                type="text"
-                [id]="'pt-input-' + row.id"
-                [name]="'pt_' + row.id + '_' + lang"
-                [(ngModel)]="row.title_i18n[lang]"
-                [maxlength]="MAX_LENGTH"
-                [readonly]="!canUpdate"
-                [placeholder]="placeholderFor()"
-                (focus)="onFocus(row)"
-                (ngModelChange)="onInput(row)">
-              <span
-                class="pt-counter"
-                [class.pt-counter--warn]="lengthOf(row) > RECOMMENDED_LENGTH"
-                [title]="lengthOf(row) > RECOMMENDED_LENGTH ? strings.pt_too_long_hint : ''">
-                {{ lengthOf(row) }} / {{ RECOMMENDED_LENGTH }}
+        <!-- Live browser-tab preview -->
+        <div class="pt-preview" aria-hidden="true">
+          <span class="pt-preview-label">{{ strings.pt_preview_label }}</span>
+          <div class="pt-preview-bar">
+            <div class="pt-preview-tab">
+              @if (faviconSrc) {
+                <img [src]="faviconSrc" class="pt-preview-favicon" alt="">
+              } @else {
+                <span class="pt-preview-favicon pt-preview-favicon--empty"></span>
+              }
+              <span class="pt-preview-text">{{ previewText }}</span>
+              <span class="pt-preview-close">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
               </span>
             </div>
           </div>
+        </div>
+
+        <!-- Titles missing in the edited language (the visitor sees another language instead). -->
+        @if (missingBanner) {
+          <p class="pt-missing-banner" role="status">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            {{ missingBanner }}
+          </p>
         }
-      </div>
 
-      <p class="pt-hint">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="16" x2="12" y2="12"/>
-          <line x1="12" y1="8" x2="12.01" y2="8"/>
-        </svg>
-        {{ strings.pt_empty_hint }}
-      </p>
+        <!-- One row per page -->
+        <div class="pt-list">
+          @for (row of rows; track row.id) {
+            <div class="pt-row" [class.pt-row--dirty]="isRowDirty(row)">
+              <label class="pt-row-head" [for]="'pt-input-' + row.id">
+                <span class="pt-row-name">{{ labelFor(row) }}</span>
+                <span class="pt-row-path">{{ row.route_path }}</span>
+              </label>
+              <div class="pt-row-field">
+                <input
+                  class="pt-input"
+                  [class.pt-input--missing]="isMissing(row)"
+                  type="text"
+                  [id]="'pt-input-' + row.id"
+                  [name]="'pt_' + row.id + '_' + lang"
+                  [(ngModel)]="row.title_i18n[lang]"
+                  [maxlength]="MAX_LENGTH"
+                  [readonly]="!canUpdate"
+                  [placeholder]="placeholderFor()"
+                  (focus)="onFocus(row)"
+                  (ngModelChange)="onInput(row)">
+                <span
+                  class="pt-counter"
+                  [class.pt-counter--warn]="lengthOf(row) > RECOMMENDED_LENGTH"
+                  [title]="lengthOf(row) > RECOMMENDED_LENGTH ? strings.pt_too_long_hint : ''">
+                  {{ lengthOf(row) }} / {{ RECOMMENDED_LENGTH }}
+                </span>
+              </div>
+            </div>
+          }
+        </div>
 
+        <p class="pt-hint">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          {{ strings.pt_empty_hint }}
+        </p>
+      }
     </div>
   }
 </div>

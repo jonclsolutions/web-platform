@@ -1,0 +1,72 @@
+<!--
+    @file: booking-cancel.component.html
+    @path: src/app/apps/booking/public/cancel/booking-cancel.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the cancel page: summary of the reservation, until when it can be
+        cancelled, the button with the confirmation question, the cancelled / past / closed state,
+        an unknown link; loading and error states.
+    @dependencies: BookingCancelComponent
+-->
+<section class="bk-page bk-page--narrow">
+  @switch (state) {
+    @case ('loading') {
+      <div class="bk-spinner" role="status" [attr.aria-label]="tx('list', 'loading')"></div>
+    }
+    @case ('not_found') {
+      <div class="bk-card bc-missing">
+        <h1 class="bk-title">{{ t?.not_found_heading }}</h1>
+        <p class="bk-lead">{{ t?.not_found_text }}</p>
+        <a routerLink="/booking" class="bk-btn">{{ t?.back }}</a>
+      </div>
+    }
+    @case ('error') {
+      <p class="bk-alert" role="alert">{{ tx('errors', 'generic') }}</p>
+    }
+    @default {
+      @if (info) {
+        <h1 class="bk-title">{{ cancelledNow ? t?.done_heading : t?.heading }}</h1>
+        <p class="bk-lead">{{ cancelledNow ? t?.done_text : t?.lead }}</p>
+        <div class="bk-card">
+          <dl class="bk-summary">
+            <div><dt>{{ tx('summary', 'event_label') }}</dt><dd>{{ info.event }}</dd></div>
+            <div><dt>{{ tx('summary', 'when_label') }}</dt><dd class="bc-when">{{ when }}</dd></div>
+            @if (info.location) {
+              <div><dt>{{ tx('summary', 'location_label') }}</dt><dd>{{ info.location }}</dd></div>
+            }
+            @if (info.persons > 1) {
+              <div><dt>{{ tx('summary', 'persons_label') }}</dt><dd>{{ info.persons }}</dd></div>
+            }
+          </dl>
+
+          @if (errorText) {
+            <p class="bk-alert bc-error" role="alert">{{ errorText }}</p>
+          }
+
+          @if (info.can_cancel) {
+            @if (untilText) {
+              <p class="bk-muted bc-until">{{ untilText }}</p>
+            }
+            @if (confirming) {
+              <div class="bc-confirm" role="alertdialog" aria-labelledby="bc-confirm-text">
+                <p id="bc-confirm-text">{{ t?.confirm }}</p>
+                <div class="bc-actions">
+                  <button type="button" class="bk-btn bc-yes" [disabled]="cancelling" (click)="cancel()">
+                    {{ cancelling ? t?.cancelling : t?.confirm_yes }}
+                  </button>
+                  <button type="button" class="bk-btn bk-btn--ghost bc-no" [disabled]="cancelling" (click)="ask(false)">{{ t?.confirm_no }}</button>
+                </div>
+              </div>
+            } @else {
+              <button type="button" class="bk-btn bc-start" (click)="ask(true)">{{ t?.button }}</button>
+            }
+          } @else if (!cancelledNow && closedText) {
+            <p class="bk-alert bk-alert--warning bc-closed">{{ closedText }}</p>
+          }
+        </div>
+        <a routerLink="/booking" class="bk-back bc-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>{{ t?.back }}</a>
+      }
+    }
+  }
+</section>

@@ -26,6 +26,7 @@ use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
 use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -310,6 +311,39 @@ class TranslationTest extends TestCase
         $this->getJson('/api/translations/web/de?complete=1')->assertOk()
             ->assertExactJson(['data' => ['home' => ['title' => $missing, 'text' => $missing], 'items' => [$missing, $missing]]]);
         $this->getJson('/api/translations/web/de')->assertStatus(404);
+    }
+
+    /**
+     * @description A module without any server copy yet (a new application right after the update,
+     *   before `translations:sync`) gives the visitors the base texts of the release instead of
+     *   nothing; the editors still see the missing file; a language the release has no texts of
+     *   is completed from the Czech structure. The module is any one of the release (the core
+     *   does not depend on a particular application).
+     * @input Empty storage; first seed module with cz.json; GET <module>/cz?complete=1,
+     *   <module>/en?complete=1 (when the seed has en), <module>/cz, <module>/xx?complete=1.
+     * @output cz / en: the text of the seed at the first filled key; stored cz 404; xx: that key
+     *   'Cannot load text'.
+     */
+    public function test_public_texts_of_an_unsynced_module_come_from_the_release(): void
+    {
+        $seedDir = base_path('resources/translations');
+        $module = collect(File::directories($seedDir))->map(fn (string $dir) => basename($dir))
+            ->first(fn (string $name) => File::exists("{$seedDir}/{$name}/cz.json"));
+        if ($module === null) {
+            $this->markTestSkipped('The release has no module with base texts.');
+        }
+        $seed = fn (string $lang) => Arr::dot(json_decode((string) File::get("{$seedDir}/{$module}/{$lang}.json"), true));
+        $cz = $seed('cz');
+        $key = collect($cz)->search(fn ($text) => is_string($text) && trim($text) !== '');
+
+        $this->getJson("/api/translations/{$module}/cz?complete=1")->assertOk()->assertJsonPath("data.{$key}", $cz[$key]);
+        if (File::exists("{$seedDir}/{$module}/en.json")) {
+            $en = $seed('en');
+            $expected = is_string($en[$key] ?? null) && trim($en[$key]) !== '' ? $en[$key] : 'Cannot load text';
+            $this->getJson("/api/translations/{$module}/en?complete=1")->assertOk()->assertJsonPath("data.{$key}", $expected);
+        }
+        $this->getJson("/api/translations/{$module}/cz")->assertStatus(404);
+        $this->getJson("/api/translations/{$module}/xx?complete=1")->assertOk()->assertJsonPath("data.{$key}", 'Cannot load text');
     }
 
     /**

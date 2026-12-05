@@ -1,0 +1,97 @@
+/*
+    @file: booking-settings.component.css
+    @path: src/app/apps/booking/admin/settings/booking-settings.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Layout of the page "Nastavení rezervací": the tabs, the card of the pause with
+        the language bar of its message, the card of the e-mails and the links to the other
+        settings.
+    @dependencies: admin/shared-styles/theme.css (tokens)
+*/
+
+/*
+    @module: Page and cards
+    @description: Column of the page width; cards with a head (title + state chip) and a body.
+    @usage: .bs-settings > app-page-header + section.bs-card > header.bs-card-head + .bs-body
+*/
+.bs-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 860px;
+  font-family: var(--ff, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
+  color: var(--text, var(--color-zinc-900));
+}
+
+/*
+    @module: Tabs
+    @description: Tabs Obecné / Texty e-mailů (full width on a phone); a panel is a column of cards
+        and is hidden by the attribute `hidden` (the flex of the panel must not show it).
+    @usage: app-row-button-builder.bs-tabs, .bs-panel[hidden]
+*/
+.bs-tabs { display: block; }
+.bs-panel { display: flex; flex-direction: column; gap: 16px; }
+.bs-panel[hidden] { display: none; }
+
+.bs-card { border: 1px solid var(--color-zinc-100); border-radius: 14px; background: var(--color-white); }
+.bs-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--color-zinc-100); }
+.bs-card-title { margin: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-zinc-500); }
+.bs-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; margin: 0; }
+
+.bs-chip { padding: 3px 10px; border-radius: 999px; background: var(--color-emerald-50); color: var(--color-emerald-600); font-size: 0.72rem; font-weight: 700; }
+.bs-chip--off { background: var(--color-amber-50); color: var(--color-amber-700); }
+/* only a language being prepared (switched off) lacks texts - not urgent */
+.bs-chip--grey { background: var(--color-zinc-100); color: var(--color-zinc-600); }
+
+/*
+    @module: Fields
+    @description: Hint, check box with a title and a hint, the message, the save button.
+    @usage: .bs-hint, label.bs-check > input + span > strong + small, .bs-field > .bs-label + .bs-langs + .bs-input(--missing),
+        ul.bs-mails > li > strong + span, .bs-actions > .bs-btn(--primary)
+*/
+.bs-hint { margin: 0; font-size: 0.8rem; color: var(--color-zinc-500); line-height: 1.45; }
+.bs-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.bs-check span { display: flex; flex-direction: column; gap: 3px; }
+.bs-check strong { font-size: 0.88rem; }
+.bs-check small { font-size: 0.76rem; color: var(--color-zinc-500); }
+.bs-check input { margin-top: 3px; accent-color: var(--color-zinc-900); }
+
+.bs-field { display: flex; flex-direction: column; gap: 5px; }
+.bs-label { font-size: 0.78rem; font-weight: 600; color: var(--color-zinc-600); }
+.bs-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  resize: vertical;
+}
+.bs-input:focus { outline: 2px solid var(--color-zinc-900); outline-offset: 0; border-color: transparent; }
+/* the message missing in the edited language (the visitors see the Czech one) */
+.bs-input--missing { border-color: var(--color-amber-400, #fbbf24); background: var(--color-amber-50, #fffbeb); }
+.bs-langs { margin-bottom: 4px; }
+
+.bs-actions { display: flex; justify-content: flex-end; gap: 8px; }
+/* the e-mails of the tab Texty e-mailů */
+.bs-mails { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bs-mails li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--color-zinc-100); border-radius: 10px; }
+.bs-mails strong { font-size: 0.86rem; }
+.bs-mails span { font-size: 0.78rem; color: var(--color-zinc-500); line-height: 1.4; }
+.bs-btn { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--color-zinc-200); background: var(--color-white); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.bs-btn--primary { background: var(--color-zinc-900); border-color: var(--color-zinc-900); color: var(--color-white); }
+.bs-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.bs-btn:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+
+/*
+    @module: Other settings
+    @description: Links to the settings kept on their own pages (maintenance).
+    @usage: ul.bs-links > li > a + span
+*/
+.bs-links { list-style: none; margin: 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.bs-links li { display: flex; flex-direction: column; gap: 2px; }
+.bs-links a { font-size: 0.88rem; font-weight: 600; color: var(--color-zinc-900); }
+.bs-links span { font-size: 0.78rem; color: var(--color-zinc-500); }

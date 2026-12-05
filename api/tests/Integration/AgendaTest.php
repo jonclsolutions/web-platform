@@ -109,7 +109,7 @@ class AgendaTest extends TestCase
      *   activation (11-13), lead follow-up Lead A (11-15), coupon start (11-20), Lead Link
      *   follow-up (11-24) + form expiry (11-25), coupon end (11-30); no inactive coupon, finished
      *   or later project, closed lead; each with its neutral icon and a link opening its record
-     *   (`?record=ID`); modules personal, web, shop, project-portal, core; reminders job
+     *   (`?record=ID`); modules personal, web, shop, project-portal, booking, core; reminders job
      *   applicants 3, inquiries 1, e-shop orders 1, low stock 1, overdue projects 1 (Portal),
      *   leads without contact 1 (Lead Old), order without project 1 (Beta), security events 1 -
      *   each linking the list preset of its page.
@@ -120,7 +120,7 @@ class AgendaTest extends TestCase
         $data = $this->getJson(self::RANGE)->assertOk()->json('data');
 
         $this->assertSame('2026-11-11', $data['today']);
-        $this->assertSame(['personal', 'web', 'shop', 'project-portal', 'core'], $data['modules']);
+        $this->assertSame(['personal', 'web', 'shop', 'project-portal', 'booking', 'core'], $data['modules']);
         $this->assertSame([
             ['project_deadline', '2026-11-05', 'Portal', 'danger'],
             ['activation_expiry', '2026-11-13', 'new.admin@x.cz', 'warning'],

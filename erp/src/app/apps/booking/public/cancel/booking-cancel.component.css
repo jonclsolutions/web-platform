@@ -1,0 +1,29 @@
+/*
+    @file: booking-cancel.component.css
+    @path: src/app/apps/booking/public/cancel/booking-cancel.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Cancel page of a reservation - the confirmation box with its two buttons, the
+        notices and the link back to the list.
+    @dependencies: booking-theme.css (tokens, bk-* blocks)
+*/
+
+/*
+    @module: Confirmation
+    @description: The question "really cancel?" in a framed box, the buttons in a row (stacked on
+        a phone).
+    @usage: .bc-confirm > p + .bc-actions > button
+*/
+.bc-confirm { padding: 16px; border-radius: 12px; border: 1px solid var(--error-border); background: var(--error-dim); }
+.bc-confirm p { margin: 0 0 14px; color: var(--heading); font-weight: 600; }
+.bc-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.bc-error, .bc-until { margin: 0 0 16px; }
+.bc-closed { margin: 0; }
+.bc-when::first-letter { text-transform: uppercase; }
+.bc-back { margin-top: 22px; }
+.bc-missing { text-align: center; }
+
+@media (max-width: 640px) {
+  .bc-actions .bk-btn, .bc-start { width: 100%; }
+}

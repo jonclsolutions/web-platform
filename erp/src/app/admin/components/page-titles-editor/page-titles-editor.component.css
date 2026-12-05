@@ -92,6 +92,17 @@
   color: var(--color-zinc-600);
 }
 
+.pt-empty {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--color-zinc-600);
+  background: var(--color-zinc-50);
+  border: 1px dashed var(--color-zinc-200);
+  border-radius: 12px;
+}
+
 .pt-error {
   background: var(--color-rose-50);
   border: 1px solid var(--color-rose-200);

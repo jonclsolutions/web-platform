@@ -1,0 +1,47 @@
+/*
+    @file: cancel-dialog.component.css
+    @path: src/app/apps/booking/admin/cancel-dialog/cancel-dialog.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Layout of the popup of cancelling: the choice of the day, the list of the
+        reservations (or the one reservation), the reason and the e-mail.
+    @dependencies: admin/shared-styles/theme.css (tokens), admin/shared-styles/modal.css (buttons)
+*/
+
+/*
+    @module: Fields and list
+    @description: Column of the form, fields, the list of the reservations of the day.
+    @usage: form.cd > .cd-row > .cd-field(--grow); .cd-list > .cd-item(--single) > span + strong + small
+*/
+.cd { display: flex; flex-direction: column; gap: 14px; }
+.cd-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.cd-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cd-field--grow { flex: 1; min-width: 200px; }
+.cd-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted, var(--color-zinc-600)); }
+.cd-hint { margin: 0; font-size: 0.78rem; color: var(--text-muted, var(--color-zinc-500)); }
+
+.cd-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--border-mid, var(--color-sand-300));
+  border-radius: 8px;
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+.cd-input:focus { outline: 2px solid var(--color-zinc-900); outline-offset: 0; border-color: transparent; }
+textarea.cd-input { resize: vertical; line-height: 1.45; }
+
+.cd-list { display: flex; flex-direction: column; max-height: 260px; overflow: auto; border: 1px solid var(--border, var(--color-sand-200)); border-radius: 10px; }
+.cd-list .cd-hint { padding: 10px 12px; }
+.cd-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 8px 12px; border-top: 1px solid var(--border, var(--color-sand-200)); font-size: 0.82rem; }
+.cd-item:first-child { border-top: 0; }
+.cd-item span { font-variant-numeric: tabular-nums; color: var(--text-muted, var(--color-zinc-600)); }
+.cd-item small { grid-column: 2; color: var(--text-muted, var(--color-zinc-500)); overflow-wrap: anywhere; }
+.cd-item--single { border: 1px solid var(--border, var(--color-sand-200)); border-radius: 10px; }
+
+.cd-check { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; cursor: pointer; }
+.cd-check input { accent-color: var(--color-zinc-900); }

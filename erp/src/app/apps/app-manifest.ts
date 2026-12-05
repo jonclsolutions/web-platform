@@ -46,7 +46,7 @@ export interface AppMaintenance {
 }
 
 /** Ids of the applications (the same as the API registry, config/apps.php). */
-export type AppId = 'web' | 'shop' | 'project-portal' | 'js-creator' | 'js-servers';
+export type AppId = 'web' | 'shop' | 'project-portal' | 'js-creator' | 'js-servers' | 'booking';
 
 /** Manifest of one application. */
 export interface AppManifest {

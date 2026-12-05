@@ -1,0 +1,53 @@
+{
+  "pages": [
+    {
+      "id": "booking-dashboard",
+      "group": "booking",
+      "order": 41,
+      "permission": "booking-view-dashboard",
+      "devNote": "BookingDashboardComponent (apps/booking/admin/dashboard, BaseDashboardComponent + DashboardViewComponent), route 'booking/dashboard', permission 'booking-view-dashboard'. Dlaždice: dnešní rezervace (booking/reservations?preset=today, preset today = takingPlace v den podle X-Timezone), nadcházející (preset upcoming = confirmed, starts_at > now), aktivní události (booking/events?status=active; jen booking-events-manage), záznamy logu (booking/logs). V hlavičce AppStatusControlComponent (appId 'booking'): přepínač PUT booking/maintenance (BookingMaintenanceController, oprávnění booking-set-maintenance-mode, heslo). Vypnuto: middleware booking.active (CheckBookingActive) vrací 503 na booking/public/* kromě booking/public/status. Dnešní rezervace: seznam nahoře (slot cdTop DashboardViewComponent), GET booking/reservations?preset=today&no_pagination=1, jen s booking-reservations-view."
+    },
+    {
+      "id": "booking-reservations",
+      "group": "booking",
+      "order": 42,
+      "permission": "booking-reservations-view",
+      "sections": {
+        "manage": "booking-reservations-manage"
+      },
+      "devNote": "ReservationsComponent (apps/booking/admin/reservations, BaseDataComponent), route 'booking/reservations'. API BookingReservationController: GET booking/reservations (search, event_id, status, source, day, preset upcoming|today|cancelled, ListFilter, výchozí řazení starts_at desc; stránka posílá preset upcoming + starts_at asc), GET/PUT reservations/{id} (409 BOOKING_CANCELLED), POST reservations (over_capacity, send_email; 409 SLOT_TAKEN {available}, 422 SLOT_INVALID), POST reservations/{id}/cancel, POST reservations/bulk-cancel (ids ≤ 500). Okno nové rezervace: ReservationDialogComponent (GET booking/events/{id}/availability - okno návštěvníků ignorováno, plné časy včetně; {days, zone}). Zrušení: CancelDialogComponent. outside_schedule = čas už událost nenabízí (markOutsideSchedule). Historie: HistoryType booking_reservation. Audit 2026-12-04: zrušit jde jen confirmed + starts_at > now (409 BOOKING_NOT_CANCELLABLE, bulk přeskočí), bulk-cancel s close_event_id + close_date uzavře den (EventTimes::closeDay, výjimka closed + historie); účast jen od začátku (422 BOOKING_NOT_STARTED); archivovaná událost 422 BOOKING_EVENT_ARCHIVED; starts_at jen ISO se zónou. Jazyk návštěvníka: booking_reservations.lang (veřejný formulář = jazyk stránky, jen aktivní jazyk, jinak cz; administrace = volba v okně Nová rezervace) – e-maily (BookingEmailTemplate::forLang), .ics a odkaz na zrušení /<jazyk>/booking/cancel/… Integrace (0430): BookingNotificationSource kind booking_reservations (created, source public, /admin/booking/reservations); notificationModels [BookingReservation, BookingEvent, BookingSetting]; BookingSignals booking.reservations.changed / booking.events.changed (signalDeferred, AdminAudience::app booking) z model hooků; frontend reload: reservations (+ invalidate booking/events), events (booking.*), dashboard (loadToday); obálka MyBookingMailService GET/PUT booking/my-notifications {email, delivered} – BookingRecipients (booking_recipients, aktivní, ne blokovaný, tab + booking-reservations-view nebo sysadmin, CoreEmailAccessRule) – BookingNewReservationMail jen pro source public; BookingAgendaSource (typ booking_reservation, TAKES_PLACE); BookingRetentionSource booking_reservations 365 dní anonymizace (anonymized_at, 409 BOOKING_ANONYMIZED) + cleanUp booking_ip_hashes."
+    },
+    {
+      "id": "booking-events",
+      "group": "booking",
+      "order": 43,
+      "permission": "booking-events-manage",
+      "devNote": "EventsComponent (apps/booking/admin/events) + EventDetailComponent (events/:id, canDeactivate unsavedTextsGuard). API BookingEventController: GET/POST booking/events (POST jen name + mode, slug = freeSlug), GET/PUT/DELETE events/{id} (PUT celé: pravidla i výjimky nahrazují uložené; SaveBookingEventRequest: změna režimu vyžaduje nové časy; duration režim vyžaduje slot_step_minutes a durations), POST events/{id}/link (nový link_token), DELETE 409 BOOKING_HAS_UPCOMING {upcoming}, POST events/bulk-delete {ids} → {deleted_count, skipped_count, requested} (události s nadcházejícími přeskočí; v tabulce řádkové tlačítko Smazat jen bez nadcházejících + bulkDeleteEnabled). Časy pravidel jsou stěnové časy zóny instalace (AppTime::displayZone); neexistující čas při změně času se přeskočí, dvojznačný bere pozdější výskyt. Veřejné URL: /booking/{slug} (jen public), tajný odkaz /booking/link/{token} (vše kromě archived). Historie: HistoryType booking_event. Nová událost: visibility link (BookingEvent::$attributes). Změny pravidel / výjimek v historii jako pole rules / exceptions (EventTimes::noteChange). link_url jen pro booking-events-manage / sysadmin. Limity veřejného formuláře: max_active_per_email a max_active_per_ip (0 = vypnuto; v detailu přepínač + číslo); ip_hash rezervace = HMAC-SHA256 IP s app key, uloží se jen při zapnutém limitu IP, při zrušení null, hidden (ne v historii / exportu); nad limit 422 IP_LIMIT + bezpečnostní událost booking_ip_limit (ReservationBooker::book(ipHash:), administrace bez limitů). Texty pro návštěvníky per jazyk: name_i18n, description_i18n, location_i18n, pause_message_i18n, confirmation_note_i18n (BookingEvent::TEXTS; sloupce name … = česká kopie pro seznamy, hledání a logy, v historii jen *_i18n); jazyková lišta v detailu (languages/booking), česky povinný název (422 name_i18n.cz); chybějící texty = attention kind booking_events_missing."
+    },
+    {
+      "id": "booking-texts",
+      "group": "booking",
+      "order": 46,
+      "permission": "booking-settings-view",
+      "devNote": "BookingTextsComponent (TranslationEditorViewComponent of the core, MODULE 'booking'), route 'booking/texts', permission 'booking-settings-view' (úpravy booking-settings-update = translationPermission BookingApp). Překlady: resources/translations/booking/{lang}.json (translations:sync), jazyky languages/booking (okno Jazyky, languagesPage 'texts'), completeness s částmi booking_events, booking_pause, booking_email (BookingContentMissing, missingPartLinks). Názvy stránek: area 'booking', API booking/page-titles. Attention kinds booking_texts_missing, booking_page_titles_missing (BookingNotificationSource). Veřejný modul (0429): apps/booking/public – BOOKING_PUBLIC_ROUTES (booking/maintenance mimo layout; layout BookingLayoutComponent s canActivateChild bookingMaintenanceGuard: '' seznam, link/:token, cancel/:token, privacy-policy, :slug, **), BookingPublicService (lang v každém požadavku, SKIP_ADMIN_AUTH_CONTEXT, 503 → /booking/maintenance?return=), texty sekce header, footer, list, event, form, success, summary, errors, cancel, booking_maintenance, not_found, privacy_policy, language_suggestion; editor_key_labels v booking-texts. Sitemap BookingApp::sitemapPaths (/booking, /booking/privacy-policy, veřejné aktivní/pozastavené události); robots Disallow /*/booking/link/ a /*/booking/cancel/; Caddy @legacy je nepřesměrovává."
+    },
+    {
+      "id": "booking-settings",
+      "group": "booking",
+      "order": 47,
+      "permission": "booking-settings-view",
+      "sections": {
+        "update": "booking-settings-update",
+        "update-texts": "booking-settings-update"
+      },
+      "devNote": "BookingSettingsComponent (apps/booking/admin/settings), route 'booking/settings', záložky Obecné / Texty e-mailů (?tab=emails). Pozastavení: GET/PUT booking/settings (BookingSettingController; is_accepting, pause_message_i18n per jazyk - jazyky languages/booking; log reservations_paused / reservations_resumed). E-maily: GET/PUT booking/settings/email-template (BookingEmailTemplate extends I18nEmailTemplate, prefix booking_email, sdílený EmailTemplateEditorComponent, languages/booking; čeština povinná celá, 422 errors.missing; log mail_texts_updated), ?email-template=<lang> otevře editor v jazyce; tečka záložky = attention kind booking_email_missing. Názvy stránek jsou na stránce Texty rezervací. Údržba je jinde (core Aplikace / nástěnka)."
+    },
+    {
+      "id": "booking-logs",
+      "group": "booking",
+      "order": 48,
+      "permission": "booking-view-logs",
+      "devNote": "AuditLogPageComponent s BOOKING_AUDIT_LOG (apps/booking/admin/booking-logs.config.ts), API booking/logs (BookingLogController, tabulka booking_logs). Popisy záznamů rezervací neobsahují jména ani e-maily (LOG_PRIVATE_KEYS)."
+    }
+  ]
+}

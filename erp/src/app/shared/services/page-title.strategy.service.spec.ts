@@ -96,6 +96,39 @@ describe('PageTitleStrategy', () => {
   });
 
   /**
+   * @description The subject of a detail page goes in front of its title, only while that page is
+   *   shown (its path without the language); cleared by an empty subject; never on an admin page.
+   * @input Map {booking.event: {en: 'Booking | Firm'}}; /en/booking/kurz; setSubject(' Course ',
+   *   '/booking/kurz'); the language cz → en; another page /en/booking; back to /cs/booking/kurz?x=1;
+   *   setSubject('', …); an admin page on the same path with a subject.
+   * @output 'Course – Booking | Firm' (also after the language); 'Booking | Firm' elsewhere; the
+   *   subject again on its page; the title alone after clearing; the admin title without it.
+   */
+  it('puts the subject of a detail page in front of its title', () => {
+    publicData.get.and.returnValue(of({ 'booking.event': { en: 'Booking | Firm' } }) as any);
+    const at = (key: string, url: string) => {
+      (strategy.buildTitle as jasmine.Spy).and.returnValue(key);
+      strategy.updateTitle({ url } as RouterStateSnapshot);
+    };
+    at('booking.event', '/en/booking/kurz');
+    strategy.setSubject(' Course ', '/booking/kurz');
+    expect(title.getTitle()).toBe('Course – Booking | Firm');
+    language$.next('en');
+    expect(title.getTitle()).toBe('Course – Booking | Firm');
+    at('booking.event', '/en/booking');
+    expect(title.getTitle()).toBe('Booking | Firm');
+    at('booking.event', '/cs/booking/kurz?x=1');
+    language$.next('en');
+    expect(title.getTitle()).toBe('Course – Booking | Firm');
+    strategy.setSubject('', '/booking/kurz');
+    expect(title.getTitle()).toBe('Booking | Firm');
+    strategy.setSubject(null, '/booking/kurz');
+    strategy.setSubject('Course', '/booking/kurz');
+    at('admin.panel', '/booking/kurz');
+    expect(title.getTitle()).not.toContain('Course');
+  });
+
+  /**
    * @description The administration (admin.* keys) is not editable: the text of the admin UI
    *   (its language, never the public one) with the company name; the map is not used for it.
    * @input Map {admin.panel: {de: 'Editiert'}, web.home: {de: 'Start'}}; public language de; admin

@@ -77,6 +77,7 @@ The platform is a **core** with **applications** plugged into it:
 | Project portal | `api/app/Apps/ProjectPortal` | `erp/src/app/apps/project-portal` | sales leads, orders with the public order form, customer projects and their client portal |
 | JS Creator | `api/app/Apps/JsCreator` | `erp/src/app/apps/js-creator` | graphics of social network posts from own templates (no AI, admin only); a private workspace per account – templates with their editor (Canvas 2D renderer `admin/shared/render`, document validated by `TemplateDocument`), blocks reused in templates and sets of templates in several sizes, generating in the browser (photos never uploaded, the PNG converted by `OutputImage`), outputs in folders (detail, ZIP, trash), library (images, own fonts, the font and icon sets of `admin/assets`), quotas |
 | JS Servery | `api/app/Apps/JsServers` | `erp/src/app/apps/js-servers` | the servers of the clients in one place – **only on the central installation** (`JS_SERVERS_ENABLED=true`) and **sysadmin only** (no permissions); registered servers with their own id and key (shown once, encrypted at rest); the signed reports of their system status (`POST /api/js-servers/report`, HMAC, kept 7 days); the overview (problems first) and the detail of a server (last report, checks, 7-day grid, SSH commands) - the results and the grid are the shared core components `StatusChecksComponent` / `StatusHistoryGridComponent`; e-mails to the sysadmins who switch them on (JS Servery → Nastavení): a new failing check or a server silent for 30 minutes, one e-mail per problem and one when it is gone, never lost (`js-servers:alerts` every 5 minutes); an orange dot for the servers with a problem |
+| JS Rezervace | `api/app/Apps/Booking` | `erp/src/app/apps/booking` | reservation events with their own link and settings (fixed slots or a free start with a length of stay, capacity in reservations or persons, window of booking, exceptions on dates, form fields), the public reservation pages next to the web (`/booking`, own maintenance and a global or per-event pause, captcha and limits per e-mail and IP), confirmation e-mail with an `.ics` and a cancel link, the reservations in the admin (create even over the capacity, cancel, attendance, internal note), retention in Legal → Data retention |
 
 - **The core never depends on an application** – it reads them only from the registries
   `api/config/apps.php` (manifests `AppManifest`: routes, migrations, views, permissions, logs,
@@ -106,8 +107,8 @@ The platform is a **core** with **applications** plugged into it:
 - **New application:** `templates/app/new-app.sh <id> "<Name>"` – see
   [templates/app/README.md](templates/app/README.md).
 - **Removing an application:** delete its folders (`api/app/Apps/<App>`, `api/tests/Apps/<App>`,
-  `erp/src/app/apps/<id>`) and its lines in `api/config/apps.php`, `api/phpunit.xml` and
-  `apps.registry.ts`. `tests/module_removal/check.sh <id>` (or `all`) does it in a temporary copy
+  `erp/src/app/apps/<id>`), its lines in `api/config/apps.php`, `api/phpunit.xml` and
+  `apps.registry.ts` and its changes (`"area": "<id>"`) in the changelog. `tests/module_removal/check.sh <id>` (or `all`) does it in a temporary copy
   and runs `route:list`, the API tests, the production build and the erp unit tests without it.
   The tables of a removed application stay in the database until dropped by hand.
 

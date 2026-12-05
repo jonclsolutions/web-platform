@@ -737,6 +737,7 @@
   "pt_saving_label": "Saving…",
   "pt_saved_message": "Page titles have been saved.",
   "pt_load_error": "Page titles could not be loaded. Please reload the page.",
+  "pt_no_pages": "This application has no pages to name yet – they are added with the next system update.",
   "pt_language_label": "Language of the titles:",
   "pt_missing_lang_title": "Pages without a title in this language: {count}",
   "pt_missing_banner": "Page titles missing in {lang}: {count}. Visitors see 'Cannot load text' instead.",
