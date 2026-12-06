@@ -63,7 +63,7 @@ describe('ServerFormComponent', () => {
     page.domain.set(' Firma.CZ ');
     page.submit();
     page.submit();
-    expect((ctx.dataHandler as any).postQuietly).toHaveBeenCalledOnceWith('js-servers/servers', { name: 'Firma', domain: 'firma.cz' });
+    expect((ctx.dataHandler as any).postQuietly).toHaveBeenCalledOnceWith('js-servers/servers', { name: 'Firma', domain: 'firma.cz', note: null });
     expect(page.saving()).toBeTrue();
 
     const answer = { server, credentials: { report_id: 'srv_x', key: 'k', url: 'u', env: 'e' } };
@@ -86,13 +86,14 @@ describe('ServerFormComponent', () => {
     page.name.set('Pekárna');
     page.domain.set('Pekárna.cz');
     page.submit();
-    expect((ctx.dataHandler as any).postQuietly).toHaveBeenCalledOnceWith('js-servers/servers', { name: 'Pekárna', domain: 'xn--pekrna-rta.cz' });
+    expect((ctx.dataHandler as any).postQuietly).toHaveBeenCalledOnceWith('js-servers/servers', { name: 'Pekárna', domain: 'xn--pekrna-rta.cz', note: null });
   });
 
   /**
    * @description Editing: the form is filled, PUT to the server, the saved server emitted.
    * @input The server Firma / firma.cz; a new name.
-   * @output Title edit_title; inputs filled; PUT js-servers/servers/5 { name 'Firma 2', domain 'firma.cz' }.
+   * @output Title edit_title; inputs filled (no note - ''); PUT js-servers/servers/5 { name 'Firma 2',
+   *   domain 'firma.cz', note trimmed with its line }; a stored note filled into the form.
    */
   it('edits a server', () => {
     render(server);
@@ -100,13 +101,20 @@ describe('ServerFormComponent', () => {
     const saved: unknown[] = [];
     page.saved.subscribe(result => saved.push(result));
     expect(el.querySelector('.am-title')!.textContent!.trim()).toBe('js-servers.edit_title');
-    expect([page.name(), page.domain()]).toEqual(['Firma', 'firma.cz']);
+    expect([page.name(), page.domain(), page.note()]).toEqual(['Firma', 'firma.cz', '']);
 
     (ctx.dataHandler as any).putQuietly.and.returnValue(of({ ...server, name: 'Firma 2' }));
     page.name.set('Firma 2');
+    page.note.set('  Hosting Wedos\nSpravuje Petr ');
     page.submit();
-    expect((ctx.dataHandler as any).putQuietly).toHaveBeenCalledWith('js-servers/servers/5', { name: 'Firma 2', domain: 'firma.cz' });
+    expect((ctx.dataHandler as any).putQuietly).toHaveBeenCalledWith('js-servers/servers/5', { name: 'Firma 2', domain: 'firma.cz', note: 'Hosting Wedos\nSpravuje Petr' });
     expect(saved).toEqual([{ ...server, name: 'Firma 2' }]);
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(ServerFormComponent);
+    render({ ...server, note: 'Hosting Wedos' });
+    expect(fixture.componentInstance.note()).toBe('Hosting Wedos');
+    expect((el.querySelector('textarea[name="note"]') as HTMLTextAreaElement).maxLength).toBe(1000);
   });
 
   /**
@@ -114,7 +122,7 @@ describe('ServerFormComponent', () => {
    *   domain with https://; the limit, a taken domain, an invalid name, anything else.
    * @input The cases above.
    * @output error_name_required, error_domain_invalid (no request); error_limit, error_domain_taken,
-   *   error_name_invalid, error_save; the message shown as an alert.
+   *   error_name_invalid, error_note_invalid, error_save; the message shown as an alert.
    */
   it('explains a refused save', () => {
     render();
@@ -136,6 +144,7 @@ describe('ServerFormComponent', () => {
     expect(refuse({ error_code: 'SERVER_LIMIT' })).toBe('js-servers.error_limit');
     expect(refuse({ errors: { domain: ['taken'] } })).toBe('js-servers.error_domain_taken');
     expect(refuse({ errors: { name: ['bad'] } })).toBe('js-servers.error_name_invalid');
+    expect(refuse({ errors: { note: ['bad'] } })).toBe('js-servers.error_note_invalid');
     expect(refuse({}, 500)).toBe('js-servers.error_save');
     fixture.detectChanges();
     expect(el.querySelector('.jsf-error[role="alert"]')!.textContent!.trim()).toBe('js-servers.error_save');

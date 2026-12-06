@@ -4,8 +4,8 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Window of adding / editing a server: name, domain (with the hint), the message
-        of a refused save, cancel / save.
+    @description: Window of adding / editing a server: name, domain (with the hint), the own note
+        (optional, issue #89), the message of a refused save, cancel / save.
     @dependencies: ServerFormComponent, AdminModalComponent
 -->
 <app-admin-modal [heading]="server() ? strings.edit_title : strings.add_title" size="sm"
@@ -21,6 +21,13 @@
       <input type="text" name="domain" [ngModel]="domain()" (ngModelChange)="domain.set($event)" maxlength="253"
              autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" [placeholder]="strings.field_domain_placeholder" />
       <span class="jsf-hint">{{ strings.field_domain_hint }}</span>
+    </label>
+    <!-- own note of the administrators (issue #89) -->
+    <label class="jsf-field">
+      <span class="jsf-label">{{ strings.field_note }}</span>
+      <textarea name="note" rows="3" [ngModel]="note()" (ngModelChange)="note.set($event)" [maxlength]="noteMax"
+                [placeholder]="strings.field_note_placeholder"></textarea>
+      <span class="jsf-hint">{{ strings.field_note_hint }}</span>
     </label>
     @if (error(); as message) {
       <p class="jsf-error" role="alert">{{ message }}</p>

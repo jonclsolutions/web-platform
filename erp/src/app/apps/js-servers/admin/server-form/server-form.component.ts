@@ -5,7 +5,8 @@
  * @author JS
  * @created 2026
  * @description Window of adding or editing a server of JS Servery: the name of the client /
- *   installation and its domain. The domain is checked here by the same rule as the API (a host
+ *   installation, its domain and the own note of the administrators (issue #89 - optional, an
+ *   empty one is sent as null and clears the stored one). The domain is checked here by the same rule as the API (a host
  *   name only - no https://, port or path) and lower-cased, a domain with diacritics turned into
  *   its ASCII form (asciiDomain - pekárna.cz → xn--pekrna-rta.cz); an answer 422 of the API (the domain
  *   is already registered, the limit of servers) is shown under the form. Adding answers the new
@@ -26,6 +27,9 @@ import { DOMAIN_PATTERN, asciiDomain, JsServer, ServerWithCredentials } from '..
 
 /** Longest name (the API: 120). */
 export const NAME_MAX = 120;
+
+/** Most characters of the note (API ServerRequest::NOTE_MAX). */
+export const NOTE_MAX = 1000;
 
 @Component({
   selector: 'app-js-server-form',
@@ -49,10 +53,12 @@ export class ServerFormComponent implements OnInit {
 
   readonly name = signal('');
   readonly domain = signal('');
+  readonly note = signal('');
   readonly saving = signal(false);
   /** Message under the form (a check of the form or the answer of the API). */
   readonly error = signal<string | null>(null);
   readonly nameMax = NAME_MAX;
+  readonly noteMax = NOTE_MAX;
   /** Id of the form (the submit button in the footer). */
   readonly formId = 'js-server-form';
 
@@ -62,6 +68,7 @@ export class ServerFormComponent implements OnInit {
     if (server) {
       this.name.set(server.name);
       this.domain.set(server.domain);
+      this.note.set(server.note ?? '');
     }
   }
 
@@ -79,6 +86,8 @@ export class ServerFormComponent implements OnInit {
     if (this.saving()) return;
     const name = this.name().trim();
     const domain = asciiDomain(this.domain());
+    // an empty note is null - the stored one is cleared
+    const note = this.note().trim() || null;
     if (!name) return this.error.set(this.strings.error_name_required);
     if (!DOMAIN_PATTERN.test(domain)) return this.error.set(this.strings.error_domain_invalid);
 
@@ -86,8 +95,8 @@ export class ServerFormComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
     const request: Observable<ServerWithCredentials | JsServer> = editing
-      ? this.dataHandler.putQuietly<JsServer>(`js-servers/servers/${editing.id}`, { name, domain })
-      : this.dataHandler.postQuietly<ServerWithCredentials>('js-servers/servers', { name, domain });
+      ? this.dataHandler.putQuietly<JsServer>(`js-servers/servers/${editing.id}`, { name, domain, note })
+      : this.dataHandler.postQuietly<ServerWithCredentials>('js-servers/servers', { name, domain, note });
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
         this.saving.set(false);
@@ -113,6 +122,7 @@ export class ServerFormComponent implements OnInit {
     if (error.status === 422 && error.error?.error_code === 'SERVER_LIMIT') return this.strings.error_limit;
     if (error.status === 422 && error.error?.errors?.domain) return this.strings.error_domain_taken;
     if (error.status === 422 && error.error?.errors?.name) return this.strings.error_name_invalid;
+    if (error.status === 422 && error.error?.errors?.note) return this.strings.error_note_invalid;
     return this.strings.error_save;
   }
 }

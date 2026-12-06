@@ -50,7 +50,7 @@
     @module: List
     @description: One link row per server; on a narrow page the state and the last report go
         under the name.
-    @usage: .jss-list, .jss-row(--state), .jss-main, .jss-name, .jss-domain, .jss-side, .jss-meta
+    @usage: .jss-list, .jss-row(--state), .jss-main, .jss-name, .jss-domain, .jss-note, .jss-side, .jss-meta
 */
 .jss-list {
   margin: 0;
@@ -84,6 +84,12 @@
 .jss-name { font-size: 0.9rem; font-weight: 650; overflow-wrap: anywhere; }
 
 .jss-domain { font-size: 0.78rem; color: var(--color-zinc-500); overflow-wrap: anywhere; }
+
+/* The own note (issue #89): one line, the rest cut off */
+.jss-note {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+  font-size: 0.76rem; color: var(--color-zinc-600); font-style: italic;
+}
 
 .jss-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 

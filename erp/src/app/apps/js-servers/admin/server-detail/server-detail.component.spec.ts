@@ -79,6 +79,19 @@ describe('ServerDetailComponent', () => {
   afterEach(() => fixture.destroy());
 
   /**
+   * @description The own note of the server (issue #89) under the header with its lines.
+   * @input A server with a note of two lines.
+   * @output The note tile beside the report, above SSH (its label and text).
+   */
+  it('shows the own note of the server', () => {
+    render(overview({ server: server({ note: 'Hosting Wedos\nSpravuje Petr' }) }));
+    const tile = el.querySelector('.jsd-side .jsd-tile--note')!;
+    expect(tile.querySelector('.jsd-tile-label')!.textContent).toBe('js-servers.note_label');
+    expect(tile.querySelector('.jsd-note')!.textContent).toBe('Hosting Wedos\nSpravuje Petr');
+    expect(tile.nextElementSibling!.classList).toContain('jsd-ssh');
+  });
+
+  /**
    * @description The page of a failing server: the name and domain in the header; the card of the
    *   last report (state, problems, time + age, kind, version, environment) with the "⋯" menu; the
    *   SSH commands; the results (shared list); the grid (shared, 2 hours); the last reports; the id.
@@ -92,6 +105,9 @@ describe('ServerDetailComponent', () => {
 
     expect((ctx.dataHandler as any).getQuietly).toHaveBeenCalledWith('js-servers/servers/5/reports');
     expect(el.querySelector('app-page-header')!.textContent).toContain('Firma');
+    expect(el.querySelector('.jsd-note')).toBeNull();
+    expect(el.querySelector('app-page-header')!.textContent).toContain('firma.cz');
+    expect(el.querySelector('.jsd-grid > .ss-summary + .jsd-side > .jsd-ssh')).not.toBeNull();
     expect(el.querySelector('.ss-summary-title')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Chyba · Chyby: 1 · Varování: 1');
     const meta = el.querySelector('.ss-summary-meta')!.textContent!;
     for (const part of ['(před 2 min)', 'automaticky', 'verze 2026.12.1', 'production']) expect(meta).toContain(part);

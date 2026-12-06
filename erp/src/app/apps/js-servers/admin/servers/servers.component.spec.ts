@@ -30,7 +30,7 @@ describe('ServersComponent', () => {
     last_report_at: minutesAgo(3), last_status: state === 'fail' ? 'fail' : 'ok', last_version: '2026.12.1', last_failed: state === 'fail' ? 1 : 0,
     last_warnings: 0, created_at: null, updated_at: null, ...patch,
   });
-  const servers = [server(1, 'Alfa', 'ok'), server(2, 'Beta', 'fail'), server(3, 'Gama', 'never', { last_report_at: null, last_version: null }), server(4, 'Delta', 'blocked')];
+  const servers = [server(1, 'Alfa', 'ok'), server(2, 'Beta', 'fail', { note: 'Hosting Wedos – spravuje Petr' }), server(3, 'Gama', 'never', { last_report_at: null, last_version: null }), server(4, 'Delta', 'blocked')];
   const texts: Record<string, string> = {
     'js-servers.state_ok': 'V pořádku', 'js-servers.state_fail': 'Chyba', 'js-servers.state_never': 'Zatím nehlásí', 'js-servers.state_blocked': 'Zablokován',
     'js-servers.ago_minutes': 'před {minutes} min', 'js-servers.ago_hours': 'před {hours} h', 'js-servers.ago_days': 'před {days} d', 'js-servers.ago_now': 'právě teď',
@@ -60,7 +60,8 @@ describe('ServersComponent', () => {
    *   version and problems, a link to the detail; the counts of the used states; the filter "Jen
    *   problémy" leaves the failing and the not-reporting ones; with no problem it says so.
    * @input Alfa ok, Beta fail, Gama never, Delta blocked; the filter on; then only Alfa with the filter on.
-   * @output Order Beta, Gama, Alfa, Delta; Beta: 'Chyba', 'beta.cz', 'před 3 min · 2026.12.1 · Chyby: 1',
+   * @output Order Beta, Gama, Alfa, Delta; Beta: 'Chyba', 'beta.cz', its note (also as the tooltip;
+   *   none at Gama), 'před 3 min · 2026.12.1 · Chyby: 1',
    *   link /2; Gama 'Zatím žádné hlášení'; counts fail, never, ok, blocked; filter: 'Jen problémy (2)',
    *   Beta + Gama; no_problems.
    */
@@ -71,6 +72,9 @@ describe('ServersComponent', () => {
     expect(rows.map(row => row.querySelector('.jss-name')!.textContent!.trim())).toEqual(['Beta', 'Gama', 'Alfa', 'Delta']);
     expect(rows[0].querySelector('.jss-state')!.textContent!.trim()).toBe('Chyba');
     expect(rows[0].querySelector('.jss-domain')!.textContent!.trim()).toBe('beta.cz');
+    expect(rows[0].querySelector('.jss-note')!.textContent!.trim()).toBe('Hosting Wedos – spravuje Petr');
+    expect(rows[0].querySelector('.jss-note')!.getAttribute('title')).toBe('Hosting Wedos – spravuje Petr');
+    expect(rows[1].querySelector('.jss-note')).toBeNull();
     expect(rows[0].querySelector('.jss-meta')!.textContent!.trim()).toBe('před 3 min · 2026.12.1 · Chyby: 1');
     expect(rows[0].getAttribute('href')).toBe('/2');
     expect(rows[1].querySelector('.jss-meta')!.textContent!.trim()).toBe('Zatím žádné hlášení');

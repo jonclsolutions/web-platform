@@ -57,6 +57,10 @@
     "field_domain": "Domain",
     "field_domain_placeholder": "e.g. company.com",
     "field_domain_hint": "The name of the server only - no https://, port or path. A domain with diacritics is converted (pekárna.cz → xn--pekrna-rta.cz).",
+    "field_note": "Note (optional)",
+    "field_note_placeholder": "e.g. what runs there, who looks after it, where the hosting is",
+    "field_note_hint": "For the administrators only. No passwords or personal data - the note is in the history of the record.",
+    "error_note_invalid": "The note is too long or has characters that are not allowed.",
     "error_name_required": "Fill in the name.",
     "error_domain_invalid": "Enter the domain without https://, port and path, e.g. company.com.",
     "error_limit": "The most servers possible are registered.",
@@ -144,7 +148,8 @@
     "key_changed": "Key changed: {time}",
     "credentials_close_ask": "You will never see the key again - without the copied lines a New key will be needed.",
     "credentials_close_back": "Back to the key",
-    "credentials_close_confirm": "Close without the key"
+    "credentials_close_confirm": "Close without the key",
+    "note_label": "Note"
   },
   "notifications": {
     "kind_js_servers_problems": "Servers with a problem"

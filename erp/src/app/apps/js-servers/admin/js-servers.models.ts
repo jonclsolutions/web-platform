@@ -21,6 +21,8 @@ export interface JsServer {
   id: number;
   name: string;
   domain: string;
+  /** Own note of the administrators (issue #89), null without one. */
+  note?: string | null;
   report_id: string;
   is_blocked: boolean;
   state: ServerState;

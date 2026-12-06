@@ -6,7 +6,8 @@
  * @author JS
  * @created 2026
  * @description Registered servers of JS Servery (sysadmin only - middleware `sysadmin` of the
- *   routes): the list, one server, adding (a new public id and key), editing the name / domain,
+ *   routes): the list, one server, adding (a new public id and key), editing the name / domain /
+ *   own note (issue #89),
  *   blocking (its reports are refused), a new key and deleting.
  * @note The key is shown ONCE - in the answer of adding and of a new key (`data.credentials`: the id,
  *   the key, the address of the endpoint and the ready `.env` block of the client); those answers
@@ -66,7 +67,7 @@ class ServerController extends Controller
 
     /**
      * @description Adds a server: a new public id and key, shown once.
-     * @param ServerRequest $request { name, domain }
+     * @param ServerRequest $request { name, domain, note? }
      * @return JsonResponse 201 { data: { server, credentials } } | 422 (also SERVER_LIMIT)
      */
     public function store(ServerRequest $request): JsonResponse
@@ -86,8 +87,9 @@ class ServerController extends Controller
     }
 
     /**
-     * @description Changes the name and the domain of a server (the id and the key stay).
-     * @param ServerRequest $request { name, domain }
+     * @description Changes the name, the domain and the note of a server (the id and the key stay);
+     *   one log row per change - the text of the note is not logged.
+     * @param ServerRequest $request { name, domain, note? }
      * @param string $id Id (digits).
      * @return JsonResponse { data: server } | 404 | 422
      */
@@ -97,9 +99,14 @@ class ServerController extends Controller
         $before = "{$server->name} ({$server->domain})";
         $server->fill($request->validated());
         if ($server->isDirty()) {
+            $identity = $server->isDirty(['name', 'domain']);
+            $noteChanged = $server->isDirty('note');
             $server->save();
-            $this->logAction($request, JsServersLog::class, 'update', self::LOG_MODULE,
-                "Server changed: {$before} → {$server->name} ({$server->domain})", (int) $server->id, 'JsServersServer');
+            // the log says that the note changed, never its text (the history of the record has it)
+            $description = $identity
+                ? "Server changed: {$before} → {$server->name} ({$server->domain})" . ($noteChanged ? ', note changed' : '')
+                : "Note of the server changed: {$server->name} ({$server->domain})";
+            $this->logAction($request, JsServersLog::class, 'update', self::LOG_MODULE, $description, (int) $server->id, 'JsServersServer');
         }
 
         return $this->respond(new ServerResource($server));

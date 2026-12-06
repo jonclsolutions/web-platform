@@ -34,6 +34,7 @@ final class JsServersSchema
             $t->id();
             $t->string('name', 120);
             $t->string('domain', 253)->unique();
+            $t->text('note')->nullable();
             $t->string('report_id', 40)->unique();
             $t->text('secret');
             $t->timestamp('secret_rotated_at')->nullable();

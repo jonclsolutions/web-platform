@@ -171,6 +171,36 @@ class ServerApiTest extends TestCase
     }
 
     /**
+     * @description The own note of a server (issue #89): stored with adding, changed alone (one log
+     *   row without its text), kept when the request has no note, an empty one is null; too long
+     *   or with a control character refused; lines allowed.
+     * @input Add with a note; PUT a new note only; PUT without the key note; PUT name + note;
+     *   PUT note '  '; 1001 characters; a NUL character; two lines.
+     * @output note in the answers; log 'Note of the server changed: A (a.cz)' without the text;
+     *   kept; 'Server changed: A (a.cz) → B (a.cz), note changed'; null; 422 ×2; the two lines.
+     */
+    public function test_the_note(): void
+    {
+        $this->signIn($this->sysadmin());
+        $created = $this->postJson('/api/js-servers/servers', ['name' => 'A', 'domain' => 'a.cz', 'note' => ' Hosting Wedos '])
+            ->assertCreated()->assertJsonPath('data.server.note', 'Hosting Wedos')->json('data.server');
+        $url = "/api/js-servers/servers/{$created['id']}";
+
+        $this->putJson($url, ['name' => 'A', 'domain' => 'a.cz', 'note' => 'Hosting Forpsi'])->assertOk()->assertJsonPath('data.note', 'Hosting Forpsi');
+        $this->assertSame('Note of the server changed: A (a.cz)', JsServersLog::where('event_type', 'update')->latest('id')->value('description'));
+        $this->putJson($url, ['name' => 'A', 'domain' => 'a.cz'])->assertOk()->assertJsonPath('data.note', 'Hosting Forpsi');
+        $this->putJson($url, ['name' => 'B', 'domain' => 'a.cz', 'note' => 'x'])->assertOk();
+        $this->assertSame('Server changed: A (a.cz) → B (a.cz), note changed', JsServersLog::where('event_type', 'update')->latest('id')->value('description'));
+        $this->assertSame(2, JsServersLog::where('event_type', 'update')->count());
+        $this->putJson($url, ['name' => 'B', 'domain' => 'a.cz', 'note' => '  '])->assertOk()->assertJsonPath('data.note', null);
+
+        $this->putJson($url, ['name' => 'B', 'domain' => 'a.cz', 'note' => str_repeat('a', 1001)])->assertStatus(422)->assertJsonValidationErrors('note');
+        $this->putJson($url, ['name' => 'B', 'domain' => 'a.cz', 'note' => "a\u{0000}b"])->assertStatus(422)->assertJsonValidationErrors('note');
+        $this->putJson($url, ['name' => 'B', 'domain' => 'a.cz', 'note' => "Line 1\nLine 2"])->assertOk()->assertJsonPath('data.note', "Line 1\nLine 2");
+        $this->assertStringNotContainsString('Forpsi', (string) JsServersLog::query()->pluck('description')->implode(' '));
+    }
+
+    /**
      * @description Blocking needs the own password (it stops watching the server), unblocking does
      *   not; blocked_at is set / cleared; logged once per change; a value that is not a boolean is
      *   refused.

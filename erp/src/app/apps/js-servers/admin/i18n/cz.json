@@ -57,6 +57,10 @@
     "field_domain": "Doména",
     "field_domain_placeholder": "např. firma.cz",
     "field_domain_hint": "Jen název serveru – bez https://, portu a cesty. Doménu s diakritikou převedeme sami (pekárna.cz → xn--pekrna-rta.cz).",
+    "field_note": "Poznámka (nepovinné)",
+    "field_note_placeholder": "např. co na serveru běží, kdo se o něj stará, kde je hosting",
+    "field_note_hint": "Jen pro správce. Nepište sem hesla ani osobní údaje – poznámka je v historii záznamu.",
+    "error_note_invalid": "Poznámka je moc dlouhá nebo obsahuje nepovolené znaky.",
     "error_name_required": "Vyplňte název.",
     "error_domain_invalid": "Zadejte doménu bez https://, portu a cesty, např. firma.cz.",
     "error_limit": "Je zaregistrováno nejvíc serverů, kolik jde.",
@@ -144,7 +148,8 @@
     "key_changed": "Klíč změněn: {time}",
     "credentials_close_ask": "Klíč už nikdy neuvidíte – bez zkopírovaných řádků bude potřeba Nový klíč.",
     "credentials_close_back": "Zpět ke klíči",
-    "credentials_close_confirm": "Zavřít bez klíče"
+    "credentials_close_confirm": "Zavřít bez klíče",
+    "note_label": "Poznámka"
   },
   "notifications": {
     "kind_js_servers_problems": "Servery s problémem"

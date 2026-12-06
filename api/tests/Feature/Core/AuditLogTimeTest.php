@@ -17,7 +17,6 @@
 
 namespace Tests\Feature\Core;
 
-use App\Apps\JsServers\Models\JsServersLog;
 use App\Models\Core\CoreLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -62,8 +61,8 @@ class AuditLogTimeTest extends TestCase
      *   rows of the application log stay; a table of an application too; an empty table and the
      *   repeated down() change nothing.
      * @input core_logs: 2026-12-01 23:14:00, 2026-07-01 10:00:00, 2026-03-29 00:59:59,
-     *   2026-03-29 01:00:00 (UTC), a log_error row 2026-12-01 23:30:00; js_servers_logs:
-     *   2026-01-10 12:00:00; up(); down().
+     *   2026-03-29 01:00:00 (UTC), a log_error row 2026-12-01 23:30:00; the log of any installed
+     *   application (the core depends on none): 2026-01-10 12:00:00; up(); down().
      * @output 2026-12-02 00:14:00, 2026-07-01 12:00:00, 2026-03-29 01:59:59, 2026-03-29 03:00:00,
      *   the log_error row unchanged; 2026-01-10 13:00:00.
      */
@@ -80,7 +79,10 @@ class AuditLogTimeTest extends TestCase
             $row('core_logs', '2026-03-29 01:00:00'),
         ];
         $kept = $row('core_logs', '2026-12-01 23:30:00', 'log_error');
-        $app = $row((new JsServersLog())->getTable(), '2026-01-10 12:00:00');
+        $appTable = collect(\App\Support\Apps\AppRegistry::installed())
+            ->map(fn ($manifest) => (new ($manifest->logModel())())->getTable())
+            ->first(fn (string $table) => \Illuminate\Support\Facades\Schema::hasTable($table));
+        $app = $appTable ? $row($appTable, '2026-01-10 12:00:00') : null;
 
         $migration = require base_path('database/migrations/2026_12_02_000000_audit_log_times_to_local.php');
         $migration->up();
@@ -91,7 +93,9 @@ class AuditLogTimeTest extends TestCase
             array_map(fn (int $id) => DB::table('core_logs')->where('id', $id)->value('created_at'), $ids)
         );
         $this->assertSame('2026-12-01 23:30:00', DB::table('core_logs')->where('id', $kept)->value('created_at'));
-        $this->assertSame('2026-01-10 13:00:00', DB::table('js_servers_logs')->where('id', $app)->value('created_at'));
+        if ($appTable) {
+            $this->assertSame('2026-01-10 13:00:00', DB::table($appTable)->where('id', $app)->value('created_at'));
+        }
     }
 
     /**

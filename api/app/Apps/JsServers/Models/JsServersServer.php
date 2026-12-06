@@ -56,7 +56,7 @@ class JsServersServer extends Model
 
     protected $table = 'js_servers_servers';
 
-    protected $fillable = ['name', 'domain'];
+    protected $fillable = ['name', 'domain', 'note'];
 
     protected $hidden = ['secret'];
 

@@ -48,3 +48,48 @@
 }
 
 .jsd-info { margin: 0; font-size: 0.74rem; color: var(--color-zinc-500); overflow-wrap: anywhere; }
+
+/*
+    @module: Top block
+    @description: The header, the notices, the tiles and the authorship close together (8 px) - one
+        unit above the report.
+    @usage: .jsd-top > app-page-header + .ss-note + dl.jsd-tiles + app-record-authorship
+*/
+.jsd-top { display: flex; flex-direction: column; gap: 8px; margin-top: -8px; }
+
+/*
+    @module: Grid of the report
+    @description: The card of the shown report and, beside it, the side column with the own note
+        (issue #89, its lines kept) and SSH; the side as wide as its content allows, one column
+        when the page is narrow (the note first under the report).
+    @usage: .jsd-grid > section.ss-summary + .jsd-side > .jsd-tile--note + .jsd-ssh
+*/
+.jsd-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.jsd-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.jsd-side > .jsd-ssh { flex: 1; }
+.jsd-tile {
+  min-width: 0;
+  padding: 9px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--color-zinc-200);
+  background: var(--color-zinc-50);
+}
+.jsd-tile-label {
+  margin: 0 0 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-zinc-500);
+}
+.jsd-note { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--color-zinc-800); white-space: pre-line; overflow-wrap: anywhere; }
+
+@container (max-width: 760px) {
+  .jsd-grid { grid-template-columns: minmax(0, 1fr); }
+  .jsd-tile { padding: 8px 12px; }
+}

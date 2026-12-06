@@ -37,6 +37,8 @@ class ServerResource extends JsonResource
             'id'                => (int) $this->id,
             'name'              => (string) $this->name,
             'domain'            => (string) $this->domain,
+            // own note of the administrators (issue #89), null without one
+            'note'              => $this->note,
             'report_id'         => (string) $this->report_id,
             'is_blocked'        => (bool) $this->is_blocked,
             // blocked | never | silent | ok | warn | fail (JsServersServer::state())

@@ -277,6 +277,13 @@
             "area": "core",
             "part": "public",
             "text": "Browser tab titles of a new application's pages show its default titles even before its base data is added on the server (until then the tab said \"Loading\")."
+        },
+        {
+            "type": "added",
+            "area": "js-servers",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "JS Servery: a server can have its own note (e.g. what runs there, who looks after it, where the hosting is) - in the window of adding / editing; the list shows it in one line, the detail of the server whole. The log says only that the note changed, not its text."
         }
     ],
     "releases": [

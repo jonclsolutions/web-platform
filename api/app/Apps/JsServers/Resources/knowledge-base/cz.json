@@ -26,7 +26,7 @@
               "steps": [
                 {
                   "label": "Přidat server",
-                  "text": "Vyplňte název klienta a doménu jeho instalace (bez https://).",
+                  "text": "Vyplňte název klienta a doménu jeho instalace (bez https://). Nepovinná poznámka je jen pro správce – např. co na serveru běží, kdo se o něj stará, kde je hosting; v seznamu je vidět na jednom řádku, celá v detailu serveru. Nepište do ní hesla ani osobní údaje.",
                   "active": true
                 },
                 {
@@ -103,7 +103,7 @@
                 "Příkazy pro SSH ke zkopírování (uživatel deploy, složka /srv/app).",
                 "Kontroly z hlášení – stejné jako v Core → Stav systému na serveru klienta.",
                 "Historie 7 dní po hodinách; kliknutím na hodinu se vypíší všechna hlášení té hodiny, kliknutím na hlášení se otevře. Hodina bez hlášení po prvním hlášení serveru je pruhovaná „Neozval se“ – výpadek je vidět i zpětně (ne v době zablokování).",
-                "Menu ⋯: Stáhnout zprávu (TXT nebo JSON – zobrazené hlášení, stažení se zapíše do logu), Upravit (název, doména), Nový klíč, Zablokovat / Odblokovat, Smazat. Nový klíč, zablokování a smazání potvrdíte heslem (odblokování ne). Odmítnuté hlášení (např. starý klíč, špatné hodiny serveru) detail ukáže s důvodem a radou; dole je i čas poslední změny klíče."
+                "Menu ⋯: Stáhnout zprávu (TXT nebo JSON – zobrazené hlášení, stažení se zapíše do logu), Upravit (název, doména, poznámka), Nový klíč, Zablokovat / Odblokovat, Smazat. Nový klíč, zablokování a smazání potvrdíte heslem (odblokování ne). Odmítnuté hlášení (např. starý klíč, špatné hodiny serveru) detail ukáže s důvodem a radou; dole je i čas poslední změny klíče."
               ]
             }
           ]

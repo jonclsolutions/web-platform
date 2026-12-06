@@ -26,7 +26,7 @@
               "steps": [
                 {
                   "label": "Add a server",
-                  "text": "Fill in the name of the client and the domain of its installation (without https://).",
+                  "text": "Fill in the name of the client and the domain of its installation (without https://). The optional note is for the administrators only - e.g. what runs there, who looks after it, where the hosting is; the list shows it in one line, the detail of the server whole. No passwords or personal data in it.",
                   "active": true
                 },
                 {
@@ -103,7 +103,7 @@
                 "SSH commands to copy (user deploy, folder /srv/app).",
                 "The checks of the report - the same as Core → System status on the server of the client.",
                 "History of 7 days by hours; a click on an hour lists all reports of the hour, a click on a report opens it. An hour without a report after the first report of the server is striped (Silent) - an outage shows also later (not while it is blocked).",
-                "Menu ⋯: Download the report (TXT or JSON - the shown report, the download is written to the log), Edit (name, domain), New key, Block / Unblock, Delete. A new key, blocking and deleting are confirmed with the password (unblocking is not). A refused report (e.g. an old key, a wrong clock of the server) is shown in the detail with its reason and what to do; the bottom line says when the key changed."
+                "Menu ⋯: Download the report (TXT or JSON - the shown report, the download is written to the log), Edit (name, domain, note), New key, Block / Unblock, Delete. A new key, blocking and deleting are confirmed with the password (unblocking is not). A refused report (e.g. an old key, a wrong clock of the server) is shown in the detail with its reason and what to do; the bottom line says when the key changed."
               ]
             }
           ]

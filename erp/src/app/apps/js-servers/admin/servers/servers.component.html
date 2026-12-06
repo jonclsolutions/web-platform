@@ -54,6 +54,10 @@
                 <span class="jss-main">
                   <span class="jss-name">{{ server.name }}</span>
                   <span class="jss-domain">{{ server.domain }}</span>
+                  @if (server.note) {
+                    <!-- the own note in one line (the whole one on hover and on the detail) -->
+                    <span class="jss-note" [title]="server.note">{{ server.note }}</span>
+                  }
                 </span>
                 <span class="jss-side">
                   <span class="ss-badge jss-state jss-state--{{ server.state }}">{{ stateLabel(server.state) }}</span>
