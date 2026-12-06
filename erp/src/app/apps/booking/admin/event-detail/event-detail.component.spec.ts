@@ -309,7 +309,8 @@ describe('EventDetailComponent', () => {
    * @description The header: the author with the history (B6), the reservations of the event and
    *   the page for the visitors (B25 - not of an archived event); past exceptions folded (B24).
    * @input A loaded event with a past exception; render; toggle the past ones; an archived event.
-   * @output app-record-authorship; links to the reservations (?event_id=4) and the public URL;
+   * @output app-record-authorship; links to the reservations (?event_id=4) and the public URL
+   *   (each with its text as the tooltip);
    *   the past exception hidden, then shown; visitorUrl the link without a public address, null
    *   without both; no link to the reservations without their permission.
    */
@@ -320,6 +321,8 @@ describe('EventDetailComponent', () => {
     const links = Array.from(el.querySelectorAll('a.ed-head-action')) as HTMLAnchorElement[];
     expect(links[0].getAttribute('href')).toBe('/admin/booking/reservations?event_id=4');
     expect(links[1].getAttribute('href')).toBe('https://x.cz/booking/masaz');
+    // on a phone only the icon shows - the text stays as the name and the tooltip
+    expect(links.every(link => !!link.title && link.querySelector('.ed-head-label')!.textContent!.trim() === link.title)).toBeTrue();
     expect(component.pastExceptionsCount).toBe(1);
     expect(el.querySelectorAll('.ed-exception').length).toBe(1);
     component.showPastExceptions = true;

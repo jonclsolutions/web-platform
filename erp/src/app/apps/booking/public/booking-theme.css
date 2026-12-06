@@ -48,21 +48,21 @@
 
 /*
     @module: Page
-    @description: Centred column under the fixed header, page heading and lead text, the pill link
-        back (arrow icon) and the text for the screen readers only.
+    @description: Centred column under the fixed header, page heading and lead text, the small
+        link back (arrow icon, no frame - the heading stays the main thing) and the text for the
+        screen readers only.
     @usage: section.bk-page > a.bk-back + h1.bk-title + p.bk-lead; span.bk-sr
 */
-.bk-page { width: 100%; max-width: 980px; margin: 0 auto; padding: 120px 20px 72px; box-sizing: border-box; }
+.bk-page { width: 100%; max-width: 980px; margin: 0 auto; padding: 104px 20px 72px; box-sizing: border-box; }
 .bk-page--narrow { max-width: 640px; }
 .bk-title { font-family: var(--ff-heading); font-size: 2rem; font-weight: 600; line-height: 1.25; color: var(--heading); margin: 0 0 10px; }
 .bk-lead { margin: 0 0 28px; font-size: 1.02rem; line-height: 1.6; color: var(--text-muted); white-space: pre-line; }
 .bk-muted { color: var(--text-muted); }
 .bk-back {
-  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px; padding: 6px 14px 6px 10px; font-size: 0.88rem;
-  border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); text-decoration: none;
-  transition: color 0.2s ease, border-color 0.2s ease;
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 0.86rem;
+  color: var(--text-muted); text-decoration: none; transition: color 0.2s ease;
 }
-.bk-back:hover { color: var(--accent); border-color: var(--border-mid); }
+.bk-back:hover { color: var(--accent); }
 /* Text only for the screen readers (e.g. the label of a chip with an icon). */
 .bk-sr {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
@@ -148,7 +148,7 @@ select.bk-input { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .bk-spinner { animation-duration: 2.4s; } }
 
 @media (max-width: 640px) {
-  .bk-page { padding: 96px 14px 56px; }
+  .bk-page { padding: 88px 14px 56px; }
   .bk-title { font-size: 1.55rem; }
   .bk-card { padding: 20px 16px; border-radius: 14px; }
   .bk-summary > div { grid-template-columns: 1fr; gap: 2px; }

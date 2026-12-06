@@ -12,18 +12,16 @@
 
 /*
     @module: Heading of the event
-    @description: Chips of the place and of the one length (icon + value) and the description
-        under the name.
+    @description: A compact block above the steps: the name, one line with the place and the one
+        length (icon + value, no frames) and the description close under it.
     @usage: header.be-head > h1.bk-title + ul.be-meta > li.be-chip + p.be-description
 */
-.be-head { margin-bottom: 26px; }
-.be-meta { list-style: none; margin: 4px 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.be-chip {
-  display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
-  border: 1px solid var(--border-mid); background: var(--accent-dim); color: var(--text); font-size: 0.88rem;
-}
+.be-head { margin-bottom: 20px; }
+.be-head .bk-title { margin-bottom: 8px; }
+.be-meta { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.be-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: 0.92rem; }
 .be-chip svg { flex-shrink: 0; color: var(--accent); }
-.be-description { margin-bottom: 0; max-width: 70ch; }
+.be-description { margin: 0; max-width: 70ch; font-size: 0.96rem; }
 .be-missing { text-align: center; }
 
 /*

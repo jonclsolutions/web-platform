@@ -24,18 +24,19 @@
     @if (event) {
       <span phSub>{{ t(event.visibility === 'public' ? 'visibility_public' : 'visibility_link') }} · {{ t(event.mode === 'slots' ? 'mode_slots' : 'mode_duration') }}</span>
     }
-    <!-- links of the event: on the right with the help (on a phone one row under the title) -->
+    <!-- links of the event: on the right with the help; on a phone round icons like the help
+         (the text stays for the screen readers and as the tooltip) -->
     @if (event) {
       @if (canSeeReservations) {
-        <a class="ed-head-action" [routerLink]="['/admin/booking/reservations']" [queryParams]="{ event_id: event.id }">
+        <a class="ed-head-action" [title]="t('open_reservations')" [routerLink]="['/admin/booking/reservations']" [queryParams]="{ event_id: event.id }">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-          {{ t('open_reservations') }}
+          <span class="ed-head-label">{{ t('open_reservations') }}</span>
         </a>
       }
       @if (visitorUrl && event.status !== 'archived') {
-        <a class="ed-head-action" [href]="visitorUrl" target="_blank" rel="noopener noreferrer">
+        <a class="ed-head-action" [title]="t('open_public')" [href]="visitorUrl" target="_blank" rel="noopener noreferrer">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
-          {{ t('open_public') }}
+          <span class="ed-head-label">{{ t('open_public') }}</span>
         </a>
       }
     }

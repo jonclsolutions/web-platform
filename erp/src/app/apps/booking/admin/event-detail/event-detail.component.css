@@ -407,7 +407,13 @@ a.ed-link { text-decoration: underline; }
 */
 @media (max-width: 640px) {
   .ed-grid, .ed-choices { grid-template-columns: minmax(0, 1fr); }
-  .ed-head-action { padding: 6px 10px; font-size: 0.74rem; }
+  /* a phone: the links are round icons of the size of the help button - one row with it */
+  .ed-head-action { width: 38px; height: 38px; padding: 0; justify-content: center; }
+  .ed-head-action svg { width: 17px; height: 17px; color: var(--text, var(--color-zinc-900)); }
+  .ed-head-label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
   .ed-grid { padding: 14px; gap: 12px; }
   .ed-card-head { padding: 12px 14px; }
   .ed-lang-hint { flex-basis: 100%; }
