@@ -14,7 +14,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
-import { BOOKING_MAINTENANCE_URL, BookingPublicService, bookingMaintenanceGuard, isBookingReturnPath } from './booking-public.service';
+import { BOOKING_MAINTENANCE_URL, BookingPublicService, bookingMaintenanceGuard, isBookingEmbedPath, isBookingReturnPath } from './booking-public.service';
 import { PublicPageContext, createPublicPageContext } from '../../../../testing/public-test-helpers';
 import { SKIP_ADMIN_AUTH } from '../../../core/interceptors/skip-admin-auth';
 
@@ -136,7 +136,9 @@ describe('BookingPublicService', () => {
    * @description An answer 503 leads to the maintenance page with the current address (only an
    *   address of the reservations); other errors and the maintenance page itself stay.
    * @input 503 on /booking/link/abc; 503 on /other; 503 on the maintenance page; 500; an empty error.
-   * @output navigate(maintenance, {return: '/booking/link/abc'}); navigate(maintenance, {}); nothing; nothing.
+   * @output navigate(maintenance, {return: '/booking/link/abc'}); navigate(maintenance, {}); nothing;
+   *   nothing; on /booking/embed/kurz no navigation, the signal maintenance true
+   *   (isBookingEmbedPath: /booking/embed yes, /booking/embedx and /booking no).
    */
   it('leaves for the maintenance page on 503', async () => {
     const url = spyOnProperty(router, 'url', 'get');
@@ -159,6 +161,14 @@ describe('BookingPublicService', () => {
     ctx.publicData.post.and.returnValue(throwError(() => null));
     await expectAsync(firstValueFrom(service.book('kurz', {}))).toBeRejected();
     expect(router.navigate).not.toHaveBeenCalled();
+
+    // an embedded page never leaves its frame: its layout shows the notice
+    expect(service.maintenance()).toBeFalse();
+    url.and.returnValue('/cs/booking/embed/kurz');
+    await expectAsync(firstValueFrom(service.events())).toBeRejected();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(service.maintenance()).toBeTrue();
+    expect([isBookingEmbedPath('/booking/embed'), isBookingEmbedPath('/booking/embedx'), isBookingEmbedPath('/booking')]).toEqual([true, false, false]);
   });
 
   /**

@@ -9,7 +9,8 @@
  *   footer in the look of the public website - the large logo, the operator of the pages (company,
  *   tagline, social networks, IČO / DIČ - the trader's identity, EU consumer law), the links of the
  *   reservations, the contacts with the address, and the bottom bar with the language switcher,
- *   the copyright and the privacy policy of the reservations; the one-time offer of the visitor's
+ *   the copyright (unless switched off on Texty rezervací - `show_footer_copyright` of the status)
+ *   and the privacy policy of the reservations; the one-time offer of the visitor's
  *   own language. The texts are the translation
  *   module `booking` (Texty rezervací), the company data the cached site settings.
  * @note No cookie bar and no analytics: the reservation pages measure nothing (only what they
@@ -20,12 +21,13 @@
  */
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { takeUntil } from 'rxjs';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { SeoService } from '../../../../shared/services/seo.service';
 import { FooterLanguageSwitcherComponent } from '../../../../shared/components/footer-language-switcher/footer-language-switcher.component';
 import { LanguageSuggestionComponent } from '../../../../shared/components/language-suggestion/language-suggestion.component';
-import { fillText } from '../booking-public.models';
+import { PublicBookingStatus, fillText } from '../booking-public.models';
 import { companyText } from '../../../../shared/utils/company-text';
 
 @Component({
@@ -45,12 +47,21 @@ export class BookingLayoutComponent extends BasePublicComponent {
   footer: Record<string, string> | null = null;
   /** Year of the copyright line. */
   readonly year = new Date().getFullYear();
+  /** The copyright line is switched on (Texty rezervací; on until the status says otherwise). */
+  showCopyright = true;
   /** Large logo of the footer (the same as the public website). */
   readonly logoBig = 'assets/images/logos/logo_big.svg';
 
   /** @description Head tags of the public pages (description, canonical, hreflang, noindex). */
   protected override onInit(): void {
     this.seo.init();
+    this.publicDataService.get<PublicBookingStatus>('booking/public/status').pipe(takeUntil(this.destroy$)).subscribe({
+      next: status => {
+        this.showCopyright = status?.show_footer_copyright !== false;
+        this.cdr.markForCheck();
+      },
+      error: () => undefined,
+    });
   }
 
   /** @description Keeps the texts of the footer. */
@@ -58,9 +69,9 @@ export class BookingLayoutComponent extends BasePublicComponent {
     this.footer = translations.footer ?? null;
   }
 
-  /** @description Copyright line with the year ('' without the text). */
+  /** @description Copyright line with the year ('' without the text or when switched off). */
   get copyright(): string {
-    return fillText(this.footer?.['copyright_text'], { year: this.year });
+    return this.showCopyright ? fillText(this.footer?.['copyright_text'], { year: this.year }) : '';
   }
 
   /** @description Tagline of the company in the language of the page ('' when none). */

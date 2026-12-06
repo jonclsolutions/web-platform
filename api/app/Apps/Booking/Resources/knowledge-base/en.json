@@ -124,10 +124,10 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "New reservation (menu Actions): choose the event, the length of stay and the persons if asked, the day and the time. You also see full times and times outside the window of the visitors (e.g. today or in a year) - the administration may book them.",
+                "New reservation (menu Actions): choose the event, the length of stay and the persons if asked, the day and the time. The window starts on the nearest day with a free time (today, or a later day when nothing is free today); change the day with the arrows or in the calendar. You also see full times and times outside the window of the visitors (e.g. today or in a year) - the administration may book them.",
                 "A full time is booked over the capacity after a confirmation (e.g. an agreed exception).",
                 "Fill in the name and the e-mail (required), the phone and the notes. The confirmation e-mail sends the visitor the same e-mail as the form does – only when you tick it (off by default).",
-                "A click on a row edits the contact, the notes and the attendance (Attended / No-show – from the start of the time). The time does not change - cancel the reservation and create a new one."
+                "A click on a row edits the contact, the notes and the attendance (Attended / No-show – from the start of the time); Close closes the window, Cancel reservation on the left cancels it. The time does not change - cancel the reservation and create a new one."
               ]
             },
             {
@@ -386,7 +386,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The page Booking texts manages the texts of the public reservation pages in every language (headings, buttons, the form, messages), the languages of the reservations and the browser titles of the reservation pages."
+              "content": "The page Booking texts manages the texts of the public reservation pages in every language (headings, buttons, the form, messages), the languages of the reservations and the browser titles of the reservation pages; the Open editor button edits them right on the pages."
             },
             {
               "type": "text",
@@ -405,14 +405,51 @@
                 "The row of the languages of the reservations – adding a language from the central languages ([Core → Languages](/admin/core/languages)); an added language is switched off. Only a complete language can be switched on: the window Languages says what is missing – the texts, the page titles, the texts of the reservation events, the pause text and the e-mails to the visitors; every item links the place where it is filled in. Czech is the default language.",
                 "The language is in the address of the public pages too, e.g. /cs/booking in Czech and /en/booking in English – like the website and the e-shop.",
                 "The table with the readable path of a text and its exact key below, search, the statistics line and the switch Missing; JSON download and upload for translators; Save stores the changed texts of the current language.",
-                "The texts of the events (name, description, place, pause text, text of the confirmation) are translated in the settings of every event (Reservation events → an event → the language bar), the texts of the e-mails in Settings → Texts of the e-mails."
+                "The texts of the events (name, description, place, pause text, text of the confirmation) are translated in the settings of every event (Reservation events → an event → the language bar), the texts of the e-mails in Settings → Texts of the e-mails.",
+                "Above the table is the switch Show the copyright in the footer – switched off, the copyright line disappears from the footer of the public pages in every language and its text does not count as missing (like the website and the e-shop)."
               ]
             }
           ]
         },
         {
+          "key": "editor",
+          "heading": "02. Editing the texts right on the pages",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The Open editor button in the page header (next to Languages) opens the real public reservation pages with all their colours and styles - the same editor as for the Website texts ([Website texts help](kb:edit-website), chapter Editing the texts right on the pages). Texts edited here are outlined in red; what you type shows on the page at once as a preview and reaches the reservations after Save."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Pages in the editor",
+                  "text": "List of events, every public event (Booking a time – the name of the event, at most 20; open others by a click in the list), Privacy policy, Reservations maintenance, Page not found and Language offer (the bar offering new visitors their language)."
+                },
+                {
+                  "title": "Form and confirmation",
+                  "text": "In the preview of an event choose a day and a time like a visitor - the form appears and its texts are edited by a click. The editor never sends a reservation; the confirmation after sending is edited on the Translations tab (group Finished booking)."
+                },
+                {
+                  "title": "Shared texts",
+                  "text": "The texts of the header, the footer and the language offer are on every reservation page - the panel warns that a change shows everywhere."
+                },
+                {
+                  "title": "Name and description of an event",
+                  "text": "They are not texts of the reservations but data of the event - edited in Reservation events (event → language bar)."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The editor is not available on a phone (the screen is too small) - edit the texts in the list on the Translations tab. Editing needs the booking-settings-update permission, otherwise the editor is read-only."
+            }
+          ]
+        },
+        {
           "key": "tab-page_titles",
-          "heading": "02. Tab Page titles",
+          "heading": "03. Tab Page titles",
           "blocks": [
             {
               "type": "grid",
@@ -451,7 +488,7 @@
         },
         {
           "key": "public-pages",
-          "heading": "03. Public pages",
+          "heading": "04. Public pages",
           "blocks": [
             {
               "type": "text",
@@ -462,7 +499,7 @@
               "cards": [
                 {
                   "title": "List of the events",
-                  "text": "/booking – the public events (active, and paused with a mark). Link-only events are not listed."
+                  "text": "/booking – the public events (active, and paused with a mark and the button View details instead of Choose a time). Link-only events are not listed."
                 },
                 {
                   "title": "Event page",
@@ -483,6 +520,10 @@
                 {
                   "title": "Maintenance and pause",
                   "text": "During maintenance every page leads to /booking/maintenance and when it is on again the visitor returns where he came from (the secret link too). A paused event or all paused reservations show the pause text – the own one or the default text of the language."
+                },
+                {
+                  "title": "Embedding on the website",
+                  "text": "The overview of the events and the form of one public event can be embedded at the end of the pages of the own website: Web → Website texts → the Embedded parts tab. The embedded version (/booking/embed) has no header or footer, adapts its height to the page and is not indexed by search engines; the separate pages /booking keep working unchanged. Other websites cannot embed the reservations."
                 }
               ]
             },
@@ -493,7 +534,7 @@
           ]
         },
         {
-          "heading": "04. Who may do what",
+          "heading": "05. Who may do what",
           "blocks": [
             {
               "type": "grid",

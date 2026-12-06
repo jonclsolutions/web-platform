@@ -187,8 +187,10 @@
     @if (readOnly) {
       <button type="button" class="am-btn am-btn--secondary" (click)="onCancel()">{{ strings.close_button }}</button>
     } @else {
-      <button type="button" class="am-btn am-btn--secondary" (click)="onCancel()">{{ strings.cancel_button }}</button>
-      <button type="submit" class="am-btn am-btn--primary" [attr.form]="formId" [disabled]="isSubmitting || genericForm.invalid || hasPasswordMismatch">{{ recordMode ? strings.save_button : strings.submit_button }}</button>
+      <!-- Beside actions of the record (e.g. "Zrušit rezervaci") the popup closes with "Zavřít" - two
+           "Zrušit" buttons would be ambiguous (booking audit C1). -->
+      <button type="button" class="am-btn am-btn--secondary" (click)="onCancel()">{{ recordActions.length ? strings.close_button : strings.cancel_button }}</button>
+      <button type="submit" class="am-btn am-btn--primary" [attr.form]="formId" [disabled]="isSubmitting || genericForm.invalid || hasPasswordMismatch">{{ recordMode ? strings.save_button : (submitLabel || strings.submit_button) }}</button>
     }
   </ng-container>
 </app-admin-modal>

@@ -204,7 +204,7 @@
               }
               <button type="button" class="ed-btn ed-btn--primary" (click)="addGenerated()">{{ t('gen_add') }}</button>
             </div>
-            <p class="ed-hint">{{ t(isSlots ? 'gen_preview' : 'gen_preview_duration').replace('{count}', '' + generatedTimes().length).replace('{days}', '' + generatorDays.length) }}</p>
+            <p class="ed-hint">{{ generatorPreview }}</p>
             @if (errors['generator']) { <span class="ed-error" role="alert">{{ errors['generator'] }}</span> }
           </div>
 
@@ -325,7 +325,7 @@
             <span class="ed-span" role="group" aria-labelledby="ed-notice-label">
               <input class="ed-input ed-input--num" type="number" min="0" step="any" name="notice_value" [(ngModel)]="draft.notice_value" [class.ed-input--error]="errors['notice']" [attr.aria-label]="t('field_notice')">
               <select class="ed-input" name="notice_unit" [(ngModel)]="draft.notice_unit" [attr.aria-label]="t('unit')">
-                @for (unit of spanUnits; track unit) { <option [value]="unit">{{ t('span_' + unit) }}</option> }
+                @for (unit of spanUnits; track unit) { <option [value]="unit">{{ spanLabel(unit, draft.notice_value) }}</option> }
               </select>
             </span>
             @if (errors['notice']) { <span class="ed-error">{{ errors['notice'] }}</span> } @else { <span class="ed-hint">{{ t('field_notice_hint') }}</span> }
@@ -381,7 +381,7 @@
               <span class="ed-span" role="group" aria-labelledby="ed-cancel-label">
                 <input class="ed-input ed-input--num" type="number" min="0" step="any" name="cancel_value" [(ngModel)]="draft.cancel_value" [class.ed-input--error]="errors['cancel']" [attr.aria-label]="t('field_cancel_notice')">
                 <select class="ed-input" name="cancel_unit" [(ngModel)]="draft.cancel_unit" [attr.aria-label]="t('unit')">
-                  @for (unit of spanUnits; track unit) { <option [value]="unit">{{ t('span_' + unit) }}</option> }
+                  @for (unit of spanUnits; track unit) { <option [value]="unit">{{ spanLabel(unit, draft.cancel_value) }}</option> }
                 </select>
               </span>
               @if (errors['cancel']) { <span class="ed-error">{{ errors['cancel'] }}</span> } @else { <span class="ed-hint">{{ t('field_cancel_notice_hint') }}</span> }
@@ -430,7 +430,7 @@
         <div class="ed-grid">
           <p class="ed-hint ed-field--wide">{{ t('delete_hint') }}</p>
           @if ((event?.upcoming_count ?? 0) > 0) {
-            <p class="ed-note ed-note--warn ed-field--wide" role="status">{{ t('delete_has_upcoming').replace('{count}', '' + event?.upcoming_count) }}</p>
+            <p class="ed-note ed-note--warn ed-field--wide" role="status">{{ tn('delete_has_upcoming', event?.upcoming_count ?? 0) }}</p>
           }
           <div class="ed-field--wide"><button type="button" class="ed-btn ed-btn--danger" [disabled]="(event?.upcoming_count ?? 0) > 0" (click)="remove()">{{ t('delete_button') }}</button></div>
         </div>

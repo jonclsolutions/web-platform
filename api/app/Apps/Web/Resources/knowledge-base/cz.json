@@ -465,7 +465,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Stránka Texty webu spravuje veškerý obsah veřejného webu: texty všech stránek ve všech jazycích, jazyky webu, názvy stránek v prohlížeči, časté dotazy (FAQ), pracovní pozice, reference a veřejnou znalostní bázi. Každá část je samostatná záložka nahoře."
+              "content": "Stránka Texty webu spravuje veškerý obsah veřejného webu: texty všech stránek ve všech jazycích, jazyky webu, názvy stránek v prohlížeči, časté dotazy (FAQ), pracovní pozice, reference, veřejnou znalostní bázi, média stránek a části jiných aplikací vložené na konec stránek. Každá část je samostatná záložka nahoře."
             },
             {
               "type": "alert",
@@ -507,6 +507,10 @@
                 {
                   "title": "Média",
                   "text": "Vybrané obrázky a videa veřejných stránek (úvodní stránka, Služby)."
+                },
+                {
+                  "title": "Vložené prvky",
+                  "text": "Části jiných aplikací na konci stránek webu – např. rezervace."
                 }
               ]
             },
@@ -1016,7 +1020,56 @@
           ]
         },
         {
-          "heading": "13. Jazyky a chybějící texty v obsahových záložkách",
+          "key": "tab-embeds",
+          "heading": "13. Vložené prvky (části jiných aplikací)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Záložka Vložené prvky přidá na konec vybraných stránek webu část jiné aplikace - zatím rezervace (aplikace JS Rezervace): přehled všech veřejných akcí, nebo rovnou formulář jedné akce. Návštěvník si tak rezervuje přímo na stránce webu, bez odchodu na samostatnou stránku rezervací; ta přitom funguje dál jako dosud (/booking)."
+            },
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Vyberte stránku",
+                  "text": "Každá dlaždice je jedna stránka webu (Úvod, Služby, Reference, O nás, Kontakt, FAQ, Znalostní báze, Kariéra) s tím, co je na ní vloženo.",
+                  "active": true
+                },
+                {
+                  "label": "Přidat prvek",
+                  "text": "Ve výběru zvolte, co vložit (např. Rezervace – přehled akcí, nebo Rezervace – název akce), a klikněte na Přidat. Na jednu stránku jde vložit nejvýše 10 prvků, každý jen jednou.",
+                  "active": false
+                },
+                {
+                  "label": "Pořadí a odebrání",
+                  "text": "Šipkami posunete prvek výš či níž, tlačítkem Odebrat ho ze stránky odstraníte (rezervace ani akce se tím nemažou).",
+                  "active": false
+                },
+                {
+                  "label": "Projeví se hned",
+                  "text": "Každá změna se uloží ihned (žádné tlačítko Uložit); když se uložení nepovede, editor se vrátí na poslední uložený stav.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Vložený prvek je na stránce v rámečku, který se sám přizpůsobí výšce obsahu - bez posuvníku. Z přehledu akcí se návštěvník proklikne na akci a tlačítkem zpět se vrátí na přehled, vše uvnitř stránky webu. Jazyk prvku je jazyk stránky.",
+                "Když akce přestane být veřejná nebo aktivní (archivace, jen s odkazem) nebo jsou rezervace vypnuté, prvek se na webu nezobrazí a v editoru je označen „Už není k dispozici“ - můžete ho odebrat. Pozastavené rezervace ukážou v rámečku oznámení o pozastavení.",
+                "Vkládat jde jen na vlastní web (stejná doména); cizí weby rezervace vložit nemohou. Vložená verze rezervací se neindexuje ve vyhledávačích - indexuje se samostatná stránka /booking."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Každé uložení se zapisuje do logu webu (počet vložených prvků)."
+            }
+          ]
+        },
+        {
+          "heading": "14. Jazyky a chybějící texty v obsahových záložkách",
           "blocks": [
             {
               "type": "text",
@@ -1025,7 +1078,7 @@
           ]
         },
         {
-          "heading": "14. Kdo smí co",
+          "heading": "15. Kdo smí co",
           "blocks": [
             {
               "type": "grid",
@@ -1036,7 +1089,7 @@
                 },
                 {
                   "title": "Úpravy",
-                  "text": "web-edit-website-update - texty, jazyky, JSON, názvy stránek, FAQ, pozice, reference, znalostní báze, obrázky a média stránek."
+                  "text": "web-edit-website-update - texty, jazyky, JSON, názvy stránek, FAQ, pozice, reference, znalostní báze, obrázky a média stránek, vložené prvky."
                 }
               ]
             },

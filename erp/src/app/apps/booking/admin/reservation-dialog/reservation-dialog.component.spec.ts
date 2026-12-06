@@ -13,7 +13,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ReservationDialogComponent } from './reservation-dialog.component';
+import { FIRST_FREE_DAYS, ReservationDialogComponent } from './reservation-dialog.component';
 import { BookingEvent, BookingSlot, localDay } from '../booking.models';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 
@@ -46,12 +46,17 @@ describe('ReservationDialogComponent', () => {
    * @description The chosen event (or the first one) loads the times of today; a duration event
    *   asks for its length; a persons event counts persons up to its limit; the day moves.
    * @input events [slots, duration persons], initial 2; selectEvent(1); shiftDay(1).
-   * @output GET with duration 60 and persons; countsPersons, maxPersons 3; 2 slots; next day loaded.
+   * @output GET of the coming month (today + 30 days, the most one request of the API takes) with duration 60 and persons (the first free day today);
+   *   countsPersons, maxPersons 3; 2 slots; next day loaded (only that day from now on).
    */
   it('loads the times of the chosen event', async () => {
     await create([event({}), event({ id: 2, name: 'Sauna', mode: 'duration', durations: [60, 90], capacity_unit: 'persons', capacity: 8, max_persons: 3 })], 2);
     const get = (ctx.dataHandler as any).get;
-    expect(get.calls.mostRecent().args[0]).toBe(`booking/events/2/availability?from=${localDay()}&to=${localDay()}&persons=1&duration=60`);
+    // until a day is chosen: the first day with a free time of the coming month (audit C2)
+    expect(get.calls.mostRecent().args[0]).toBe(`booking/events/2/availability?from=${localDay()}&to=${localDay(FIRST_FREE_DAYS)}&persons=1&duration=60`);
+    expect(component.day).toBe(localDay());
+    // the API takes less than 31 days in one request (booking.availability_max_days)
+    expect(FIRST_FREE_DAYS).toBeLessThan(31);
     expect([component.countsPersons, component.maxPersons, component.slots?.length]).toEqual([true, 3, 2]);
     expect(component.lengthLabel(90)).toBe('booking-reservations.length_hours booking-reservations.length_minutes');
     component.selectEvent('1');
@@ -59,7 +64,7 @@ describe('ReservationDialogComponent', () => {
     expect([component.countsPersons, component.maxPersons, component.duration]).toEqual([false, 2, null]);
     component.shiftDay(1);
     expect(component.day).toBe(localDay(1));
-    expect(get.calls.mostRecent().args[0]).toContain(`from=${localDay(1)}`);
+    expect(get.calls.mostRecent().args[0]).toContain(`from=${localDay(1)}&to=${localDay(1)}`);
     expect(fixture.nativeElement.querySelectorAll('.rd-slot').length).toBe(2);
     component.selectEvent(2);
     component.persons = '' as any;
@@ -70,6 +75,40 @@ describe('ReservationDialogComponent', () => {
     expect(component.duration).toBeNull();
     component.selectEvent(99);
     expect([component.event, component.duration, component.slots]).toEqual([null, null, []]);
+  });
+
+  /**
+   * @description A popup opened when today has no free time starts on the first day with one
+   *   (audit C2); a day chosen in the date field is kept for the next loads; nothing free in the
+   *   coming weeks - today with its message.
+   * @input availability: today only full, the day after tomorrow free; chooseDay with another day;
+   *   then no free day at all.
+   * @output day = the day after tomorrow, its slots; the chosen day loaded alone; today.
+   */
+  it('starts on the first day with a free time', async () => {
+    await create([event({})]);
+    const get = (ctx.dataHandler as any).get;
+    get.and.callFake(() => of({ zone: 'Europe/Prague', days: [
+      { date: localDay(), slots: [slot('09:00', false)] }, { date: localDay(2), slots: [slot('10:00'), slot('11:00')] },
+    ] }));
+    component.selectEvent(1);
+    expect(component.day).toBe(localDay(2));
+    expect(component.slots!.length).toBe(2);
+
+    component.day = localDay(5);
+    component.chooseDay();
+    expect(get.calls.mostRecent().args[0]).toContain(`from=${localDay(5)}&to=${localDay(5)}`);
+    component.selectEvent(1);
+    expect(component.day).toBe(localDay(5));
+    fixture.destroy(); TestBed.resetTestingModule();
+
+    await create([event({})]);
+    (ctx.dataHandler as any).get.and.callFake(() => of({ days: [{ date: localDay(), slots: [] }] }));
+    component.selectEvent(1);
+    expect(component.day).toBe(localDay());
+    (ctx.dataHandler as any).get.and.callFake(() => of(null));
+    component.selectEvent(1);
+    expect(component.day).toBe(localDay());
   });
 
   /**

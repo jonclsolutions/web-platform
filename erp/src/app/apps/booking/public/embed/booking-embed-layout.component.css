@@ -1,0 +1,19 @@
+/*
+    @file: booking-embed-layout.component.css
+    @path: src/app/apps/booking/public/embed/booking-embed-layout.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The reservation pages for embedding - transparent, no own header / footer; the
+        content measured for its height (no margin outside it); the maintenance notice as a card.
+    @dependencies: booking-theme.css (tokens, .bk-card)
+*/
+
+/*
+    @module: Embedded layout
+    @description: Transparent background (the page around shows through), the content as one block.
+    @usage: :host.bk-embedded > .bk-embed
+*/
+:host { background: transparent; }
+.bk-embed { display: flow-root; font-family: var(--ff); }
+.bk-embed-maintenance p { margin: 0 0 6px; line-height: 1.55; }

@@ -16,7 +16,7 @@
 import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
-import { BookingEvent, EVENT_TONES } from '../booking.models';
+import { BookingEvent, EVENT_TONES, pluralText } from '../booking.models';
 
 const SECTION = 'booking-events';
 
@@ -82,7 +82,8 @@ export function createEventColumns(i18n: AdminLocalizationService): Core.ColumnD
     { key: 'visibility_label', header: i18n.getValue(`${SECTION}.col_visibility`), type: 'text' },
     { key: 'mode_label', header: i18n.getValue(`${SECTION}.col_mode`), type: 'text' },
     { key: 'capacity_label', header: i18n.getValue(`${SECTION}.col_capacity`), type: 'text', width: 'fit' },
-    { key: 'upcoming_count', header: i18n.getValue(`${SECTION}.col_upcoming`), type: 'count', width: 'fit' },
+    // a plain number (the red count is for things waiting - audit C6), also on the phone card (C15)
+    { key: 'upcoming_count', header: i18n.getValue(`${SECTION}.col_upcoming`), type: 'number', width: 'fit', mobile: 'meta' },
     ...authorshipColumns(i18n),
   ];
 }
@@ -137,6 +138,7 @@ export function withEventLabels<T extends Partial<BookingEvent>>(event: T, i18n:
     status_label: i18n.getValue(`${SECTION}.status_${event.status}`),
     visibility_label: i18n.getValue(`${SECTION}.visibility_${event.visibility}`),
     mode_label: i18n.getValue(`${SECTION}.mode_${event.mode}`),
-    capacity_label: i18n.getValue(`${SECTION}.${unit}`).replace('{n}', String(event.capacity ?? '')),
+    // the word in the right form of the number ("1 rezervace", "5 rezervací" - audit C4)
+    capacity_label: event.capacity == null ? '' : pluralText(i18n, `${SECTION}.${unit}`, event.capacity),
   };
 }

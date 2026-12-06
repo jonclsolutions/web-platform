@@ -465,7 +465,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The Website texts page manages all content of the public website: the texts of all pages in all languages, the languages of the website, the page titles in the browser, frequently asked questions (FAQ), job positions, references and the public knowledge base. Each part is a separate tab at the top."
+              "content": "The Website texts page manages all content of the public website: the texts of all pages in all languages, the languages of the website, the page titles in the browser, frequently asked questions (FAQ), job positions, references, the public knowledge base, the media of the pages and the parts of other applications embedded at the end of the pages. Each part is a separate tab at the top."
             },
             {
               "type": "alert",
@@ -507,6 +507,10 @@
                 {
                   "title": "Media",
                   "text": "Selected images and videos of the public pages (home page, Services)."
+                },
+                {
+                  "title": "Embedded parts",
+                  "text": "Parts of other applications at the end of the pages of the website – e.g. the reservations."
                 }
               ]
             },
@@ -1016,7 +1020,56 @@
           ]
         },
         {
-          "heading": "13. Languages and missing texts in the content tabs",
+          "key": "tab-embeds",
+          "heading": "13. Embedded parts (parts of other applications)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The Embedded parts tab adds a part of another application at the end of selected pages of the website - for now the reservations (the JS Reservations application): the overview of all public events, or right away the form of one event. A visitor books right on the page of the website, without leaving for the separate reservation page; that one keeps working as before (/booking)."
+            },
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Choose a page",
+                  "text": "Each tile is one page of the website (Home, Services, References, About us, Contact, FAQ, Knowledge base, Careers) with what is embedded on it.",
+                  "active": true
+                },
+                {
+                  "label": "Add a part",
+                  "text": "In the selection choose what to embed (e.g. Bookings – all events, or Booking – the name of an event) and click Add. A page takes at most 10 parts, each only once.",
+                  "active": false
+                },
+                {
+                  "label": "Order and removal",
+                  "text": "The arrows move a part up or down, Remove takes it off the page (no reservation or event is deleted).",
+                  "active": false
+                },
+                {
+                  "label": "Shown at once",
+                  "text": "Every change is saved at once (no Save button); when the save fails, the editor goes back to the last saved state.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "An embedded part sits in a frame on the page that adapts to the height of its content - no scroll bar. From the overview of the events the visitor clicks through to an event and back to the overview, all inside the page of the website. The language of the part is the language of the page.",
+                "When an event stops being public or active (archived, link only) or the reservations are off, the part is not shown on the website and the editor marks it “No longer available” - you can remove it. Paused reservations show the pause notice in the frame.",
+                "Parts can be embedded only on the own website (the same domain); other websites cannot embed the reservations. The embedded version of the reservations is not indexed by search engines - the separate page /booking is."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Every save is written to the web log (the number of embedded parts)."
+            }
+          ]
+        },
+        {
+          "heading": "14. Languages and missing texts in the content tabs",
           "blocks": [
             {
               "type": "text",
@@ -1025,7 +1078,7 @@
           ]
         },
         {
-          "heading": "14. Who may do what",
+          "heading": "15. Who may do what",
           "blocks": [
             {
               "type": "grid",
@@ -1036,7 +1089,7 @@
                 },
                 {
                   "title": "Editing",
-                  "text": "web-edit-website-update - texts, languages, JSON, page titles, FAQ, jobs, references, knowledge base, images and media of the pages."
+                  "text": "web-edit-website-update - texts, languages, JSON, page titles, FAQ, jobs, references, knowledge base, images and media of the pages, embedded parts."
                 }
               ]
             },

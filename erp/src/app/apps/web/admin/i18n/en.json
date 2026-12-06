@@ -217,6 +217,7 @@
   },
   "edit-website": {
     "tab_media": "Media",
+    "tab_embeds": "Embedded parts",
     "media_page_home": "Home page",
     "media_page_services": "Services",
     "media_slot_home_hero": "Admin screenshot in the hero",

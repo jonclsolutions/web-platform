@@ -15,7 +15,7 @@
  *   (language of the page), Router.
  */
 
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { MonoTypeOperatorFunction, Observable, catchError, map, of, tap } from 'rxjs';
 import { PublicDataService } from '../../../shared/services/public-data.service';
@@ -43,11 +43,22 @@ export function isBookingReturnPath(path: unknown): path is string {
   return typeof path === 'string' && /^\/booking(\/[A-Za-z0-9_-]+)*$/.test(path) && !path.startsWith(BOOKING_MAINTENANCE_URL);
 }
 
+/**
+ * @description A path of the pages for embedding (`/booking/embed…`).
+ * @param path Path without the language.
+ */
+export function isBookingEmbedPath(path: string): boolean {
+  return path === '/booking/embed' || path.startsWith('/booking/embed/');
+}
+
 @Injectable({ providedIn: 'root' })
 export class BookingPublicService {
   private readonly data = inject(PublicDataService);
   private readonly localization = inject(LocalizationService);
   private readonly router = inject(Router);
+
+  /** The reservations answered "in maintenance" (503) on an embedded page (its layout shows the notice). */
+  readonly maintenance = signal(false);
 
   /** @description Translation code of the language of the page. */
   lang(): string {
@@ -213,6 +224,11 @@ export class BookingPublicService {
     return tap<T>({
       error: (err: any) => {
         const path = stripLanguagePrefix(this.router.url).split(/[?#]/)[0];
+        if (err?.status === 503 && isBookingEmbedPath(path)) {
+          // an embedded page never leaves its frame - its layout shows the notice instead
+          this.maintenance.set(true);
+          return;
+        }
         if (err?.status === 503 && !path.startsWith(BOOKING_MAINTENANCE_URL)) {
           this.router.navigate([BOOKING_MAINTENANCE_URL], isBookingReturnPath(path) ? { queryParams: { return: path } } : {});
         }

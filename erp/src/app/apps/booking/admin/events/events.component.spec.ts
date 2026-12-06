@@ -48,6 +48,8 @@ describe('EventsComponent', () => {
     expect([del.type, del.permission, del.header_name]).toEqual(['delete_button', 'booking-events-manage', 'booking-events.btn_delete']);
     expect([{ upcoming_count: 0 }, { upcoming_count: 2 }, {}].map(row => del.visibleWhen!(row))).toEqual([true, false, true]);
     expect(component.columns.map(c => c.key)).toEqual(['name', 'status_label', 'visibility_label', 'mode_label', 'capacity_label', 'upcoming_count', 'created_by_label', 'updated_by_label']);
+    // the upcoming ones a plain number (not the red count of waiting things - audit C6), on the phone card too (C15)
+    expect([component.columns[5].type, component.columns[5].mobile]).toEqual(['number', 'meta']);
     expect(component.columns[1].toneKey).toBe('status');
     expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'location', 'status', 'visibility', 'mode', 'created_at', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
     expect(component.formFields.map(f => [f.column_name, f.required])).toEqual([['name', true], ['mode', true]]);
@@ -77,23 +79,29 @@ describe('EventsComponent', () => {
    *   unit of the event.
    * @input An active public slots event of 3 persons; a list row through mapListRow.
    * @output status / visibility / mode labels; capacity_label 'booking-events.capacity_persons'
-   *   (the stub returns the key); reservations unit for the other.
+   *   (the stub returns the key - no form found); the reservations unit in the Czech form of the
+   *   number (1 / 2 / 5 - audit C4); no capacity no label.
    */
   it('labels the rows', () => {
     const row = withEventLabels({ status: 'active', visibility: 'public', mode: 'slots', capacity: 3, capacity_unit: 'persons' }, ctx.i18n as any);
     expect([row.status_label, row.visibility_label, row.mode_label, row.capacity_label]).toEqual([
       'booking-events.status_active', 'booking-events.visibility_public', 'booking-events.mode_slots', 'booking-events.capacity_persons',
     ]);
-    ctx.i18n.getValue.and.callFake((path: string) => path.endsWith('capacity_reservations') ? '{n} rezervací' : path);
-    expect((component as any).mapListRow({ capacity: 2, capacity_unit: 'reservations' }).capacity_label).toBe('2 rezervací');
-    expect(withEventLabels({ capacity_unit: 'reservations' }, ctx.i18n as any).capacity_label).toBe(' rezervací');
+    const forms: Record<string, string> = {
+      'booking-events.capacity_reservations_one': '{n} rezervace', 'booking-events.capacity_reservations_few': '{n} rezervace',
+      'booking-events.capacity_reservations_other': '{n} rezervací',
+    };
+    ctx.i18n.findValue.and.callFake((path: string) => forms[path] ?? null);
+    expect([1, 2, 5].map(capacity => (component as any).mapListRow({ capacity, capacity_unit: 'reservations' }).capacity_label)).toEqual(['1 rezervace', '2 rezervace', '5 rezervací']);
+    expect(withEventLabels({ capacity_unit: 'reservations' }, ctx.i18n as any).capacity_label).toBe('');
   });
 
   /**
    * @description The toolbar: a new event, the filters (label by their state), the export; the
    *   actions open the form, toggle the filters and export.
    * @input toolbarButtons; filters shown; handleToolbarAction of each and an unknown one.
-   * @output actions; the label 'toolbar_hide_filters'; the form open; filters toggled; export called.
+   * @output actions; the label 'toolbar_hide_filters'; the form open with the button
+   *   'create_button'; filters toggled; export called.
    */
   it('runs the toolbar', () => {
     expect(component.toolbarButtons.map(b => b.action)).toEqual(['create', 'toggleFilters', 'exportActiveTable']);
@@ -103,6 +111,9 @@ describe('EventsComponent', () => {
     expect(component.toolbarButtons[1].label).toBe('booking-events.toolbar_filters');
     component.handleToolbarAction('create');
     expect(component.showCreateForm).toBeTrue();
+    // the form of a new event submits with "Vytvořit událost" (audit C9)
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-form-builder .am-btn--primary')!.textContent!.trim()).toBe('booking-events.create_button');
     const toggle = spyOn(component, 'toggleFilters');
     const exportTable = spyOn(component, 'exportActiveTable');
     component.handleToolbarAction('toggleFilters');

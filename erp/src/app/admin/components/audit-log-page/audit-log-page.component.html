@@ -18,7 +18,7 @@
 
   @if (!errorMessage) {
     <div>
-      <app-page-header [title]="tableCaption">
+      <app-page-header [title]="tableCaption" [subtitle]="pageSubtitle">
         <app-action-menu-builder
           [filterCount]="activeFilterCount" [filtersOpen]="isFilterVisible"
           [configs]="toolbarButtons"

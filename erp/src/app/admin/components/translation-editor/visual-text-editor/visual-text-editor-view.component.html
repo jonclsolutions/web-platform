@@ -29,7 +29,7 @@
             <option [ngValue]="framePath" disabled>{{ otherPageLabel }}</option>
           }
           @for (page of pages; track page.path) {
-            <option [ngValue]="page.path">{{ e.t(page.labelKey) }}</option>
+            <option [ngValue]="page.path">{{ pageLabel(page) }}</option>
           }
         </select>
       </label>

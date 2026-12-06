@@ -23,6 +23,8 @@ export const BOOKING_ADMIN_ROUTES: Routes = [
   // the settings of one event - part of the page Events (the same rule and manual page)
   { path: 'events/:id', loadComponent: () => import('./event-detail/event-detail.component').then(m => m.EventDetailComponent), canDeactivate: [unsavedTextsGuard], data: { help: 'booking-events', permission: 'booking-events-manage' } },
   { path: 'texts', loadComponent: () => import('./texts/booking-texts.component').then(m => m.BookingTextsComponent), canDeactivate: [unsavedTextsGuard], data: { help: 'booking-texts', permission: 'booking-settings-view' } },
+  // the visual text editor - the texts right on the public reservation pages (the same as the website)
+  { path: 'texts/editor', loadComponent: () => import('./texts/booking-text-editor/booking-text-editor.component').then(m => m.BookingTextEditorComponent), canDeactivate: [unsavedTextsGuard], data: { help: 'booking-texts', permission: 'booking-settings-view' } },
   { path: 'settings', loadComponent: () => import('./settings/booking-settings.component').then(m => m.BookingSettingsComponent), data: { help: 'booking-settings', permission: 'booking-settings-view' } },
   { path: 'logs', loadComponent: () => import('../../../admin/components/audit-log-page/audit-log-page.component').then(m => m.AuditLogPageComponent), data: { help: 'booking-logs', permission: 'booking-view-logs', auditLog: BOOKING_AUDIT_LOG } },
 ];

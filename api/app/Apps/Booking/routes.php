@@ -80,6 +80,11 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->prefix('booking')->group(
         ->middleware('permission:booking-settings-view');
     Route::put('settings/email-template', [BookingSettingController::class, 'updateEmailTemplate'])
         ->middleware(['permission:booking-settings-update', 'throttle:30,1,booking-settings']);
+    // the copyright line of the public footer shown (the switch of Texty rezervací)
+    Route::get('settings/footer', [BookingSettingController::class, 'showFooter'])
+        ->middleware('permission:booking-settings-view');
+    Route::put('settings/footer', [BookingSettingController::class, 'updateFooter'])
+        ->middleware(['permission:booking-settings-update', 'throttle:30,1,booking-settings']);
 
     // Browser titles of the public pages (Texty rezervací).
     Route::get('page-titles', [PageTitleController::class, 'index'])

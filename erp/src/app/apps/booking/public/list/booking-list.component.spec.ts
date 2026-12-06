@@ -13,12 +13,14 @@
 import { TestBed } from '@angular/core/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { BookingListComponent } from './booking-list.component';
+import { BOOKING_EMBED_PATHS, BOOKING_FROM_LIST_STATE, BOOKING_PATHS } from '../booking-paths';
+import { Router } from '@angular/router';
 import { PublicPageContext, createPublicPageContext, textOf } from '../../../../../testing/public-test-helpers';
 import { BOOKING_PUBLIC_AREA } from '../booking-public.routes';
 
 describe('BookingListComponent', () => {
   const TEXTS = {
-    list: { heading: 'Rezervace', lead: 'Vyberte', empty: 'Nic tu není', paused_badge: 'Pozastaveno', select: 'Vybrat termín', error: 'Chyba', retry: 'Znovu', loading: 'Načítám' },
+    list: { heading: 'Rezervace', lead: 'Vyberte', empty: 'Nic tu není', paused_badge: 'Pozastaveno', select: 'Vybrat termín', view: 'Zobrazit', error: 'Chyba', retry: 'Znovu', loading: 'Načítám' },
   };
   let ctx: PublicPageContext;
 
@@ -31,7 +33,8 @@ describe('BookingListComponent', () => {
    * @description The events as cards; a paused one marked; the list asked again in the new
    *   language after a switch.
    * @input Two events (one not accepting, one without place / description); language cz → en.
-   * @output 2 cards, 1 badge, link /booking/kurz; GET with lang cz, then with lang en.
+   * @output 2 cards, 1 badge, link /booking/kurz; the paused one a quiet "Zobrazit" (audit A2),
+   *   the other "Vybrat termín"; GET with lang cz, then with lang en.
    */
   it('shows the events and reloads them in another language', () => {
     ctx.publicData.get.and.returnValue(of([
@@ -48,6 +51,9 @@ describe('BookingListComponent', () => {
     expect(textOf(el, '.bl-location')).toBe('Praha');
     expect(textOf(el, '.bl-description')).toBe('Popis kurzu');
     expect(el.querySelector('.bl-select')!.getAttribute('href')).toContain('/booking/kurz');
+    const buttons = Array.from(el.querySelectorAll('.bl-select'));
+    expect(buttons.map(b => b.textContent!.trim())).toEqual(['Zobrazit', 'Vybrat termín']);
+    expect(buttons.map(b => b.classList.contains('bk-btn--ghost'))).toEqual([true, false]);
     expect(ctx.publicData.get.calls.mostRecent().args[1]).toEqual({ lang: 'cz' });
 
     ctx.localization.setLanguage('en');
@@ -113,5 +119,23 @@ describe('BookingListComponent', () => {
     expect(failed.nativeElement.querySelector('.bk-alert')).toBeNull();
     expect(failed.componentInstance.failed).toBeFalse();
     expect(failed.nativeElement.querySelectorAll('.bl-card').length).toBe(1);
+  });
+
+  /**
+   * @description The list for embedding: its links stay inside the frame and say they come from
+   *   the list (the event shows its way back there).
+   * @input BOOKING_PATHS = BOOKING_EMBED_PATHS; one event; a click on its link.
+   * @output href …/booking/embed/kurz; the navigation state bookingFromList true.
+   */
+  it('keeps the links inside the frame when embedded', () => {
+    TestBed.overrideProvider(BOOKING_PATHS, { useValue: BOOKING_EMBED_PATHS });
+    ctx.publicData.get.and.returnValue(of([{ ref: 'kurz', name: 'Kurz', description: null, location: null, accepting: true }]));
+    const fixture = TestBed.createComponent(BookingListComponent);
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector('.bl-select') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toContain('/booking/embed/kurz');
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    link.click();
+    expect(navigate.calls.mostRecent().args[1]?.state).toEqual({ [BOOKING_FROM_LIST_STATE]: true });
   });
 });

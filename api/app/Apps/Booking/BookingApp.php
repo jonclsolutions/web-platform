@@ -166,6 +166,18 @@ final class BookingApp extends AppManifest
     }
 
     /**
+     * @description See AppManifest::hiddenTextKeys() - the copyright line of the footer switched
+     *   off on the page Texty rezervací (BookingSetting.show_footer_copyright) is not counted as missing.
+     * @return array<int, string>
+     */
+    public function hiddenTextKeys(): array
+    {
+        $settings = BookingSetting::query()->first();
+
+        return $settings && !$settings->show_footer_copyright ? ['footer.copyright_text'] : [];
+    }
+
+    /**
      * @description See AppManifest::sitemapPaths() - the list of the events, the privacy policy of
      *   the reservation pages and every event of the public list (public, active or paused - the
      *   same filter as BookingPublicController::events()). A link-only event never (its address is
@@ -183,12 +195,59 @@ final class BookingApp extends AppManifest
 
     /**
      * @description See AppManifest::robotsDisallowed() - the secret link of an event and the cancel
-     *   link of a reservation (a secret in the address) in every language.
+     *   link of a reservation (a secret in the address) and the pages for embedding (shown inside
+     *   another page) in every language.
      * @return array<int, string>
      */
     public function robotsDisallowed(): array
     {
-        return ['/*/booking/link/', '/*/booking/cancel/'];
+        return ['/*/booking/link/', '/*/booking/cancel/', '/*/booking/embed'];
+    }
+
+    /**
+     * @description See AppManifest::embeds() - the overview of the reservations and the form of
+     *   every public active / paused event (a paused one shows its message), for the pages of the
+     *   site (`/booking/embed…` - no header / footer of the reservations, the height reported).
+     *   Keyed by the id of the event (its address may change); named by its own name.
+     * @return array<int, array{key: string, label_i18n: array<string, string>, path: string}>
+     */
+    public function embeds(): array
+    {
+        $items = [[
+            'key' => 'booking.list',
+            'label_i18n' => ['cz' => 'Rezervace – přehled akcí', 'en' => 'Bookings – all events'],
+            'path' => '/booking/embed',
+        ]];
+        $events = BookingEvent::query()->where('visibility', BookingEvent::VISIBILITY_PUBLIC)
+            ->whereIn('status', [BookingEvent::STATUS_ACTIVE, BookingEvent::STATUS_PAUSED])->orderBy('id')
+            ->get(['id', 'slug', 'name', 'name_i18n']);
+        foreach ($events as $event) {
+            $names = array_filter((array) $event->name_i18n, fn ($name) => is_string($name) && $name !== '');
+            $items[] = [
+                'key' => "booking.event.{$event->id}",
+                'label_i18n' => self::embedLabels($names + ['cz' => (string) $event->name]),
+                'path' => '/booking/embed/' . $event->slug,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * @description Names of an embedded event per language with the word of the reservations in
+     *   the languages that have it ("Rezervace – Konzultace", "Booking – Consultation").
+     * @param array<string, string> $names Language code => name of the event.
+     * @return array<string, string>
+     */
+    private static function embedLabels(array $names): array
+    {
+        $prefix = ['cz' => 'Rezervace – ', 'en' => 'Booking – '];
+        $labels = [];
+        foreach ($names as $code => $name) {
+            $labels[$code] = ($prefix[$code] ?? '') . $name;
+        }
+
+        return $labels;
     }
 
     /**

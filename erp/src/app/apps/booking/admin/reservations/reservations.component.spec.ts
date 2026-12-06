@@ -34,7 +34,7 @@ describe('ReservationsComponent', () => {
   async function create(granted: string[] | 'all' = 'all'): Promise<void> {
     ctx = createAdminTestContext({ granted });
     (ctx.dataHandler as any).getCollection.and.returnValue(of([
-      { id: 1, name: 'Old', status: 'archived' }, { id: 2, name: 'Sauna', status: 'active' },
+      { id: 1, name: 'Old', status: 'archived' }, { id: 2, name: 'Sauna', status: 'active', capacity_unit: 'persons' },
     ]));
     await TestBed.configureTestingModule({ imports: [ReservationsComponent], providers: ctx.providers }).compileComponents();
     fixture = TestBed.createComponent(ReservationsComponent);
@@ -64,6 +64,10 @@ describe('ReservationsComponent', () => {
     expect(component.buttons[2].visibleWhen!({ status: 'confirmed', starts_at: '2000-01-01T09:00:00Z' })).toBeFalse();
     expect(component.buttons[2].visibleWhen!({ status: 'confirmed', starts_at: '2999-01-01T09:00:00Z' })).toBeTrue();
     expect(component.columns.map(c => c.key)).toEqual(['when_label', 'event_name', 'name', 'contact_label', 'persons_label', 'status_label', 'source_label', 'created_by_label', 'updated_by_label']);
+    // the time never cut (audit C3); Osob hidden until an event counts persons (audit C5)
+    expect(component.columns[0].width).toBe('fit');
+    expect(component.columns[4].hidden).toBeTrue();
+    expect(component.detailsColumns.filter((c: any) => c.hideEmpty).map(c => c.key)).toEqual(['persons_label', 'outside_label']);
     // the detail (and the export) with the contact and the notes (B3, B4)
     expect(component.detailsColumns.map(c => c.key)).toEqual(['event_name', 'when_label', 'name', 'email', 'phone', 'note', 'admin_note', 'persons_label', 'status_label', 'outside_label', 'source_label', 'lang_label', 'cancelled_label', 'consent_label', 'created_at']);
     expect(component.exportRow(reservation())['when_label']).toContain('2026');
@@ -78,9 +82,11 @@ describe('ReservationsComponent', () => {
     expect((ctx.dataHandler as any).getCollection).toHaveBeenCalledWith('booking/events', { no_pagination: 1, sort_by: 'name', sort_direction: 'asc' });
     expect(component.events.map(e => e.name)).toEqual(['Sauna', 'Old']);
     expect(component.bookableEvents.map(e => e.name)).toEqual(['Sauna']);
+    expect(component.columns[4].hidden).toBeFalse();
     expect((component.filterColumns[0] as any).options).toEqual([{ value: '2', label: 'Sauna' }, { value: '1', label: 'Old' }]);
     (ctx.dataHandler as any).getCollection.and.returnValue(of(null));
     component.loadEvents();
+    expect(component.columns[4].hidden).toBeTrue();
     expect(component.events).toEqual([]);
     (ctx.dataHandler as any).getCollection.and.returnValue(throwError(() => new Error('x')));
     component.loadEvents();
@@ -108,7 +114,7 @@ describe('ReservationsComponent', () => {
     expect(outside['consent_label']).toBe('shared.consent_not_recorded');
 
     const cancelled = withReservationLabels(reservation({ status: 'cancelled_admin', outside_schedule: true, cancelled_at: '2026-12-05T10:00:00Z', cancel_reason: 'Nemoc' }), i18n);
-    expect([cancelled['status_tone'], cancelled['outside_label']]).toEqual(['cancelled_admin', 'booking-reservations.outside_no']);
+    expect([cancelled['status_tone'], cancelled['outside_label']]).toEqual(['cancelled_admin', '']);
     expect(String(cancelled['cancelled_label'])).toContain('\nNemoc');
     const silent = withReservationLabels(reservation({ status: 'cancelled_client', cancelled_at: '2026-12-05T10:00:00Z', cancel_reason: null }), i18n);
     expect(String(silent['cancelled_label'])).not.toContain('\n');

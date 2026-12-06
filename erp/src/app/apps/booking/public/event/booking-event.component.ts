@@ -39,6 +39,7 @@ import { CaptchaComponent } from '../../../../shared/components/captcha/captcha.
 import { markServerFieldErrors } from '../../../../shared/utils/public-form-errors';
 import { PHONE_MAX_LENGTH, phoneNumberValidator } from '../../../../shared/utils/phone-number';
 import { BookingPublicService } from '../booking-public.service';
+import { BOOKING_FROM_LIST_STATE, BOOKING_PATHS } from '../booking-paths';
 import { PageTitleStrategy } from '../../../../shared/services/page-title.strategy.service';
 import {
   BOOKING_LINK_TOKEN, BookingCalendarCell, PublicBookingAvailability, PublicBookingConfirmation, PublicBookingEvent, PublicBookingSlot, addMonths, bookingErrorKey, fillText,
@@ -90,6 +91,10 @@ function daysOf(parts: (PublicBookingAvailability | null)[]): Map<string, Public
 export class BookingEventComponent extends BasePublicComponent {
   protected readonly translationKey = 'event';
   private readonly booking = inject(BookingPublicService);
+  /** Links of the standalone pages or of the pages for embedding. */
+  readonly paths = inject(BOOKING_PATHS);
+  /** Opened from the embedded list (its navigation state) - the way back is shown in the frame. */
+  private readonly fromList = inject(Router).getCurrentNavigation()?.extras.state?.[BOOKING_FROM_LIST_STATE] === true;
   /** Element of the page (focus after a change of the view). */
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly route = inject(ActivatedRoute);
@@ -591,14 +596,35 @@ export class BookingEventComponent extends BasePublicComponent {
     if (!control.touched || !control.errors) return '';
     const errors = control.errors;
     if (errors['required']) return this.tx('form', name === 'privacy' ? 'privacy_required' : 'required');
+    // the e-mail is valid but has the most reservations of the event - its own message (audit A1)
+    if (name === 'email' && errors['limit']) return this.tx('errors', 'email_limit');
     if (name === 'email' && (errors['email'] || errors['server'])) return this.tx('form', 'invalid_email');
     if (name === 'phone' && !errors['maxlength']) return this.tx('form', 'invalid_phone');
     return this.tx('form', 'invalid_value');
   }
 
-  /** @description The button to book works: the privacy policy is acknowledged and nothing is being sent. */
+  /**
+   * @description The link back to the list: never for a secret link; on an embedded page only when
+   *   the event was opened from the embedded list (an event embedded alone has nowhere to go back).
+   */
+  get showBack(): boolean {
+    return !this.viaLink && (!this.paths.embedded || this.fromList);
+  }
+
+  /**
+   * @description The button to book works: the privacy policy is acknowledged, nothing is being
+   *   sent and the protection of the form loaded (else only its notice - audit A7).
+   */
   get canSubmit(): boolean {
-    return !this.submitting && this.form.controls.privacy.value === true;
+    return !this.submitting && this.form.controls.privacy.value === true && !this.captcha?.loadFailed();
+  }
+
+  /**
+   * @description The message of a refusal under the form - not the captcha one when the
+   *   protection did not load (its own notice says it - audit A7).
+   */
+  get shownError(): string | null {
+    return this.errorKey === 'captcha' && this.captcha?.loadFailed() ? null : this.errorKey;
   }
 
   /**
@@ -689,8 +715,12 @@ export class BookingEventComponent extends BasePublicComponent {
       return;
     }
     if (key === 'email_limit') {
-      this.form.controls.email.setErrors({ server: true });
+      // the message is at the e-mail (a valid address - never "Zadejte platný e-mail", audit A1);
+      // a change of the e-mail clears it
+      this.form.controls.email.setErrors({ limit: true });
       this.form.controls.email.markAsTouched();
+      this.errorKey = 'check_fields';
+      return;
     }
     if (key === 'check_fields' && markServerFieldErrors(err, this.form, SERVER_FIELDS) === 0) {
       this.errorKey = 'generic';

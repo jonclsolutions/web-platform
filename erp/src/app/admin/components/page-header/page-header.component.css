@@ -67,4 +67,9 @@
 @media (max-width: 640px) {
   .ph { align-items: center; }
   .ph-text { flex-basis: auto; }
+  /* Only the help button (no actions of the page): it stays beside the title instead of a row of
+     its own under a long subtitle (booking audit C14). */
+  .ph:has(> .ph-actions > app-page-help:only-child) { position: relative; flex-wrap: nowrap; align-items: flex-start; }
+  .ph:has(> .ph-actions > app-page-help:only-child) .ph-text { flex: 1 1 auto; }
+  .ph-actions:has(> app-page-help:only-child) { flex: 0 0 auto; min-height: 0; }
 }

@@ -37,6 +37,13 @@ interface AdminAvailability {
   zone?: string;
 }
 
+/**
+ * Days looked through for the first free time when the popup opens (audit C2 - not today without
+ * times): today and 30 more - one request of the API takes less than `booking.availability_max_days`
+ * (31) days.
+ */
+export const FIRST_FREE_DAYS = 30;
+
 /** Simple check of an e-mail address (the API checks it properly). */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -66,6 +73,11 @@ export class ReservationDialogComponent implements OnInit {
   duration: number | null = null;
   persons = 1;
   day = localDay();
+  /**
+   * The day follows the first free time (from today) until the admin chooses a day himself
+   * (arrows, the date) - audit C2: a popup opened late in the day starts on a day with times.
+   */
+  private seekFreeDay = true;
 
   /** The times of the day (null while loading). */
   slots: BookingSlot[] | null = null;
@@ -158,12 +170,23 @@ export class ReservationDialogComponent implements OnInit {
    * @param offset Days (−1 / +1).
    */
   shiftDay(offset: number): void {
+    this.seekFreeDay = false;
     const [year, month, day] = this.day.split('-').map(Number);
     this.day = localDay(0, new Date(year, month - 1, day + offset));
     this.loadSlots();
   }
 
-  /** @description Loads the times of the chosen day (a change of the event, length, persons, day). */
+  /** @description The admin chose the day in the date field: from now on that day is kept. */
+  chooseDay(): void {
+    this.seekFreeDay = false;
+    this.loadSlots();
+  }
+
+  /**
+   * @description Loads the times of the chosen day (a change of the event, length, persons, day);
+   *   until the admin chose a day, the times of the first day from today with a free time (else
+   *   today with its message).
+   */
   loadSlots(): void {
     this.slot = null;
     const event = this.event;
@@ -173,12 +196,18 @@ export class ReservationDialogComponent implements OnInit {
     }
     this.slots = null;
     this.loadingSlots = true;
-    const params = new URLSearchParams({ from: this.day, to: this.day, persons: String(Math.max(1, Number(this.persons) || 1)) });
+    const seek = this.seekFreeDay;
+    const from = seek ? localDay() : this.day;
+    const to = seek ? localDay(FIRST_FREE_DAYS) : this.day;
+    const params = new URLSearchParams({ from, to, persons: String(Math.max(1, Number(this.persons) || 1)) });
     if (this.duration) params.set('duration', String(this.duration));
     this.dataHandler.get<AdminAvailability>(`booking/events/${event.id}/availability?${params.toString()}`).subscribe({
       next: answer => {
         this.loadingSlots = false;
         this.zone = answer?.zone ?? '';
+        if (seek) {
+          this.day = answer?.days?.find(day => day.slots.some(slot => slot.free))?.date ?? from;
+        }
         this.slots = answer?.days?.find(day => day.date === this.day)?.slots ?? [];
         this.cd.markForCheck();
       },

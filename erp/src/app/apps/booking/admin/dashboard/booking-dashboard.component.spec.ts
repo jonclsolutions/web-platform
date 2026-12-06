@@ -49,10 +49,19 @@ describe('BookingDashboardComponent', () => {
    * @description With all permissions every tile and the activity are loaded; the labels of the
    *   events: shared ones of the dashboard, own ones of the reservations, unknown ones as they are.
    * @input ngOnInit(), all permissions.
-   * @output tiles today 3, upcoming 12, events 2, logs 40; 1 activity row; labels; badge classes.
+   * @output tiles today 3, upcoming 12, events 2, logs 40; 1 activity row; labels; badge classes;
+   *   shortcuts reservations, events, texts (audit C8), settings, logs; a shared text taken from
+   *   the own section when it has it (the title of the bars - audit C7), else from `dashboard`.
    */
   it('loads the tiles and the activity', () => {
     component.ngOnInit();
+    expect(component.visibleNavSections.map(s => s.route)).toEqual([
+      '/admin/booking/reservations', '/admin/booking/events', '/admin/booking/texts', '/admin/booking/settings', '/admin/booking/logs',
+    ]);
+    expect(component.t('bars_card_title')).toBe('dashboard.bars_card_title');
+    ctx.i18n.findValue.and.callFake((path: string) => (path === 'booking-dashboard.bars_card_title' ? 'Rezervace v číslech' : null));
+    expect(component.t('bars_card_title')).toBe('Rezervace v číslech');
+    ctx.i18n.findValue.and.returnValue(null);
     expect(component.quickStats.map(s => [s.key, s.value])).toEqual([['today', 3], ['upcoming', 12], ['events', 2], ['logs', 40]]);
     expect(component.recentActivity.length).toBe(1);
     expect(component.eventTypeLabel('reservation_created')).toBe('dashboard.ev_label_create');

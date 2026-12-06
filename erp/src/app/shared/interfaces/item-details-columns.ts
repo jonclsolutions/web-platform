@@ -21,4 +21,9 @@ export interface ItemDetailsColumns {
   chartable?: boolean;
   chartAggregation?: 'count' | 'sum' | 'avg';
   chartPossibleValues?: string[];
+  /**
+   * Leave the row out when the record has no value (null / '') - a value that says nothing for
+   * this record (e.g. the persons of a reservation of an event counting reservations).
+   */
+  hideEmpty?: boolean;
 }

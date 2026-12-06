@@ -66,6 +66,7 @@
 @if (showCreateForm) {
   <app-form-builder
     [headerText]="t('create_heading')"
+    [submitLabel]="t('create_button')"
     [inputDefinitions]="formFields"
     [formDataToEdit]="null"
     (formSubmitted)="handleFormSubmitted($event)"

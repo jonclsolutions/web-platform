@@ -2611,6 +2611,24 @@
     "footer_open": "otevřít",
     "footer_close": "zavřít"
   },
+  "embed-placements": {
+    "title": "Vložené prvky",
+    "lead": "Části jiných aplikací na konci stránek – např. rezervační formulář. Změna se uloží a na stránce projeví hned.",
+    "read_only": "Části jiných aplikací na konci stránek. Můžete je jen prohlížet.",
+    "loading": "Načítám…",
+    "load_error": "Vložené prvky se nepodařilo načíst.",
+    "retry": "Zkusit znovu",
+    "save_error": "Změnu se nepodařilo uložit – vráceno na poslední uložený stav.",
+    "nothing_offered": "Žádná aplikace teď nenabízí nic k vložení (např. rezervace jsou vypnuté nebo nemají veřejnou akci).",
+    "page_empty": "Nic vloženo",
+    "gone": "Už není k dispozici – na stránce se nezobrazí",
+    "add_label": "Přidat prvek na konec stránky",
+    "add_placeholder": "Vyberte prvek…",
+    "add": "Přidat",
+    "remove": "Odebrat",
+    "move_up": "Posunout výš",
+    "move_down": "Posunout níž"
+  },
   "media-slots": {
     "title": "Obrázky a videa",
     "lead": "Obrázky a videa veřejných stránek. Mění se jen soubor – vzhled, ořez a animace stránky zůstávají. Změna se uloží a na webu projeví hned.",

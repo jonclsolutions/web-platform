@@ -72,6 +72,11 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
    * derived from the mode – see the `displayHeader` getter.
    */
   @Input() headerText: string = '';
+  /**
+   * Text of the submit button of a new record (e.g. "Vytvořit událost" - booking audit C9);
+   * empty = the general "Potvrdit" / "Uložit změny" of the record popup.
+   */
+  @Input() submitLabel = '';
   @Input() inputDefinitions: InputDefinition[] = [];
   @Input() formDataToEdit: any = null;
   /**

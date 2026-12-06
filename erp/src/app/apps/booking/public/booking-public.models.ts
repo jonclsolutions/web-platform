@@ -103,6 +103,8 @@ export interface PublicBookingStatus {
   maintenance_message: string | null;
   is_accepting?: boolean;
   pause_message?: string | null;
+  /** The copyright line of the footer is shown (switched on Texty rezervací). */
+  show_footer_copyright?: boolean;
 }
 
 /** @description One cell of the month calendar (null date = a day of the neighbouring month). */

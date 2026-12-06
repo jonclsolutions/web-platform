@@ -1,6 +1,61 @@
 {
     "unreleased": [
         {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Dashboards: the quick navigation no longer runs past the screen of a phone (the whole description on two lines); a dashboard or a log page without an own text shows the shared one, never \"Cannot load text\"."
+        },
+        {
+            "type": "fixed",
+            "area": "booking",
+            "part": "public",
+            "text": "Reservation pages: the e-mail limit is said at the e-mail (not \"invalid e-mail\"), a paused event offers View details, one message when the form protection fails, the cancel page names a cancelled reservation, a missing event looks like the 404 page."
+        },
+        {
+            "type": "fixed",
+            "area": "booking",
+            "part": "public",
+            "text": "Embedded reservations: a move to another page inside the frame (an event from the overview, back) brings the top of the frame into view."
+        },
+        {
+            "type": "changed",
+            "area": "booking",
+            "part": "admin",
+            "text": "Reservations: the time never cut, Persons only when used, Close beside Cancel reservation, a new reservation starts on the nearest free day, correct Czech plurals, the upcoming count plain; the copyright of the public footer can be switched off on Texty rezervací."
+        },
+        {
+            "type": "added",
+            "area": "booking",
+            "part": "admin",
+            "text": "Texts of the reservations: the button Open editor edits the texts right on the public reservation pages (the list, every public event with its form, privacy policy, maintenance, page not found, language offer) - the same editor as for the website texts."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "admin",
+            "text": "Website texts: the switch of the copyright in the footer no longer touches the edges of the panel of the texts."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "Embedded parts: an application can offer parts of its public pages (AppManifest::embeds()) and another can place them at the end of its pages (embedPages()); stored in core_embed_placements, own website only (same origin), the height of the frame adapts to its content."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "admin",
+            "text": "Website texts: a new tab Embedded parts places parts of other applications (e.g. the reservations: the overview of the events or the form of one event) at the end of the pages of the website, up to 10 per page, saved at once."
+        },
+        {
+            "type": "added",
+            "area": "booking",
+            "part": "public",
+            "text": "The overview of the events and the form of an event can be embedded on the own website (/booking/embed, without header and footer, not indexed); the separate reservation pages are unchanged."
+        },
+        {
             "type": "changed",
             "area": "core",
             "part": "admin",

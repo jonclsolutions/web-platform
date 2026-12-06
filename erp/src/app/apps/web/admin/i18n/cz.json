@@ -217,6 +217,7 @@
   },
   "edit-website": {
     "tab_media": "Média",
+    "tab_embeds": "Vložené prvky",
     "media_page_home": "Úvodní stránka",
     "media_page_services": "Služby",
     "media_slot_home_hero": "Snímek administrace v úvodu",

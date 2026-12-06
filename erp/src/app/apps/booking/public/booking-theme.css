@@ -147,6 +147,20 @@ select.bk-input { cursor: pointer; }
 @keyframes bk-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bk-spinner { animation-duration: 2.4s; } }
 
+/*
+    @module: Not found
+    @description: A missing event / link with the look of the 404 page of the reservations (the
+        same illustration, heading, text and button - audit A6).
+    @usage: .bk-missing > img.bk-missing-art + h1.bk-title + p.bk-lead + a.bk-btn
+*/
+.bk-missing { text-align: center; padding: 8px 0 24px; }
+.bk-missing-art { display: block; width: min(100%, 300px); height: auto; margin: 0 auto 8px; }
+.bk-missing .bk-lead { margin-bottom: 22px; }
+
+/* Embedded into a page of the site (BookingEmbedLayoutComponent): no space for a fixed header,
+   the full width of the frame - the page around sets the width. */
+:host-context(.bk-embedded) .bk-page { max-width: none; padding: 4px 2px 8px; }
+
 @media (max-width: 640px) {
   .bk-page { padding: 88px 14px 56px; }
   .bk-title { font-size: 1.55rem; }

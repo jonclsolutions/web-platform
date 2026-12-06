@@ -134,7 +134,9 @@
 
 @media (max-width: 640px) {
   .cd-header-side { align-items: flex-start; }
-  .cd-nav-grid { grid-template-columns: 1fr; }
+  .cd-nav-grid { grid-template-columns: minmax(0, 1fr); }
+  /* a phone: the whole description on two lines instead of cut */
+  .cd-nav-desc { white-space: normal; }
   .cd-activity-row { grid-template-columns: 110px 1fr; grid-template-rows: auto auto; }
   .cd-activity-right { grid-column: 2; text-align: left; color: var(--border-mid, var(--color-zinc-300)); }
   .cd-hero-value { font-size: 2.1rem; }

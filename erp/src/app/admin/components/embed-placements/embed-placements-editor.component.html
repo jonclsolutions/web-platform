@@ -1,0 +1,72 @@
+<!--
+    @file: embed-placements-editor.component.html
+    @path: /src/app/admin/components/embed-placements/embed-placements-editor.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The tab of the embedded parts: a card with the lead (saved at once), for every
+        page its parts (up / down / remove, a part no longer offered marked) and the choice of a part
+        to add; notes while loading, after a failure and when no application offers anything.
+    @dependencies: EmbedPlacementsEditorComponent
+-->
+<section class="ep-editor" [attr.aria-busy]="pages === null || saving">
+  <header class="ep-header">
+    <h3 class="ep-title">{{ strings.title }}</h3>
+    <p class="ep-lead">{{ canUpdate ? strings.lead : strings.read_only }}</p>
+  </header>
+
+  @if (saveFailed) {
+    <p class="ep-error" role="alert">{{ strings.save_error }}</p>
+  }
+
+  @if (pages === null) {
+    <p class="ep-note">{{ strings.loading }}</p>
+  } @else if (failed) {
+    <p class="ep-note">{{ strings.load_error }} <button type="button" class="ep-retry" (click)="load()">{{ strings.retry }}</button></p>
+  } @else {
+    @if (!items.length) {
+      <p class="ep-note">{{ strings.nothing_offered }}</p>
+    }
+    <div class="ep-pages">
+      @for (page of pages; track page.key) {
+        @let placed = rows(page.key);
+        <div class="ep-page">
+          <h4 class="ep-page-name">{{ label(page.label_i18n, page.key) }}</h4>
+          @if (placed.length) {
+            <ol class="ep-list">
+              @for (row of placed; track row.embed; let first = $first; let last = $last) {
+                <li class="ep-row" [class.ep-row--gone]="row.gone">
+                  <span class="ep-row-label">
+                    {{ row.label }}
+                    @if (row.gone) { <span class="ep-gone">{{ strings.gone }}</span> }
+                  </span>
+                  @if (canUpdate) {
+                    <span class="ep-row-actions">
+                      <button type="button" class="ep-icon" [disabled]="first || saving" [attr.aria-label]="strings.move_up + ': ' + row.label" [title]="strings.move_up" (click)="move(page.key, row.embed, -1)">↑</button>
+                      <button type="button" class="ep-icon" [disabled]="last || saving" [attr.aria-label]="strings.move_down + ': ' + row.label" [title]="strings.move_down" (click)="move(page.key, row.embed, 1)">↓</button>
+                      <button type="button" class="ep-remove" [disabled]="saving" (click)="remove(page.key, row.embed)">{{ strings.remove }}</button>
+                    </span>
+                  }
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="ep-empty">{{ strings.page_empty }}</p>
+          }
+          @if (canUpdate && available(page.key).length && placed.length < perPage) {
+            <div class="ep-add">
+              <select class="ep-select" [attr.aria-label]="strings.add_label + ' – ' + label(page.label_i18n, page.key)"
+                      [value]="choice[page.key] || ''" (change)="choice[page.key] = $any($event.target).value">
+                <option value="">{{ strings.add_placeholder }}</option>
+                @for (item of available(page.key); track item.key) {
+                  <option [value]="item.key">{{ label(item.label_i18n, item.key) }}</option>
+                }
+              </select>
+              <button type="button" class="ep-add-button" [disabled]="!choice[page.key] || saving" (click)="add(page.key)">{{ strings.add }}</button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

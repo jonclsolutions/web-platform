@@ -71,6 +71,8 @@ export class BookingDashboardComponent extends BaseDashboardComponent {
   readonly navSections: DashboardNavSection[] = [
     { titleKey: 'nav_reservations_title', icon: 'inbox', route: '/admin/booking/reservations', descriptionKey: 'nav_reservations_desc', isAllowed: () => this.can('booking-reservations-view') },
     { titleKey: 'nav_events_title', icon: 'link', route: '/admin/booking/events', descriptionKey: 'nav_events_desc', isAllowed: () => this.can('booking-events-manage') },
+    // the texts of the public pages (and their editor right on the pages) - audit C8
+    { titleKey: 'nav_texts_title', icon: 'globe', route: '/admin/booking/texts', descriptionKey: 'nav_texts_desc', isAllowed: () => this.can('booking-settings-view') },
     { titleKey: 'nav_settings_title', icon: 'settings', route: '/admin/booking/settings', descriptionKey: 'nav_settings_desc', isAllowed: () => this.can('booking-settings-view') },
     { titleKey: 'nav_logs_title', icon: 'logs', route: '/admin/booking/logs', descriptionKey: 'nav_logs_desc', isAllowed: () => this.can(this.logsPermission) },
   ];

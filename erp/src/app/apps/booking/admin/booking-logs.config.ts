@@ -18,7 +18,7 @@ export const BOOKING_AUDIT_LOG: AuditLogPageConfig = {
   eventTypes: [
     'event_created', 'event_updated', 'event_deleted', 'event_link_regenerated',
     'reservation_created', 'reservation_updated', 'reservation_cancelled', 'reservations_bulk_cancelled',
-    'reservations_paused', 'reservations_resumed', 'mail_texts_updated', 'maintenance_status_changed', 'unauthorized_maintenance_toggle_attempt',
+    'reservations_paused', 'reservations_resumed', 'mail_texts_updated', 'footer_updated', 'maintenance_status_changed', 'unauthorized_maintenance_toggle_attempt',
     'notifications_on', 'notifications_off',
     'export_csv', 'export_xlsx', 'export_json', 'export_txt', 'error',
   ],

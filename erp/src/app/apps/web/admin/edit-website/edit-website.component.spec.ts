@@ -21,6 +21,7 @@ import { of, throwError } from 'rxjs';
 
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
+import { EmbedPlacementsEditorComponent } from '../../../../admin/components/embed-placements/embed-placements-editor.component';
 import { MediaSlotsEditorComponent } from '../../../../admin/components/media-slots/media-slots-editor.component';
 import { PageTitlesEditorComponent } from '../../../../admin/components/page-titles-editor/page-titles-editor.component';
 import { EditWebsiteComponent } from './edit-website.component';
@@ -51,6 +52,7 @@ describe('EditWebsiteComponent', () => {
       if (url === 'languages') return of([...JSON.parse(JSON.stringify(languages)), { code: 'sk', name: 'Slovenčina', active: false }]);
       if (url === 'translations/web/cz') return of(JSON.parse(JSON.stringify(cz)));
       if (url === 'translations/web/en') return of(JSON.parse(JSON.stringify(en)));
+      if (url === 'embeds/web') return of({ can_update: true, pages: [{ key: 'home', label_i18n: { cz: 'Úvod' } }], items: [], placements: [] });
       if (url === 'media/web') return of({ can_update: true, slots: [
         { key: 'home.hero', type: 'image', page: 'home', width: 1600, height: 971, max_kb: 10240, default: 'assets/images/home/hero.webp', media: null },
         { key: 'services.main', type: 'image', page: 'services', width: 1600, height: 700, max_kb: 10240, default: 'assets/images/services/main.svg', media: null },
@@ -769,7 +771,7 @@ describe('EditWebsiteComponent', () => {
     flush();
     const el: HTMLElement = fixture.nativeElement;
     const tabs = () => el.querySelectorAll('.ew-page-tabs .rbb-btn') as NodeListOf<HTMLButtonElement>;
-    expect(tabs().length).toBe(7);
+    expect(tabs().length).toBe(8);
     expect(el.querySelector('app-page-titles-editor')).toBeNull();
 
     tabs()[1].click();
@@ -855,26 +857,49 @@ describe('EditWebsiteComponent', () => {
   }));
 
   /**
-   * @description The last tab "Media" opens the media of the public pages of the 'web' module
-   *   (MediaSlotsEditorComponent) only on its first open; the slots are grouped by page.
-   * @input render; click the last tab.
+   * @description The tab "Media" (before the last) opens the media of the public pages of the
+   *   'web' module (MediaSlotsEditorComponent) only on its first open; the slots are grouped by page.
+   * @input render; click the tab before the last.
    * @output no editor at first; then module 'web', labelSection 'edit-website', get('media/web'),
    *   2 groups (home, services) with one card each; the texts hidden.
    */
-  it('opens the media of the public pages in the last tab', fakeAsync(() => {
+  it('opens the media of the public pages in the tab before the last', fakeAsync(() => {
     fixture.detectChanges();
     flush();
     const el: HTMLElement = fixture.nativeElement;
     const tabs = () => el.querySelectorAll('.ew-page-tabs .rbb-btn') as NodeListOf<HTMLButtonElement>;
     expect(el.querySelector('app-media-slots-editor')).toBeNull();
 
-    tabs()[tabs().length - 1].click();
+    tabs()[tabs().length - 2].click();
     fixture.detectChanges();
     const editor = fixture.debugElement.query(By.css('app-media-slots-editor')).componentInstance as MediaSlotsEditorComponent;
     expect([editor.module, editor.labelSection]).toEqual(['web', 'edit-website']);
     expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('media/web');
     expect(el.querySelectorAll('.ms-editor-group').length).toBe(2);
     expect(el.querySelectorAll('app-media-slot-card').length).toBe(2);
+    expect((el.querySelector('.ew-root') as HTMLElement).style.display).toBe('none');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The last tab "Vložené prvky" opens the parts of other applications at the end of
+   *   the pages of the website (EmbedPlacementsEditorComponent, module 'web') on its first open.
+   * @input render; click the last tab.
+   * @output no editor at first; then module 'web', get('embeds/web'), the pages of the answer; the texts hidden.
+   */
+  it('opens the embedded parts of the pages in the last tab', fakeAsync(() => {
+    fixture.detectChanges();
+    flush();
+    const el: HTMLElement = fixture.nativeElement;
+    const tabs = () => el.querySelectorAll('.ew-page-tabs .rbb-btn') as NodeListOf<HTMLButtonElement>;
+    expect(el.querySelector('app-embed-placements-editor')).toBeNull();
+
+    tabs()[tabs().length - 1].click();
+    fixture.detectChanges();
+    const editor = fixture.debugElement.query(By.css('app-embed-placements-editor')).componentInstance as EmbedPlacementsEditorComponent;
+    expect(editor.module).toBe('web');
+    expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('embeds/web');
+    expect(el.querySelectorAll('.ep-page').length).toBe(1);
     expect((el.querySelector('.ew-root') as HTMLElement).style.display).toBe('none');
     discardPeriodicTasks();
   }));

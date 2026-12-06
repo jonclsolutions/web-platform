@@ -15,7 +15,9 @@
       <div class="bk-spinner" role="status" [attr.aria-label]="tx('list', 'loading')"></div>
     }
     @case ('not_found') {
-      <div class="bk-card bc-missing">
+      <!-- the look of the 404 page of the reservations (illustration, heading, text, button) -->
+      <div class="bk-missing bc-missing">
+        <img class="bk-missing-art" src="assets/images/icons/404-error.svg" alt="" aria-hidden="true" width="300" height="225" decoding="async">
         <h1 class="bk-title">{{ t?.not_found_heading }}</h1>
         <p class="bk-lead">{{ t?.not_found_text }}</p>
         <a routerLink="/booking" class="bk-btn">{{ t?.back }}</a>
@@ -26,8 +28,11 @@
     }
     @default {
       @if (info) {
-        <h1 class="bk-title">{{ cancelledNow ? t?.done_heading : t?.heading }}</h1>
-        <p class="bk-lead">{{ cancelledNow ? t?.done_text : t?.lead }}</p>
+        <!-- heading and line by the state: can be cancelled, cancelled now / before, closed / past -->
+        <h1 class="bk-title">{{ heading }}</h1>
+        @if (lead) {
+          <p class="bk-lead">{{ lead }}</p>
+        }
         <div class="bk-card">
           <dl class="bk-summary">
             <div><dt>{{ tx('summary', 'event_label') }}</dt><dd>{{ info.event }}</dd></div>

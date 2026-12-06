@@ -56,7 +56,8 @@ describe('AuditLogPageComponent', () => {
    * @description The route configures the page; the newest rows come first; the column labels
    *   are shared (`audit-log`), the caption is the page's.
    * @input  route data { auditLog: CONFIG }
-   * @output apiEndpoint 'demo/logs'; sort created_at desc; caption 'demo-logs.table_header';
+   * @output apiEndpoint 'demo/logs'; sort created_at desc; caption 'demo-logs.table_header', no
+   *   subtitle (then the subtitle of the section after a change of the texts);
    *   column header 'audit-log.col_time'; details button only; 7 columns; filter builder fields
    *   (event first, the day as one date field, the ID a number); 10 readable details; labels of type and module (2 definitions)
    */
@@ -64,6 +65,12 @@ describe('AuditLogPageComponent', () => {
     expect(component.apiEndpoint).toBe('demo/logs');
     expect(component.filters).toEqual({ sort_by: 'created_at', sort_direction: 'desc' });
     expect(component.tableCaption).toBe('demo-logs.table_header');
+    // without its own subtitle no line under the heading (the stub answers the key = missing)
+    expect(component.pageSubtitle).toBe('');
+    ctx.i18n.findValue.and.callFake((path: string) => (path === 'demo-logs.subtitle' ? 'Kdo co změnil' : null));
+    (ctx.i18n.translations$ as any).next({});
+    expect(component.pageSubtitle).toBe('Kdo co změnil');
+    ctx.i18n.findValue.and.returnValue(null);
     expect(component.tableColumns.map(c => c.key)).toEqual(['id', 'created_at', 'user_plain', 'event_type', 'module', 'description', 'origin']);
     expect(component.tableColumns[1].header).toBe('audit-log.col_time');
     expect(component.buttons.map(b => [b.action, b.header_name])).toEqual([['details', 'audit-log.btn_details']]);

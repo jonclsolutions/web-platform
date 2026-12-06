@@ -4,14 +4,16 @@
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Template of the web layout component (header, page, footer, cookie bar,
-      language offer).
+    @description: Template of the web layout component (header, page, the parts of other
+      applications placed at its end - Texty webu → Vložené prvky, footer, cookie bar, language offer).
 -->
 
 <app-public-header></app-public-header>
 
 <main>
   <router-outlet></router-outlet>
+  <!-- Parts of other applications placed at the end of this page (e.g. the reservation form) -->
+  <app-page-embeds class="wl-embeds" module="web" [page]="pageKey()" />
 </main>
 
 <app-public-footer></app-public-footer>

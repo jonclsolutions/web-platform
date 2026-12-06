@@ -13,6 +13,7 @@
  */
 
 import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
 import { BookingLayoutComponent } from './booking-layout.component';
 import { createPublicPageContext, textOf } from '../../../../../testing/public-test-helpers';
 import { SeoService } from '../../../../shared/services/seo.service';
@@ -85,6 +86,34 @@ describe('BookingLayoutComponent', () => {
     expect(el.querySelector('app-footer-language-switcher')).not.toBeNull();
     expect(el.querySelector('app-language-suggestion')).not.toBeNull();
     expect(el.querySelector('app-cookie-consent')).toBeNull();
+    expect(ctx.publicData.get).toHaveBeenCalledWith('booking/public/status');
+  });
+
+  /**
+   * @description The copyright line switched off on Texty rezervací is left out; an error of the
+   *   status keeps it.
+   * @input status show_footer_copyright false; then an error of the status.
+   * @output no .bf-copy and copyright ''; then '© <year> Firma'.
+   */
+  it('leaves out the copyright switched off on the texts page', () => {
+    let ctx = createPublicPageContext({ translations: TEXTS, settings: SETTINGS, area: BOOKING_PUBLIC_AREA });
+    ctx.publicData.get.and.returnValue(of({ is_booking_active: true, show_footer_copyright: false }));
+    TestBed.configureTestingModule({ imports: [BookingLayoutComponent], providers: ctx.providers });
+    spyOn(TestBed.inject(SeoService), 'init');
+    let fixture = TestBed.createComponent(BookingLayoutComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.bf-copy')).toBeNull();
+    expect(fixture.componentInstance.copyright).toBe('');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+
+    ctx = createPublicPageContext({ translations: TEXTS, settings: SETTINGS, area: BOOKING_PUBLIC_AREA });
+    ctx.publicData.get.and.returnValue(throwError(() => new Error('down')));
+    TestBed.configureTestingModule({ imports: [BookingLayoutComponent], providers: ctx.providers });
+    spyOn(TestBed.inject(SeoService), 'init');
+    fixture = TestBed.createComponent(BookingLayoutComponent);
+    fixture.detectChanges();
+    expect(textOf(fixture.nativeElement, '.bf-copy')).toBe(`© ${new Date().getFullYear()} Firma`);
   });
 
   /**

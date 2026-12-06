@@ -9,7 +9,9 @@
  *   every language, the languages of the reservations (window "Jazyky" - which central languages
  *   they offer, a language is switched on only complete) and the browser titles of the public
  *   pages - the same page as the texts of the website and of the e-shop (readable names of the
- *   keys, "Chybí" / "Jako CZ" filters, JSON for translators).
+ *   keys, "Chybí" / "Jako CZ" filters, JSON for translators); "Otevřít editor" opens the visual
+ *   text editor - the texts right on the public pages (/admin/booking/texts/editor); the switch of
+ *   the copyright line of the public footer (booking/settings/footer).
  * @note Unsaved edits of any tab: leaving the page asks first (unsavedTextsGuard of the route).
  * @note `?tab=page_titles` opens a tab, `?languages=open` the window Jazyky (links of the
  *   notifications and of the window).
@@ -24,6 +26,7 @@ import { ActivatedRoute } from '@angular/router';
 import { BaseTranslationEditorComponent } from '../../../../admin/components/translation-editor/base-translation-editor.component';
 import { TranslationEditorViewComponent } from '../../../../admin/components/translation-editor/translation-editor-view.component';
 import { LeaveConfirmable } from '../../../../admin/components/translation-editor/unsaved-texts.guard';
+import { FooterCopyrightOptionComponent } from '../../../../admin/components/footer-copyright-option/footer-copyright-option.component';
 
 /**
  * @description Translation editor of the `booking` module.
@@ -32,10 +35,18 @@ import { LeaveConfirmable } from '../../../../admin/components/translation-edito
 @Component({
   selector: 'app-booking-texts',
   standalone: true,
-  imports: [TranslationEditorViewComponent],
+  imports: [TranslationEditorViewComponent, FooterCopyrightOptionComponent],
   // `compactActions`: the layout of the texts of the website (the "Jazyky" button, the statistics
-  // line, the "Chybí" / "Jako CZ" pills, the save bar on a phone); no visual editor
-  template: `<app-translation-editor-view [e]="this" [compactActions]="true" />`,
+  // line, the "Chybí" / "Jako CZ" pills, the save bar on a phone); `editorRoute`: the button
+  // "Otevřít editor" - the visual text editor of the public pages (BookingTextEditorComponent)
+  // the switch of the copyright line of the public footer above the texts, like the website and
+  // the e-shop (audit C12) - a switched off line is no missing text
+  template: `
+    <app-translation-editor-view [e]="this" [compactActions]="true" editorRoute="/admin/booking/texts/editor">
+      <app-footer-copyright-option textsOptions endpoint="booking/settings/footer" [canUpdate]="canUpdate"
+                                   (shownChange)="setTextHidden('footer.copyright_text', !$event)" />
+    </app-translation-editor-view>
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookingTextsComponent extends BaseTranslationEditorComponent implements LeaveConfirmable {

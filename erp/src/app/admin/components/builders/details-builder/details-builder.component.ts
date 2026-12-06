@@ -68,13 +68,23 @@ export class DetailsBuilderComponent {
   private readonly historyFields = new HistoryFieldsMemo();
 
   /**
-   * @description Columns shown: all, except the times of a record with an author outside the short
+   * @description Columns shown: all (an empty one marked `hideEmpty` left out), except the times of a record with an author outside the short
    *   block - the bar of the author above shows them; "Naposledy změněno" (any change) beside
    *   "Naposledy upravil" (the last author) would only confuse (audit 2026-12-03 2nd round #27).
    */
   get shownColumns(): ItemDetailsColumns[] {
-    if (this.compact || !hasAuthorship(this.itemData)) return this.itemDetailColumns;
-    return this.itemDetailColumns.filter(column => !AUTHORSHIP_TIME_KEYS.includes(column.key));
+    // a column marked `hideEmpty` without a value says nothing for this record (booking audit C5)
+    const columns = this.itemDetailColumns.filter(column => !column.hideEmpty || !this.isEmptyValue(this.getValueByPath(this.itemData, column.key)));
+    if (this.compact || !hasAuthorship(this.itemData)) return columns;
+    return columns.filter(column => !AUTHORSHIP_TIME_KEYS.includes(column.key));
+  }
+
+  /**
+   * @param value A value of the record.
+   * @returns Whether it is empty (null, undefined, '').
+   */
+  private isEmptyValue(value: unknown): boolean {
+    return value === null || value === undefined || value === '';
   }
 
   /** @description Labels of the fields of the page (the names in the history of the record). */

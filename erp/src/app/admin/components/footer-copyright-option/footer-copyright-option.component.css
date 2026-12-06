@@ -5,7 +5,8 @@
     @author: JS
     @created: 2026
     @description: Styles of the copyright switch on the texts page: a light bar above the list of
-        the texts (checkbox, note, saved mark); wraps on phones.
+        the texts (checkbox, note, saved mark) inset from the edges of the panel of the texts like
+        its other rows (18 px, 10 px on a phone - .ew-lang-panel); wraps on phones.
 */
 
 .fco {
@@ -13,7 +14,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  margin: 0 0 12px;
+  /* inside the panel of the texts: never touching its border (its rows are inset 18 px) */
+  margin: 14px 18px 4px;
   padding: 10px 14px;
   background: var(--color-white);
   border: 1px solid var(--color-sand-200);
@@ -48,4 +50,9 @@
   font-size: 0.76rem;
   line-height: 1.45;
   color: var(--color-zinc-500);
+}
+
+/* Phone: the inset of the rows of the panel there (10 px). */
+@media (max-width: 768px) {
+  .fco { margin: 10px 10px 2px; }
 }

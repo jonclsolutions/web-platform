@@ -94,7 +94,7 @@ export class ReservationsComponent extends BaseDataComponent<any> implements OnI
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createReservationButtons(this.i18n);
       this.formFields = Config.createReservationFormFields(this.i18n);
-      this.columns = Config.createReservationColumns(this.i18n);
+      this.columns = Config.createReservationColumns(this.i18n, this.events);
       this.detailsColumns = Config.createReservationDetailsColumns(this.i18n) as any;
       this.filterColumns = Config.createReservationFilterColumns(this.i18n, this.events);
       // "K uzavření" explains itself in its tooltip (what it lists and what to do)
@@ -274,6 +274,7 @@ export class ReservationsComponent extends BaseDataComponent<any> implements OnI
         const list = events ?? [];
         this.events = [...list.filter(e => e.status !== 'archived'), ...list.filter(e => e.status === 'archived')];
         this.filterColumns = Config.createReservationFilterColumns(this.i18n, this.events);
+        this.columns = Config.createReservationColumns(this.i18n, this.events);
         this.cd.markForCheck();
       },
       error: () => { /* shown by the data handler; the choices stay empty */ },

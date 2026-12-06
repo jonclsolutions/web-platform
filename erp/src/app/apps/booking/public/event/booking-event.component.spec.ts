@@ -17,6 +17,7 @@
 
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { BookingPublicService } from '../booking-public.service';
+import { BOOKING_EMBED_PATHS, BOOKING_FROM_LIST_STATE, BOOKING_PATHS } from '../booking-paths';
 import { ActivatedRoute, ParamMap, Router, TitleStrategy, convertToParamMap } from '@angular/router';
 import { PageTitleStrategy } from '../../../../shared/services/page-title.strategy.service';
 import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
@@ -453,11 +454,15 @@ describe('BookingEventComponent', () => {
 
   /**
    * @description Refusals: a taken time back to the calendar (loaded again) with the notice; the
-   *   limit of the e-mail marks the e-mail; refused fields are marked; unknown refused fields and
-   *   other errors say "Chyba"; every refusal renews the captcha.
-   * @input SLOT_TAKEN; EMAIL_LIMIT; 422 {errors.name}; 422 {errors.starts_at only, no code}; IP_LIMIT.
-   * @output noticeKey slot_taken + no slot + times loaded; email error + 'Limit e-mailu'; name
-   *   'Špatně' + 'Pole'; 'Chyba'; 'Limit IP'; every captcha renewed (1 + 4).
+   *   limit of the e-mail says it at the e-mail (never "invalid e-mail" - audit A1) and a change of
+   *   the e-mail clears it; refused fields are marked; unknown refused fields and other errors say
+   *   "Chyba"; a captcha refusal is not repeated when the protection did not load (its own notice -
+   *   audit A7, the button off); every refusal renews the captcha.
+   * @input SLOT_TAKEN; EMAIL_LIMIT; another e-mail; 422 {errors.name}; 422 {errors.starts_at only,
+   *   no code}; IP_LIMIT; a captcha refusal with the protection loaded, then not loaded.
+   * @output noticeKey slot_taken + no slot + times loaded; 'Limit e-mailu' at the e-mail + 'Pole';
+   *   no error after the change; name 'Špatně' + 'Pole'; 'Chyba'; 'Limit IP'; 'Captcha', then no
+   *   message and canSubmit false; every captcha renewed (1 + 5).
    */
   it('tells why a reservation was refused', () => {
     create();
@@ -484,9 +489,11 @@ describe('BookingEventComponent', () => {
     expect(component.noticeKey).toBeNull();
     captchaToken();
     refuse({ status: 422, error: { error_code: 'EMAIL_LIMIT', errors: { email: ['x'] } } });
-    expect(component.form.controls.email.errors).toEqual({ server: true });
-    expect(component.fieldError('email')).toBe('Špatný e-mail');
-    expect(textOf(el(), '.be-error')).toBe('Limit e-mailu');
+    expect(component.form.controls.email.errors).toEqual({ limit: true });
+    expect(component.fieldError('email')).toBe('Limit e-mailu');
+    expect(textOf(el(), '.be-error')).toBe('Pole');
+    component.form.controls.email.setValue('jiny@example.com');
+    expect(component.fieldError('email')).toBe('');
 
     fill();
     refuse({ status: 422, error: { errors: { name: ['x'] } } });
@@ -499,8 +506,17 @@ describe('BookingEventComponent', () => {
 
     refuse({ status: 422, error: { error_code: 'IP_LIMIT' } });
     expect(textOf(el(), '.be-error')).toBe('Limit IP');
+
+    refuse({ status: 422, error: { captcha_required: true } });
+    expect(component.errorKey).toBe('captcha');
+    expect(textOf(el(), '.be-error')).toBe('Captcha');
+    component.captcha!.loadFailed.set(true);
+    fixture.detectChanges();
+    expect(component.shownError).toBeNull();
+    expect(el().querySelector('.be-error')).toBeNull();
+    expect(component.canSubmit).toBeFalse();
     expect(first.reset).toHaveBeenCalledTimes(1);
-    expect(component.captcha!.reset).toHaveBeenCalledTimes(4);
+    expect(component.captcha!.reset).toHaveBeenCalledTimes(5);
   });
 
   /**
@@ -634,8 +650,8 @@ describe('BookingEventComponent', () => {
   it('shows a missing event and an error', () => {
     event = () => throwError(() => ({ status: 404 }));
     create();
-    expect(textOf(el(), '.be-missing h1')).toBe('Nenalezeno');
-    expect(textOf(el(), '.be-missing a')).toBe('Na rezervace');
+    expect(textOf(el(), '.bk-missing h1')).toBe('Nenalezeno');
+    expect(textOf(el(), '.bk-missing a')).toBe('Na rezervace');
 
     event = () => throwError(() => ({ status: 500 }));
     params$.next(convertToParamMap({ slug: 'jiny' }));
@@ -774,6 +790,24 @@ describe('BookingEventComponent', () => {
     event = () => throwError(() => ({ status: 404 }));
     create();
     expect(component.state).toBe('not_found');
+  });
+
+  /**
+   * @description An embedded event: its way back only when it was opened from the embedded list
+   *   (leading to the list for embedding); an event embedded alone has none.
+   * @input BOOKING_PATHS = BOOKING_EMBED_PATHS; opened without a state; then with bookingFromList.
+   * @output No .bk-back; then .bk-back to …/booking/embed.
+   */
+  it('shows the way back of an embedded event only from the embedded list', () => {
+    TestBed.overrideProvider(BOOKING_PATHS, { useValue: BOOKING_EMBED_PATHS });
+    create();
+    expect(el().querySelector('.bk-back')).toBeNull();
+    expect(component.paths.embedded).toBeTrue();
+    fixture.destroy();
+
+    spyOn(TestBed.inject(Router), 'getCurrentNavigation').and.returnValue({ extras: { state: { [BOOKING_FROM_LIST_STATE]: true } } } as any);
+    create();
+    expect(el().querySelector('.bk-back')!.getAttribute('href')).toMatch(/\/booking\/embed$/);
   });
 
   /**

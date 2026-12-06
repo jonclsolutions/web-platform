@@ -49,7 +49,7 @@ import { RowButton, RowButtonItems, RowButtonLanguage, languageRowButtons } from
 import { ResourceCacheService } from '../../../../core/services/resource-cache.service';
 import {
   BookingEvent, BookingEventStatus, BookingException, BookingExceptionRule, BookingFieldState, BookingMode,
-  BookingRule, SpanUnit, WEEKDAYS, filledTexts, formatLength, generateStarts, joinSpan, languagesOf, localDay, minutesOf, parseDurations,
+  BookingRule, SpanUnit, WEEKDAYS, pluralText, filledTexts, formatLength, generateStarts, joinSpan, languagesOf, localDay, minutesOf, parseDurations,
   splitSpan, trimText,
 } from '../booking.models';
 
@@ -191,6 +191,33 @@ export class EventDetailComponent implements OnInit, LeaveConfirmable {
    */
   t(key: string): string {
     return this.i18n.getValue(`booking-event-detail.${key}`);
+  }
+
+  /**
+   * @description A text with a number in the right form of the language ("1 nadcházející
+   *   rezervaci", "5 nadcházejících rezervací" - audit C4).
+   * @param key Key without the form (`delete_has_upcoming`).
+   * @param count The number.
+   */
+  tn(key: string, count: number): string {
+    return pluralText(this.i18n, `booking-event-detail.${key}`, count);
+  }
+
+  /**
+   * @description Name of a unit of a span in the form of the number beside it ("1 hodinu",
+   *   "2 hodiny", "5 hodin").
+   * @param unit The unit.
+   * @param value The number of the field (a missing / wrong one counts as many).
+   */
+  spanLabel(unit: SpanUnit, value: unknown): string {
+    const count = Number(value);
+    return this.tn(`span_${unit}`, Number.isFinite(count) ? count : 5);
+  }
+
+  /** @description What the generator adds: "Přidá 8 časů do 5 dnů" in the forms of the numbers. */
+  get generatorPreview(): string {
+    const times = this.tn(this.isSlots ? 'gen_times' : 'gen_intervals', this.generatedTimes().length);
+    return this.t(this.isSlots ? 'gen_preview' : 'gen_preview_duration').replace('{times}', times).replace('{days}', this.tn('gen_days', this.generatorDays.length));
   }
 
   ngOnInit(): void {

@@ -114,6 +114,8 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
   override filters: Core.FilterParams = { sort_by: 'created_at', sort_direction: 'desc' };
 
   tableCaption: string = '';
+  /** Line under the heading: `subtitle` of the section of the page when it has one (booking audit C10). */
+  pageSubtitle = '';
   tableColumns: Core.ColumnDefinition[] = [];
   graphColumns: GraphColumnOption[] = [];
   /** Labels of the event types and modules (table, detail, export). */
@@ -139,6 +141,7 @@ export class AuditLogPageComponent extends BaseDataComponent<Record<string, unkn
 
     this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.tableCaption = this.pageText('table_header');
+      this.pageSubtitle = this.i18n.findValue(`${this.config.section}.subtitle`) ?? '';
       this.buttons = createAuditLogButtons(this.i18n);
       this.tableColumns = createAuditLogTableColumns(this.i18n);
       this.filterColumns = createAuditLogFilterColumns(this.config, this.i18n);

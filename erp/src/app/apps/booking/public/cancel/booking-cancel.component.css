@@ -18,11 +18,13 @@
 .bc-confirm { padding: 16px; border-radius: 12px; border: 1px solid var(--error-border); background: var(--error-dim); }
 .bc-confirm p { margin: 0 0 14px; color: var(--heading); font-weight: 600; }
 .bc-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+/* The confirmation of cancelling in the warning tone, not as the main action (audit A9). */
+.bc-yes { background: #c24a4a; border-color: #c24a4a; color: #fff; }
+.bc-yes:hover:not(:disabled), .bc-yes:focus-visible { background: #a83c3c; border-color: #a83c3c; }
 .bc-error, .bc-until { margin: 0 0 16px; }
 .bc-closed { margin: 0; }
 .bc-when::first-letter { text-transform: uppercase; }
 .bc-back { margin-top: 22px; }
-.bc-missing { text-align: center; }
 
 @media (max-width: 640px) {
   .bc-actions .bk-btn, .bc-start { width: 100%; }

@@ -20,6 +20,7 @@
     "empty": "There is nothing to book at the moment.",
     "paused_badge": "Not taking bookings at the moment",
     "select": "Choose a time",
+    "view": "View details",
     "loading": "Loading…",
     "error": "The bookings could not be loaded.",
     "retry": "Try again"
@@ -112,7 +113,7 @@
     "closed": "The booking can no longer be cancelled here – please contact us.",
     "not_found_heading": "The link does not work",
     "not_found_text": "There is no booking for this link. Please check the link in the e-mail.",
-    "back": "Go to the bookings"
+    "back": "All bookings"
   },
   "booking_maintenance": {
     "heading": "Bookings are temporarily unavailable",
@@ -124,7 +125,7 @@
   "not_found": {
     "header": "Page not found",
     "text": "This page does not exist. You will find all bookings in the overview.",
-    "button": "Go to the bookings"
+    "button": "All bookings"
   },
   "privacy_policy": {
     "header_main": "Privacy Policy",

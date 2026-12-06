@@ -1,0 +1,23 @@
+<!--
+    @file: booking-embed-layout.component.html
+    @path: src/app/apps/booking/public/embed/booking-embed-layout.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the reservation pages for embedding: the page alone (its height
+        measured), or the short notice of the maintenance with its own message.
+    @dependencies: BookingEmbedLayoutComponent
+-->
+<div class="bk-embed" #content>
+  @if (booking.maintenance()) {
+    <section class="bk-card bk-embed-maintenance" role="status">
+      <h2 class="bk-card-title">{{ t?.heading }}</h2>
+      <p class="bk-muted">{{ maintenanceMessage || t?.text }}</p>
+      @if (t?.sub_text) {
+        <p class="bk-muted">{{ t?.sub_text }}</p>
+      }
+    </section>
+  } @else {
+    <router-outlet></router-outlet>
+  }
+</div>

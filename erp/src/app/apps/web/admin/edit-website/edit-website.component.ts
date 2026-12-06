@@ -8,7 +8,9 @@
  *   of the website pages (API web/page-titles) and the content of the website stored in the
  *   database - FAQ, open positions, references and the public knowledge base (extra tabs, API
  *   web/faq, web/jobs, web/references, web/knowledge-base) - and the Media tab: images / videos of
- *   the public pages (API media/web, MediaSlotsEditorComponent; saved at once).
+ *   the public pages (API media/web, MediaSlotsEditorComponent; saved at once) - and the tab of the
+ *   embedded parts: parts of other applications at the end of the pages (API embeds/web,
+ *   EmbedPlacementsEditorComponent; saved at once).
  *
  * @dependencies
  * - BaseTranslationEditorComponent: language / translation editor logic and tabs.
@@ -34,6 +36,7 @@ import { JobsEditorComponent } from './content-editors/jobs-editor/jobs-editor.c
 import { ReferencesEditorComponent } from './content-editors/references-editor/references-editor.component';
 import { KnowledgeBaseEditorComponent } from './content-editors/knowledge-base-editor/knowledge-base-editor.component';
 import { MediaSlotsEditorComponent } from '../../../../admin/components/media-slots/media-slots-editor.component';
+import { EmbedPlacementsEditorComponent } from '../../../../admin/components/embed-placements/embed-placements-editor.component';
 
 /**
  * @description Translation editor of the `web` module with the content tabs of the website.
@@ -42,7 +45,7 @@ import { MediaSlotsEditorComponent } from '../../../../admin/components/media-sl
 @Component({
   selector: 'app-edit-website',
   standalone: true,
-  imports: [TranslationEditorViewComponent, FaqEditorComponent, JobsEditorComponent, ReferencesEditorComponent, KnowledgeBaseEditorComponent, MediaSlotsEditorComponent, FooterCopyrightOptionComponent],
+  imports: [TranslationEditorViewComponent, FaqEditorComponent, JobsEditorComponent, ReferencesEditorComponent, KnowledgeBaseEditorComponent, MediaSlotsEditorComponent, EmbedPlacementsEditorComponent, FooterCopyrightOptionComponent],
   templateUrl: './edit-website.component.html',
   styleUrls: ['../../../../admin/shared-styles/settings-page.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +67,9 @@ export class EditWebsiteComponent extends BaseTranslationEditorComponent impleme
     { key: 'knowledge_base', labelKey: 'tab_knowledge_base', icon: 'book', attentionKind: 'web_kb_missing' },
     // images / videos of the public pages (AppManifest::mediaSlots() of the web) - saved at once
     { key: 'media', labelKey: 'tab_media', icon: 'image' },
+    // parts of other applications at the end of the pages (core EmbedRegistry - e.g. the
+    // reservation form; WebApp::embedPages()) - saved at once
+    { key: 'embeds', labelKey: 'tab_embeds', icon: 'layout' },
   ];
 
   private readonly route = inject(ActivatedRoute);

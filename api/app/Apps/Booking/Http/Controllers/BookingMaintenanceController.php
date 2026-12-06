@@ -48,6 +48,8 @@ class BookingMaintenanceController extends Controller
             'maintenance_message' => $settings->is_booking_active ? null : ($settings->maintenance_message ?: null),
             'is_accepting'        => (bool) $settings->is_accepting,
             'pause_message'       => $settings->is_accepting ? null : $settings->pauseText(BookingLanguage::of($request->query('lang'))),
+            // the copyright line of the footer (switched on the page Texty rezervací)
+            'show_footer_copyright' => $settings->show_footer_copyright !== false,
         ]);
     }
 

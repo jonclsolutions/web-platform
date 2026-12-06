@@ -20,6 +20,7 @@
     "empty": "Teď tu nejsou žádné události k rezervaci.",
     "paused_badge": "Dočasně nepřijímá rezervace",
     "select": "Vybrat termín",
+    "view": "Zobrazit podrobnosti",
     "loading": "Načítám…",
     "error": "Rezervace se nepodařilo načíst.",
     "retry": "Zkusit znovu"
@@ -112,7 +113,7 @@
     "closed": "Rezervaci už tady zrušit nejde – ozvěte se nám prosím.",
     "not_found_heading": "Odkaz nefunguje",
     "not_found_text": "Rezervace k tomuto odkazu neexistuje. Zkontrolujte prosím odkaz z e-mailu.",
-    "back": "Přejít na rezervace"
+    "back": "Všechny rezervace"
   },
   "booking_maintenance": {
     "heading": "Rezervace jsou dočasně mimo provoz",
@@ -124,7 +125,7 @@
   "not_found": {
     "header": "Stránka nenalezena",
     "text": "Tato stránka neexistuje. Všechny rezervace najdete na přehledu.",
-    "button": "Přejít na rezervace"
+    "button": "Všechny rezervace"
   },
   "privacy_policy": {
     "header_main": "Zásady ochrany osobních údajů",

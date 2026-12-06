@@ -323,3 +323,27 @@ export function localDay(offset = 0, now: Date = new Date()): string {
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
   return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 }
+
+/**
+ * @description A number with its word in the right form of the admin language (audit C4 - never
+ *   "1 rezervací"): the text `<path>_<form>` by Intl.PluralRules (one, few, many, other), else
+ *   `<path>_other`, else `<path>`; `{count}` / `{n}` replaced.
+ * @param i18n Texts of the administration (findValue answers null for a missing text).
+ * @param path Path of the text without the form (`booking-events.capacity_persons`).
+ * @param count The number.
+ * @returns E.g. "1 osoba", "3 osoby", "5 osob".
+ */
+export function pluralText(i18n: { getValue(path: string): string; findValue(path: string): string | null; getDateLocale(): string }, path: string, count: number): string {
+  let form: string;
+  try {
+    form = new Intl.PluralRules(i18n.getDateLocale()).select(count);
+  } catch {
+    form = 'other';
+  }
+  const fill = (text: string) => text.replace(/\{(count|n)\}/g, String(count));
+  for (const candidate of [`${path}_${form}`, `${path}_other`]) {
+    const text = i18n.findValue(candidate);
+    if (text) return fill(text);
+  }
+  return fill(i18n.getValue(path));
+}

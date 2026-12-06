@@ -110,10 +110,29 @@ export class BookingCancelComponent extends BasePublicComponent {
     return this.info?.cancel_until ? fillText(this.t?.until, { deadline: formatMoment(this.info.cancel_until, this.info.zone, this.locale) }) : '';
   }
 
-  /** @description Why it cannot be cancelled here ('' when it can). */
+  /** @description Why it cannot be cancelled here ('' when it can; a cancelled one says it in its heading). */
   get closedText(): string {
-    if (!this.info || this.info.can_cancel) return '';
-    return this.t?.[this.info.state === 'cancelled' ? 'cancelled' : this.info.state === 'past' ? 'past' : 'closed'] ?? '';
+    if (!this.info || this.info.can_cancel || this.info.state === 'cancelled') return '';
+    return this.t?.[this.info.state === 'past' ? 'past' : 'closed'] ?? '';
+  }
+
+  /**
+   * @description Heading of the page by the state (audit A3): cancelled (now or before) "Rezervace
+   *   je zrušená", otherwise "Zrušení rezervace".
+   */
+  get heading(): string {
+    return (this.cancelledNow || this.info?.state === 'cancelled' ? this.t?.done_heading : this.t?.heading) ?? '';
+  }
+
+  /**
+   * @description Line under the heading by the state (audit A3): just cancelled - the e-mail was
+   *   sent; cancelled before - it is cancelled; can be cancelled - "Tady můžete…"; else none (the
+   *   reason is in the card).
+   */
+  get lead(): string {
+    if (this.cancelledNow) return this.t?.done_text ?? '';
+    if (this.info?.state === 'cancelled') return this.t?.cancelled ?? '';
+    return this.info?.can_cancel ? this.t?.lead ?? '' : '';
   }
 
   /**

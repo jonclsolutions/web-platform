@@ -188,6 +188,31 @@ final class WebApp extends AppManifest
         return self::MEDIA_SLOTS;
     }
 
+    /**
+     * @description See AppManifest::embedPages() - the pages of the website where the parts of other
+     *   applications (e.g. the reservation form) may be placed at the end (Texty webu → Vložené prvky).
+     * @return array<string, array<string, string>>
+     */
+    public function embedPages(): array
+    {
+        return [
+            'home' => ['cz' => 'Úvod', 'en' => 'Home'],
+            'services' => ['cz' => 'Služby', 'en' => 'Services'],
+            'references' => ['cz' => 'Reference', 'en' => 'References'],
+            'about-us' => ['cz' => 'O nás', 'en' => 'About us'],
+            'contact' => ['cz' => 'Kontakt', 'en' => 'Contact'],
+            'faq' => ['cz' => 'Časté dotazy', 'en' => 'FAQ'],
+            'knowledge-base' => ['cz' => 'Znalostní báze', 'en' => 'Knowledge base'],
+            'jobs' => ['cz' => 'Kariéra', 'en' => 'Careers'],
+        ];
+    }
+
+    /** @description See AppManifest::embedPermissions() - the permissions of the Texts of the website. */
+    public function embedPermissions(): ?array
+    {
+        return ['view' => 'web-edit-website-view', 'update' => 'web-edit-website-update'];
+    }
+
     /** @description See AppManifest::mediaPermissions() - the permissions of the Texts of the website. */
     public function mediaPermissions(): ?array
     {

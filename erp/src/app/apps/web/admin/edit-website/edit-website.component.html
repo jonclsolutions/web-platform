@@ -47,4 +47,11 @@
       <app-media-slots-editor module="web" labelSection="edit-website" />
     </div>
   }
+
+  <!-- Parts of other applications at the end of the pages (e.g. the reservation form) - saved at once. -->
+  @if (isTabOpened('embeds')) {
+    <div class="ew-titles-wrap" [style.display]="activeTab === 'embeds' ? null : 'none'">
+      <app-embed-placements-editor module="web" />
+    </div>
+  }
 </app-translation-editor-view>

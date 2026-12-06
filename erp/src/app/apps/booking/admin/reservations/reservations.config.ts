@@ -15,7 +15,7 @@ import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 import { consentProofText } from '../../../../admin/shared-date/consent-proof';
-import { BookingReservation, RESERVATION_TONES, formatWhen, isCancellable, isCancelled } from '../booking.models';
+import { BookingEvent, BookingReservation, RESERVATION_TONES, formatWhen, isCancellable, isCancelled } from '../booking.models';
 
 const SECTION = 'booking-reservations';
 
@@ -87,16 +87,20 @@ export function createReservationFormFields(i18n: AdminLocalizationService): Cor
 }
 
 /**
- * @description Columns of the list.
+ * @description Columns of the list (Osob only when an event counts persons).
  * @param i18n Texts of the administration.
+ * @param events The events (loaded later - none: no Osob column).
  */
-export function createReservationColumns(i18n: AdminLocalizationService): Core.ColumnDefinition[] {
+export function createReservationColumns(i18n: AdminLocalizationService, events: BookingEvent[] = []): Core.ColumnDefinition[] {
+  // the persons only when an event counts them - else the column would be empty (audit C5)
+  const persons = events.some(event => event.capacity_unit === 'persons');
   return [
-    { key: 'when_label', header: i18n.getValue(`${SECTION}.col_when`), type: 'text', primary: true },
+    // the time is the key of a reservation: as wide as it needs, never cut (audit C3)
+    { key: 'when_label', header: i18n.getValue(`${SECTION}.col_when`), type: 'text', primary: true, width: 'fit' },
     { key: 'event_name', header: i18n.getValue(`${SECTION}.col_event`), type: 'text' },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text' },
     { key: 'contact_label', header: i18n.getValue(`${SECTION}.col_contact`), type: 'text' },
-    { key: 'persons_label', header: i18n.getValue(`${SECTION}.col_persons`), type: 'text', width: 'fit' },
+    { key: 'persons_label', header: i18n.getValue(`${SECTION}.col_persons`), type: 'text', width: 'fit', hidden: !persons },
     { key: 'status_label', header: i18n.getValue(`${SECTION}.col_status`), type: 'text', tones: RESERVATION_TONES, toneKey: 'status_tone' },
     { key: 'source_label', header: i18n.getValue(`${SECTION}.col_source`), type: 'text', width: 'fit' },
     ...authorshipColumns(i18n),
@@ -119,9 +123,10 @@ export function createReservationDetailsColumns(i18n: AdminLocalizationService):
     column('phone', 'phone'),
     column('note', 'note', 'lines'),
     column('admin_note', 'admin_note', 'lines'),
-    column('persons_label', 'persons'),
+    // only where the event counts persons; "outside the times" only when it is (audit C5)
+    { ...column('persons_label', 'persons'), hideEmpty: true },
     column('status_label', 'status'),
-    column('outside_label', 'outside'),
+    { ...column('outside_label', 'outside'), hideEmpty: true },
     column('source_label', 'source'),
     // language of the visitor - his e-mails and the cancel link
     column('lang_label', 'lang'),
@@ -178,7 +183,7 @@ export function withReservationLabels(row: BookingReservation, i18n: AdminLocali
     status_tone: outside && row.status === 'confirmed' ? 'confirmed_outside' : row.status,
     source_label: i18n.getValue(`${SECTION}.source_${row.source}`),
     lang_label: (row.lang || 'cz').toUpperCase(),
-    outside_label: i18n.getValue(`${SECTION}.${outside ? 'outside_yes' : 'outside_no'}`),
+    outside_label: outside ? i18n.getValue(`${SECTION}.outside_yes`) : '',
     cancelled_label: cancelled,
     consent_label: consentProofText(row['consent_at'] as string | null, row['privacy_policy'] as any, i18n, 'shared.consent_version', 'shared.consent_not_recorded', row['created_by_type'] as string | null),
   };

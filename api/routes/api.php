@@ -44,6 +44,7 @@ use App\Http\Controllers\Api\Core\CoreExternalLinkController;
 use App\Http\Controllers\Api\Core\CoreLanguageController;
 use App\Http\Controllers\Api\Core\CoreLogController;
 use App\Http\Controllers\Api\Core\CoreMediaController;
+use App\Http\Controllers\Api\Core\CoreEmbedController;
 use App\Http\Controllers\Api\Core\CoreAppStatusController;
 use App\Http\Controllers\Api\Core\CoreReleaseController;
 use App\Http\Controllers\Api\Core\CoreSystemStatusController;
@@ -155,6 +156,12 @@ Route::get('public/media/{module}', [CoreMediaController::class, 'publicIndex'])
     ->where('module', '[a-z][a-z0-9-]{0,39}')
     ->middleware('throttle:120,1,public-media');
 
+// Embedded parts placed at the end of the public pages of an application (EmbedRegistry) - paths
+// of the site and their titles (public, no personal data).
+Route::get('public/embeds/{module}', [CoreEmbedController::class, 'publicIndex'])
+    ->where('module', '[a-z][a-z0-9-]{0,39}')
+    ->middleware('throttle:120,1,public-embeds');
+
 // Cookie consent record (GDPR Art. 7(1), VT-12) - anonymous (random consent id, no IP / user
 // agent stored); sent by the cookie bar on every decision. Not behind web.active: the bar is
 // also shown by the e-shop.
@@ -207,6 +214,12 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             Route::post('/{slot}', [CoreMediaController::class, 'store'])->middleware('throttle:30,1,media-upload');
             Route::delete('/{slot}', [CoreMediaController::class, 'destroy']);
         });
+
+    // Embedded parts of other applications placed on the pages of a host application (the
+    // permissions of the host are checked by the controller - module from the address).
+    Route::get('/embeds/{module}', [CoreEmbedController::class, 'index'])->where('module', '[a-z][a-z0-9-]{0,39}');
+    Route::put('/embeds/{module}', [CoreEmbedController::class, 'update'])->where('module', '[a-z][a-z0-9-]{0,39}')
+        ->middleware('throttle:30,1,embeds-update');
 
     // Display preferences of the own account (colour mode of the administration) - no permission,
     // always the signed-in account.

@@ -114,17 +114,42 @@ class BookingSeoTest extends TestCase
     }
 
     /**
-     * @description robots.txt disallows the secret link of an event and the cancel link in every
-     *   language (BookingApp::robotsDisallowed(), each line once).
+     * @description robots.txt disallows the secret link of an event, the cancel link and the pages
+     *   for embedding in every language (BookingApp::robotsDisallowed(), each line once).
      * @input GET /robots.txt.
-     * @output Lines 'Disallow: /*\/booking/link/' and 'Disallow: /*\/booking/cancel/' once each.
+     * @output Lines 'Disallow: /*\/booking/link/', 'Disallow: /*\/booking/cancel/' once each and
+     *   'Disallow: /*\/booking/embed'.
      */
     public function test_robots_hides_the_secret_links(): void
     {
-        $this->assertSame(['/*/booking/link/', '/*/booking/cancel/'], (new BookingApp())->robotsDisallowed());
+        $this->assertSame(['/*/booking/link/', '/*/booking/cancel/', '/*/booking/embed'], (new BookingApp())->robotsDisallowed());
         $text = $this->get('/robots.txt')->assertOk()->getContent();
         $this->assertSame(1, substr_count($text, "Disallow: /*/booking/link/\n"));
         $this->assertStringContainsString("Disallow: /*/booking/link/\n", $text);
         $this->assertStringContainsString("Disallow: /*/booking/cancel/\n", $text);
+        $this->assertStringContainsString("Disallow: /*/booking/embed\n", $text);
+    }
+
+    /**
+     * @description What the reservations offer to embed into the pages of the site: the overview
+     *   and every public active / paused event (by its id, with its current address and its names
+     *   per language), never a link-only or archived one; the core registry takes them.
+     * @input Events: public active `konzultace` (cz + en name), public paused `kurz`, link-only
+     *   `tajna`, archived `stara`.
+     * @output booking.list (/booking/embed), booking.event.<id> of konzultace (labels 'Rezervace –
+     *   Konzultace', 'Booking – Consultation') and kurz; EmbedRegistry has them under 'booking'.
+     */
+    public function test_embeds_offer_the_public_events(): void
+    {
+        $konzultace = $this->event(['slug' => 'konzultace', 'name_i18n' => ['cz' => 'Konzultace', 'en' => 'Consultation']]);
+        $kurz = $this->event(['slug' => 'kurz', 'status' => BookingEvent::STATUS_PAUSED]);
+        $this->event(['slug' => 'tajna', 'visibility' => BookingEvent::VISIBILITY_LINK]);
+        $this->event(['slug' => 'stara', 'status' => BookingEvent::STATUS_ARCHIVED]);
+
+        $items = (new BookingApp())->embeds();
+        $this->assertSame(['booking.list', "booking.event.{$konzultace->id}", "booking.event.{$kurz->id}"], array_column($items, 'key'));
+        $this->assertSame(['/booking/embed', '/booking/embed/konzultace', '/booking/embed/kurz'], array_column($items, 'path'));
+        $this->assertSame(['cz' => 'Rezervace – Konzultace', 'en' => 'Booking – Consultation'], $items[1]['label_i18n']);
+        $this->assertSame('booking', \App\Support\Embeds\EmbedRegistry::items()["booking.event.{$kurz->id}"]['app']);
     }
 }

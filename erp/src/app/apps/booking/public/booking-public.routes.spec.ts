@@ -22,9 +22,11 @@ import { BookingLayoutComponent } from './layout/booking-layout.component';
 import { BookingListComponent } from './list/booking-list.component';
 import { BookingEventComponent } from './event/booking-event.component';
 import { BookingCancelComponent } from './cancel/booking-cancel.component';
+import { BookingEmbedLayoutComponent } from './embed/booking-embed-layout.component';
+import { BOOKING_EMBED_PATHS, BOOKING_PATHS } from './booking-paths';
 
 describe('BOOKING_PUBLIC_ROUTES', () => {
-  const [maintenance, layout] = BOOKING_PUBLIC_ROUTES;
+  const [maintenance, embed, layout] = BOOKING_PUBLIC_ROUTES;
   const child = (path: string) => layout.children!.find(route => route.path === path) as Route;
 
   /**
@@ -55,10 +57,28 @@ describe('BOOKING_PUBLIC_ROUTES', () => {
   });
 
   /**
+   * @description The pages for embedding: before the layout of the reservations (its `:slug`
+   *   would take `embed`), noindex, the area of the reservations, the embed paths provided, no
+   *   maintenance guard (the notice is in their layout); the list, an event and the 404.
+   * @input The table.
+   * @output booking/embed second; noindex; BOOKING_PATHS = BOOKING_EMBED_PATHS; no canActivateChild;
+   *   children '', ':slug', '**'.
+   */
+  it('adds the pages for embedding', () => {
+    expect(embed.path).toBe('booking/embed');
+    expect(embed.data?.[SEO_NOINDEX_DATA]).toBeTrue();
+    expect(embed.data?.[PUBLIC_AREA_DATA]).toBe(BOOKING_PUBLIC_AREA);
+    expect(embed.providers).toEqual([{ provide: BOOKING_PATHS, useValue: BOOKING_EMBED_PATHS }]);
+    expect(embed.canActivateChild).toBeUndefined();
+    expect(embed.children!.map(route => route.path)).toEqual(['', ':slug', '**']);
+    expect(embed.children!.map(route => route.title)).toEqual(['booking.list', 'booking.event', 'booking.not-found']);
+  });
+
+  /**
    * @description Every page loads its component.
    * @input loadComponent of the maintenance page, the layout and its pages.
    * @output BookingMaintenanceComponent, BookingLayoutComponent, BookingListComponent,
-   *   BookingEventComponent ×2, BookingCancelComponent.
+   *   BookingEventComponent ×2, BookingCancelComponent; embedded: its layout, the list, an event.
    */
   it('loads the components of the pages', async () => {
     const load = (route: Route) => (route.loadComponent as () => Promise<unknown>)();
@@ -68,5 +88,8 @@ describe('BOOKING_PUBLIC_ROUTES', () => {
     expect(await load(child('link/:token'))).toBe(BookingEventComponent);
     expect(await load(child(':slug'))).toBe(BookingEventComponent);
     expect(await load(child('cancel/:token'))).toBe(BookingCancelComponent);
+    expect(await load(embed)).toBe(BookingEmbedLayoutComponent);
+    expect(await load(embed.children![0])).toBe(BookingListComponent);
+    expect(await load(embed.children![1])).toBe(BookingEventComponent);
   });
 });

@@ -5,7 +5,7 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description The maintenance switch and the global pause of JS Rezervace: permissions, the own
+ * @description The maintenance switch, the global pause and the footer switch of JS Rezervace: permissions, the own
  *   password with its log, the public status (maintenance + pause with the default texts), the
  *   cached state dropped on every change, and the log rows of the pause.
  * @dependencies Tests\TestCase.
@@ -52,6 +52,7 @@ class BookingMaintenanceTest extends TestCase
             ->assertExactJson(['data' => ['is_booking_active' => true, 'maintenance_message' => null]]);
         $this->getJson('/api/booking/public/status')->assertOk()->assertExactJson(['data' => [
             'is_booking_active' => true, 'maintenance_message' => null, 'is_accepting' => true, 'pause_message' => null,
+            'show_footer_copyright' => true,
         ]]);
     }
 
@@ -105,6 +106,36 @@ class BookingMaintenanceTest extends TestCase
         $this->getJson('/api/booking/public/events')->assertStatus(503)
             ->assertJsonPath('error_code', 'BOOKING_MAINTENANCE')
             ->assertJsonPath('message', 'We apologize, the reservations are currently undergoing maintenance.');
+    }
+
+    /**
+     * @description The copyright line of the public footer (page Texty rezervací, UX audit C12):
+     *   shown by default; viewing needs booking-settings-view, switching booking-settings-update;
+     *   hidden it is in the public status and not counted as a missing text; logged once per
+     *   change (saving the same value is not); a wrong value is refused.
+     * @input View-only: GET, PUT; editor: PUT false twice, 'x', true.
+     * @output true; 403; false + status false + hiddenTextKeys [footer.copyright_text]; 1 log row;
+     *   422; true + status true + no hidden key; 2 log rows.
+     */
+    public function test_footer_copyright_switch(): void
+    {
+        $this->admin(['booking-settings-view']);
+        $this->getJson('/api/booking/settings/footer')->assertOk()->assertExactJson(['data' => ['show_footer_copyright' => true]]);
+        $this->getJson('/api/booking/public/status')->assertJsonPath('data.show_footer_copyright', true);
+        $this->putJson('/api/booking/settings/footer', ['show_footer_copyright' => false])->assertStatus(403);
+
+        $this->admin(['booking-settings-view', 'booking-settings-update']);
+        $this->putJson('/api/booking/settings/footer', ['show_footer_copyright' => false])->assertOk()->assertJsonPath('data.show_footer_copyright', false);
+        $this->putJson('/api/booking/settings/footer', ['show_footer_copyright' => false])->assertOk();
+        $this->getJson('/api/booking/public/status')->assertJsonPath('data.show_footer_copyright', false);
+        $this->assertSame(['footer.copyright_text'], (new \App\Apps\Booking\BookingApp())->hiddenTextKeys());
+        $this->assertSame(1, BookingLog::where('event_type', 'footer_updated')->count());
+        $this->putJson('/api/booking/settings/footer', ['show_footer_copyright' => 'x'])->assertStatus(422);
+
+        $this->putJson('/api/booking/settings/footer', ['show_footer_copyright' => true])->assertOk()->assertJsonPath('data.show_footer_copyright', true);
+        $this->getJson('/api/booking/public/status')->assertJsonPath('data.show_footer_copyright', true);
+        $this->assertSame([], (new \App\Apps\Booking\BookingApp())->hiddenTextKeys());
+        $this->assertSame(2, BookingLog::where('event_type', 'footer_updated')->count());
     }
 
     /**

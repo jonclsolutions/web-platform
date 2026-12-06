@@ -198,8 +198,8 @@ final class TestSchema
     }
 
     /**
-     * @description Core administration: security monitoring, e-mail access policy,
-     *   import batches and the personal external links.
+     * @description Core administration: media, embedded parts, security monitoring, e-mail
+     *   access policy, import batches and the personal external links.
      * @return void
      */
     private static function core(): void
@@ -219,6 +219,16 @@ final class TestSchema
             $t->unsignedInteger('updated_by')->nullable();
             $t->timestamps();
             $t->unique(['module', 'slot_key']);
+        });
+        // parts of other applications placed on the pages of a host (EmbedRegistry)
+        Schema::create('core_embed_placements', function (Blueprint $t) {
+            $t->id();
+            $t->string('module', 40);
+            $t->string('page_key', 60);
+            $t->string('embed_key', 150);
+            $t->unsignedSmallInteger('sort_order')->default(0);
+            $t->timestamps();
+            $t->unique(['module', 'page_key', 'embed_key']);
         });
         Schema::create('core_security_events', function (Blueprint $t) {
             $t->increments('id');

@@ -8,7 +8,7 @@
  *   (module 'booking'). The page only configures BaseTranslationEditorComponent, so the tests check
  *   the configuration through the real editor: the languages and texts of the 'booking' module,
  *   the 'booking-settings-update' permission, the "Page titles" tab of the reservation pages, the
- *   layout of the texts of the website without the visual editor, the question before leaving with
+ *   layout of the texts of the website with the visual editor, the question before leaving with
  *   unsaved edits, the tab of the address and the manifest of the application (menu, window Jazyky,
  *   the parts of what a language lacks).
  * @dependencies src/testing/admin-test-helpers.ts, ResourceCacheService (real).
@@ -43,6 +43,7 @@ describe('BookingTextsComponent', () => {
       if (url === 'translations/booking/cz') return of(JSON.parse(JSON.stringify(cz)));
       if (url === 'translations/booking/en') return of(JSON.parse(JSON.stringify(en)));
       if (url === 'booking/page-titles') return of([]);
+      if (url === 'booking/settings/footer') return of({ show_footer_copyright: false });
       return throwError(() => ({ status: 404 }));
     };
     (ctx.dataHandler as any).get.and.callFake(route);
@@ -79,10 +80,12 @@ describe('BookingTextsComponent', () => {
 
   /**
    * @description Saving needs 'booking-settings-update'; the layout is the one of the texts of the
-   *   website (the Jazyky button, no visual editor); the page titles tab edits the area 'booking';
+   *   website (the Jazyky button, the visual editor of the reservation pages); the page titles
+   *   tab edits the area 'booking';
    *   leaving with an unsaved edit asks (route guard).
    * @input a read-only account; then all; render; the page titles tab; updateValue + confirmLeave().
-   * @output canUpdate false; true; compactActions, no editor button; area booking, endpoint
+   * @output canUpdate false; true; compactActions, the editor button to /admin/booking/texts/editor,
+   *   the copyright switch of booking/settings/footer hiding its text; area booking, endpoint
    *   booking/page-titles, section booking-texts; canDeactivate [unsavedTextsGuard]; a Promise.
    */
   it('renders the editor of the reservations with its page titles', fakeAsync(async () => {
@@ -99,7 +102,14 @@ describe('BookingTextsComponent', () => {
     fixture.detectChanges();
     const view = fixture.debugElement.query(By.css('app-translation-editor-view')).componentInstance;
     expect(view.compactActions).toBeTrue();
-    expect(fixture.nativeElement.querySelector('.ew-editor-btn')).toBeNull();
+    expect(view.editorRoute).toBe('/admin/booking/texts/editor');
+    // the switch of the copyright line of the public footer (audit C12): off - its text is no missing one
+    const option = fixture.debugElement.query(By.css('app-footer-copyright-option'));
+    expect(option.componentInstance.endpoint).toBe('booking/settings/footer');
+    const hide = spyOn(component, 'setTextHidden');
+    option.componentInstance.shownChange.emit(false);
+    expect(hide).toHaveBeenCalledWith('footer.copyright_text', true);
+    expect(fixture.nativeElement.querySelector('.ew-editor-btn')).not.toBeNull();
 
     component.switchTab('page_titles');
     fixture.detectChanges();

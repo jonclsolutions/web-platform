@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<string, string>|null $booking_email_intro_i18n
  * @property array<string, string>|null $booking_email_outro_i18n
  * @property array<string, array<string, string>>|null $booking_email_labels_i18n
+ * @property bool $show_footer_copyright The copyright line of the public footer shown (Texty rezervací).
  */
 class BookingSetting extends Model
 {
@@ -43,13 +44,15 @@ class BookingSetting extends Model
     protected $fillable = [
         'is_booking_active', 'maintenance_message', 'is_accepting', 'pause_message', 'pause_message_i18n',
         'booking_email_subject_i18n', 'booking_email_title_i18n', 'booking_email_intro_i18n', 'booking_email_outro_i18n', 'booking_email_labels_i18n',
+        'show_footer_copyright',
     ];
 
-    protected $attributes = ['is_booking_active' => true, 'is_accepting' => true];
+    protected $attributes = ['is_booking_active' => true, 'is_accepting' => true, 'show_footer_copyright' => true];
 
     protected $casts = [
         'is_booking_active' => 'boolean',
         'is_accepting'      => 'boolean',
+        'show_footer_copyright' => 'boolean',
         'pause_message_i18n'         => 'array',
         'booking_email_subject_i18n' => 'array',
         'booking_email_title_i18n'   => 'array',

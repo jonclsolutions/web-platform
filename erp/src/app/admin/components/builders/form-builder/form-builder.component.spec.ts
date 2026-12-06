@@ -657,7 +657,8 @@ describe('FormBuilderComponent', () => {
      *   (lists / JSON values left out; a locked field of the form not repeated, a hidden one kept);
      *   one compact embedded details block; no button in .am-header-actions; footer action with
      *   the danger class emits 'delete';
-     *   submit label 'form-builder.save_button'.
+     *   submit label 'form-builder.save_button'; beside the actions the popup closes with
+     *   'form-builder.close_button' (never two "Zrušit"), without them 'form-builder.cancel_button'.
      */
     it('shows the form with read-only values and the record actions', () => {
       const el = open(false, [{ type: 'delete_button', action: 'delete', isActive: true, display_name: 'Delete', icon: 'delete' }]);
@@ -685,6 +686,10 @@ describe('FormBuilderComponent', () => {
       action.click();
       expect(emitted).toHaveBeenCalledWith('delete');
       expect(el.querySelector('.am-btn--primary')!.textContent!.trim()).toBe('form-builder.save_button');
+      expect(el.querySelector('.am-footer .am-btn--secondary')!.textContent!.trim()).toBe('form-builder.close_button');
+      fixture.componentRef.setInput('recordActions', []);
+      fixture.detectChanges();
+      expect(el.querySelector('.am-footer .am-btn--secondary')!.textContent!.trim()).toBe('form-builder.cancel_button');
     });
 
     /**

@@ -67,6 +67,11 @@ export interface VisualEditorPage {
   path: string;
   /** Key of its name (`e.t()`). */
   labelKey: string;
+  /**
+   * What the page shows when several pages share the name (an event of the reservations: "Rezervace
+   * termínu – Konzultace") - a name of data, never translated.
+   */
+  subject?: string;
   /** Other addresses of the same page (`/home` of the home page - its links lead there). */
   aliases?: string[];
 }
@@ -432,6 +437,14 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
   /** @description Closes the window "Jazyky". */
   closeLanguages(): void {
     this.languagesOpen = false;
+  }
+
+  /**
+   * @param page Page of the list.
+   * @returns Its name in the page list (with what it shows when it has a subject).
+   */
+  pageLabel(page: VisualEditorPage): string {
+    return page.subject ? `${this.e.t(page.labelKey)} – ${page.subject}` : this.e.t(page.labelKey);
   }
 
   /** @returns Name of the current language. */

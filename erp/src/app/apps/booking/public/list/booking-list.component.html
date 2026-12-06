@@ -35,7 +35,8 @@
           @if (event.description) {
             <p class="bl-description">{{ event.description }}</p>
           }
-          <a class="bk-btn bl-select" [routerLink]="['/booking', event.ref]">{{ t?.select }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+          <!-- a paused event takes no reservation now: a quieter button that only shows it (audit A2) -->
+          <a class="bk-btn bl-select" [class.bk-btn--ghost]="!event.accepting" [routerLink]="[paths.base, event.ref]" [state]="fromListState">{{ event.accepting ? t?.select : t?.view }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
         </li>
       }
     </ul>

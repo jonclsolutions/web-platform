@@ -49,11 +49,13 @@ describe('AdminLocalizationService', () => {
    * @description Before loading every key gives the fallback; after loading nested string keys
    *   resolve, non-string / missing ones give the fallback.
    * @input Default language; JSON {a: {b: 'Text', n: 5}}.
-   * @output Request assets/i18n/admin/cz/cz.json; 'Cannot load text' before; 'Text'; fallback for a.n, a.x.y, a.
+   * @output Request assets/i18n/admin/cz/cz.json; 'Cannot load text' before; 'Text'; fallback for a.n, a.x.y, a;
+   *   findValue: null before and for the missing ones, 'Text' for a.b.
    */
   it('loads the default language and resolves keys', () => {
     const service = create();
     expect(service.getValue('a.b')).toBe('Cannot load text');
+    expect(service.findValue('a.b')).toBeNull();
     expect(service.getMergedSection('a')).toEqual({});
 
     http.expectOne('assets/i18n/admin/cz/cz.json').flush({ a: { b: 'Text', n: 5 } });
@@ -62,6 +64,7 @@ describe('AdminLocalizationService', () => {
     expect(service.getValue('a.n')).toBe('Cannot load text');
     expect(service.getValue('a.x.y')).toBe('Cannot load text');
     expect(service.getValue('a')).toBe('Cannot load text');
+    expect([service.findValue('a.b'), service.findValue('a.n'), service.findValue('a.x.y')]).toEqual(['Text', null, null]);
     expect(service.getCurrentLanguage()).toBe('cz');
     expect(service.getDateLocale()).toBe('cs-CZ');
   });

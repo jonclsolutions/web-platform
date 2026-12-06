@@ -49,6 +49,23 @@ describe('DetailsBuilderComponent', () => {
   });
 
   /**
+   * @description A column marked `hideEmpty` is left out when the record has no value (null,
+   *   undefined, ''); with a value (also 0 / false) it stays; other empty columns stay.
+   * @input columns a (hideEmpty), b (hideEmpty), c, d (hideEmpty); records with a '' / null / 0 / x.
+   * @output shown keys per record.
+   */
+  it('leaves out an empty column marked hideEmpty', () => {
+    component.itemDetailColumns = [
+      { key: 'a', displayName: 'A', type: 'text', hideEmpty: true }, { key: 'b', displayName: 'B', type: 'text', hideEmpty: true },
+      { key: 'c', displayName: 'C', type: 'text' }, { key: 'd', displayName: 'D', type: 'text', hideEmpty: true },
+    ];
+    component.itemData = { a: '', b: null, c: '', d: 0 };
+    expect(component.shownColumns.map(c => c.key)).toEqual(['c', 'd']);
+    component.itemData = { a: 'x', b: false, c: null };
+    expect(component.shownColumns.map(c => c.key)).toEqual(['a', 'b', 'c']);
+  });
+
+  /**
    * @description Opening the popup (its frame) locks page scrolling, closing it unlocks it.
    * @input  detectChanges() (render), then destroy()
    * @output scrollLock.lock() once, then scrollLock.unlock() once

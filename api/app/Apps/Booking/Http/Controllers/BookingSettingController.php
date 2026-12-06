@@ -11,7 +11,9 @@
  *     text of the public pages). The existing reservations stay valid (also their cancel links);
  *   - the texts of the e-mails to the visitors per language (booking/settings/email-template -
  *     BookingEmailTemplate, the shape of the shared e-mail editor of the admin): saved only with
- *     every Czech text filled in (Czech = the default language).
+ *     every Czech text filled in (Czech = the default language);
+ *   - the copyright line of the footer of the public pages shown (booking/settings/footer - the
+ *     switch of the page Texty rezervací, like the texts of the website and the e-shop).
  * @dependencies BookingSetting, BookingEmailTemplate, BookingLanguage, I18nText, LogsActivity, BookingLog.
  */
 
@@ -146,6 +148,37 @@ class BookingSettingController extends Controller
         }
 
         return $this->respond($this->template($settings));
+    }
+
+    /**
+     * @description Footer options of the public reservation pages: whether the copyright line
+     *   (`footer.copyright_text` of their texts) is shown. Read by the page Texty rezervací.
+     * @return JsonResponse { show_footer_copyright: bool }
+     */
+    public function showFooter(): JsonResponse
+    {
+        return $this->respond(['show_footer_copyright' => (bool) BookingSetting::stored()->show_footer_copyright]);
+    }
+
+    /**
+     * @description Shows or hides the copyright line of the public footer (all languages); logged
+     *   when it changed.
+     * @param Request $request Body { show_footer_copyright: bool }.
+     * @return JsonResponse { show_footer_copyright: bool }
+     */
+    public function updateFooter(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['show_footer_copyright' => 'required|boolean']);
+        $settings = BookingSetting::current();
+        $settings->show_footer_copyright = (bool) $validated['show_footer_copyright'];
+        if ($settings->isDirty('show_footer_copyright')) {
+            $settings->save();
+            Cache::forget(BookingSetting::ACTIVE_CACHE_KEY);
+            $state = $settings->show_footer_copyright ? 'shown' : 'hidden';
+            $this->logAction($request, BookingLog::class, 'footer_updated', 'BookingSetting', "Footer copyright line {$state}.", $settings->id, 'BookingSetting');
+        }
+
+        return $this->respond(['show_footer_copyright' => (bool) $settings->show_footer_copyright]);
     }
 
     /**

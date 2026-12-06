@@ -9,12 +9,14 @@
         are missing) and the description, the pause, step 1 (length, persons, month calendar, free times of the day),
         step 2 (the chosen time and the form with the privacy policy - a link to a new tab, so the
         filled form stays - and the captcha; the button works once the policy is acknowledged), the
-        summary of a finished reservation; loading, missing event and error states.
+        summary of a finished reservation; loading, missing event and error states. Also embedded
+        into a page of the site (its links stay inside the frame).
     @dependencies: BookingEventComponent
 -->
 <section class="bk-page">
-  @if (!viaLink) {
-    <a routerLink="/booking" class="bk-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>{{ t?.back }}</a>
+  <!-- the way back: not for a secret link; embedded only when opened from the embedded list -->
+  @if (showBack) {
+    <a [routerLink]="paths.base" class="bk-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>{{ t?.back }}</a>
   }
 
   @switch (state) {
@@ -22,10 +24,12 @@
       <div class="bk-spinner" role="status" [attr.aria-label]="tx('list', 'loading')"></div>
     }
     @case ('not_found') {
-      <div class="bk-card be-missing">
+      <!-- the look of the 404 page of the reservations (illustration, heading, text, button) -->
+      <div class="bk-missing">
+        <img class="bk-missing-art" src="assets/images/icons/404-error.svg" alt="" aria-hidden="true" width="300" height="225" decoding="async">
         <h1 class="bk-title">{{ t?.not_found_heading }}</h1>
         <p class="bk-lead">{{ t?.not_found_text }}</p>
-        <a routerLink="/booking" class="bk-btn">{{ tx('cancel', 'back') }}</a>
+        <a [routerLink]="paths.base" class="bk-btn">{{ tx('cancel', 'back') }}</a>
       </div>
     }
     @case ('error') {
@@ -56,7 +60,7 @@
             <p>{{ tx('success', 'text', { email: done.email }) }}</p>
             <dl class="bk-summary">
               <div><dt>{{ tx('summary', 'event_label') }}</dt><dd>{{ done.event }}</dd></div>
-              <div><dt>{{ tx('summary', 'when_label') }}</dt><dd>{{ done.when }}</dd></div>
+              <div><dt>{{ tx('summary', 'when_label') }}</dt><dd class="be-done-when">{{ done.when }}</dd></div>
               @if (done.location) {
                 <div><dt>{{ tx('summary', 'location_label') }}</dt><dd>{{ done.location }}</dd></div>
               }
@@ -262,8 +266,8 @@
 
                   <app-captcha theme="dark" [loadErrorText]="tx('errors', 'captcha_load')" />
 
-                  @if (errorKey) {
-                    <p class="bk-alert be-error" role="alert">{{ tx('errors', errorKey) }}</p>
+                  @if (shownError; as shown) {
+                    <p class="bk-alert be-error" role="alert">{{ tx('errors', shown) }}</p>
                   }
                   <button type="submit" class="bk-btn bk-btn--block be-submit" [disabled]="!canSubmit">
                     {{ submitting ? tx('form', 'submitting') : tx('form', 'submit') }}

@@ -124,10 +124,10 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "Nová rezervace (menu Akce): vyberte událost, případně délku pobytu a počet osob, den a čas. Vidíte i plné časy a časy mimo okno návštěvníků (např. dnešní nebo za rok) - administrace smí rezervovat i tam.",
+                "Nová rezervace (menu Akce): vyberte událost, případně délku pobytu a počet osob, den a čas. Okno začíná na nejbližším dni s volným časem (dnes, nebo další den, když dnes už nic volného není); den změníte šipkami nebo v kalendáři. Vidíte i plné časy a časy mimo okno návštěvníků (např. dnešní nebo za rok) - administrace smí rezervovat i tam.",
                 "Plný čas se po potvrzení zarezervuje nad kapacitu (např. domluvená výjimka).",
                 "Vyplňte jméno a e-mail (povinné), telefon a poznámky. Potvrzení e-mailem pošle návštěvníkovi stejný e-mail jako z formuláře – jen když ho zaškrtnete (výchozí vypnuto).",
-                "Kliknutím na řádek upravíte kontakt, poznámky a stav účasti (Dorazil(a) / Nedorazil(a) – až od začátku termínu). Termín se nemění – zrušte rezervaci a vytvořte novou."
+                "Kliknutím na řádek upravíte kontakt, poznámky a stav účasti (Dorazil(a) / Nedorazil(a) – až od začátku termínu); okno zavřete tlačítkem Zavřít, rezervaci zrušíte tlačítkem Zrušit rezervaci vlevo. Termín se nemění – zrušte rezervaci a vytvořte novou."
               ]
             },
             {
@@ -386,7 +386,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Stránka Texty rezervací spravuje texty veřejných stránek rezervací ve všech jazycích (nadpisy, tlačítka, formulář, hlášky), jazyky rezervací a názvy stránek rezervací v prohlížeči."
+              "content": "Stránka Texty rezervací spravuje texty veřejných stránek rezervací ve všech jazycích (nadpisy, tlačítka, formulář, hlášky), jazyky rezervací a názvy stránek rezervací v prohlížeči; tlačítkem Otevřít editor je upravíte i přímo na stránkách."
             },
             {
               "type": "text",
@@ -405,14 +405,51 @@
                 "Řada jazyků rezervací – přidání jazyka z centrálních jazyků ([Core → Jazyky](/admin/core/languages)); přidaný jazyk je vypnutý. Zapnout jde jen kompletní jazyk: okno Jazyky napíše, co chybí – texty, názvy stránek, texty rezervačních událostí, text pozastavení a e-maily návštěvníkům; každá položka je odkaz na místo, kde se doplní. Čeština je výchozí jazyk.",
                 "Jazyk je i v adrese veřejných stránek, například /cs/booking česky a /en/booking anglicky – stejně jako u webu a e-shopu.",
                 "Tabulka s čitelnou cestou textu a pod ní přesným klíčem, hledání, řádek se statistikou a přepínač Chybí; stažení a nahrání JSON pro překladatele; Uložit uloží změněné texty aktuálního jazyka.",
-                "Texty událostí (název, popis, místo, text pozastavení, text v potvrzení) se překládají v nastavení každé události (Rezervační události → událost → lišta jazyků), texty e-mailů v Nastavení → Texty e-mailů."
+                "Texty událostí (název, popis, místo, text pozastavení, text v potvrzení) se překládají v nastavení každé události (Rezervační události → událost → lišta jazyků), texty e-mailů v Nastavení → Texty e-mailů.",
+                "Nad tabulkou je přepínač Zobrazovat copyright v patičce – vypnutý řádek s copyrightem zmizí z patičky veřejných stránek ve všech jazycích a jeho text se nepočítá jako chybějící (stejně jako u webu a e-shopu)."
               ]
             }
           ]
         },
         {
+          "key": "editor",
+          "heading": "02. Editor textů přímo na stránkách",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Tlačítko Otevřít editor v hlavičce stránky (vedle Jazyky) otevře skutečné veřejné stránky rezervací se všemi barvami a styly - stejný editor jako u Texty webu ([nápověda Texty webu](kb:edit-website), kapitola Editor textů přímo na stránkách). Texty, které tady upravíte, jsou orámované červeně; co píšete, se hned ukazuje na stránce jako náhled a do rezervací se dostane až po Uložit."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Stránky v editoru",
+                  "text": "Seznam událostí, každá veřejná událost (Rezervace termínu – název události, nejvýše 20; další otevřete kliknutím v seznamu), Ochrana osobních údajů, Údržba rezervací, Stránka nenalezena a Nabídka jazyka (lišta, která novým návštěvníkům nabídne jejich jazyk)."
+                },
+                {
+                  "title": "Formulář a potvrzení",
+                  "text": "V náhledu události vyberte den a čas jako návštěvník - ukáže se formulář a jeho texty upravíte kliknutím. Rezervaci editor nikdy neodešle; text potvrzení po odeslání upravíte na záložce Překlady (skupina Dokončená rezervace)."
+                },
+                {
+                  "title": "Společné texty",
+                  "text": "Texty hlavičky, patičky a nabídky jazyka jsou na všech stránkách rezervací - panel upozorní, že se změna projeví všude."
+                },
+                {
+                  "title": "Název a popis události",
+                  "text": "Nejsou texty rezervací, ale údaje události - upravují se v Rezervačních událostech (událost → lišta jazyků)."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Editor není na telefonu (je na to malá obrazovka) - texty tam upravíte v seznamu na záložce Překlady. Upravovat smí účet s oprávněním booking-settings-update, jinak je editor jen pro čtení."
+            }
+          ]
+        },
+        {
           "key": "tab-page_titles",
-          "heading": "02. Záložka Názvy stránek",
+          "heading": "03. Záložka Názvy stránek",
           "blocks": [
             {
               "type": "grid",
@@ -451,7 +488,7 @@
         },
         {
           "key": "public-pages",
-          "heading": "03. Veřejné stránky",
+          "heading": "04. Veřejné stránky",
           "blocks": [
             {
               "type": "text",
@@ -462,7 +499,7 @@
               "cards": [
                 {
                   "title": "Seznam událostí",
-                  "text": "/booking – veřejné události (aktivní i pozastavené s označením). Události jen s odkazem tu nejsou."
+                  "text": "/booking – veřejné události (aktivní i pozastavené s označením a tlačítkem Zobrazit podrobnosti místo Vybrat termín). Události jen s odkazem tu nejsou."
                 },
                 {
                   "title": "Stránka události",
@@ -483,6 +520,10 @@
                 {
                   "title": "Údržba a pozastavení",
                   "text": "Při údržbě vede každá stránka na /booking/maintenance a po zapnutí se návštěvník vrátí, odkud přišel (i na tajný odkaz). Pozastavená událost nebo všechny rezervace ukáží text pozastavení – vlastní, nebo výchozí text jazyka."
+                },
+                {
+                  "title": "Vložení na web",
+                  "text": "Přehled akcí i formulář jedné veřejné akce jde vložit na konec stránek vlastního webu: Web → Texty webu → záložka Vložené prvky. Vložená verze (/booking/embed) nemá hlavičku ani patičku, výšku přizpůsobí stránce a vyhledávače ji neindexují; samostatné stránky /booking fungují dál beze změny. Cizí weby rezervace vložit nemohou."
                 }
               ]
             },
@@ -493,7 +534,7 @@
           ]
         },
         {
-          "heading": "04. Kdo smí co",
+          "heading": "05. Kdo smí co",
           "blocks": [
             {
               "type": "grid",

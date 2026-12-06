@@ -100,21 +100,26 @@ describe('BookingCancelComponent', () => {
   });
 
   /**
-   * @description Reservations that cannot be cancelled here say why; one person and no place are
-   *   left out; without a deadline no deadline line.
+   * @description Reservations that cannot be cancelled here say why; a cancelled one in its
+   *   heading and line (never "Tady můžete…" - audit A3); one person and no place are left out;
+   *   without a deadline no deadline line.
    * @input state cancelled; past; confirmed without can_cancel (with / without the text);
    *   can_cancel without cancel_until; no reservation.
-   * @output 'Už zrušená'; 'Už proběhla'; 'Nejde' / ''; no deadline line; empty texts.
+   * @output heading 'Zrušeno' + line 'Už zrušená', no warning; 'Už proběhla' with the heading of
+   *   the page and no line; 'Nejde' / ''; no deadline line; empty texts.
    */
   it('says why a reservation cannot be cancelled', () => {
     ctx.publicData.get.and.returnValue(of({ ...INFO, state: 'cancelled', can_cancel: false, persons: 1, location: null }));
     create();
-    expect(textOf(el(), '.bc-closed')).toBe('Už zrušená');
+    expect(textOf(el(), 'h1')).toBe('Zrušeno');
+    expect(textOf(el(), '.bk-lead')).toBe('Už zrušená');
+    expect(el().querySelector('.bc-closed')).toBeNull();
     expect(textOf(el(), '.bk-summary')).not.toContain('Osob');
     expect(textOf(el(), '.bk-summary')).not.toContain('Místo');
 
     component.info = { ...INFO, state: 'past', can_cancel: false };
     expect(component.closedText).toBe('Už proběhla');
+    expect([component.heading, component.lead]).toEqual([TEXTS.cancel.heading, '']);
     component.info = { ...INFO, can_cancel: false };
     expect(component.closedText).toBe('Nejde');
     component.t = { ...TEXTS.cancel, closed: undefined };
@@ -125,6 +130,18 @@ describe('BookingCancelComponent', () => {
     expect(component.untilText).toBe('');
     component.info = null;
     expect(component.closedText).toBe('');
+    expect(component.lead).toBe('');
+    component.t = null as any;
+    expect([component.heading, component.lead]).toEqual(['', '']);
+    component.info = { ...INFO, state: 'cancelled', can_cancel: false };
+    expect([component.heading, component.lead]).toEqual(['', '']);
+    component.cancelledNow = true;
+    expect(component.lead).toBe('');
+    component.cancelledNow = false;
+    component.info = INFO;
+    expect(component.lead).toBe('');
+    component.t = TEXTS.cancel;
+    component.info = null;
     expect(component.when).toBe('');
     component.cancel();
     expect(ctx.publicData.post).not.toHaveBeenCalled();

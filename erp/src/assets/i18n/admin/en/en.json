@@ -2610,6 +2610,24 @@
     "footer_open": "open",
     "footer_close": "close"
   },
+  "embed-placements": {
+    "title": "Embedded parts",
+    "lead": "Parts of other applications at the end of the pages - e.g. the reservation form. A change is saved and shown on the page at once.",
+    "read_only": "Parts of other applications at the end of the pages. You can only view them.",
+    "loading": "Loading…",
+    "load_error": "The embedded parts could not be loaded.",
+    "retry": "Try again",
+    "save_error": "The change could not be saved - back to the last saved state.",
+    "nothing_offered": "No application offers anything to embed now (e.g. the reservations are off or have no public event).",
+    "page_empty": "Nothing embedded",
+    "gone": "No longer available - not shown on the page",
+    "add_label": "Add a part at the end of the page",
+    "add_placeholder": "Choose a part…",
+    "add": "Add",
+    "remove": "Remove",
+    "move_up": "Move up",
+    "move_down": "Move down"
+  },
   "media-slots": {
     "title": "Images and videos",
     "lead": "Images and videos of the public pages. Only the file changes – the look, crop and animations of the page stay. A change is saved and shown on the website at once.",

@@ -216,14 +216,25 @@ public getDateLocale(): string {
    * loaded yet or the path doesn't resolve to a string.
    */
   public getValue(path: string): string {
+    return this.findValue(path) ?? FALLBACK_TEXT;
+  }
+
+  /**
+   * @description The text of a path when the loaded translations have it - for an optional text
+   *   with a fallback (an own text of a page over a shared one, a plural form), where getValue
+   *   would answer 'Cannot load text'.
+   * @param path Dot-separated path, first segment is the top-level JSON section.
+   * @returns The text, or null when it is missing (or the language has not loaded yet).
+   */
+  public findValue(path: string): string | null {
     const data = this.translationsSource.getValue();
-    if (!data) return FALLBACK_TEXT;
+    if (!data) return null;
 
     const resolved = path.split('.').reduce<any>(
       (acc, part) => (acc && typeof acc === 'object' ? acc[part] : undefined),
       data
     );
-    return typeof resolved === 'string' ? resolved : FALLBACK_TEXT;
+    return typeof resolved === 'string' ? resolved : null;
   }
 
   /**

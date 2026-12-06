@@ -219,12 +219,16 @@ export abstract class BaseDashboardComponent extends BaseDataComponent<UserLogin
   }
 
   /**
-   * @description Text of the dashboard: a shared key from `dashboard`, any other from the
-   *   section of the dashboard.
+   * @description Text of the dashboard: a shared key from `dashboard` unless the section of the
+   *   dashboard has its own (e.g. the title of the bars of an application without modules -
+   *   booking audit C7), any other from the section of the dashboard.
    * @param key Key without section.
    */
   public override t(key: string): string {
-    return this.i18n.getValue(`${SHARED_DASHBOARD_KEYS.has(key) ? DASHBOARD_SECTION : this.translationSection}.${key}`);
+    if (SHARED_DASHBOARD_KEYS.has(key)) {
+      return this.i18n.findValue(`${this.translationSection}.${key}`) ?? this.i18n.getValue(`${DASHBOARD_SECTION}.${key}`);
+    }
+    return this.i18n.getValue(`${this.translationSection}.${key}`);
   }
 
   /** @description Cache key of the stat tiles. */

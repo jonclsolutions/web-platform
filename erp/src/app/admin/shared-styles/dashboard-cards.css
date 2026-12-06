@@ -194,12 +194,14 @@
 
 .cd-nav-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  /* minmax(0, …): a long description never widens a card past the page (a phone) */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
 .cd-nav-card {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 14px;
   background: var(--surface, var(--color-white));
@@ -407,7 +409,7 @@
 }
 
 @media (max-width: 1100px) {
-  .cd-nav-grid { grid-template-columns: repeat(2, 1fr); }
+  .cd-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cd-hero-grid { grid-template-columns: 1fr; }
   .cd-activity-grid { grid-template-columns: 1fr; }
 }

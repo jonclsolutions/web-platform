@@ -169,6 +169,8 @@
 */
 .ed-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ed-choices > .ed-label, .ed-choices > legend { grid-column: 1 / -1; }
+/* A legend of a fieldset is no grid item (no gap) - the same room under it as under a label (audit C16). */
+.ed-choices > legend { padding: 0; margin-bottom: 8px; }
 
 .ed-choice {
   display: flex;
@@ -421,4 +423,10 @@ a.ed-link { text-decoration: underline; }
   .ed-weekday .ed-chips { grid-column: 1 / -1; grid-row: 2; }
   .ed-savebar { flex-wrap: wrap; }
   .ed-savebar-text { flex-basis: 100%; }
+  /* the generator in a 2 × 2 grid: from / until, "do půlnoci" on its own line, every / length,
+     the button the full width (audit C13) */
+  .ed-generator-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+  .ed-generator-row > .ed-mini--check, .ed-generator-row > .ed-btn { grid-column: 1 / -1; }
+  .ed-generator-row .ed-input--num { max-width: none; }
+  .ed-generator-row .ed-input { width: 100%; }
 }

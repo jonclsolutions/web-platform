@@ -454,6 +454,41 @@ abstract class AppManifest
     }
 
     /**
+     * @description Parts of the public pages of the application that may be embedded into a page
+     *   of another application (an iframe of the same site - App\Support\Embeds\EmbedRegistry):
+     *   only what can be shown now (e.g. the public events of the reservations). Each item:
+     *   `key` (stable - `<application>.<thing>[.<id>]`), `label_i18n` (language code => name for
+     *   the admin and the title of the frame) and `path` (the page without the language,
+     *   `/booking/embed/konzultace` - the page shows itself without its own header / footer and
+     *   reports its height - shared/utils/embed-height.ts).
+     * @return array<int, array{key: string, label_i18n: array<string, string>, path: string}>
+     */
+    public function embeds(): array
+    {
+        return [];
+    }
+
+    /**
+     * @description Pages of the application where the embedded parts of other applications may be
+     *   placed (at the end of the page): page key => label_i18n. [] = it hosts nothing.
+     * @return array<string, array<string, string>>
+     */
+    public function embedPages(): array
+    {
+        return [];
+    }
+
+    /**
+     * @description Permissions of placing embedded parts on the pages of the application: `view`
+     *   and `update` (null = it hosts nothing; the sysadmin always may).
+     * @return array{view: string, update: string}|null
+     */
+    public function embedPermissions(): ?array
+    {
+        return null;
+    }
+
+    /**
      * @description Absolute path of a file / folder of the application when it exists.
      * @param string $relative Path below the application folder.
      * @return string|null

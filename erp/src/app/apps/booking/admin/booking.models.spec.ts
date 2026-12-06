@@ -11,7 +11,9 @@
  */
 
 import {
-  formatLength, formatWhen, generateStarts, isCancellable, isCancelled, joinSpan, localDay, minutesOf, parseDurations, splitSpan, timeOf, filledTexts, languagesOf, trimText } from './booking.models';
+  formatLength, formatWhen, generateStarts, isCancellable, isCancelled, joinSpan, localDay, minutesOf, parseDurations, splitSpan, timeOf, filledTexts, languagesOf, trimText,
+  pluralText,
+} from './booking.models';
 
 describe('booking.models', () => {
   /**
@@ -145,5 +147,29 @@ describe('booking.models', () => {
     expect(languagesOf([{ code: 'cz', name: 'Č' }, {}], fallback)).toEqual([{ code: 'cz', name: 'Č' }] as any);
     expect(languagesOf({}, fallback)).toBe(fallback);
     expect(languagesOf([], fallback)).toBe(fallback);
+  });
+
+  /**
+   * @description A number with its word in the form of the language: Czech one / few / other
+   *   (many - a decimal - falls back to other), English one / other, a missing form falls back to
+   *   other, then to the text without a form; a locale the browser rejects counts as other.
+   * @input Czech 1, 3, 5, 1.5; English 1, 2; only `_other`; only the base; locale 'x-invalid-!!'.
+   * @output '1 osoba', '3 osoby', '5 osob', '1.5 osob'; '1 person', '2 persons'; other; base; other.
+   */
+  it('writes a number with its word in the right form', () => {
+    const texts: Record<string, string> = {
+      'a.p_one': '{count} osoba', 'a.p_few': '{count} osoby', 'a.p_other': '{count} osob',
+      'b.p_one': '{n} person', 'b.p_other': '{n} persons', 'c.p_other': '{count} x', 'd.p': '{count} base',
+    };
+    let locale = 'cs-CZ';
+    // getValue answers 'Cannot load text' for a missing text like the real service; findValue null
+    const i18n = { getValue: (path: string) => texts[path] ?? 'Cannot load text', findValue: (path: string) => texts[path] ?? null, getDateLocale: () => locale };
+    expect([1, 3, 5, 1.5].map(n => pluralText(i18n, 'a.p', n))).toEqual(['1 osoba', '3 osoby', '5 osob', '1.5 osob']);
+    locale = 'en-US';
+    expect([1, 2].map(n => pluralText(i18n, 'b.p', n))).toEqual(['1 person', '2 persons']);
+    expect(pluralText(i18n, 'c.p', 1)).toBe('1 x');
+    expect(pluralText(i18n, 'd.p', 7)).toBe('7 base');
+    locale = 'x-invalid-!!';
+    expect(pluralText(i18n, 'a.p', 1)).toBe('1 osob');
   });
 });

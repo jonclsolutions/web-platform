@@ -46,6 +46,8 @@ export interface I18nStub {
   currentLanguage$: BehaviorSubject<string>;
   availableLanguages: typeof ADMIN_AVAILABLE_LANGUAGES;
   getValue: jasmine.Spy<(path: string) => string>;
+  /** Optional texts (own texts over shared ones, plural forms): none by default. */
+  findValue: jasmine.Spy<(path: string) => string | null>;
   getMergedSection: jasmine.Spy<(section: string) => any>;
   getDateLocale: jasmine.Spy<() => string>;
   getCurrentLanguage: jasmine.Spy<() => string>;
@@ -67,6 +69,7 @@ export function createI18nStub(lang = 'cz'): I18nStub {
     currentLanguage$: current,
     availableLanguages: ADMIN_AVAILABLE_LANGUAGES,
     getValue: jasmine.createSpy('getValue').and.callFake((path: string) => path),
+    findValue: jasmine.createSpy('findValue').and.returnValue(null),
     getMergedSection: jasmine.createSpy('getMergedSection').and.callFake((section: string) =>
       new Proxy({}, { get: (_t, key) => (typeof key === 'string' ? `${section || 'shared'}.${key}` : undefined) })),
     getDateLocale: jasmine.createSpy('getDateLocale').and.callFake(() => (current.getValue() === 'cz' ? 'cs-CZ' : 'en-US')),
