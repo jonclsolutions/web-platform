@@ -44,12 +44,12 @@ class ShopProductVariant extends Model
      * @var array<int, string> The attributes that are mass assignable.
      */
     protected $fillable = [
-        'product_id', 
-        'variant_name', 
-        'attribute_1_name', 
+        'product_id',
+        'variant_name',
+        'attribute_1_name',
         'attribute_1_value',
-        'attribute_2_name', 
-        'attribute_2_value', 
+        'attribute_2_name',
+        'attribute_2_value',
         'sku_variant',
         'stock_quantity',
     ];
@@ -106,9 +106,9 @@ class ShopProductVariant extends Model
         DB::table('shop_products')
             ->where('id', $productId)
             ->update(['stock_quantity' => $totalStock]);
-            
+
         Log::info("Manual stock sync performed", [
-            'product_id' => $productId, 
+            'product_id' => $productId,
             'total_stock' => $totalStock
         ]);
     }
@@ -126,17 +126,17 @@ class ShopProductVariant extends Model
     /**
      * Get parent product.
      */
-    public function product(): BelongsTo 
-    { 
-        return $this->belongsTo(ShopProduct::class, 'product_id'); 
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(ShopProduct::class, 'product_id');
     }
-    
+
     /**
      * Get images specific to this variant.
      */
-    public function images(): HasMany 
-    { 
-        return $this->hasMany(ShopProductImage::class, 'variant_id'); 
+    public function images(): HasMany
+    {
+        return $this->hasMany(ShopProductImage::class, 'variant_id');
     }
 
     /**

@@ -22,7 +22,7 @@ use App\Support\History\RecordHistory;
 
 /**
  * @description Stores customer profiles, contact info, and transaction history.
- * 
+ *
  * @property int $id The unique identifier.
  * @property string $email Customer email address.
  * @property float $total_spent Aggregate of completed orders.

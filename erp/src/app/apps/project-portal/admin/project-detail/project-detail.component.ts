@@ -267,7 +267,7 @@ const PROJECTS_ENDPOINT = 'project-portal/projects';
 @Component({
   selector: 'app-project-detail',
   standalone: true,
-  imports: [AdminDatePipe, 
+  imports: [AdminDatePipe,
     CommonModule, FormsModule, RouterLink, StickyBarDirective, PageHeaderComponent, IconComponent, RowButtonBuilderComponent,
     ProjectApprovalsSectionComponent, ProjectUpdatesSectionComponent,
   ],

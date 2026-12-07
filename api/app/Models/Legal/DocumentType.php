@@ -17,7 +17,7 @@ use App\Models\Concerns\HasAuthorship;
 
 /**
  * @description Defines the category/type of legal documents to organize related sections.
- * 
+ *
  * @property int $id The unique identifier for the document type.
  * @property string $slug The URL-friendly identifier for the document type.
  * @property string $title The human-readable title of the document.

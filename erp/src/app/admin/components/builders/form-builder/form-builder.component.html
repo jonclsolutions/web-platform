@@ -1,4 +1,4 @@
-<!-- 
+<!--
     @file: form-builder.component.html
     @path: /src/app/admin/components/builders/form-builder/form-builder.component.html
     @project: JS web-platform
@@ -106,17 +106,17 @@
                   }
                   @case ('text') {
                     <input type="text" [id]="input.column_name" [placeholder]="input.placeholder ?? ''"
-                      [required]="!!input.required" [pattern]="input.pattern || '.*'" [name]="input.column_name" 
+                      [required]="!!input.required" [pattern]="input.pattern || '.*'" [name]="input.column_name"
                       [(ngModel)]="formData[input.column_name]" class="custom-input" [disabled]="input.editable === false" />
                   }
                   @case ('email') {
                     <input type="email" email [id]="input.column_name" [placeholder]="input.placeholder ?? ''"
-                      [required]="!!input.required" [pattern]="input.pattern || '.*'" [name]="input.column_name" 
+                      [required]="!!input.required" [pattern]="input.pattern || '.*'" [name]="input.column_name"
                       [(ngModel)]="formData[input.column_name]" class="custom-input" [disabled]="input.editable === false" />
                   }
                   @case ('tel') {
                     <input type="tel" [id]="input.column_name" [placeholder]="input.placeholder ?? ''"
-                      [required]="!!input.required" [pattern]="input.pattern || '.*'" [name]="input.column_name" 
+                      [required]="!!input.required" [pattern]="input.pattern || '.*'" [name]="input.column_name"
                       [(ngModel)]="formData[input.column_name]" class="custom-input" [disabled]="input.editable === false" />
                   }
                   @case ('select') {
@@ -133,7 +133,7 @@
                   }
                   @case ('textarea') {
                     <textarea [id]="input.column_name" [placeholder]="input.placeholder ?? ''" [required]="!!input.required"
-                      [pattern]="input.pattern || ''" [name]="input.column_name" [(ngModel)]="formData[input.column_name]" 
+                      [pattern]="input.pattern || ''" [name]="input.column_name" [(ngModel)]="formData[input.column_name]"
                       [attr.maxlength]="input.max || null"
                       class="custom-input textarea" [disabled]="input.editable === false"></textarea>
                   }
@@ -159,8 +159,8 @@
                     }
                   }
                   @default {
-                    <input [type]="input.type" [id]="input.column_name" [required]="!!input.required" 
-                      [pattern]="input.pattern || '.*'" [name]="input.column_name" 
+                    <input [type]="input.type" [id]="input.column_name" [required]="!!input.required"
+                      [pattern]="input.pattern || '.*'" [name]="input.column_name"
                       [(ngModel)]="formData[input.column_name]" class="custom-input" [disabled]="input.editable === false" />
                   }
                 }

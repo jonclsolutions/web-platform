@@ -45,7 +45,7 @@ class StoreWebJobApplicationRequest extends FormRequest
             'position_name' => 'required|string|max:150',
             // Within a TEXT column of MariaDB (64 KB) - VP-06.
             'message'       => 'nullable|string|max:5000',
-            
+
             'cv_file'       => ['required', ...AttachmentPolicy::fileRules(WebApp::UPLOAD_JOB_APPLICATION)],
             'dataProcessingAgreement' => 'required|accepted',
         ];

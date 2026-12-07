@@ -116,14 +116,14 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
    */
   orderSummary = computed(() => {
     const cartItems = this.cartService.cartItems() || [];
-    
+
     const productsTotal = cartItems.reduce((acc, item) => {
       const priceEur = item.prices?.price_eur_with_vat ?? item.unit_price ?? 0;
       return acc + (Number(priceEur) * Number(item.quantity || 0));
     }, 0);
 
     const coupon = this.appliedCoupon();
-    
+
     let discount = 0;
     if (coupon) {
       if (coupon.discount_type === 'percent') {
@@ -137,7 +137,7 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
 
     let totalBaseAfterDiscount = 0;
     const vatBreakdown: { [key: number]: { amount: number; baseAmount: number } } = {};
-    
+
     cartItems.forEach(item => {
       const itemUnitPrice = Number(item.prices?.price_eur_with_vat ?? item.unit_price ?? 0);
       const itemQuantity = Number(item.quantity || 0);
@@ -453,12 +453,12 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
    */
   simulatePayment(): void {
     this.formSubmitted = true;
-    
+
     if (!this.validateAllFields()) {
       this.alertDialogService.open(this.t?.alerts?.form_incomplete_title, this.t?.alerts?.form_incomplete_message, 'warning');
       return;
     }
-    
+
     // A cart line without a valid EUR price cannot be ordered: translated alert instead of the
     // former uncaught Czech `throw` (finding #44). The API prices the order itself anyway.
     const items = this.cartService.cartItems() || [];
@@ -474,7 +474,7 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       const confirmedEurPrice = item.prices?.price_eur_with_vat ?? item.unit_price;
 
       return {
-        product_id: Number(item.product_id || item.id), 
+        product_id: Number(item.product_id || item.id),
         product_variant_id: item.product_variant_id ? Number(item.product_variant_id) : null,
         quantity: Number(item.quantity),
         unit_price: Number(confirmedEurPrice),
@@ -498,8 +498,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       payment_method_id: Number(this.formData.paymentMethodId),
       shipping_method_id: Number(this.formData.shippingMethodId),
       coupon_code: this.appliedCoupon()?.code || null,
-      currency: 'EUR', 
-      total_amount: Number(this.orderSummary().finalAmount), 
+      currency: 'EUR',
+      total_amount: Number(this.orderSummary().finalAmount),
       notes: this.formData.notes?.trim() || null,
       // Language of the storefront - the confirmation e-mail of the order is sent in it.
       lang: this.localizationService.getCurrentLanguage(),

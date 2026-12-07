@@ -1,4 +1,4 @@
-/*     
+/*
     @file: orders.component.css
     @path: /src/app/apps/shop/admin/orders/orders.component.css
     @project: JS web-platform
@@ -23,13 +23,13 @@
 }
 
 .coupon-row {
-  background-color: var(--color-emerald-50) !important; 
+  background-color: var(--color-emerald-50) !important;
   border: 1px dashed var(--color-emerald-600) !important;
   margin-top: 10px;
 }
 
 .discount-text {
-  color: var(--color-rose-600); 
+  color: var(--color-rose-600);
   font-weight: bold;
   font-size: 1.1rem;
 }
@@ -373,9 +373,9 @@
   color: var(--color-zinc-400);
 }
 
-.modal-detail .di-qty, 
-.modal-detail .di-unit, 
-.modal-detail .di-vat, 
+.modal-detail .di-qty,
+.modal-detail .di-unit,
+.modal-detail .di-vat,
 .modal-detail .di-total {
   text-align: right;
 }

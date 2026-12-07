@@ -1,4 +1,4 @@
-/*     
+/*
     @file: form-builder.component.css
     @path: /src/app/admin/components/builders/form-builder/form-builder.component.css
     @project: JS web-platform
@@ -39,7 +39,7 @@
 
 .form-grid-layout {
   display: grid;
-  grid-template-columns: 1fr 1fr; 
+  grid-template-columns: 1fr 1fr;
   gap: 20px;
 }
 
@@ -133,7 +133,7 @@
 
 @media (max-width: 768px) {
   .form-grid-layout {
-    grid-template-columns: 1fr; 
+    grid-template-columns: 1fr;
   }
 
   .full-width { grid-column: span 1; }

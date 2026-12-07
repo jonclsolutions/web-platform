@@ -30,7 +30,7 @@ class UpdateShopCategoryRequest extends FormRequest
 
     /**
      * Prepare the data for validation.
-     * 
+     *
      * @return void
      */
     protected function prepareForValidation()
@@ -48,7 +48,7 @@ class UpdateShopCategoryRequest extends FormRequest
     public function rules(): array
     {
         $id = $this->route('id');
-        
+
         return [
             'name' => 'sometimes|required|string|max:150',
             'slug' => [
@@ -57,10 +57,10 @@ class UpdateShopCategoryRequest extends FormRequest
                 'string',
                 'max:150',
                 Rule::unique('shop_categories')->where(function ($query) {
-                    $parentId = $this->has('parent_id') 
-                        ? $this->parent_id 
+                    $parentId = $this->has('parent_id')
+                        ? $this->parent_id
                         : ShopCategory::where('id', $this->route('id'))->value('parent_id');
-                        
+
                     return $query->where('parent_id', $parentId);
                 })->ignore($id),
             ],

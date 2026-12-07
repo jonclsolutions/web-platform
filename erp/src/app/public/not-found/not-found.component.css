@@ -1,4 +1,4 @@
-/*     
+/*
     @file: not-found.component.css
     @path: /src/app/public/not-found/not-found.component.css
     @project: JS web-platform
@@ -61,7 +61,7 @@
 
 .header-0-2-t {
     font-family: 'Source Sans Pro', 'Segoe UI', sans-serif; /* = web --ff-display */
-    font-size: 1.8rem; 
+    font-size: 1.8rem;
     color: #eeeef7;
     margin: 10px 0;
     font-weight: 700;

@@ -1,4 +1,4 @@
-/* 
+/*
     @file: styles.css
     @path: /src/styles.css
     @project: JS web-platform
@@ -23,7 +23,7 @@ html.no-scroll {
   height: 100vh;
 }
 html {
-    box-sizing: border-box; 
+    box-sizing: border-box;
 
     &::-webkit-scrollbar {
         width: 4px;
@@ -34,8 +34,8 @@ html {
     }
     &::-webkit-scrollbar-thumb {
         background: linear-gradient(135deg, rgba(138, 43, 226, 0.4), rgba(0, 191, 255, 0.4));
-        border-radius: 10px; 
-        border: 1px solid rgba(17, 17, 31, 0.2); 
+        border-radius: 10px;
+        border: 1px solid rgba(17, 17, 31, 0.2);
     }
     &::-webkit-scrollbar-thumb:hover {
         background: linear-gradient(135deg, rgba(153, 50, 204, 0.6), rgba(30, 144, 255, 0.6));
@@ -64,7 +64,7 @@ body {
     /* No `width: 100vw` - 100vw counts the scrollbar too, and the custom scrollbar of the page
        (above) takes room: the body was wider than the page and a phone zoomed the page out (the
        administration stayed ~5px wider than the display). A block is as wide as the page anyway. */
-    overflow-x: hidden; 
+    overflow-x: hidden;
     background-color: #0d0d1b;
     cursor: crosshair;
 
@@ -90,12 +90,12 @@ body {
 
 body.no-scroll {
     overflow: hidden;
-    padding-right: var(--scrollbar-width, 0px); 
+    padding-right: var(--scrollbar-width, 0px);
 }
 
 h1, h2, h3, h4, h5, h6 {
     font-family: 'Poppins', sans-serif;
-    font-weight: 600; 
+    font-weight: 600;
 }
 p, li, span {
     font-family: 'Source Sans Pro', sans-serif;

@@ -36,7 +36,7 @@ export class CatalogComponent extends BasePublicComponent implements OnInit {
 
   protected readonly translationKey = 'catalog';
   readonly config = CATALOG_CONFIG;
-  
+
   private shopService = inject(ShopPublicService);
 
   products = signal<any[]>([]);

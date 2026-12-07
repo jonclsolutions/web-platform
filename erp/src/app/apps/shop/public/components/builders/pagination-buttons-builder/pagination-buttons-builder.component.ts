@@ -27,7 +27,7 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from 
 export class PaginationButtonsBuilderComponent {
   /** The currently active page index (1-based) */
   @Input() currentPage: number = 1;
-  
+
   /** The total number of pages available */
   @Input() totalPages: number = 1;
 
@@ -36,7 +36,7 @@ export class PaginationButtonsBuilderComponent {
 
   /** @description Accessible name of the "next page" arrow (a text of the shop translation). */
   @Input() nextLabel: string | null | undefined = '';
-  
+
   /** Event emitted when a user selects a new page */
   @Output() pageChange = new EventEmitter<number>();
 

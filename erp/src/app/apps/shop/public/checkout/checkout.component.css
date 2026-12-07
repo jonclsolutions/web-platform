@@ -1,20 +1,20 @@
-/* 
+/*
     @file: checkout.component.css
     @path: /src/app/apps/shop/public/checkout/checkout.component.css
     @project: JS web-platform
     @author: JS
-    @created: 2026 
+    @created: 2026
     @description: Styles of the checkout component.
 */
 :host {
   /* Black and white minimalist design system of the checkout */
-  --bg-main: var(--color-white);        
-  
+  --bg-main: var(--color-white);
+
   /* State colors */
-  --success: var(--color-emerald-500);        
-  --warning: var(--color-amber-500);        
+  --success: var(--color-emerald-500);
+  --warning: var(--color-amber-500);
   --error: #df2020; /* Minimalist red for error states */
-  
+
   --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); /* local value – public shop theme.css: all 0.2s ease-in-out */
 
   display: block;
@@ -739,11 +739,11 @@ h1 {
   .product-name, h1 {
     font-size: 1.8rem;
   }
-  
+
   .calc-row.total-final strong {
     font-size: 1.5rem;
   }
-  
+
   .form-grid {
     grid-template-columns: 1fr;
     gap: 0.85rem;

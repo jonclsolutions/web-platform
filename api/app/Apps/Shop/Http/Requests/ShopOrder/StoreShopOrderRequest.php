@@ -63,17 +63,17 @@ class StoreShopOrderRequest extends FormRequest
             'coupon_id'            => ['bail', 'nullable', 'integer', 'exists:shop_coupons,id'],
             'status'               => ['required', 'in:pending,confirmed,processing,shipped,delivered,returned,canceled'],
             'payment_status'       => ['required', 'in:pending,paid,failed,refunded,cod,unpaid'],
-            
+
             'shipping_address'     => ['required', 'string', 'max:255'],
             'shipping_city'        => ['required', 'string', 'max:100'],
             'shipping_postal_code' => ['required', 'string', 'max:10'],
             'shipping_country'     => ['required', 'string', 'max:50'],
             'notes'                => ['nullable', 'string', 'max:1000'],
-            
+
             'items'                => ['required', 'array', 'min:1'],
             'items.*.product_id'   => ['bail', 'required', 'integer', 'exists:shop_products,id'],
             'items.*.product_variant_id' => ['bail', 'nullable', 'integer', 'exists:shop_product_variants,id'],
-            
+
             'items.*.quantity' => [
                 'required',
                 'integer',

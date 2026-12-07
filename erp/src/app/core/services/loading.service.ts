@@ -20,7 +20,7 @@ import { BehaviorSubject } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class LoadingService {
   private _isLoading$ = new BehaviorSubject<boolean>(false);
-  
+
   /**
    * @description Observable stream of the current loading status.
    */

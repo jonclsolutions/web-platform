@@ -33,7 +33,7 @@ import { RevealTextDirective } from '../../motion/reveal-text.directive';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class JobsListComponent extends BasePublicComponent {
-  
+
   protected readonly translationKey = 'jobs';
   protected override readonly loadSiteSettings = true;
 

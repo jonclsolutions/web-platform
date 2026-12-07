@@ -1,9 +1,9 @@
-/*  
+/*
     @file: catalog.component.css
     @path: /src/app/apps/shop/public/catalog/catalog.component.css
     @project: JS web-platform
     @author: JS
-    @created: 2026 
+    @created: 2026
     @description: Styles of the catalog component.
 */
 :host {
@@ -36,8 +36,8 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  transform: none;          
-  border-radius: 0;          
+  transform: none;
+  border-radius: 0;
   font-weight: 600;
   font-size: 0.8rem;
   text-transform: uppercase;
@@ -46,12 +46,12 @@
   flex-shrink: 0;
 }
 
-.filter-toggle span, 
-.filter-toggle svg { 
-  transform: none !important; 
+.filter-toggle span,
+.filter-toggle svg {
+  transform: none !important;
 }
 
-.filter-toggle:hover, 
+.filter-toggle:hover,
 .filter-toggle.active {
   border-color: var(--border-dark);
   background: var(--bg-dark);
@@ -76,21 +76,21 @@
   flex-wrap: wrap;
 }
 
-.filter-item input, 
+.filter-item input,
 .filter-item select {
   background: var(--bg-main);
   border: 1px solid var(--border);
-  border-radius: 0;          
+  border-radius: 0;
   color: var(--text-main);
   padding: 8px 12px;
   font-size: 0.8rem;
   font-weight: 500;
   outline: none;
   min-width: 140px;
-  height: 36px;            
+  height: 36px;
   box-sizing: border-box;
   transition: var(--transition);
-  -webkit-appearance: none;  
+  -webkit-appearance: none;
   appearance: none;
 }
 
@@ -101,7 +101,7 @@
   background-position: right 10px center;
 }
 
-.filter-item input:focus, 
+.filter-item input:focus,
 .filter-item select:focus {
   border-color: var(--border-dark);
 }
@@ -110,10 +110,10 @@
   color: var(--text-dim);
 }
 
-.sort-dir select { 
-  min-width: 50px; 
+.sort-dir select {
+  min-width: 50px;
   padding-right: 10px;
-  background-image: none;   
+  background-image: none;
 }
 
 .products-grid {
@@ -128,12 +128,12 @@
   height: 100%;
   background: transparent;
   border: none;
-  transform: none;           
+  transform: none;
   transition: none;
 }
 
-.opacity-30 { 
-  opacity: 0.3; 
+.opacity-30 {
+  opacity: 0.3;
 }
 
 .empty-state {
@@ -159,16 +159,16 @@
     align-items: flex-start;
   }
   .filter-bar-inline,
-  .filter-group { 
-    width: 100%; 
+  .filter-group {
+    width: 100%;
   }
-  .filter-item { 
-    flex: 1; 
-    min-width: calc(50% - 4px); 
+  .filter-item {
+    flex: 1;
+    min-width: calc(50% - 4px);
   }
-  .filter-item input, 
-  .filter-item select { 
-    width: 100%; 
-    min-width: 100px; 
+  .filter-item input,
+  .filter-item select {
+    width: 100%;
+    min-width: 100px;
   }
 }

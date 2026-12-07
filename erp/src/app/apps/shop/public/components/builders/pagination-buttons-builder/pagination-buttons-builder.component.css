@@ -1,4 +1,4 @@
-/*  
+/*
     @file: pagination-buttons-builder.component.css
     @path: /src/app/apps/shop/public/components/builders/pagination-buttons-builder/pagination-buttons-builder.component.css
     @project: JS web-platform
@@ -15,14 +15,14 @@
 
 .pagination-wrapper {
   display: flex;
-  justify-content: center; 
+  justify-content: center;
   padding: 2rem 0;
   margin-top: 2rem;
 }
 
 .pagination-nav {
   display: flex;
-  gap: 8px; 
+  gap: 8px;
   align-items: center;
 }
 
@@ -47,7 +47,7 @@
 }
 
 /* Hover of inactive enabled buttons - darker border */
-.page-btn:hover:not(.active), 
+.page-btn:hover:not(.active),
 .nav-btn:hover:not(:disabled) {
   border-color: var(--border-dark);
   color: var(--border-dark);

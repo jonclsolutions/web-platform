@@ -21,7 +21,7 @@ use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages hierarchical product categories and their relationship to products.
- * 
+ *
  * @property int $id The unique identifier.
  * @property string $name The display name of the category.
  * @property string $slug The URL-friendly identifier.

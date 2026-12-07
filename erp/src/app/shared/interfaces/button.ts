@@ -14,10 +14,10 @@ export interface Button {
   label: string;
   icon?: string;
   class: string;
-  isActive?: boolean; 
+  isActive?: boolean;
   disabled?: boolean;
-  showIf?: boolean;   
-  permission?: string; 
+  showIf?: boolean;
+  permission?: string;
   /**
    * Something behind the action needs attention (e.g. the confirmation e-mail lacks texts): an
    * orange dot on the item and on the trigger of the Actions menu.
@@ -30,7 +30,7 @@ export interface Button {
    * see) or 'preparing' (grey - only a switched off language being prepared lacks something).
    */
   attentionTone?: 'attention' | 'preparing';
-  toggleStates?: {     
+  toggleStates?: {
     activeLabel: string;
     activeIcon: string;
     activeClass: string;

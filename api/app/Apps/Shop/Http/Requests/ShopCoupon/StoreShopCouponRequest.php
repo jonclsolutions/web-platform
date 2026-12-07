@@ -51,7 +51,7 @@ class StoreShopCouponRequest extends FormRequest
 
     /**
      * Prepare data for validation.
-     * 
+     *
      * @return void
      */
     protected function prepareForValidation()

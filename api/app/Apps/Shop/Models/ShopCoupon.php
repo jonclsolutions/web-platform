@@ -22,7 +22,7 @@ use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages discount codes, including validation logic for usage and time-based constraints.
- * 
+ *
  * @property string $code The unique coupon code.
  * @property bool $is_active Whether the coupon is enabled.
  */

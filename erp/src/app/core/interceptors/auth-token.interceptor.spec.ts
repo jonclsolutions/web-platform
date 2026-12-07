@@ -606,7 +606,7 @@ describe('AuthTokenInterceptor', () => {
       authService.refreshAccessToken.and.returnValue(of({ token: 'new-token' } as AuthSessionResponse));
 
       http.get('/api/settings-login-info').subscribe();
-      
+
       const req = httpMock.expectOne('/api/settings-login-info');
       req.flush({}, { status: 401, statusText: 'Unauthorized' });
       tick();

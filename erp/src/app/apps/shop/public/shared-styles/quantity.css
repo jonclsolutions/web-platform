@@ -45,6 +45,6 @@
   transition: var(--transition);
 }
 
-.btn-view-cart:hover { 
-  color: var(--text-main); 
+.btn-view-cart:hover {
+  color: var(--text-main);
 }

@@ -20,7 +20,7 @@ return [
         'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1', //default if .env is not set
         Sanctum::currentApplicationUrlWithPort(),
     ))),
-    
+
 
     /*
     |--------------------------------------------------------------------------

@@ -65,14 +65,14 @@ export class CartService {
 
   cartItems = computed(() => this.cartSignal().items);
   cartCount = computed(() => this.cartItems().length);
-  
+
   /** Sum of all quantities in the cart */
-  totalQuantity = computed(() => 
+  totalQuantity = computed(() =>
     this.cartItems().reduce((sum, item) => sum + item.quantity, 0)
   );
 
   /** Sum of all item total prices */
-  subtotal = computed(() => 
+  subtotal = computed(() =>
     this.cartItems().reduce((sum, item) => sum + item.total_price, 0)
   );
 
@@ -128,7 +128,7 @@ export class CartService {
     const activePrices = variant ? variant.prices : product.prices;
     const unitPrice = activePrices ? activePrices['price_eur_with_vat'] : 0;
     const vatRate = activePrices ? activePrices['vat_rate'] : (variant?.vat_rate || product.vat_rate || 21);
-    
+
     if (unitPrice <= 0) {
       console.error('Critical Error: Product cannot be added without a valid EUR price.', { product, variant });
       return;
@@ -136,10 +136,10 @@ export class CartService {
 
     const variantName = variant ? variant.variant_name : null;
     const stockQuantity = variant ? (variant.stock_quantity ?? 2) : (product.stock_quantity ?? 2);
-    
-    const productImage = variant?.images?.[0]?.url || 
-                         product.images?.find((img: any) => img.is_primary)?.url || 
-                         product.images?.[0]?.url || 
+
+    const productImage = variant?.images?.[0]?.url ||
+                         product.images?.find((img: any) => img.is_primary)?.url ||
+                         product.images?.[0]?.url ||
                          'assets/images/placeholder-product.png';
 
     if (existingItem) {

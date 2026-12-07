@@ -1,9 +1,9 @@
-/*  
+/*
     @file: product-builder.component.css
     @path: /src/app/apps/shop/public/components/builders/product-builder/product-builder.component.css
     @project: JS web-platform
     @author: JS
-    @created: 2026 
+    @created: 2026
     @description: Styles of the product builder component.
 */
 :host {
@@ -11,7 +11,7 @@
   height: 100%;
   /* Black and white modern design system */
   --bg-main: var(--color-white);
-  
+
   /* Subtle stock state indicators */
   --success: #2e7d32;
   --warning: #ed6c02;

@@ -39,10 +39,10 @@ export interface ProductPrices {
   product_id?: number;
   variant_id?: number | null;
   vat_rate: number;
-  
+
   price_eur_with_vat: number;
   price_eur_without_vat?: number;
-  
+
   cost_price_eur?: number;
 }
 

@@ -43,7 +43,7 @@ class ShopCategoryResource extends JsonResource
             'products_count' => $this->products_count ?? 0,
             'created_at' => AppTime::api($this->created_at),
             'updated_at' => AppTime::api($this->updated_at),
-            
+
             'parent_name' => $this->parent?->name,
             'children' => ShopCategoryResource::collection($this->whenLoaded('children')),
         ] + $this->authorshipFields($request);

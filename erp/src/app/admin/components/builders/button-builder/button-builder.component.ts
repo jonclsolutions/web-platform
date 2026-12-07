@@ -30,7 +30,7 @@ export class ButtonBuilderComponent {
   /** * @description Array of button configurations to be rendered.
    */
   @Input() configs: Button[] = [];
-  
+
   /** * @description Event emitter that propagates the action identifier defined in the button configuration.
    */
   @Output() actionTriggered = new EventEmitter<string>();

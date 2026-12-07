@@ -24,7 +24,7 @@ import { AlertDialogService } from '../../../../core/services/alert-dialog.servi
   styleUrls: ['../shared-styles/theme.css', '../shared-styles/quantity.css', './product-detail.component.css'],
 })
 export class ProductDetailComponent extends BasePublicComponent implements OnInit {
-  
+
   protected readonly translationKey = 'product_detail';
 
   private route = inject(ActivatedRoute);
@@ -43,40 +43,40 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
 
   // Computeds of the derived state
   variantImages = computed(() => this.selectedVariant()?.images || []);
-  generalImages = computed(() => { 
-    const allImgs = this.product()?.images || []; 
-    return allImgs.filter((img: any) => !img.variant_id); 
-  });
-  
-  currentPrice = computed(() => { 
-    const variant = this.selectedVariant(); 
-    const prices = variant ? variant.prices : this.product()?.prices; 
-    return prices ? prices['price_eur_with_vat'] || 0 : 0; 
+  generalImages = computed(() => {
+    const allImgs = this.product()?.images || [];
+    return allImgs.filter((img: any) => !img.variant_id);
   });
 
-  priceWithoutVat = computed(() => { 
-    const item = this.selectedVariant() || this.product(); 
-    return item?.prices ? item.prices['price_eur_without_vat'] || 0 : 0; 
+  currentPrice = computed(() => {
+    const variant = this.selectedVariant();
+    const prices = variant ? variant.prices : this.product()?.prices;
+    return prices ? prices['price_eur_with_vat'] || 0 : 0;
   });
 
-  currentStock = computed(() => { 
-    const variant = this.selectedVariant(); 
-    return variant ? variant.stock_quantity : (this.product()?.stock_quantity || 0); 
+  priceWithoutVat = computed(() => {
+    const item = this.selectedVariant() || this.product();
+    return item?.prices ? item.prices['price_eur_without_vat'] || 0 : 0;
+  });
+
+  currentStock = computed(() => {
+    const variant = this.selectedVariant();
+    return variant ? variant.stock_quantity : (this.product()?.stock_quantity || 0);
   });
 
   isAvailable = computed(() => this.currentStock() > 0);
 
-  currentCartItemId = computed(() => { 
-    const prod = this.product(); 
-    if (!prod) return ''; 
-    const variant = this.selectedVariant(); 
-    const variantIdStr = variant?.id || 'novariant'; 
-    return `${prod.id}_${variantIdStr}`; 
+  currentCartItemId = computed(() => {
+    const prod = this.product();
+    if (!prod) return '';
+    const variant = this.selectedVariant();
+    const variantIdStr = variant?.id || 'novariant';
+    return `${prod.id}_${variantIdStr}`;
   });
 
-  isInCart = computed(() => { 
-    const itemId = this.currentCartItemId(); 
-    return this.cartService.cartItems().some(item => item.id === itemId); 
+  isInCart = computed(() => {
+    const itemId = this.currentCartItemId();
+    return this.cartService.cartItems().some(item => item.id === itemId);
   });
 
   constructor() {
@@ -134,20 +134,20 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
     if (variant) this.selectVariant(variant);
   }
 
-  setActiveImage(url: string): void { 
-    this.activeImage.set(url); 
+  setActiveImage(url: string): void {
+    this.activeImage.set(url);
   }
 
-  increaseQuantity(): void { 
-    this.selectedQuantity.update(q => Math.min(q + 1, this.currentStock())); 
+  increaseQuantity(): void {
+    this.selectedQuantity.update(q => Math.min(q + 1, this.currentStock()));
   }
 
-  decreaseQuantity(): void { 
-    this.selectedQuantity.update(q => Math.max(1, q - 1)); 
+  decreaseQuantity(): void {
+    this.selectedQuantity.update(q => Math.max(1, q - 1));
   }
 
-  getVariantPrice(variant: any): string { 
-    return this.getFormattedPrice(variant.prices?.['price_eur_with_vat'] || 0); 
+  getVariantPrice(variant: any): string {
+    return this.getFormattedPrice(variant.prices?.['price_eur_with_vat'] || 0);
   }
 
   getFormattedPrice(value: number): string {
@@ -162,12 +162,12 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
     const product = this.product();
     const variant = this.selectedVariant();
     const quantity = this.selectedQuantity();
-    
+
     if (quantity > this.currentStock()) {
       this.alertDialogService.open(this.t?.errors?.alert_title, this.t?.errors?.max_stock?.replace('{count}', String(this.currentStock())), 'warning');
       return;
     }
-    
+
     this.cartService.addItem(product, variant, quantity);
     this.addedToCart.set(true);
     setTimeout(() => this.addedToCart.set(false), 2000);

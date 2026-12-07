@@ -62,7 +62,7 @@ export class ConfirmDialogComponent {
    */
   confirm(): void {
     this.onConfirm.emit();
-    this.hide(); 
+    this.hide();
   }
 
   /**
@@ -70,6 +70,6 @@ export class ConfirmDialogComponent {
    */
   cancel(): void {
     this.onCancel.emit();
-    this.hide(); 
+    this.hide();
   }
 }

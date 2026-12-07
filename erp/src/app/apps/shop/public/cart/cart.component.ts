@@ -25,7 +25,7 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 export class CartComponent extends BasePublicComponent {
 
   protected readonly translationKey = 'cart';
-  
+
   private router = inject(Router);
   private confirmDialogService = inject(ConfirmDialogService);
   public cartService = inject(CartService);
@@ -55,7 +55,7 @@ export class CartComponent extends BasePublicComponent {
    */
   increaseQuantity(itemId: string): void {
     const item = this.cartService.cartItems().find(i => i.id === itemId);
-    
+
     if (!item) return; // removed meanwhile (another tab) - nothing to increase
 
     const quantity = Number(item.quantity);

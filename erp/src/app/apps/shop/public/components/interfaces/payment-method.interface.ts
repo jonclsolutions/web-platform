@@ -13,8 +13,8 @@ export interface PaymentMethod {
   name: string;
   code: string;
   provider: string;
-  price: number;  
+  price: number;
   image_url: string | null;
-  description?: string;    
-  is_active?: boolean;     
+  description?: string;
+  is_active?: boolean;
 }

@@ -56,7 +56,7 @@ export class ShopPublicService {
    */
   getCategories(): Observable<any> {
     return this.http.get<ApiEnvelope<any[]>>(`${this.apiUrl}/categories`, {
-      params: new HttpParams().set('no_pagination', 'true') 
+      params: new HttpParams().set('no_pagination', 'true')
     }).pipe(map(r => r.data), catchError(this.handleError));
   }
 

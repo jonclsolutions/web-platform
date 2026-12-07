@@ -32,7 +32,7 @@ export const shopMaintenanceGuard = () => {
 
   // 1. Avoid infinite redirection loops by bypassing the guard if the user is already on the maintenance page
   if (stripLanguagePrefix(router.url).split(/[?#]/)[0] === SHOP_MAINTENANCE_URL) { // Router.url has the language
-    return true; 
+    return true;
   }
 
   // 2. Validate shop activity status against the public API

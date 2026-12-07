@@ -16,7 +16,7 @@ use App\Models\Concerns\HasAuthorship;
 
 /**
  * @description Stores links to external social media profiles used across the site footer or contact pages.
- * 
+ *
  * @property int $id The unique identifier.
  */
 class SocialLink extends Model

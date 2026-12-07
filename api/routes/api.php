@@ -481,10 +481,10 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
     |----------------------------------------------------------------------
     */
 Route::prefix('legal')->group(function () {
- 
+
     Route::get('document-types', [DocumentTypeController::class, 'index'])
         ->middleware('permission:core-legal-documents-view');
- 
+
     Route::prefix('document-sections')->group(function () {
         Route::get('/',       [DocumentSectionController::class, 'index'])
             ->middleware('permission:core-legal-documents-view');
@@ -510,13 +510,13 @@ Route::prefix('legal')->group(function () {
     });
     Route::get('document-versions/{id}', [LegalDocumentController::class, 'version'])
         ->whereNumber('id')->middleware('permission:core-legal-documents-view');
- 
+
     Route::prefix('config')->group(function () {
         Route::get('/',              [SiteConfigurationController::class, 'index'])
             ->middleware('permission:core-legal-config-view');
         Route::put('/settings',      [SiteConfigurationController::class, 'updateSettings'])
             ->middleware('permission:core-legal-config-update');
- 
+
         Route::post('/social',       [SiteConfigurationController::class, 'storeSocial'])
             ->middleware('permission:core-legal-config-create');
         Route::put('/social/{id}',   [SiteConfigurationController::class, 'updateSocial'])->where('id', '[0-9]{1,9}')

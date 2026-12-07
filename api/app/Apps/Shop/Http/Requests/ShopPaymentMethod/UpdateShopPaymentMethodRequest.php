@@ -39,17 +39,17 @@ class UpdateShopPaymentMethodRequest extends FormRequest
             'name'                 => ['required', 'string', 'max:100'],
             'description'          => ['nullable', 'string'],
             'price'                => ['required', 'numeric', 'min:0'],
-            
+
             // Banking details for manual transfer methods
             'bank_account_number'  => ['nullable', 'string', 'max:50'],
             'bank_account_code'    => ['nullable', 'string', 'max:10'],
             'bank_iban'            => ['nullable', 'string', 'max:34'],
             'bank_swift_bic'       => ['nullable', 'string', 'max:11'],
-            
+
             'variable_symbol_type' => ['required', 'in:order_number,phone_number,none'],
             'is_active'            => ['boolean'],
             'sort_order'           => ['integer'],
-            
+
             // Flexible configuration array for payment gateway integration
             'config'               => ['nullable', 'array'],
         ];

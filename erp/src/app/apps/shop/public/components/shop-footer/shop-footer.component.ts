@@ -54,7 +54,7 @@ export class ShopFooterComponent implements OnInit, OnDestroy {
   footerNavLinks: FooterNavLink[] = [];
   footerLegalLinks: FooterNavLink[] = [];
   paymentMethods: PaymentMethod[] = [];
-  
+
   siteSettings: any = null;
   socialLinks: SocialLink[] = [];
   /** The copyright line is shown (shop/public/status; shown until the answer comes). */
@@ -164,10 +164,10 @@ export class ShopFooterComponent implements OnInit, OnDestroy {
       { route: '/home', key: 'navigation.home', ext: false },
       { route: '/faq', key: 'navigation.faq_full', ext: false }
     ] : [];
-    this.footerNavLinks = navLinkKeys.map(link => ({ 
-      route: link.route, 
-      text: this.localizationService.getText(link.key), 
-      external: link.ext 
+    this.footerNavLinks = navLinkKeys.map(link => ({
+      route: link.route,
+      text: this.localizationService.getText(link.key),
+      external: link.ext
     }));
   }
 
@@ -180,10 +180,10 @@ export class ShopFooterComponent implements OnInit, OnDestroy {
       { route: '/shop/privacy-policy', key: 'legal.privacy_policy' },
       { route: '/shop/cookies-policy', key: 'legal.cookies_policy' }
     ];
-    this.footerLegalLinks = legalLinkKeys.map(link => ({ 
-      route: link.route, 
-      text: this.localizationService.getText(link.key), 
-      external: false 
+    this.footerLegalLinks = legalLinkKeys.map(link => ({
+      route: link.route,
+      text: this.localizationService.getText(link.key),
+      external: false
     }));
   }
 

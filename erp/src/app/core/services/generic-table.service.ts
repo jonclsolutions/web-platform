@@ -225,4 +225,4 @@ export class GenericTableService {
   private getCurrentUserIdForCacheKey(): string {
     return this.currentUserId ?? this.ANONYMOUS_CACHE_SEGMENT;
   }
-} 
+}

@@ -60,7 +60,7 @@ class UpdateShopOrderRequest extends FormRequest
 
             'payment_method_id'    => ['bail', 'sometimes', 'required', 'integer', 'exists:shop_payment_methods,id'],
             'shipping_method_id'   => ['bail', 'sometimes', 'required', 'integer', 'exists:shop_shipping_methods,id'],
-            
+
             'coupon_id' => [
                 'bail',
                 'nullable',
@@ -88,7 +88,7 @@ class UpdateShopOrderRequest extends FormRequest
             'shipping_postal_code' => ['sometimes', 'required', 'string', 'max:10'],
             'shipping_country'     => ['sometimes', 'required', 'string', 'max:50'],
             'notes'                => ['nullable', 'string', 'max:1000'],
-            
+
             'items'                      => ['sometimes', 'required', 'array', 'min:1'],
             'items.*.id'                 => ['nullable', 'integer', 'exists:shop_order_items,id'],
             'items.*.product_id'         => ['bail', 'required_with:items', 'integer', 'exists:shop_products,id'],
@@ -96,7 +96,7 @@ class UpdateShopOrderRequest extends FormRequest
             'items.*.quantity'           => ['required_with:items', 'integer', 'min:1'],
             'items.*.unit_price'         => ['required_with:items', 'numeric', 'min:0'],
             'items.*.vat_rate'           => ['nullable', 'integer'],
-            
+
             'delete_items'               => ['nullable', 'array'],
             'delete_items.*'             => ['integer', 'exists:shop_order_items,id'],
             'paid_at'                    => ['nullable', 'date'],

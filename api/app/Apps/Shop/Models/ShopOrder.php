@@ -215,7 +215,7 @@ class ShopOrder extends Model
     public static function generateOrderNumber(): string
     {
         $prefix = AppTime::display(now(), 'Ym');
-        
+
         $lastOrder = self::withTrashed()
             ->where('order_number', 'like', $prefix . '%')
             ->orderBy('order_number', 'desc')

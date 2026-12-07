@@ -1,14 +1,14 @@
-/*  
+/*
     @file: shop-header.component.css
     @path: /src/app/apps/shop/public/components/shop-header/shop-header.component.css
     @project: JS web-platform
     @author: JS
-    @created: 2026 
+    @created: 2026
     @description: Styles of the shop header component.
 */
 :host {
   /* Black and white minimalist design system */
-  --bg-main: var(--color-white);        
+  --bg-main: var(--color-white);
 }
 
 .shop-header {
@@ -91,7 +91,7 @@
   border: 1px solid var(--border);
   height: 34px;
   padding: 0 12px;
-  border-radius: 0;          
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,7 +117,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0;          
+  border-radius: 0;
   position: absolute;
   top: -6px;
   right: -6px;

@@ -134,7 +134,7 @@ describe('LoadingInterceptor', () => {
      */
     it('calls loadingService.show() after 500 ms while the request is still running', fakeAsync(() => {
       http.get('/test').subscribe();
-      const req = httpMock.expectOne('/test'); 
+      const req = httpMock.expectOne('/test');
 
       tick(500);
 

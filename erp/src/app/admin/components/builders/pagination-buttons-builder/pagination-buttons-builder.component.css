@@ -1,4 +1,4 @@
-/*     
+/*
     @file: pagination-buttons-builder.component.css
     @path: /src/app/admin/components/builders/pagination-buttons-builder/pagination-buttons-builder.component.css
     @project: JS web-platform
@@ -10,7 +10,7 @@
 .pagination-controls-wrapper {
   display: flex;
   flex-direction: column;
-  align-items: center; 
+  align-items: center;
   width: 100%;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
@@ -24,7 +24,7 @@
 .pagination-actions {
   display: flex;
   align-items: center;
-  gap: 24px; 
+  gap: 24px;
   flex-wrap: wrap;
   justify-content: center;
 }

@@ -20,7 +20,7 @@ use App\Models\Concerns\HasAuthorship;
 
 /**
  * @description Manages content sections for various legal documents, supporting multi-language content.
- * 
+ *
  * @property int $id The unique identifier for the document section.
  * @property int $document_type_id The ID of the parent document type.
  * @property int $position The display order index for the section.
@@ -36,10 +36,10 @@ class DocumentSection extends Model
      * @var array<int, string> The attributes that are mass assignable.
      */
     protected $fillable = [
-        'document_type_id', 
-        'position', 
-        'heading', 
-        'content', 
+        'document_type_id',
+        'position',
+        'heading',
+        'content',
         'lang'
     ];
 

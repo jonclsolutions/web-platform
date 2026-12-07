@@ -1,4 +1,4 @@
-/*     
+/*
     @file: button-builder.component.css
     @path: /src/app/admin/components/builders/button-builder/button-builder.component.css
     @project: JS web-platform
@@ -9,7 +9,7 @@
 
 .toolbar-actions-in {
   display: flex;
-  flex-wrap: wrap; 
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 }

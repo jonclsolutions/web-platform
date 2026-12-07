@@ -32,18 +32,18 @@ export const TECH_STACK_ROW_TOP: TechStackItem[] = [
   { name: 'Laravel', logo: 'assets/images/icons/laravel.svg' },
   { name: 'Flutter', logo: 'assets/images/icons/flutter.svg' },
   { name: 'C#', logo: 'assets/images/icons/csharp.svg' },
-  { name: 'PostgreSQL', logo: 'assets/images/icons/postgresql.svg' },     
-  { name: 'SQLite', logo: 'assets/images/icons/sqlite.svg' },   
+  { name: 'PostgreSQL', logo: 'assets/images/icons/postgresql.svg' },
+  { name: 'SQLite', logo: 'assets/images/icons/sqlite.svg' },
 ];
 
 export const TECH_STACK_ROW_BOTTOM: TechStackItem[] = [
-  
+
   { name: 'Docker', logo: 'assets/images/icons/docker.svg' },
   { name: 'Linux', logo: 'assets/images/icons/linux.svg' },
   { name: 'Windows', logo: 'assets/images/icons/windows.svg' },
   { name: 'Android', logo: 'assets/images/icons/android.svg' },
   { name: 'iOS', logo: 'assets/images/icons/ios.svg' },
-  { name: 'Redis', logo: 'assets/images/icons/redis.svg' },   
+  { name: 'Redis', logo: 'assets/images/icons/redis.svg' },
 
 ];
 

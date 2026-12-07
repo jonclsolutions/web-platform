@@ -1,4 +1,4 @@
-/*     
+/*
     @file: alert-dialog.component.css
     @path: /src/app/admin/components/alert-dialog/alert-dialog.component.css
     @project: JS web-platform
@@ -34,7 +34,7 @@
   cursor: pointer;
   /* Important: smooth shift when another toast disappears */
   transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.25s, box-shadow 0.2s;
-  
+
   /* No 'forwards' here, so the animation does not lock the transform */
   animation: slideInRight 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 }

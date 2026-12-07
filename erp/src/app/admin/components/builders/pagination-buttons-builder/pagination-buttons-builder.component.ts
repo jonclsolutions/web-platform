@@ -18,7 +18,7 @@
 
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms'; 
+import { FormsModule } from '@angular/forms';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 /**
  * @description Manages pagination state, rendering a sliding window of page buttons and page-size selection.
@@ -132,11 +132,11 @@ export class PaginationButtonsBuilderComponent {
     const max = 5;
     let start = Math.max(1, this.currentPage - Math.floor(max / 2));
     let end = Math.min(this.totalPages, start + max - 1);
-    
+
     if (end - start + 1 < max) {
       start = Math.max(1, end - max + 1);
     }
-    
+
     const pages = [];
     for (let i = start; i <= end; i++) {
       pages.push(i);

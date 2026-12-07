@@ -1,4 +1,4 @@
-/*     
+/*
     @file: personal-info.component.css
     @path: /src/app/admin/core-pages/personal-info/personal-info.component.css
     @project: JS web-platform
@@ -32,9 +32,9 @@
   box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
 }
 
-.info-card { 
-  flex: 2; 
-  min-width: 500px; 
+.info-card {
+  flex: 2;
+  min-width: 500px;
 }
 
 /* Help button ("?") of the page in the top right corner of the card. */
@@ -77,8 +77,8 @@
   word-break: break-all;
 }
 
-.value.muted { 
-  color: var(--color-zinc-500); 
+.value.muted {
+  color: var(--color-zinc-500);
 }
 
 .cd-value-mono {
@@ -140,17 +140,17 @@
   font-family: inherit;
 }
 
-.action_button:hover:not(:disabled) { 
+.action_button:hover:not(:disabled) {
   background: var(--color-black);
   border-color: var(--color-black);
   transform: translateY(-1px);
 }
 
-.action_button:disabled { 
-  background: var(--color-zinc-200); 
+.action_button:disabled {
+  background: var(--color-zinc-200);
   border-color: var(--color-zinc-200);
   color: var(--color-zinc-400);
-  cursor: not-allowed; 
+  cursor: not-allowed;
 }
 
 .cd-mini-spinner {
@@ -162,8 +162,8 @@
   animation: spin 0.7s linear infinite;
 }
 
-@keyframes spin { 
-  to { transform: rotate(360deg); } 
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .error-banner {
@@ -178,27 +178,27 @@
 
 @media (max-width: 900px) {
   /* One column: the header (with its "?"), the tabs and the card take the full width. */
-  .personal-info-container { 
-    flex-direction: column; 
+  .personal-info-container {
+    flex-direction: column;
     align-items: stretch;
     gap: 16px;
   }
   .personal-info-container > app-page-header,
   .personal-info-container > .pi-tabs { flex: 0 0 auto; }
   .info-card {
-    min-width: 100%; 
-    width: 100%; 
+    min-width: 100%;
+    width: 100%;
     max-width: 100%;
   }
 }
 
 @media (max-width: 640px) {
-  .info-grid { 
-    grid-template-columns: 1fr; 
+  .info-grid {
+    grid-template-columns: 1fr;
     gap: 12px;
   }
-  .full-width { 
-    grid-column: span 1; 
+  .full-width {
+    grid-column: span 1;
   }
 }
 /* ── Security / 2FA ─────────────────────────────────────────────────── */

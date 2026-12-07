@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * @description Manages individual permissions that can be assigned to roles.
- * 
+ *
  * @property int $id The unique identifier for the permission.
  * @property string $permission_key The unique slug/key for the permission.
  * @property string|null $description A description of what this permission allows.
