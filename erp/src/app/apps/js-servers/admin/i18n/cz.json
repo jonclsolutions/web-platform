@@ -79,7 +79,7 @@
     "credentials_step_lines": "Zkopírujte tři řádky a vložte je do terminálu, kde příkaz čeká:",
     "copy_lines": "Kopírovat řádky",
     "credentials_step_finish": "Stiskněte Enter a pak Ctrl+D. Skript zapíše řádky do /srv/app/.env, restartuje kontejnery a pošle první hlášení – stav se tu ukáže do minuty.",
-    "credentials_manual": "Jde to i ručně: na serveru vyplňte tři řádky do /srv/app/.env (místo prázdných STATUS_REPORT_*) a spusťte cd /srv/app && docker compose up -d. Návod: deploy/js_servers.md.",
+    "credentials_manual": "Jde to i ručně: na serveru vyplňte tři řádky do /srv/app/.env (místo prázdných STATUS_REPORT_*) a spusťte cd /srv/app && docker compose up -d. Návod: docs/deploy/js_servers.md.",
     "copy": "Kopírovat",
     "copied": "Zkopírováno.",
     "copy_failed": "Prohlížeč kopírování nedovolil – označte text a zkopírujte ho ručně.",

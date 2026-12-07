@@ -6,7 +6,7 @@
  * @created 2026
  * @description Shared motion vocabulary of the public website: easing curves, springs, the scroll
  *   smoothing spring and small math helpers. Every animation of the public web takes its timing
- *   from here, so pages move the same way (design rules: shared-styles/DESIGN.md, chapter 7).
+ *   from here, so pages move the same way (design rules: docs/apps/web/design.md, chapter 7).
  * @dependencies motion (cubicBezier)
  */
 import { cubicBezier } from 'motion';

@@ -77,7 +77,7 @@ const ONE_COLUMN_QUERY = '(max-width: 640px)';
  * @note The pinned hero scene runs whenever motion is allowed (phones get their own geometry, the
  *   desktop pose is unchanged); it is set up when the hero appears (texts loaded) and torn down
  *   with the page. Everything else is declarative
- *   (directives in the template). Design rules: shared-styles/DESIGN.md.
+ *   (directives in the template). Design rules: docs/apps/web/design.md.
  */
 @Component({
   selector: 'app-home',

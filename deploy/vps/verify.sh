@@ -124,7 +124,7 @@ set -u
 # The script itself comes on stdin (ssh … bash -s): every command that could read stdin gets
 # </dev/null, otherwise it would swallow the rest of the script (docker compose exec does).
 say() { echo "$1|$2"; }
-cd /srv/app 2>/dev/null || { say FAIL "/srv/app is missing - setup_hosting.md, step 10"; exit 0; }
+cd /srv/app 2>/dev/null || { say FAIL "/srv/app is missing - docs/deploy/setup_hosting.md, step 10"; exit 0; }
 envv() {
     sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" .env 2>/dev/null | tail -n1 \
         | sed -e 's/\r$//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
@@ -199,7 +199,7 @@ elif [ -f status/host.json ]; then say FAIL "host status older than 30 minutes -
 else say FAIL "no host status (status/host.json) - /srv/app/deploy.sh install-cron"; fi
 
 if [ -n "$(envv BACKUP_REMOTE)" ]; then say PASS "backups are copied off the server (BACKUP_REMOTE)"
-else say WARN "backups stay only on this VPS (BACKUP_REMOTE empty) - deploy_workflow.md, chapter 9"; fi
+else say WARN "backups stay only on this VPS (BACKUP_REMOTE empty) - docs/deploy/deploy_workflow.md, chapter 9"; fi
 
 disk="$(df -P / | awk 'NR == 2 { gsub("%", "", $5); print $5 }')"
 if [ "${disk:-0}" -ge 90 ]; then say FAIL "disk $disk % full"
@@ -281,7 +281,7 @@ check_external() {
     h="$(headers "https://www.$DOMAIN/")"
     code="$(printf '%s\n' "$h" | awk 'NR == 1 { print $2 }')"
     location="$(header_value "$h" location)"
-    if [[ -z "$h" ]]; then report WARN external "www.$DOMAIN does not answer (DNS of www - setup_hosting.md, step 12)"
+    if [[ -z "$h" ]]; then report WARN external "www.$DOMAIN does not answer (DNS of www - docs/deploy/setup_hosting.md, step 12)"
     elif [[ "$code" =~ ^30[178]$ && "$location" == "https://$DOMAIN/"* ]]; then report PASS external "www.$DOMAIN redirects to $DOMAIN"
     else report FAIL external "www.$DOMAIN does not redirect to https://$DOMAIN ($code ${location:-})"; fi
 
@@ -322,7 +322,7 @@ check_external() {
     local robots
     robots="$(curl -sS --max-time 15 "$base/robots.txt" 2>/dev/null)"
     if [[ "$robots" == *"Sitemap:"* ]]; then report PASS external "robots.txt lists the sitemap"
-    else report WARN external "robots.txt without Sitemap - setup_hosting.md, step 13"; fi
+    else report WARN external "robots.txt without Sitemap - docs/deploy/setup_hosting.md, step 13"; fi
 }
 
 # =============================================================================

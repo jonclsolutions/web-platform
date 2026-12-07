@@ -89,7 +89,7 @@ COPY --from=vendor /var/www/html /var/www/html
 RUN chown -R www-data:www-data storage bootstrap/cache
 COPY --chmod=755 deploy/docker/api-entrypoint.sh /usr/local/bin/api-entrypoint
 # Deployment bundle of this release: deploy/vps/deploy.sh installs compose.yaml and itself from
-# here, so the server always runs the files of the deployed release (deploy_workflow.md).
+# here, so the server always runs the files of the deployed release (docs/deploy/deploy_workflow.md).
 COPY --chmod=644 deploy/compose.prod.yaml /opt/deploy/compose.yaml
 COPY --chmod=755 deploy/vps/deploy.sh /opt/deploy/deploy.sh
 

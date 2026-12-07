@@ -12,7 +12,7 @@
  * @note A new check = a class implementing App\Support\SystemStatus\SystemCheck added to
  *   `checks` + its texts in the admin i18n (`system-status.check_<key>`,
  *   `system-status.result_<key>_<code>`) and in SystemStatusTexts (e-mail, English). Docs:
- *   deploy/system_status.md.
+ *   docs/deploy/system_status.md.
  * @note The limits are part of the answer of GET core/system-status - the page shows them next
  *   to the measured values. They are not secrets.
  */
@@ -103,7 +103,7 @@ return [
      * Report of every run to the central installation (JS Servery on jonclsolutions.com,
      * StatusReporter): the address of its endpoint, the public id and the key of this server - all
      * three from the central installation when the server is added there (shown once). Empty = no
-     * report (deploy/js_servers.md).
+     * report (docs/deploy/js_servers.md).
      */
     'report' => [
         'url'             => env('STATUS_REPORT_URL', ''),

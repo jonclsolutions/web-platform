@@ -1,6 +1,6 @@
 <!--
-  @file DESIGN.md
-  @path erp/src/app/apps/web/public/shared-styles/DESIGN.md
+  @file design.md
+  @path docs/apps/web/design.md
   @project JS web-platform
   @author JS
   @created 2026
@@ -9,7 +9,7 @@
   stránka (služby, reference, kariéra, FAQ, kontakt …) se staví podle tohoto dokumentu, aby web
   vypadal jednotně.
   @dependencies apps/web/public/shared-styles/theme.css (tokeny), CSS guide
-  (erp/src/app/shared/styles/README.md), apps/web/public/motion/ (Motion 12, motion.dev, MIT)
+  (docs/frontend/css.md), apps/web/public/motion/ (Motion 12, motion.dev, MIT)
 -->
 
 # Design veřejného webu – pravidla podle homepage (2026-11)

@@ -18,7 +18,7 @@
 #     7. limit of simultaneous connections of one IP address to the web (80 / 443) - one client
 #        cannot open thousands of connections and jam the server (audit of the public part 2026-11)
 #   Safe to run again: every step checks its state first.
-# @usage On your computer (the public key must already be on the server - deploy/setup_hosting.md):
+# @usage On your computer (the public key must already be on the server - docs/deploy/setup_hosting.md):
 #     scp deploy/vps/bootstrap.sh root@<IP>:/root/
 #     ssh root@<IP> 'bash /root/bootstrap.sh'
 #   Options (environment): DEPLOY_USER=deploy  SWAP_SIZE=2G  TIMEZONE=Europe/Prague
@@ -136,7 +136,7 @@ JSON
 
 # -----------------------------------------------------------------------------
 # @description The deploy account: no password, no sudo, group docker; the SSH keys of root
-# (your personal key) are copied, the deploy key of GitHub is added later (deploy_workflow.md).
+# (your personal key) are copied, the deploy key of GitHub is added later (docs/deploy/deploy_workflow.md).
 # -----------------------------------------------------------------------------
 deploy_user() {
     step "User $DEPLOY_USER"
@@ -185,7 +185,7 @@ ssh_hardening() {
     local home
     home="$(getent passwd "$DEPLOY_USER" | cut -d: -f6)"
     if [[ ! -s /root/.ssh/authorized_keys || ! -s "$home/.ssh/authorized_keys" ]]; then
-        warn "no SSH key in /root/.ssh/authorized_keys - password login LEFT ON. Copy your key (ssh-copy-id, deploy/setup_hosting.md) and run this script again."
+        warn "no SSH key in /root/.ssh/authorized_keys - password login LEFT ON. Copy your key (ssh-copy-id, docs/deploy/setup_hosting.md) and run this script again."
         return
     fi
     # 10-… is read before 50-cloud-init.conf; the first value of a setting wins in sshd.
@@ -357,10 +357,10 @@ summary() {
     fi
     cat <<TXT
 
-Next (deploy/setup_hosting.md):
+Next (docs/deploy/setup_hosting.md):
   1. In a NEW terminal check the login:  ssh ${DEPLOY_USER}@<IP>   (keep this one open until it works)
   2. As ${DEPLOY_USER}: put compose.yaml and .env into ${APP_DIR} (chmod 600 .env)
-  3. Deployment from GitHub: deploy/deploy_workflow.md
+  3. Deployment from GitHub: docs/deploy/deploy_workflow.md
 TXT
 }
 

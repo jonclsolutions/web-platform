@@ -37,7 +37,7 @@
 /*
     @module: public web layout, text and motion tokens
     @description: Content column, vertical rhythm, text colours of the hierarchy and motion curves
-        of the design rules (shared-styles/DESIGN.md, chapters 1, 3, 7).
+        of the design rules (docs/apps/web/design.md, chapters 1, 3, 7).
     @usage: :host – var(--max-w), var(--section-y), var(--head-gap), var(--title-gap),
         var(--heading), var(--text-soft), var(--text-lead), var(--ease-out), var(--ease-in-out)
     @note: --text-lead (#888899) is the lightest grey allowed for small text (contrast 5.5 : 1

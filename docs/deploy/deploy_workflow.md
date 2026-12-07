@@ -235,7 +235,7 @@ ssh klient-vps '/srv/app/deploy.sh install-cron && /srv/app/deploy.sh backup man
   (`deploy.sh host-status` → `/srv/app/status/host.json`: poslední záloha a kopie na záložní
   server, kontejnery, čekající bezpečnostní aktualizace, potřeba restartu – bez tajemství). Soubor
   je připojený do kontejnerů jen pro čtení a ukazuje ho Core → Stav systému
-  (`deploy/system_status.md`). `deploy.sh check` i `./dev.sh verify` hlídají, že oba záznamy
+  (`docs/deploy/system_status.md`). `deploy.sh check` i `./dev.sh verify` hlídají, že oba záznamy
   cronu existují a stav je čerstvý.
 
 - Každý den ve 02:40 → `/srv/app/backups/<datum>-nightly/`: `db.sql.gz` (konzistentní dump),
@@ -378,7 +378,7 @@ Server si pamatuje výchozí texty minulého vydání (`storage/app/private/tran
 toho pozná úpravu v adminu. První vydání s touto funkcí je ještě nemá – jen doplní chybějící
 klíče. Ručně nahrávat JSON po vydání už není potřeba; náhled bez změn:
 `cd /srv/app && docker compose exec app php artisan translations:sync --dry-run`.
-Podrobně pro vývojáře (přidání / přejmenování / smazání klíče): `api/resources/translations/README.md`.
+Podrobně pro vývojáře (přidání / přejmenování / smazání klíče): `docs/api/public-translations.md`.
 
 ---
 
@@ -404,7 +404,7 @@ Podrobně pro vývojáře (přidání / přejmenování / smazání klíče): `a
 /srv/app/deploy.sh import <složka>           # db.sql[.gz] + storage.tar.gz
 /srv/app/deploy.sh check                     # .env + naplánované úlohy + stav hostitele
 /srv/app/deploy.sh install-cron              # noční záloha + stav hostitele (dělá i každé vydání)
-ssh -t klient-vps /srv/app/deploy.sh report-to   # připojit k JS Servery (deploy/js_servers.md)
+ssh -t klient-vps /srv/app/deploy.sh report-to   # připojit k JS Servery (docs/deploy/js_servers.md)
 cd /srv/app && docker compose logs -f --tail=100 app   # logy (proxy, app, queue, scheduler, db)
 ```
 

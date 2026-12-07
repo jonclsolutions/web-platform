@@ -21,7 +21,7 @@
 #   Tag: vYYYY.MM.N - year, month, the N-th release of the month; omitted = the next one.
 #   --note "…"  adds a change of the core to the release (provision.sh: "First release of …")
 #   --yes       no confirmation (provision.sh asked already)
-# @note Write the changes into "unreleased" together with every change (deploy_workflow.md,
+# @note Write the changes into "unreleased" together with every change (docs/deploy/deploy_workflow.md,
 #   chapter 11) - this script only moves them; a tag pushed without its notes (e.g. from the GitHub
 #   web) is refused by the release workflow.
 # @dependencies git, GitHub CLI `gh` signed in (gh auth login - reads the CI runs), the dev

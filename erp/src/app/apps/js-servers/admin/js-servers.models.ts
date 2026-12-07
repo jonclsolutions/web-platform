@@ -156,7 +156,7 @@ export function toGridHistory(history: readonly ServerHistoryHour[]): SystemHist
 
 /**
  * @description The commands to connect to the server and see its state (the user `deploy`, the
- *   installation in /srv/app - deploy/setup_hosting.md).
+ *   installation in /srv/app - docs/deploy/setup_hosting.md).
  * @param domain Domain of the server.
  * @returns Two lines.
  */

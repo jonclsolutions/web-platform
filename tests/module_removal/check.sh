@@ -6,7 +6,7 @@
 # @author JS
 # @created 2026
 # @description Proves that an application can be removed: in a temporary copy of the working
-#   tree it deletes the application exactly as the README describes (API folder app/Apps/<App>,
+#   tree it deletes the application exactly as docs/architecture.md describes (API folder app/Apps/<App>,
 #   its tests, its line in config/apps.php and its test suite, its changes in the changelog;
 #   frontend folder apps/<id> and its line in apps.registry.ts) and then checks that the rest
 #   still works:
@@ -81,8 +81,8 @@ check_app() {
   ln -s "$REPO/erp/node_modules" "$tmp/repo/erp/node_modules"
   local copy="$tmp/repo"
 
-  # ── Remove the application as the README describes ─────────────────────────────────────
-  rm -rf "$copy/api/app/Apps/$dir" "$copy/api/tests/Apps/$dir" "$copy/erp/src/app/apps/$id"
+  # ── Remove the application as docs/architecture.md describes ────────────────────────────
+  rm -rf "$copy/api/app/Apps/$dir" "$copy/api/tests/Apps/$dir" "$copy/erp/src/app/apps/$id" "$copy/docs/apps/$id"
   python3 - "$copy" "$id" "$dir" <<'PY'
 import re, sys
 copy, app_id, app_dir = sys.argv[1:4]

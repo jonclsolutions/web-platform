@@ -1,7 +1,7 @@
 # JS Servery (centrála – servery klientů)
 
 Přehled serverů klientů na jednom místě. Každá instalace platformy po každém běhu **Stavu
-systému** (každých 10 minut, `deploy/system_status.md`) pošle podepsané hlášení na centrálu
+systému** (každých 10 minut, `docs/deploy/system_status.md`) pošle podepsané hlášení na centrálu
 **jonclsolutions.com**; centrála ukáže stav všech serverů, jejich historii 7 dní a pošle e-mail,
 když server začne mít problém.
 
@@ -179,7 +179,7 @@ centrály).
 ## 5. Protokol hlášení
 
 Odesílá jádro každé instalace (`App\Support\SystemStatus\StatusReporter`, podrobně
-`deploy/system_status.md`), přijímá aplikace na centrále (`ReportController`, `ReportReceiver`).
+`docs/deploy/system_status.md`), přijímá aplikace na centrále (`ReportController`, `ReportReceiver`).
 Hlášení nese všechny kontroly kromě **Hlášení na centrálu** samotné – ta by vždy ukazovala jen
 doručení předchozího hlášení (u prvního „zatím nedoručeno“); doručení dokazuje to, že hlášení
 přišlo. Na serveru ji Core → Stav systému ukazuje dál.

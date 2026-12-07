@@ -79,7 +79,7 @@
     "credentials_step_lines": "Copy the three lines and paste them into the terminal where the command waits:",
     "copy_lines": "Copy the lines",
     "credentials_step_finish": "Press Enter, then Ctrl+D. The script writes the lines into /srv/app/.env, restarts the containers and sends the first report – the state shows here within a minute.",
-    "credentials_manual": "It can also be done by hand: on the server fill the three lines into /srv/app/.env (instead of the empty STATUS_REPORT_*) and run cd /srv/app && docker compose up -d. Guide: deploy/js_servers.md.",
+    "credentials_manual": "It can also be done by hand: on the server fill the three lines into /srv/app/.env (instead of the empty STATUS_REPORT_*) and run cd /srv/app && docker compose up -d. Guide: docs/deploy/js_servers.md.",
     "copy": "Copy",
     "copied": "Copied.",
     "copy_failed": "The browser did not allow copying - select the text and copy it by hand.",

@@ -8,7 +8,7 @@
  * (`GET knowledge-base`, `GET knowledge-base/pages/{id}`). The content lives in JSON files of the
  * API outside the public folder (api/resources/knowledge-base: structure.json + one file per
  * language) and every user gets only the pages / sections of their permissions - see
- * App\Support\KnowledgeBase\KnowledgeBase and api/resources/knowledge-base/README.md (how to edit).
+ * App\Support\KnowledgeBase\KnowledgeBase and docs/api/knowledge-base.md (how to edit).
  * Texts arrive already in the requested language.
  *
  * @architecture One page (`KBPage`) = array of sections (`KBSection`), a section = array of

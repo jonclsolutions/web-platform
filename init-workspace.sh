@@ -61,7 +61,7 @@
 #     no restart policy - nothing of the app runs unless ./dev.sh was started.
 #   - Does not run as root; sudo is used only to install / start Docker and to add you to the
 #     docker group (all asked first). Membership of the docker group equals root access on this
-#     machine – that is how Docker works; rootless Docker is an alternative (see README).
+#     machine – that is how Docker works; rootless Docker is an alternative (docs.docker.com).
 #   - The generated SSL key is for localhost only and is git-ignored.
 #
 # @usage
@@ -660,7 +660,7 @@ setup_laravel() {
         [[ -n "$(env_get TURNSTILE_SECRET_KEY)" ]] || env_set TURNSTILE_SECRET_KEY 1x0000000000000000000000000000000AA
         # JS Servery (the overview of the servers of the clients) belongs to the central
         # installation: on in its own repository, off in the repository of a client (a fork) -
-        # the same as on their servers (deploy/js_servers.md).
+        # the same as on their servers (docs/deploy/js_servers.md).
         if is_central_repo; then
             env_set JS_SERVERS_ENABLED true
             done_ "JS Servery on (repository of the central installation, $CENTRAL_REPO)"

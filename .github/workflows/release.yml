@@ -16,7 +16,7 @@
 #     4. notes      - GitHub Release of the tag with the notes of the changelog
 #   Run workflow (Actions → Release → Run workflow): deploy an existing tag again, roll back to the
 #   previous release, or show the status - without tests and builds.
-# @note Settings of the GitHub environment `production` of the repository (deploy_workflow.md):
+# @note Settings of the GitHub environment `production` of the repository (docs/deploy/deploy_workflow.md):
 #   variables DEPLOY_HOST (IP of the VPS), DEPLOY_KNOWN_HOSTS (its SSH host keys), DEPLOY_USER
 #   (optional, default deploy); secret DEPLOY_SSH_KEY (private deploy key - its public part is
 #   a forced command on the server, it can run nothing but deploy.sh). Optional protection:

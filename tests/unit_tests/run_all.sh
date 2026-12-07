@@ -10,7 +10,7 @@
 #   report.xml and coverage/ (erp code coverage). Last run only.
 # @dependencies
 # - Everything erp/run_all_erp.sh and api/run_all_api.sh need (Node.js, erp/node_modules,
-#   Chrome/Chromium, PHP 8.2+, api/vendor) – see README.md.
+#   Chrome/Chromium, PHP 8.2+, api/vendor) – see docs/testing/unit-tests.md.
 #
 # @usage
 #   ./run_all.sh                 (from any directory)

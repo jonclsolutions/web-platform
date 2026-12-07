@@ -4,7 +4,7 @@ Návod krok za krokem pro **jednu instalaci** (jeden klient = jedna doména + je
 k doméně). Každý krok říká **co udělat**, **co se stane** a **jak to ověřit**.
 
 > Po tomto návodu je server připravený (Docker, uživatel `deploy`, firewall, `/srv/app/.env`).
-> Automatické nasazování z GitHubu nastavuje navazující **`deploy/deploy_workflow.md`**.
+> Automatické nasazování z GitHubu nastavuje navazující **`docs/deploy/deploy_workflow.md`**.
 
 ## Rychlá cesta: `provision.sh`
 
@@ -313,7 +313,7 @@ z `APP_KEY` – nic dalšího se nenastavuje. Kontejner `realtime` běží na to
 server ani EU) a posílá jen signály bez osobních údajů (co se změnilo, čísla záznamů). Nevzniká
 tím nová kategorie zpracování – do popisu zpracování stačí uvést, že administrace a portál klienta
 dostávají okamžitá upozornění přes šifrované spojení se serverem. Podrobnosti:
-`deploy/deploy_workflow.md`, kap. 18.
+`docs/deploy/deploy_workflow.md`, kap. 18.
 
 ## 11. Cloudflare Turnstile
 
@@ -429,7 +429,7 @@ Přístup do Search Console (účet) zapiš do Bitwardenu ke klientovi.
 **Po prvním vydání**
 - [ ] `./dev.sh verify` bez `FAIL` (kontrola celé instalace – deploy_workflow.md, kapitola 17)
 
-**Dál**: `deploy/deploy_workflow.md` – GitHub Actions, první nasazení, zálohy.
+**Dál**: `docs/deploy/deploy_workflow.md` – GitHub Actions, první nasazení, zálohy.
 
 Do Bitwardenu k záznamu klienta: přihlášení FORPSI, IP VPS, heslo roota, `postmaster@`,
 `noreply@`, `info@`, `sysadmin@`, `.env`, Turnstile secret, účet Search Console.

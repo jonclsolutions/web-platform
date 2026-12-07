@@ -80,7 +80,7 @@
     padding-top: 140px; /* clears the floating web navbar (the web pages use 180px above a title) */
 }
 
-/* Fonts of the public web look: Poppins headings, Source Sans Pro text (web design rules, DESIGN.md) */
+/* Fonts of the public web look: Poppins headings, Source Sans Pro text (web design rules, docs/apps/web/design.md) */
 .not-found--dark .header-0-2-t { font-family: 'Poppins', sans-serif; font-weight: 600; }
 .not-found--dark .text-1 { font-family: 'Source Sans Pro', 'Segoe UI', sans-serif; }
 

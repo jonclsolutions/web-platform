@@ -38,12 +38,12 @@
 #   new secret in .env.
 # @note Redis (audit of the public part 2026-11): CACHE_STORE / REDIS_HOST are set here, not in
 #   .env. REDIS_PASSWORD of .env protects it (written by provision.sh; on an older installation add
-#   it before the release - deploy/deploy_workflow.md, chapter "Redis"); without it Redis still
+#   it before the release - docs/deploy/deploy_workflow.md, chapter "Redis"); without it Redis still
 #   runs, reachable only on the internal network, and deploy.sh check warns. The image is pinned
 #   by digest (same rule as MariaDB). Redis 8 is licensed AGPLv3 / RSALv2 / SSPLv1 - used
 #   unmodified as a separate service here.
 # @note ./dev.sh verify (deploy/vps/verify.sh) checks the running stack read-only from outside and
-#   inside - containers, Redis, backups, headers, firewall (deploy_workflow.md, chapter 17).
+#   inside - containers, Redis, backups, headers, firewall (docs/deploy/deploy_workflow.md, chapter 17).
 # @security The database and Redis are on the network `data` (internal: no way out, no published
 #   port); Redis also asks for REDIS_PASSWORD when it is set. The API containers get the whole .env as their
 #   environment, except DB_ROOT_PASSWORD (only the db container needs it). No container has more

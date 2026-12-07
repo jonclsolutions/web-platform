@@ -8,7 +8,7 @@
 # @description Creates a new application from the template (templates/app): the API folder
 #   app/Apps/<App> (manifest, routes, audit log with its migration and controller, permissions,
 #   manual page, tests) and the frontend folder erp/src/app/apps/<id> (manifest, admin routes, the
-#   log page, admin texts cz / en), registers it (api/config/apps.php, api/phpunit.xml test suite,
+#   log page, admin texts cz / en) and the overview docs/apps/<id>/README.md, registers it (api/config/apps.php, api/phpunit.xml test suite,
 #   erp apps.registry.ts and AppId, unit test runners) - a working, removable application with
 #   one admin page (its audit log) to build on.
 # @dependencies bash, python3; run from anywhere inside the repository.
@@ -18,7 +18,7 @@
 # @note Placeholders of the template: __APP__ (StudlyCase), __app__ (the id), __app_snake__
 #   (snake case - tables, keys), __APP_CONST__ (UPPER_SNAKE - TypeScript constants), __NAME__,
 #   __YEAR__, __DATE__ (migration date). After creating: `php artisan migrate`, `php artisan
-#   db:seed --class=BaseDataSeeder`, `npm run build` - see templates/app/README.md.
+#   db:seed --class=BaseDataSeeder`, `npm run build` - see docs/new-app.md.
 
 set -euo pipefail
 
@@ -51,9 +51,9 @@ def fill(text):
         text = text.replace(key, value)
     return text
 
-# 1. Files of the template (api/, erp/) into the repository.
+# 1. Files of the template (api/, erp/, docs/) into the repository.
 created = []
-for part in ('api', 'erp'):
+for part in ('api', 'erp', 'docs'):
     for root, _, files in os.walk(os.path.join(template, part)):
         for fn in files:
             src = os.path.join(root, fn)
@@ -112,4 +112,5 @@ Next steps:
   3. Build the frontend (cd erp && npm run build) - the application is in the switcher of the admin.
   4. Check it: tests/unit_tests/api/run_${SNAKE}.sh, tests/unit_tests/erp/run_${SNAKE}_admin.sh,
      tests/module_removal/check.sh $ID
+  5. Fill in docs/apps/$ID/README.md and add it to the index docs/README.md.
 EOF

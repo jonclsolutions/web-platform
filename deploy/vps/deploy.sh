@@ -34,7 +34,7 @@
 #     ci                   entry of GitHub Actions: the forced command of the deploy key
 #                          (authorized_keys: command="/srv/app/deploy.sh ci") - allows only
 #                          `release <tag>`, `rollback`, `status`; the registry token comes on stdin
-# @usage ssh klient-vps '/srv/app/deploy.sh status'      (guide: deploy/deploy_workflow.md)
+# @usage ssh klient-vps '/srv/app/deploy.sh status'      (guide: docs/deploy/deploy_workflow.md)
 # @note A release ships its own compose.yaml and deploy.sh inside the API image (/opt/deploy) -
 #   this script installs them, so the server always runs the files of the deployed release.
 # @note Downtime of a release: the API stops for the migrations (typically 20-60 s; the proxy keeps
@@ -154,8 +154,8 @@ validate_tag() {
 # -----------------------------------------------------------------------------
 check_env() {
     step "Checking $ENV_FILE"
-    [[ -f "$ENV_FILE" ]] || die "$ENV_FILE is missing - deploy/setup_hosting.md, step 10"
-    [[ -f "$COMPOSE_FILE" ]] || die "$COMPOSE_FILE is missing - deploy/setup_hosting.md, step 10"
+    [[ -f "$ENV_FILE" ]] || die "$ENV_FILE is missing - docs/deploy/setup_hosting.md, step 10"
+    [[ -f "$COMPOSE_FILE" ]] || die "$COMPOSE_FILE is missing - docs/deploy/setup_hosting.md, step 10"
     local -a errors=() warnings=()
     local v
 
@@ -214,7 +214,7 @@ check_env() {
     # --- cache: Redis of the stack (compose.yaml sets CACHE_STORE=redis and REDIS_HOST) ---
     v="$(env_get REDIS_PASSWORD)"
     if [[ -z "$v" || "$v" == "null" ]]; then
-        warnings+=("REDIS_PASSWORD is empty - Redis runs without a password (internal network only); add one: deploy_workflow.md, chapter Redis")
+        warnings+=("REDIS_PASSWORD is empty - Redis runs without a password (internal network only); add one: docs/deploy/deploy_workflow.md, chapter Redis")
     elif [[ ! "$v" =~ ^[A-Za-z0-9]{24,}$ ]]; then
         errors+=("REDIS_PASSWORD must be at least 24 letters / digits (openssl rand -hex 24)")
     fi
@@ -457,7 +457,7 @@ smoke_test() {
     if curl --silent --fail --max-time 10 --resolve "$domain:443:127.0.0.1" -o /dev/null "https://$domain/api/version"; then
         info "https://$domain answers with a valid certificate"
     else
-        warn "https://$domain has no valid certificate yet - does the DNS A record point to this server (setup_hosting.md, step 12)? Caddy keeps trying: docker compose logs proxy"
+        warn "https://$domain has no valid certificate yet - does the DNS A record point to this server (docs/deploy/setup_hosting.md, step 12)? Caddy keeps trying: docker compose logs proxy"
     fi
 }
 
@@ -678,7 +678,7 @@ cmd_import() {
     [[ -n "$dir" && -d "$dir" ]] || die "usage: import <folder with db.sql[.gz] and storage.tar.gz>"
     dir="$(cd "$dir" && pwd)"
     release="$(env_get RELEASE)"
-    [[ -n "$release" ]] || die "deploy a release first (deploy_workflow.md) - import goes into a running installation"
+    [[ -n "$release" ]] || die "deploy a release first (docs/deploy/deploy_workflow.md) - import goes into a running installation"
     if [[ -f "$dir/db.sql.gz" ]]; then
         dump="$dir/db.sql.gz"
     elif [[ -f "$dir/db.sql" ]]; then

@@ -285,7 +285,7 @@ cmd_up() {
 # @description Brings the texts and the database up to date with the code on every start - like a
 # production release: `translations:sync` adds the new base texts of the repository
 # (resources/translations) to the runtime texts (storage, not in git) and keeps the texts edited
-# in the local admin; then (README → Deployment checklist, step 6) `migrate` runs only
+# in the local admin; then (like a release, docs/deploy/production.md) `migrate` runs only
 # the migrations not run yet, the base data seeder adds only missing base data (e.g. new
 # permission keys) and changes nothing else. The test account of DevelopmentSeeder is NOT
 # re-created here (a deleted one stays deleted) - only by init-workspace.sh / ./dev.sh artisan db:seed. Runs in the started api container (the database is healthy by then). A

@@ -7,11 +7,11 @@
     @description: Global styles: html/body, scrollbar, headings font. Only truly global rules belong
         here – component styles live in the components and their shared-styles/ folders.
         HOW THE CSS IS ORGANISED (structure, tokens, where to put a new rule):
-        see src/app/shared/styles/README.md
+        see docs/frontend/css.md
     @dependencies: app/shared/styles/tokens.css (global colour primitives)
  */
 
-/* Global colour primitives (admin + public) – see app/shared/styles/README.md */
+/* Global colour primitives (admin + public) – see docs/frontend/css.md */
 @import './app/shared/styles/tokens.css';
 
 

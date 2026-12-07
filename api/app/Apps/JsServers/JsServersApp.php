@@ -15,7 +15,7 @@
  *   the middleware `sysadmin`, its manual pages the permission `sysadmin`; the tab permission below
  *   is never seeded nor granted (AppManifest::openTo() ignores it for this application).
  * @note The central installation never connects to the servers of the clients and never runs
- *   anything on them - the clients send, it only receives (deploy/js_servers.md).
+ *   anything on them - the clients send, it only receives (docs/deploy/js_servers.md).
  * @dependencies AppManifest; JsServersLog, PruneReportsCommand, SendAlertsCommand, ServerAlerts,
  *   JsServersNotificationSource; config.php (`config('js-servers.…')`).
  */

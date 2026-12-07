@@ -6,7 +6,7 @@
 # @author JS
 # @created 2026
 # @description Prepares a NEW installation from your computer in one run - everything that
-#   setup_hosting.md (steps 8-10) and deploy_workflow.md (steps 3-9) describe by hand:
+#   docs/deploy/setup_hosting.md (steps 8-10) and docs/deploy/deploy_workflow.md (steps 3-9) describe by hand:
 #     1. host key of the server (fingerprint shown for a check), your SSH key for root
 #     2. alias in ~/.ssh/config
 #     3. bootstrap.sh on the server (Docker, user deploy, SSH keys only, firewall, updates)
@@ -328,7 +328,7 @@ ensure_central_switch() {
     fi
     dep_ssh 'set -e; f=/srv/app/.env
         if grep -q "^JS_SERVERS_ENABLED=" "$f"; then sed -i "s/^JS_SERVERS_ENABLED=.*/JS_SERVERS_ENABLED=true/" "$f"
-        else printf "\n# JS Servery - the central installation (deploy/js_servers.md)\nJS_SERVERS_ENABLED=true\n" >> "$f"; fi
+        else printf "\n# JS Servery - the central installation (docs/deploy/js_servers.md)\nJS_SERVERS_ENABLED=true\n" >> "$f"; fi
         chmod 600 "$f"'
     info "JS Servery switched on in .env (central installation - used from the next release)"
 }
@@ -420,7 +420,7 @@ deploy_key() {
         else
             cp "$TMP_DIR/deploy_key" "./gh-deploy-${DOMAIN%%.*}"
             chmod 600 "./gh-deploy-${DOMAIN%%.*}"
-            warn "put the content of ./gh-deploy-${DOMAIN%%.*} into the secret DEPLOY_SSH_KEY (deploy_workflow.md, step 6), then DELETE the file"
+            warn "put the content of ./gh-deploy-${DOMAIN%%.*} into the secret DEPLOY_SSH_KEY (docs/deploy/deploy_workflow.md, step 6), then DELETE the file"
         fi
         rm -rf "$TMP_DIR"
     fi
@@ -458,7 +458,7 @@ dns_check() {
     local ipv6 a aaaa caa
     ipv6="$(dep_ssh "ip -6 addr show scope global | awk '/inet6/ { sub(/\\/.*/, \"\", \$2); print \$2; exit }'" 2>/dev/null || true)"
     if ! command -v dig >/dev/null; then
-        warn "dig is missing - check the records by hand (setup_hosting.md, step 12)"
+        warn "dig is missing - check the records by hand (docs/deploy/setup_hosting.md, step 12)"
         return
     fi
     a="$(dig +short A "$DOMAIN" | tail -n1)"
@@ -484,7 +484,7 @@ first_release() {
         return
     fi
     if [[ $GITHUB -eq 0 ]]; then
-        warn "push a tag v… (deploy_workflow.md, step 7), then run provision.sh again"
+        warn "push a tag v… (docs/deploy/deploy_workflow.md, step 7), then run provision.sh again"
         return 1
     fi
     git -C "$ROOT_DIR" fetch -q origin || die "git fetch failed"
@@ -532,7 +532,7 @@ finish() {
     ssh $ALIAS '/srv/app/deploy.sh status'
     Next releases: write the changes into api/resources/changelog/changelog.json, then ./dev.sh release vYYYY.MM.N
     Into Bitwarden: .env (ssh $ALIAS cat /srv/app/.env), sysadmin password, fingerprint of the server.
-    Backups off the server: deploy_workflow.md, step 9.
+    Backups off the server: docs/deploy/deploy_workflow.md, step 9.
 TXT
 }
 
