@@ -44,6 +44,7 @@ jen krátký úvod s rychlým startem a odkazy sem.
 | Dokument | Obsah |
 |---|---|
 | [testing/unit-tests.md](testing/unit-tests.md) | runnery unit testů (`tests/unit_tests`), report, pokrytí kódu, testovací databáze, psaní testů |
+| [testing/regression-tests.md](testing/regression-tests.md) | ruční regrese před vydáním: checklist scénářů, bezpečnostní skripty 401 / 403 |
 
 ## Provoz a nasazení
 

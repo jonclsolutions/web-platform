@@ -46,6 +46,7 @@ Podrobné průvodce, které jsou součástí těchto standardů:
 | Manuál administrace (knowledge base) | [docs/api/knowledge-base.md](api/knowledge-base.md) |
 | Nová aplikace | [docs/new-app.md](new-app.md) |
 | Spouštění testů | [docs/testing/unit-tests.md](testing/unit-tests.md) |
+| Ruční regrese před vydáním | [docs/testing/regression-tests.md](testing/regression-tests.md) |
 | Formát odpovědí API | [docs/api/response-format.md](api/response-format.md) |
 | Bezpečnostní a GDPR pravidla platformy | [docs/security.md](security.md) |
 | Architektura, core a aplikace | [docs/architecture.md](architecture.md) |
@@ -549,6 +550,7 @@ kvůli těmto bodům samostatné změny neotvírej.
 |---|---|
 | Chybí hlavička (soubory frameworku jsou výjimkou, §2.1) | 18 souborů s kódem: `DocumentTypeController.php`, `alert-dialog.component.ts`, barrely `shared/imports/*.ts` a `index.ts` stránek e-shopu / webu, soubory rozhraní (`*.interface.ts` a `category-node.ts` e-shopu, `shared/interfaces/input-definiton.ts`), `multi-file-upload.component.html`, `kb-footer.component.spec.ts`, `icon.component.spec.ts` |
 | Hlavička bez `@description` | `action-menu-builder.component.{html,css}`, `cookie-consent.component.css` |
+| `@file` neodpovídá názvu souboru (hlavička zkopírovaná z jiného souboru) | 14 souborů v `erp/src` (buildery tlačítek a stránkování, `table-style.css`, stránky e-shopu, `public-data.service.ts` e-shopu, `page-title.strategy.service.ts`); `api/bootstrap/app.php`, `api/config/cors.php`, `api/routes/{api,web}.php` mají v `@file` cestu |
 | `@path` některých souborů API psaný od kořene repozitáře (`api/app/…`) | ~60 souborů v `api/app` |
 | Třídy ve stylu Tailwindu `container mx-auto p-4` (nic nedělají – Tailwind tu není) | 16 šablon administrace |
 | Zároveň dekorátory `@Input()` i signály `input()` | drž styl komponenty, kterou měníš |

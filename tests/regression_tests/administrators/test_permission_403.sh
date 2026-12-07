@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# @file test_permissions_403.sh
+# @file test_permission_403.sh
 # @path tests/regression_tests/administrators/test_permission_403.sh
 # @project JS web-platform
 # @author JS
@@ -14,9 +14,9 @@
 #   user that does NOT hold core-administrators-view / -create / -update / -delete.
 #
 # @usage
-#   ./test_permissions_403.sh            # asks for the target user id and for the token
-#   ./test_permissions_403.sh 57         # target user id given up front, asks only for the token
-#   API=https://example.test/api ./test_permissions_403.sh
+#   ./test_permission_403.sh            # asks for the target user id and for the token
+#   ./test_permission_403.sh 57         # target user id given up front, asks only for the token
+#   API=https://example.test/api ./test_permission_403.sh
 #
 # @note
 # - The token is read with a hidden prompt, so it never lands in the shell history or on screen.

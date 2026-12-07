@@ -42,7 +42,7 @@ Administrace ho ukazuje v Core → Verze (běžící verze je v hlavičce strán
 upozornění objeví jen v modulu, jehož část se změnila). Veřejná část aplikace neukazuje nic, pokud
 to její manifest API nezapne přes `publicChangelog()` (`GET /api/public/releases/{app}`).
 
-**Vydání** (po ruční regresi z `tests/regression_tests/`):
+**Vydání** (po [ruční regresi](../testing/regression-tests.md) z `tests/regression_tests/`):
 
 ```bash
 ./dev.sh release                     # = deploy/release.sh: CI green → changelog → commit → tag → push

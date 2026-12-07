@@ -339,9 +339,10 @@ aplikací changelog neukazují, pokud ho aplikace v manifestu API nezapne (`publ
 
 **Vydání:**
 
-1. Změny na `main`, ruční regrese (`tests/regression_tests/`), vše pushnuté a **CI toho commitu
-   na `main` doběhlo zeleně** – skript to ověří přes GitHub CLI (`gh auth login` jednou na počítači);
-   když CI ještě běží nebo spadlo, vydání odmítne (tag se tak nikdy „nespálí“ na červeném buildu).
+1. Změny na `main`, [ruční regrese](../testing/regression-tests.md) (`tests/regression_tests/`),
+   vše pushnuté a **CI toho commitu na `main` doběhlo zeleně** – skript to ověří přes GitHub CLI
+   (`gh auth login` jednou na počítači); když CI ještě běží nebo spadlo, vydání odmítne (tag se tak
+   nikdy „nespálí“ na červeném buildu).
 2. Tag `vRRRR.MM.N` – N-té vydání měsíce od 1 (např. `v2026.12.1`, `v2026.12.2` …):
    ```bash
    ./dev.sh release              # další verze podle changelogu (php artisan changelog:next)
