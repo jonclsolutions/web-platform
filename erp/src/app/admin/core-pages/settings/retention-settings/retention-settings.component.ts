@@ -30,7 +30,6 @@
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StickyBarDirective } from '../../../../shared/directives/sticky-bar.directive';
 import { DataHandler } from '../../../../core/services/data-handler.service';
@@ -82,7 +81,7 @@ export const RETENTION_CACHE_KEY = 'core:retention_settings';
 @Component({
   selector: 'app-retention-settings',
   standalone: true,
-  imports: [AdminDatePipe, FormsModule, DatePipe, StickyBarDirective, RouterLink],
+  imports: [AdminDatePipe, FormsModule, StickyBarDirective, RouterLink],
   templateUrl: './retention-settings.component.html',
   styleUrl: './retention-settings.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush

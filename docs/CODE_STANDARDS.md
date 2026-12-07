@@ -82,21 +82,23 @@ Podrobné průvodce, které jsou součástí těchto standardů:
 Šablony DOCS jsou v [`docs/code_documentation/`](code_documentation/) (PHPDoc, JSDoc, CSS, HTML).
 **Každý soubor s kódem, který projekt vlastní, začíná hlavičkou** – PHP, TypeScript, šablony,
 styly, specy, migrace, seedery a skripty. Dokumentace v Markdownu leží jen v `docs/` (česky)
-a má stejnou hlavičku jako HTML komentář. Komentáře v kódu jsou **jen anglicky**.
+a má stejnou hlavičku jako HTML komentář. Komentáře v kódu jsou **jen anglicky** (citace textu
+rozhraní v uvozovkách, např. „Texty rezervací“, smí být česky).
 
 ### 2.1 Hlavička
 
 Pole: `@file` (název souboru), `@path`, `@project JS web-platform`, `@author JS`, `@created 2026`
 (jen rok), `@description` (k čemu soubor je a jak funguje), `@dependencies` (co používá – třídy,
-služby, jiné soubory); volitelně `@note` (hraniční případy, rozhodnutí) a `@usage`.
+služby, jiné soubory; povinné v TS, HTML, CSS a skriptech, v PHP doporučené – šablona PHPDoc ho
+nevyžaduje); volitelně `@note` (hraniční případy, rozhodnutí) a `@usage`.
 
 `@path` se píše stejně jako u sousedních souborů složky:
 
 | Složka | `@path` začíná | Příklad |
 |---|---|---|
-| `api/app`, `api/config`, `api/routes` | složkou uvnitř `api/` | `app/Apps/Booking/Models/BookingReservation.php` |
+| `api/app`, `api/bootstrap`, `api/config`, `api/resources`, `api/routes` | složkou uvnitř `api/` | `app/Apps/Booking/Models/BookingReservation.php` |
 | `api/database`, `api/tests` | `api/` | `api/tests/Apps/Web/Feature/WebMediaTest.php` |
-| `erp/src` | `src/` | `src/app/apps/booking/admin/reservations/reservations.component.ts` |
+| `erp/src`, `erp/public` | `src/`, `public/` (HTML a CSS často s úvodním `/` – obojí platí) | `src/app/apps/booking/admin/reservations/reservations.component.ts` |
 | vše ostatní | kořenem repozitáře | `docs/CODE_STANDARDS.md`, `tests/module_removal/check.sh` |
 
 **PHP** (před `namespace`):
@@ -138,8 +140,8 @@ namespace App\Apps\Booking\Http\Controllers;
 
 JSON soubory komentáře mít nemůžou: dokumentuje je soubor, který je čte, průvodce v `docs/`
 nebo `devNote` stránky manuálu. Soubory frameworku ponechané tak, jak je vygeneroval Laravel / Angular
-(`api/config/app.php`, `bootstrap/providers.php`, `karma.conf.js` …), a generované helpery
-(`_ide_helper.php`) jsou výjimkou.
+(`api/config/app.php`, `bootstrap/providers.php`, `api/resources/{css,js}`, `api/vite.config.js`,
+`karma.conf.js` …), a generované helpery (`_ide_helper.php`, `.phpstorm.meta.php`) jsou výjimkou.
 
 ### 2.2 Třídy, funkce, vlastnosti, styly
 
@@ -221,7 +223,7 @@ snake_case (`project_portal_`).
 | Metoda, vlastnost | camelCase; booleany `is…` / `has…` / `can…`; `Observable` končí `$` | `canSubmit`, `siteSettings$` |
 | Exportovaná konstanta | UPPER_SNAKE | `RESERVATIONS_SIGNAL`, `EMBED_TOP_MARGIN` |
 | Sekce textů administrace | kebab-case `<modul>-<stránka>` (core: stránka) | `booking-reservations`, `audit-log` |
-| Klíč textu | snake_case; tvary množného čísla `_one`, `_few`, `_other` | `close_button`, `kind_generic`, `capacity_reservations_few` |
+| Klíč textu | snake_case; tvary množného čísla `_one`, `_few`, `_other`; klíč odvozený z id (oprávnění, modul, kód chyby) drží tvar id | `close_button`, `kind_generic`, `capacity_reservations_few`, `permission-descriptions.core-roles-view` |
 | Spec | `describe('<NázevTřídy>')`, `it('<chování obyčejnými slovy>')` (anglicky) | `it('builds the page and loads the events')` |
 
 ---
@@ -332,11 +334,18 @@ hodnotou), pokryj ji testem a použij ji – kopie se nikdy nepřijímá.
 **Routy a přístup**
 
 - Každá routa administrace: `auth:sanctum` + `permission:<klíč>` (zápis potřebuje oprávnění
-  `update` / `manage` / `delete`, ne `view`); funkce jen pro sysadmina `sysadmin`. Oprávnění je
-  v routě **doslovný řetězec** (čte ho test manuálu).
-- Každá routa má limit požadavků. Limit bez názvu sdílí jedno počítadlo (účtu, nebo IP u
-  nepřihlášeného) se všemi ostatními nepojmenovanými limity – pojmenuj ho (`throttle:N,1,<název>`),
-  pokud sdílení není záměr (společný limit veřejných čtení). Zápisy mají vlastní, přísnější limit.
+  `update` / `manage` / `delete`, ne `view`); funkce jen pro sysadmina `sysadmin` (aplikace
+  `sysadminOnly()` ji má na všech routách). Oprávnění je v routě **doslovný řetězec** (čte ho test
+  manuálu). Bez `permission:` smí být jen routa, která autorizuje sama a má u sebe komentář proč:
+  vlastní data účtu (profil, preference, notifikace, osobní kalendář), obsah filtrovaný podle
+  oprávnění uvnitř (manuál, agenda, stav aplikací, release notes), oprávnění dané manifestem (média,
+  vložené prvky, historie záznamu) nebo kontrola sysadmina v controlleru – vždy s testem 403 / 404.
+- Každá routa má limit požadavků – i veřejné čtení a podepsané soubory. Jediný limit bez názvu je
+  společný strop administrace `throttle:300,1`. Každý další limit má název (`throttle:N,1,<název>`):
+  limit bez názvu má stejný klíč (účet, nebo IP u nepřihlášeného) jako strop, sdílel by s ním
+  počítadlo a požadavek by se počítal dvakrát. Záměrně sdílené pojmenované koše: `public-read`
+  (veřejná čtení – stavy, jazyky, překlady, právní dokumenty), `signed-files` (podepsané soubory).
+  Zápisy mají vlastní, přísnější limit. Hlídá to `RouteThrottleTest`.
 - Kontroluj vlastnictví i oprávnění (žádné IDOR): záznam jiného účtu, projektu nebo tokenu je 404 / 403.
 - Parametry z `->defaults()` dostane controller podle pořadí – čti je přes `$request->route('název')`.
 
@@ -351,7 +360,8 @@ hodnotou), pokryj ji testem a použij ji – kopie se nikdy nepřijímá.
 - Více zápisů, které patří k sobě, běží v `DB::transaction()`; kapacita nebo počítadla se
   kontrolují pod `lockForUpdate()`.
 - Logika použitá na více místech patří do `Support` / `Services`, ne do druhého controlleru.
-- `catch`, který chybu spolkne, volá `report($e)`.
+- `catch`, který chybu spolkne, volá `report($e)`. Vědomě tichý `catch` (nejlepší snaha – zámek,
+  cache, heartbeat, zápis logu, kde by `report()` zacyklil) má komentář, proč chyba nikomu nechybí.
 
 **Databáze**
 
@@ -360,9 +370,11 @@ hodnotou), pokryj ji testem a použij ji – kopie se nikdy nepřijímá.
   `app/Apps/<App>/Database/Migrations`.
 - Migrace jsou opakovatelné a vratné: `up()` kontroluje `Schema::hasTable` / `hasColumn`, `down()`
   vrací přesně to, co udělalo `up()`. Datová migrace mění jen řádky, které mají ještě starou
-  výchozí hodnotu.
+  výchozí hodnotu; datová migrace, kterou vrátit nejde (oprava výchozích textů), má prázdné
+  `down()` s komentářem proč.
 - Každou migraci zrcadli v testovacím schématu (`tests/Support/TestSchema.php`, aplikace v
-  `tests/Apps/<App>/Support/<App>Schema.php`) a spusť ji na MariaDB (nahoru / zpět / nahoru).
+  `tests/Apps/<App>/Support/<App>Schema.php`, které může migrace aplikace rovnou spouštět – jako
+  `BookingSchema`) a spusť ji na MariaDB (nahoru / zpět / nahoru).
 - Časy se ukládají v UTC; texty po jazycích ve sloupcích JSON `…_i18n`; osobní atributy uvedené
   v `AUDIT_MASKED` modelu.
 
@@ -423,7 +435,9 @@ hodnotou), pokryj ji testem a použij ji – kopie se nikdy nepřijímá.
 - Přístupnost: akce jsou `<button>`, odkazy `<a>`; tlačítka jen s ikonou mají `aria-label`;
   fokus je vidět a po kroku se přesune na nový obsah; kontrast textu aspoň 4,5 : 1.
 - Bezpečnost: žádná tajemství ani jednorázová hesla v `localStorage` / `sessionStorage`; text
-  uživatele nikdy přes `[innerHTML]` bez sanitizace; externí odkazy `rel="noopener"`.
+  uživatele nikdy přes `[innerHTML]` bez sanitizace; odkaz do nové karty má `rel="noopener"`
+  (vnější i `noreferrer`) – výjimkou je odkaz administrace, který v nové kartě potřebuje účet této
+  karty (`rel="opener"` s komentářem, např. historie záznamu → log).
 
 ---
 
@@ -533,6 +547,7 @@ Změny UI se navíc kontrolují v prohlížeči (screenshoty desktop a telefon).
 |---|---|
 | Core nejmenuje aplikaci; aplikace nejmenují jedna druhou; testy core nejmenují aplikaci | `api/tests/Unit/Core/ApplicationBoundariesTest.php`, runner erp (sada *Application boundaries*) |
 | Aplikaci jde odebrat | `tests/module_removal/check.sh` |
+| Každá routa má limit požadavků; bez názvu jen strop administrace `throttle:300,1` | `api/tests/Feature/Core/RouteThrottleTest.php` |
 | Tvary odpovědí (žádné ručně stavěné `data`, žádné příznaky `success`) | `api/tests/Unit/Other/ResponseEnvelopeTest.php` |
 | Žádné duplicitní klíče v JSON souborech | `api/tests/Unit/Core/JsonDuplicateKeysTest.php` |
 | Manuál: stránky, oprávnění rout, odkazy | `api/tests/Feature/Core/KnowledgeBaseTest.php` |
@@ -543,14 +558,21 @@ Změny UI se navíc kontrolují v prohlížeči (screenshoty desktop a telefon).
 
 ## Příloha B – známé odchylky
 
-Stav repozitáře v době sepsání standardů (12/2026). Soubor dej do pořádku, až ho budeš měnit;
-kvůli těmto bodům samostatné změny neotvírej.
+Stav repozitáře po auditu standardů 2026-12-07.
+Soubor dej do pořádku, až ho budeš měnit; kvůli těmto bodům samostatné změny neotvírej.
 
 | Odchylka | Kde |
 |---|---|
-| Chybí hlavička (soubory frameworku jsou výjimkou, §2.1) | 18 souborů s kódem: `DocumentTypeController.php`, `alert-dialog.component.ts`, barrely `shared/imports/*.ts` a `index.ts` stránek e-shopu / webu, soubory rozhraní (`*.interface.ts` a `category-node.ts` e-shopu, `shared/interfaces/input-definiton.ts`), `multi-file-upload.component.html`, `kb-footer.component.spec.ts`, `icon.component.spec.ts` |
-| Hlavička bez `@description` | `action-menu-builder.component.{html,css}`, `cookie-consent.component.css` |
-| `@file` neodpovídá názvu souboru (hlavička zkopírovaná z jiného souboru) | 14 souborů v `erp/src` (buildery tlačítek a stránkování, `table-style.css`, stránky e-shopu, `public-data.service.ts` e-shopu, `page-title.strategy.service.ts`); `api/bootstrap/app.php`, `api/config/cors.php`, `api/routes/{api,web}.php` mají v `@file` cestu |
-| `@path` některých souborů API psaný od kořene repozitáře (`api/app/…`) | ~60 souborů v `api/app` |
+| Hlavička bez `@dependencies` (povinné v TS / HTML / CSS) | ~300 souborů v `erp/src` |
+| Dokumentace metod | ~360 netriviálních metod TS (hlavně `products`, `orders` e-shopu, `table-builder`, `graph-builder`, `administrators`) a ~90 PHP bez bloku `@description` |
+| Komponenty bez `ChangeDetectionStrategy.OnPush` | 29 (veřejný e-shop a web, buildery formuláře / filtru / detailu, přihlášení, role) – přepnout jen s testy vykreslení |
+| Injekce v konstruktoru místo `inject()` | 72 souborů |
+| Stránky core v `admin-routing.module.ts` přes `component:` místo `loadComponent` | 20 rout |
+| Validace `$request->validate()` v controlleru místo FormRequestu | 92 míst v 53 controllerech |
+| Migrace bez `hasTable` / `hasColumn` (vydané migrace se nemění) | 17 × `Schema::create`, 22 × přidání sloupce |
+| URI API se snake_case | 85 rout (`sales_leads`, `sales_orders`, `job_applications`, `raw_request_commissions`, `shipping_methods`, `payment_methods`, `external_links`, `security_events`, `retention_settings`, `security_settings`, `save_translations`) |
+| Modely a controllery bez prefixu aplikace | JS Creator (`Creator…` modely, controllery bez prefixu), projektový portál (`Project…`, `Sales…`), controllery JS Serverů |
+| Selektor komponenty aplikace bez id aplikace | 75 (`app-jc-…` JS Creatoru, `app-public-…` webu, e-shop, portál) |
+| `any` | ~650 výskytů ve 130 souborech (hlavně buildery a e-shop) |
 | Třídy ve stylu Tailwindu `container mx-auto p-4` (nic nedělají – Tailwind tu není) | 16 šablon administrace |
 | Zároveň dekorátory `@Input()` i signály `input()` | drž styl komponenty, kterou měníš |

@@ -1,7 +1,7 @@
 <?php
 /**
  * @file ProjectPortalBaseDataSeeder.php
- * @path api/app/Apps/ProjectPortal/Database/Seeders/ProjectPortalBaseDataSeeder.php
+ * @path app/Apps/ProjectPortal/Database/Seeders/ProjectPortalBaseDataSeeder.php
  * @project JS web-platform
  * @author JS
  * @created 2026

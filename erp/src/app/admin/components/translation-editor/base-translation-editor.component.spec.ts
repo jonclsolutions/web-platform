@@ -1,6 +1,6 @@
 /**
  * @file base-translation-editor.component.spec.ts
- * @path src/app/shared/components/base-translation-editor/base-translation-editor.component.spec.ts
+ * @path src/app/admin/components/translation-editor/base-translation-editor.component.spec.ts
  * @project JS web-platform
  * @author JS
  * @created 2026

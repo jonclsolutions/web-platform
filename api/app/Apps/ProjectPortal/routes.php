@@ -50,7 +50,7 @@ use Illuminate\Support\Facades\Route;
 */
 // Public status of the maintenance switch (always answers - the maintenance page asks it).
 Route::get('project-portal/public/status', [ProjectPortalMaintenanceController::class, 'publicStatus'])
-    ->middleware('throttle:60,1');
+    ->middleware('throttle:600,1,public-read');
 
 Route::middleware('project-portal.active')->group(function () {
     Route::post('projects/public/{token}/login', [ProjectPublicController::class, 'login'])

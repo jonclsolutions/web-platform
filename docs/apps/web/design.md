@@ -392,6 +392,7 @@ rozložení, routy, formuláře a texty ostatních stránek zůstávají).
 | Rámec obsahové stránky (hero, mřížka pozadí) | `shared-styles/content-page.css` + `::before` mřížka v každé stránce |
 | Pohyb | `apps/web/public/motion/` (kap. 7) |
 | Homepage (připnutý hero – desktop i telefon, panel přes hero, kaskáda dlaždic) | `apps/web/public/home/` |
+| Screenshoty administrace vložené do SVG (hero, služby) | skripty `erp/tools/images/embed_*.py`, obrázky v `assets/images/{home,services}` |
 | Formulář objednávky portálu (tmavý vzhled webu, vlastní kopie hodnot) | `apps/project-portal/public/order-form/` |
 | Přihlášení (tokeny vzhledu webu) | `shared/styles/auth-form.css` |
 | Právní stránky, 404 (tmavá varianta webu) | `public/legal/legal-page/`, `public/not-found/` |

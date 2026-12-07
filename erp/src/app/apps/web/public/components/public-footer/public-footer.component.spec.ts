@@ -8,7 +8,7 @@
  *   fallback any more - finding #44), legal and login links, the tagline per language (the text of
  *   the language only), the copyright of the website texts (switch of the texts page) and rendering without a
  *   contact phone (bugfix 2026-10-23 - the footer is on every web page) and the language switcher
- *   in the bottom bar (moved from the header 2026-11).
+ *   in the bottom bar.
  * @dependencies
  * - createPublicPageContext (getText resolves the navigation keys).
  */

@@ -88,7 +88,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         Route::put('/references', [WebReferenceController::class, 'update'])
             ->middleware('permission:web-edit-website-update');
         Route::post('/references/{id}/image', [WebReferenceController::class, 'storeImage'])
-            ->middleware(['permission:web-edit-website-update', 'throttle:30,1']);
+            ->middleware(['permission:web-edit-website-update', 'throttle:30,1,web-reference-image']);
         Route::delete('/references/{id}/image', [WebReferenceController::class, 'destroyImage'])
             ->middleware('permission:web-edit-website-update');
         // Knowledge base of the website (web/edit-website, tab Knowledge base); the image of a saved block on its own.
@@ -97,7 +97,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         Route::put('/knowledge-base', [WebKnowledgeBaseController::class, 'update'])
             ->middleware('permission:web-edit-website-update');
         Route::post('/knowledge-base/{id}/image', [WebKnowledgeBaseController::class, 'storeImage'])
-            ->middleware(['permission:web-edit-website-update', 'throttle:30,1']);
+            ->middleware(['permission:web-edit-website-update', 'throttle:30,1,web-knowledge-base-image']);
         Route::delete('/knowledge-base/{id}/image', [WebKnowledgeBaseController::class, 'destroyImage'])
             ->middleware('permission:web-edit-website-update');
 

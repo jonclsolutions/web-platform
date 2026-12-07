@@ -18,7 +18,6 @@
  */
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
 import { AdminModulesService } from '../../admin-modules.service';
@@ -51,7 +50,7 @@ export interface ReleaseArea {
 @Component({
   selector: 'app-releases',
   standalone: true,
-  imports: [AdminDatePipe, AdminIconComponent, DatePipe, PageHeaderComponent, RowButtonBuilderComponent],
+  imports: [AdminDatePipe, AdminIconComponent, PageHeaderComponent, RowButtonBuilderComponent],
   templateUrl: './releases.component.html',
   styleUrls: ['./releases.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,3 +1,15 @@
+/**
+ * @file shared-ui-builders.ts
+ * @path src/app/shared/imports/shared-ui-builders.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description SHARED_UI_BUILDERS - the imports of a list page of the administration in one
+ *   array: forms, the table / trash / form / filter / details / pagination / button / action menu /
+ *   row button builders and the permission directive.
+ * @dependencies the builder components of admin/components/builders, HasPermissionDirective, @angular/forms.
+ */
+
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TableBuilderComponent } from '../../admin/components/builders/table-builder/table-builder.component';

@@ -2422,6 +2422,7 @@
     "missing_banner_text": "{count} texts are missing in the active languages. Show the missing ones:",
     "missing_banner_button_title": "Show only the missing texts of {lang}",
     "search_placeholder": "Search key or text…",
+    "clear_search": "Clear the search",
     "missing_count_suffix": "missing",
     "col_key": "Key (JSON path)",
     "col_value_prefix": "Value",

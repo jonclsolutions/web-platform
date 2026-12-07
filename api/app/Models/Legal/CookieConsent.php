@@ -1,7 +1,7 @@
 <?php
 /**
  * @file CookieConsent.php
- * @path app/Models/Web/CookieConsent.php
+ * @path app/Models/Legal/CookieConsent.php
  * @project JS web-platform
  * @author JS
  * @created 2026

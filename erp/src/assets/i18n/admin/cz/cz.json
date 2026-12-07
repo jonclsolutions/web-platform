@@ -2423,6 +2423,7 @@
     "missing_banner_text": "V zapnutých jazycích chybí {count} textů. Zobrazit chybějící:",
     "missing_banner_button_title": "Zobrazit jen chybějící texty jazyka {lang}",
     "search_placeholder": "Vyhledat klíč nebo text…",
+    "clear_search": "Vymazat hledání",
     "missing_count_suffix": "chybějících",
     "col_key": "Klíč (JSON cesta)",
     "col_value_prefix": "Hodnota",

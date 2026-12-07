@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_11_19_000000_web_project_account_notifications.php
- * @path api/app/Apps/ProjectPortal/Database/Migrations/2026_11_19_000000_web_project_account_notifications.php
+ * @path app/Apps/ProjectPortal/Database/Migrations/2026_11_19_000000_web_project_account_notifications.php
  * @project JS web-platform
  * @author JS
  * @created 2026

@@ -1,7 +1,7 @@
 <?php
 /**
  * @file shop_shipping_methods.php
- * @path api/app/Apps/Shop/Database/Seeders/data/shop_shipping_methods.php
+ * @path app/Apps/Shop/Database/Seeders/data/shop_shipping_methods.php
  * @project JS web-platform
  * @author JS
  * @created 2026

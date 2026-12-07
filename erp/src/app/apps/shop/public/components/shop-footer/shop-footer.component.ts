@@ -10,7 +10,7 @@
  * - PublicDataService: Fetches global configuration, social media links, and payment method assets.
  * - RouterModule: Facilitates navigation to internal support/legal pages.
  * - RxJS: Manages subscription lifecycles to prevent memory leaks.
- * - FooterLanguageSwitcherComponent: Language switcher of the bottom bar (moved from the header).
+ * - FooterLanguageSwitcherComponent: Language switcher of the bottom bar.
  * @note The copyright line is a text of the e-shop (`footer.copyright_text`, Texty e-shopu; a
  *   missing one is 'Cannot load text' - the texts of the API), shown unless switched off on that
  *   page (`show_footer_copyright` of shop/public/status). The company profile has no footer text.

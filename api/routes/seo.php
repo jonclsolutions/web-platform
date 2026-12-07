@@ -7,8 +7,8 @@
  * @author JS
  * @created 2026
  * @description Routes for search engines and the bare domain, outside `/api` and without any
- *   middleware group (no session, no cookie): `/` (language of the visitor), `/robots.txt`,
- *   `/sitemap.xml`. Loaded by bootstrap/app.php (withRouting `then`); the proxy
+ *   middleware group (no session, no cookie; only the shared limit `public-read`): `/` (language of
+ *   the visitor), `/robots.txt`, `/sitemap.xml`. Loaded by bootstrap/app.php (withRouting `then`); the proxy
  *   (deploy/docker/Caddyfile) forwards exactly these three paths to PHP.
  * @note Probe fallback (security monitoring "who tries what", issue #84): the proxy also forwards
  *   the paths bots and people try on any server (`*.php`, `/wp-*`, `/.env`, `/.git` …, matcher
@@ -27,9 +27,12 @@ use App\Services\Security\RequestInspector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [PublicSeoController::class, 'root']);
-Route::get('/robots.txt', [PublicSeoController::class, 'robots']);
-Route::get('/sitemap.xml', [PublicSeoController::class, 'sitemap']);
+// The shared per-IP bucket of the public reads (see routes/api.php) - the sitemap reads the database.
+Route::middleware('throttle:600,1,public-read')->group(function () {
+    Route::get('/', [PublicSeoController::class, 'root']);
+    Route::get('/robots.txt', [PublicSeoController::class, 'robots']);
+    Route::get('/sitemap.xml', [PublicSeoController::class, 'sitemap']);
+});
 
 // Probe fallback - MUST stay last (see @note). `throttle` keeps it from being a load source, the
 // events are aggregated per IP and 5 minutes (CoreSecurityEvent::record()).

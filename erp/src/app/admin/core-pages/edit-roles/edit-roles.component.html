@@ -10,7 +10,7 @@
     @dependencies:
         - EditRolesComponent: state and handlers of this template.
         - ExportPopupBuilderComponent (app-export-popup-builder): format / column picker of the export.
-        - CommonModule, FormsModule: structural directives and ngModel.
+        - CommonModule (ngTemplateOutlet), FormsModule (ngModel).
         - AdminLocalizationService: every visible text comes from `strings.*` (section 'edit-roles').
     @note: Saved / created / deleted is a short status mark (no dialog to click away); errors come
         as dialogs from DataHandler.
@@ -25,7 +25,7 @@
           (or in the empty state when no role is selected); hidden while the new role form is open.
   -->
   <ng-template #pageActions>
-    <ng-container *ngIf="!showNewRoleForm">
+    @if (!showNewRoleForm) {
       <div class="page-actions">
         <button class="btn-primary btn-small" (click)="openNewRoleForm()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -40,7 +40,7 @@
           {{ strings.btn_export }}
         </button>
       </div>
-    </ng-container>
+    }
   </ng-template>
 
   <!--
@@ -49,7 +49,8 @@
       @usage: Bound to newRoleName / newRoleDescription / newRoleForcesTwoFa; submitted by createRole().
       @note: A validation or API error is shown inline through newRoleError.
   -->
-  <div class="new-role-card" *ngIf="showNewRoleForm">
+  @if (showNewRoleForm) {
+  <div class="new-role-card">
     <div class="new-role-fields">
       <div class="field-group">
         <label for="new-role-name">{{ strings.new_role_name_label }}</label>
@@ -66,7 +67,9 @@
         </label>
       </div>
     </div>
-    <p class="error-text" *ngIf="newRoleError">{{ newRoleError }}</p>
+    @if (newRoleError) {
+    <p class="error-text">{{ newRoleError }}</p>
+    }
     <div class="new-role-actions">
       <button class="btn-secondary" (click)="closeNewRoleForm()" [disabled]="isCreatingRole">{{ strings.btn_cancel }}</button>
       <button class="btn-primary" (click)="createRole()" [disabled]="isCreatingRole">
@@ -74,16 +77,19 @@
       </button>
     </div>
   </div>
+  }
 
   <!--
       @component: Loading state
       @description: Spinner shown until the permission catalogue and the role list are loaded.
       @usage: Controlled by isLoading.
   -->
-  <div class="loading-box" *ngIf="isLoading">
+  @if (isLoading) {
+  <div class="loading-box">
     <div class="loader-spinner"></div>
     <span>{{ strings.loading_text }}</span>
   </div>
+  }
 
   <!--
       @component: Load error
@@ -91,17 +97,20 @@
           keeps the loaded page).
       @usage: Controlled by loadError; retryLoad() loads past the caches.
   -->
-  <div class="load-error-box" *ngIf="!isLoading && loadError" role="alert">
+  @if (!isLoading && loadError) {
+  <div class="load-error-box" role="alert">
     <span>{{ loadError }}</span>
     <button type="button" class="btn-secondary btn-small" (click)="retryLoad()">{{ strings.btn_retry }}</button>
   </div>
+  }
 
   <!--
       @component: Master-detail layout
       @description: Two-column grid with the role list and the detail of the selected role.
       @usage: Rendered once loading has finished.
   -->
-  <div class="roles-layout" *ngIf="!isLoading && !loadError">
+  @if (!isLoading && !loadError) {
+  <div class="roles-layout">
 
     <!--
         @component: Role list (left panel)
@@ -120,8 +129,8 @@
       </div>
 
       <ul class="roles-list">
+        @for (role of filteredRoles; track trackByRoleId($index, role)) {
         <li
-          *ngFor="let role of filteredRoles; trackBy: trackByRoleId"
           class="role-list-item"
           [class.role-list-item--active]="selectedRole?.id === role?.id"
           [class.role-list-item--protected]="role?.is_protected"
@@ -132,26 +141,37 @@
           (keydown.enter)="role && onRoleKey($event, role)"
           (keydown.space)="role && onRoleKey($event, role)">
 
-          <div class="role-list-item-main" *ngIf="role">
+          @if (role) {
+          <div class="role-list-item-main">
             <span class="role-list-name">
-              <svg *ngIf="role.is_protected" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lock-icon" [attr.title]="strings.system_role_title">
+              @if (role.is_protected) {
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lock-icon" [attr.title]="strings.system_role_title">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
               </svg>
+              }
               {{ role.role_name }}
-              <svg *ngIf="role.forces_2fa" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="twofa-icon" [attr.title]="strings.requires_2fa_title">
+              @if (role.forces_2fa) {
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="twofa-icon" [attr.title]="strings.requires_2fa_title">
                 <circle cx="12" cy="12" r="10"/>
                 <path d="M9 12l2 2 4-4"/>
               </svg>
+              }
             </span>
             <span class="users-badge" [class.users-badge--zero]="role.users_count === 0" [attr.title]="strings.users_count_title">{{ role.users_count }}</span>
           </div>
-          <span class="role-list-desc" *ngIf="role?.description">{{ role.description }}</span>
+          }
+          @if (role?.description) {
+          <span class="role-list-desc">{{ role.description }}</span>
+          }
         </li>
+        }
 
-        <li class="roles-list-empty" *ngIf="filteredRoles.length === 0">
+        @if (filteredRoles.length === 0) {
+        <li class="roles-list-empty">
           {{ strings.roles_list_empty }}
         </li>
+        }
       </ul>
     </aside>
 
@@ -162,7 +182,8 @@
         @note: System roles (is_protected) are read-only: no edit / delete buttons, no save bar,
             disabled checkboxes. The backend enforces the same rule.
     -->
-    <section class="role-detail-panel" *ngIf="selectedRole; else noSelection">
+    @if (selectedRole) {
+    <section class="role-detail-panel">
 
       <!--
           @component: Detail header
@@ -173,21 +194,22 @@
       -->
       <div class="detail-header">
         <div class="detail-header-main">
-          <ng-container *ngIf="isEditingDetails; else nameDisplay">
+          @if (isEditingDetails) {
             <div class="detail-field">
               <label class="detail-field-label" for="role-detail-name">{{ strings.new_role_name_label }}</label>
               <input id="role-detail-name" class="detail-name-input" type="text" [(ngModel)]="draftName" maxlength="50" />
             </div>
-          </ng-container>
-          <ng-template #nameDisplay>
+          } @else {
             <h2 class="detail-name">
-              <svg *ngIf="selectedRole.is_protected" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lock-icon" [attr.title]="strings.system_role_title">
+              @if (selectedRole.is_protected) {
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lock-icon" [attr.title]="strings.system_role_title">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
               </svg>
+              }
               {{ selectedRole.role_name }}
             </h2>
-          </ng-template>
+          }
 
           <div class="detail-header-badges">
             <span class="users-badge" [class.users-badge--zero]="selectedRole.users_count === 0" [attr.title]="strings.users_count_title">
@@ -200,8 +222,8 @@
         </div>
 
         <div class="detail-header-actions">
-          <ng-container *ngIf="!selectedRole.is_protected">
-            <ng-container *ngIf="!isEditingDetails; else editingActions">
+          @if (!selectedRole.is_protected) {
+            @if (!isEditingDetails) {
               <button class="btn-secondary btn-small" (click)="startEditingDetails()">{{ strings.btn_edit_details }}</button>
               <button
                 class="btn-danger btn-small"
@@ -210,52 +232,62 @@
                 (click)="openDeleteConfirm(selectedRole)">
                 {{ isDeletingRole ? strings.btn_deleting : strings.btn_delete_role }}
               </button>
-            </ng-container>
-            <ng-template #editingActions>
+            } @else {
               <button class="btn-secondary btn-small" (click)="cancelEditingDetails()" [disabled]="isSavingDetails">{{ strings.btn_cancel }}</button>
               <button class="btn-primary btn-small" (click)="saveDetails()" [disabled]="isSavingDetails">
                 {{ isSavingDetails ? strings.btn_saving : strings.btn_save }}
               </button>
-            </ng-template>
-          </ng-container>
+            }
+          }
           <ng-container *ngTemplateOutlet="pageActions"></ng-container>
         </div>
       </div>
       <!-- Why the role cannot be deleted - visible at once, not only as a tooltip (2026-10-27). -->
-      <p class="delete-blocked-note" id="role-delete-blocked"
-         *ngIf="!selectedRole.is_protected && !isEditingDetails && !canDeleteRole(selectedRole)">
+      @if (!selectedRole.is_protected && !isEditingDetails && !canDeleteRole(selectedRole)) {
+      <p class="delete-blocked-note" id="role-delete-blocked">
         {{ deleteBlockedReason(selectedRole) }}
       </p>
+      }
 
-      <ng-container *ngIf="isEditingDetails">
+      @if (isEditingDetails) {
         <div class="detail-field">
           <label class="detail-field-label" for="role-detail-desc">{{ strings.new_role_desc_label }}</label>
           <input id="role-detail-desc" class="detail-desc-input" type="text" [(ngModel)]="draftDescription" [placeholder]="strings.detail_desc_placeholder" maxlength="255" />
         </div>
-      </ng-container>
-      <p class="detail-desc" *ngIf="!isEditingDetails && selectedRole.description">{{ selectedRole.description }}</p>
+      }
+      @if (!isEditingDetails && selectedRole.description) {
+      <p class="detail-desc">{{ selectedRole.description }}</p>
+      }
       <!-- Who created / changed the role last and its history (issue #82). -->
-      <app-record-authorship *ngIf="!isEditingDetails" [item]="selectedRole" [recordName]="selectedRole.role_name" />
+      @if (!isEditingDetails) {
+      <app-record-authorship [item]="selectedRole" [recordName]="selectedRole.role_name" />
+      }
 
-      <div class="detail-field detail-field--inline" *ngIf="isEditingDetails">
+      @if (isEditingDetails) {
+      <div class="detail-field detail-field--inline">
         <label class="detail-field-label" for="role-detail-2fa">{{ strings.force_2fa_checkbox }}</label>
         <input id="role-detail-2fa" type="checkbox" [(ngModel)]="draftForcesTwoFa" />
       </div>
-      <div class="forces-2fa-badge" *ngIf="!isEditingDetails && selectedRole.forces_2fa">
+      }
+      @if (!isEditingDetails && selectedRole.forces_2fa) {
+      <div class="forces-2fa-badge">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"/>
           <path d="M9 12l2 2 4-4"/>
         </svg>
         {{ strings.forces_2fa_badge_text }}
       </div>
+      }
 
-      <div class="protected-notice" *ngIf="selectedRole.is_protected">
+      @if (selectedRole.is_protected) {
+      <div class="protected-notice">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
           <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
         {{ strings.protected_notice }}
       </div>
+      }
 
       <!--
           @component: Permission save bar
@@ -270,23 +302,26 @@
               announce the change through aria-live. Not rendered for system roles, whose
               permissions can never be changed.
       -->
+      @if (!selectedRole.is_protected) {
       <div
         class="permissions-savebar"
-        *ngIf="!selectedRole.is_protected"
         [class.permissions-savebar--dirty]="isPermissionsDirty">
         <div class="savebar-text">
           <h3 class="savebar-title">{{ strings.permissions_heading }}</h3>
           <span class="unsaved-note" role="status" aria-live="polite">
-            <ng-container *ngIf="isPermissionsDirty; else savebarHint">
+            @if (isPermissionsDirty) {
               <span class="unsaved-dot" aria-hidden="true"></span>
               {{ strings.unsaved_permissions_note }}
-            </ng-container>
-            <ng-template #savebarHint>{{ strings.permissions_hint }}</ng-template>
+            } @else {
+              {{ strings.permissions_hint }}
+            }
           </span>
           <!-- Sensitive permissions about to be added - worth a second look before saving. -->
-          <span class="sensitive-note" *ngIf="addedSensitiveKeys.length > 0">
+          @if (addedSensitiveKeys.length > 0) {
+          <span class="sensitive-note">
             {{ strings.sensitive_added_note.replace('{count}', '' + addedSensitiveKeys.length) }}
           </span>
+          }
         </div>
         <button
           class="btn-secondary btn-small"
@@ -301,6 +336,7 @@
           {{ isSavingPermissions ? strings.btn_saving : strings.btn_save_permissions }}
         </button>
       </div>
+      }
 
       <!--
           @component: Permission search
@@ -314,9 +350,11 @@
         <input type="text" [(ngModel)]="permissionSearch" [placeholder]="strings.permission_search_placeholder" />
       </div>
       <!-- The module / page boxes act on the whole group, also on permissions the search hides. -->
-      <p class="permission-search-hint" *ngIf="permissionSearch.trim() && !selectedRole.is_protected">
+      @if (permissionSearch.trim() && !selectedRole.is_protected) {
+      <p class="permission-search-hint">
         {{ strings.search_groups_hint }}
       </p>
+      }
 
       <!--
           @component: Permission checklist
@@ -328,9 +366,9 @@
               second time by the surrounding label.
       -->
       <div class="permissions-checklist">
-        <ng-container *ngIf="visiblePermissionGroups.length > 0; else noPermMatch">
-
-          <div class="permission-group" *ngFor="let group of visiblePermissionGroups; trackBy: trackByModule">
+        @if (visiblePermissionGroups.length > 0) {
+          @for (group of visiblePermissionGroups; track trackByModule($index, group)) {
+          <div class="permission-group">
             <label class="permission-group-header" [class.permission-group-header--protected]="selectedRole.is_protected">
               <input
                 type="checkbox"
@@ -344,7 +382,8 @@
               {{ group.moduleLabel }}
             </label>
 
-            <div class="permission-resource" *ngFor="let resource of group.resources; trackBy: trackByResourceKey">
+            @for (resource of group.resources; track trackByResourceKey($index, resource)) {
+            <div class="permission-resource">
               <label class="permission-resource-header" [class.permission-resource-header--protected]="selectedRole.is_protected">
                 <input
                   type="checkbox"
@@ -358,9 +397,9 @@
                 {{ resource.resourceLabel }}
               </label>
 
+              @for (perm of resource.items; track trackByPermKey($index, perm)) {
               <label
                 class="permission-row"
-                *ngFor="let perm of resource.items; trackBy: trackByPermKey"
                 [class.permission-row--protected]="selectedRole.is_protected">
                 <input
                   type="checkbox"
@@ -371,31 +410,40 @@
                 <span class="permission-row-text">
                   <span class="perm-key-line">
                     <span class="perm-key">{{ perm.permission_key }}</span>
-                    <span class="perm-sensitive" *ngIf="perm.sensitive" [attr.title]="strings.sensitive_title">{{ strings.sensitive_badge }}</span>
-                    <span class="perm-required" *ngIf="!selectedRole.is_protected && checkedDependentsOf(perm.permission_key).length > 0"
+                    @if (perm.sensitive) {
+                    <span class="perm-sensitive" [attr.title]="strings.sensitive_title">{{ strings.sensitive_badge }}</span>
+                    }
+                    @if (!selectedRole.is_protected && checkedDependentsOf(perm.permission_key).length > 0) {
+                    <span class="perm-required"
                           [attr.title]="strings.view_required_title">{{ strings.view_required_badge }}</span>
+                    }
                   </span>
-                  <span class="perm-desc" *ngIf="permissionDescription(perm) as desc">{{ desc }}</span>
+                  @if (permissionDescription(perm); as desc) {
+                  <span class="perm-desc">{{ desc }}</span>
+                  }
                 </span>
               </label>
+              }
             </div>
+            }
           </div>
+          }
 
-        </ng-container>
-
-        <ng-template #noPermMatch>
+        } @else {
           <div class="permission-search-empty">{{ strings.permission_search_empty.replace('{term}', permissionSearch) }}</div>
-        </ng-template>
+        }
+
       </div>
     </section>
-
-    <ng-template #noSelection>
+    } @else {
       <div class="empty-state">
         <p>{{ strings.empty_state_text }}</p>
         <ng-container *ngTemplateOutlet="pageActions"></ng-container>
       </div>
-    </ng-template>
+    }
+
   </div>
+  }
 
 </div>
 

@@ -1,3 +1,14 @@
+/**
+ * @file alert-dialog.component.ts
+ * @path src/app/admin/components/alert-dialog/alert-dialog.component.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description Toast stack of the administration (info, warning, danger, success): shows the
+ *   messages of AlertDialogService, hides them after a while, runs the action of a clicked toast.
+ * @dependencies AlertDialogService (opens the toasts), alert-dialog.component.html / .css.
+ */
+
 import { Component, EventEmitter, Output, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 

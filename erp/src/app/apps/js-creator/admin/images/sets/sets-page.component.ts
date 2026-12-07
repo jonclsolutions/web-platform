@@ -23,7 +23,6 @@
  */
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Injector, OnDestroy, OnInit, inject } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -76,8 +75,8 @@ type SortKey = 'updated' | 'created' | 'name';
 @Component({
   selector: 'app-js-creator-sets-page',
   standalone: true,
-  imports: [AdminDatePipe, 
-    DatePipe, FormsModule, PageHeaderComponent, AdminModalComponent, RowButtonBuilderComponent, IconComponent, QuotaBarComponent, ImportDialogComponent,
+  imports: [AdminDatePipe,
+    FormsModule, PageHeaderComponent, AdminModalComponent, RowButtonBuilderComponent, IconComponent, QuotaBarComponent, ImportDialogComponent,
     CreatorIconComponent,
   ],
   templateUrl: './sets-page.component.html',

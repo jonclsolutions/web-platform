@@ -4,6 +4,7 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
+    @description: Action menu of a page: a button that opens the list of the page actions below it.
     @note: (click)="$event.stopPropagation()" on .action-menu-list is NOT needed - the
         HostListener in TS closes the menu only on a click OUTSIDE the host element
         (see onDocumentClick), so a click inside the list does not close it before

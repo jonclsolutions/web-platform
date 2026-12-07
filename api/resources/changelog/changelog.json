@@ -4,6 +4,18 @@
             "type": "fixed",
             "area": "core",
             "part": "admin",
+            "text": "Notifications, the calendar, the release notes and the search of the manual no longer answer \"too many requests\" after a busy minute in the administration - their limits no longer share the counter of the other pages."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "The arrows of the catalogue pages and the remove button of the cart are named for screen readers."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
             "text": "Dashboards: the quick navigation no longer runs past the screen of a phone (the whole description on two lines); a dashboard or a log page without an own text shows the shared one, never \"Cannot load text\"."
         },
         {

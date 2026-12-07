@@ -70,6 +70,8 @@
       <app-pagination-buttons-builder
         [currentPage]="filters.page"
         [totalPages]="totalPages()"
+        [previousLabel]="t?.pagination_previous"
+        [nextLabel]="t?.pagination_next"
         (pageChange)="onPageChange($event)">
       </app-pagination-buttons-builder>
     </div>

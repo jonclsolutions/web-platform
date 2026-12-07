@@ -13,6 +13,7 @@
  *   D) Refresh failure           - clearAuthData + redirect to /auth/login
  *   E) Bypass URL                - a 401 of /login and /refresh is not retried
  *   F) Non-401 errors            - 403, 500 go straight back to the caller
+ * @dependencies AuthTokenInterceptor, AuthService and Router (jasmine spies), HttpClientTestingModule.
  */
 
 import {
@@ -106,6 +107,11 @@ describe('AuthTokenInterceptor', () => {
       expect(authService.refreshAccessToken).not.toHaveBeenCalled();
     });
 
+    /**
+     * @description A request of the administration carries the access token kept in memory.
+     * @input Token 'test-jwt-token'; GET /api/data.
+     * @output Header Authorization 'Bearer test-jwt-token'.
+     */
     it('adds the Authorization header when an access token exists', () => {
       authService.getAccessToken.and.returnValue('test-jwt-token');
 
@@ -116,6 +122,11 @@ describe('AuthTokenInterceptor', () => {
       req.flush({});
     });
 
+    /**
+     * @description The header has exactly the Bearer scheme the API (Sanctum) expects.
+     * @input Token 'abc.def.ghi'; GET /api/data.
+     * @output Header 'Bearer abc.def.ghi'.
+     */
     it('uses exactly the "Bearer <token>" format', () => {
       authService.getAccessToken.and.returnValue('abc.def.ghi');
 
@@ -126,6 +137,11 @@ describe('AuthTokenInterceptor', () => {
       req.flush({});
     });
 
+    /**
+     * @description Without a token (signed out, public calls) no header is sent.
+     * @input Token null; GET /api/public.
+     * @output No Authorization header.
+     */
     it('does NOT add the Authorization header when there is no token (null)', () => {
       authService.getAccessToken.and.returnValue(null);
 
@@ -136,6 +152,11 @@ describe('AuthTokenInterceptor', () => {
       req.flush({});
     });
 
+    /**
+     * @description An empty token counts as none - no empty Bearer header.
+     * @input Token ''; GET /api/public.
+     * @output No Authorization header.
+     */
     it('does NOT add the Authorization header when the token is an empty string', () => {
       authService.getAccessToken.and.returnValue('');
 
@@ -146,6 +167,11 @@ describe('AuthTokenInterceptor', () => {
       req.flush({});
     });
 
+    /**
+     * @description Writes carry the token too, not only reads.
+     * @input Token 'my-token'; POST, PUT and DELETE /api/resource.
+     * @output Each request has 'Bearer my-token'.
+     */
     it('adds the header to every method (POST, PUT, DELETE)', () => {
       authService.getAccessToken.and.returnValue('my-token');
 
@@ -160,6 +186,12 @@ describe('AuthTokenInterceptor', () => {
       });
     });
 
+    /**
+     * @description The token is added to a clone of the request (HttpRequest is immutable); the
+     *   sent request has it.
+     * @input Token 'token-x'; GET /api/data.
+     * @output The sent request has 'Bearer token-x'.
+     */
     it('does not mutate the original request object (immutable clone)', () => {
       authService.getAccessToken.and.returnValue('token-x');
       let capturedRequest: any;
@@ -175,6 +207,11 @@ describe('AuthTokenInterceptor', () => {
       req.flush({});
     });
 
+    /**
+     * @description The token is read once per request.
+     * @input Token 't'; GET /api/data.
+     * @output getAccessToken called once.
+     */
     it('calls getAccessToken exactly once per request', () => {
       authService.getAccessToken.and.returnValue('t');
 
@@ -191,6 +228,12 @@ describe('AuthTokenInterceptor', () => {
 
   describe('B) 401 handling — refresh flow', () => {
 
+    /**
+     * @description An expired access token (401) starts the refresh and the request is sent again
+     *   with the new token.
+     * @input Token 'expired-token'; GET /api/protected answered 401; refresh gives 'new-token'.
+     * @output One refresh; the retried request has 'Bearer new-token'.
+     */
     it('calls refreshAccessToken on a 401 response', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('expired-token');
       authService.refreshAccessToken.and.returnValue(of({ token: 'new-token' } as AuthSessionResponse));
@@ -209,6 +252,12 @@ describe('AuthTokenInterceptor', () => {
       retried.flush({ ok: true });
     }));
 
+    /**
+     * @description The caller gets the answer of the retried request - the refresh is invisible to
+     *   it.
+     * @input GET /api/resource answered 401; refresh ok; the retry answered {id: 42}.
+     * @output The subscriber receives {id: 42}.
+     */
     it('repeats the original request with the new token after a successful refresh', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('old-token');
       authService.refreshAccessToken.and.returnValue(of({ token: 'refreshed-token' } as AuthSessionResponse));
@@ -227,6 +276,11 @@ describe('AuthTokenInterceptor', () => {
       expect(responseData).toEqual({ id: 42 });
     }));
 
+    /**
+     * @description After a refresh the lock is released, so later requests go straight through.
+     * @input 401 + refresh + retry; then GET /api/data2 answered 200.
+     * @output refreshAccessToken called once in total.
+     */
     it('sets isRefreshing back to false after a successful refresh', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('old');
       authService.refreshAccessToken.and.returnValue(of({ token: 'new' } as AuthSessionResponse));
@@ -247,6 +301,11 @@ describe('AuthTokenInterceptor', () => {
       expect(authService.refreshAccessToken).toHaveBeenCalledTimes(1);
     }));
 
+    /**
+     * @description A successful answer never starts a refresh.
+     * @input GET /api/data answered 200.
+     * @output No refresh.
+     */
     it('does NOT call refreshAccessToken on a 200 response', () => {
       authService.getAccessToken.and.returnValue('valid-token');
 
@@ -263,6 +322,12 @@ describe('AuthTokenInterceptor', () => {
 
   describe('C) Refresh lock - queue of concurrent requests', () => {
 
+    /**
+     * @description Concurrent 401s share one refresh (the refresh token rotates - a second refresh
+     *   would fail).
+     * @input GET /api/a and /api/b both answered 401; the refresh finishes with 'fresh-token'.
+     * @output One refresh; both requests retried with 'Bearer fresh-token'.
+     */
     it('starts refreshAccessToken only once for two concurrent 401s', fakeAsync(() => {
       // Simulate two concurrent calls that both get 401
       const refreshSubject = new Subject<any>();
@@ -298,6 +363,12 @@ describe('AuthTokenInterceptor', () => {
       });
     }));
 
+    /**
+     * @description Requests waiting for the running refresh continue with its token and get their
+     *   own answers.
+     * @input GET /api/r1 and /api/r2 answered 401; refresh gives 'brand-new'; retries answered.
+     * @output r1 receives {from: 'r1'}, r2 receives {from: 'r2'}.
+     */
     it('gives the waiting requests the new token once the refresh finishes', fakeAsync(() => {
       const refreshSubject = new Subject<any>();
       authService.getAccessToken.and.returnValue('exp');
@@ -334,6 +405,11 @@ describe('AuthTokenInterceptor', () => {
 
   describe('D) Refresh failure', () => {
 
+    /**
+     * @description A failed refresh ends the session in the browser.
+     * @input GET /api/secured answered 401; the refresh errors with 401.
+     * @output clearAuthData called once.
+     */
     it('calls clearAuthData when the refresh fails', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('exp');
       authService.refreshAccessToken.and.returnValue(
@@ -350,6 +426,11 @@ describe('AuthTokenInterceptor', () => {
       expect(authService.clearAuthData).toHaveBeenCalledTimes(1);
     }));
 
+    /**
+     * @description After a failed refresh the user is sent to the sign-in page.
+     * @input GET /api/secured answered 401; the refresh errors with 401.
+     * @output router.navigate(['/auth/login']) once.
+     */
     it('navigates to /auth/login when the refresh fails', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('exp');
       authService.refreshAccessToken.and.returnValue(
@@ -366,6 +447,11 @@ describe('AuthTokenInterceptor', () => {
       expect(router.navigate).toHaveBeenCalledOnceWith(['/auth/login']);
     }));
 
+    /**
+     * @description A failed refresh releases the lock too, so the next 401 can try again.
+     * @input First 401 + failed refresh; then GET /api/b answered 401.
+     * @output refreshAccessToken called again for /api/b.
+     */
     it('sets isRefreshing back to false after a failure', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('exp');
       authService.refreshAccessToken.and.returnValue(
@@ -421,6 +507,11 @@ describe('AuthTokenInterceptor', () => {
       expect(authService.refreshAccessToken).toHaveBeenCalledTimes(1);
     }));
 
+    /**
+     * @description The caller receives the error of the refresh (not a hanging request).
+     * @input GET /api/x answered 401; the refresh errors with 403.
+     * @output The subscriber receives that 403 error.
+     */
     it('propagates the error to the caller after a failed refresh', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('exp');
       const refreshErr = makeError(403);
@@ -444,6 +535,11 @@ describe('AuthTokenInterceptor', () => {
 
   describe('E) Bypass URLs', () => {
 
+    /**
+     * @description Wrong credentials (401 of the sign-in) are shown to the user, not refreshed.
+     * @input POST /api/login answered 401.
+     * @output No refresh, no navigation; the caller gets 401.
+     */
     it('does NOT start the refresh flow on a 401 of the /login endpoint', fakeAsync(() => {
       authService.getAccessToken.and.returnValue(null);
 
@@ -476,6 +572,11 @@ describe('AuthTokenInterceptor', () => {
       expect(error.status).toBe(401);
     }));
 
+    /**
+     * @description A 401 of the refresh itself is never refreshed again (no loop).
+     * @input POST /api/refresh answered 401.
+     * @output No refresh, no navigation; the caller gets 401.
+     */
     it('does NOT start the refresh flow on a 401 of the /refresh endpoint', fakeAsync(() => {
       authService.getAccessToken.and.returnValue(null);
 
@@ -492,7 +593,13 @@ describe('AuthTokenInterceptor', () => {
       expect(error.status).toBe(401);
     }));
 
-it('documents the includes() behaviour when /login occurs inside the URL', fakeAsync(() => {
+    /**
+     * @description Only the sign-in paths are bypassed - a URL that merely contains 'login' in
+     *   another word is refreshed normally.
+     * @input Token 'tok'; GET /api/settings-login-info answered 401; refresh ok.
+     * @output refreshAccessToken called; the request retried.
+     */
+    it('documents the includes() behaviour when /login occurs inside the URL', fakeAsync(() => {
       // Checks that the substring match through includes('/login')
       // returns true for this URL and starts the refresh flow (shows the code behaviour).
       authService.getAccessToken.and.returnValue('tok');
@@ -520,6 +627,11 @@ it('documents the includes() behaviour when /login occurs inside the URL', fakeA
 
   describe('F) Non-401 errors', () => {
 
+    /**
+     * @description A missing permission (403) is not a session problem - no refresh.
+     * @input GET /api/forbidden answered 403.
+     * @output No refresh; the caller gets 403.
+     */
     it('propagates 403 Forbidden directly without a refresh', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('valid');
 
@@ -535,6 +647,11 @@ it('documents the includes() behaviour when /login occurs inside the URL', fakeA
       expect(caughtError.status).toBe(403);
     }));
 
+    /**
+     * @description A server error goes straight to the caller.
+     * @input GET /api/crash answered 500.
+     * @output No refresh; the caller gets 500.
+     */
     it('propagates 500 Internal Server Error without a refresh', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('valid');
 
@@ -550,6 +667,11 @@ it('documents the includes() behaviour when /login occurs inside the URL', fakeA
       expect(caughtError.status).toBe(500);
     }));
 
+    /**
+     * @description A missing record goes straight to the caller.
+     * @input GET /api/missing answered 404.
+     * @output No refresh; the caller gets 404.
+     */
     it('propagates 404 Not Found without a refresh', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('valid');
 
@@ -565,6 +687,11 @@ it('documents the includes() behaviour when /login occurs inside the URL', fakeA
       expect(caughtError.status).toBe(404);
     }));
 
+    /**
+     * @description Validation errors go straight to the form.
+     * @input POST /api/validate answered 422.
+     * @output No refresh; the caller gets 422.
+     */
     it('propagates 422 Unprocessable Entity without a refresh', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('valid');
 
@@ -580,6 +707,11 @@ it('documents the includes() behaviour when /login occurs inside the URL', fakeA
       expect(caughtError.status).toBe(422);
     }));
 
+    /**
+     * @description Other errors never end the session.
+     * @input GET /api/err answered 500.
+     * @output clearAuthData not called.
+     */
     it('does NOT call clearAuthData on a non-401 error', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('valid');
 
@@ -592,6 +724,11 @@ it('documents the includes() behaviour when /login occurs inside the URL', fakeA
       expect(authService.clearAuthData).not.toHaveBeenCalled();
     }));
 
+    /**
+     * @description Other errors never send the user to the sign-in page.
+     * @input GET /api/err answered 403.
+     * @output router.navigate not called.
+     */
     it('does NOT navigate on a non-401 error', fakeAsync(() => {
       authService.getAccessToken.and.returnValue('valid');
 
@@ -611,10 +748,20 @@ it('documents the includes() behaviour when /login occurs inside the URL', fakeA
 
   describe('G) Smoke', () => {
 
+    /**
+     * @description The interceptor can be created with its dependencies.
+     * @input TestBed with AuthService and Router mocks.
+     * @output A truthy instance.
+     */
     it('should be created', () => {
       expect(interceptorInst).toBeTruthy();
     });
 
+    /**
+     * @description A public request without a token passes through untouched.
+     * @input Token null; GET /api/open answered {hello: 'world'}.
+     * @output The subscriber receives {hello: 'world'}.
+     */
     it('handles a request without a token and without an error', () => {
       authService.getAccessToken.and.returnValue(null);
 

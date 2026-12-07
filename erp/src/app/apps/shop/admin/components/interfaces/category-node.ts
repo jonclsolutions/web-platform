@@ -1,3 +1,14 @@
+/**
+ * @file category-node.ts
+ * @path src/app/apps/shop/admin/components/interfaces/category-node.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description A category of the e-shop as a node of the category tree of the admin, with the
+ *   UI state of the tree (editing, expanded, loading) and the counts of products.
+ * @dependencies None (plain types).
+ */
+
 export interface CategoryNode {
   id: number;
   name: string;

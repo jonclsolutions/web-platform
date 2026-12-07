@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_12_04_000000_times_to_utc.php
- * @path database/migrations/2026_12_04_000000_times_to_utc.php
+ * @path api/database/migrations/2026_12_04_000000_times_to_utc.php
  * @project JS web-platform
  * @author JS
  * @created 2026

@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_11_30_000000_shop_footer_copyright_option.php
- * @path api/app/Apps/Shop/Database/Migrations/2026_11_30_000000_shop_footer_copyright_option.php
+ * @path app/Apps/Shop/Database/Migrations/2026_11_30_000000_shop_footer_copyright_option.php
  * @project JS web-platform
  * @author JS
  * @created 2026

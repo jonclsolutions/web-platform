@@ -129,7 +129,7 @@
   margin-bottom: 20px;
 }
 
-/* innerHTML content */
+/* The description: blocks of plain text of the admin, each with an optional heading */
 .job-desc-body {
   font-size: 0.96rem;
   line-height: 1.8;
@@ -144,17 +144,7 @@
 }
 .job-desc-block:last-child { margin-bottom: 0; }
 
-::ng-deep .job-desc-body p { margin-bottom: 16px; }
-::ng-deep .job-desc-body strong { color: var(--color-white); font-weight: 600; }
-::ng-deep .job-desc-body ul { padding-left: 20px; margin-bottom: 16px; }
-::ng-deep .job-desc-body li { margin-bottom: 6px; }
-::ng-deep .job-desc-body h3,
-::ng-deep .job-desc-body h4 {
-  font-family: var(--ff-display);
-  color: var(--color-white);
-  margin: 24px 0 10px;
-  font-weight: 700;
-}
+.job-desc-body strong { color: var(--color-white); font-weight: 600; }
 
 /* Contact under the description */
 .job-contact-strip {

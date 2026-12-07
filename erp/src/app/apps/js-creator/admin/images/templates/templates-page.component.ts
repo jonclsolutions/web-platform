@@ -27,7 +27,6 @@
  */
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Injector, OnDestroy, OnInit, inject } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -70,8 +69,8 @@ type SortKey = 'updated' | 'created' | 'name';
 @Component({
   selector: 'app-js-creator-templates-page',
   standalone: true,
-  imports: [AdminDatePipe, 
-    DatePipe, FormsModule, PageHeaderComponent, AdminModalComponent, RowButtonBuilderComponent, IconComponent, QuotaBarComponent, SizePickerComponent,
+  imports: [AdminDatePipe,
+    FormsModule, PageHeaderComponent, AdminModalComponent, RowButtonBuilderComponent, IconComponent, QuotaBarComponent, SizePickerComponent,
     CreatorIconComponent, ImportDialogComponent,
   ],
   templateUrl: './templates-page.component.html',

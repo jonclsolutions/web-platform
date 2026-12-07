@@ -23,7 +23,6 @@
  */
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subscription, forkJoin } from 'rxjs';
@@ -91,8 +90,8 @@ const MAX_SELECTION = 200;
 @Component({
   selector: 'app-js-creator-outputs-page',
   standalone: true,
-  imports: [AdminDatePipe, 
-    DatePipe, FormsModule, PageHeaderComponent, AdminModalComponent, RowButtonBuilderComponent, IconComponent, FolderTreeComponent,
+  imports: [AdminDatePipe,
+    FormsModule, PageHeaderComponent, AdminModalComponent, RowButtonBuilderComponent, IconComponent, FolderTreeComponent,
     QuotaBarComponent, CreatorIconComponent,
   ],
   templateUrl: './outputs-page.component.html',

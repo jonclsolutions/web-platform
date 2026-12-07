@@ -1,24 +1,31 @@
 """
 @file embed_services.py
+@path erp/tools/images/embed_services.py
 @project JS web-platform
+@author JS
+@created 2026
 @description Replaces the green-screen areas in the "services" SVG illustrations with real
              screenshots, embedded as base64 WebP (SVG loaded via <img> must not reference
              external files). Each screenshot is scaled to 2x the size of its screen area
              (sharp on retina) and cropped from the top by the SVG itself
              (preserveAspectRatio="xMidYMin slice" + the existing clipPath).
              Missing screenshots are skipped - that screen simply stays green.
+             A tool of the developer - it lives outside src/assets, so the build never publishes it.
 @usage       pip install pillow
-             Put this script next to the SVGs and screenshots, then: python3 embed_services.py
+             python3 erp/tools/images/embed_services.py [folder]
+             (folder of the SVGs and screenshots, default erp/src/assets/images/services)
              Output: services-*-final.svg (originals are left untouched).
+@dependencies Pillow; services-*.svg and the localhost_4200_admin_*.png screenshots of the folder.
 """
 import base64
 import io
 import re
+import sys
 from pathlib import Path
 
 from PIL import Image
 
-HERE = Path(__file__).parent
+HERE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "src/assets/images/services"
 
 # SVG file -> { clipPath id of the green screen : screenshot file }
 MAPPING = {

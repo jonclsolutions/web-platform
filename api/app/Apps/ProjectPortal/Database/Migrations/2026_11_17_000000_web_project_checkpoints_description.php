@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_11_17_000000_web_project_checkpoints_description.php
- * @path api/app/Apps/ProjectPortal/Database/Migrations/2026_11_17_000000_web_project_checkpoints_description.php
+ * @path app/Apps/ProjectPortal/Database/Migrations/2026_11_17_000000_web_project_checkpoints_description.php
  * @project JS web-platform
  * @author JS
  * @created 2026

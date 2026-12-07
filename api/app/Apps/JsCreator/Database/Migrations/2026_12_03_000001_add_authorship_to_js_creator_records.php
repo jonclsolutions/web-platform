@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_12_03_000001_add_authorship_to_js_creator_records.php
- * @path api/app/Apps/JsCreator/Database/Migrations/2026_12_03_000001_add_authorship_to_js_creator_records.php
+ * @path app/Apps/JsCreator/Database/Migrations/2026_12_03_000001_add_authorship_to_js_creator_records.php
  * @project JS web-platform
  * @author JS
  * @created 2026

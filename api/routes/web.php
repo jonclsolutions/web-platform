@@ -1,6 +1,6 @@
 <?php
 /**
- * @file routes/web.php
+ * @file web.php
  * @path routes/web.php
  * @project JS web-platform
  * @author JS

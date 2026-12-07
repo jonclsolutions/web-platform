@@ -38,10 +38,13 @@ use Illuminate\Support\Facades\Route;
 */
 Route::prefix('shop/public')->group(function () {
 
-    Route::get('status', [ShopPublicController::class, 'getStatus']);
-    Route::get('settings', [ShopSiteSettingController::class, 'publicShow']);
+    // The shared per-IP bucket of the public reads (statuses, languages, legal documents).
+    Route::get('status', [ShopPublicController::class, 'getStatus'])->middleware('throttle:600,1,public-read');
+    Route::get('settings', [ShopSiteSettingController::class, 'publicShow'])->middleware('throttle:600,1,public-read');
 
-    Route::middleware('shop.active')->group(function () {
+    // The catalogue: a page of the shop asks for several lists at once (products, categories,
+    // methods) and every filter or page asks again - per IP, a flood stops before the database.
+    Route::middleware(['shop.active', 'throttle:120,1,public-shop-content'])->group(function () {
         Route::get('products', [ShopProductController::class, 'publicIndex']);
         Route::get('products/{slugOrId}', [ShopProductController::class, 'publicShow']);
         Route::get('products/{id}/check-stock', [ShopPublicController::class, 'checkStock'])

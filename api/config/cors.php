@@ -1,6 +1,6 @@
 <?php
 /**
- * @file config/cors.php
+ * @file cors.php
  * @path config/cors.php
  * @project JS web-platform
  * @author JS

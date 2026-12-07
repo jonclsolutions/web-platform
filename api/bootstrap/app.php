@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @file bootstrap/app.php
+ * @file app.php
  * @path bootstrap/app.php
  * @project JS web-platform
  * @author JS

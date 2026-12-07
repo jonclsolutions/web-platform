@@ -8,8 +8,9 @@
  *   (parseLegalText - paragraphs, bullet lists, links) - built from elements, never from HTML, so
  *   nothing the admin writes can run in the page. A link to another site opens in a new tab.
  * @usage `<app-legal-text [content]="section.content" />` - the public legal pages, the document
- *   dialog and the preview / archive of the admin; the look comes from the host (p, ul, a).
- * @dependencies parseLegalText.
+ *   dialog and the preview / archive of the admin; the look comes from the host (p, ul, a) - the
+ *   spacing of the blocks through --legal-text-block-margin / --legal-text-list-indent.
+ * @dependencies parseLegalText, legal-text.component.css.
  */
 
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
@@ -21,6 +22,7 @@ import { LegalBlock, parseLegalText } from './legal-text';
   standalone: true,
   imports: [NgTemplateOutlet],
   templateUrl: './legal-text.component.html',
+  styleUrl: './legal-text.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LegalTextComponent {

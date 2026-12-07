@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * @file DocumentTypeController.php
+ * @path app/Http/Controllers/Api/Legal/DocumentTypeController.php
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description The legal document types for the admin (GET, the tabs of Core → Právní dokumenty).
+ * @dependencies DocumentType, RespondsWithData (Controller).
+ */
+
 namespace App\Http\Controllers\Api\Legal;
 
 use App\Http\Controllers\Controller;

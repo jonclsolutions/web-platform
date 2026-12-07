@@ -1,3 +1,14 @@
+/**
+ * @file orders.interface.ts
+ * @path src/app/apps/shop/admin/orders/orders.interface.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description Types of the orders of the e-shop admin: an order with its contact snapshot,
+ *   items, payments and the customer, as the API answers them.
+ * @dependencies None (plain types).
+ */
+
 export interface Order {
   id?: number;
   order_number?: string;

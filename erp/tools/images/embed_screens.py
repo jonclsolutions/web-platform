@@ -1,15 +1,22 @@
 """
 @file embed_screens.py
-@description Embeds the screenshots into the hero mockup SVGs as base64 data URIs
-             (an SVG in <img> must not load external files). The images are resized
-             and converted to WebP first to keep the size down.
-@usage pip install pillow   &&   python3 embed_screens.py
+@path erp/tools/images/embed_screens.py
+@project JS web-platform
+@author JS
+@created 2026
+@description Embeds the screenshots into the hero mockup SVGs of the home page as base64 data
+             URIs (an SVG in <img> must not load external files). The images are resized and
+             converted to WebP first to keep the size down. A tool of the developer - it lives
+             outside src/assets, so the build never publishes it.
+@usage pip install pillow   &&   python3 erp/tools/images/embed_screens.py [folder]
+       (folder of the SVGs and screenshots, default erp/src/assets/images/home)
+@dependencies Pillow; hero-mockup-*.svg and the dashboard_sc_*.png screenshots of the folder.
 """
-import base64, io, re
+import base64, io, re, sys
 from pathlib import Path
 from PIL import Image
 
-HERE = Path(__file__).parent
+HERE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "src/assets/images/home"
 SVGS = ["hero-mockup-cs.svg", "hero-mockup-en.svg"]
 # file -> max width in px (2x the screen size in the SVG for retina displays)
 SCREENS = {"dashboard_sc_desktop.png": 1160, "dashboard_sc_mobil.png": 344}

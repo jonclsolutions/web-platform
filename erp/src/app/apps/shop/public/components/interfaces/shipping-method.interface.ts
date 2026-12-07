@@ -1,3 +1,14 @@
+/**
+ * @file shipping-method.interface.ts
+ * @path src/app/apps/shop/public/components/interfaces/shipping-method.interface.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description A shipping method of the public checkout of the e-shop (with the countries it
+ *   delivers to).
+ * @dependencies None (plain types).
+ */
+
 export interface ShippingMethod {
   id: number;
   name: string;

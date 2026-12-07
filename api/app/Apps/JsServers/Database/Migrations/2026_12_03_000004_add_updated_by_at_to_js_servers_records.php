@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_12_03_000004_add_updated_by_at_to_js_servers_records.php
- * @path api/app/Apps/JsServers/Database/Migrations/2026_12_03_000004_add_updated_by_at_to_js_servers_records.php
+ * @path app/Apps/JsServers/Database/Migrations/2026_12_03_000004_add_updated_by_at_to_js_servers_records.php
  * @project JS web-platform
  * @author JS
  * @created 2026

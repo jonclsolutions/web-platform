@@ -1,7 +1,7 @@
 <?php
 /**
  * @file ShopBaseDataSeeder.php
- * @path api/app/Apps/Shop/Database/Seeders/ShopBaseDataSeeder.php
+ * @path app/Apps/Shop/Database/Seeders/ShopBaseDataSeeder.php
  * @project JS web-platform
  * @author JS
  * @created 2026

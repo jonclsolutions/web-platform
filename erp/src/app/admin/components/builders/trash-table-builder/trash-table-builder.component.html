@@ -104,7 +104,7 @@
                       }
                     }
 @case ('link') {
-<a [href]="getCellValue(item, col)" target="_blank">{{ getCellValue(item, col) }}</a>
+<a [href]="getCellValue(item, col)" target="_blank" rel="noopener noreferrer">{{ getCellValue(item, col) }}</a>
                     }
 @default {
                       <!-- A status / priority / severity column: its text in a soft coloured label. -->

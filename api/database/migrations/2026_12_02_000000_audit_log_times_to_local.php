@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_12_02_000000_audit_log_times_to_local.php
- * @path database/migrations/2026_12_02_000000_audit_log_times_to_local.php
+ * @path api/database/migrations/2026_12_02_000000_audit_log_times_to_local.php
  * @project JS web-platform
  * @author JS
  * @created 2026

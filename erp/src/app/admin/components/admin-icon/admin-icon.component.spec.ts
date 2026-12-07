@@ -37,8 +37,8 @@ describe('AdminIconComponent', () => {
   });
 
   /**
-   * @description The icons of the dashboards and of the export formats (formerly SVG inserted as
-   *   HTML) are drawn by the template - every one has its shapes.
+   * @description The icons of the dashboards and of the export formats are drawn by the template
+   *   (no SVG inserted as HTML) - every one has its shapes.
    * @input names activity, download, braces, clipboard, inbox, legal, link, mail, package, scale, server, table, ticket
    * @output each svg has at least one shape; table: rect + 4 lines; package: path + polyline + line;
    *   activity (Stav systému): one polyline; download: path + polyline + line; server (JS Servery): 2 rects + 2 lines

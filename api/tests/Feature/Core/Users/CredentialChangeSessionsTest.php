@@ -2,7 +2,7 @@
 
 /**
  * @file CredentialChangeSessionsTest.php
- * @path tests/Feature/Core/Users/CredentialChangeSessionsTest.php
+ * @path api/tests/Feature/Core/Users/CredentialChangeSessionsTest.php
  * @project JS web-platform
  * @author JS
  * @created 2026

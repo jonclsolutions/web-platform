@@ -1,7 +1,7 @@
 <?php
 /**
  * @file BookingBaseDataSeeder.php
- * @path api/app/Apps/Booking/Database/Seeders/BookingBaseDataSeeder.php
+ * @path app/Apps/Booking/Database/Seeders/BookingBaseDataSeeder.php
  * @project JS web-platform
  * @author JS
  * @created 2026

@@ -6,7 +6,8 @@
     @created: 2025
     @description: Template of the contact component.
 -->
-<div *ngIf="t">
+@if (t) {
+<div>
 
 <div class="contact-page">
 <aside class="panel-left">
@@ -163,7 +164,7 @@ class="field-input textarea"
 <span class="checkbox-box" aria-hidden="true"></span>
 <span class="checkbox-text">
                 {{ t.labels?.gdpr_consent }}
-<a routerLink="/privacy-policy" target="_blank" class="gdpr-link">{{ t.labels?.gdpr_link }}</a>
+<a routerLink="/privacy-policy" target="_blank" rel="noopener" class="gdpr-link">{{ t.labels?.gdpr_link }}</a>
 <span class="req"> *</span>
 </span>
 </label>
@@ -208,3 +209,4 @@ class="submit-btn"
 
 </div>
 </div>
+}

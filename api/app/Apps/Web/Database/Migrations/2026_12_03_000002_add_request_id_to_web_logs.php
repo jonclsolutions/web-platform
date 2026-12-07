@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_12_03_000002_add_request_id_to_web_logs.php
- * @path api/app/Apps/Web/Database/Migrations/2026_12_03_000002_add_request_id_to_web_logs.php
+ * @path app/Apps/Web/Database/Migrations/2026_12_03_000002_add_request_id_to_web_logs.php
  * @project JS web-platform
  * @author JS
  * @created 2026

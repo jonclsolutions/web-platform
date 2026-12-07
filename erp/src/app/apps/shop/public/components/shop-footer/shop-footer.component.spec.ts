@@ -59,8 +59,7 @@ describe('ShopFooterComponent', () => {
   });
 
   /**
-   * @description The language switcher sits in the bottom bar (moved from the header 2026-11),
-   *   named by the shop translation.
+   * @description The language switcher sits in the bottom bar, named by the shop translation.
    * @input translations footer.language_label 'Language'; languages cz / en.
    * @output .footer-bottom contains the switcher button with aria-label 'Language'; opened, two
    *   languages.

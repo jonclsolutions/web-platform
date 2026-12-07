@@ -164,19 +164,19 @@ Route::middleware(['auth:sanctum', 'throttle:300,1,js-creator'])->prefix('js-cre
 
 // ── js-creator/files (signed URLs of WorkspaceFiles only; relative signature) ───────
 Route::get('js-creator/files/assets/{id}/{variant}', [FileController::class, 'asset'])
-    ->middleware('signed:relative')->whereNumber('id')->whereIn('variant', ['original', 'thumb', 'download'])
+    ->middleware(['signed:relative', 'throttle:1200,1,signed-files'])->whereNumber('id')->whereIn('variant', ['original', 'thumb', 'download'])
     ->name('js-creator.files.asset');
 Route::get('js-creator/files/fonts/{id}', [FileController::class, 'font'])
-    ->middleware('signed:relative')->whereNumber('id')
+    ->middleware(['signed:relative', 'throttle:1200,1,signed-files'])->whereNumber('id')
     ->name('js-creator.files.font');
 Route::get('js-creator/files/templates/{id}', [FileController::class, 'template'])
-    ->middleware('signed:relative')->whereNumber('id')
+    ->middleware(['signed:relative', 'throttle:1200,1,signed-files'])->whereNumber('id')
     ->name('js-creator.files.template');
 Route::get('js-creator/files/blocks/{id}', [FileController::class, 'block'])
-    ->middleware('signed:relative')->whereNumber('id')
+    ->middleware(['signed:relative', 'throttle:1200,1,signed-files'])->whereNumber('id')
     ->name('js-creator.files.block');
 Route::get('js-creator/files/outputs/{id}/{variant}', [FileController::class, 'output'])
-    ->middleware('signed:relative')->whereNumber('id')->whereIn('variant', ['original', 'thumb', 'download'])
+    ->middleware(['signed:relative', 'throttle:1200,1,signed-files'])->whereNumber('id')->whereIn('variant', ['original', 'thumb', 'download'])
     ->name('js-creator.files.output');
 Route::get('js-creator/files/zip', [FileController::class, 'zip'])
     ->middleware(['signed:relative', 'throttle:20,1,js-creator-zip-file'])

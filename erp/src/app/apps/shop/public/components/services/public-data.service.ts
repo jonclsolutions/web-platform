@@ -1,5 +1,5 @@
 /**
- * @file shop-public.service.ts
+ * @file public-data.service.ts
  * @path src/app/apps/shop/public/components/services/public-data.service.ts
  * @project JS web-platform
  * @author JS

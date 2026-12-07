@@ -1,6 +1,6 @@
 /**
  * @file table-buttons.ts
- * @path src/app/admin/shared/interfaces/table-buttons.ts
+ * @path src/app/shared/interfaces/table-buttons.ts
  * @project JS web-platform
  * @author JS
  * @created 2025

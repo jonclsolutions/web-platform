@@ -4,6 +4,7 @@
 # @path docs/scripts/generate-ssh.sh
 # @project JS web-platform
 # @author JS
+# @created 2026
 # @description Generates the Ed25519 deploy key pair.
 # @usage bash docs/scripts/generate-ssh.sh [target-dir]   (default: ~/.ssh)
 # =============================================================================

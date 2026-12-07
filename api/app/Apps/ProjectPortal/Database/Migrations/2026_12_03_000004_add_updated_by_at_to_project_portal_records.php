@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_12_03_000004_add_updated_by_at_to_project_portal_records.php
- * @path api/app/Apps/ProjectPortal/Database/Migrations/2026_12_03_000004_add_updated_by_at_to_project_portal_records.php
+ * @path app/Apps/ProjectPortal/Database/Migrations/2026_12_03_000004_add_updated_by_at_to_project_portal_records.php
  * @project JS web-platform
  * @author JS
  * @created 2026

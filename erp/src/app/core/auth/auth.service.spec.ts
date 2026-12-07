@@ -165,13 +165,6 @@ describe('AuthService', () => {
     });
 
     /**
-     * @description Fallbacks: user_login_id when id is missing, no role for an empty / missing
-     *   list, an empty permission list when missing; getUserPermissions returns a copy.
-     * @input user {user_login_id: 99}, user_roles [] and no user_permissions.
-     * @output id '99', role null, permissions [] (also set to PermissionService); mutating the
-     *   returned array changes nothing.
-     */
-    /**
      * @description The applications switched on in the installation come with the session: an
      *   application not listed is off; without the list (an older API) or without a session every
      *   application counts as on; the stored list is a copy of the answer.
@@ -193,6 +186,13 @@ describe('AuthService', () => {
       service.clearAuthData();
     });
 
+    /**
+     * @description Fallbacks: user_login_id when id is missing, no role for an empty / missing
+     *   list, an empty permission list when missing; getUserPermissions returns a copy.
+     * @input user {user_login_id: 99}, user_roles [] and no user_permissions.
+     * @output id '99', role null, permissions [] (also set to PermissionService); mutating the
+     *   returned array changes nothing.
+     */
     it('uses the fallbacks of the answer', () => {
       logIn(session({ user: { user_login_id: 99, user_email: 'a@b.cz' }, user_roles: [], user_permissions: undefined }));
       expect<unknown[]>([service.getUserId(), service.getUserRole()]).toEqual(['99', null]);

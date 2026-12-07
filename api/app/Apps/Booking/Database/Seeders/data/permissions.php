@@ -1,7 +1,7 @@
 <?php
 /**
  * @file permissions.php
- * @path api/app/Apps/Booking/Database/Seeders/data/permissions.php
+ * @path app/Apps/Booking/Database/Seeders/data/permissions.php
  * @project JS web-platform
  * @author JS
  * @created 2026

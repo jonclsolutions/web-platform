@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\Route;
 
 // Maintenance and the global pause (always answers - the maintenance page asks it).
 Route::get('booking/public/status', [BookingMaintenanceController::class, 'publicStatus'])
-    ->middleware('throttle:60,1');
+    ->middleware('throttle:600,1,public-read');
 
 Route::prefix('booking/public')->middleware('booking.active')->group(function () {
     // Public events, one event (slug of a public one / link token of any one), its free times.

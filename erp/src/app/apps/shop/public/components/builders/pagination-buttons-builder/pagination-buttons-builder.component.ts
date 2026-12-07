@@ -30,6 +30,12 @@ export class PaginationButtonsBuilderComponent {
   
   /** The total number of pages available */
   @Input() totalPages: number = 1;
+
+  /** @description Accessible name of the "previous page" arrow (a text of the shop translation). */
+  @Input() previousLabel: string | null | undefined = '';
+
+  /** @description Accessible name of the "next page" arrow (a text of the shop translation). */
+  @Input() nextLabel: string | null | undefined = '';
   
   /** Event emitted when a user selects a new page */
   @Output() pageChange = new EventEmitter<number>();

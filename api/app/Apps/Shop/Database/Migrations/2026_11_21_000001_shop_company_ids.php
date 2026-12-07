@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_11_21_000001_shop_company_ids.php
- * @path api/app/Apps/Shop/Database/Migrations/2026_11_21_000001_shop_company_ids.php
+ * @path app/Apps/Shop/Database/Migrations/2026_11_21_000001_shop_company_ids.php
  * @project JS web-platform
  * @author JS
  * @created 2026

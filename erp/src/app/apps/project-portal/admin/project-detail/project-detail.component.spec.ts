@@ -468,6 +468,8 @@ describe('ProjectDetailComponent', () => {
      *   removal asks first and drops the account (and its shown password); cancelled / busy /
      *   no permission send nothing; failures clear the busy flag.
      * @input  reset klient confirm true → meta.password 'New12345abcd'; remove klient confirm false, then true; guards; failures
+     * @output POST …/accounts/11/password, revealed password, active_sessions 0; DELETE …/accounts/11 only after the
+     *   confirmation, list [12], revealed password cleared; busy / no permission send nothing; failures reset the busy flag
      */
     it('resets the password of an account and removes an account', fakeAsync(async () => {
       init();

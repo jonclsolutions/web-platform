@@ -1,3 +1,14 @@
+/**
+ * @file input-definiton.ts
+ * @path src/app/shared/interfaces/input-definiton.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description InputDefinition - one field of a form of FormBuilderComponent (type, label,
+ *   validation, options, upload profile, visibility).
+ * @dependencies UploadProfile (shared/utils/upload-rules).
+ */
+
 import { UploadProfile } from '../utils/upload-rules';
 
 export interface InputDefinition {

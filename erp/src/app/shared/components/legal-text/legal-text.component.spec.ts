@@ -6,7 +6,7 @@
  * @created 2026
  * @description Unit tests of parseLegalText / LegalTextComponent: paragraphs and line breaks,
  *   bullet lists, links ([text](url), bare https, mailto, tel, site address), refused schemes
- *   stay text, no HTML is inserted.
+ *   stay text, no HTML is inserted; spacing through the custom properties of the host.
  * @dependencies LegalTextComponent, parseLegalText, Angular TestBed.
  */
 
@@ -60,5 +60,28 @@ describe('LegalTextComponent', () => {
     expect(el.querySelector('p')!.textContent!.trim()).toBe('<b>bold</b>');
     const a = el.querySelector('li a') as HTMLAnchorElement;
     expect([a.textContent, a.getAttribute('href'), a.target, a.rel]).toEqual(['site', 'https://example.com', '_blank', 'noopener noreferrer']);
+  });
+
+  /**
+   * @description The spacing of the blocks is the browser default unless the host sets the custom
+   *   properties - the admin preview makes it compact without reaching into the component.
+   * @input "A\n\n- x" in a host with font-size 10px; then --legal-text-block-margin 0px 0px 5px
+   *   and --legal-text-list-indent 12px on the host.
+   * @output p margin 10px top; ul padding-left 40px; then p margin 0px top / 5px bottom and ul
+   *   padding-left 12px.
+   */
+  it('takes the spacing of the blocks from the custom properties of the host', () => {
+    const fixture = TestBed.createComponent(LegalTextComponent);
+    fixture.componentRef.setInput('content', 'A\n\n- x');
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    host.style.fontSize = '10px';
+    const p = () => getComputedStyle(host.querySelector('p')!);
+    const ul = () => getComputedStyle(host.querySelector('ul')!);
+    expect([p().marginTop, ul().paddingLeft]).toEqual(['10px', '40px']);
+
+    host.style.setProperty('--legal-text-block-margin', '0px 0px 5px');
+    host.style.setProperty('--legal-text-list-indent', '12px');
+    expect([p().marginTop, p().marginBottom, ul().paddingLeft]).toEqual(['0px', '5px', '12px']);
   });
 });

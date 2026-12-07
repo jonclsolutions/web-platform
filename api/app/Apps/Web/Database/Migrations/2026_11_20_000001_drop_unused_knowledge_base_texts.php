@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_11_20_000001_drop_unused_knowledge_base_texts.php
- * @path api/app/Apps/Web/Database/Migrations/2026_11_20_000001_drop_unused_knowledge_base_texts.php
+ * @path app/Apps/Web/Database/Migrations/2026_11_20_000001_drop_unused_knowledge_base_texts.php
  * @project JS web-platform
  * @author JS
  * @created 2026

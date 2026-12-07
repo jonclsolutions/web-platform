@@ -1,3 +1,14 @@
+/**
+ * @file products.interface.ts
+ * @path src/app/apps/shop/admin/products/products.interface.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description Types of the products of the e-shop admin: a product with its prices, variants,
+ *   images, categories and supplier, as the API answers them and the form sends them.
+ * @dependencies None (plain types).
+ */
+
 export interface ProductImage {
   [key: string]: any;
   id?: number;

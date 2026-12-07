@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_11_30_000011_web_form_consents.php
- * @path api/app/Apps/Web/Database/Migrations/2026_11_30_000011_web_form_consents.php
+ * @path app/Apps/Web/Database/Migrations/2026_11_30_000011_web_form_consents.php
  * @project JS web-platform
  * @author JS
  * @created 2026

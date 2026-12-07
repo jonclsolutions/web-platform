@@ -1,7 +1,7 @@
 <?php
 /**
  * @file StoreCookieConsentRequest.php
- * @path app/Http/Requests/Web/CookieConsent/StoreCookieConsentRequest.php
+ * @path app/Http/Requests/Legal/CookieConsent/StoreCookieConsentRequest.php
  * @project JS web-platform
  * @author JS
  * @created 2026

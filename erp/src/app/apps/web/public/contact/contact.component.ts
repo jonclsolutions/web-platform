@@ -17,7 +17,6 @@
  *   phone-number
  */
 import { Component, ChangeDetectionStrategy, ViewChild, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { BasePublicComponent } from '../../../../public/base-public.component';
@@ -35,7 +34,7 @@ import { RevealTextDirective } from '../motion/reveal-text.directive';
 @Component({
 selector: 'app-contact',
 standalone: true,
-imports: [CommonModule, RouterModule, ReactiveFormsModule, MultiFileUploadComponent, CaptchaComponent, RevealDirective, RevealTextDirective],
+imports: [RouterModule, ReactiveFormsModule, MultiFileUploadComponent, CaptchaComponent, RevealDirective, RevealTextDirective],
 templateUrl: './contact.component.html',
 styleUrls: ['../shared-styles/form-fields.css', './contact.component.css'],
 changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_11_07_000001_add_sales_order_email_template.php
- * @path api/app/Apps/ProjectPortal/Database/Migrations/2026_11_07_000001_add_sales_order_email_template.php
+ * @path app/Apps/ProjectPortal/Database/Migrations/2026_11_07_000001_add_sales_order_email_template.php
  * @project JS web-platform
  * @author JS
  * @created 2026

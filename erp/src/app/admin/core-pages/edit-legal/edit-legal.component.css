@@ -202,15 +202,9 @@
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, var(--color-black) 70%, transparent);
   mask-image: linear-gradient(to bottom, var(--color-black) 70%, transparent);
-}
-
-/* the paragraphs / lists are drawn by app-legal-text (its own view - reached with ::ng-deep) */
-.section-content-preview ::ng-deep :is(p, ul) {
-  margin: 0 0 0.5em;
-}
-
-.section-content-preview ::ng-deep ul {
-  padding-left: 1.2em;
+  /* the paragraphs / lists are drawn by app-legal-text - compact spacing through its custom properties */
+  --legal-text-block-margin: 0 0 0.5em;
+  --legal-text-list-indent: 1.2em;
 }
 
 .section-edit-header {
@@ -640,6 +634,11 @@
   background: var(--color-white);
   border: 1px dashed var(--color-zinc-300);
   border-radius: 12px;
+  /* compact headings of app-legal-document-sections through its custom properties */
+  --legal-h2-size: 0.95rem;
+  --legal-h3-size: 0.95rem;
+  --legal-h2-margin: 14px 0 6px;
+  --legal-h3-margin: 14px 0 6px;
 }
 
 .legal-preview-title {
@@ -649,11 +648,6 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-zinc-500);
-}
-
-.legal-preview ::ng-deep :is(h2, h3) {
-  font-size: 0.95rem;
-  margin: 14px 0 6px;
 }
 
 /* Phones: the actions go under the heading, the state rows stack. */

@@ -4,6 +4,7 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
+    @description: Look of the action menu of a page (button, arrow, list below).
     @note: Visually derived 1:1 from `.bulk-actions-dropdown` / `.bulk-actions-menu` in
         table-style.css - the same look (rounding, muted colors, #18181b as the accent of
         the active state), so the user recognizes the same behaviour (button -> arrow ->

@@ -1,6 +1,6 @@
 /**
- * @file page-title.strategy.ts
- * @path src/app/shared/services/page-title.strategy.ts
+ * @file page-title.strategy.service.ts
+ * @path src/app/shared/services/page-title.strategy.service.ts
  * @project JS web-platform
  * @author JS
  * @created 2026

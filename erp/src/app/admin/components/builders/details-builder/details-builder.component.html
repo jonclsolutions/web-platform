@@ -40,7 +40,7 @@
 @if (getValueByPath(itemData, column.key); as fileUrl) {
 <div>
 <div class="file-actions">
-<a [href]="getViewUrl(fileUrl)" target="_blank" class="btn-action view">📄 {{ strings.view }}</a>
+<a [href]="getViewUrl(fileUrl)" target="_blank" rel="noopener noreferrer" class="btn-action view">📄 {{ strings.view }}</a>
 <button type="button" (click)="downloadFile(fileUrl)" class="btn-action download">
                               📥 {{ strings.download }}
 </button>

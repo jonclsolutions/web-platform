@@ -44,7 +44,9 @@
         "sort_name": "Název",
         "sort_price": "Cena",
         "sort_newest": "Nejnovější",
-        "empty_state": "Nebyly nalezeny žádné produkty odpovídající výběru."
+        "empty_state": "Nebyly nalezeny žádné produkty odpovídající výběru.",
+        "pagination_previous": "Předchozí stránka",
+        "pagination_next": "Další stránka"
     },
     "product_card": {
         "featured_badge": "Tip",

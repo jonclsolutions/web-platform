@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @file routes/api.php
+ * @file api.php
  * @path routes/api.php
  * @project JS web-platform
  * @author JS
@@ -81,13 +81,13 @@ Route::middleware('throttle:600,1,public-read')->group(function () {
 
 // Attachment rules of every upload (allowed types, limits) - the same AttachmentPolicy the
 // requests validate with; the frontend uses it for the file picker and the hints.
-Route::get('upload-rules', [UploadRulesController::class, 'index'])->middleware('throttle:60,1');
+Route::get('upload-rules', [UploadRulesController::class, 'index'])->middleware('throttle:600,1,public-read');
 
 // Violation reports of the Content-Security-Policy of the SPA (report-uri in deploy/docker/Caddyfile).
 Route::post('csp-report', [CspReportController::class, 'store'])->middleware('throttle:20,1,csp-report');
 
 // Release of the running code - checked by the deploy smoke test (deploy/docker, APP_VERSION).
-Route::get('version', VersionController::class)->middleware('throttle:60,1');
+Route::get('version', VersionController::class)->middleware('throttle:60,1,version');
 
 /*
 |--------------------------------------------------------------------------
@@ -96,7 +96,7 @@ Route::get('version', VersionController::class)->middleware('throttle:60,1');
 */
 // Release notes of an application that publishes them (AppManifest::publicChangelog(), else 404).
 Route::get('public/releases/{app}', [CoreReleaseController::class, 'publicIndex'])
-    ->where('app', '[a-z0-9-]+')->middleware('throttle:60,1');
+    ->where('app', '[a-z0-9-]+')->middleware('throttle:600,1,public-read');
 
 Route::prefix('public/legal')->middleware('throttle:600,1,public-read')->group(function () {
     Route::get('/config',      [SiteConfigurationController::class, 'publicShow']);
@@ -172,21 +172,24 @@ Route::post('cookie-consents', [CookieConsentController::class, 'store'])
 |--------------------------------------------------------------------------
 | ATTACHMENT DOWNLOAD / VIEW — signed URLs only
 |--------------------------------------------------------------------------
+| `throttle:1200,1,signed-files`: one per-IP bucket of every signed file of the API (attachments,
+| profile photos, files of JS Creator) - a list of thumbnails asks for many at once, an office
+| behind one address several times that; a flood from one address still stops before the disk.
 */
 Route::get('/attachments/download/{path}', [AttachmentDownloadController::class, 'download'])
     ->where('path', '.*')
-    ->middleware('signed')
+    ->middleware(['signed', 'throttle:1200,1,signed-files'])
     ->name('attachments.download');
 
 Route::get('/attachments/view/{path}', [AttachmentDownloadController::class, 'view'])
     ->where('path', '.*')
-    ->middleware('signed')
+    ->middleware(['signed', 'throttle:1200,1,signed-files'])
     ->name('attachments.view');
 
 // Profile photo of an admin account (UserAvatar::url) - signed URL only, so <img> needs no token;
 // relative signature (the URL is relative, see UserAvatar::url).
 Route::get('/users/{id}/avatar', [UserAvatarController::class, 'show'])
-    ->middleware('signed:relative')
+    ->middleware(['signed:relative', 'throttle:1200,1,signed-files'])
     ->name('users.avatar');
 
 /*
@@ -233,7 +236,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
     // Internal manual (Knowledge Base) - every signed-in user, content filtered by the permissions.
     Route::get('/knowledge-base', [KnowledgeBaseController::class, 'index']);
     // search of the manual (only the pages / sections of the user's permissions)
-    Route::get('/knowledge-base/search', [KnowledgeBaseController::class, 'search'])->middleware('throttle:120,1');
+    Route::get('/knowledge-base/search', [KnowledgeBaseController::class, 'search'])->middleware('throttle:120,1,knowledge-base-search');
     Route::get('/knowledge-base/pages/{id}', [KnowledgeBaseController::class, 'show'])
         ->where('id', '[a-z0-9-]{1,80}');
 
@@ -262,30 +265,30 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
 
         // Status of the applications (core/apps): no page permission - only the applications of
         // the user's tab permissions are returned (CoreAppStatusController).
-        Route::get('/apps/status', [CoreAppStatusController::class, 'index'])->middleware('throttle:60,1');
+        Route::get('/apps/status', [CoreAppStatusController::class, 'index'])->middleware('throttle:60,1,core-apps-status');
 
         // Release notes: no page permission - the core and the applications of the user's tab
         // permissions (CoreReleaseController).
-        Route::get('/releases', [CoreReleaseController::class, 'index'])->middleware('throttle:60,1');
+        Route::get('/releases', [CoreReleaseController::class, 'index'])->middleware('throttle:60,1,core-releases');
 
         // Agenda of the admin calendar (core/calendar): no page permission - every source is
         // filtered by the user's permissions inside (CoreAgendaController).
-        Route::get('/agenda', [CoreAgendaController::class, 'index'])->middleware('throttle:60,1');
+        Route::get('/agenda', [CoreAgendaController::class, 'index'])->middleware('throttle:60,1,core-agenda');
         // Notifications of the administration (side menu numbers): no page permission - every
         // kind is filtered by the user's permissions inside, marks are the user's own
         // (CoreNotificationController). Asked every minute while an admin page is visible.
-        Route::get('/notifications', [CoreNotificationController::class, 'index'])->middleware('throttle:60,1');
-        Route::post('/notifications/seen', [CoreNotificationController::class, 'seen'])->middleware('throttle:60,1');
+        Route::get('/notifications', [CoreNotificationController::class, 'index'])->middleware('throttle:60,1,core-notifications');
+        Route::post('/notifications/seen', [CoreNotificationController::class, 'seen'])->middleware('throttle:60,1,core-notifications-seen');
         // History of a record (issue #82): no route permission - the rule of the record's detail is
         // checked inside (RecordHistory type: permission / own account / scope), an unreadable
         // record answers 404 like its detail (CoreRecordHistoryController).
         Route::get('/record-history/{type}/{id}', [CoreRecordHistoryController::class, 'index'])
             ->where(['type' => '[a-z][a-z0-9_]{1,59}', 'id' => '[0-9]{1,19}'])
-            ->middleware('throttle:120,1');
+            ->middleware('throttle:120,1,core-record-history');
         // Own personal events of the calendar (scoped to the owner, no permission - own data).
-        Route::post('/calendar-events', [CoreCalendarEventController::class, 'store'])->middleware('throttle:60,1');
-        Route::put('/calendar-events/{id}', [CoreCalendarEventController::class, 'update'])->middleware('throttle:60,1');
-        Route::delete('/calendar-events/{id}', [CoreCalendarEventController::class, 'destroy'])->middleware('throttle:60,1');
+        Route::post('/calendar-events', [CoreCalendarEventController::class, 'store'])->middleware('throttle:60,1,core-calendar-events');
+        Route::put('/calendar-events/{id}', [CoreCalendarEventController::class, 'update'])->middleware('throttle:60,1,core-calendar-events');
+        Route::delete('/calendar-events/{id}', [CoreCalendarEventController::class, 'destroy'])->middleware('throttle:60,1,core-calendar-events');
 
         // Read only - every row of the log is written by the server itself (LogsActivity,
         // DatabaseLogHandler, LogDataExport); there is no write endpoint.

@@ -1,7 +1,7 @@
 <?php
 /**
  * @file MediaSafetyTest.php
- * @path tests/Feature/Core/MediaSafetyTest.php
+ * @path api/tests/Feature/Core/MediaSafetyTest.php
  * @project JS web-platform
  * @author JS
  * @created 2026

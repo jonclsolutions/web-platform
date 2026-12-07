@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_11_21_000003_shop_unpaid_orders.php
- * @path api/app/Apps/Shop/Database/Migrations/2026_11_21_000003_shop_unpaid_orders.php
+ * @path app/Apps/Shop/Database/Migrations/2026_11_21_000003_shop_unpaid_orders.php
  * @project JS web-platform
  * @author JS
  * @created 2026

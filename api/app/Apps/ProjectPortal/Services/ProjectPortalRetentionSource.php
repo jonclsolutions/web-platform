@@ -16,8 +16,8 @@
  *   have to be kept that long; from the last change of the order;
  * - projects 3650 (10 years): contractual relationship; from the LAST ACTIVITY of a project (a
  *   change of the project or a message in one of its threads).
- * The keys are the same as before the leads and orders moved from the web, so saved settings
- * stay valid.
+ * The keys `sales_leads` / `sales_orders` / `projects` are the stored keys of the retention
+ * settings - renaming one would drop the period an installation saved.
  * @dependencies Portal models, PurgesRecords.
  */
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * @file ListQuery.php
- * @path api/app/Apps/ProjectPortal/Support/ListQuery.php
+ * @path app/Apps/ProjectPortal/Support/ListQuery.php
  * @project JS web-platform
  * @author JS
  * @created 2026

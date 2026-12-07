@@ -1,7 +1,7 @@
 <?php
 /**
  * @file StoreShopCouponRequest.php
- * @path App\Apps\Shop\Http\Requests\ShopCoupon\StoreShopCouponRequest.php
+ * @path app/Apps/Shop/Http/Requests/ShopCoupon/StoreShopCouponRequest.php
  * @project JS web-platform
  * @author JS
  * @created 2026

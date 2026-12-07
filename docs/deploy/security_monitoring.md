@@ -47,7 +47,7 @@ kapitoly 10 a 11).
 
 **Caddy (`@probe`).** Adresy návnad se posílají do Laravelu ještě před pravidlem skrytých souborů
 (`/.env`, `/.git` …) a před přesměrováním starých adres. Laravel je zapíše a odpoví prostým 404 –
-nic z toho na serveru neexistuje. Limit `throttle:30,1` chrání, aby se z toho nestal zdroj zátěže.
+nic z toho na serveru neexistuje. Limit `throttle:30,1,scan-probe` chrání, aby se z toho nestal zdroj zátěže.
 
 Hlídá se to automaticky:
 - **CI** (`.github/workflows/ci.yml`, job `caddyfile`): `caddy validate` v tom samém obrazu Caddy

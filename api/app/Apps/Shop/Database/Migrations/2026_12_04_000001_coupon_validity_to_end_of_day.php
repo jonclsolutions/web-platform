@@ -1,7 +1,7 @@
 <?php
 /**
  * @file 2026_12_04_000001_coupon_validity_to_end_of_day.php
- * @path api/app/Apps/Shop/Database/Migrations/2026_12_04_000001_coupon_validity_to_end_of_day.php
+ * @path app/Apps/Shop/Database/Migrations/2026_12_04_000001_coupon_validity_to_end_of_day.php
  * @project JS web-platform
  * @author JS
  * @created 2026

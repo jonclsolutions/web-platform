@@ -1,3 +1,14 @@
+/**
+ * @file core-providers.ts
+ * @path src/app/shared/imports/core-providers.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description Barrel of the services, rxjs helpers and types a page of the administration usually
+ *   needs (DataHandler, AuthService, dialogs, PermissionService, …) - one import line for a page.
+ * @dependencies shared-config.ts, the core services it re-exports, rxjs, @angular/core, @angular/router.
+ */
+
 export * from './shared-config';
 export { 
   ChangeDetectorRef, 

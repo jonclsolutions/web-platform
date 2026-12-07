@@ -338,16 +338,17 @@ export function rangeChunks(from: string, to: string, maxDays: number): [string,
  * @param err Error of the request.
  * @returns Key of the text.
  */
-export function bookingErrorKey(err: any): string {
+export function bookingErrorKey(err: unknown): string {
   const guard = publicFormErrorKey(err);
   if (guard) return guard === 'captcha' ? 'captcha' : 'recipient_limit';
-  const code = err?.error?.error_code;
+  const failure = err as { status?: number; error?: { error_code?: unknown; errors?: unknown } } | null | undefined;
+  const code = failure?.error?.error_code;
   const known: Record<string, string> = {
     SLOT_TAKEN: 'slot_taken', SLOT_INVALID: 'slot_invalid', EMAIL_LIMIT: 'email_limit', IP_LIMIT: 'ip_limit', PAUSED: 'paused',
   };
   if (typeof code === 'string' && known[code]) return known[code];
-  if (err?.status === 0) return 'network';
-  if (err?.status === 429) return 'too_many_requests';
-  if (err?.status === 422 && err?.error?.errors) return 'check_fields';
+  if (failure?.status === 0) return 'network';
+  if (failure?.status === 429) return 'too_many_requests';
+  if (failure?.status === 422 && failure?.error?.errors) return 'check_fields';
   return 'generic';
 }

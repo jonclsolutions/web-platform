@@ -1,7 +1,7 @@
 <?php
 /**
  * @file page_titles.php
- * @path api/app/Apps/Shop/Database/Seeders/data/page_titles.php
+ * @path app/Apps/Shop/Database/Seeders/data/page_titles.php
  * @project JS web-platform
  * @author JS
  * @created 2026

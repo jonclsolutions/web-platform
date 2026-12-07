@@ -1,0 +1,25 @@
+/*
+    @file: legal-text.component.css
+    @path: src/app/shared/components/legal-text/legal-text.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Spacing of the paragraphs and bullet lists of a legal text that a host may change
+        through custom properties - without reaching into this component (no ::ng-deep).
+    @dependencies: --legal-text-block-margin, --legal-text-list-indent of the host (optional).
+*/
+
+/*
+    @module: Legal text blocks
+    @description: Margins of the paragraphs / lists and the indent of a list. The fallbacks are the
+        browser defaults and :where() keeps the specificity at zero, so a host stylesheet that sets
+        them (.legal-sections of the public pages) always wins.
+    @usage: host CSS `--legal-text-block-margin: 0 0 0.5em; --legal-text-list-indent: 1.2em;`
+*/
+:where(p, ul) {
+  margin: var(--legal-text-block-margin, 1em 0);
+}
+
+:where(ul) {
+  padding-left: var(--legal-text-list-indent, 40px);
+}

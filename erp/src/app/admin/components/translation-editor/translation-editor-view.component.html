@@ -170,6 +170,7 @@
                 <button
                   class="ew-tab-action-btn"
                   [title]="lang.active ? e.t('deactivate_title') : e.t('activate_title')"
+                  [attr.aria-label]="lang.active ? e.t('deactivate_title') : e.t('activate_title')"
                   (click)="e.toggleLangActive(lang)">
                   @if (lang.active) {
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64A9 9 0 0 1 20.77 15"/><path d="M6.16 6.16a9 9 0 1 0 12.68 12.68"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -180,12 +181,14 @@
                 <button
                   class="ew-tab-action-btn ew-tab-action-btn--danger"
                   [title]="e.t('delete_language_title')"
+                  [attr.aria-label]="e.t('delete_language_title')"
                   (click)="e.askDeleteLang(lang)">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                 </button>
                 <button
                   class="ew-tab-action-btn"
                   [title]="e.t('upload_json_title')"
+                  [attr.aria-label]="e.t('upload_json_title')"
                   (click)="e.openUploadModal(lang.code)">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 </button>
@@ -247,7 +250,7 @@
           [placeholder]="e.t('search_placeholder')"
           class="ew-search-input">
         @if (e.searchQuery) {
-          <button class="ew-search-clear" (click)="e.resetFilter()">
+          <button type="button" class="ew-search-clear" [attr.aria-label]="e.t('clear_search')" (click)="e.resetFilter()">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         }
