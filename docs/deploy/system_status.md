@@ -1,3 +1,14 @@
+<!--
+  @file system_status.md
+  @path docs/deploy/system_status.md
+  @project JS web-platform
+  @author JS
+  @created 2026
+  @description System status of one installation (in Czech): the checks every 10 minutes, e-mails, adding a
+    check and troubleshooting.
+  @dependencies api/config/system_status.php, api/app/Support/SystemStatus, api/routes/console.php
+-->
+
 # Stav systému (Core → Stav systému)
 
 Kontroly jedné instalace, vestavěné do každé instalace platformy. Plánovač každých 10 minut

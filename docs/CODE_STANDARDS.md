@@ -547,7 +547,8 @@ kvůli těmto bodům samostatné změny neotvírej.
 
 | Odchylka | Kde |
 |---|---|
-| Chybí hlavička (soubory frameworku jsou výjimkou, §2.1) | 21 souborů s kódem: `DocumentTypeController.php`, `alert-dialog.component.ts`, barrely `shared/imports/*.ts` a `index.ts` stránek e-shopu / webu, soubory rozhraní (`*.interface.ts` a `category-node.ts` e-shopu, `shared/interfaces/input-definiton.ts`), `action-menu-builder.component.{html,css}`, `multi-file-upload.component.html`, `cookie-consent.component.css`, `kb-footer.component.spec.ts`, `icon.component.spec.ts` |
+| Chybí hlavička (soubory frameworku jsou výjimkou, §2.1) | 18 souborů s kódem: `DocumentTypeController.php`, `alert-dialog.component.ts`, barrely `shared/imports/*.ts` a `index.ts` stránek e-shopu / webu, soubory rozhraní (`*.interface.ts` a `category-node.ts` e-shopu, `shared/interfaces/input-definiton.ts`), `multi-file-upload.component.html`, `kb-footer.component.spec.ts`, `icon.component.spec.ts` |
+| Hlavička bez `@description` | `action-menu-builder.component.{html,css}`, `cookie-consent.component.css` |
 | `@path` některých souborů API psaný od kořene repozitáře (`api/app/…`) | ~60 souborů v `api/app` |
 | Třídy ve stylu Tailwindu `container mx-auto p-4` (nic nedělají – Tailwind tu není) | 16 šablon administrace |
 | Zároveň dekorátory `@Input()` i signály `input()` | drž styl komponenty, kterou měníš |

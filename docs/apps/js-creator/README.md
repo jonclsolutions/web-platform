@@ -34,9 +34,11 @@ Jen administrace (`/admin/js-creator/…`): `image-templates` (+ `:id/edit`, `:i
 ## API, data, oprávnění
 
 - API: `js-creator/…` (šablony, sady, bloky, výstupy a složky, knihovna, předvolby, nastavení,
-  využití, log); dokument šablony validuje `TemplateDocument`, PNG převádí `OutputImage`.
+  využití, log); dokument šablony validuje `TemplateDocument`, PNG z prohlížeče
+  kontroluje a převádí do formátu šablony `OutputImage`.
 - Tabulky `js_creator_*`: šablony, sady, bloky, výstupy a jejich soubory, složky, knihovna
-  (obrázky, písma), předvolby, nastavení, kvóty a využití, log.
+  (obrázky, písma), uložená vyplnění formuláře, osobní nastavení (barvy značky, sady hashtagů),
+  nastavení aplikace, kvóty a využití, log.
 - Oprávnění: `view-js-creator` (záložka), `js-creator-images-view|create|update|delete`,
   `js-creator-settings-view` / `-update`, `js-creator-view-logs`.
 - Napojení na core (`JsCreatorApp`): retence (pracovní prostor), profily uploadů, citlivá

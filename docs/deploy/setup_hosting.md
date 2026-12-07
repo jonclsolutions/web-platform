@@ -1,3 +1,14 @@
+<!--
+  @file setup_hosting.md
+  @path docs/deploy/setup_hosting.md
+  @project JS web-platform
+  @author JS
+  @created 2026
+  @description Hosting of one installation at FORPSI (in Czech): domain, e-mail with SPF / DKIM / DMARC, VPS,
+    SSH key, bootstrap.sh, /srv/app/.env, Turnstile and DNS - step by step with checks.
+  @dependencies deploy/vps/bootstrap.sh, deploy/vps/provision.sh, deploy/compose.prod.yaml
+-->
+
 # Hosting na FORPSI – doména, e-maily, VPS
 
 Návod krok za krokem pro **jednu instalaci** (jeden klient = jedna doména + jeden VPS + pošta

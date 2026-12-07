@@ -1,3 +1,14 @@
+<!--
+  @file deploy_workflow.md
+  @path docs/deploy/deploy_workflow.md
+  @project JS web-platform
+  @author JS
+  @created 2026
+  @description Automatic deployment (in Czech): GitHub Actions → VPS - deploy key, first release, backups,
+    releases, rollback, a new client, Redis, the realtime container and verify.sh.
+  @dependencies .github/workflows/release.yml, deploy/release.sh, deploy/compose.prod.yaml, deploy/vps/*.sh
+-->
+
 # Automatické nasazení – GitHub Actions → VPS
 
 Návod krok za krokem: jak nastavit repozitář a server, aby **push tagu `v…` sám otestoval,
@@ -612,7 +623,8 @@ jeho kontejneru, z `.env` přečte jen `SITE_DOMAIN` a `RELEASE`).
 Kontejner `realtime` (Laravel Reverb) posílá otevřené administraci a portálu klienta krátké
 **signály** („ve vlákně 12 je nová zpráva“, „změnila se čísla v menu“, „tvoje relace skončila“).
 Data v nich nejsou nikdy – prohlížeč si je načte přes běžné API, které kontroluje oprávnění.
-Zadání a plán: `claude/websocket-realtime-zadani-2026-11.md`, `claude/websocket-realtime-plan-2026-12.md`.
+Zadání a plán jsou v dokumentech projektu mimo repozitář (`claude/websocket-realtime-zadani-2026-11.md`,
+`claude/websocket-realtime-plan-2026-12.md`).
 
 | Co | Jak |
 |---|---|

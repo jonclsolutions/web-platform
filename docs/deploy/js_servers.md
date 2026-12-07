@@ -1,3 +1,14 @@
+<!--
+  @file js_servers.md
+  @path docs/deploy/js_servers.md
+  @project JS web-platform
+  @author JS
+  @created 2026
+  @description JS Servers on the central installation (in Czech): adding a client server, the signed report
+    protocol (HMAC), alerts and security.
+  @dependencies api/app/Apps/JsServers, api/app/Support/SystemStatus, deploy/vps/provision.sh
+-->
+
 # JS Servery (centrála – servery klientů)
 
 Přehled serverů klientů na jednom místě. Každá instalace platformy po každém běhu **Stavu

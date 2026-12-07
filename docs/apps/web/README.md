@@ -32,8 +32,9 @@ a vložené prvky ostatních aplikací. Web obsluhuje kořen domény (`servesSit
 
 ## API, data, oprávnění
 
-- API: `web/…` (administrace), `public/web/…` a `web/public/…` (veřejné čtení a formuláře
-  s `PublicFormGuard`).
+- API: `web/…` (administrace); veřejně `web/public/status` (údržba), `public/web/…` (FAQ,
+  pozice, reference, znalostní báze) a formuláře `POST raw_request_commissions` (poptávka)
+  a `POST job_applications` (žádost o práci) – limit `public-form` + `PublicFormGuard`.
 - Tabulky `web_*`: nastavení webu, log, žádosti o práci, poptávky, FAQ, pozice, reference,
   veřejná znalostní báze.
 - Oprávnění: `view-web` (záložka), `web-view-dashboard`, `web-view-web-logs`,

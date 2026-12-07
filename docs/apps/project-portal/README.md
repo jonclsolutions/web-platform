@@ -32,9 +32,11 @@ Obchodní příležitosti s veřejným objednávkovým formulářem, objednávky
 
 ## API, data, oprávnění
 
-- API: `project-portal/…`, `projects/…`, `sales_leads/…`, `sales_orders/…` (administrace),
-  `projects/public/…` a `project-portal/public/…` (portál, session tokenem v hlavičce,
-  kontrola viditelnosti projektu při každém požadavku).
+- API administrace: vše pod `project-portal/…` (`projects`, `project-threads`, `sales_leads`,
+  `sales_orders`, `logs`, údržba, nástěnka, předvolby).
+- Veřejné API: `projects/public/{token}/…` (portál klienta – relace v HttpOnly cookie omezené
+  na jeden projekt, ukládá se jen SHA-256; při každém požadavku se znovu kontroluje viditelnost
+  projektu, relace a účet klienta) a `project-portal/public/…` (stav, objednávkový formulář).
 - Tabulky `project_portal_*`: projekty a jejich části (milníky, aktualizace, schvalování,
   vlákna, účty a kódy přihlášení portálu, šablony), příležitosti, objednávky, nastavení,
   předvolby, log.
@@ -45,7 +47,9 @@ Obchodní příležitosti s veřejným objednávkovým formulářem, objednávky
 - Napojení na core (`ProjectPortalApp`): údržba, retence (projekty 10 let, prošlé relace portálu),
   kalendář, upozornění, okamžité aktualizace (vlastní prefix signálů, kanál portálu), historie
   záznamů, uploady a přílohy, texty po centrálních jazycích (`languageModule()`).
-- Odkaz na objednávkový formulář platí 30 dní; jednorázová hesla se nikdy neukládají v prohlížeči.
+- Odkaz na objednávkový formulář platí 30 dní. Klient se do portálu přihlásí heslem, 6místným
+  kódem nebo jednorázovým odkazem z e-mailu (15 minut), případně odkazem z pozvánky (7 dní);
+  relace platí 24 hodin od poslední aktivity.
 
 ## Další dokumenty
 

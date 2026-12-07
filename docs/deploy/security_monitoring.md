@@ -1,3 +1,14 @@
+<!--
+  @file security_monitoring.md
+  @path docs/deploy/security_monitoring.md
+  @project JS web-platform
+  @author JS
+  @created 2026
+  @description Security monitoring (in Czech): which attempts are recorded (sign-ins, forms, limits, server
+    probing), the IP network database, request samples and GDPR.
+  @dependencies api/app/Services/Security, api/routes/seo.php, docs/scripts/attack_security_monitoring.sh
+-->
+
 # Bezpečnostní monitoring – kdo co zkouší (Core → Bezpečnostní monitoring)
 
 Monitoring zapisuje podezřelou aktivitu: neúspěšná přihlášení, roboty na formulářích, limity a

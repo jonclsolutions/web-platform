@@ -58,7 +58,8 @@ stránka odpoví 404 stejně jako neexistující.
    - `text`, `lead`: `content`.
    - `alert`: `variant` (info, warning, success nebo danger) a `content`.
    - `note`: `highlight` a `content`.
-   - `image`: `path` pod `erp/src/assets/kb/`, `alt` a `caption`.
+   - `image`: `path` pod `erp/src/assets/kb/` (servírováno jako `/assets/kb/…`; složka zatím
+     neexistuje – vytvoř ji s prvním obrázkem), `alt` a `caption`.
    - `link`: `label`, `url` a `external`.
    - `list`: `ordered` a `items`.
    - `grid`: `cards` s `title` a `text`.
