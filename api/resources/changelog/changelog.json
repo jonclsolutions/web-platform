@@ -1,6 +1,12 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website: the header has About us instead of the e-shop (desktop and mobile menu); the header and the footer no longer link to the e-shop, which keeps running on its own address."
+        },
+        {
             "type": "fixed",
             "area": "core",
             "part": "admin",

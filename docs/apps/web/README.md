@@ -30,6 +30,10 @@ a vložené prvky ostatních aplikací. Web obsluhuje kořen domény (`servesSit
 |---|---|
 | `dashboard`, `welcome-page`, `user-request` (poptávky), `job-applications` (žádosti o práci), `edit-website` (texty, FAQ, pozice, reference, média, vložené prvky) + `edit-website/editor` (vizuální editor), `logs` | `/home`, `/services`, `/references`, `/about-us`, `/contact`, `/faq`, `/jobs`, `/jobs/:id`, `/knowledge-base`, `/maintenance`, `/404` (vše s jazykem v adrese, `/cs/…`) |
 
+Navigace veřejného webu: hlavička Domů · Služby · O nás · Kontakt, vedle ní Projekty · FAQ;
+mobilní menu navíc Znalostní báze, patička navíc Kariéra a Znalostní báze. Web neodkazuje na
+jiné aplikace – e-shop běží dál na `/shop`, jen na něj hlavička ani patička nevedou.
+
 ## API, data, oprávnění
 
 - API: `web/…` (administrace); veřejně `web/public/status` (údržba), `public/web/…` (FAQ,

@@ -11,14 +11,13 @@
  *   missing one is 'Cannot load text', a switched-off one is left out - never another language.
  * @note The copyright line is a text of the website (`footer.copyright_text`, Texty webu), shown
  *   unless switched off on that page (`show_footer_copyright` of web/public/status).
- * @dependencies BasePublicComponent, FooterLanguageSwitcherComponent, apps.registry, companyText
+ * @dependencies BasePublicComponent, FooterLanguageSwitcherComponent, companyText
  */
 
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntil } from 'rxjs';
 import { RouterModule } from '@angular/router';
 import { BasePublicComponent } from '../../../../../public/base-public.component';
-import { hasApp } from '../../../../apps.registry';
 import { FooterLanguageSwitcherComponent } from '../../../../../shared/components/footer-language-switcher/footer-language-switcher.component';
 import { companyText } from '../../../../../shared/utils/company-text';
 
@@ -26,7 +25,6 @@ import { companyText } from '../../../../../shared/utils/company-text';
 interface FooterNavLink {
   route: string;
   text: string;
-  external: boolean;
 }
 
 /** Titled group of footer links (rendered as one column). */
@@ -39,7 +37,6 @@ interface FooterLinkGroup {
 interface FooterLinkDef {
   route: string;
   key: string;
-  ext: boolean;
 }
 
 @Component({
@@ -70,25 +67,23 @@ export class PublicFooterComponent extends BasePublicComponent {
     {
       titleKey: 'group_offer',
       links: [
-        { route: '/services',   key: 'navigation.services',        ext: false },
-        { route: '/references', key: 'navigation.references_full', ext: false },
-        // The e-shop only when it is part of this build (apps.registry).
-        ...(hasApp('shop') ? [{ route: '/shop', key: 'navigation.shop', ext: true }] : []),
+        { route: '/services',   key: 'navigation.services' },
+        { route: '/references', key: 'navigation.references_full' },
       ],
     },
     {
       titleKey: 'group_company',
       links: [
-        { route: '/about-us', key: 'navigation.about-us', ext: false },
-        { route: '/jobs',     key: 'navigation.jobs',     ext: false },
-        { route: '/contact',  key: 'navigation.contact',  ext: false },
+        { route: '/about-us', key: 'navigation.about-us' },
+        { route: '/jobs',     key: 'navigation.jobs' },
+        { route: '/contact',  key: 'navigation.contact' },
       ],
     },
     {
       titleKey: 'group_support',
       links: [
-        { route: '/faq',            key: 'navigation.faq_full',                  ext: false },
-        { route: '/knowledge-base', key: 'knowledge-base.knowledge-base_footer', ext: false },
+        { route: '/faq',            key: 'navigation.faq_full' },
+        { route: '/knowledge-base', key: 'knowledge-base.knowledge-base_footer' },
       ],
     },
   ];
@@ -151,7 +146,6 @@ export class PublicFooterComponent extends BasePublicComponent {
     return {
       route: def.route,
       text: this.localizationService.getText(def.key),
-      external: def.ext,
     };
   }
 
@@ -164,15 +158,15 @@ export class PublicFooterComponent extends BasePublicComponent {
 
   private loadFooterLegalLinks(): void {
     const legalLinkDefs: FooterLinkDef[] = [
-      { route: '/privacy-policy', key: 'legal.privacy_policy',   ext: false },
-      { route: '/tos',            key: 'legal.terms_of_service', ext: false },
-      { route: '/cookies-policy', key: 'legal.cookies_policy',   ext: false },
+      { route: '/privacy-policy', key: 'legal.privacy_policy' },
+      { route: '/tos',            key: 'legal.terms_of_service' },
+      { route: '/cookies-policy', key: 'legal.cookies_policy' },
     ];
 
     this.footerLegalLinks = legalLinkDefs.map(def => this.toNavLink(def));
   }
 
   private loadFooterLoginLink(): void {
-    this.footerLoginLink = this.toNavLink({ route: '/auth/login', key: 'navigation.login_btn', ext: false });
+    this.footerLoginLink = this.toNavLink({ route: '/auth/login', key: 'navigation.login_btn' });
   }
 }

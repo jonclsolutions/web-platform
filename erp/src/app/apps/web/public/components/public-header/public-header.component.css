@@ -111,27 +111,10 @@ nav ul li a {
   z-index: 2;
 }
 
-.desktop-link-svg {
-  padding-left: 3px;
-  width: 16px;
-  height: 16px;
-  vertical-align: middle;
-  transition: transform 0.3s ease;
-}
-
-.desktop-link-svg path {
-  fill: #8585a0;
-  transition: fill 0.3s ease;
-}
-
 nav ul li a:hover {
   color: #a67dff;
   transform: translateY(-2px);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-
-nav ul li a:hover .desktop-link-svg path {
-  fill: #a67dff;
 }
 
 header.scrolled nav ul li a {

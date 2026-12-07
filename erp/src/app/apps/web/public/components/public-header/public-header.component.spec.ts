@@ -5,7 +5,7 @@
  * @author JS
  * @created 2026
  * @description Unit tests of PublicHeaderComponent: texts and settings, no language switcher
- *   (it is in the footer since 2026-11), the active link highlight + sliding indicator after
+ *   (it is in the footer since 2026-11), the links (About us, no e-shop), the active link highlight + sliding indicator after
  *   navigation (desktop only; also for URLs with a language), the scrolled state, mobile menu / scroll lock and that a destroyed
  *   header no longer reacts to navigation (bugfix 2026-10-23).
  * @dependencies
@@ -43,9 +43,9 @@ describe('PublicHeaderComponent', () => {
 
   beforeEach(() => {
     ctx = createPublicPageContext({
-      translations: { navigation: { home: 'Home', services: 'Services', contact: 'Contact' } },
+      translations: { navigation: { home: 'Home', services: 'Services', 'about-us': 'About us', contact: 'Contact' } },
       settings: { settings: { contact_phone: '+420 777 123', contact_email: 'a@b.cz' } },
-      routes: ['home', 'services', 'contact', 'shop', 'other'].map(path => ({ path, component: PageComponent }))
+      routes: ['home', 'services', 'about-us', 'contact', 'other'].map(path => ({ path, component: PageComponent }))
     });
     TestBed.configureTestingModule({ imports: [PublicHeaderComponent], providers: ctx.providers });
     router = TestBed.inject(Router);
@@ -71,6 +71,26 @@ describe('PublicHeaderComponent', () => {
     expect(ctx.localization.fetchLanguages).not.toHaveBeenCalled();
     ctx.publicData.siteSettingsValue$.next(null);
     expect(header.siteSettings).toBeNull();
+    fixture.destroy();
+    flush();
+  }));
+
+  /**
+   * @description The pill is Home / Services / About us / Contact and the drawer has About us too;
+   *   the website links no other application (no e-shop link, nothing opening a new tab).
+   * @input Default context (desktop).
+   * @output pill links /home, /services, /about-us, /contact with their texts; drawer contains
+   *   /about-us; no /shop link and no target _blank in the header.
+   */
+  it('shows About us in the navigation and no link to the e-shop', fakeAsync(() => {
+    create();
+    const root = fixture.nativeElement as HTMLElement;
+    const pill = Array.from(root.querySelectorAll('nav ul li a')) as HTMLAnchorElement[];
+    expect(pill.map(a => [a.getAttribute('routerLink'), a.textContent!.trim()])).toEqual([
+      ['/home', 'Home'], ['/services', 'Services'], ['/about-us', 'About us'], ['/contact', 'Contact'],
+    ]);
+    expect(root.querySelector('.m-drawer a[routerLink="/about-us"]')!.textContent!.trim()).toBe('About us');
+    expect(root.querySelector('a[routerLink="/shop"], a[target="_blank"]')).toBeNull();
     fixture.destroy();
     flush();
   }));
@@ -124,7 +144,7 @@ describe('PublicHeaderComponent', () => {
   /**
    * @description Scrolled header: smaller indicator and gap; a route without nav link hides it.
    * @input Active /contact, scrollY 150 + scroll event; then route '/other' + updateIndicatorPosition().
-   * @output scrolled true, height 26px, translateX(212px) (2 × 100 + 2 × 6); hidden style for /other.
+   * @output scrolled true, height 26px, translateX(318px) (3 × 100 + 3 × 6); hidden style for /other.
    */
   it('positions the indicator for the scrolled header', fakeAsync(() => {
     create();
@@ -135,7 +155,7 @@ describe('PublicHeaderComponent', () => {
     tick(40);
     expect(header.scrolled).toBeTrue();
     expect(header.indicatorStyle.height).toBe('26px');
-    expect(header.indicatorStyle.transform).toBe('translateX(212px) translateY(-50%)');
+    expect(header.indicatorStyle.transform).toBe('translateX(318px) translateY(-50%)');
     window.dispatchEvent(new Event('scroll'));
     scrollY.and.returnValue(0);
     window.dispatchEvent(new Event('scroll'));

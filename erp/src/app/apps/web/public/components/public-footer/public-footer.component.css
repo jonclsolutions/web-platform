@@ -202,7 +202,6 @@
 .footer-nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   font-size: 0.88rem;
   color: var(--text-muted);
   text-decoration: none;
@@ -212,16 +211,6 @@
 .footer-nav-link:hover {
   color: var(--accent);
   transform: translateX(4px);
-}
-
-.footer-ext-icon {
-  flex-shrink: 0;
-  opacity: 0.55;
-  transition: opacity var(--ease);
-}
-
-.footer-nav-link:hover .footer-ext-icon {
-  opacity: 1;
 }
 
 /* ── Contact list ───────────────────────────────────────────── */

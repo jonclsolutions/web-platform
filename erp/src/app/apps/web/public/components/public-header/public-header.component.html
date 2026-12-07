@@ -4,8 +4,9 @@
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Template of the public header component (navigation pill, logo, References /
-      FAQ links, mobile header and drawer). The language switcher is in the footer.
+    @description: Template of the public header component (navigation pill Home / Services /
+      About us / Contact, logo, References / FAQ links, mobile header and drawer). The language
+      switcher is in the footer; the website links no other application.
 -->
 
 <header [class.scrolled]="scrolled">
@@ -13,17 +14,8 @@
     <ul>
       <li><a routerLink="/home" #homeLink>{{ t?.navigation?.home }}</a></li>
       <li><a routerLink="/services" #servicesLink>{{ t?.navigation?.services }}</a></li>
-      <li><a routerLink="/contact" #shopLink>{{ t?.navigation?.contact }}</a></li>
-      @if (showShopLink) {
-        <li>
-          <a routerLink="/shop" target="_blank" rel="noopener" #academyLink>
-            {{ t?.navigation?.shop }}
-            <svg class="desktop-link-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
-              <path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
-            </svg>
-          </a>
-        </li>
-      }
+      <li><a routerLink="/about-us" #aboutLink>{{ t?.navigation?.['about-us'] }}</a></li>
+      <li><a routerLink="/contact" #contactLink>{{ t?.navigation?.contact }}</a></li>
       <div class="active-indicator" [ngStyle]="indicatorStyle"></div>
     </ul>
   </nav>
@@ -77,6 +69,9 @@
     <a routerLink="/services"       class="m-drawer-link" (click)="closeMenu()">
       <span>{{ t?.navigation?.services }}</span>
     </a>
+    <a routerLink="/about-us"       class="m-drawer-link" (click)="closeMenu()">
+      <span>{{ t?.navigation?.['about-us'] }}</span>
+    </a>
     <a routerLink="/references"     class="m-drawer-link" (click)="closeMenu()">
       <span>{{ t?.navigation?.references }}</span>
     </a>
@@ -89,11 +84,6 @@
     <a routerLink="/knowledge-base" class="m-drawer-link" (click)="closeMenu()">
       <span>{{ t?.['knowledge-base']?.['knowledge-base_footer'] }}</span>
     </a>
-    @if (showShopLink) {
-      <a routerLink="/shop" target="_blank" rel="noopener" class="m-drawer-link m-drawer-link--external" (click)="closeMenu()">
-        <span>{{ t?.navigation?.shop }}</span>
-      </a>
-    }
   </nav>
 
   <!-- Contact - pill buttons -->

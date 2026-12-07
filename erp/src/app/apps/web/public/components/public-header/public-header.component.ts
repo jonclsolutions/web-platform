@@ -4,9 +4,10 @@
  * @project JS web-platform
  * @author JS
  * @created 2025
- * @description Manages the site-wide public header, including dynamic navigation and scroll-responsive UI
- *   animations. The language switcher is in the footer (FooterLanguageSwitcherComponent) - used rarely,
- *   it does not need a place in the header (2026-11).
+ * @description Manages the site-wide public header, including dynamic navigation (Home, Services, About
+ *   us, Contact; References and FAQ beside it) and scroll-responsive UI animations. The website links
+ *   no other application (the e-shop runs on its own address). The language switcher is in the footer
+ *   (FooterLanguageSwitcherComponent) - used rarely, it does not need a place in the header (2026-11).
  * @dependencies
  * - Router: Handles route state detection for active link highlighting.
  * - LocalizationService: Translations of the `web` module.
@@ -28,7 +29,6 @@ import { filter, takeUntil } from 'rxjs/operators';
 import { LocalizationService } from '../../../../../shared/services/localization.service';
 import { PublicDataService } from '../../../../../shared/services/public-data.service';
 import * as Web from '../../web-providers';
-import { hasApp } from '../../../../apps.registry';
 import { stripLanguagePrefix } from '../../../../../shared/utils/language-url';
 
 /**
@@ -44,11 +44,10 @@ import { stripLanguagePrefix } from '../../../../../shared/utils/language-url';
   styleUrls: ['./public-header.component.css']
 })
 export class PublicHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChildren('homeLink, servicesLink, shopLink, academyLink')
+  /** The links of the navigation pill in their order (the indicator slides under them by index). */
+  @ViewChildren('homeLink, servicesLink, aboutLink, contactLink')
   navLinks!: QueryList<ElementRef<HTMLAnchorElement>>;
   t: any = null;
-  /** Link to the e-shop only when it is part of this build (apps.registry). */
-  readonly showShopLink = hasApp('shop');
   indicatorStyle: any = {};
   scrolled: boolean = false;
   private resizeObserver: ResizeObserver | undefined;
