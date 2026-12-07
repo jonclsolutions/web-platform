@@ -12,12 +12,15 @@
  *   protected sysadmin role, permission matrix sync with the added / removed keys in the log,
  *   permanent delete (no trash), the sensitive flag of the permissions.
  * @dependencies
- * - Tests\TestCase (SQLite in-memory schema, account helpers).
+ * - Tests\TestCase (SQLite in-memory schema, account helpers); the test application RosterApp
+ *   (sensitive permissions of an application - no installed application needed).
  */
 
 namespace Tests\Feature\Core;
 
+use App\Models\Core\CoreLog;
 use App\Models\Core\CoreRole;
+use App\Support\Apps\AppManifest;
 use Tests\TestCase;
 
 /**
@@ -29,19 +32,21 @@ class RoleTest extends TestCase
      * @description The permission list is ordered by module, then key, with the sensitive flag
      *   (every *-delete, core accounts / logs / security, the applications' own list); only the
      *   sysadmin and the account managers read it.
-     * @input Permissions web/b, core/z, core/a, core-logs-view, x-delete, shop-customers-view;
-     *   GET as an account manager, as an account without them.
+     * @input Test application roster (sensitive roster-people-view); permissions site/b, core/z,
+     *   core/a, core-logs-view, x-delete, roster-people-view; GET as an account manager, as an
+     *   account without them.
      * @output 200 ordered with id, permission_key, description, module, sensitive; sensitive true
-     *   for core-logs-view, x-delete, shop-customers-view; 403 for the other account.
+     *   for core-logs-view, x-delete, roster-people-view; 403 for the other account.
      */
     public function test_permissions_are_listed_by_module(): void
     {
-        $this->permission('b-key', 'web');
+        config(['apps.apps' => [RosterApp::class], 'apps.enabled' => []]);
+        $this->permission('b-key', 'site');
         $this->permission('z-key', 'core');
         $this->permission('a-key', 'core');
         $this->permission('core-logs-view', 'core');
         $this->permission('x-delete', 'core');
-        $this->permission('shop-customers-view', 'shop');
+        $this->permission('roster-people-view', 'roster');
         $this->signIn($this->userWith(['core-administrators-view']));
 
         $rows = $this->getJson('/api/core/permissions')
@@ -49,10 +54,10 @@ class RoleTest extends TestCase
             ->assertJsonStructure(['data' => [['id', 'permission_key', 'description', 'module', 'sensitive']]])
             ->json('data');
         $byKey = collect($rows)->keyBy('permission_key');
-        $this->assertSame(['a-key', 'core-administrators-view', 'core-logs-view', 'x-delete', 'z-key', 'shop-customers-view', 'b-key'],
+        $this->assertSame(['a-key', 'core-administrators-view', 'core-logs-view', 'x-delete', 'z-key', 'roster-people-view', 'b-key'],
             collect($rows)->pluck('permission_key')->all());
         $this->assertSame([false, true, true, true], [$byKey['a-key']['sensitive'], $byKey['core-logs-view']['sensitive'],
-            $byKey['x-delete']['sensitive'], $byKey['shop-customers-view']['sensitive']]);
+            $byKey['x-delete']['sensitive'], $byKey['roster-people-view']['sensitive']]);
 
         $this->signIn($this->userWith(['core-external-links-view']));
         $this->getJson('/api/core/permissions')->assertStatus(403);
@@ -275,5 +280,35 @@ class RoleTest extends TestCase
 
         $this->assertNull(CoreRole::withTrashed()->find($unused->id));
         $this->assertCoreLog('hard_delete', "Deleted role ID: {$unused->id}");
+    }
+}
+
+/**
+ * @description Test application with one sensitive permission of its own.
+ */
+final class RosterApp extends AppManifest
+{
+    /** @description Test id. */
+    public function id(): string
+    {
+        return 'roster';
+    }
+
+    /** @description Test tab permission. */
+    public function tabPermission(): string
+    {
+        return 'roster-view';
+    }
+
+    /** @description The core log (any log model). */
+    public function logModel(): string
+    {
+        return CoreLog::class;
+    }
+
+    /** @description Its list of people reaches personal data. */
+    public function sensitivePermissions(): array
+    {
+        return ['roster-people-view'];
     }
 }

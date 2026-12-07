@@ -9,14 +9,17 @@
  *   channel authorization of a session, the audiences (same rules as the API), the sending after
  *   the commit and after the answer, failures that never break a request, the numbers of the menu
  *   and the system check (also `php artisan realtime:check`).
- * @dependencies CoreRealtimeController, AdminAudience, RealtimeHub, RealtimeCheck, RealtimeCheckCommand, RealtimeServiceProvider
+ * @dependencies CoreRealtimeController, AdminAudience, RealtimeHub, RealtimeCheck, RealtimeCheckCommand, RealtimeServiceProvider;
+ *   the test application RealtimeDeskApp (no installed application needed).
  */
 
 namespace Tests\Feature\Core;
 
+use App\Models\Core\CoreLog;
 use App\Models\Core\CoreSecurityEvent;
 use App\Models\RefreshToken;
 use App\Models\User;
+use App\Support\Apps\AppManifest;
 use App\Support\Auth\UserSessions;
 use App\Support\Realtime\AdminAudience;
 use App\Support\Realtime\ChannelAudience;
@@ -108,7 +111,7 @@ class RealtimeTest extends TestCase
      * @description The audience follows the rules of the API: the page permission AND the tab of
      *   the application, the sysadmin always; only live sessions (not rotated, expired, ended by
      *   the absolute limit, without a family); blocked accounts never; one session left out.
-     * @input Accounts: with page + tab of project-portal (sessions s1, s2), page without tab (s3),
+     * @input Accounts: with page + tab of the test application desk (sessions s1, s2), page without tab (s3),
      *   sysadmin (s4), blocked with the permissions (s5); tokens rotated / expired / past the
      *   session end / without a family; a switched-off application.
      * @output permission(): s1, s2, s4; app(): s1, s2, s4 (+ the tab only account); sysadmins(): s4;
@@ -116,12 +119,13 @@ class RealtimeTest extends TestCase
      */
     public function test_audiences_follow_the_rules_of_the_api(): void
     {
-        $tab = \App\Support\Apps\AppRegistry::app('project-portal')->tabPermission();
-        $page = $this->userWith(['project-portal-projects-view', $tab]);
-        $noTab = $this->userWith(['project-portal-projects-view']);
+        config(['apps.apps' => [RealtimeDeskApp::class], 'apps.enabled' => []]);
+        $tab = RealtimeDeskApp::TAB;
+        $page = $this->userWith(['desk-projects-view', $tab]);
+        $noTab = $this->userWith(['desk-projects-view']);
         $tabOnly = $this->userWith([$tab]);
         $sysadmin = $this->sysadmin();
-        $blocked = $this->userWith(['project-portal-projects-view', $tab], ['is_blocked' => true]);
+        $blocked = $this->userWith(['desk-projects-view', $tab], ['is_blocked' => true]);
         foreach ([[$page, 's1'], [$page, 's2'], [$noTab, 's3'], [$sysadmin, 's4'], [$blocked, 's5'], [$tabOnly, 's6']] as [$user, $family]) {
             $this->liveSession($user, $family);
         }
@@ -132,8 +136,8 @@ class RealtimeTest extends TestCase
         $ch = fn (string ...$families) => array_map(fn ($f) => RealtimeChannels::forSession('admin', $f), $families);
         $sorted = function (array $channels) { sort($channels); return $channels; };
 
-        $this->assertSame($sorted($ch('s1', 's2', 's4')), $sorted(AdminAudience::permission('project-portal-projects-view', 'project-portal')->channels()));
-        $this->assertSame($sorted($ch('s1', 's2', 's4', 's6')), $sorted(AdminAudience::app('project-portal')->channels()));
+        $this->assertSame($sorted($ch('s1', 's2', 's4')), $sorted(AdminAudience::permission('desk-projects-view', 'desk')->channels()));
+        $this->assertSame($sorted($ch('s1', 's2', 's4', 's6')), $sorted(AdminAudience::app('desk')->channels()));
         $this->assertSame($ch('s4'), AdminAudience::sysadmins()->channels());
         $this->assertSame($sorted($ch('s1', 's2')), $sorted(AdminAudience::users([$page->id])->channels()));
         $this->assertSame($ch('s2'), AdminAudience::sessionsOf($page, 's1')->channels());
@@ -461,5 +465,32 @@ class RealtimeTest extends TestCase
         Realtime::signal('core.apps.changed', ['app' => 2], AdminAudience::everyone());
 
         $this->assertSame([['type' => 'core.apps.changed', 'ids' => ['app' => 2], 'channels' => [RealtimeChannels::forSession('admin', 'one')]]], $this->realtime->sent());
+    }
+}
+
+/**
+ * @description Test application `desk` (its tab permission) for the audiences of the realtime signals.
+ */
+final class RealtimeDeskApp extends AppManifest
+{
+    /** @var string Tab permission. */
+    public const TAB = 'desk-tab';
+
+    /** @description Test id. */
+    public function id(): string
+    {
+        return 'desk';
+    }
+
+    /** @description Test tab permission. */
+    public function tabPermission(): string
+    {
+        return self::TAB;
+    }
+
+    /** @description The core log (any log model). */
+    public function logModel(): string
+    {
+        return CoreLog::class;
     }
 }

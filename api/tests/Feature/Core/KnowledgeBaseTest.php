@@ -33,6 +33,14 @@ class KnowledgeBaseTest extends TestCase
     private const BLOCK_TYPES = ['text', 'lead', 'alert', 'image', 'link', 'list', 'grid', 'flow', 'note'];
 
     /**
+     * @var array<string, list<string>> Application id => its manual pages the core or another
+     *   application links to. When that application is not installed (removed), a link to them or
+     *   to its admin pages is shown as plain text (KbLinkResolver) - not a broken link. When it is
+     *   installed, the pages must be its own (checked).
+     */
+    private const LINKED_APP_PAGES = ['web' => ['edit-website'], 'shop' => []];
+
+    /**
      * @description Decodes one file of the manual - the core file with the files of the
      *   registered applications (as KnowledgeBase merges them).
      * @param string $name File name without .json.
@@ -310,7 +318,8 @@ class KnowledgeBaseTest extends TestCase
      *   'roli', 'Logy', 'objednávek', 'smazat jazyk'.
      * @output jazyky / jazyků / jazykem → jazyk, zákazníci → zakazni, orders → order, role → rol;
      *   'catalog' without 'log'; first results languages, shop-customers, edit-roles, a log page,
-     *   an order page, languages; no page more than 3 times.
+     *   an order page, languages (a page of a removed application is not expected); no page more
+     *   than 3 times.
      */
     public function test_search_finds_the_forms_of_the_words(): void
     {
@@ -322,9 +331,15 @@ class KnowledgeBaseTest extends TestCase
 
         $this->signIn($this->sysadmin());
         $first = fn (string $query) => $this->getJson('/api/knowledge-base/search?q=' . urlencode($query))->assertOk()->json('data');
+        $installedPages = array_column($this->file('structure')['pages'], 'id');
         foreach (['jazyků' => ['languages'], 'zákazníci' => ['shop-customers'], 'roli' => ['edit-roles'],
             'Logy' => ['core-logs', 'web-logs', 'shop-logs', 'project-portal-logs'], 'objednávek' => ['shop-orders', 'sales-orders'],
             'smazat jazyk' => ['languages']] as $query => $pages) {
+            // the pages of a removed application are not expected (the core pages always are)
+            $pages = array_values(array_intersect($pages, $installedPages));
+            if ($pages === []) {
+                continue;
+            }
             $results = $first($query);
             $this->assertNotEmpty($results, $query);
             $this->assertContains($results[0]['page'], $pages, $query);
@@ -336,9 +351,12 @@ class KnowledgeBaseTest extends TestCase
      * @description Every link of the manual's texts (`[text](target)`) leads somewhere: `#key` to a
      *   section of the same page, `kb:page` / `kb:page#key` to an existing page (and its section),
      *   `/admin/…` to a page of the admin routes (core or an application), `https://` / `mailto:` /
-     *   `tel:` outside; nothing else.
-     * @input Every page of every language file (core + applications), the admin route files.
-     * @output No broken link (the message names the page and the target).
+     *   `tel:` outside; nothing else. A link to a page of an application that is not installed
+     *   (LINKED_APP_PAGES) stays plain text - allowed, so an application may be removed.
+     * @input Every page of every language file (core + installed applications), the admin route
+     *   files.
+     * @output No broken link (the message names the page and the target); the listed pages of an
+     *   installed application are its own.
      */
     public function test_links_of_the_texts_lead_somewhere(): void
     {
@@ -359,6 +377,20 @@ class KnowledgeBaseTest extends TestCase
         }
         $this->assertContains('/admin/core/languages', $adminPaths);
 
+        $installed = AppRegistry::apps();
+        $absentPages = [];
+        foreach (self::LINKED_APP_PAGES as $appId => $pageIds) {
+            $app = $installed[$appId] ?? null;
+            if ($app === null) {
+                $absentPages = [...$absentPages, ...$pageIds];
+                continue;
+            }
+            $own = array_column(KnowledgeBase::decode("{$app->knowledgeBasePath()}/structure.json")['pages'] ?? [], 'id');
+            $this->assertSame([], array_values(array_diff($pageIds, $own)), "Manual pages of {$appId}");
+        }
+        $absentModule = fn (string $target) => ($module = explode('/', $target)[2] ?? '') !== 'core'
+            && array_key_exists($module, self::LINKED_APP_PAGES) && !isset($installed[$module]);
+
         $broken = [];
         $count = 0;
         foreach (['cz', 'en'] as $lang) {
@@ -370,11 +402,13 @@ class KnowledgeBaseTest extends TestCase
                     $count++;
                     $ok = match (true) {
                         str_starts_with($target, '#') => in_array(substr($target, 1), $keysOf($id), true),
-                        str_starts_with($target, 'kb:') => (function () use ($target, $structure, $keysOf) {
+                        str_starts_with($target, 'kb:') => (function () use ($target, $structure, $keysOf, $absentPages) {
                             [$pageId, $key] = array_pad(explode('#', substr($target, 3), 2), 2, null);
-                            return in_array($pageId, $structure, true) && ($key === null || in_array($key, $keysOf($pageId), true));
+                            return in_array($pageId, $absentPages, true)
+                                || (in_array($pageId, $structure, true) && ($key === null || in_array($key, $keysOf($pageId), true)));
                         })(),
-                        str_starts_with($target, '/admin/') => in_array(strtok($target, '?#'), $adminPaths, true)
+                        str_starts_with($target, '/admin/') => $absentModule($target)
+                            || in_array(strtok($target, '?#'), $adminPaths, true)
                             || in_array(implode('/', array_slice(explode('/', strtok($target, '?#')), 0, 4)), $adminPaths, true),
                         default => preg_match('#^(https://|mailto:|tel:)#', $target) === 1,
                     };

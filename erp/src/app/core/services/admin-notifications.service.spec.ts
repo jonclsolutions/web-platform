@@ -79,7 +79,7 @@ describe('AdminNotificationsService', () => {
         { provide: DataHandler, useValue: dataHandler },
         { provide: AlertDialogService, useValue: alert },
         { provide: Router, useValue: router },
-        { provide: AdminLocalizationService, useValue: { getValue: (path: string) => TEXTS[path] ?? path, getDateLocale: () => 'cs-CZ' } },
+        { provide: AdminLocalizationService, useValue: { getValue: (path: string) => TEXTS[path] ?? path, findValue: (path: string) => TEXTS[path] ?? null, getDateLocale: () => 'cs-CZ' } },
       ],
     });
     service = TestBed.inject(AdminNotificationsService);

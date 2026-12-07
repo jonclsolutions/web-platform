@@ -43,7 +43,8 @@ describe('MediaSlotsEditorComponent', () => {
    * @description The slots are grouped by page in the declared order; the page label falls back
    *   to the page name without a translation.
    * @input 3 slots (home, home, services); can_update true.
-   * @output get('media/web'); groups home (2) + services (1); 3 cards; the editable lead.
+   * @output get('media/web'); groups home (2) + services (1); 3 cards; the editable lead; the
+   *   label of a page with its text, the page name without it (never 'Cannot load text').
    */
   it('groups the slots by page', async () => {
     await create(of({ can_update: true, slots: [slot('home.a', 'home'), slot('home.b', 'home'), slot('services.c', 'services')] }));
@@ -52,6 +53,9 @@ describe('MediaSlotsEditorComponent', () => {
     expect(component.groups.map(g => [g.page, g.slots.length])).toEqual([['home', 2], ['services', 1]]);
     expect(el.querySelectorAll('app-media-slot-card').length).toBe(3);
     expect(el.querySelector('.ms-editor-lead')?.textContent).toContain('media-slots.lead');
+    expect(component.groups.map(g => g.label)).toEqual(['home', 'services']);
+    ctx.i18n.findValue.and.callFake((path: string) => (path.endsWith('.media_page_home') ? 'Úvodní stránka' : null));
+    expect(component.groups.map(g => g.label)).toEqual(['Úvodní stránka', 'services']);
   });
 
   /**

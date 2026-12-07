@@ -84,6 +84,9 @@ describe('MediaSlotCardComponent', () => {
     expect(el.querySelector('img')?.getAttribute('src')).toBe('/assets/images/home/hero.webp');
     expect(el.querySelector('.ms-state')?.textContent?.trim()).toBe('media-slots.status_default');
     expect(component.name).toBe('home.hero');
+    ctx.i18n.findValue.and.callFake((path: string) => (path === 'edit-website.media_slot_home_hero' ? 'Snímek v úvodu' : null));
+    expect(component.name).toBe('Snímek v úvodu');
+    ctx.i18n.findValue.and.returnValue(null);
     expect(component.formatsText).toBe('media-slots.formats_image');
     expect(el.textContent).toContain('media-slots.upload_image');
     expect(el.querySelector('.ms-btn--ghost')).toBeNull();

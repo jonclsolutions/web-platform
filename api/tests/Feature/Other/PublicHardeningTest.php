@@ -26,17 +26,18 @@ use Tests\TestCase;
 class PublicHardeningTest extends TestCase
 {
     /**
-     * @description Languages, translations, the legal documents and the status of the website
-     *   share one per-IP bucket of 600 requests a minute.
-     * @input GET languages, translations/web/cz, public/legal/config, public/legal/gdpr,
-     *   web/public/status from one address.
+     * @description Languages, translations, the legal documents and the page titles share one
+     *   per-IP bucket of 600 requests a minute (the applications add their public reads, e.g. the
+     *   status of the website - only routes of the core here, so the test runs without them).
+     * @input GET languages, translations/web/cz (any module - the limit comes first),
+     *   public/legal/config, public/legal/gdpr, public/legal/page-titles from one address.
      * @output Each answer carries X-RateLimit-Limit 600 and the remaining count goes down across
      *   the routes.
      */
     public function test_public_reads_share_one_limit(): void
     {
         $remaining = [];
-        foreach (['/api/languages', '/api/translations/web/cz', '/api/public/legal/config', '/api/public/legal/gdpr', '/api/web/public/status'] as $url) {
+        foreach (['/api/languages', '/api/translations/web/cz', '/api/public/legal/config', '/api/public/legal/gdpr', '/api/public/legal/page-titles'] as $url) {
             $response = $this->getJson($url);
             $this->assertSame('600', $response->headers->get('X-RateLimit-Limit'), $url);
             $remaining[] = (int) $response->headers->get('X-RateLimit-Remaining');

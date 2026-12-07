@@ -6,7 +6,8 @@
  * @created 2026
  * @description Unit tests of the pages of the admin search with the REAL menus and keywords
  *   (Czech and English) and the real labels of the core: what people type finds the right page
- *   first; every page has keywords; a page the user may not open is never found. (The core
+ *   first (the pages of an application only while it is installed - any may be removed); every
+ *   page has keywords; a page the user may not open is never found. (The core
  *   imports no application - the labels of the applications are tested in their own
  *   `*-search.spec.ts`; here their pages are found by their keywords.)
  * @dependencies admin-search-index.ts, admin-navigation.config (real menus), the real admin
@@ -35,6 +36,10 @@ describe('admin search pages', () => {
   const en = pagesIn(labels(adminEn));
   const first = (pages: SearchPage[], query: string) => searchPages(query, pages)[0]?.url;
   const top = (pages: SearchPage[], query: string, count: number) => searchPages(query, pages).slice(0, count).map(page => page.url);
+  /** Whether the page of an address is installed (the core, or an installed application - any may be removed). */
+  const installed = (url: string) => url.split('/')[2] === 'core' || !!appById(url.split('/')[2]);
+  /** The expectations of the installed pages only. */
+  const ofInstalled = (expected: Record<string, string>) => Object.entries(expected).filter(([, url]) => installed(url));
 
   /**
    * @description Typical Czech queries (any form, with or without diacritics) open the right page.
@@ -57,10 +62,12 @@ describe('admin search pages', () => {
       'faq': '/admin/web/edit-website', 'leady': '/admin/project-portal/sales-leads', 'projekty': '/admin/project-portal/projects',
       'šablony': '/admin/js-creator/image-templates', 'externí odkazy': '/admin/core/external-links',
     };
-    for (const [query, url] of Object.entries(expected)) expect(first(cz, query)).withContext(query).toBe(url);
+    for (const [query, url] of ofInstalled(expected)) expect(first(cz, query)).withContext(query).toBe(url);
     // ambiguous words list every page they belong to
-    expect(top(cz, 'objednávky', 2).sort()).toEqual(['/admin/project-portal/sales-orders', '/admin/shop/orders']);
-    expect(top(cz, 'překlady', 3)).toEqual(jasmine.arrayWithExactContents(['/admin/core/languages', '/admin/web/edit-website', '/admin/shop/edit-eshop']));
+    const orders = ['/admin/project-portal/sales-orders', '/admin/shop/orders'].filter(installed);
+    expect(top(cz, 'objednávky', orders.length).sort()).toEqual(orders);
+    const translations = ['/admin/core/languages', '/admin/web/edit-website', '/admin/shop/edit-eshop'].filter(installed);
+    expect(top(cz, 'překlady', translations.length)).toEqual(jasmine.arrayWithExactContents(translations));
     expect(searchPages('logy', cz).length).toBeGreaterThanOrEqual(4);
   });
 
@@ -75,7 +82,7 @@ describe('admin search pages', () => {
       'customers': '/admin/shop/customers', 'shipping': '/admin/shop/shipping-methods', 'invoices': '/admin/shop/orders',
       'legal': '/admin/core/edit-legal', 'security': '/admin/core/security-events',
     };
-    for (const [query, url] of Object.entries(expected)) {
+    for (const [query, url] of ofInstalled(expected)) {
       expect(first(en, query)).withContext(`en: ${query}`).toBe(url);
       expect(first(cz, query)).withContext(`cz: ${query}`).toBe(url);
     }

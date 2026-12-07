@@ -18,6 +18,8 @@
 namespace Tests\Apps\Web\Feature;
 
 use App\Apps\Web\Models\WebFaqCategory;
+use App\Apps\Web\Models\WebSiteSetting;
+use App\Apps\Web\WebApp;
 use App\Apps\Web\Models\WebFaqItem;
 use App\Apps\Web\Models\WebJob;
 use App\Apps\Web\Models\WebJobSection;
@@ -308,6 +310,26 @@ class FaqAndJobsTest extends TestCase
 
         $this->assertGreaterThanOrEqual(1, $this->getJson('/api/languages/web/completeness')->assertOk()->json('data.sk.faq'));
         $this->postJson('/api/languages/web', $list(true))->assertStatus(422)->assertJsonStructure(['errors' => ['incomplete' => ['sk' => ['faq']]]]);
+    }
+
+    /**
+     * @description A language deleted from the website (or from the whole installation - the core
+     *   calls AppManifest::languageDeleted) removes its texts from the FAQ and from the inquiry
+     *   confirmation e-mail; the other languages stay.
+     * @input FAQ category and e-mail subject with cz + de; WebApp::languageDeleted('de').
+     * @output Both only cz.
+     */
+    public function test_deleting_a_language_removes_its_texts(): void
+    {
+        $texts = ['cz' => 'CZ', 'de' => 'DE'];
+        $faq = WebFaqCategory::forceCreate(['name_i18n' => $texts, 'sort_order' => 99]);
+        $settings = WebSiteSetting::query()->first() ?? WebSiteSetting::forceCreate([]);
+        $settings->forceFill(['raw_request_email_subject_i18n' => $texts])->save();
+
+        app(WebApp::class)->languageDeleted('de');
+
+        $this->assertSame(['cz' => 'CZ'], $faq->fresh()->name_i18n);
+        $this->assertSame(['cz' => 'CZ'], $settings->fresh()->raw_request_email_subject_i18n);
     }
 
     /**

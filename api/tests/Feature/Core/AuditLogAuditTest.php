@@ -18,7 +18,6 @@
 
 namespace Tests\Feature\Core;
 
-use App\Apps\Shop\Models\ShopLog;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Logging\DatabaseLogHandler;
 use App\Models\Core\CoreLog;
@@ -172,20 +171,27 @@ class AuditLogAuditTest extends TestCase
     /**
      * @description LG-07: a crash of a request of an application is written to the log of that
      *   application, and its status counts it as an error; "errors only" lists the crashes too.
-     * @input default channel database; route api/shop/test-boom throwing; GET it; GET
-     *   core/applications status; a core row log_critical + error + update; GET core/logs?preset=errors.
-     * @output a shop_logs row log_error, none in core_logs; the shop status errors_24h 1;
-     *   preset errors lists log_critical and error, not update.
+     *   Runs with any installed application with its own log (the core never needs a given one).
+     * @input default channel database; the first installed application with a log of its own;
+     *   route api/<id>/test-boom throwing; GET it; its status; a core row log_critical + error +
+     *   update; GET core/logs?preset=errors.
+     * @output one row log_error in the log of the application, none in core_logs; its status
+     *   errors_24h 1; preset errors lists log_critical and error, not update.
      */
     public function test_crashes_of_an_application_go_to_its_log_and_count_as_errors(): void
     {
+        $app = collect(\App\Support\Apps\AppRegistry::apps())->first(fn ($app) => $app->logModel() !== CoreLog::class);
+        if ($app === null) {
+            $this->markTestSkipped('No installed application with a log of its own.');
+        }
+        $logModel = $app->logModel();
         config(['logging.default' => 'database']);
         app('log')->forgetChannel();
-        Route::get('api/shop/test-boom', fn () => throw new RuntimeException('kaput'));
+        Route::get("api/{$app->id()}/test-boom", fn () => throw new RuntimeException('kaput'));
         $this->signIn($this->userWith(['core-logs-view']));
 
-        $this->getJson('/api/shop/test-boom')->assertStatus(500);
-        $this->assertSame(['log_error'], ShopLog::pluck('event_type')->all());
+        $this->getJson("/api/{$app->id()}/test-boom")->assertStatus(500);
+        $this->assertSame(['log_error'], $logModel::pluck('event_type')->all());
         $this->assertSame(0, CoreLog::where('event_type', 'log_error')->count());
 
         $critical = $this->log(['event_type' => 'log_critical']);
@@ -194,7 +200,7 @@ class AuditLogAuditTest extends TestCase
         $this->assertEqualsCanonicalizing([$critical->id, $error->id], array_column($this->getJson('/api/core/logs?preset=errors')->json('data'), 'id'));
 
         $controller = new \App\Http\Controllers\Api\Core\CoreAppStatusController();
-        $status = (fn () => $this->status(\App\Support\Apps\AppRegistry::app('shop')))->call($controller);
+        $status = (fn () => $this->status($app))->call($controller);
         $this->assertSame(1, $status['diagnostics']['errors_24h']);
     }
 

@@ -756,7 +756,7 @@ describe('WebTextEditorComponent', () => {
     const card = fixture.debugElement.query(By.css('app-media-slot-card')).componentInstance;
     expect(card.canUpdate).toBeFalse();
 
-    ctx.i18n.getValue.and.callFake((path: string) => (path === 'edit-website.media_slot_home_hero' ? 'Snímek v úvodu' : path));
+    ctx.i18n.findValue.and.callFake((path: string) => (path === 'edit-website.media_slot_home_hero' ? 'Snímek v úvodu' : null));
     const scan = { type: 'scan', path: '/', title: '', visible: [], hidden: [], media: ['web:home.hero', 'web:home.unknown'] };
     fromPage(scan);
     fromPage(scan);

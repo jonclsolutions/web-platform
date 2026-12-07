@@ -18,15 +18,18 @@ import { of, throwError } from 'rxjs';
 import { CoreLanguage, LanguagesComponent } from './languages.component';
 import { ResourceCacheService } from '../../../core/services/resource-cache.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
+import { APPS } from '../../../apps/apps.registry';
 
 describe('LanguagesComponent', () => {
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<LanguagesComponent>;
   let component: LanguagesComponent;
 
+  // two installed applications with their own languages (any - the core depends on none of them)
+  const [first, second] = APPS.filter(app => !!app.languagesPage);
   const languages = (): CoreLanguage[] => [
-    { code: 'cz', name: 'Čeština', isBuiltIn: true, iconUrl: '/storage/cz.png', apps: [{ module: 'web', active: true }, { module: 'shop', active: true }] },
-    { code: 'de', name: 'Deutsch', isBuiltIn: false, iconUrl: null, apps: [{ module: 'web', active: false }] },
+    { code: 'cz', name: 'Čeština', isBuiltIn: true, iconUrl: '/storage/cz.png', apps: [{ module: first.id, active: true }, { module: second.id, active: true }] },
+    { code: 'de', name: 'Deutsch', isBuiltIn: false, iconUrl: null, apps: [{ module: first.id, active: false }] },
   ];
 
   const setup = async (granted: string[] | 'all' = 'all') => {
@@ -44,9 +47,10 @@ describe('LanguagesComponent', () => {
    * @description The list: every central language, the built-in one marked; where it is offered in
    *   each application with its own languages (on / off / not offered) - a link to the window
    *   "Jazyky" of the application (`?languages=open`).
-   * @input core/languages cz (web + shop on), de (web off)
-   * @output 2 rows; cz states web on, shop on; de web off, shop none; links to
-   *   /admin/web/edit-website?languages=open; edit / delete buttons (no delete for cz)
+   * @input core/languages cz (the first and the second installed application with own languages
+   *   on), de (the first off)
+   * @output 2 rows; cz states first on, second on; de first off, second none; links to
+   *   /admin/<first>/<its languages page>?languages=open; edit / delete buttons (no delete for cz)
    */
   it('lists the central languages with where they are offered', async () => {
     await setup();
@@ -54,14 +58,14 @@ describe('LanguagesComponent', () => {
     expect(rows.length).toBe(2);
     const [cz, de] = component.languages!;
     // the applications of this test (another installed application with its own languages is listed too)
-    const states = (language: typeof cz) => component.appsOf(language).filter(a => a.id === 'web' || a.id === 'shop').map(a => [a.id, a.state]);
-    expect(states(cz)).toEqual([['web', 'on'], ['shop', 'on']]);
-    expect(states(de)).toEqual([['web', 'off'], ['shop', 'none']]);
+    const states = (language: typeof cz) => component.appsOf(language).filter(a => a.id === first.id || a.id === second.id).map(a => [a.id, a.state]);
+    expect(states(cz)).toEqual([[first.id, 'on'], [second.id, 'on']]);
+    expect(states(de)).toEqual([[first.id, 'off'], [second.id, 'none']]);
     const link = rows[1].querySelector('a.lang-app') as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('/admin/web/edit-website?languages=open');
+    expect(link.getAttribute('href')).toBe(`/admin/${first.id}/${first.languagesPage}?languages=open`);
     expect(rows[0].querySelectorAll('.am-btn--danger').length).toBe(0);
     expect(rows[1].querySelectorAll('.am-btn--danger').length).toBe(1);
-    expect(component.offeredIn(de)).toBe('admin-layout.module_web');
+    expect(component.offeredIn(de)).toBe(`admin-layout.${first.nameKey}`);
   });
 
   /**

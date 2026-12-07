@@ -17,6 +17,7 @@ namespace Tests\Apps\Shop\Feature;
 
 use App\Apps\Shop\Models\ShopCoupon;
 use Tests\Apps\Shop\Support\ShopFixtures;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -152,5 +153,25 @@ class CouponTest extends TestCase
         $e->delete();
         $this->failOn('shop_coupons', 'DELETE');
         $this->deleteJson('/api/shop/coupons/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Error clearing coupon trash.']);
+    }
+
+    /**
+     * @description The end of validity of the old coupons (typed as a day = 00:00 of the last day)
+     *   moves to 23:59:59 of that day of the installation; another time stays; down() returns (U5).
+     * @input Coupons valid_until 2026-12-30 23:00 UTC (= 31. 12. 00:00 Prague) and 2026-12-31 10:00
+     *   UTC; up(); down().
+     * @output 2026-12-31 22:59:59 and 10:00 kept; after down() 2026-12-30 23:00 again.
+     */
+    public function test_coupons_valid_through_their_last_day(): void
+    {
+        $base = ['discount_type' => 'fixed', 'discount_value' => 5, 'applies_to' => 'all', 'is_active' => 1, 'created_at' => now(), 'updated_at' => now()];
+        $day = DB::table('shop_coupons')->insertGetId($base + ['code' => 'DAY', 'valid_until' => '2026-12-30 23:00:00']);
+        $time = DB::table('shop_coupons')->insertGetId($base + ['code' => 'TIME', 'valid_until' => '2026-12-31 10:00:00']);
+        $migration = require base_path('app/Apps/Shop/Database/Migrations/2026_12_04_000001_coupon_validity_to_end_of_day.php');
+
+        $migration->up();
+        $this->assertSame(['2026-12-31 22:59:59', '2026-12-31 10:00:00'], [DB::table('shop_coupons')->where('id', $day)->value('valid_until'), DB::table('shop_coupons')->where('id', $time)->value('valid_until')]);
+        $migration->down();
+        $this->assertSame('2026-12-30 23:00:00', DB::table('shop_coupons')->where('id', $day)->value('valid_until'));
     }
 }

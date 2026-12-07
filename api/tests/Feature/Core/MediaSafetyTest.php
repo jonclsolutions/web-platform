@@ -10,7 +10,8 @@
  *   metadata of MP4 / WebM videos removed without breaking the file, a new video drops the old
  *   poster, error codes of the 422 answers, no file left behind by a failed store, a parallel
  *   first upload of a slot becomes an update.
- * @dependencies MediaStore, MediaImage, MediaVideo, MediaFileException, CoreMedia, fake public disk.
+ * @dependencies MediaStore, MediaImage, MediaVideo, MediaFileException, CoreMedia, fake public disk,
+ *   the test application MediaGalleryApp (its slots - no installed application needed).
  */
 
 namespace Tests\Feature\Core;
@@ -21,6 +22,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Tests\Support\Media\MediaGalleryApp;
 use Tests\TestCase;
 
 class MediaSafetyTest extends TestCase
@@ -29,7 +31,8 @@ class MediaSafetyTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
-        $this->signIn($this->userWith(['web-edit-website-update']));
+        MediaGalleryApp::register();
+        $this->signIn($this->userWith([MediaGalleryApp::UPDATE]));
     }
 
     /**
@@ -130,7 +133,7 @@ class MediaSafetyTest extends TestCase
     {
         $bare = pack('N', 24) . 'ftypisom' . pack('N', 512) . 'isomiso2' . str_repeat("\0", 64);
         $this->upload('home.demo_video', $this->file('v.mp4', $bare))->assertStatus(422)->assertJsonPath('error_code', 'MEDIA_VIDEO_UNREADABLE');
-        $this->post('/api/media/web/home.demo_video', ['poster' => $this->file('p.png', $this->pngBinary(40, 20))], ['Accept' => 'application/json'])
+        $this->post('/api/media/gallery/home.demo_video', ['poster' => $this->file('p.png', $this->pngBinary(40, 20))], ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonPath('error_code', 'MEDIA_NO_VIDEO')->assertJsonPath('field', 'poster');
         $path = tempnam(sys_get_temp_dir(), 'media');
         file_put_contents($path, $this->pngBinary(40, 20));
@@ -149,7 +152,7 @@ class MediaSafetyTest extends TestCase
      */
     public function test_new_video_drops_the_old_poster(): void
     {
-        $first = $this->post('/api/media/web/home.demo_video', ['file' => $this->file('v.mp4', $this->mp4WithMetadata()), 'poster' => $this->file('p.png', $this->pngBinary(40, 20))],
+        $first = $this->post('/api/media/gallery/home.demo_video', ['file' => $this->file('v.mp4', $this->mp4WithMetadata()), 'poster' => $this->file('p.png', $this->pngBinary(40, 20))],
             ['Accept' => 'application/json'])->assertOk()->json('data.media');
         $second = $this->upload('home.demo_video', $this->file('w.mp4', $this->mp4WithMetadata()))->assertOk()->json('data.media');
 
@@ -157,7 +160,7 @@ class MediaSafetyTest extends TestCase
         Storage::disk('public')->assertMissing($first['poster_path']);
         Storage::disk('public')->assertMissing($first['path']);
 
-        $third = $this->post('/api/media/web/home.demo_video', ['poster' => $this->file('p.png', $this->pngBinary(40, 20))], ['Accept' => 'application/json'])->assertOk()->json('data.media');
+        $third = $this->post('/api/media/gallery/home.demo_video', ['poster' => $this->file('p.png', $this->pngBinary(40, 20))], ['Accept' => 'application/json'])->assertOk()->json('data.media');
         $this->assertSame($second['path'], $third['path']);
         $this->assertNotNull($third['poster_path']);
     }
@@ -171,12 +174,12 @@ class MediaSafetyTest extends TestCase
      */
     public function test_failed_store_leaves_no_file_and_race_becomes_update(): void
     {
-        $slot = MediaStore::slots('web')['home.story_1'];
+        $slot = MediaStore::slots('gallery')['home.story_1'];
         CoreMedia::saving(function () {
             throw new RuntimeException('database down');
         });
         try {
-            MediaStore::storeImage('web', $slot, $this->file('p.png', $this->pngBinary(60, 80)), null);
+            MediaStore::storeImage('gallery', $slot, $this->file('p.png', $this->pngBinary(60, 80)), null);
             $this->fail('The store should have failed.');
         } catch (RuntimeException $e) {
             $this->assertSame('database down', $e->getMessage());
@@ -188,11 +191,11 @@ class MediaSafetyTest extends TestCase
         CoreMedia::creating(function () use (&$raced) {
             if (!$raced) {
                 $raced = true;
-                DB::table('core_media')->insert(['module' => 'web', 'slot_key' => 'home.story_1', 'type' => 'image', 'path' => 'media/web/other.webp',
+                DB::table('core_media')->insert(['module' => 'gallery', 'slot_key' => 'home.story_1', 'type' => 'image', 'path' => 'media/gallery/other.webp',
                     'width' => 1, 'height' => 1, 'size_bytes' => 1, 'created_at' => now(), 'updated_at' => now()]);
             }
         });
-        $media = MediaStore::storeImage('web', $slot, $this->file('p.png', $this->pngBinary(60, 80)), null);
+        $media = MediaStore::storeImage('gallery', $slot, $this->file('p.png', $this->pngBinary(60, 80)), null);
         CoreMedia::flushEventListeners();
 
         $this->assertSame(1, CoreMedia::where('slot_key', 'home.story_1')->count());
@@ -229,7 +232,7 @@ class MediaSafetyTest extends TestCase
      */
     private function upload(string $slot, UploadedFile $file)
     {
-        return $this->post("/api/media/web/{$slot}", ['file' => $file], ['Accept' => 'application/json']);
+        return $this->post("/api/media/gallery/{$slot}", ['file' => $file], ['Accept' => 'application/json']);
     }
 
     /**

@@ -253,4 +253,19 @@ class PublicFormGuardTest extends TestCase
         $this->setEnvironment('TRUSTED_PROXIES', ' 10.0.0.1 , ,172.16.0.0/12');
         $this->assertSame(['10.0.0.1', '172.16.0.0/12'], (require config_path('trustedproxy.php'))['proxies']);
     }
+
+    /**
+     * @description The status of the website shares the per-IP bucket of the public reads of the
+     *   core (600 a minute, audit VP-11).
+     * @input GET languages, then web/public/status from one address.
+     * @output Both X-RateLimit-Limit 600; the remaining count goes down across them.
+     */
+    public function test_status_shares_the_public_read_limit(): void
+    {
+        $first = $this->getJson('/api/languages');
+        $status = $this->getJson('/api/web/public/status');
+
+        $this->assertSame(['600', '600'], [$first->headers->get('X-RateLimit-Limit'), $status->headers->get('X-RateLimit-Limit')]);
+        $this->assertSame((int) $first->headers->get('X-RateLimit-Remaining') - 1, (int) $status->headers->get('X-RateLimit-Remaining'));
+    }
 }

@@ -282,9 +282,7 @@ export class AdminNotificationsService {
    * @param kind Kind.
    */
   private kindTitle(kind: NotificationKind): string {
-    const key = `notifications.kind_${kind.kind}`;
-    const title = this.i18n.getValue(key);
-    return title && title !== key ? title : this.i18n.getValue('notifications.kind_generic');
+    return this.i18n.findValue(`notifications.kind_${kind.kind}`) || this.i18n.getValue('notifications.kind_generic');
   }
 
   /**

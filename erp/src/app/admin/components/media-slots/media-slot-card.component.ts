@@ -89,9 +89,7 @@ export class MediaSlotCardComponent {
 
   /** @description Name of the slot ("Obrázek v úvodu"); the key when the text is missing. */
   get name(): string {
-    const key = `${this.labelSection}.media_slot_${this.slot.key.replace(/\./g, '_')}`;
-    const text = this.i18n.getValue(key);
-    return text && text !== key ? text : this.slot.key;
+    return this.i18n.findValue(`${this.labelSection}.media_slot_${this.slot.key.replace(/\./g, '_')}`) || this.slot.key;
   }
 
   /** @description Address of the image shown in the preview (the poster of a video). */

@@ -258,4 +258,27 @@ class SiteSettingTest extends TestCase
             ->assertStatus(429)->assertJsonPath('error_code', 'PASSWORD_ATTEMPTS_EXCEEDED');
         $this->assertTrue(WebSiteSetting::first()->is_web_active);
     }
+
+    /**
+     * @description The migration of 2026-11 completes the Czech texts of the stored inquiry e-mail
+     *   (the edited Czech / English texts stay); without a settings row it creates none.
+     * @input A row with the Czech + English subject only; up(); then no row and up() again.
+     * @output Nothing missing in Czech, the subject kept; no row created.
+     */
+    public function test_migration_completes_the_czech_email_texts(): void
+    {
+        $path = app_path('Apps/Web/Database/Migrations/2026_11_29_000000_web_inquiry_email_czech_complete.php');
+        WebSiteSetting::query()->delete();
+        WebSiteSetting::create(['is_web_active' => true, 'raw_request_email_subject_i18n' => ['cz' => 'Díky', 'en' => 'Thanks']]);
+
+        (require $path)->up();
+
+        $web = WebSiteSetting::sole();
+        $this->assertSame([], RawRequestEmailTemplate::missingDefaults($web));
+        $this->assertSame(['cz' => 'Díky', 'en' => 'Thanks'], $web->raw_request_email_subject_i18n);
+
+        WebSiteSetting::query()->delete();
+        (require $path)->up();
+        $this->assertSame(0, WebSiteSetting::count());
+    }
 }

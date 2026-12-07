@@ -10,11 +10,14 @@
  *   changelog:check / changelog:release / changelog:notes) on a temporary file, plus the check of
  *   the real file of the repository.
  * @dependencies
- * - Tests\TestCase (AppRegistry with the web, the e-shop and the project portal).
+ * - Tests\TestCase (AppRegistry with the installed applications) + the test application
+ *   ChangelogSiteApp (area `site` - the core tests never need an installed application).
  */
 
 namespace Tests\Unit\Core;
 
+use App\Models\Core\CoreLog;
+use App\Support\Apps\AppManifest;
 use App\Support\Changelog\Changelog;
 use Tests\TestCase;
 
@@ -30,6 +33,7 @@ class ChangelogTest extends TestCase
     {
         parent::setUp();
         $this->file = (string) tempnam(sys_get_temp_dir(), 'changelog');
+        config(['apps.apps' => [...(array) config('apps.apps', []), ChangelogSiteApp::class]]);
         $this->app->instance(Changelog::class, new Changelog($this->file));
     }
 
@@ -112,7 +116,7 @@ class ChangelogTest extends TestCase
      */
     public function test_release(): void
     {
-        $this->write(['unreleased' => [$this->change(), $this->change('web', 'public')], 'releases' => [
+        $this->write(['unreleased' => [$this->change(), $this->change('site', 'public')], 'releases' => [
             ['version' => 'v2026.01.1', 'date' => '2026-01-01', 'changes' => [$this->change()]],
         ]]);
 
@@ -204,14 +208,14 @@ class ChangelogTest extends TestCase
      * @description Releases for a reader: up to the running version, only the given areas / part,
      *   releases without such a change left out, security first; an unknown running version
      *   (development) shows all. Notes of one release in Markdown.
-     * @input v3 (web public), v2 (core admin fixed + core admin security #5), v1 (shop admin).
-     * @output core up to v2: [v2], security first; web public: [v3]; dev: all three; notes v2:
+     * @input v3 (site public), v2 (core admin fixed + core admin security #5), v1 (shop admin).
+     * @output core up to v2: [v2], security first; site public: [v3]; dev: all three; notes v2:
      *   "### Security" before "### Fixed"; notes v9: null, the command exits 1.
      */
     public function test_releases_for_and_notes(): void
     {
         $log = $this->write(['unreleased' => [], 'releases' => [
-            ['version' => 'v3', 'date' => '2026-03-01', 'changes' => [$this->change('web', 'public')]],
+            ['version' => 'v3', 'date' => '2026-03-01', 'changes' => [$this->change('site', 'public')]],
             ['version' => 'v2', 'date' => '2026-02-01', 'changes' => [$this->change(), $this->change('core', 'admin', 'security') + ['ref' => '#5']]],
             ['version' => 'v1', 'date' => '2026-01-01', 'changes' => [$this->change('shop')]],
         ]]);
@@ -220,9 +224,9 @@ class ChangelogTest extends TestCase
         $this->assertSame(['v2'], array_column($core, 'version'));
         $this->assertSame(['security', 'fixed'], array_column($core[0]['changes'], 'type'));
         $this->assertSame('#5', $core[0]['changes'][0]['ref']);
-        $this->assertSame(['v3'], array_column($log->releasesFor(['web'], 'public', 'v3'), 'version'));
-        $this->assertSame([], $log->releasesFor(['web'], 'admin', 'v3'));
-        $this->assertSame(['v3', 'v2', 'v1'], array_column($log->releasesFor(['core', 'web', 'shop'], null, 'dev'), 'version'));
+        $this->assertSame(['v3'], array_column($log->releasesFor(['site'], 'public', 'v3'), 'version'));
+        $this->assertSame([], $log->releasesFor(['site'], 'admin', 'v3'));
+        $this->assertSame(['v3', 'v2', 'v1'], array_column($log->releasesFor(['core', 'site', 'shop'], null, 'dev'), 'version'));
 
         $notes = (string) $log->notes('v2');
         $this->assertLessThan(strpos($notes, '### Fixed'), strpos($notes, '### Security'));
@@ -251,7 +255,7 @@ class ChangelogTest extends TestCase
         ], $this->write(['unreleased' => [
             $this->change() + ['audience' => 'everyone'],
             $this->change() + ['audience' => null],
-            $this->change('web', 'public') + ['audience' => 'sysadmin'],
+            $this->change('site', 'public') + ['audience' => 'sysadmin'],
         ], 'releases' => []])->problems());
 
         $log = $this->write(['unreleased' => [$only], 'releases' => [
@@ -267,5 +271,29 @@ class ChangelogTest extends TestCase
 
         $this->write(['unreleased' => [$only], 'releases' => []])->release('v2026.02.1', '2026-02-01');
         $this->assertSame('sysadmin', json_decode((string) file_get_contents($this->file), true)['releases'][0]['changes'][0]['audience']);
+    }
+}
+
+/**
+ * @description Test application: the area `site` of the changelog.
+ */
+final class ChangelogSiteApp extends AppManifest
+{
+    /** @description Test id. */
+    public function id(): string
+    {
+        return 'site';
+    }
+
+    /** @description Test tab permission. */
+    public function tabPermission(): string
+    {
+        return 'view-site';
+    }
+
+    /** @description The core log (any log model). */
+    public function logModel(): string
+    {
+        return CoreLog::class;
     }
 }

@@ -85,9 +85,9 @@ export class MediaSlotsEditorComponent implements OnInit {
     for (const slot of this.slots ?? []) {
       let group = groups.find(g => g.page === slot.page);
       if (!group) {
-        const key = `${this.labelSection}.media_page_${slot.page}`;
-        const label = this.i18n.getValue(key);
-        group = { page: slot.page, label: label && label !== key ? label : slot.page, slots: [] };
+        // the name of the page, its key when the text is missing (never 'Cannot load text')
+        const label = this.i18n.findValue(`${this.labelSection}.media_page_${slot.page}`);
+        group = { page: slot.page, label: label || slot.page, slots: [] };
         groups.push(group);
       }
       group.slots.push(slot);

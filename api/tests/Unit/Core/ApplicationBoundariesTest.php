@@ -90,6 +90,30 @@ class ApplicationBoundariesTest extends TestCase
     }
 
     /**
+     * @description The tests of the core name no application (they run when any application is
+     *   removed - tests/module_removal/check.sh): tests/ outside tests/Apps use test applications
+     *   (AppManifest subclasses of the test) or whichever application is installed. Only the
+     *   Integration suite (the core with every application of config/apps.php) may.
+     * @input Every PHP file of tests/ outside tests/Apps and tests/Integration.
+     * @output No `App\Apps\…` / `Tests\Apps\…` class name.
+     */
+    public function test_core_tests_name_no_application(): void
+    {
+        $skipped = [base_path('tests/Apps') . DIRECTORY_SEPARATOR, base_path('tests/Integration') . DIRECTORY_SEPARATOR];
+        $violations = [];
+        foreach ($this->phpFiles(base_path('tests')) as $file) {
+            if (str_starts_with($file, $skipped[0]) || str_starts_with($file, $skipped[1])) {
+                continue;
+            }
+            foreach ($this->applicationsNamedIn($file) as $app) {
+                $violations[] = str_replace(base_path() . DIRECTORY_SEPARATOR, '', $file) . " → App\\Apps\\{$app}";
+            }
+        }
+
+        $this->assertSame([], $violations, 'A test of the core never depends on an application.');
+    }
+
+    /**
      * @description An application and its tests name no other application.
      * @input Every PHP file of every folder of app/Apps and tests/Apps.
      * @output Only class names of its own application.

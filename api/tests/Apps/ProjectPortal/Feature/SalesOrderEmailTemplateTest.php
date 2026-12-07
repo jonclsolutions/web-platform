@@ -19,6 +19,7 @@ namespace Tests\Apps\ProjectPortal\Feature;
 use App\Apps\ProjectPortal\Mail\SalesOrderReceivedMail;
 use App\Apps\ProjectPortal\Models\SalesOrder;
 use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
+use App\Apps\ProjectPortal\ProjectPortalApp;
 use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -161,5 +162,44 @@ class SalesOrderEmailTemplateTest extends TestCase
         $this->signIn($this->userWith(['project-portal-sales-orders-view']));
         $this->getJson('/api/project-portal/sales_orders/email-template')->assertForbidden();
         $this->putJson('/api/project-portal/sales_orders/email-template', [])->assertForbidden();
+    }
+
+    /**
+     * @description A language deleted from the central catalog (the order e-mail follows the
+     *   central languages) removes its texts from the order e-mail; Czech stays.
+     * @input Order e-mail subject with cz + de; ProjectPortalApp::languageDeleted('de').
+     * @output Subject only cz.
+     */
+    public function test_deleting_a_language_removes_its_texts(): void
+    {
+        $settings = ProjectPortalSetting::current();
+        $settings->forceFill(['sales_order_email_subject_i18n' => ['cz' => 'CZ', 'de' => 'DE']])->save();
+
+        app(ProjectPortalApp::class)->languageDeleted('de');
+
+        $this->assertSame(['cz' => 'CZ'], $settings->fresh()->sales_order_email_subject_i18n);
+    }
+
+    /**
+     * @description The migration of 2026-11 completes the Czech texts of the stored order e-mail
+     *   (the edited Czech / English labels stay); without a settings row it creates none.
+     * @input A row with labels cz {label_ico IČ} + en {label_ico ID}; up(); then no row and up().
+     * @output Nothing missing in Czech, IČ and the English labels kept; no row created.
+     */
+    public function test_migration_completes_the_czech_email_texts(): void
+    {
+        $path = app_path('Apps/ProjectPortal/Database/Migrations/2026_11_29_000000_project_portal_order_email_czech_complete.php');
+        ProjectPortalSetting::query()->delete();
+        ProjectPortalSetting::create(['sales_order_email_labels_i18n' => ['cz' => ['label_ico' => 'IČ'], 'en' => ['label_ico' => 'ID']]]);
+
+        (require $path)->up();
+
+        $portal = ProjectPortalSetting::sole();
+        $this->assertSame([], SalesOrderEmailTemplate::missingDefaults($portal));
+        $this->assertSame(['IČ', ['label_ico' => 'ID']], [$portal->sales_order_email_labels_i18n['cz']['label_ico'], $portal->sales_order_email_labels_i18n['en']]);
+
+        ProjectPortalSetting::query()->delete();
+        (require $path)->up();
+        $this->assertSame(0, ProjectPortalSetting::count());
     }
 }

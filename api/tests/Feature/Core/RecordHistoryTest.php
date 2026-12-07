@@ -440,7 +440,8 @@ class RecordHistoryTest extends TestCase
      *   it; every part names its record; the types of the core and the applications are found;
      *   a model that is not a type writes nothing.
      * @input RecordHistory::types(), the models with HasHistory in app/; a security event saved.
-     * @output Both sets equal; each part overrides historyParent(); appOf of core / shop / unknown;
+     * @output Both sets equal; each part overrides historyParent(); appOf of core / of each type of
+     *   every installed application its id / unknown;
      *   no entry for the security event.
      */
     public function test_registry_of_the_types(): void
@@ -467,7 +468,11 @@ class RecordHistoryTest extends TestCase
         }
 
         $this->assertSame('core', RecordHistory::appOf('user'));
-        $this->assertSame('shop', RecordHistory::appOf('shop_order'));
+        foreach (\App\Support\Apps\AppRegistry::installed() as $id => $app) {
+            foreach (array_keys($app->historyModels()) as $type) {
+                $this->assertSame($id, RecordHistory::appOf($type), $type);
+            }
+        }
         $this->assertNull(RecordHistory::appOf('no_such_type'));
         $this->assertNull(RecordHistory::typeOf(CoreSecurityEvent::class));
 

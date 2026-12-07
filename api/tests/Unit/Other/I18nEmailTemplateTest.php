@@ -6,27 +6,21 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of the shared confirmation e-mail template logic (I18nEmailTemplate):
- *   the texts missing per language, the Czech completion of a stored template, and the three
- *   migrations of 2026-11 that fill the empty Czech texts of the inquiry, portal order and
- *   e-shop order e-mails (Czech = the default language).
+ * @description Unit tests of the shared confirmation e-mail template logic (I18nEmailTemplate) on
+ *   a test template: the texts missing per language and the Czech completion of a stored template
+ *   (Czech = the default language). The templates of the applications and their Czech completion
+ *   migrations are tested by the applications (the core never needs an installed application).
  * @dependencies
- * - Tests\TestCase (test schema); WebSiteSetting, ProjectPortalSetting, ShopSiteSetting and their
- *   template classes.
+ * - Tests\TestCase; the test template TestEmailTemplate (prefix `test_email`).
  */
 
 namespace Tests\Unit\Other;
 
-use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
-use App\Apps\ProjectPortal\Support\SalesOrderEmailTemplate;
-use App\Apps\Shop\Models\ShopSiteSetting;
-use App\Apps\Shop\Support\ShopOrderEmailTemplate;
-use App\Apps\Web\Models\WebSiteSetting;
-use App\Apps\Web\Support\RawRequestEmailTemplate;
+use App\Support\Mail\I18nEmailTemplate;
 use Tests\TestCase;
 
 /**
- * @description App\Support\Mail\I18nEmailTemplate and the Czech completion migrations.
+ * @description App\Support\Mail\I18nEmailTemplate.
  */
 class I18nEmailTemplateTest extends TestCase
 {
@@ -40,23 +34,23 @@ class I18nEmailTemplateTest extends TestCase
      */
     public function test_missing_texts(): void
     {
-        $labels = array_diff_key(SalesOrderEmailTemplate::DEFAULTS, array_flip(SalesOrderEmailTemplate::FLAT));
+        $labels = array_diff_key(TestEmailTemplate::DEFAULTS, array_flip(TestEmailTemplate::FLAT));
         $settings = (object) [
-            'sales_order_email_subject_i18n' => ['cz' => 'Předmět', 'en' => 'Subject'],
-            'sales_order_email_title_i18n'   => ['cz' => 'Nadpis'],
-            'sales_order_email_intro_i18n'   => ['cz' => '   '],
-            'sales_order_email_outro_i18n'   => null,
-            'sales_order_email_labels_i18n'  => ['cz' => ['label_ico' => 123] + $labels],
+            'test_email_subject_i18n' => ['cz' => 'Předmět', 'en' => 'Subject'],
+            'test_email_title_i18n'   => ['cz' => 'Nadpis'],
+            'test_email_intro_i18n'   => ['cz' => '   '],
+            'test_email_outro_i18n'   => null,
+            'test_email_labels_i18n'  => ['cz' => ['label_ico' => 123] + $labels],
         ];
-        $all = array_keys(SalesOrderEmailTemplate::DEFAULTS);
+        $all = array_keys(TestEmailTemplate::DEFAULTS);
 
-        $this->assertSame(['intro', 'outro', 'label_ico'], SalesOrderEmailTemplate::missingDefaults($settings));
+        $this->assertSame(['intro', 'outro', 'label_ico'], TestEmailTemplate::missingDefaults($settings));
         $this->assertSame([
             'cz' => ['intro', 'outro', 'label_ico'],
             'en' => array_values(array_diff($all, ['subject'])),
             'de' => $all,
-        ], SalesOrderEmailTemplate::missingByLanguage($settings, ['EN', 'de', 'cz']));
-        $this->assertSame(['cz' => $all], SalesOrderEmailTemplate::missingByLanguage(null, []));
+        ], TestEmailTemplate::missingByLanguage($settings, ['EN', 'de', 'cz']));
+        $this->assertSame(['cz' => $all], TestEmailTemplate::missingByLanguage(null, []));
     }
 
     /**
@@ -69,57 +63,37 @@ class I18nEmailTemplateTest extends TestCase
     public function test_complete_defaults(): void
     {
         $settings = (object) [
-            'raw_request_email_subject_i18n' => ['cz' => 'Můj předmět', 'en' => 'Mine'],
-            'raw_request_email_labels_i18n'  => ['cz' => ['greeting' => 'Ahoj'], 'en' => ['greeting' => 'Hi']],
+            'test_email_subject_i18n' => ['cz' => 'Můj předmět', 'en' => 'Mine'],
+            'test_email_labels_i18n'  => ['cz' => ['greeting' => 'Ahoj'], 'en' => ['greeting' => 'Hi']],
         ];
 
-        $this->assertTrue(RawRequestEmailTemplate::completeDefaults($settings));
-        $this->assertSame(['cz' => 'Můj předmět', 'en' => 'Mine'], $settings->raw_request_email_subject_i18n);
-        $this->assertSame(['cz' => RawRequestEmailTemplate::DEFAULTS['title']], $settings->raw_request_email_title_i18n);
-        $this->assertSame('Ahoj', $settings->raw_request_email_labels_i18n['cz']['greeting']);
-        $this->assertSame(RawRequestEmailTemplate::DEFAULTS['label_date'], $settings->raw_request_email_labels_i18n['cz']['label_date']);
-        $this->assertSame(['greeting' => 'Hi'], $settings->raw_request_email_labels_i18n['en']);
-        $this->assertSame([], RawRequestEmailTemplate::missingDefaults($settings));
-        $this->assertFalse(RawRequestEmailTemplate::completeDefaults($settings));
+        $this->assertTrue(TestEmailTemplate::completeDefaults($settings));
+        $this->assertSame(['cz' => 'Můj předmět', 'en' => 'Mine'], $settings->test_email_subject_i18n);
+        $this->assertSame(['cz' => TestEmailTemplate::DEFAULTS['title']], $settings->test_email_title_i18n);
+        $this->assertSame('Ahoj', $settings->test_email_labels_i18n['cz']['greeting']);
+        $this->assertSame(TestEmailTemplate::DEFAULTS['label_date'], $settings->test_email_labels_i18n['cz']['label_date']);
+        $this->assertSame(['greeting' => 'Hi'], $settings->test_email_labels_i18n['en']);
+        $this->assertSame([], TestEmailTemplate::missingDefaults($settings));
+        $this->assertFalse(TestEmailTemplate::completeDefaults($settings));
     }
+}
 
-    /**
-     * @description The migrations of 2026-11 complete the Czech texts of the stored templates of
-     *   the web, the project portal and the e-shop (other texts and languages stay); without a
-     *   settings row they create none.
-     * @input Rows with partial Czech texts + an English text; up() of each migration; then the
-     *   rows deleted and up() again.
-     * @output Nothing missing in Czech, the edited Czech / English texts kept; no row created.
-     */
-    public function test_migrations_complete_the_czech_texts(): void
-    {
-        $migrations = [
-            'Apps/Web/Database/Migrations/2026_11_29_000000_web_inquiry_email_czech_complete.php',
-            'Apps/ProjectPortal/Database/Migrations/2026_11_29_000000_project_portal_order_email_czech_complete.php',
-            'Apps/Shop/Database/Migrations/2026_11_29_000000_shop_order_email_czech_complete.php',
-        ];
-        WebSiteSetting::create(['is_web_active' => true, 'raw_request_email_subject_i18n' => ['cz' => 'Díky', 'en' => 'Thanks']]);
-        ProjectPortalSetting::create(['sales_order_email_labels_i18n' => ['cz' => ['label_ico' => 'IČ'], 'en' => ['label_ico' => 'ID']]]);
-        ShopSiteSetting::create(['is_shop_active' => true, 'order_email_labels_i18n' => ['cz' => []]]);
+/**
+ * @description Test template: four flat texts and three labels (`test_email_*_i18n`).
+ */
+final class TestEmailTemplate extends I18nEmailTemplate
+{
+    /** @description Column prefix of the test template. */
+    public const PREFIX = 'test_email';
 
-        foreach ($migrations as $path) {
-            (require app_path($path))->up();
-        }
-
-        $web = WebSiteSetting::sole();
-        $this->assertSame([], RawRequestEmailTemplate::missingDefaults($web));
-        $this->assertSame(['cz' => 'Díky', 'en' => 'Thanks'], $web->raw_request_email_subject_i18n);
-        $portal = ProjectPortalSetting::sole();
-        $this->assertSame([], SalesOrderEmailTemplate::missingDefaults($portal));
-        $this->assertSame(['IČ', ['label_ico' => 'ID']], [$portal->sales_order_email_labels_i18n['cz']['label_ico'], $portal->sales_order_email_labels_i18n['en']]);
-        $this->assertSame([], ShopOrderEmailTemplate::missingDefaults(ShopSiteSetting::sole()));
-
-        WebSiteSetting::query()->delete();
-        ProjectPortalSetting::query()->delete();
-        ShopSiteSetting::query()->delete();
-        foreach ($migrations as $path) {
-            (require app_path($path))->up();
-        }
-        $this->assertSame([0, 0, 0], [WebSiteSetting::count(), ProjectPortalSetting::count(), ShopSiteSetting::count()]);
-    }
+    /** @description Built-in Czech texts of the test template. */
+    public const DEFAULTS = [
+        'subject'    => 'Přijato',
+        'title'      => 'Vaše žádost byla přijata',
+        'intro'      => 'děkujeme.',
+        'outro'      => 'S pozdravem',
+        'greeting'   => 'Dobrý den,',
+        'label_ico'  => 'IČO',
+        'label_date' => 'Datum',
+    ];
 }

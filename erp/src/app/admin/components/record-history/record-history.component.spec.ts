@@ -16,6 +16,7 @@ import { of, throwError } from 'rxjs';
 import { RecordHistoryComponent } from './record-history.component';
 import { RecordHistoryEntry, RecordHistoryMeta } from './record-history';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
+import { APPS } from '../../../apps/apps.registry';
 
 describe('RecordHistoryComponent', () => {
   let ctx: AdminTestContext;
@@ -209,12 +210,14 @@ describe('RecordHistoryComponent', () => {
 
   /**
    * @description The link of the log of an application: its logs page.
-   * @input log_app 'shop' (installed, logs page 'logs').
-   * @output /admin/shop/logs.
+   * @input log_app of the first installed application with a logs page (any - the core never
+   *   needs a given application).
+   * @output /admin/<id>/<its logs page>.
    */
   it('links the log of an application', () => {
-    render([], meta(1, 1, 'shop'));
-    expect(component.logUrl).toBe('/admin/shop/logs');
+    const app = APPS.find(item => !!item.logsPage)!;
+    render([], meta(1, 1, app.id));
+    expect(component.logUrl).toBe(`/admin/${app.id}/${app.logsPage}`);
     expect(component.logQuery(entry(1, { request_id: 'r' }))).toEqual({ request: 'r' });
     expect(component.logQuery(entry(1))).toEqual({ request: '' });
   });

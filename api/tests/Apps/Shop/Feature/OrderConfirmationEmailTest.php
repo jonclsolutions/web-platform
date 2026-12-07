@@ -338,4 +338,25 @@ class OrderConfirmationEmailTest extends TestCase
         $migration->up();
         $this->assertSame(0, ShopSiteSetting::count());
     }
+
+    /**
+     * @description The migration of 2026-11 completes the Czech texts of the stored e-shop order
+     *   e-mail; without a settings row it creates none.
+     * @input A row with empty Czech labels; up(); then no row and up() again.
+     * @output Nothing missing in Czech; no row created.
+     */
+    public function test_migration_completes_the_czech_email_texts(): void
+    {
+        $path = app_path('Apps/Shop/Database/Migrations/2026_11_29_000000_shop_order_email_czech_complete.php');
+        ShopSiteSetting::query()->delete();
+        ShopSiteSetting::create(['is_shop_active' => true, 'order_email_labels_i18n' => ['cz' => []]]);
+
+        (require $path)->up();
+
+        $this->assertSame([], ShopOrderEmailTemplate::missingDefaults(ShopSiteSetting::sole()));
+
+        ShopSiteSetting::query()->delete();
+        (require $path)->up();
+        $this->assertSame(0, ShopSiteSetting::count());
+    }
 }

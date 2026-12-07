@@ -14,18 +14,19 @@
  *   applications; and the migration of the file and of the permissions.
  * @dependencies
  * - Tests\TestCase; a temporary storage folder (useStoragePath) + Storage fake (public disk).
+ * - Test applications LanguageAlphaApp, LanguageBetaApp (own languages) and LanguageCoreApp
+ *   (the central languages) - the core never needs an installed application (module removal).
  */
 
 namespace Tests\Feature\Core;
 
-use App\Apps\ProjectPortal\Models\ProjectPortalSetting;
-use App\Apps\Web\Models\WebFaqCategory;
 use App\Models\Core\CoreLog;
 use App\Models\Legal\DocumentSection;
 use App\Models\Legal\DocumentType;
 use App\Models\Legal\DocumentVersion;
 use App\Models\Legal\PageTitle;
 use App\Models\Legal\SiteSetting;
+use App\Support\Apps\AppManifest;
 use App\Support\I18n\LanguageCatalog;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,18 @@ class CoreLanguageTest extends TestCase
         File::makeDirectory($this->storage . '/app/public/translations', 0755, true);
         $this->app->useStoragePath($this->storage);
         Storage::fake('public');
+    }
+
+    /**
+     * @description Registers only the test applications (alpha + beta with their own languages,
+     *   core-texts following the central languages) and clears their records.
+     * @return void
+     */
+    private function testApps(): void
+    {
+        config(['apps.apps' => [LanguageAlphaApp::class, LanguageBetaApp::class, LanguageCoreApp::class], 'apps.enabled' => []]);
+        LanguageAlphaApp::$deleted = [];
+        LanguageCoreApp::$deleted = [];
     }
 
     /**
@@ -90,19 +103,20 @@ class CoreLanguageTest extends TestCase
      * @description The list: every central language with its icon URL and the registered
      *   applications offering it (switched on or not); a module of a removed application is not
      *   listed; needs core-languages-view.
-     * @input catalog cz, en, de (icon); web [cz, en on], shop [cz, de off], blog [en on] (no such
-     *   application); GET core/languages; without the permission.
-     * @output cz in web + shop on; en in web only (blog ignored); de in shop off with its icon URL;
-     *   403 without the permission.
+     * @input test applications alpha + beta; catalog cz, en, de (icon); alpha [cz, en on], beta
+     *   [cz, de off], blog [en on] (no such application); GET core/languages; without the permission.
+     * @output cz in alpha + beta on; en in alpha only (blog ignored); de in beta off with its icon
+     *   URL; 403 without the permission.
      */
     public function test_list_with_where_each_language_is_offered(): void
     {
+        $this->testApps();
         $this->store([
             'languages' => [['code' => 'cz', 'name' => 'Čeština'], ['code' => 'en', 'name' => 'English'], ['code' => 'de', 'name' => 'Deutsch', 'icon_path' => 'translation_images/core/de.png']],
             'modules'   => [
-                'web'  => [['code' => 'cz', 'active' => true], ['code' => 'en', 'active' => true]],
-                'shop' => [['code' => 'de', 'active' => false]],
-                'blog' => [['code' => 'en', 'active' => true]],
+                'alpha' => [['code' => 'cz', 'active' => true], ['code' => 'en', 'active' => true]],
+                'beta'  => [['code' => 'de', 'active' => false]],
+                'blog'  => [['code' => 'en', 'active' => true]],
             ],
         ]);
         $this->signIn($this->userWith(['core-languages-view']));
@@ -111,11 +125,10 @@ class CoreLanguageTest extends TestCase
 
         $this->assertSame(['cz', 'en', 'de'], $data->keys()->all());
         $this->assertTrue($data['cz']['isBuiltIn']);
-        // the modules of this test (another installed application offers its default languages too)
-        $of = fn (string $code) => array_values(array_filter($data[$code]['apps'], fn (array $app) => in_array($app['module'], ['web', 'shop'], true)));
-        $this->assertSame([['module' => 'web', 'active' => true], ['module' => 'shop', 'active' => true]], $of('cz'));
-        $this->assertSame([['module' => 'web', 'active' => true]], $of('en'));
-        $this->assertSame([['module' => 'shop', 'active' => false]], $of('de'));
+        $of = fn (string $code) => $data[$code]['apps'];
+        $this->assertSame([['module' => 'alpha', 'active' => true], ['module' => 'beta', 'active' => true]], $of('cz'));
+        $this->assertSame([['module' => 'alpha', 'active' => true]], $of('en'));
+        $this->assertSame([['module' => 'beta', 'active' => false]], $of('de'));
         $this->assertStringEndsWith('/storage/translation_images/core/de.png', $data['de']['iconUrl']);
         // a language switched on only in a removed application is not shown to visitors anywhere
         $this->assertSame(['cz', 'en'], LanguageCatalog::activeCodesOfAll());
@@ -197,29 +210,31 @@ class CoreLanguageTest extends TestCase
      * @description Deleting a language from the whole installation: from every module that offered
      *   it (their texts files and content), and from the core content - company profile texts,
      *   page titles of every area, the order e-mail of the project portal (central languages), the
-     *   drafts of the legal documents; the published legal versions stay. Czech 403, unknown 404,
-     *   without core-languages-delete 403; logged.
-     * @input catalog cz, de (icon); web [cz, de] + web/de.json, shop [cz, de] + shop/de.json; FAQ,
-     *   portal e-mail, page titles web + shop, site tagline with cz + de; a de draft section and a
-     *   published de version; DELETE core/languages/de; cz; xx; without the permission.
-     * @output de gone from the catalog and both modules, both files and the icon deleted; no de in
-     *   any content; de draft deleted, de version kept; core log; 403; 404; 403.
+     *   drafts of the legal documents; the published legal versions stay; every application
+     *   following the deleted language (its own module or the central languages) is told so
+     *   (AppManifest::languageDeleted - the content of the applications is tested by them).
+     *   Czech 403, unknown 404, without core-languages-delete 403; logged.
+     * @input test applications; catalog cz, de (icon); alpha [cz, de] + alpha/de.json, beta [cz,
+     *   de] + beta/de.json; page titles alpha + beta, site tagline with cz + de; a de draft section
+     *   and a published de version; DELETE core/languages/de; cz; xx; without the permission.
+     * @output de gone from the catalog and both modules, both files and the icon deleted; alpha and
+     *   the central-language application told about de once (beta does not offer it); no de in the
+     *   core content; de draft deleted, de version kept; core log; 403; 404; 403.
      */
     public function test_deleting_a_language_everywhere(): void
     {
+        $this->testApps();
         Storage::disk('public')->put('translation_images/core/de.png', 'd');
         $this->store([
             'languages' => [['code' => 'cz', 'name' => 'Čeština'], ['code' => 'de', 'name' => 'Deutsch', 'icon_path' => 'translation_images/core/de.png']],
-            'modules'   => ['web' => [['code' => 'cz', 'active' => true], ['code' => 'de', 'active' => false]], 'shop' => [['code' => 'de', 'active' => false]]],
+            'modules'   => ['alpha' => [['code' => 'cz', 'active' => true], ['code' => 'de', 'active' => false]], 'beta' => [['code' => 'cz', 'active' => true]]],
         ]);
-        foreach (['web', 'shop'] as $module) {
+        foreach (['alpha', 'beta'] as $module) {
             File::ensureDirectoryExists($this->storage . "/app/public/translations/{$module}");
             File::put($this->storage . "/app/public/translations/{$module}/de.json", '{}');
         }
         $texts = ['cz' => 'CZ', 'de' => 'DE'];
-        $faq = WebFaqCategory::forceCreate(['name_i18n' => $texts, 'sort_order' => 1]);
-        $portal = ProjectPortalSetting::forceCreate(['sales_order_email_subject_i18n' => $texts]);
-        foreach (['web' => 'home', 'shop' => 'cart'] as $area => $key) {
+        foreach (['alpha' => 'home', 'beta' => 'cart'] as $area => $key) {
             tap(new PageTitle())->forceFill(['area' => $area, 'page_key' => $key, 'route_path' => '/', 'sort_order' => 1, 'title_i18n' => $texts])->save();
         }
         $site = SiteSetting::forceCreate(['company_name' => 'Acme', 'contact_email' => 'info@acme.cz', 'brand_tagline_i18n' => $texts]);
@@ -237,13 +252,13 @@ class CoreLanguageTest extends TestCase
 
         $this->assertSame(['cz'], LanguageCatalog::codes());
         $stored = $this->stored();
-        $this->assertSame(['cz'], array_column($stored['modules']['web'], 'code'));
-        $this->assertSame(['cz'], array_column($stored['modules']['shop'], 'code'));
-        $this->assertFalse(File::exists($this->storage . '/app/public/translations/web/de.json'));
-        $this->assertFalse(File::exists($this->storage . '/app/public/translations/shop/de.json'));
+        $this->assertSame(['cz'], array_column($stored['modules']['alpha'], 'code'));
+        $this->assertSame(['cz'], array_column($stored['modules']['beta'], 'code'));
+        $this->assertFalse(File::exists($this->storage . '/app/public/translations/alpha/de.json'));
+        $this->assertTrue(File::exists($this->storage . '/app/public/translations/beta/de.json'));
         Storage::disk('public')->assertMissing('translation_images/core/de.png');
-        $this->assertSame(['cz' => 'CZ'], $faq->fresh()->name_i18n);
-        $this->assertSame(['cz' => 'CZ'], $portal->fresh()->sales_order_email_subject_i18n);
+        $this->assertSame(['de'], LanguageAlphaApp::$deleted);
+        $this->assertSame(['de'], LanguageCoreApp::$deleted);
         $this->assertSame([['cz' => 'CZ'], ['cz' => 'CZ']], PageTitle::orderBy('id')->pluck('title_i18n')->all());
         $this->assertSame(['cz' => 'CZ'], $site->fresh()->brand_tagline_i18n);
         $this->assertSame(['cz'], DocumentSection::pluck('lang')->all());
@@ -321,5 +336,103 @@ class CoreLanguageTest extends TestCase
         $languageKeys = fn ($user) => collect($user->fresh()->permissions)->filter(fn ($key) => str_starts_with($key, 'core-languages'))->sort()->values()->all();
         $this->assertSame($granted, $languageKeys($editor));
         $this->assertSame($granted, $languageKeys($shopEditor));
+    }
+}
+
+/**
+ * @description Test application with its own languages (translation module `alpha`); records the
+ *   languages it was told were deleted.
+ */
+class LanguageAlphaApp extends AppManifest
+{
+    /** @var array<int, string> Codes passed to languageDeleted(). */
+    public static array $deleted = [];
+
+    /** @description Test id. */
+    public function id(): string
+    {
+        return 'alpha';
+    }
+
+    /** @description Test tab permission. */
+    public function tabPermission(): string
+    {
+        return 'view-alpha';
+    }
+
+    /** @description The core log (any log model). */
+    public function logModel(): string
+    {
+        return CoreLog::class;
+    }
+
+    /** @description It edits its translations - so it chooses its own languages. */
+    public function translationPermission(): ?string
+    {
+        return 'translate-alpha';
+    }
+
+    /** @description Records the deleted language. */
+    public function languageDeleted(string $code): void
+    {
+        static::$deleted[] = $code;
+    }
+}
+
+/**
+ * @description Second test application with its own languages (module `beta`, never told about
+ *   a language it does not offer).
+ */
+final class LanguageBetaApp extends LanguageAlphaApp
+{
+    /** @description Test id. */
+    public function id(): string
+    {
+        return 'beta';
+    }
+
+    /** @description Fails the test when called (beta does not offer the deleted language). */
+    public function languageDeleted(string $code): void
+    {
+        throw new \LogicException("beta was told about {$code}");
+    }
+}
+
+/**
+ * @description Test application whose texts follow the central languages (CORE_LANGUAGES).
+ */
+final class LanguageCoreApp extends AppManifest
+{
+    /** @var array<int, string> Codes passed to languageDeleted(). */
+    public static array $deleted = [];
+
+    /** @description Test id. */
+    public function id(): string
+    {
+        return 'core-texts';
+    }
+
+    /** @description Test tab permission. */
+    public function tabPermission(): string
+    {
+        return 'view-core-texts';
+    }
+
+    /** @description The core log (any log model). */
+    public function logModel(): string
+    {
+        return CoreLog::class;
+    }
+
+    /** @description Its texts use the central languages. */
+    public function languageModule(): string
+    {
+        return AppManifest::CORE_LANGUAGES;
+    }
+
+    /** @description Records the deleted language. */
+    public function languageDeleted(string $code): void
+    {
+        self::$deleted[] = $code;
     }
 }

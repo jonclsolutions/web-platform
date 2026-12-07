@@ -25,6 +25,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { BaseTranslationEditorComponent } from './base-translation-editor.component';
 import { AdminNotificationsService } from '../../../core/services/admin-notifications.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
+import { APPS } from '../../../apps/apps.registry';
 
 /** Minimal concrete editor without a template. */
 @Component({ standalone: true, template: '', changeDetection: ChangeDetectionStrategy.OnPush })
@@ -706,11 +707,12 @@ describe('BaseTranslationEditorComponent', () => {
    *   application (`missingPartLinks`, `{lang}` replaced) or of the core (the company profile
    *   texts); an unknown part does nothing.
    * @input extra tab faq; openMissingPart('en', 'texts'), ('pl', 'page_titles'), ('pl', 'faq'),
-   *   ('de', 'inquiry_email'), ('fr', 'company_texts'), ('de', 'unknown').
+   *   ('de', <a part of an installed application, e.g. inquiry_email>), ('fr', 'company_texts'),
+   *   ('de', 'unknown').
    * @output showMissingIn('en'); activeTab page_titles + focusLang {pl, 1}; faq + {pl, 2};
-   *   navigateByUrl('/admin/web/user-request?email-template=de'),
+   *   navigateByUrl(its link for de, e.g. '/admin/web/user-request?email-template=de'),
    *   ('/admin/core/settings?tab=brand&lang=fr'); canOpenMissingPart true for texts / faq /
-   *   inquiry_email / company_texts, false for unknown.
+   *   that part / company_texts, false for unknown.
    */
   it('opens where a missing part of a language is filled in', () => {
     (component as any).extraTabs.push({ key: 'faq', labelKey: 'tab_faq', icon: 'help-circle' });
@@ -723,14 +725,16 @@ describe('BaseTranslationEditorComponent', () => {
     expect([component.activeTab, component.focusLang]).toEqual(['page_titles', { code: 'pl', seq: 1 }]);
     component.openMissingPart('pl', 'faq');
     expect([component.activeTab, component.focusLang]).toEqual(['faq', { code: 'pl', seq: 2 }]);
-    component.openMissingPart('de', 'inquiry_email');
-    expect(navigate).toHaveBeenCalledWith('/admin/web/user-request?email-template=de');
+    // a part of any installed application (the core depends on none of them)
+    const [part, link] = APPS.flatMap(app => Object.entries(app.missingPartLinks ?? {}))[0];
+    component.openMissingPart('de', part);
+    expect(navigate).toHaveBeenCalledWith(link.replace('{lang}', 'de'));
     component.openMissingPart('fr', 'company_texts');
     expect(navigate).toHaveBeenCalledWith('/admin/core/settings?tab=brand&lang=fr');
     navigate.calls.reset();
     component.openMissingPart('de', 'unknown');
     expect(navigate).not.toHaveBeenCalled();
-    expect(['texts', 'faq', 'inquiry_email', 'company_texts', 'unknown'].map(part => component.canOpenMissingPart(part))).toEqual([true, true, true, true, false]);
+    expect(['texts', 'faq', part, 'company_texts', 'unknown'].map(key => component.canOpenMissingPart(key))).toEqual([true, true, true, true, false]);
   });
 
   /**

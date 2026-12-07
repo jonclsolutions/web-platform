@@ -980,8 +980,9 @@ export class VisualTextEditorViewComponent implements OnInit, AfterViewInit, DoC
     const labels: Record<string, string> = {};
     for (const key of keys) {
       const path = `${this.mediaLabelSection}.media_slot_${key.slice(key.indexOf(':') + 1).replace(/\./g, '_')}`;
-      const name = this.adminI18n.getValue(path);
-      if (name && name !== path) labels[key] = name;
+      // a medium without its name keeps the key on the page (never 'Cannot load text')
+      const name = this.adminI18n.findValue(path);
+      if (name) labels[key] = name;
     }
     if (!Object.keys(labels).length) return;
     const sent = JSON.stringify(labels);

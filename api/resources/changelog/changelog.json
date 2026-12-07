@@ -339,6 +339,12 @@
             "part": "admin",
             "audience": "sysadmin",
             "text": "JS Servery: a server can have its own note (e.g. what runs there, who looks after it, where the hosting is) - in the window of adding / editing; the list shows it in one line, the detail of the server whole. The log says only that the note changed, not its text."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Media of the public pages, notifications and the visual text editor: a name without its own text shows the slot name or the general title instead of \"Cannot load text\"."
         }
     ],
     "releases": [
