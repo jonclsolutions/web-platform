@@ -29,7 +29,7 @@ jen krátký úvod s rychlým startem a odkazy sem.
 |---|---|
 | [frontend/css.md](frontend/css.md) | uspořádání CSS, tokeny a vzhledy, kam patří nový styl, recepty (okna, dialogy, řady tlačítek) |
 | [frontend/admin-i18n.md](frontend/admin-i18n.md) | texty administrace (`AdminLocalizationService`), vzory komponent, časté chyby, nový jazyk |
-| [frontend/dashboards.md](frontend/dashboards.md) | sdílené části nástěnek – pozornost, uzly s grafem 1/3/6 měsíců, poslední akce; nástěnka core, převod aplikace |
+| [frontend/dashboards.md](frontend/dashboards.md) | nástěnky modulů – `<app-module-dashboard>`, pozornost, uzly s grafem 1/3/6 měsíců (i částky), poslední akce, seznam záznamů; nástěnky core a aplikací, nástěnka nové aplikace |
 | [frontend/builders-enums-i18n.md](frontend/builders-enums-i18n.md) | hodnoty výčtů a booleany ve sdílených builderech (tabulka, formulář, filtr) |
 
 ## API
@@ -38,7 +38,7 @@ jen krátký úvod s rychlým startem a odkazy sem.
 |---|---|
 | [api/response-format.md](api/response-format.md) | jeden formát odpovědí API (`data`, `meta`, chyby) a jak ho čte frontend |
 | [api/public-translations.md](api/public-translations.md) | texty veřejného webu, e-shopu a rezervací – seed v `api/resources/translations`, runtime texty, `translations:sync` |
-| [api/dashboard.md](api/dashboard.md) | data nástěnek modulů – `core/dashboard/trends` a `attention`, období a úseky v zóně uživatele, `DashboardSource` aplikace |
+| [api/dashboard.md](api/dashboard.md) | data nástěnek modulů – `core/dashboard/trends` a `attention`, období a úseky v zóně uživatele, `DashboardSource` aplikace, peníze, `AppLogMetrics`, ukázková data `demo:*` |
 | [api/knowledge-base.md](api/knowledge-base.md) | manuál administrace (knowledge base) – soubory, oprávnění, odkazy, hledání, tlačítko nápovědy |
 
 ## Testování

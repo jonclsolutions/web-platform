@@ -5,147 +5,157 @@
  * @author JS
  * @created 2026
  * @description Dashboard of JS Rezervace (/admin/booking/dashboard, permission
- *   `booking-view-dashboard`): today's reservations as a list at the top (time, visitor, event,
- *   persons - with `booking-reservations-view`, audit 2026-12-04 B7), tiles of today's and the
- *   upcoming reservations, the events and the log, shortcuts to the pages, the recent activity of
- *   the log, and in the header the state of the public reservation pages with their maintenance
- *   switch. Same look as the other dashboards. A reservation made or changed anywhere reloads the
- *   dashboard at once - the list of today, the tiles and the activity (instant updates, a burst
- *   once; refresh() bypasses the cache of the tiles).
- * @dependencies
- * - BaseDashboardComponent: stat tiles, hero, activity feed, icons, refresh.
- * - DashboardViewComponent: the layout (with AppStatusControlComponent for `appId`).
- * - PermissionService (inherited): only the allowed tiles / shortcuts / activity are requested.
- * - AdminRealtimeService: booking.reservations.changed.
+ *   `booking-view-dashboard`) - the shared module dashboard (ModuleDashboardComponent) for the
+ *   module booking: in the header the state of the public reservation pages with their
+ *   maintenance switch; what needs attention (reservations waiting for their result, the pause of
+ *   the reservations, errors of the log); right under it today's reservations (time, visitor,
+ *   event and persons, a state other than confirmed - with `booking-reservations-view`, audit
+ *   2026-12-04 B7); the nodes of the reservations and of the log with the chart for 1 / 3 / 6
+ *   months; the latest actions of the log (only with its permission). A reservation made or
+ *   changed anywhere reloads the whole dashboard at once (instant updates, a burst once).
+ * @dependencies ModuleDashboardComponent, DashboardListComponent, BOOKING_AUDIT_LOG,
+ *   APP_ACTIVITY_FILTERS, DataHandler, PermissionService, AdminLocalizationService,
+ *   AdminRealtimeService (booking.reservations.changed).
  */
 
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { debounceTime, takeUntil } from 'rxjs';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime } from 'rxjs';
+
+import { DataHandler } from '../../../../core/services/data-handler.service';
+import { PermissionService } from '../../../../core/auth/services/permission.service';
+import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { AdminRealtimeService } from '../../../../core/realtime/admin-realtime.service';
-import {
-  BaseDashboardComponent, DashboardNavSection, DashboardStatDef
-} from '../../../../admin/components/base-dashboard/base-dashboard.component';
-import { DashboardViewComponent } from '../../../../admin/components/base-dashboard/dashboard-view.component';
+import { ModuleDashboardComponent } from '../../../../admin/components/dashboard/module-dashboard.component';
+import { DashboardListComponent, DashboardListRow } from '../../../../admin/components/dashboard/dashboard-list.component';
+import { APP_ACTIVITY_FILTERS } from '../../../../admin/components/dashboard/dashboard.models';
+import { BOOKING_AUDIT_LOG } from '../booking-logs.config';
 import { BookingReservation, formatWhen } from '../booking.models';
 
 /** Most reservations of today listed on the dashboard (the rest through the link). */
 export const TODAY_LIST_LIMIT = 12;
 /** A burst of signals reloads the dashboard once (ms). */
 export const TODAY_SIGNAL_DEBOUNCE_MS = 1500;
+/** Permission of the reservations (today's list). */
+const RESERVATIONS_PERMISSION = 'booking-reservations-view';
+/** Badge tone of a state of a reservation other than confirmed. */
+const STATE_TONES: Record<string, NonNullable<DashboardListRow['badge']>['tone']> = {
+  attended: 'good', no_show: 'bad', cancelled_client: 'neutral', cancelled_admin: 'neutral',
+};
 
 @Component({
   selector: 'app-booking-dashboard',
   standalone: true,
-  imports: [DashboardViewComponent, RouterLink],
+  imports: [ModuleDashboardComponent, DashboardListComponent],
   templateUrl: './booking-dashboard.component.html',
-  styleUrls: ['../../../../admin/shared-styles/dashboard-cards.css', './booking-dashboard.component.css'],
+  styleUrls: ['./booking-dashboard.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BookingDashboardComponent extends BaseDashboardComponent {
-  protected override translationSection = 'booking-dashboard';
-  /** Instant updates of the session. */
+export class BookingDashboardComponent implements OnInit {
+  /** Translation section of the dashboard. */
+  readonly section = 'booking-dashboard';
+  /** Log of the reservations (endpoint and labels of the activity). */
+  readonly log = BOOKING_AUDIT_LOG;
+  /**
+   * Filters of the activity: the log of the reservations has its own event types
+   * (reservation_created …), so the preset "changes of data" would hide them - all / errors.
+   */
+  readonly activityFilters = APP_ACTIVITY_FILTERS.filter(f => f !== 'changes');
+
+  @ViewChild(ModuleDashboardComponent) dashboard?: ModuleDashboardComponent;
+
+  private readonly dataHandler = inject(DataHandler);
+  private readonly permissionService = inject(PermissionService);
+  private readonly i18n = inject(AdminLocalizationService);
   private readonly realtime = inject(AdminRealtimeService);
+  private readonly cd = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
 
-  /** The header shows the state of the public reservation pages with their maintenance switch. */
-  override readonly appId = 'booking';
-
-  /** Reservations, events and log rows are not parts of one whole - no distribution bar. */
-  override readonly showDistribution = false;
-
-  protected readonly logsEndpoint = 'booking/logs';
-
-  /** Permission key of the `booking/logs` endpoint. */
-  readonly logsPermission = 'booking-view-logs';
-
-  readonly logsRoute = '/admin/booking/logs';
-
-  /** Tiles of the dashboard - only the ones the user may see are requested. */
-  protected readonly statDefs: DashboardStatDef[] = [
-    { key: 'today', isAllowed: () => this.can('booking-reservations-view'), labelKey: 'stat_today_label', icon: 'inbox', endpoint: 'booking/reservations?preset=today&per_page=1' },
-    { key: 'upcoming', isAllowed: () => this.can('booking-reservations-view'), labelKey: 'stat_upcoming_label', icon: 'users', endpoint: 'booking/reservations?preset=upcoming&per_page=1' },
-    { key: 'events', isAllowed: () => this.can('booking-events-manage'), labelKey: 'stat_events_label', icon: 'link', endpoint: 'booking/events?status=active&per_page=1' },
-    { key: 'logs', isAllowed: () => this.can(this.logsPermission), labelKey: 'stat_logs_label', icon: 'logs', endpoint: 'booking/logs?per_page=1' },
-  ];
-
-  readonly navSections: DashboardNavSection[] = [
-    { titleKey: 'nav_reservations_title', icon: 'inbox', route: '/admin/booking/reservations', descriptionKey: 'nav_reservations_desc', isAllowed: () => this.can('booking-reservations-view') },
-    { titleKey: 'nav_events_title', icon: 'link', route: '/admin/booking/events', descriptionKey: 'nav_events_desc', isAllowed: () => this.can('booking-events-manage') },
-    // the texts of the public pages (and their editor right on the pages) - audit C8
-    { titleKey: 'nav_texts_title', icon: 'globe', route: '/admin/booking/texts', descriptionKey: 'nav_texts_desc', isAllowed: () => this.can('booking-settings-view') },
-    { titleKey: 'nav_settings_title', icon: 'settings', route: '/admin/booking/settings', descriptionKey: 'nav_settings_desc', isAllowed: () => this.can('booking-settings-view') },
-    { titleKey: 'nav_logs_title', icon: 'logs', route: '/admin/booking/logs', descriptionKey: 'nav_logs_desc', isAllowed: () => this.can(this.logsPermission) },
-  ];
-
-  /** @description event_type -> translation key for `eventTypeLabel()` (`ev_label_*` shared `dashboard` texts, `ev_*` own). */
-  protected readonly eventTypeLabelKeys: Record<string, string> = {
-    event_created: 'ev_label_create',
-    reservation_created: 'ev_label_create',
-    event_updated: 'ev_label_update',
-    reservation_updated: 'ev_label_update',
-    event_deleted: 'ev_label_hard_delete',
-    event_link_regenerated: 'ev_link_regenerated',
-    reservation_cancelled: 'ev_reservation_cancelled',
-    reservations_bulk_cancelled: 'ev_reservations_bulk_cancelled',
-    reservations_paused: 'ev_reservations_paused',
-    reservations_resumed: 'ev_reservations_resumed',
-    maintenance_status_changed: 'ev_maintenance_status_changed',
-    export_csv: 'ev_label_export',
-    export_xlsx: 'ev_label_export',
-    export_json: 'ev_label_export',
-    export_txt: 'ev_label_export',
-    error: 'ev_label_error',
-  };
-
-  /** @description event_type -> CSS badge class. */
-  protected readonly eventTypeClassMap: Record<string, string> = {
-    event_created: 'ev-create', reservation_created: 'ev-create', event_updated: 'ev-update', reservation_updated: 'ev-update',
-    event_deleted: 'ev-delete', reservation_cancelled: 'ev-delete', reservations_bulk_cancelled: 'ev-delete',
-    export_csv: 'ev-export', export_xlsx: 'ev-export', export_json: 'ev-export', export_txt: 'ev-export', error: 'ev-error',
-  };
-
-  /** Today's reservations (null = not loaded / not allowed). */
+  /** Today's reservations (null = not loaded yet). */
   today: BookingReservation[] | null = null;
+  /** Rows of today's list (at most TODAY_LIST_LIMIT; null while loading) - built on each load / language. */
+  todayRows: DashboardListRow[] | null = null;
+  /** The last load of today's reservations failed. */
+  todayFailed = false;
 
-  /** The user may see the reservations (the list of today). */
-  get canSeeToday(): boolean {
-    return this.can('booking-reservations-view');
+  constructor() {
+    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.buildTodayRows();
+      this.cd.markForCheck();
+    });
   }
 
-  /** The listed reservations of today (at most TODAY_LIST_LIMIT). */
-  get todayShown(): BookingReservation[] {
-    return (this.today ?? []).slice(0, TODAY_LIST_LIMIT);
-  }
-
-  override ngOnInit(): void {
-    super.ngOnInit();
+  /** @description Loads today's list; a signal of the reservations reloads the whole dashboard. */
+  ngOnInit(): void {
     this.loadToday();
     this.realtime.on('booking.reservations.changed').pipe(
       debounceTime(TODAY_SIGNAL_DEBOUNCE_MS),
-      takeUntil(this.destroy$),
-    ).subscribe(() => this.refresh());
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => this.dashboard?.reload());
   }
 
-  /** @description The refresh of the dashboard reloads the list of today too. */
-  protected override refreshExtras(): void {
-    this.loadToday();
+  /** @description Text of the dashboard (its own section). */
+  t(key: string): string {
+    return this.i18n.getValue(`${this.section}.${key}`);
   }
 
-  /** @description Loads today's reservations that are not cancelled, from the earliest. */
+  /** @description The user may see the reservations (the list of today). */
+  get canSeeToday(): boolean {
+    return this.permissionService.hasPermission(RESERVATIONS_PERMISSION);
+  }
+
+  /** @description Loads today's reservations that take place, from the earliest. */
   loadToday(): void {
     if (!this.canSeeToday) return;
     this.dataHandler.getCollection<BookingReservation>('booking/reservations', {
       preset: 'today', sort_by: 'starts_at', sort_direction: 'asc', no_pagination: 1,
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: rows => {
         this.today = rows ?? [];
+        this.todayFailed = false;
+        this.buildTodayRows();
         this.cd.markForCheck();
       },
       error: () => {
-        this.today = [];
+        this.todayFailed = true;
         this.cd.markForCheck();
       },
     });
+  }
+
+  /** @description Builds the rows of today's list from the loaded reservations (texts of the current language). */
+  private buildTodayRows(): void {
+    if (this.today === null) {
+      this.todayRows = null;
+      return;
+    }
+    this.todayRows = this.today.slice(0, TODAY_LIST_LIMIT).map(item => ({
+      id: item.id,
+      lead: this.timeOf(item),
+      title: item.name,
+      text: this.eventText(item),
+      badge: item.status !== 'confirmed' ? { label: this.t(`today_status_${item.status}`), tone: STATE_TONES[item.status] ?? 'neutral' } : undefined,
+      link: '/admin/booking/reservations',
+      query: { preset: 'today', record: item.id },
+      tooltip: this.whenOf(item),
+    }));
+  }
+
+  /**
+   * @description The event of a reservation of today, with the persons when the event counts them
+   *   ("Sauna · 3 os.").
+   * @param reservation The reservation.
+   */
+  private eventText(reservation: BookingReservation): string {
+    const event = reservation.event;
+    if (!event) return '';
+    return event.capacity_unit === 'persons' ? `${event.name} · ${this.t('today_persons').replace('{count}', String(reservation.persons))}` : event.name;
+  }
+
+  /** @description Label of the link to the whole list ("Všech 14 dnešních" when some are not listed). */
+  get todayAllLabel(): string {
+    const count = this.today?.length ?? 0;
+    return count > TODAY_LIST_LIMIT ? this.t('today_more').replace('{count}', String(count)) : this.t('today_all');
   }
 
   /**
@@ -163,13 +173,5 @@ export class BookingDashboardComponent extends BaseDashboardComponent {
    */
   whenOf(reservation: BookingReservation): string {
     return formatWhen(reservation.starts_at, reservation.ends_at, this.i18n.getDateLocale());
-  }
-
-  /**
-   * @description Synchronous permission check of the tile / shortcut guards.
-   * @param permission Permission key.
-   */
-  private can(permission: string): boolean {
-    return this.permissionService.hasPermission(permission);
   }
 }

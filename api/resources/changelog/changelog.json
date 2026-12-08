@@ -9,6 +9,37 @@
         {
             "type": "changed",
             "area": "web",
+            "part": "admin",
+            "text": "Website dashboard in the look of the system dashboard: new inquiries and applications, missing texts and errors at the top; inquiries, applications, changes and errors of the web log over 1, 3 or 6 months; the latest actions."
+        },
+        {
+            "type": "changed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Project portal dashboard in the look of the system dashboard: what needs attention at the top, sales, projects, client messages and sign-ins over 1, 3 or 6 months, the latest actions of the portal log."
+        },
+        {
+            "type": "changed",
+            "area": "booking",
+            "part": "admin",
+            "text": "Reservations dashboard in the look of the system dashboard: what needs attention, today's reservations, new reservations (by origin), appointments, persons, cancellations and no-shows over 1, 3 or 6 months."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop dashboard in the look of the system dashboard: orders to process, low stock and errors at the top; revenue, orders, the average order (EUR) and lost orders over 1, 3 or 6 months; the latest orders."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "audience": "sysadmin",
+            "text": "Demo data of the applications for a visual check on a local installation: php artisan demo:web, demo:project-portal, demo:booking and demo:shop (marked records, --days, --remove; refused outside APP_ENV=local)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
             "part": "public",
             "text": "Website: the header has About us instead of the e-shop (desktop and mobile menu); the header and the footer no longer link to the e-shop, which keeps running on its own address."
         },

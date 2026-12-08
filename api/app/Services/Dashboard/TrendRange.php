@@ -133,6 +133,37 @@ final class TrendRange
     }
 
     /**
+     * @description Sums of a column of the records by bucket (e.g. the amounts of the orders), for
+     *   the current and the previous period - summed in the database, never loaded one by one.
+     * @param Builder $query Records of the metric (with its conditions).
+     * @param string $column Moment column of a record (UTC) - a fixed name of the code.
+     * @param string $sum Column of the summed values (e.g. `final_amount`) - a fixed name of the code.
+     * @return array{current: array<int, float>, previous: array<int, float>, current_sum: float, previous_sum: float}
+     *   Rounded to two decimals (money).
+     */
+    public function sumSeries(Builder $query, string $column, string $sum): array
+    {
+        $current = array_fill(0, $this->bucketCount(), 0.0);
+        $previous = $current;
+        foreach ($this->groups($query, $column, sum: $sum) as [$day, $value]) {
+            $index = intdiv($day % $this->days, $this->bucketDays);
+            if ($day < $this->days) {
+                $previous[$index] += $value;
+            } else {
+                $current[$index] += $value;
+            }
+        }
+        $round = fn (array $values): array => array_map(fn (float $v): float => round($v, 2), $values);
+
+        return [
+            'current'      => $round($current),
+            'previous'     => $round($previous),
+            'current_sum'  => round(array_sum($current), 2),
+            'previous_sum' => round(array_sum($previous), 2),
+        ];
+    }
+
+    /**
      * @description Number of DIFFERENT values of a column by bucket (e.g. different accounts that
      *   signed in), for the current and the previous period; the sums are the different values
      *   of the whole period (one person on five days is 1, not 5). The database returns the
@@ -186,24 +217,27 @@ final class TrendRange
     }
 
     /**
-     * @description The groups of a query in the two periods: [day index, count] - or [day index,
-     *   value] with a distinct column. The database groups the moments by hour (by quarter of an
-     *   hour in a zone with a half-hour offset); every group gets its local day by the calendar,
-     *   so a day of 23 or 25 hours (summer time) is still one day.
+     * @description The groups of a query in the two periods: [day index, count] - [day index,
+     *   value] with a distinct column, [day index, sum] with a summed column. The database groups
+     *   the moments by hour (by quarter of an hour in a zone with a half-hour offset); every group
+     *   gets its local day by the calendar, so a day of 23 or 25 hours (summer time) is still one day.
      * @param Builder $query Records of the metric.
      * @param string $column Moment column (UTC).
      * @param string|null $distinct Column of the values to tell apart (null = counts).
-     * @return array<int, array{0: int, 1: int|string}> Day index 0 = first day of the previous period.
+     * @param string|null $sum Column of the summed values (null = counts).
+     * @return array<int, array{0: int, 1: int|float|string}> Day index 0 = first day of the previous period.
      */
-    private function groups(Builder $query, string $column, ?string $distinct = null): array
+    private function groups(Builder $query, string $column, ?string $distinct = null, ?string $sum = null): array
     {
         $quarter = $this->hasPartialHourOffset();
         $grammar = $query->getQuery()->getGrammar();
         $moment = $this->groupExpression($grammar->wrap($column), $quarter);
         $base = $this->window((clone $query)->reorder(), $column)->toBase();
-        $rows = $distinct === null
-            ? $base->selectRaw("{$moment} as moment, COUNT(*) as aggregate")->groupBy('moment')->get()
-            : $base->whereNotNull($distinct)->selectRaw("{$moment} as moment, {$grammar->wrap($distinct)} as aggregate")->groupBy('moment', 'aggregate')->get();
+        $rows = match (true) {
+            $distinct !== null => $base->whereNotNull($distinct)->selectRaw("{$moment} as moment, {$grammar->wrap($distinct)} as aggregate")->groupBy('moment', 'aggregate')->get(),
+            $sum !== null      => $base->selectRaw("{$moment} as moment, COALESCE(SUM({$grammar->wrap($sum)}), 0) as aggregate")->groupBy('moment')->get(),
+            default            => $base->selectRaw("{$moment} as moment, COUNT(*) as aggregate")->groupBy('moment')->get(),
+        };
 
         $dayIndex = [];
         for ($i = 0, $day = $this->previousStart->copy(); $i < 2 * $this->days; $i++, $day->addDay()) {
@@ -215,7 +249,11 @@ final class TrendRange
             $local = Carbon::createFromFormat($quarter ? '!Y-m-d H:i' : '!Y-m-d H', (string) $row->moment, 'UTC')->setTimezone($this->zone);
             $day = $dayIndex[$local->toDateString()] ?? null;
             if ($day !== null) {
-                $groups[] = [$day, $distinct === null ? (int) $row->aggregate : (string) $row->aggregate];
+                $groups[] = [$day, match (true) {
+                    $distinct !== null => (string) $row->aggregate,
+                    $sum !== null      => (float) $row->aggregate,
+                    default            => (int) $row->aggregate,
+                }];
             }
         }
 

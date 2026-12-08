@@ -4,18 +4,22 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of BookingDashboardComponent: tiles requested only for the allowed
- *   pages, shortcuts by permission, the labels of the events of the log and the state of the
- *   public reservation pages in the header (status control of 'booking'), no distribution bar,
- *   today's reservations at the top (B7).
- * @dependencies src/testing/admin-test-helpers.ts (DataHandler spy, permission stub, i18n stub).
+ * @description Unit tests of BookingDashboardComponent: the shared module dashboard for the module
+ *   booking (state of the public pages in the header, the log with the filters all / errors),
+ *   today's reservations right after the attention (B7 - time, visitor, event, persons, a state
+ *   badge, the link to all of them), reloaded with every reload of the dashboard, hidden without
+ *   the reservations, and a burst of signals of the reservations reloading the dashboard once.
+ * @dependencies src/testing/admin-test-helpers.ts (DataHandler spy, permission stub, i18n stub, realtime stub).
  */
 
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
 
-import { BookingDashboardComponent, TODAY_SIGNAL_DEBOUNCE_MS } from './booking-dashboard.component';
+import { BookingDashboardComponent, TODAY_LIST_LIMIT, TODAY_SIGNAL_DEBOUNCE_MS } from './booking-dashboard.component';
+import { ModuleDashboardComponent } from '../../../../admin/components/dashboard/module-dashboard.component';
+import { DashboardActivityComponent } from '../../../../admin/components/dashboard/dashboard-activity.component';
+import { DashboardListComponent } from '../../../../admin/components/dashboard/dashboard-list.component';
 import { AppStatusControlComponent } from '../../../../admin/components/app-status/app-status-control.component';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 
@@ -23,148 +27,131 @@ describe('BookingDashboardComponent', () => {
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<BookingDashboardComponent>;
   let component: BookingDashboardComponent;
-  const ACTIVITY_URL = 'booking/logs?per_page=8&sort_by=created_at&sort_direction=desc';
-  const totals: Record<string, number> = {
-    'booking/reservations?preset=today&per_page=1': 3,
-    'booking/reservations?preset=upcoming&per_page=1': 12,
-    'booking/events?status=active&per_page=1': 2,
-    'booking/logs?per_page=1': 40,
-  };
-  const urls = () => (ctx.dataHandler as any).getPaginatedCollection.calls.allArgs().map((a: any[]) => a[0]);
+  let getCollection: jasmine.Spy;
 
-  beforeEach(async () => {
-    ctx = createAdminTestContext();
-    (ctx.dataHandler as any).getPaginatedCollection.and.callFake((url: string) =>
-      url === ACTIVITY_URL ? of({ data: [{ id: 1, event_type: 'reservation_created' }] }) : of({ data: [], meta: { total: totals[url] } }));
+  /** @description 13 reservations of today, the first one attended of an event counted in persons. */
+  const rows = Array.from({ length: 13 }, (_, i) => ({
+    id: i + 1, name: `Guest ${i + 1}`, starts_at: '2026-12-04T08:00:00Z', ends_at: '2026-12-04T09:00:00Z', persons: 2,
+    status: i === 0 ? 'attended' : 'confirmed', event: { id: 1, name: 'Sauna', capacity_unit: i === 0 ? 'persons' : 'reservations' },
+  }));
+
+  /** @description Creates the dashboard with the granted permissions. */
+  async function create(granted: string[] | 'all' = 'all'): Promise<void> {
+    ctx = createAdminTestContext({ granted });
+    // the state of the application (AppStatusService - the header): no application listed
     (ctx.dataHandler as any).get.and.returnValue(of([]));
-    (ctx.dataHandler as any).getCollection.and.returnValue(of([]));
+    (ctx.dataHandler.getQuietly as jasmine.Spy).and.callFake((url: string) =>
+      of(url.startsWith('core/dashboard/trends') ? { metrics: [], labels: [] } : url.startsWith('core/dashboard/attention') ? { items: [] } : []));
+    getCollection = (ctx.dataHandler as any).getCollection.and.returnValue(of(rows));
     await TestBed.configureTestingModule({ imports: [BookingDashboardComponent], providers: ctx.providers }).compileComponents();
     fixture = TestBed.createComponent(BookingDashboardComponent);
     component = fixture.componentInstance;
-  });
-
-  afterEach(() => fixture.destroy());
+  }
 
   /**
-   * @description With all permissions every tile and the activity are loaded; the labels of the
-   *   events: shared ones of the dashboard, own ones of the reservations, unknown ones as they are.
-   * @input ngOnInit(), all permissions.
-   * @output tiles today 3, upcoming 12, events 2, logs 40; 1 activity row; labels; badge classes;
-   *   shortcuts reservations, events, texts (audit C8), settings, logs; a shared text taken from
-   *   the own section when it has it (the title of the bars - audit C7), else from `dashboard`.
+   * @description The shared dashboard of the module booking: the state of the public pages in the
+   *   header, the log with the filters all / errors (its own event types are no "changes").
+   * @input All permissions; render.
+   * @output module booking, section booking-dashboard; AppStatusControl of 'booking'; activity
+   *   of booking/logs with ['all', 'errors'].
    */
-  it('loads the tiles and the activity', () => {
-    component.ngOnInit();
-    expect(component.visibleNavSections.map(s => s.route)).toEqual([
-      '/admin/booking/reservations', '/admin/booking/events', '/admin/booking/texts', '/admin/booking/settings', '/admin/booking/logs',
-    ]);
-    expect(component.t('bars_card_title')).toBe('dashboard.bars_card_title');
-    ctx.i18n.findValue.and.callFake((path: string) => (path === 'booking-dashboard.bars_card_title' ? 'Rezervace v číslech' : null));
-    expect(component.t('bars_card_title')).toBe('Rezervace v číslech');
-    ctx.i18n.findValue.and.returnValue(null);
-    expect(component.quickStats.map(s => [s.key, s.value])).toEqual([['today', 3], ['upcoming', 12], ['events', 2], ['logs', 40]]);
-    expect(component.recentActivity.length).toBe(1);
-    expect(component.eventTypeLabel('reservation_created')).toBe('dashboard.ev_label_create');
-    expect(component.eventTypeLabel('reservation_cancelled')).toBe('booking-dashboard.ev_reservation_cancelled');
-    expect(component.eventTypeLabel('export_csv')).toBe('dashboard.ev_label_export');
-    expect(component.eventTypeLabel('something')).toBe('something');
-    expect(component.eventTypeClass('reservations_bulk_cancelled')).toBe('ev-delete');
+  it('shows the shared dashboard of the reservations', async () => {
+    await create();
+    fixture.detectChanges();
+    const dashboard = fixture.debugElement.query(By.directive(ModuleDashboardComponent)).componentInstance as ModuleDashboardComponent;
+    expect([dashboard.module, dashboard.section, dashboard.appId]).toEqual(['booking', 'booking-dashboard', 'booking']);
+    expect((fixture.debugElement.query(By.directive(AppStatusControlComponent)).componentInstance as AppStatusControlComponent).appId).toBe('booking');
+    const activity = fixture.debugElement.query(By.directive(DashboardActivityComponent)).componentInstance as DashboardActivityComponent;
+    expect([activity.log.endpoint, activity.filters]).toEqual(['booking/logs', ['all', 'errors']]);
   });
 
   /**
-   * @description Only the allowed tiles and shortcuts.
-   * @input granted ['booking-reservations-view'].
-   * @output two requests (today, upcoming); the shortcut of the reservations only.
+   * @description Today's reservations right after the attention: at most TODAY_LIST_LIMIT rows with
+   *   the time, the visitor, the event (with the persons of an event counted in persons) and a
+   *   state other than confirmed; the link names the count when some are not listed; every
+   *   reload of the dashboard loads the list again; a failure shows the error.
+   * @input 13 rows; render; reloaded of the dashboard; a failure of the next load.
+   * @output GET preset today; the list right after app-dashboard-attention; 12 rows; the first:
+   *   lead with "–", text "Sauna · today_persons", badge today_status_attended (good), link query
+   *   preset today + record 1; allLabel today_more; another GET on reload; todayFailed.
    */
-  it('respects the permissions', () => {
-    ctx.permissions.granted = new Set(['booking-reservations-view']);
-    component.ngOnInit();
-    expect(urls()).toEqual(['booking/reservations?preset=today&per_page=1', 'booking/reservations?preset=upcoming&per_page=1']);
-    expect(component.visibleNavSections.map(s => s.route)).toEqual(['/admin/booking/reservations']);
-  });
-
-  /**
-   * @description Today's reservations: a list at the top (time, visitor, event with the persons
-   *   of a persons event, a state other than confirmed), at most 12 with a link to all; the
-   *   refresh reloads it; without the permission of the reservations nothing is asked; a failure
-   *   gives an empty list.
-   * @input getCollection → 13 rows (one attended of a persons event); render; refresh(); a failure;
-   *   then without booking-reservations-view.
-   * @output GET with preset today; 12 rows; the persons and the state; the link "today_more";
-   *   another GET after refresh; []; no GET without the permission.
-   */
-  it('lists today\'s reservations at the top', () => {
-    const rows = Array.from({ length: 13 }, (_, i) => ({
-      id: i + 1, name: `Guest ${i + 1}`, starts_at: '2026-12-04T08:00:00Z', ends_at: '2026-12-04T09:00:00Z', persons: 2,
-      status: i === 0 ? 'attended' : 'confirmed', event: { id: 1, name: 'Sauna', capacity_unit: i === 0 ? 'persons' : 'reservations' },
-    }));
-    const getCollection = (ctx.dataHandler as any).getCollection;
-    getCollection.and.returnValue(of(rows));
+  it('lists today\'s reservations at the top', async () => {
+    await create();
     fixture.detectChanges();
     expect(getCollection).toHaveBeenCalledWith('booking/reservations', { preset: 'today', sort_by: 'starts_at', sort_direction: 'asc', no_pagination: 1 });
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('.bd-today-row').length).toBe(12);
-    expect(el.querySelector('.bd-today-row')!.textContent).toContain('booking-dashboard.today_persons');
-    expect(el.querySelector('.bd-today-state')!.textContent).toContain('booking-dashboard.today_status_attended');
-    expect(el.querySelector('.bd-today-more')).not.toBeNull();
-    expect(component.timeOf(rows[0] as any)).toContain('–');
-    expect(component.whenOf(rows[0] as any)).toContain('2026');
-    component.refresh();
+    const list = fixture.nativeElement.querySelector('app-dashboard-list') as HTMLElement;
+    expect(list.previousElementSibling!.tagName.toLowerCase()).toBe('app-dashboard-attention');
+    expect(component.todayRows!.length).toBe(TODAY_LIST_LIMIT);
+    expect(list.querySelectorAll('.dls-row').length).toBe(TODAY_LIST_LIMIT);
+    const first = component.todayRows![0];
+    expect(first.lead).toContain('–');
+    expect(first.text).toBe('Sauna · booking-dashboard.today_persons');
+    expect(first.badge).toEqual({ label: 'booking-dashboard.today_status_attended', tone: 'good' });
+    expect(first.query).toEqual({ preset: 'today', record: 1 });
+    expect(component.todayRows![1].badge).toBeUndefined();
+    expect(component.todayAllLabel).toBe('booking-dashboard.today_more');
+
+    fixture.debugElement.query(By.directive(ModuleDashboardComponent)).componentInstance.reload();
     expect(getCollection).toHaveBeenCalledTimes(2);
     getCollection.and.returnValue(throwError(() => new Error('x')));
     component.loadToday();
-    expect(component.today).toEqual([]);
-    getCollection.calls.reset();
-    ctx.permissions.granted = new Set(['booking-view-dashboard']);
-    component.loadToday();
+    expect(component.todayFailed).toBeTrue();
+  });
+
+  /**
+   * @description Without the reservations there is no list and no request of it.
+   * @input Granted view-booking + booking-view-dashboard.
+   * @output No app-dashboard-list; getCollection not called.
+   */
+  it('hides today\'s list without the reservations', async () => {
+    await create(['view-booking', 'booking-view-dashboard']);
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.directive(DashboardListComponent))).toBeNull();
     expect(getCollection).not.toHaveBeenCalled();
   });
 
   /**
-   * @description An empty day and the loading state.
-   * @input getCollection → []; before the answer.
-   * @output the text 'today_empty'; the text 'today_loading' while null.
-   */
-  it('shows an empty day', () => {
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.bd-today-empty').textContent).toContain('booking-dashboard.today_empty');
-    component.today = null;
-    expect(component.todayShown).toEqual([]);
-    (component as any).cd.markForCheck();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.bd-today-empty').textContent).toContain('booking-dashboard.today_loading');
-    (ctx.dataHandler as any).getCollection.and.returnValue(of(null));
-    component.loadToday();
-    expect(component.today as unknown).toEqual([]);
-  });
-
-  /**
-   * @description The header shows the state of the public reservation pages; no distribution bar.
-   * @input render.
-   * @output AppStatusControlComponent with appId 'booking'; showDistribution false.
-   */
-  it('shows the state of the public pages in the header', () => {
-    fixture.detectChanges();
-    const control = fixture.debugElement.query(By.directive(AppStatusControlComponent)).componentInstance as AppStatusControlComponent;
-    expect(control.appId).toBe('booking');
-    expect(component.showDistribution).toBeFalse();
-    expect(fixture.nativeElement.querySelector('.cd-distribution-card')).toBeNull();
-  });
-
-  /**
    * @description Instant updates: a burst of signals of the reservations reloads the dashboard
-   *   (the list of today, the tiles, the activity) once; a signal of the events does not.
-   * @input ngOnInit(); two booking.reservations.changed and one booking.events.changed; the debounce.
-   * @output refresh() called once.
+   *   once; a signal of the events does not.
+   * @input Render; two booking.reservations.changed and one booking.events.changed; the debounce.
+   * @output ModuleDashboardComponent.reload() called once.
    */
   it('reloads the dashboard on the signals of the reservations', fakeAsync(() => {
-    component.ngOnInit();
-    const load = spyOn(component, 'refresh');
+    create();
+    tick();
+    fixture.detectChanges();
+    const reload = spyOn(component.dashboard!, 'reload');
     ctx.realtime.emit('booking.reservations.changed');
     ctx.realtime.emit('booking.reservations.changed');
     ctx.realtime.emit('booking.events.changed');
     tick(TODAY_SIGNAL_DEBOUNCE_MS);
-    expect(load).toHaveBeenCalledTimes(1);
-    component.ngOnDestroy();
+    expect(reload).toHaveBeenCalledTimes(1);
+    fixture.destroy();
   }));
+  /**
+   * @description The other cases of today's list: a no-show (red), a reservation without its
+   *   event, fewer than the limit (the link without a count), an empty answer.
+   * @input Two rows (no_show of an event counted in reservations; one without an event); then null.
+   * @output badge today_status_no_show (bad); text '' and a neutral badge for the row without an
+   *   event in an unknown state; allLabel today_all (also before the load); [] for null.
+   */
+  it('lists the other cases of today', async () => {
+    await create();
+    getCollection.and.returnValue(of([
+      { ...rows[1], id: 21, status: 'no_show' },
+      { ...rows[1], id: 22, event: undefined, status: 'unknown' },
+    ]));
+    component.today = null;
+    expect(component.todayAllLabel).toBe('booking-dashboard.today_all');
+    component.loadToday();
+    expect(component.todayRows![0].badge).toEqual({ label: 'booking-dashboard.today_status_no_show', tone: 'bad' });
+    expect(component.todayRows![0].text).toBe('Sauna');
+    expect(component.todayRows![1].text).toBe('');
+    expect(component.todayRows![1].badge!.tone).toBe('neutral');
+    expect(component.todayAllLabel).toBe('booking-dashboard.today_all');
+    getCollection.and.returnValue(of(null));
+    component.loadToday();
+    expect(component.today as unknown).toEqual([]);
+    expect(component.todayRows).toEqual([]);
+  });
 });

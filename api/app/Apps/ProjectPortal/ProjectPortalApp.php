@@ -19,6 +19,7 @@
 
 namespace App\Apps\ProjectPortal;
 
+use App\Apps\ProjectPortal\Console\DemoProjectPortalDataCommand;
 use App\Apps\ProjectPortal\Database\Seeders\ProjectPortalBaseDataSeeder;
 use App\Apps\ProjectPortal\Http\Middleware\CheckProjectPortalActive;
 use App\Apps\ProjectPortal\Http\Middleware\CheckProjectSession;
@@ -27,6 +28,7 @@ use App\Apps\ProjectPortal\Models\ProjectPortalLog;
 use App\Apps\ProjectPortal\Models\ProjectThreadMessage;
 use App\Apps\ProjectPortal\Models\ProjectUpdate;
 use App\Apps\ProjectPortal\Models\SalesOrder;
+use App\Apps\ProjectPortal\Services\ProjectPortalDashboardSource;
 use App\Apps\ProjectPortal\Services\ProjectPortalAgendaSource;
 use App\Apps\ProjectPortal\Services\ProjectPortalNotificationSource;
 use App\Apps\ProjectPortal\Services\ProjectPortalRetentionSource;
@@ -135,6 +137,24 @@ final class ProjectPortalApp extends AppManifest
     public function agendaSources(): array
     {
         return [ProjectPortalAgendaSource::class];
+    }
+
+    /** @description See AppManifest::commands() - the demo data for a visual check (local installation only). */
+    public function commands(): array
+    {
+        return [DemoProjectPortalDataCommand::class];
+    }
+
+    /** @description See AppManifest::dashboardSources() - the metrics and the attention of the dashboard. */
+    public function dashboardSources(): array
+    {
+        return [ProjectPortalDashboardSource::class];
+    }
+
+    /** @description See AppManifest::dashboardPermission(). */
+    public function dashboardPermission(): ?string
+    {
+        return 'project-portal-view-dashboard';
     }
 
     /** @description See AppManifest::notificationSources(). */

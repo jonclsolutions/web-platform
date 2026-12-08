@@ -8,9 +8,10 @@
  *   module grouped by day (Dnes, Včera, a date), each with the translated action (a refused
  *   action red, an error amber), the description, the author, the module and the time; a row opens its detail on the
  *   log page (`?record=ID`). Filters Vše / Přihlášení / Změny / Chyby are the presets of the API
- *   (`auth`, `changes`, `errors`). The labels are those of the log page (auditLogLabel), so a new
- *   event type needs its text only once.
- * @usage `<app-dashboard-activity [log]="CORE_AUDIT_LOG" logsRoute="/admin/core/logs" [reload]="reloadKey">`
+ *   (`auth`, `changes`, `errors`) - a dashboard offers those that make sense for its log (an
+ *   application log has no sign-ins). The labels are those of the log page (auditLogLabel), so a
+ *   new event type needs its text only once.
+ * @usage `<app-dashboard-activity [log]="CORE_AUDIT_LOG" logsRoute="/admin/core/logs" [filters]="APP_ACTIVITY_FILTERS" [reload]="reloadKey">`
  *   - shown only to a user with the permission of the log (the dashboard decides); a new
  *   `reload` loads the rows again quietly.
  * @dependencies DataHandler (getQuietly), AdminLocalizationService, AuditLogPageConfig +
@@ -62,7 +63,8 @@ export class DashboardActivityComponent implements OnChanges {
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly filters = ACTIVITY_FILTERS;
+  /** Filters offered (an application log has no sign-ins - APP_ACTIVITY_FILTERS). */
+  @Input() filters: readonly ActivityFilter[] = ACTIVITY_FILTERS;
   /** Filter shown. */
   filter: ActivityFilter = 'all';
   /** Rows by day (null = not loaded yet). */

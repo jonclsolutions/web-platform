@@ -99,16 +99,25 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Nástěnka e-shopu ukazuje aktuální stav obchodu: tržby, objednávky, co čeká na vyřízení, zásoby, zákazníky a kupóny. S oprávněním odsud e-shop také vypnete do režimu údržby."
+              "content": "Nástěnka e-shopu (nadpis Přehled e-shopu) ukáže hned po otevření to nejdůležitější: co čeká na vyřízení, jak se za poslední 1, 3 nebo 6 měsíců vyvíjejí tržby, objednávky a zákazníci, poslední objednávky a poslední akce. S oprávněním odsud e-shop také vypnete do režimu údržby."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Nástěnku vidí účty s oprávněním Nástěnka e-shopu (shop-view-dashboard). Každá položka, metrika i výpis se zobrazí jen tomu, kdo má oprávnění k příslušné stránce - každý tedy může vidět jinou nástěnku (oddíl Kdo co vidí)."
             }
           ]
         },
         {
-          "heading": "01. Záhlaví a stav e-shopu",
+          "heading": "01. Záhlaví, stav a aktualizace",
           "blocks": [
             {
               "type": "text",
-              "content": "Záhlaví Přehled e-shopu ukazuje čas poslední aktualizace a tlačítko Obnovit. Vedle je stav veřejného e-shopu a pro účty s oprávněním Přepnout e-shop do režimu údržby (shop-set-maintenance-mode) tlačítko Zapnout údržbu / Ukončit údržbu; při zapnutí můžete napsat vlastní text stránky údržby (postup v kapitole Aplikace)."
+              "content": "Pod nadpisem je stav veřejného e-shopu: Zapnuto, Zapnuto · chyby (chyba v logu za poslední hodinu), Údržba nebo Stav nelze zjistit. S oprávněním Přepnout e-shop do režimu údržby (shop-set-maintenance-mode) je vedle tlačítko Zapnout údržbu / Ukončit údržbu; změnu potvrdíte svým heslem (postup v kapitole Aplikace)."
+            },
+            {
+              "type": "text",
+              "content": "Vpravo je čas poslední aktualizace, tlačítko Aktualizovat (na telefonu jen ikona se šipkami) a nápověda. Nástěnka se sama načte znovu každou minutu, dokud je záložka prohlížeče otevřená a viditelná; tlačítkem ji načtete hned, i se stavem aplikace. Když se data nepodaří obnovit, zůstanou zobrazené poslední údaje s větou „Data se nepodařilo obnovit – údaje mohou být starší.“"
             },
             {
               "type": "alert",
@@ -118,70 +127,107 @@
           ]
         },
         {
-          "heading": "02. Ukazatele (KPI)",
+          "heading": "02. Vyžaduje pozornost",
           "blocks": [
             {
-              "type": "grid",
-              "cards": [
-                {
-                  "title": "Tržby (7 dní)",
-                  "text": "Součet zaplacených objednávek za posledních 7 dní a změna oproti minulému týdnu."
-                },
-                {
-                  "title": "Objednávky (7 dní)",
-                  "text": "Počet objednávek za posledních 7 dní a změna oproti minulému týdnu."
-                },
-                {
-                  "title": "Průměrná hodnota objednávky",
-                  "text": "Průměrná částka objednávky v tomto měsíci."
-                },
-                {
-                  "title": "Čeká na vyřízení",
-                  "text": "Počet objednávek, které ještě nebyly vyřízeny - „Vyžaduje pozornost“, nebo „Vše zpracováno“."
-                },
-                {
-                  "title": "Aktivní produkty",
-                  "text": "Počet aktivních produktů a kolik z nich je pod limitem skladu."
-                },
-                {
-                  "title": "Zákazníci",
-                  "text": "Počet zákazníků."
-                },
-                {
-                  "title": "Aktivní kupóny",
-                  "text": "Počet kupónů, které právě platí."
-                }
+              "type": "text",
+              "content": "Hned pod záhlavím je v jednom řádku seznam věcí, které je potřeba vyřešit. Každá položka ukazuje počet a vede přímo na seznam těch záznamů. Červená znamená vážný problém, oranžová varování, šedá informaci; nejvážnější jsou první. Když nic nečeká, uvidíte zelený řádek Vše v pořádku."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Objednávky ke zpracování - objednávky ve stavu Čeká, Potvrzena nebo Zpracovává se (stránka [Objednávky e-shopu](/admin/shop/orders) s předvolbou Objednávky k vyřízení).",
+                "Produkty s nízkou zásobou - aktivní produkty se zásobou na úrovni upozornění nebo pod ní (stránka [Produkty](/admin/shop/products)).",
+                "Texty chybí v některém jazyce - texty a titulky e-shopu chybějící v zapnutém jazyce (jen s oprávněním upravovat Texty e-shopu).",
+                "Chyby v logu za posledních 24 hodin - chyby zapsané do logu aplikace; odkaz otevře Logy e-shopu jen s chybami."
               ]
             }
           ]
         },
         {
-          "heading": "03. Grafy a seznamy",
+          "heading": "03. Vývoj v čase",
           "blocks": [
+            {
+              "type": "text",
+              "content": "Vedle nadpisu Vývoj v čase je období, které uzly počítají (např. 8. 9. – 7. 12.). Uzly jsou rozdělené do skupin; kliknutím na uzel (nebo šipkami a klávesami Home / End) ho zobrazíte ve velkém grafu pod nimi. Každý uzel ukazuje číslo za období, změnu proti předchozímu stejně dlouhému období (↑ / ↓ a procenta, nové = předtím nic, beze změny) a malý graf průběhu."
+            },
             {
               "type": "grid",
               "cards": [
                 {
-                  "title": "Tržby - posledních 30 dní",
-                  "text": "Graf denních tržeb. Zahrnuje jen zaplacené objednávky (bez zrušených a vrácených)."
+                  "title": "Prodeje",
+                  "text": "Tržby - součet konečných částek zaplacených objednávek, které nebyly zrušené ani vrácené (i odeslané, ještě nedoručené); Objednávky - všechny nové objednávky, s filtrem Stav objednávky; Průměrná objednávka - tržby / počet těchto objednávek; Zrušené a vrácené - objednávky, které skončily bez prodeje. Vše podle dne objednávky."
                 },
                 {
-                  "title": "Stavy objednávek",
-                  "text": "Kolik objednávek je v jakém stavu (Čeká, Potvrzena, Zpracovává se, Odesláno, Doručeno, Zrušeno, Vráceno)."
+                  "title": "Zákazníci",
+                  "text": "Noví zákazníci - nové zákaznické účty, s celkovým počtem zákazníků."
                 },
                 {
-                  "title": "Poslední objednávky",
-                  "text": "Zákazník, stav, platba, částka a datum posledních objednávek."
-                },
-                {
-                  "title": "Nízký stav skladu",
-                  "text": "Produkty, jejichž zásoba je na limitu upozornění nebo pod ním, s počtem kusů a limitem. Když je vše v pořádku: „Všechny produkty mají dostatek zásob“."
+                  "title": "Provoz",
+                  "text": "Změny dat - vytvoření, úpravy, smazání a obnovení záznamů; Záznamy v logu - všechny řádky logu e-shopu; Chyby - chyby zapsané do logu. U všech tří je filtr Oblast logu."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Pokud se data nenačtou, nástěnka zobrazí hlášku o chybě spojení - obnovte stránku nebo se přihlaste znovu."
+              "content": "Barva změny říká, jestli je dobrá: u metrik, kde je víc lepší (např. nové poptávky), je nárůst zelený a pokles červený; u chyb, zrušení a podobných je to naopak; u ostatních je změna šedá."
+            },
+            {
+              "type": "text",
+              "content": "Částky jsou v eurech (ceny e-shopu jsou vedené v EUR) a zaokrouhlené na celá eura; v grafu i v popisku hodnot. U Zrušených a vrácených je nárůst červený."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Tržby a průměr počítá server přímo v databázi - nástěnka už nestahuje všechny objednávky, takže je rychlá i při tisících objednávek."
+            },
+            {
+              "type": "text",
+              "content": "Velký graf: plná čára je toto období, přerušovaná předchozí. Za 1 měsíc se počítá po dnech, za 3 a 6 měsíců po týdnech; po najetí myší (na telefonu klepnutím) se ukážou hodnoty obou období. Dny se počítají podle vašeho časového pásma. Všechny filtry jsou v hlavičce grafu: období 1 měsíc / 3 měsíce / 6 měsíců (mění uzly i graf) a u metrik, které ho mají, filtr (např. Oblast logu) - ten zúží jen graf a v hlavičce ukáže vybranou část proti celku („Poptávky: 12 z 40“); uzly ukazují dál celková čísla. Vybraný uzel, období i filtr zůstanou v adrese stránky."
+            }
+          ]
+        },
+        {
+          "heading": "04. Poslední objednávky",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Pod grafem je osm nejnovějších objednávek: číslo, kupující (jméno uvedené v objednávce), datum a stav platby, stav objednávky (Čeká oranžově, Doručeno zeleně, Zrušeno a Vráceno červeně) a částka. Řádek otevře objednávku, odkaz Všechny objednávky celý seznam. Jen s oprávněním k Objednávkám."
+            }
+          ]
+        },
+        {
+          "heading": "05. Poslední akce",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Posledních 15 záznamů z logu e-shopu, seskupených po dnech (Dnes, Včera, datum). U každého je typ akce, popis, kdo ji provedl, oblast a čas; chyby mají oranžový název. Kliknutím otevřete detail záznamu v logu, odkaz Zobrazit vše otevře celý log. Filtry: Vše, Změny, Chyby."
+            },
+            {
+              "type": "text",
+              "content": "Popis je technický text záznamu logu (anglicky), stejně jako na stránce logu. Akce návštěvníků veřejných stránek mají jako autora „system“."
+            }
+          ]
+        },
+        {
+          "heading": "06. Kdo co vidí",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Prodeje, Poslední objednávky a Objednávky ke zpracování - oprávnění k Objednávkám e-shopu.",
+                "Noví zákazníci - oprávnění k Zákazníkům; Produkty s nízkou zásobou - k Produktům.",
+                "Texty chybí v některém jazyce - oprávnění upravovat Texty e-shopu.",
+                "Metriky Provozu, chyby v logu a Poslední akce - oprávnění k Logům e-shopu.",
+                "Bez oprávnění Nástěnka e-shopu (shop-view-dashboard) nevrátí nástěnka nic."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "K čemu je to dobré",
+              "content": "Na první pohled vidíte, jak se daří prodeji proti minulému období a co čeká na zpracování. Podrobnosti najdete v Objednávkách e-shopu, Produktech a Logy e-shopu."
             }
           ]
         }

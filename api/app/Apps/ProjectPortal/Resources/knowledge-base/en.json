@@ -8,63 +8,130 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The project portal dashboard is an overview of sales and projects: at the top what needs attention, then the numbers of sales leads, orders, projects and log entries, quick links, recent activity and the state of the public part of the portal."
+              "content": "The dashboard of the project portal (title Project portal overview) shows the most important things right away: what needs to be dealt with for clients, sales and projects, how sales, projects and the communication with clients develop over the last 1, 3 or 6 months, and the latest actions."
             },
             {
               "type": "text",
               "content": "The whole application works as a chain: sales lead → link to the order form → order → project → client portal, where the client follows the progress, communicates and approves."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The dashboard is shown to accounts with the permission Portal dashboard (project-portal-view-dashboard). Every item, metric and list is shown only to those who may open its page - so each person can see a different dashboard (section Who sees what)."
             }
           ]
         },
         {
-          "heading": "01. Header and state of the portal",
+          "heading": "01. Header, state and refresh",
           "blocks": [
             {
               "type": "text",
-              "content": "The header Project portal overview shows the time of the last update and the Refresh button (it also reloads the state of the portal). On the right is the state of the public part: On (green), On · errors (orange - an error in the log in the last hour), Maintenance (red) or State unavailable."
+              "content": "Under the title is the state of the public part of the portal: On, On · errors (an error in the log in the last hour), Maintenance or State unknown. With the permission Switch the public portal and the order form off / on (project-portal-set-maintenance-mode) there is a button Start maintenance / End maintenance next to it; you confirm the change with your password (see the chapter Applications)."
             },
             {
               "type": "text",
-              "content": "With the permission to switch the public portal and the order form off / on (project-portal-set-maintenance-mode) there is the button Start maintenance / End maintenance next to it; when starting it you edit the text of the maintenance page, and you confirm the change with your password (procedure in the chapter Applications)."
+              "content": "On the right is the time of the last update, the button Refresh (only an icon with arrows on a phone) and the help. The dashboard reloads by itself every minute while the browser tab is open and visible; the button reloads it at once, including the state of the application. When the data cannot be refreshed, the last figures stay with the sentence “The data could not be refreshed – the figures may be older.”"
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Switched-off portal: the client portal of projects and the order form show the maintenance page (/projects/maintenance) and clients can neither sign in nor send an order. After switching on, a client returns to where they were by opening the maintenance page. The administration keeps running."
+              "content": "A switched-off portal: the client portal and the order form show the maintenance page (/projects/maintenance) and clients can neither sign in nor send an order. The administration keeps running."
             }
           ]
         },
         {
-          "heading": "02. Numbers, navigation and activity",
+          "heading": "02. Needs attention",
           "blocks": [
+            {
+              "type": "text",
+              "content": "Right under the header is one row of things that need to be dealt with. Each item shows a count and leads straight to the list of those records. Red means a serious problem, amber a warning, grey information; the most serious come first. When nothing is waiting, you see a green row All clear."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The client waits for our answer (red) - projects with an open thread where the client wrote last.",
+                "Approvals waiting for the client - projects with an approval request the client has not decided yet.",
+                "Projects with late steps and Projects past their completion - unfinished projects with a step past its due date or past their planned completion.",
+                "Leads without contact 14+ days - open leads without a contact (page [Sales leads](/admin/project-portal/sales-leads)).",
+                "Orders without a project (grey) - orders no project was created from yet.",
+                "Errors in the log in the last 24 hours - errors written to the log of the application; the link opens Portal logs with the errors only."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Trends over time",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Next to the title Trends over time is the period the nodes count (e.g. 8 Sep – 7 Dec). The nodes are split into groups; click a node (or use the arrow keys and Home / End) to show it in the large chart below. Each node shows the number for the period, the change against the previous period of the same length (↑ / ↓ and percent, new = nothing before, no change) and a small chart of its course."
+            },
             {
               "type": "grid",
               "cards": [
                 {
-                  "title": "Needs attention",
-                  "text": "The numbers of what someone has to do: the client waits for our answer, approvals wait for the client, projects with steps past their due date, projects past their planned completion, leads without contact 14+ days, orders without a project. A card opens the list of exactly those records; a number above zero is orange. You see only what you have the permission for."
+                  "title": "Sales",
+                  "text": "New leads and Orders - new records of the period (a rise is good)."
                 },
                 {
-                  "title": "Sales leads, Orders, Projects",
-                  "text": "The number of records on those pages."
+                  "title": "Projects",
+                  "text": "New projects (with the number of all projects) and Finished steps - steps of projects set to Done, by the moment of the change."
                 },
                 {
-                  "title": "Log entries",
-                  "text": "The number of entries in the portal log."
+                  "title": "Clients",
+                  "text": "Client messages - messages of clients in the threads of projects (not the internal notes of the team); Client sign-ins - sign-ins to the client portal."
                 },
                 {
-                  "title": "Quick navigation",
-                  "text": "Cards Sales leads, Orders, Projects and Portal logs."
-                },
-                {
-                  "title": "Recent activity",
-                  "text": "The last eight entries of the portal log; View all opens Portal logs."
+                  "title": "Operation",
+                  "text": "Data changes - records created, edited, deleted and restored; Log entries - every row of the portal log; Errors - errors written to the log. All three have the filter Log area."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Each tile, card and the activity are shown only with the permission for their page. The main tile and the overviews work the same as on the system dashboard."
+              "content": "The colour of the change says whether it is good: for metrics where more is better (e.g. new inquiries) a rise is green and a fall red; for errors, cancellations and similar it is the other way round; for the others the change is grey."
+            },
+            {
+              "type": "text",
+              "content": "Records of deleted projects (their steps and messages) are not counted."
+            },
+            {
+              "type": "text",
+              "content": "Large chart: the solid line is this period, the dashed one the previous period. For 1 month it counts by day, for 3 and 6 months by week; hover (tap on a phone) to see the values of both periods. Days follow your time zone. All filters are in the head of the chart: the period 1 month / 3 months / 6 months (changes the nodes and the chart) and, for metrics that have one, a filter (e.g. Log area) - it narrows only the chart and shows the chosen part against the whole in the head (“Inquiries: 12 of 40”); the nodes keep the whole numbers. The chosen node, period and filter stay in the page address."
+            }
+          ]
+        },
+        {
+          "heading": "04. Latest actions",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The last 15 entries of the portal log, grouped by day (Today, Yesterday, a date). Each shows the type of the action, the description, who did it, the area and the time; errors have an amber name. Click to open the detail of the entry in the log; View all opens the whole log. Filters: All, Changes, Errors."
+            },
+            {
+              "type": "text",
+              "content": "The description is the technical text of the log entry (in English), as on the log page. Actions of visitors of the public pages have “system” as their author."
+            }
+          ]
+        },
+        {
+          "heading": "05. Who sees what",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "New leads and Leads without contact - permission to Sales leads; Orders - to Orders.",
+                "Projects, Finished steps, Client messages and the project items - permission to Projects; Orders without a project - to Orders and Projects.",
+                "Client sign-ins, the Operation metrics, the errors of the log and Latest actions - permission to the Portal logs.",
+                "Without the permission Portal dashboard (project-portal-view-dashboard) the dashboard returns nothing."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Why it helps",
+              "content": "You see at once where a client waits for an answer or an approval and what is late - and how sales are doing. The details are in Projects, Sales leads and Portal logs."
             }
           ]
         }

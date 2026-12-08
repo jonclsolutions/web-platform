@@ -7,7 +7,8 @@
  * @description Shared types and pure helpers of the dashboard parts (DashboardTrendsComponent,
  *   DashboardAttentionComponent, DashboardActivityComponent): the answers of the API
  *   core/dashboard/trends and core/dashboard/attention, the change of a metric against the
- *   previous period and the kind of a log row (the colour of its action).
+ *   previous period, the text of a value (a count or money) and the kind of a log row (the colour
+ *   of its action).
  * @dependencies AuditLog event types of the API (AuditLog::ERROR_EVENTS, AUTH_EVENTS, CHANGE_EVENTS).
  */
 
@@ -26,13 +27,20 @@ export const DEFAULT_TREND_RANGE: TrendRangeKey = '3m';
 /** @description How the change of a metric is coloured: more is neutral / good / bad. */
 export type TrendTone = 'neutral' | 'up_good' | 'up_bad';
 
+/** @description What the values of a metric are: counts / plain sums, or money (the e-shop). */
+export type TrendUnit = 'count' | 'money';
+
 /** @description One metric over time (API DashboardContext::trend()). */
 export interface TrendMetric {
   key: string;
   /** Section of the nodes (`<section>.group_<group>`), null = none. */
   group: string | null;
   tone: TrendTone;
-  /** Counts of the current period by bucket (oldest first). */
+  /** Kind of the values (API DashboardContext::metric() - `count` when missing). */
+  unit?: TrendUnit;
+  /** Currency of a money metric (ISO 4217, e.g. EUR), else null. */
+  currency?: string | null;
+  /** Counts (or sums / averages) of the current period by bucket (oldest first). */
   current: number[];
   /** Counts of the previous period by bucket. */
   previous: number[];
@@ -132,11 +140,18 @@ export interface ActivityLogRow {
   user_plain?: string | null;
 }
 
-/** @description Filters of the activity (log list presets of the API, `all` = none). */
+/**
+ * @description Filters of the activity (log list presets of the API, `all` = none). A dashboard
+ *   offers those that make sense for its log (an application log has no sign-ins:
+ *   APP_ACTIVITY_FILTERS).
+ */
 export const ACTIVITY_FILTERS = ['all', 'auth', 'changes', 'errors'] as const;
 
 /** @description One filter of the activity. */
 export type ActivityFilter = typeof ACTIVITY_FILTERS[number];
+
+/** @description Filters of the activity of an application log (no sign-ins there). */
+export const APP_ACTIVITY_FILTERS: readonly ActivityFilter[] = ['all', 'changes', 'errors'];
 
 /** @description Change of a metric against the previous period. */
 export interface TrendDelta {
@@ -163,6 +178,21 @@ export function trendDelta(metric: Pick<TrendMetric, 'current_sum' | 'previous_s
   if (tone === 'up_bad') mood = rising ? 'bad' : falling ? 'good' : 'neutral';
   if (tone === 'up_good') mood = rising ? 'good' : falling ? 'bad' : 'neutral';
   return { pct, direction, mood };
+}
+
+/**
+ * @description A value of a metric in the admin language: an amount of money with its currency
+ *   (whole units - "1 284 €"), else a number ("1 284", a sum keeps up to one decimal).
+ * @param value The value.
+ * @param metric Its metric (unit and currency).
+ * @param locale Locale of the admin (AdminLocalizationService.getDateLocale()).
+ * @returns The text.
+ */
+export function formatMetricValue(value: number, metric: Pick<TrendMetric, 'unit' | 'currency'>, locale: string): string {
+  if (metric.unit === 'money' && metric.currency) {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: metric.currency, maximumFractionDigits: 0 }).format(value);
+  }
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
 }
 
 /**
@@ -204,8 +234,16 @@ const DELETE_EVENTS = new Set(['delete', 'soft_delete', 'hard_delete', 'force_de
 /** @description A refused / failed action (login_failed, update_denied, refresh_token_reuse …). */
 const REFUSED = /(_failed|_denied|_blocked|_invalid|_reuse|_rate_limited|_refused)$/;
 
-/** @description Sign-in, sign-out, passwords and the state of an account. */
-const AUTH = /^(login|logout|password|two_factor|account_|PasswordChanged|resend_activation)/;
+/** @description Sign-in, sign-out, passwords and the state of an account (also of the client portal). */
+const AUTH = /^(login|logout|password|two_factor|account_|PasswordChanged|resend_activation|portal_login|portal_logout)/;
+
+/**
+ * @description Own event types of an application by their ending (reservation_created,
+ *   template_update, reservations_bulk_cancelled …).
+ */
+const CREATED = /_(created?)$/;
+const UPDATED = /_(updated?)$/;
+const REMOVED = /_(deleted?|cancell?ed|cancel)$/;
 
 /**
  * @description Kind of a log row by its event type.
@@ -221,5 +259,8 @@ export function activityKind(type: string): ActivityKind {
   if (DELETE_EVENTS.has(type)) return 'delete';
   if (type === 'restore') return 'restore';
   if (type.startsWith('export') || type === 'generate_report') return 'export';
+  if (CREATED.test(type)) return 'create';
+  if (UPDATED.test(type)) return 'update';
+  if (REMOVED.test(type)) return 'delete';
   return 'other';
 }

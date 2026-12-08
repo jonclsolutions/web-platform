@@ -13,6 +13,8 @@
 
 namespace App\Apps\Shop;
 
+use App\Apps\Shop\Console\DemoShopDataCommand;
+use App\Apps\Shop\Services\ShopDashboardSource;
 use App\Apps\Shop\Services\ShopAgendaSource;
 use App\Apps\Shop\Services\ShopNotificationSource;
 use App\Apps\Shop\Services\ShopRetentionSource;
@@ -71,7 +73,7 @@ final class ShopApp extends AppManifest
     /** @description See AppManifest::commands(). */
     public function commands(): array
     {
-        return [UnpaidOrdersCommand::class];
+        return [UnpaidOrdersCommand::class, DemoShopDataCommand::class];
     }
 
     /**
@@ -126,6 +128,18 @@ final class ShopApp extends AppManifest
     public function agendaSources(): array
     {
         return [ShopAgendaSource::class];
+    }
+
+    /** @description See AppManifest::dashboardSources() - the metrics and the attention of the dashboard. */
+    public function dashboardSources(): array
+    {
+        return [ShopDashboardSource::class];
+    }
+
+    /** @description See AppManifest::dashboardPermission(). */
+    public function dashboardPermission(): ?string
+    {
+        return 'shop-view-dashboard';
     }
 
     /** @description See AppManifest::notificationSources(). */

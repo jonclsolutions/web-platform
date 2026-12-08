@@ -209,6 +209,18 @@ abstract class AppManifest
     }
 
     /**
+     * @description View permission of the dashboard page of the application (e.g.
+     *   `shop-view-dashboard`): the shared dashboard endpoints answer nothing to an account
+     *   without it (the sysadmin role has all) - the same rule as the admin page. Null = the
+     *   application has no dashboard page (its source, if any, is answered by the page permissions alone).
+     * @return string|null
+     */
+    public function dashboardPermission(): ?string
+    {
+        return null;
+    }
+
+    /**
      * @description Sources of the admin notifications (numbers of unread records in the side menu).
      * @return array<int, class-string<\App\Services\Notifications\NotificationSource>>
      */

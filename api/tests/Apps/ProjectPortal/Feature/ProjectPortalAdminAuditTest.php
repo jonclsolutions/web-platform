@@ -252,15 +252,16 @@ class ProjectPortalAdminAuditTest extends TestCase
     }
 
     /**
-     * @description "Needs attention" of the dashboard (PP-18): the counts the administrator may see,
-     *   each with the link of the list preset that shows the same records; the presets of the
-     *   project list filter accordingly.
+     * @description "Needs attention" of the dashboard (PP-18, the shared endpoint
+     *   core/dashboard/attention with module=project-portal - ProjectPortalDashboardSource): the
+     *   counts the administrator may see, each with the link of the list preset that shows the same
+     *   records; the presets of the project list filter accordingly.
      * @input Project W (thread waiting on the team), P (pending approval), C (overdue step), O
      *   (overdue completion), F (finished, overdue step); open lead without contact 20 days; order
      *   without project; user with all views; user with the leads only; GET projects?preset=….
      * @output 6 items [waiting 1, approvals_pending 1, checkpoints_overdue 1, projects_overdue 1,
      *   leads_follow_up 1, orders_without_project 1] with their links; leads only → 1 item;
-     *   presets list W / P / C.
+     *   without the dashboard permission no item; presets list W / P / C.
      */
     public function test_attention_counts_of_the_dashboard(): void
     {
@@ -277,8 +278,8 @@ class ProjectPortalAdminAuditTest extends TestCase
         $lead->forceFill(['created_at' => now()->subDays(20), 'last_contact_date' => null])->save();
         $this->salesOrder();
 
-        $this->signIn($this->userWith(['project-portal-view-dashboard', 'project-portal-projects-view', 'project-portal-sales-leads-view', 'project-portal-sales-orders-view']));
-        $items = $this->getJson('/api/project-portal/attention')->assertOk()->json('data');
+        $this->signIn($this->userWith(['view-project-portal', 'project-portal-view-dashboard', 'project-portal-projects-view', 'project-portal-sales-leads-view', 'project-portal-sales-orders-view']));
+        $items = $this->getJson('/api/core/dashboard/attention?module=project-portal')->assertOk()->json('data.items');
         $this->assertSame(['waiting', 'approvals_pending', 'checkpoints_overdue', 'projects_overdue', 'leads_follow_up', 'orders_without_project'], array_column($items, 'key'));
         $this->assertSame([1, 1, 1, 1, 1, 1], array_column($items, 'count'));
         $this->assertSame('/admin/project-portal/projects?preset=checkpoints_overdue', $items[2]['link']);
@@ -289,10 +290,10 @@ class ProjectPortalAdminAuditTest extends TestCase
         $this->assertSame(['P'], $names('approvals_pending'));
         $this->assertSame(['C'], $names('checkpoints_overdue'));
 
-        $this->signIn($this->userWith(['project-portal-view-dashboard', 'project-portal-sales-leads-view']));
-        $this->assertSame(['leads_follow_up'], array_column($this->getJson('/api/project-portal/attention')->json('data'), 'key'));
-        $this->signIn($this->userWith(['project-portal-projects-view']));
-        $this->getJson('/api/project-portal/attention')->assertForbidden();
+        $this->signIn($this->userWith(['view-project-portal', 'project-portal-view-dashboard', 'project-portal-sales-leads-view']));
+        $this->assertSame(['leads_follow_up'], array_column($this->getJson('/api/core/dashboard/attention?module=project-portal')->json('data.items'), 'key'));
+        $this->signIn($this->userWith(['view-project-portal', 'project-portal-projects-view']));
+        $this->getJson('/api/core/dashboard/attention?module=project-portal')->assertOk()->assertJsonPath('data.items', []);
     }
 
     /**

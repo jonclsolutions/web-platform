@@ -26,7 +26,6 @@ use App\Apps\ProjectPortal\Http\Controllers\ProjectController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalAccessController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalAccountEmailController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalController;
-use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalDashboardController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalLogController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalMaintenanceController;
 use App\Apps\ProjectPortal\Http\Controllers\ProjectPortalPreferenceController;
@@ -130,10 +129,6 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             ->middleware('permission:project-portal-set-maintenance-mode');
         Route::put('/maintenance', [ProjectPortalMaintenanceController::class, 'update'])
             ->middleware(['permission:project-portal-set-maintenance-mode', 'throttle:10,1,maintenance-toggle']);
-
-        // What needs attention (dashboard): counts with links to the lists showing those records.
-        Route::get('/attention', [ProjectPortalDashboardController::class, 'attention'])
-            ->middleware('permission:project-portal-view-dashboard');
 
         // The user's own e-mails about the clients' activity (VP-16) - those who get them.
         Route::get('/my-notifications', [ProjectPortalPreferenceController::class, 'show'])

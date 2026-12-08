@@ -21,8 +21,11 @@
  *   `chartLoader` is replaceable in the tests.
  * @usage `<app-dashboard-trends module="core" section="core-dashboard" [log]="CORE_AUDIT_LOG" [reload]="reloadKey" (loaded)="…">`
  *   - the label of a metric is `<section>.trend_<key>`, of a section `<section>.group_<key>`, of a
- *   filter `<section>.filter_<key>` (the values of `log_module` like the log page `log`); a new `reload` loads the data again
- *   quietly (the shown chart stays until the answer).
+ *   filter `<section>.filter_<key>` (the values of `log_module` like the log page `log`) - each
+ *   falls back to the shared `dashboard.<key>` (the log metrics every application has); a new
+ *   `reload` loads the data again quietly (the shown chart stays until the answer).
+ * @note Money (the e-shop): a metric with the unit `money` shows its values as amounts of its
+ *   currency - the nodes, the chosen part, the summary, the axis and the tooltip of the chart.
  * @dependencies DataHandler (getQuietly), AdminLocalizationService, UiThemeService (colours of
  *   the dark mode - a switch draws the chart again), Router / ActivatedRoute (the address), chart.js (lazy), dashboard.models.
  */
@@ -41,7 +44,7 @@ import { UiThemeService } from '../../../core/services/ui-theme.service';
 import { AuditLogPageConfig, auditLogLabel } from '../audit-log-page/audit-log-page.config';
 import {
   DASHBOARD_TEXTS, DEFAULT_TREND_RANGE, TREND_RANGES, TrendDelta, TrendFilter, TrendGroup, TrendMetric, TrendRangeKey,
-  TrendSeries, TrendsData, groupMetrics, sparklinePoints, trendDelta,
+  TrendSeries, TrendsData, formatMetricValue, groupMetrics, sparklinePoints, trendDelta,
 } from './dashboard.models';
 
 /** @description Query parameter of the selected metric. */
@@ -260,8 +263,8 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
     if (!metric?.filtered || !filter?.value) return '';
     return this.t('filter_summary')
       .replace('{value}', this.optionLabel(filter, filter.value))
-      .replace('{count}', this.formatNumber(metric.filtered.current_sum))
-      .replace('{total}', this.formatNumber(metric.current_sum));
+      .replace('{count}', this.formatValue(metric, metric.filtered.current_sum))
+      .replace('{total}', this.formatValue(metric, metric.current_sum));
   }
 
   /**
@@ -278,14 +281,34 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
     this.load();
   }
 
-  /** @description Label of a section (`<section>.group_<key>`). */
-  groupLabel(group: TrendGroup): string {
-    return this.i18n.getValue(`${this.section}.group_${group.key}`);
+  /**
+   * @description Columns of the nodes of a section on a phone: as many as nodes up to three, four
+   *   in two rows of two, more in rows of three - never a lonely node, never too narrow for an
+   *   amount.
+   * @param group The section.
+   */
+  phoneColumns(group: TrendGroup): number {
+    const count = group.metrics.length;
+    return count <= 3 ? count : count === 4 ? 2 : 3;
   }
 
-  /** @description Label of a filter (`<section>.filter_<key>`). */
+  /** @description Label of a section (`<section>.group_<key>`, else the shared one). */
+  groupLabel(group: TrendGroup): string {
+    return this.own(`group_${group.key}`);
+  }
+
+  /** @description Label of a filter (`<section>.filter_<key>`, else the shared one). */
   filterLabel(filter: TrendFilter): string {
-    return this.i18n.getValue(`${this.section}.filter_${filter.key}`);
+    return this.own(`filter_${filter.key}`);
+  }
+
+  /**
+   * @description A text of the dashboard: its own section, else the shared `dashboard` (labels
+   *   every application dashboard has - the log metrics, the section "Provoz").
+   * @param key Key without the section.
+   */
+  private own(key: string): string {
+    return this.i18n.findValue(`${this.section}.${key}`) ?? this.i18n.getValue(`${DASHBOARD_TEXTS}.${key}`);
   }
 
   /**
@@ -296,7 +319,8 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
    */
   optionLabel(filter: TrendFilter, value: string): string {
     if (filter.key === LOG_MODULE_FILTER && this.log) return auditLogLabel(this.log, 'module_', value, this.i18n);
-    return this.i18n.findValue(`${this.section}.filter_${filter.key}_${value}`) ?? value;
+    return this.i18n.findValue(`${this.section}.filter_${filter.key}_${value}`)
+      ?? this.i18n.findValue(`${DASHBOARD_TEXTS}.filter_${filter.key}_${value}`) ?? value;
   }
 
   /** @description "analytika 64 %" of a metric with a share. */
@@ -357,14 +381,23 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
     return this.i18n.getValue(`${DASHBOARD_TEXTS}.${key}`);
   }
 
-  /** @description Label of a metric (`<section>.trend_<key>`). */
+  /** @description Label of a metric (`<section>.trend_<key>`, else the shared one). */
   label(metric: TrendMetric): string {
-    return this.i18n.getValue(`${this.section}.trend_${metric.key}`);
+    return this.own(`trend_${metric.key}`);
   }
 
   /** @description A count in the admin language (1 284). */
   formatNumber(value: number): string {
     return new Intl.NumberFormat(this.i18n.getDateLocale()).format(value);
+  }
+
+  /**
+   * @description A value of a metric: an amount for money ("1 284 €"), else a number.
+   * @param metric The metric (its unit and currency).
+   * @param value The value.
+   */
+  formatValue(metric: TrendMetric, value: number): string {
+    return formatMetricValue(value, metric, this.i18n.getDateLocale());
   }
 
   /**
@@ -423,13 +456,13 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
     const series = this.seriesOf(metric);
     if (!this.comparable(metric)) {
       return this.t('chart_summary_single').replace('{label}', this.chartTitle).replace('{period}', this.periodText)
-        .replace('{current}', this.formatNumber(series.current_sum));
+        .replace('{current}', this.formatValue(metric, series.current_sum));
     }
     return this.t('chart_summary')
       .replace('{label}', this.chartTitle)
       .replace('{period}', this.periodText)
-      .replace('{current}', this.formatNumber(series.current_sum))
-      .replace('{previous}', this.formatNumber(series.previous_sum));
+      .replace('{current}', this.formatValue(metric, series.current_sum))
+      .replace('{previous}', this.formatValue(metric, series.previous_sum));
   }
 
   /** @description Note when the records of the metric are kept shorter than the two periods. */
@@ -526,16 +559,40 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
           tooltip: {
             callbacks: {
               title: (items: Array<{ dataIndex: number }>) => this.tooltipTitle(items[0]?.dataIndex ?? 0),
+              // the metric shown now (the callbacks live with the chart, the metric changes)
+              label: (item: { dataset: { label?: string }; parsed: { y: number } }) => this.tooltipLabel(item.dataset.label ?? '', item.parsed.y),
             },
           },
         },
         scales: {
           x: { grid: { display: false }, border: { color: grid }, ticks: { color: text, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
           // grace: headroom above the highest point, so its line is never cut by the top edge
-          y: { beginAtZero: true, grace: '8%', grid: { color: grid }, border: { display: false }, ticks: { color: text, precision: 0, maxTicksLimit: 5 } },
+          y: {
+            beginAtZero: true, grace: '8%', grid: { color: grid }, border: { display: false },
+            ticks: { color: text, precision: 0, maxTicksLimit: 5, callback: (value: number | string) => this.axisLabel(Number(value)) },
+          },
         },
       },
     });
+  }
+
+  /**
+   * @description A value of the axis of the chart in the unit of the shown metric.
+   * @param value The value of the tick.
+   */
+  axisLabel(value: number): string {
+    const metric = this.selected;
+    return metric ? this.formatValue(metric, value) : this.formatNumber(value);
+  }
+
+  /**
+   * @description A line of the tooltip: the series and its value in the unit of the metric
+   *   ("Toto období: 1 284 €").
+   * @param series Label of the series.
+   * @param value The value.
+   */
+  tooltipLabel(series: string, value: number): string {
+    return `${series}: ${this.axisLabel(value)}`;
   }
 
   /**

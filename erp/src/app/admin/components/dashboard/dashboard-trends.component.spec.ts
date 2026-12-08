@@ -22,16 +22,18 @@ import { DashboardTrendsComponent, withAlpha } from './dashboard-trends.componen
 import { TrendsData } from './dashboard.models';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 
-/** @description Chart.js double: remembers the last chart and its data. */
+/** @description Chart.js double: remembers the last chart, its data and its options. */
 class FakeChart {
   static created: FakeChart[] = [];
   canvas: HTMLCanvasElement;
   data: { labels: string[]; datasets: Array<Record<string, any>> };
+  options: Record<string, any>;
   update = jasmine.createSpy('update');
   destroy = jasmine.createSpy('destroy');
-  constructor(ctx: CanvasRenderingContext2D, config: { data: FakeChart['data'] }) {
+  constructor(ctx: CanvasRenderingContext2D, config: { data: FakeChart['data']; options: Record<string, any> }) {
     this.canvas = ctx.canvas;
     this.data = config.data;
+    this.options = config.options;
     FakeChart.created.push(this);
   }
 }
@@ -66,6 +68,8 @@ describe('DashboardTrendsComponent', () => {
   /** @description Creates the component with an address query. */
   async function create(query: Record<string, string> = {}): Promise<void> {
     ctx = createAdminTestContext();
+    // the section of the core has its own labels of the metrics, sections and the area filter
+    ctx.i18n.findValue.and.callFake((path: string) => (/^core-dashboard\.(group_|attention_|filter_log_module$|trend_(?!.*_ratio$))/.test(path) ? path : null));
     FakeChart.created = [];
     await TestBed.configureTestingModule({
       imports: [DashboardTrendsComponent],
@@ -303,5 +307,68 @@ describe('DashboardTrendsComponent', () => {
     expect(fixture.nativeElement.querySelector('.dtr-empty').textContent.trim()).toBe('dashboard.trends_empty');
     expect(fixture.nativeElement.querySelector('[role="tab"]')).toBeNull();
     expect(FakeChart.created.length).toBe(0);
+  });
+  /**
+   * @description A money metric (the e-shop) shows its values as amounts - the node, the axis,
+   *   the tooltip and the summary; its label falls back to the shared one when the section of
+   *   the dashboard has none.
+   * @input Section shop-dashboard (no own labels); revenue 300.5 EUR vs 80 (money).
+   * @output node value = the amount 301 €; label dashboard.trend_revenue; axisLabel(1000),
+   *   tooltipLabel('X', 100.5), the tick and the tooltip callbacks of the chart in EUR; without a
+   *   metric the axis shows a plain number.
+   */
+  it('shows money metrics as amounts', async () => {
+    ctx = createAdminTestContext();
+    await TestBed.configureTestingModule({ imports: [DashboardTrendsComponent], providers: ctx.providers }).compileComponents();
+    const revenue = {
+      key: 'revenue', group: 'sales', tone: 'up_good' as const, unit: 'money' as const, currency: 'EUR', current: [100.5, 0, 200], previous: [80, 0, 0],
+      current_sum: 300.5, previous_sum: 80, total: null, kept_days: null, ratio: null, filter: null, filtered: null,
+    };
+    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of({ ...answer(), module: 'shop', metrics: [revenue] }));
+    FakeChart.created = [];
+    fixture = TestBed.createComponent(DashboardTrendsComponent);
+    component = fixture.componentInstance;
+    component.chartLoader = () => Promise.resolve(FakeChart as any);
+    fixture.componentRef.setInput('module', 'shop');
+    fixture.componentRef.setInput('section', 'shop-dashboard');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const eur = (value: number) => new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value);
+    expect(texts('.dtr-node-value')).toEqual([eur(300.5)]);
+    expect(texts('.dtr-node-label')).toEqual(['dashboard.trend_revenue']);
+    expect(component.axisLabel(1000)).toBe(eur(1000));
+    expect(component.tooltipLabel('X', 100.5)).toBe(`X: ${eur(100.5)}`);
+    expect(component.formatValue(revenue, 80)).toBe(eur(80));
+    expect(FakeChart.created[0].data.datasets[0]['data']).toEqual([100.5, 0, 200]);
+    // the axis and the tooltip of the chart itself (Chart.js calls them)
+    const options = FakeChart.created[0].options;
+    expect(options['scales'].y.ticks.callback(5000)).toBe(eur(5000));
+    expect(options['plugins'].tooltip.callbacks.label({ dataset: { label: 'Toto období' }, parsed: { y: 120 } })).toBe(`Toto období: ${eur(120)}`);
+    expect(options['plugins'].tooltip.callbacks.label({ dataset: {}, parsed: { y: 1 } })).toBe(`: ${eur(1)}`);
+    // without a metric a plain number
+    component.data = null;
+    expect(component.axisLabel(1500)).toBe(new Intl.NumberFormat('cs-CZ').format(1500));
+  });
+  /**
+   * @description A section of four and more nodes takes the whole row; on a phone the nodes of a
+   *   section are in up to three columns (four in two rows of two).
+   * @input phoneColumns() of sections with 1-6 metrics; the answer of the core (sections of 2, 1
+   *   and 2 nodes).
+   * @output 1, 2, 3, 2, 3, 3; no .dtr-group--wide in the core answer, one with four metrics.
+   */
+  it('lays out wide sections', async () => {
+    await create();
+    const group = (count: number) => ({ key: 'g', metrics: Array.from({ length: count }, () => answer().metrics[0]) });
+    expect([1, 2, 3, 4, 5, 6].map(n => component.phoneColumns(group(n)))).toEqual([1, 2, 3, 2, 3, 3]);
+    expect(fixture.nativeElement.querySelector('.dtr-group--wide')).toBeNull();
+
+    const data = answer();
+    data.metrics = data.metrics.map(m => ({ ...m, group: 'sales' }));
+    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of(data));
+    component.load();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('.dtr-group--wide').length).toBe(1);
   });
 });

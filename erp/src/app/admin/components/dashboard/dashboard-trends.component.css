@@ -36,7 +36,7 @@
     @description: The sections of the nodes (label + a row of nodes; two sections side by side
         when there is room) and one button per metric (a tab): label, count, change coloured by
         its meaning, total / share and a small line; the selected one has a dark border.
-    @usage: div.dtr-groups > .dtr-group > .dtr-group-label + .dtr-nodes > button.dtr-node(.dtr-node--on) > .dtr-node-label + .dtr-node-value + .dtr-node-foot + svg.dtr-spark
+    @usage: div.dtr-groups > .dtr-group(.dtr-group--wide) > .dtr-group-label + .dtr-nodes > button.dtr-node(.dtr-node--on) > .dtr-node-label + .dtr-node-value + .dtr-node-foot + svg.dtr-spark
 */
 .dtr-groups {
   display: grid;
@@ -44,6 +44,8 @@
   gap: 10px 16px;
 }
 .dtr-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* a section of four and more nodes takes the whole row (the sales of the e-shop, the reservations) */
+.dtr-group--wide { grid-column: 1 / -1; }
 .dtr-group-label { font-size: 0.78rem; font-weight: 700; color: var(--text-muted, var(--color-zinc-500)); }
 .dtr-nodes {
   display: grid;
@@ -169,7 +171,7 @@
 }
 
 @media (max-width: 640px) {
-  /* one row per section: as many columns as the section has nodes (2 or 3), no lonely node */
+  /* as many columns as the section has nodes up to 3, four nodes 2 × 2, more in rows of 3 (phoneColumns()) */
   .dtr-nodes { grid-template-columns: repeat(var(--dtr-cols, 2), minmax(0, 1fr)); gap: 6px; }
   .dtr-node { padding: 8px 8px 6px; border-radius: 12px; }
   .dtr-node-label { font-size: 0.7rem; line-height: 1.25; min-height: 2.5em; }

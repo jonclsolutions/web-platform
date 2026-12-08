@@ -4,9 +4,9 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Web dashboard: the shared dashboard layout (DashboardViewComponent); the state of
-        the public web with its maintenance switch is in its header (appId 'web').
+    @description: Web dashboard: the shared module dashboard for the module web (the state of the
+        web with its maintenance switch in the header, the web log for the activity).
     @dependencies: DashboardComponent
 -->
-
-<app-dashboard-view [d]="this"></app-dashboard-view>
+<app-module-dashboard module="web" section="web-dashboard" appId="web" [log]="log" logsRoute="/admin/web/logs"
+                      logsPermission="web-view-web-logs" [activityFilters]="activityFilters"></app-module-dashboard>

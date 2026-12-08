@@ -126,22 +126,11 @@
   },
   "web-dashboard": {
     "header_title": "Website overview",
-    "header_subtitle": "Content and operation of the public website",
-    "stat_job_apps_label": "Applicants",
-    "stat_raw_requests_label": "Inquiries",
-    "stat_web_logs_label": "Log entries",
-    "nav_website_title": "Website texts",
-    "nav_website_desc": "Text and content of public pages",
-    "nav_requests_title": "Inquiries",
-    "nav_requests_desc": "Inquiry form from the website",
-    "nav_job_apps_title": "Job applicants",
-    "nav_job_apps_desc": "Responses to job postings",
-    "nav_web_logs_title": "Web logs",
-    "nav_web_logs_desc": "Records of website activity",
-    "section_recent_activity": "Recent activity",
-    "activity_card_title": "Business logs",
-    "activity_empty": "No records yet",
-    "ev_label_payment": "Payment"
+    "group_inbox": "Inquiries and applications",
+    "trend_inquiries": "Inquiries",
+    "trend_job_applications": "Job applications",
+    "attention_inquiries_new": "New inquiries",
+    "attention_job_applications_new": "New job applications"
   },
   "job-applications": {
     "table_header": "Job applicants",

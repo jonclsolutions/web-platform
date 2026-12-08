@@ -23,12 +23,14 @@
 
 namespace App\Apps\Booking;
 
+use App\Apps\Booking\Console\DemoBookingDataCommand;
 use App\Apps\Booking\Database\Seeders\BookingBaseDataSeeder;
 use App\Apps\Booking\Http\Middleware\CheckBookingActive;
 use App\Apps\Booking\Models\BookingEvent;
 use App\Apps\Booking\Models\BookingLog;
 use App\Apps\Booking\Models\BookingReservation;
 use App\Apps\Booking\Models\BookingSetting;
+use App\Apps\Booking\Services\BookingDashboardSource;
 use App\Apps\Booking\Services\BookingAgendaSource;
 use App\Apps\Booking\Services\BookingContentMissing;
 use App\Apps\Booking\Services\BookingNotificationSource;
@@ -105,6 +107,24 @@ final class BookingApp extends AppManifest
     public function translationPermission(): ?string
     {
         return 'booking-settings-update';
+    }
+
+    /** @description See AppManifest::commands() - the demo data for a visual check (local installation only). */
+    public function commands(): array
+    {
+        return [DemoBookingDataCommand::class];
+    }
+
+    /** @description See AppManifest::dashboardSources() - the metrics and the attention of the dashboard. */
+    public function dashboardSources(): array
+    {
+        return [BookingDashboardSource::class];
+    }
+
+    /** @description See AppManifest::dashboardPermission(). */
+    public function dashboardPermission(): ?string
+    {
+        return 'booking-view-dashboard';
     }
 
     /** @description See AppManifest::notificationSources() - new reservations and the texts missing in a language. */

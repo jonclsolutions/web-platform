@@ -73,10 +73,10 @@ Plochá mapa **sekce → klíče**:
   - `audit-log` – sloupce, filtry a lišta každé stránky logu (AuditLogPageComponent); sekce stránky
     (`core-logs`, `web-logs`, `shop-logs`, `project-portal-logs` …) obsahuje jen `table_header`,
     `event_<typ>` a `module_<modul>`;
-  - `dashboard` – texty každé nástěnky modulu (sdílené části `admin/components/dashboard`
-    a DashboardViewComponent); sekce nástěnky (`core-dashboard`, `web-dashboard`) obsahuje
-    `trend_<key>` a `attention_<key>` (viz [dashboards.md](dashboards.md)), nástěnka ještě
-    nepřevedená na sdílené části své dlaždice, zkratky a vlastní popisky událostí;
+  - `dashboard` – texty každé nástěnky modulu (sdílené části `admin/components/dashboard`)
+    a texty, které má každá aplikace (metriky logu, `group_operation`, `attention_errors_recent`);
+    sekce nástěnky (`core-dashboard`, `web-dashboard` …) obsahuje `header_title`, `trend_<key>`,
+    `group_<key>` a `attention_<key>` (viz [dashboards.md](dashboards.md));
   - `translation-editor` – editor textů / názvů stránek (TranslationEditorViewComponent); sekce
     stránky (`edit-website`, `edit-eshop`) obsahuje nadpis stránky, své další záložky a názvy svých
     stránek (`pt_page_*`) a má přednost před sdíleným textem;

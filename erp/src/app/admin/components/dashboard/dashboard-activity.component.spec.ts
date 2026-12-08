@@ -32,14 +32,16 @@ describe('DashboardActivityComponent', () => {
     return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour, 5).toISOString();
   }
 
-  const rows: ActivityLogRow[] = [
-    { id: 9, created_at: at(0, 9), event_type: 'login_success', module: 'Auth', description: 'User logged in', user_plain: 'eva@firma.cz' },
-    { id: 8, created_at: at(0, 8), event_type: 'update', module: 'Role', description: 'Role updated', user_plain: 'deleted account #5' },
-    { id: 7, created_at: at(1, 20), event_type: 'login_failed', module: 'Auth', description: 'Failed login', user_plain: null },
-    { id: 6, created_at: at(5, 12), event_type: 'error', module: 'Role', description: 'Failure', user_plain: 'eva@firma.cz' },
-  ];
+  /** Rows of the log - built for each test (a run that crosses midnight keeps "today" right). */
+  let rows: ActivityLogRow[] = [];
 
   beforeEach(async () => {
+    rows = [
+      { id: 9, created_at: at(0, 9), event_type: 'login_success', module: 'Auth', description: 'User logged in', user_plain: 'eva@firma.cz' },
+      { id: 8, created_at: at(0, 8), event_type: 'update', module: 'Role', description: 'Role updated', user_plain: 'deleted account #5' },
+      { id: 7, created_at: at(1, 20), event_type: 'login_failed', module: 'Auth', description: 'Failed login', user_plain: null },
+      { id: 6, created_at: at(5, 12), event_type: 'error', module: 'Role', description: 'Failure', user_plain: 'eva@firma.cz' },
+    ];
     ctx = createAdminTestContext();
     await TestBed.configureTestingModule({ imports: [DashboardActivityComponent], providers: ctx.providers }).compileComponents();
     (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of(rows));

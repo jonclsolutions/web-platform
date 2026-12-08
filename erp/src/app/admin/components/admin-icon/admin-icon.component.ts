@@ -7,8 +7,8 @@
  * @description Line icons of the admin navigation (sidebar items, module / application tabs,
  *   application cards) by name - the menus are built from data (admin-navigation.config.ts and
  *   the manifests of the applications), so an icon is a name there, not markup.
- *   Also the icons of the row buttons (RowButtonBuilderComponent), of the dashboards
- *   (BaseDashboardComponent, the e-shop dashboard) and of the export formats - drawn by the
+ *   Also the icons of the row buttons (RowButtonBuilderComponent), and of the export
+ *   formats - drawn by the
  *   template, never inserted as HTML (no [innerHTML] / bypassSecurityTrustHtml in the admin).
  * @usage `<app-admin-icon name="folder" [size]="16" />`
  * @note Decorative only (aria-hidden) - the link / button always has its own text.

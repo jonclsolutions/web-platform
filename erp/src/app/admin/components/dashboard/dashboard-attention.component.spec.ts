@@ -30,6 +30,8 @@ describe('DashboardAttentionComponent', () => {
 
   beforeEach(async () => {
     ctx = createAdminTestContext();
+    // the section of the core has its own labels; any other falls back to the shared ones
+    ctx.i18n.findValue.and.callFake((path: string) => (path.startsWith('core-dashboard.') ? path : null));
     await TestBed.configureTestingModule({ imports: [DashboardAttentionComponent], providers: ctx.providers }).compileComponents();
     fixture = TestBed.createComponent(DashboardAttentionComponent);
     component = fixture.componentInstance;
@@ -110,5 +112,17 @@ describe('DashboardAttentionComponent', () => {
     second.componentRef.setInput('section', 'core-dashboard');
     second.detectChanges();
     expect(second.nativeElement.querySelector('.dat-note').textContent.trim()).toBe('dashboard.attention_error');
+  });
+  /**
+   * @description A label the section of the dashboard does not have is the shared one (the
+   *   errors of the log every application has).
+   * @input Section shop-dashboard (no own labels); an item errors_recent.
+   * @output Label dashboard.attention_errors_recent.
+   */
+  it('falls back to the shared label', () => {
+    fixture.componentRef.setInput('section', 'shop-dashboard');
+    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of({ items: [{ key: 'errors_recent', count: 2, link: '/admin/shop/logs?preset=errors', severity: 'danger' }] }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.dat-label').textContent.trim()).toBe('dashboard.attention_errors_recent');
   });
 });

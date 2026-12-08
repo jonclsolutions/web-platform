@@ -8,59 +8,128 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The reservations dashboard shows at the top the list of today's reservations (time, visitor, event; a row opens the reservation), the number of today's and upcoming reservations, the active events, quick links, the recent activity and the state of the public reservation pages."
+              "content": "The dashboard of the reservations (title Reservations overview) shows the most important things right away: what is waiting, today's reservations, how reservations, visits and cancellations develop over the last 1, 3 or 6 months, and the latest actions."
             },
             {
               "type": "text",
-              "content": "How it works: in [Reservation events](/admin/booking/events) you set what people book (times, capacity, form), visitors pick a time on the public page /booking or by a secret link, and their reservations are on the page [Reservations](/admin/booking/reservations)."
+              "content": "The application works like this: in [Reservation events](/admin/booking/events) you set what people book (times, capacity, form), visitors choose a time on the public page /booking or through a secret link, and their reservations are on the page [Reservations](/admin/booking/reservations)."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The dashboard is shown to accounts with the permission Reservations dashboard (booking-view-dashboard). Every item, metric and list is shown only to those who may open its page - so each person can see a different dashboard (section Who sees what)."
             }
           ]
         },
         {
-          "heading": "01. Header and the state of the public pages",
+          "heading": "01. Header, state and refresh",
           "blocks": [
             {
               "type": "text",
-              "content": "On the right of the header is the state of the public reservation pages: On, On · errors (an error in the log within the last hour), Maintenance or Unknown. With the permission to switch the public reservation pages off / on (booking-set-maintenance-mode) there is a button to start and end the maintenance; you confirm the change with your password."
+              "content": "Under the title is the state of the public reservation pages: On, On · errors (an error in the log in the last hour), Maintenance or State unknown. With the permission Switch the public reservation pages off / on (booking-set-maintenance-mode) there is a button Start maintenance / End maintenance next to it; you confirm the change with your password (see the chapter Applications)."
+            },
+            {
+              "type": "text",
+              "content": "On the right is the time of the last update, the button Refresh (only an icon with arrows on a phone) and the help. The dashboard reloads by itself every minute while the browser tab is open and visible; the button reloads it at once, including the state of the application. When the data cannot be refreshed, the last figures stay with the sentence “The data could not be refreshed – the figures may be older.”"
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "The maintenance switches the public pages off completely - visitors see only the maintenance page and cannot even cancel by the link of the e-mail. To stop taking new reservations for a while, use the pause in [Settings](/admin/booking/settings)."
+              "content": "Maintenance switches the public pages off completely - visitors see only the maintenance page and cannot even cancel a reservation by the link of the e-mail. To stop taking new reservations for a while, use the pause in [Settings](/admin/booking/settings)."
             }
           ]
         },
         {
-          "heading": "02. Numbers, navigation and activity",
+          "heading": "02. Needs attention",
           "blocks": [
+            {
+              "type": "text",
+              "content": "Right under the header is one row of things that need to be dealt with. Each item shows a count and leads straight to the list of those records. Red means a serious problem, amber a warning, grey information; the most serious come first. When nothing is waiting, you see a green row All clear."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Reservations waiting for their result - confirmed reservations that ended and have no result (Attended / No-show); page Reservations with the preset To close.",
+                "Taking reservations is paused - the global pause of [Settings](/admin/booking/settings); without a count.",
+                "Errors in the log in the last 24 hours - errors written to the log of the application; the link opens Logs with the errors only."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Today's reservations",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Under the attention items is the list of today's reservations from the earliest: time, name of the visitor, event (with the persons for events counted in persons) and the state when it is not Confirmed (Attended green, No-show red). A row opens the reservation, the link on the right all of today's reservations. At most 12 are listed, only with the permission to Reservations."
+            }
+          ]
+        },
+        {
+          "heading": "04. Trends over time",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Next to the title Trends over time is the period the nodes count (e.g. 8 Sep – 7 Dec). The nodes are split into groups; click a node (or use the arrow keys and Home / End) to show it in the large chart below. Each node shows the number for the period, the change against the previous period of the same length (↑ / ↓ and percent, new = nothing before, no change) and a small chart of its course."
+            },
             {
               "type": "grid",
               "cards": [
                 {
-                  "title": "Today's reservations",
-                  "text": "Reservations with a time today that are not cancelled."
+                  "title": "Reservations",
+                  "text": "New reservations - by the moment they were made, with the filter Origin (public pages / administration); Appointments - reservations that took place or take place today, by their start; Persons - the persons of those reservations; Cancellations - by the moment of the cancellation; No-shows - by the start."
                 },
                 {
-                  "title": "Upcoming reservations",
-                  "text": "Confirmed reservations with a time in the future."
-                },
-                {
-                  "title": "Active events",
-                  "text": "Events in the state Active (only for those who may manage the events)."
-                },
-                {
-                  "title": "Log records",
-                  "text": "Number of records in the reservations log."
-                },
-                {
-                  "title": "Recent activity",
-                  "text": "The last eight log records; Show all opens Logs."
+                  "title": "Operation",
+                  "text": "Log entries - every row of the reservation log; Errors - errors written to the log. Both have the filter Log area."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Each tile and card is shown only with the permission of its page."
+              "content": "The colour of the change says whether it is good: for metrics where more is better (e.g. new inquiries) a rise is green and a fall red; for errors, cancellations and similar it is the other way round; for the others the change is grey."
+            },
+            {
+              "type": "text",
+              "content": "For Cancellations and No-shows a rise is red, for the other reservation metrics green."
+            },
+            {
+              "type": "text",
+              "content": "Large chart: the solid line is this period, the dashed one the previous period. For 1 month it counts by day, for 3 and 6 months by week; hover (tap on a phone) to see the values of both periods. Days follow your time zone. All filters are in the head of the chart: the period 1 month / 3 months / 6 months (changes the nodes and the chart) and, for metrics that have one, a filter (e.g. Log area) - it narrows only the chart and shows the chosen part against the whole in the head (“Inquiries: 12 of 40”); the nodes keep the whole numbers. The chosen node, period and filter stay in the page address."
+            }
+          ]
+        },
+        {
+          "heading": "05. Latest actions",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The last 15 entries of the reservation log, grouped by day (Today, Yesterday, a date). Each shows the type of the action, the description, who did it, the area and the time; errors have an amber name. Click to open the detail of the entry in the log; View all opens the whole log. Filters: All, Errors (reservations have their own action types, so there is no filter Changes)."
+            },
+            {
+              "type": "text",
+              "content": "The description is the technical text of the log entry (in English), as on the log page. Actions of visitors of the public pages have “system” as their author."
+            }
+          ]
+        },
+        {
+          "heading": "06. Who sees what",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Reservation metrics, Today's reservations and Reservations waiting for their result - permission to Reservations.",
+                "The pause of the reservations - permission to Settings.",
+                "The Operation metrics, the errors of the log and Latest actions - permission to the Logs.",
+                "Without the permission Reservations dashboard (booking-view-dashboard) the dashboard returns nothing."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Instant updates",
+              "content": "When anybody makes or changes a reservation (a visitor on the website or a colleague in the administration), the whole dashboard reloads by itself at once - today's list, the metrics and the latest actions."
             }
           ]
         }

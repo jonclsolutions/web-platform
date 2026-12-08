@@ -48,8 +48,7 @@ erp/src/
     │   │   ├── page.css                    standardní stránka se seznamem: rozložení, chybový / informační
     │   │   │                               pruh, panel filtrů vedle tabulky (≥ 1024 px); lištu a její
     │   │   │                               tlačítka styluje sám ButtonBuilderComponent
-    │   │   ├── dashboard.css               akce v hlavičce nástěnky      (nástěnky core, e-shopu, webu)
-    │   │   ├── dashboard-cards.css         karty, řady KPI, grafy        (zobrazení nástěnky)
+    │   │   ├── dashboard.css               akce v hlavičce nástěnky      (<app-module-dashboard>)
     │   │   ├── settings-page.css           nastavení / editor překladů   (nastavení core, editor překladů)
     │   │   ├── modal.css                   obsah sdílený vyskakovacími okny: tlačítka patičky (.am-btn …)
     │   │   └── welcome-links.css           mřížka karet s odkazy         (uvítací stránky e-shopu a webu)
@@ -59,9 +58,8 @@ erp/src/
     │   │                                   (nadpis, podtitulek, akce, nápověda) – <app-page-header>
     │   ├── components/builders/row-button-builder/row-button-builder.component.css   JEDINÁ řada tlačítek
     │   │                                   (záložky stránky, filtry, přepínač zobrazení, záložky jazyků) – <app-row-button-builder>
-    │   ├── components/base-dashboard/dashboard-view.component.css   rozložení nástěnky aplikace (zatím nepřevedené)
-    │   ├── components/dashboard/dashboard-*.component.css   sdílené části nástěnek: pozornost, uzly s grafem,
-    │   │                                   poslední akce (nástěnka core) – viz frontend/dashboards.md
+    │   ├── components/dashboard/*.component.css   nástěnka modulu a její části: rozložení, pozornost, uzly
+    │   │                                   s grafem, poslední akce, seznam záznamů (všechny nástěnky) – viz frontend/dashboards.md
     │   ├── components/app-status/app-status-control.component.css   stav aplikace + přepínač údržby
     │   ├── components/translation-editor/translation-editor-view.component.css   záložky jazyků
     │   └── components/builders/table-style.css  (buildery tabulek)
@@ -199,7 +197,7 @@ Pravidla sdílených souborů:
 3. **Stejný selektor, stejný význam.** Když stránky sdílí blok pod různými názvy tříd, dej prvkům
    sdílenou třídu vedle vlastní (`class="faq-hero content-page-hero"`), místo aby sdílený soubor
    vyjmenovával třídy stránek.
-4. **Soubory pojmenovávej podle obsahu** (`dashboard-cards.css`), ne podle toho, kdo je používá.
+4. **Soubory pojmenovávej podle obsahu** (`dashboard.css`), ne podle toho, kdo je používá.
 5. Každý nový soubor a blok dokumentuj šablonou CSS
    (`docs/code_documentation/doc_CSS_comment_block.json`).
 

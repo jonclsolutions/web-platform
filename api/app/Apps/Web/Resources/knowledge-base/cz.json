@@ -61,16 +61,25 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Nástěnka webu je přehled provozu veřejné webové prezentace: počty poptávek a uchazečů, aktivita v logu, rychlé odkazy a stav webu. S oprávněním odsud web také vypnete do režimu údržby."
+              "content": "Nástěnka webu (nadpis Přehled webu) ukáže hned po otevření to nejdůležitější: co na webu čeká na vyřízení, jak se za poslední 1, 3 nebo 6 měsíců vyvíjejí poptávky, přihlášky uchazečů a provoz webu a jaké akce proběhly naposledy. S oprávněním odsud web také vypnete do režimu údržby."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Nástěnku vidí účty s oprávněním Nástěnka webu (web-view-dashboard). Každá položka, metrika i výpis se zobrazí jen tomu, kdo má oprávnění k příslušné stránce - každý tedy může vidět jinou nástěnku (oddíl Kdo co vidí)."
             }
           ]
         },
         {
-          "heading": "01. Záhlaví a stav webu",
+          "heading": "01. Záhlaví, stav a aktualizace",
           "blocks": [
             {
               "type": "text",
-              "content": "V záhlaví je název Přehled webu, čas poslední aktualizace a tlačítko Aktualizovat. Vedle je stav veřejného webu (Zapnuto, Zapnuto · chyby, Údržba, Stav nelze zjistit) a pro účty s oprávněním Přepnout web do režimu údržby (web-set-maintenance-mode) tlačítko Zapnout údržbu / Ukončit údržbu; při zapnutí můžete napsat vlastní text stránky údržby. Postup je popsaný v kapitole Aplikace."
+              "content": "Pod nadpisem je stav veřejného webu: Zapnuto, Zapnuto · chyby (chyba v logu za poslední hodinu), Údržba nebo Stav nelze zjistit. S oprávněním Přepnout web do režimu údržby (web-set-maintenance-mode) je vedle tlačítko Zapnout údržbu / Ukončit údržbu; změnu potvrdíte svým heslem (postup v kapitole Aplikace)."
+            },
+            {
+              "type": "text",
+              "content": "Vpravo je čas poslední aktualizace, tlačítko Aktualizovat (na telefonu jen ikona se šipkami) a nápověda. Nástěnka se sama načte znovu každou minutu, dokud je záložka prohlížeče otevřená a viditelná; tlačítkem ji načtete hned, i se stavem aplikace. Když se data nepodaří obnovit, zůstanou zobrazené poslední údaje s větou „Data se nepodařilo obnovit – údaje mohou být starší.“"
             },
             {
               "type": "alert",
@@ -80,42 +89,84 @@
           ]
         },
         {
-          "heading": "02. Čísla",
+          "heading": "02. Vyžaduje pozornost",
           "blocks": [
+            {
+              "type": "text",
+              "content": "Hned pod záhlavím je v jednom řádku seznam věcí, které je potřeba vyřešit. Každá položka ukazuje počet a vede přímo na seznam těch záznamů. Červená znamená vážný problém, oranžová varování, šedá informaci; nejvážnější jsou první. Když nic nečeká, uvidíte zelený řádek Vše v pořádku."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Nové poptávky - poptávky z kontaktního formuláře ve stavu Nová (stránka [Poptávky](/admin/web/user-request) s předvolbou Nové poptávky).",
+                "Nové přihlášky na pozice - přihlášky uchazečů ve stavu Nový (stránka [Uchazeči](/admin/web/job-applications)).",
+                "Texty chybí v některém jazyce - texty webu, titulky stránek a obsah (FAQ, pozice, reference, znalostní báze) chybějící v zapnutém jazyce (stránka [Texty webu](/admin/web/edit-website); jen s oprávněním upravovat texty webu).",
+                "Chyby v logu za posledních 24 hodin - chyby zapsané do logu aplikace; odkaz otevře Logy webu jen s chybami."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Vývoj v čase",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Vedle nadpisu Vývoj v čase je období, které uzly počítají (např. 8. 9. – 7. 12.). Uzly jsou rozdělené do skupin; kliknutím na uzel (nebo šipkami a klávesami Home / End) ho zobrazíte ve velkém grafu pod nimi. Každý uzel ukazuje číslo za období, změnu proti předchozímu stejně dlouhému období (↑ / ↓ a procenta, nové = předtím nic, beze změny) a malý graf průběhu."
+            },
             {
               "type": "grid",
               "cards": [
                 {
-                  "title": "Poptávky",
-                  "text": "Počet poptávek ze stránky Poptávky."
+                  "title": "Poptávky a přihlášky",
+                  "text": "Poptávky - nové poptávky z kontaktního formuláře i zadané v administraci; Přihlášky na pozice - nové přihlášky uchazečů. U obou je nárůst dobrý (zelený)."
                 },
                 {
-                  "title": "Uchazeči",
-                  "text": "Počet žádostí o práci ze stránky Uchazeči."
-                },
-                {
-                  "title": "Záznamy v logu",
-                  "text": "Počet záznamů v logu webu."
+                  "title": "Provoz",
+                  "text": "Změny dat - vytvoření, úpravy, smazání a obnovení záznamů; Záznamy v logu - všechny řádky logu webu; Chyby - chyby zapsané do logu. U všech tří je filtr Oblast logu."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Hlavní dlaždici vyberete kliknutím na její název; ostatní čísla jsou v přehledu podle modulů a v barevném pruhu distribuce. Ovládání je stejné jako na nástěnce systému. Čísla vidíte jen u stránek, ke kterým máte oprávnění."
+              "content": "Barva změny říká, jestli je dobrá: u metrik, kde je víc lepší (např. nové poptávky), je nárůst zelený a pokles červený; u chyb, zrušení a podobných je to naopak; u ostatních je změna šedá."
+            },
+            {
+              "type": "text",
+              "content": "Velký graf: plná čára je toto období, přerušovaná předchozí. Za 1 měsíc se počítá po dnech, za 3 a 6 měsíců po týdnech; po najetí myší (na telefonu klepnutím) se ukážou hodnoty obou období. Dny se počítají podle vašeho časového pásma. Všechny filtry jsou v hlavičce grafu: období 1 měsíc / 3 měsíce / 6 měsíců (mění uzly i graf) a u metrik, které ho mají, filtr (např. Oblast logu) - ten zúží jen graf a v hlavičce ukáže vybranou část proti celku („Poptávky: 12 z 40“); uzly ukazují dál celková čísla. Vybraný uzel, období i filtr zůstanou v adrese stránky."
             }
           ]
         },
         {
-          "heading": "03. Rychlá navigace a poslední aktivita",
+          "heading": "04. Poslední akce",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Posledních 15 záznamů z logu webu, seskupených po dnech (Dnes, Včera, datum). U každého je typ akce, popis, kdo ji provedl, oblast a čas; chyby mají oranžový název. Kliknutím otevřete detail záznamu v logu, odkaz Zobrazit vše otevře celý log. Filtry: Vše, Změny, Chyby (přihlášení do administrace jsou v logu systému, ne webu)."
+            },
+            {
+              "type": "text",
+              "content": "Popis je technický text záznamu logu (anglicky), stejně jako na stránce logu. Akce návštěvníků veřejných stránek mají jako autora „system“."
+            }
+          ]
+        },
+        {
+          "heading": "05. Kdo co vidí",
           "blocks": [
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "Karty Texty webu, Poptávky, Uchazeči a Logy webu otevřou příslušnou stránku.",
-                "Poslední aktivita ukazuje posledních osm záznamů z logu webu (kdo co vytvořil, upravil, smazal, exportoval). Zobrazit vše otevře Logy webu.",
-                "Rozložení posledních událostí ukazuje poměr typů akcí mezi těmito záznamy."
+                "Poptávky - oprávnění ke stránce Poptávky; Přihlášky na pozice - ke stránce Uchazeči.",
+                "Texty chybí v některém jazyce - oprávnění upravovat Texty webu.",
+                "Metriky Provozu, chyby v logu a Poslední akce - oprávnění k Logům webu.",
+                "Bez oprávnění Nástěnka webu (web-view-dashboard) nevrátí nástěnka nic, ani když máte oprávnění ke stránkám."
               ]
+            },
+            {
+              "type": "note",
+              "highlight": "K čemu je to dobré",
+              "content": "Na první pohled vidíte, jestli na někoho nečeká poptávka nebo uchazeč a jestli web běží bez chyb. Podrobnosti najdete na stránkách Poptávky, Uchazeči a Logy webu."
             }
           ]
         }

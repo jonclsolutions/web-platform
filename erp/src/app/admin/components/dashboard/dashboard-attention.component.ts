@@ -10,7 +10,7 @@
  *   amber / grey by severity, the most serious first. Nothing to do = one calm line "Vše v
  *   pořádku". The API returns only what the user may open, so nothing is filtered here.
  * @usage `<app-dashboard-attention module="core" section="core-dashboard" [reload]="reloadKey">`
- *   - the label of an item is `<section>.attention_<key>`; a new `reload` loads the items again
+ *   - the label of an item is `<section>.attention_<key>` (else `dashboard.attention_<key>`); a new `reload` loads the items again
  *   quietly (the shown ones stay until the answer).
  * @dependencies DataHandler (getQuietly - a failure shows no dialog), AdminLocalizationService,
  *   RouterLink, AdminIconComponent, dashboard.models.
@@ -93,9 +93,12 @@ export class DashboardAttentionComponent implements OnChanges {
     return this.i18n.getValue(`${DASHBOARD_TEXTS}.${key}`);
   }
 
-  /** @description Label of an item (`<section>.attention_<key>`). */
+  /**
+   * @description Label of an item (`<section>.attention_<key>`, else the shared one - e.g. the
+   *   errors of the log every application has).
+   */
   label(item: AttentionItem): string {
-    return this.i18n.getValue(`${this.section}.attention_${item.key}`);
+    return this.i18n.findValue(`${this.section}.attention_${item.key}`) ?? this.i18n.getValue(`${DASHBOARD_TEXTS}.attention_${item.key}`);
   }
 
   /** @description Path of the link of an item. */

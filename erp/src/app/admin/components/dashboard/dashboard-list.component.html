@@ -1,0 +1,59 @@
+<!--
+    @file: dashboard-list.component.html
+    @path: /src/app/admin/components/dashboard/dashboard-list.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: A card with a short list of records: title with the link to the whole list, the
+        rows (lead, title, text, meta, badge, aside) each a link to its record; skeleton, empty and
+        error states.
+-->
+<section class="dls" [attr.aria-label]="title" [attr.aria-busy]="rows === null && !failed">
+  <div class="dls-head">
+    <h2 class="dls-title">{{ title }}</h2>
+    @if (allLabel && allLink) {
+      <a class="dls-all" [routerLink]="allLink" [queryParams]="allQuery">{{ allLabel }} →</a>
+    }
+  </div>
+
+  @if (rows === null) {
+    @if (failed) {
+      <p class="dls-empty" role="status">{{ errorText }}</p>
+    } @else {
+      <div class="dls-skeleton" aria-hidden="true">
+        @for (i of [1, 2, 3]; track i) { <div class="dls-skeleton-row"></div> }
+      </div>
+    }
+  } @else if (rows.length === 0) {
+    <p class="dls-empty">{{ emptyText }}</p>
+  } @else {
+    <ul class="dls-list">
+      @for (row of rows; track row.id) {
+        <li>
+          <a class="dls-row" [class.dls-row--lead]="row.lead" [routerLink]="row.link" [queryParams]="row.query ?? null" [attr.title]="row.tooltip ?? null">
+            @if (row.lead) {
+              <span class="dls-lead">{{ row.lead }}</span>
+            }
+            <span class="dls-main">
+              <span class="dls-line">
+                <span class="dls-name">{{ row.title }}</span>
+                @if (row.badge) {
+                  <span class="dls-badge dls-badge--{{ row.badge.tone }}">{{ row.badge.label }}</span>
+                }
+              </span>
+              @if (row.text) {
+                <span class="dls-text">{{ row.text }}</span>
+              }
+              @if (row.meta) {
+                <span class="dls-meta">{{ row.meta }}</span>
+              }
+            </span>
+            @if (row.aside) {
+              <span class="dls-aside">{{ row.aside }}</span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -126,22 +126,11 @@
   },
   "web-dashboard": {
     "header_title": "Přehled webu",
-    "header_subtitle": "Obsah a provoz veřejné webové prezentace",
-    "stat_job_apps_label": "Uchazeči",
-    "stat_raw_requests_label": "Poptávky",
-    "stat_web_logs_label": "Záznamy v logu",
-    "nav_website_title": "Texty webu",
-    "nav_website_desc": "Texty a obsah veřejných stránek",
-    "nav_requests_title": "Poptávky",
-    "nav_requests_desc": "Poptávkový formulář z webu",
-    "nav_job_apps_title": "Uchazeči",
-    "nav_job_apps_desc": "Reakce na pracovní pozice",
-    "nav_web_logs_title": "Logy webu",
-    "nav_web_logs_desc": "Záznamy o aktivitách na webu",
-    "section_recent_activity": "Poslední aktivita",
-    "activity_card_title": "Business logy",
-    "activity_empty": "Zatím žádné záznamy",
-    "ev_label_payment": "Platba"
+    "group_inbox": "Poptávky a přihlášky",
+    "trend_inquiries": "Poptávky",
+    "trend_job_applications": "Přihlášky na pozice",
+    "attention_inquiries_new": "Nové poptávky",
+    "attention_job_applications_new": "Nové přihlášky na pozice"
   },
   "job-applications": {
     "table_header": "Uchazeči",

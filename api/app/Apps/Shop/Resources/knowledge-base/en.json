@@ -99,16 +99,25 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The e-shop dashboard shows the current state of the shop: revenue, orders, what waits to be processed, stock, customers and coupons. With the permission you also switch the e-shop into maintenance mode from here."
+              "content": "The e-shop dashboard (title Shop overview) shows the most important things right away: what is waiting, how revenue, orders and customers develop over the last 1, 3 or 6 months, the latest orders and the latest actions. With the permission you can also switch the e-shop to maintenance here."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The dashboard is shown to accounts with the permission E-shop dashboard (shop-view-dashboard). Every item, metric and list is shown only to those who may open its page - so each person can see a different dashboard (section Who sees what)."
             }
           ]
         },
         {
-          "heading": "01. Header and state of the e-shop",
+          "heading": "01. Header, state and refresh",
           "blocks": [
             {
               "type": "text",
-              "content": "The header Shop overview shows the time of the last update and the Refresh button. Next to it is the state of the public e-shop and, for accounts with the permission to switch the e-shop to maintenance mode (shop-set-maintenance-mode), the button Start maintenance / End maintenance; when starting it you can write a text of your own for the maintenance page (procedure in the chapter Applications)."
+              "content": "Under the title is the state of the public e-shop: On, On · errors (an error in the log in the last hour), Maintenance or State unknown. With the permission Switch the e-shop to maintenance mode (shop-set-maintenance-mode) there is a button Start maintenance / End maintenance next to it; you confirm the change with your password (see the chapter Applications)."
+            },
+            {
+              "type": "text",
+              "content": "On the right is the time of the last update, the button Refresh (only an icon with arrows on a phone) and the help. The dashboard reloads by itself every minute while the browser tab is open and visible; the button reloads it at once, including the state of the application. When the data cannot be refreshed, the last figures stay with the sentence “The data could not be refreshed – the figures may be older.”"
             },
             {
               "type": "alert",
@@ -118,70 +127,107 @@
           ]
         },
         {
-          "heading": "02. Indicators (KPI)",
+          "heading": "02. Needs attention",
           "blocks": [
             {
-              "type": "grid",
-              "cards": [
-                {
-                  "title": "Revenue (7 days)",
-                  "text": "The sum of paid orders in the last 7 days and the change against the previous week."
-                },
-                {
-                  "title": "Orders (7 days)",
-                  "text": "The number of orders in the last 7 days and the change against the previous week."
-                },
-                {
-                  "title": "Average order value",
-                  "text": "The average order amount this month."
-                },
-                {
-                  "title": "Awaiting processing",
-                  "text": "The number of orders not yet handled - “Needs attention”, or “All processed”."
-                },
-                {
-                  "title": "Active products",
-                  "text": "The number of active products and how many of them are below the stock limit."
-                },
-                {
-                  "title": "Customers",
-                  "text": "The number of customers."
-                },
-                {
-                  "title": "Active coupons",
-                  "text": "The number of coupons valid right now."
-                }
+              "type": "text",
+              "content": "Right under the header is one row of things that need to be dealt with. Each item shows a count and leads straight to the list of those records. Red means a serious problem, amber a warning, grey information; the most serious come first. When nothing is waiting, you see a green row All clear."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Orders to process - orders in the state Pending, Confirmed or Processing (page [E-shop orders](/admin/shop/orders) with the preset Orders to process).",
+                "Products low in stock - active products with stock at or under their warning level (page [Products](/admin/shop/products)).",
+                "Texts missing in a language - texts and titles of the e-shop missing in an active language (only with the permission to edit the E-shop texts).",
+                "Errors in the log in the last 24 hours - errors written to the log of the application; the link opens E-shop logs with the errors only."
               ]
             }
           ]
         },
         {
-          "heading": "03. Charts and lists",
+          "heading": "03. Trends over time",
           "blocks": [
+            {
+              "type": "text",
+              "content": "Next to the title Trends over time is the period the nodes count (e.g. 8 Sep – 7 Dec). The nodes are split into groups; click a node (or use the arrow keys and Home / End) to show it in the large chart below. Each node shows the number for the period, the change against the previous period of the same length (↑ / ↓ and percent, new = nothing before, no change) and a small chart of its course."
+            },
             {
               "type": "grid",
               "cards": [
                 {
-                  "title": "Revenue — last 30 days",
-                  "text": "A chart of daily revenue. Includes only paid orders (without canceled and returned ones)."
+                  "title": "Sales",
+                  "text": "Revenue - the final amounts of the paid orders that were not canceled or returned (shipped but not yet delivered ones too); Orders - all new orders, with the filter Order state; Average order - revenue / the number of those orders; Canceled and returned - orders that ended without a sale. All by the day of the order."
                 },
                 {
-                  "title": "Order statuses",
-                  "text": "How many orders are in which status (Pending, Confirmed, Processing, Shipped, Delivered, Canceled, Returned)."
+                  "title": "Customers",
+                  "text": "New customers - new customer accounts, with the number of all customers."
                 },
                 {
-                  "title": "Recent orders",
-                  "text": "Customer, status, payment, amount and date of the latest orders."
-                },
-                {
-                  "title": "Low stock",
-                  "text": "Products whose stock is at or below the warning threshold, with the number of pieces and the threshold. When all is fine: “All products are sufficiently stocked”."
+                  "title": "Operation",
+                  "text": "Data changes - records created, edited, deleted and restored; Log entries - every row of the e-shop log; Errors - errors written to the log. All three have the filter Log area."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "If the data does not load, the dashboard shows a connection error - reload the page or sign in again."
+              "content": "The colour of the change says whether it is good: for metrics where more is better (e.g. new inquiries) a rise is green and a fall red; for errors, cancellations and similar it is the other way round; for the others the change is grey."
+            },
+            {
+              "type": "text",
+              "content": "The amounts are in euros (the prices of the e-shop are kept in EUR), rounded to whole euros - in the chart and in the tooltip too. For Canceled and returned a rise is red."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Revenue and the average are summed by the server in the database - the dashboard no longer downloads all orders, so it stays fast with thousands of orders."
+            },
+            {
+              "type": "text",
+              "content": "Large chart: the solid line is this period, the dashed one the previous period. For 1 month it counts by day, for 3 and 6 months by week; hover (tap on a phone) to see the values of both periods. Days follow your time zone. All filters are in the head of the chart: the period 1 month / 3 months / 6 months (changes the nodes and the chart) and, for metrics that have one, a filter (e.g. Log area) - it narrows only the chart and shows the chosen part against the whole in the head (“Inquiries: 12 of 40”); the nodes keep the whole numbers. The chosen node, period and filter stay in the page address."
+            }
+          ]
+        },
+        {
+          "heading": "04. Latest orders",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Under the chart are the eight newest orders: number, buyer (the name given in the order), date and payment state, order state (Pending amber, Delivered green, Canceled and Returned red) and amount. A row opens the order, the link All orders the whole list. Only with the permission to Orders."
+            }
+          ]
+        },
+        {
+          "heading": "05. Latest actions",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The last 15 entries of the e-shop log, grouped by day (Today, Yesterday, a date). Each shows the type of the action, the description, who did it, the area and the time; errors have an amber name. Click to open the detail of the entry in the log; View all opens the whole log. Filters: All, Changes, Errors."
+            },
+            {
+              "type": "text",
+              "content": "The description is the technical text of the log entry (in English), as on the log page. Actions of visitors of the public pages have “system” as their author."
+            }
+          ]
+        },
+        {
+          "heading": "06. Who sees what",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Sales, Latest orders and Orders to process - permission to E-shop orders.",
+                "New customers - permission to Customers; Products low in stock - to Products.",
+                "Texts missing in a language - permission to edit the E-shop texts.",
+                "The Operation metrics, the errors of the log and Latest actions - permission to the E-shop logs.",
+                "Without the permission E-shop dashboard (shop-view-dashboard) the dashboard returns nothing."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Why it helps",
+              "content": "At a glance you see how sales are doing against the previous period and what waits for processing. The details are in E-shop orders, Products and E-shop logs."
             }
           ]
         }

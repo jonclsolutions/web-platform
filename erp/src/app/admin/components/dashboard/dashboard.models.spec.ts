@@ -6,11 +6,12 @@
  * @created 2026
  * @description Unit tests of the pure helpers of the dashboard parts: the change of a metric with
  *   its mood by tone, the small line of a node, the sections of the metrics, the parts of an
- *   admin link and the kind of a log row (colour of the action in the activity).
+ *   admin link, the text of a value (a count or money) and the kind of a log row (colour of the
+ *   action in the activity - also the own event types of the applications).
  * @dependencies dashboard.models.ts
  */
 
-import { TrendMetric, activityKind, groupMetrics, linkParts, sparklinePoints, trendDelta } from './dashboard.models';
+import { TrendMetric, activityKind, formatMetricValue, groupMetrics, linkParts, sparklinePoints, trendDelta } from './dashboard.models';
 
 describe('dashboard.models', () => {
   /**
@@ -75,5 +76,30 @@ describe('dashboard.models', () => {
   it('classifies log rows', () => {
     const types = ['log_critical', 'login_failed', 'update_denied', 'login_success', 'logout', 'PasswordChanged', 'create', 'update', 'soft_delete', 'restore', 'export_csv', 'something'];
     expect(types.map(activityKind)).toEqual(['error', 'warn', 'warn', 'auth', 'auth', 'auth', 'create', 'update', 'delete', 'restore', 'export', 'other']);
+  });
+  /**
+   * @description The own event types of the applications are coloured by their ending; the
+   *   sign-in of a client of the portal is a sign-in.
+   * @input reservation_created, template_update, event_updated, reservations_bulk_cancelled,
+   *   approval_delete, portal_login, payment.
+   * @output create, update, update, delete, delete, auth, other.
+   */
+  it('classifies the own event types of the applications', () => {
+    const types = ['reservation_created', 'template_update', 'event_updated', 'reservations_bulk_cancelled', 'approval_delete', 'portal_login', 'payment'];
+    expect(types.map(activityKind)).toEqual(['create', 'update', 'update', 'delete', 'delete', 'auth', 'other']);
+  });
+
+  /**
+   * @description A money value is an amount of its currency in whole units, anything else a
+   *   number in the admin language (a sum keeps one decimal).
+   * @input 1284.4 EUR money (cs-CZ); 1284 count; 2.5 count; money without a currency (en-US).
+   * @output the Intl texts of those formats.
+   */
+  it('formats a value by the unit of its metric', () => {
+    const money = (locale: string, value: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value);
+    expect(formatMetricValue(1284.4, { unit: 'money', currency: 'EUR' }, 'cs-CZ')).toBe(money('cs-CZ', 1284.4));
+    expect(formatMetricValue(1284, { unit: 'count', currency: null }, 'cs-CZ')).toBe(new Intl.NumberFormat('cs-CZ').format(1284));
+    expect(formatMetricValue(2.5, {}, 'en-US')).toBe('2.5');
+    expect(formatMetricValue(7, { unit: 'money', currency: null }, 'en-US')).toBe('7');
   });
 });

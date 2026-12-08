@@ -1,0 +1,95 @@
+/*
+    @file: dashboard-list.component.css
+    @path: /src/app/admin/components/dashboard/dashboard-list.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: A card with a short list of records - the same card, title and roomy rows as the
+        latest actions (dashboard-activity): lead on the left, two or three lines, a state badge,
+        an aside on the right; one column on a phone. Only the admin-layout design tokens are used.
+    @dependencies: none
+*/
+
+/*
+    @module: List card
+    @description: Card and its title with the link to the whole list.
+    @usage: section.dls > .dls-head > h2.dls-title + a.dls-all
+*/
+.dls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 18px 8px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: var(--radius-lg, 20px);
+  background: var(--surface, var(--color-white));
+}
+.dls-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dls-title { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; }
+.dls-all { font-size: 0.8rem; font-weight: 600; color: var(--text-muted, var(--color-zinc-500)); text-decoration: none; white-space: nowrap; }
+.dls-all:hover { color: var(--text, var(--color-zinc-900)); }
+.dls-all:focus-visible, .dls-row:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+
+/*
+    @module: List rows
+    @description: The whole row is a link: lead (time), title with a badge, text, meta, aside
+        (amount); hover background, a thin line between the rows.
+    @usage: ul.dls-list > li > a.dls-row(.dls-row--lead) > span.dls-lead + span.dls-main + span.dls-aside
+*/
+.dls-list { margin: 0; padding: 0; list-style: none; }
+.dls-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 8px;
+  border-top: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--ease, 0.18s ease);
+}
+.dls-row--lead { grid-template-columns: auto minmax(0, 1fr) auto; }
+.dls-list li:first-child .dls-row { border-top-color: transparent; }
+.dls-row:hover { background: var(--surface-2, var(--color-zinc-50)); }
+.dls-lead { min-width: 92px; font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dls-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dls-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dls-name { font-size: 0.9rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dls-text, .dls-meta { font-size: 0.8rem; color: var(--text-muted, var(--color-zinc-500)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dls-meta { color: var(--text-dim, var(--color-zinc-400)); }
+.dls-aside { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/*
+    @module: State badge
+    @description: A small pill with the state of the record; the tone colours it (never the only
+        meaning - the text says it).
+    @usage: span.dls-badge.dls-badge--neutral|good|warn|bad
+*/
+.dls-badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--accent-dim, var(--color-zinc-100));
+  color: var(--text-muted, var(--color-zinc-500));
+}
+.dls-badge--good { background: var(--color-emerald-50); color: var(--color-emerald-700); }
+.dls-badge--warn { background: var(--color-amber-50); color: var(--color-amber-700); }
+.dls-badge--bad { background: var(--color-rose-50); color: var(--color-rose-700); }
+
+/*
+    @module: List states
+    @description: Skeleton rows, empty / error text.
+    @usage: div.dls-skeleton > div.dls-skeleton-row, p.dls-empty
+*/
+.dls-skeleton { display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; }
+.dls-skeleton-row { height: 48px; border-radius: 10px; background: var(--accent-dim, var(--color-zinc-100)); }
+.dls-empty { margin: 0 0 10px; color: var(--text-muted, var(--color-zinc-500)); font-size: 0.85rem; }
+
+@media (max-width: 640px) {
+  .dls { padding: 14px 12px 6px; }
+  .dls-row { gap: 10px; padding: 10px 4px; }
+  .dls-lead { min-width: 0; font-size: 0.8rem; }
+}

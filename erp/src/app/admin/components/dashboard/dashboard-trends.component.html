@@ -35,11 +35,11 @@
   } @else {
     <div class="dtr-groups" role="tablist" [attr.aria-label]="t('trends_title')">
       @for (group of groups; track group.key) {
-        <div class="dtr-group" role="presentation">
+        <div class="dtr-group" role="presentation" [class.dtr-group--wide]="group.metrics.length >= 4">
           @if (group.key) {
             <div class="dtr-group-label" aria-hidden="true">{{ groupLabel(group) }}</div>
           }
-          <div class="dtr-nodes" role="presentation" [style.--dtr-cols]="group.metrics.length">
+          <div class="dtr-nodes" role="presentation" [style.--dtr-cols]="phoneColumns(group)">
             @for (metric of group.metrics; track metric.key) {
               <button type="button" role="tab" class="dtr-node" [id]="'dtr-tab-' + metric.key"
                       [class.dtr-node--on]="metric.key === selected?.key"
@@ -51,7 +51,7 @@
                   <span class="dtr-sr">{{ groupLabel(group) }}: </span>
                 }
                 <span class="dtr-node-label">{{ label(metric) }}</span>
-                <span class="dtr-node-value">{{ formatNumber(metric.current_sum) }}</span>
+                <span class="dtr-node-value">{{ formatValue(metric, metric.current_sum) }}</span>
                 <span class="dtr-node-foot">
                   <span class="dtr-delta dtr-delta--{{ delta(metric).mood }}">{{ deltaText(metric) }}</span>
                   @if (metric.total !== null) {

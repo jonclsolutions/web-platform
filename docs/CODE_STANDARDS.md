@@ -292,7 +292,7 @@ erp/src/app/apps/<id>/{admin,public}     jedna aplikace (+ manifest <id>.app.ts)
 | Kdo záznam vytvořil / změnil, jeho historie | `HasAuthorship` + `Authorship::columns()` v migraci; `HasHistory` + `AppManifest::historyModels()` |
 | Retence osobních údajů | `RetentionSource` registrovaný přes `retentionSources()` |
 | Kalendář, upozornění, okamžité aktualizace | `AgendaSource`, `NotificationSource`, `Realtime::signal($type, $ids, AdminAudience::…)` |
-| Metriky a pozornost nástěnky | `DashboardSource` (`trend()`, `attention()` z `DashboardContext`) |
+| Metriky a pozornost nástěnky | `DashboardSource` (`trend()`, `derived()`, `attention()` z `DashboardContext`; logové metriky `AppLogMetrics`) |
 | E-mail s texty po jazycích | podtřída `I18nEmailTemplate` |
 | Média veřejných stránek, vložené prvky | `MediaStore` (+ `mediaSlots()`), `EmbedRegistry` (+ `embeds()`) |
 | Jazyky, překlady, chybějící texty | `LanguageCatalog`, `LanguageRemoval`, `MissingTranslations` |
@@ -315,7 +315,7 @@ erp/src/app/apps/<id>/{admin,public}     jedna aplikace (+ manifest <id>.app.ts)
 | Otázku / hlášku / heslo | `ConfirmDialogService.open()`, `AlertDialogService.open()`, `PasswordDialogService.open()` |
 | Plovoucí ukládací lištu | `StickyBarDirective` (`appStickyBar`) |
 | Zobrazit jen s oprávněním | `*appHasPermission="'perm'"`, `PermissionService.hasPermission()` |
-| Nástěnku | `<app-dashboard-attention>`, `<app-dashboard-trends>`, `<app-dashboard-activity>` ([frontend/dashboards.md](frontend/dashboards.md)); nepřevedené nástěnky aplikací `<app-dashboard-view>` |
+| Nástěnku | `<app-module-dashboard>` (pozornost, trendy, poslední akce; vlastní části `<app-dashboard-list>` ve slotech) ([frontend/dashboards.md](frontend/dashboards.md)) |
 | Stránku auditního logu modulu | routa na `AuditLogPageComponent` s `data.auditLog` |
 | Editor textů, vizuální editor, texty e-mailů, názvy stránek, média, vložené prvky, copyright v patičce | `translation-editor`, `visual-text-editor`, `email-template-editor`, `page-titles-editor`, `media-slots`, `embed-placements`, `footer-copyright-option` |
 | Historii záznamu, jeho akce | `record-history`, `record-actions` |

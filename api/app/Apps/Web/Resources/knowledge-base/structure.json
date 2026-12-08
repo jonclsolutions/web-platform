@@ -12,7 +12,7 @@
       "group": "web",
       "order": 5,
       "permission": "web-view-dashboard",
-      "devNote": "DashboardComponent (apps/web/admin/dashboard, layout DashboardViewComponent of the core), route 'web/dashboard', permission 'web-view-dashboard'."
+      "devNote": "DashboardComponent (apps/web/admin/dashboard) = ModuleDashboardComponent of the core (module 'web', section web-dashboard, appId 'web', log WEB_AUDIT_LOG, activity filters APP_ACTIVITY_FILTERS), route 'web/dashboard', permission 'web-view-dashboard'. Data: GET core/dashboard/trends|attention?module=web (CoreDashboardController -> WebDashboardSource registered by WebApp::dashboardSources(); the whole answer needs WebApp::dashboardPermission() 'web-view-dashboard'). Metrics: inquiries (WebRawRequestCommission), job_applications (WebJobApplication), changes / log_entries / errors of web_logs (AppLogMetrics, filter log_module). Attention: inquiries_new, job_applications_new (presets new), texts_missing (MissingTranslations + MissingPageTitles + WebContentMissing), errors_recent (24 h). Demo data: php artisan demo:web (local only)."
     },
     {
       "id": "user-request",

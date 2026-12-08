@@ -4,43 +4,14 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Layout of the core dashboard: the parts stacked over the full width with even,
-        small gaps (a compact top on a desktop and a phone). The parts style themselves
-        (admin/components/dashboard).
-    @dependencies: admin/shared-styles/dashboard.css (header actions, included first)
+    @description: Host of the core dashboard - the layout and the look are those of the shared
+        module dashboard (admin/components/dashboard/module-dashboard.component.css).
+    @dependencies: none
 */
 
 /*
     @module: Core dashboard
-    @description: One column of the attention, the metrics and the activity.
-    @usage: div.core-dash > app-page-header + app-dashboard-attention + app-dashboard-trends + app-dashboard-activity
+    @description: The host takes the full width of the page.
+    @usage: app-core-dashboard
 */
-.core-dash {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 1400px;
-  color: var(--text, var(--color-zinc-900));
-}
-
-/*
-    @module: Compact header
-    @description: On a phone the refresh button is only its icon (its text stays for screen
-        readers and in the tooltip) and the time of the update is hidden - the title, the button
-        and the help fit one row; the parts are closer to each other.
-    @usage: .cd-refresh-label, .cd-last-updated (admin/shared-styles/dashboard.css)
-*/
-@media (max-width: 640px) {
-  .core-dash { gap: 12px; }
-  .cd-last-updated { display: none; }
-  .cd-refresh-btn { padding: 7px 9px; }
-  .cd-refresh-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-}
+:host { display: block; }

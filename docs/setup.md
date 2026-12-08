@@ -168,7 +168,7 @@ S `APP_ENV=local` seedery vytvoří:
 Účet a role existují **jen lokálně** – produkce nikdy nedostane účet se známým heslem (viz
 [Produkce](deploy/production.md)).
 
-### Ukázková data core
+### Ukázková data
 
 Pro vizuální kontrolu administrace (nástěnka, logy, bezpečnostní monitoring, kalendář) naplní
 core realistickými daty za posledních 180 dní:
@@ -190,6 +190,28 @@ Nezakládá žádné účty, role, oprávnění, nastavení ani právní dokumen
 vyhrazených pro dokumentaci (198.51.100.0/24, 203.0.113.0/24). Mimo `APP_ENV=local` se příkaz
 odmítne spustit. Stav systému naplní skutečná kontrola `./dev.sh artisan system:check`.
 Bezpečnostní události starší než nastavená retence (výchozí 90 dní) smaže denní úklid.
+
+Stejně se naplní nástěnky, seznamy a logy aplikací (každý příkaz má `--days` a `--remove`):
+
+```bash
+./dev.sh artisan demo:web              # inquiries, job applications, web log
+./dev.sh artisan demo:project-portal   # leads, orders, private projects with steps and threads, portal log
+./dev.sh artisan demo:booking          # 2 archived link-only events, reservations (past, today, next week), log
+./dev.sh artisan demo:shop             # customers, orders (EUR) without a payment method, shop log
+```
+
+| Příkaz | Jak je označené |
+|---|---|
+| `demo:web` | předmět poptávky, pozice přihlášky a popis řádku logu začínají `[demo] ` |
+| `demo:project-portal` | předmět leadu, klient objednávky, název projektu (kroky a vlákna jdou s ním) a popis řádku logu začínají `[demo] ` |
+| `demo:booking` | název události (rezervace jdou s ní) a popis řádku logu začínají `[demo] ` |
+| `demo:shop` | číslo objednávky `DEMO-…`, e-mail zákazníka `demo-zakaznik-…@example.com`, popis řádku logu `[demo] ` |
+
+Ani aplikační data nezakládají účty, role, oprávnění ani nastavení a na veřejných stránkách nic
+nového neukážou: ukázkové události rezervací jsou archivované a jen na odkaz, e-shop nedostane
+žádný produkt a objednávky nemají platební metodu (připomínky nezaplacených převodů se jich
+netýkají). Řádky se vkládají přímo, takže neodejde žádný e-mail ani notifikace; e-maily jsou jen
+z domény `example.com`. Položku „Produkty s nízkou zásobou“ uvidíte jen s vlastními produkty.
 
 ## Nová aplikace z web-platform
 

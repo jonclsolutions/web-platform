@@ -4,42 +4,14 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Today's reservations at the top of the dashboard of the reservations: a card
-        with one row per reservation (time, visitor, event, state) and the link to all of them.
-    @dependencies: admin/shared-styles/theme.css (tokens), admin/shared-styles/dashboard-cards.css
+    @description: Host of the dashboard of the reservations - the layout and the look are those of
+        the shared module dashboard and its list card (admin/components/dashboard).
+    @dependencies: none
 */
 
 /*
-    @module: Today
-    @description: Section and card of today's reservations.
-    @usage: section.bd-today > .cd-section-label + .cd-card.bd-today-card > ul.bd-today-list > li > a.bd-today-row
+    @module: Reservations dashboard
+    @description: The host takes the full width of the page.
+    @usage: app-booking-dashboard
 */
-.bd-today { display: flex; flex-direction: column; gap: 12px; }
-.bd-today-card { padding: 6px 0; }
-.bd-today-list { list-style: none; margin: 0; padding: 0; }
-.bd-today-row {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1.2fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 18px;
-  color: var(--text, var(--color-zinc-900));
-  text-decoration: none;
-  font-size: 0.86rem;
-}
-.bd-today-row:hover { background: var(--surface-2, var(--color-zinc-50)); }
-.bd-today-row:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: -2px; }
-.bd-today-time { font-weight: 700; font-variant-numeric: tabular-nums; }
-.bd-today-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bd-today-event { color: var(--text-muted, var(--color-zinc-500)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bd-today-state { padding: 2px 8px; border-radius: 999px; background: var(--color-zinc-100); color: var(--color-zinc-700); font-size: 0.72rem; font-weight: 700; }
-.bd-today-state[data-status="attended"] { background: var(--color-emerald-50); color: var(--color-emerald-600); }
-.bd-today-state[data-status="no_show"] { background: var(--color-rose-50); color: var(--color-rose-600); }
-.bd-today-empty { margin: 0; padding: 12px 18px; font-size: 0.84rem; color: var(--text-muted, var(--color-zinc-500)); }
-.bd-today-more { display: inline-block; margin: 6px 18px 8px; font-size: 0.8rem; font-weight: 600; color: var(--color-zinc-700); }
-
-@media (max-width: 640px) {
-  .bd-today-row { grid-template-columns: 90px minmax(0, 1fr); }
-  .bd-today-event { grid-column: 2; }
-  .bd-today-state { grid-column: 2; justify-self: start; }
-}
+:host { display: block; }

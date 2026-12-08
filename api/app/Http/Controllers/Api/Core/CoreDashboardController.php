@@ -16,8 +16,10 @@
  * The data come from the source of the module: the core (CoreDashboardSource) or the
  * application (AppManifest::dashboardSources()) - the core names no application. Every metric /
  * item is returned only to a user with the view permission of its page AND the tab permission of
- * the module (DashboardContext; the sysadmin role sees all); a sysadmin-only application answers
- * nothing to another account. Counts only - never a record or a personal detail.
+ * the module (DashboardContext; the sysadmin role sees all); an application answers nothing to an
+ * account without the permission of its dashboard page (AppManifest::dashboardPermission()) and a
+ * sysadmin-only application nothing to another account. Counts and sums only - never a record or
+ * a personal detail.
  * @note A module without a source (an application not yet moved to the shared dashboard) answers
  *   empty lists, an unknown module 422.
  * @dependencies DashboardContext, DashboardSource, CoreDashboardSource, TrendRange, AppRegistry.
@@ -61,7 +63,8 @@ class CoreDashboardController extends Controller
      *   filter_<key> (chosen values of the filters of the module, e.g. filter_log_module=Auth).
      * @return JsonResponse { data: { module, today, range, days, bucket: day|week, from, to,
      *   previous_from, previous_to, labels: [first day of each bucket], metrics: [{ key, group,
-     *   tone, current: [count by bucket], previous: […], current_sum, previous_sum, total,
+     *   tone, unit: count|money, currency, current: [count / sum by bucket], previous: […],
+     *   current_sum, previous_sum, total,
      *   kept_days, ratio, filter: { key, options, value } | null, filtered: { current, previous,
      *   current_sum, previous_sum } | null }] } }
      */
@@ -138,7 +141,7 @@ class CoreDashboardController extends Controller
      * @param TrendRange $range Period of the metrics.
      * @param array<string, string> $filters Chosen values of the filters.
      * @return array{0: DashboardContext|null, 1: DashboardSource|null} Nulls when the user may not
-     *   open the application or it has no source.
+     *   open the application or its dashboard page, or it has no source.
      */
     private function resolve(Request $request, string $module, TrendRange $range, array $filters = []): array
     {
@@ -151,6 +154,11 @@ class CoreDashboardController extends Controller
 
         $app = AppRegistry::app($module);
         if ($app === null || !$app->openTo($permissions)) {
+            return [null, null];
+        }
+        // the dashboard page of the application needs its own permission (like the admin route)
+        $page = $app->dashboardPermission();
+        if ($page !== null && $permissions !== null && !in_array($page, $permissions, true)) {
             return [null, null];
         }
 

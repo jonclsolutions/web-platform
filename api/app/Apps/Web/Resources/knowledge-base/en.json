@@ -61,61 +61,112 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The website dashboard is an overview of the operation of the public website: numbers of inquiries and applicants, activity in the log, quick links and the state of the website. With the permission you also switch the website into maintenance mode from here."
+              "content": "The website dashboard (title Website overview) shows the most important things right away: what is waiting on the website, how inquiries, job applications and the operation of the website develop over the last 1, 3 or 6 months, and the latest actions. With the permission you can also switch the website to maintenance here."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The dashboard is shown to accounts with the permission Website dashboard (web-view-dashboard). Every item, metric and list is shown only to those who may open its page - so each person can see a different dashboard (section Who sees what)."
             }
           ]
         },
         {
-          "heading": "01. Header and state of the website",
+          "heading": "01. Header, state and refresh",
           "blocks": [
             {
               "type": "text",
-              "content": "The header shows the title Website overview, the time of the last update and the Refresh button. Next to it is the state of the public website (On, On · errors, Maintenance, State unavailable) and, for accounts with the permission to switch the website to maintenance mode (web-set-maintenance-mode), the button Start maintenance / End maintenance; when starting it you can write a text of your own for the maintenance page. The procedure is described in the chapter Applications."
+              "content": "Under the title is the state of the public website: On, On · errors (an error in the log in the last hour), Maintenance or State unknown. With the permission Switch the website to maintenance mode (web-set-maintenance-mode) there is a button Start maintenance / End maintenance next to it; you confirm the change with your password (see the chapter Applications)."
+            },
+            {
+              "type": "text",
+              "content": "On the right is the time of the last update, the button Refresh (only an icon with arrows on a phone) and the help. The dashboard reloads by itself every minute while the browser tab is open and visible; the button reloads it at once, including the state of the application. When the data cannot be refreshed, the last figures stay with the sentence “The data could not be refreshed – the figures may be older.”"
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "A switched-off website is not seen by any visitor - the maintenance page with contacts is shown instead. The contact form and job applications do not work during maintenance."
+              "content": "A switched-off website is seen by no visitor - a maintenance page with the contacts is shown instead. Neither the contact form nor applications work during maintenance."
             }
           ]
         },
         {
-          "heading": "02. Numbers",
+          "heading": "02. Needs attention",
           "blocks": [
+            {
+              "type": "text",
+              "content": "Right under the header is one row of things that need to be dealt with. Each item shows a count and leads straight to the list of those records. Red means a serious problem, amber a warning, grey information; the most serious come first. When nothing is waiting, you see a green row All clear."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "New inquiries - inquiries of the contact form in the state New (page [Inquiries](/admin/web/user-request) with the preset New inquiries).",
+                "New job applications - applications in the state New (page [Job applicants](/admin/web/job-applications)).",
+                "Texts missing in a language - website texts, page titles and content (FAQ, positions, references, knowledge base) missing in an active language (page [Website texts](/admin/web/edit-website); only with the permission to edit the website texts).",
+                "Errors in the log in the last 24 hours - errors written to the log of the application; the link opens Web logs with the errors only."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Trends over time",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Next to the title Trends over time is the period the nodes count (e.g. 8 Sep – 7 Dec). The nodes are split into groups; click a node (or use the arrow keys and Home / End) to show it in the large chart below. Each node shows the number for the period, the change against the previous period of the same length (↑ / ↓ and percent, new = nothing before, no change) and a small chart of its course."
+            },
             {
               "type": "grid",
               "cards": [
                 {
-                  "title": "Inquiries",
-                  "text": "The number of inquiries on the Inquiries page."
+                  "title": "Inquiries and applications",
+                  "text": "Inquiries - new inquiries of the contact form and those entered in the administration; Job applications - new applications. For both a rise is good (green)."
                 },
                 {
-                  "title": "Applicants",
-                  "text": "The number of job applications on the Job applicants page."
-                },
-                {
-                  "title": "Log entries",
-                  "text": "The number of entries in the web log."
+                  "title": "Operation",
+                  "text": "Data changes - records created, edited, deleted and restored; Log entries - every row of the web log; Errors - errors written to the log. All three have the filter Log area."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Choose the main tile by clicking its name; the other numbers are in the overview by module and in the coloured distribution bar. It works the same as the system dashboard. You see numbers only for pages you have permission for."
+              "content": "The colour of the change says whether it is good: for metrics where more is better (e.g. new inquiries) a rise is green and a fall red; for errors, cancellations and similar it is the other way round; for the others the change is grey."
+            },
+            {
+              "type": "text",
+              "content": "Large chart: the solid line is this period, the dashed one the previous period. For 1 month it counts by day, for 3 and 6 months by week; hover (tap on a phone) to see the values of both periods. Days follow your time zone. All filters are in the head of the chart: the period 1 month / 3 months / 6 months (changes the nodes and the chart) and, for metrics that have one, a filter (e.g. Log area) - it narrows only the chart and shows the chosen part against the whole in the head (“Inquiries: 12 of 40”); the nodes keep the whole numbers. The chosen node, period and filter stay in the page address."
             }
           ]
         },
         {
-          "heading": "03. Quick navigation and recent activity",
+          "heading": "04. Latest actions",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The last 15 entries of the web log, grouped by day (Today, Yesterday, a date). Each shows the type of the action, the description, who did it, the area and the time; errors have an amber name. Click to open the detail of the entry in the log; View all opens the whole log. Filters: All, Changes, Errors (sign-ins to the administration are in the system log, not the web log)."
+            },
+            {
+              "type": "text",
+              "content": "The description is the technical text of the log entry (in English), as on the log page. Actions of visitors of the public pages have “system” as their author."
+            }
+          ]
+        },
+        {
+          "heading": "05. Who sees what",
           "blocks": [
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "The cards Website texts, Inquiries, Job applicants and Web logs open their page.",
-                "Recent activity shows the last eight entries of the web log (who created, edited, deleted or exported what). View all opens Web logs.",
-                "Recent events breakdown shows the share of action types among these entries."
+                "Inquiries - permission to the page Inquiries; Job applications - to the page Job applicants.",
+                "Texts missing in a language - permission to edit the Website texts.",
+                "The Operation metrics, the errors of the log and Latest actions - permission to the Web logs.",
+                "Without the permission Website dashboard (web-view-dashboard) the dashboard returns nothing, even with permissions to the pages."
               ]
+            },
+            {
+              "type": "note",
+              "highlight": "Why it helps",
+              "content": "At a glance you see whether an inquiry or an applicant is waiting and whether the website runs without errors. The details are on the pages Inquiries, Job applicants and Web logs."
             }
           ]
         }

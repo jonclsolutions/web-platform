@@ -6,10 +6,13 @@
   @created 2026
   @description Developer guide (in Czech) to the shared data of the module dashboards: the
   endpoints core/dashboard/trends and core/dashboard/attention, the periods and their buckets in
-  the zone of the person, the source of a module (DashboardSource + DashboardContext), the
-  permissions, what the core dashboard shows and how an application adds its own metrics.
+  the zone of the person, the source of a module (DashboardSource + DashboardContext), money
+  metrics and derived metrics, the shared log metrics of the applications (AppLogMetrics), the
+  permissions, what the dashboards of the core and of the applications show and the demo data.
   @dependencies CoreDashboardController, DashboardSource, DashboardContext, TrendRange,
-  CoreDashboardSource, AppManifest::dashboardSources()
+  AppLogMetrics, CoreDashboardSource, WebDashboardSource, ProjectPortalDashboardSource,
+  BookingDashboardSource, ShopDashboardSource, AppManifest::dashboardSources() / dashboardPermission(),
+  DemoDataCommand
 -->
 
 # Data nástěnek modulů
@@ -27,7 +30,9 @@ Jedna metrika obsahuje:
 
 - `key` a `group` (skupina uzlů, např. `access`, jinak `null`);
 - `tone` (`neutral`, `up_good`, `up_bad`, tedy jak obarvit změnu);
-- `current` a `previous` (počty po úsecích), `current_sum` a `previous_sum`;
+- `unit` (`count`, nebo `money` – částky) a `currency` (kód ISO 4217 u peněz, např. `EUR`, jinak `null`);
+- `current` a `previous` (počty, součty nebo průměry po úsecích), `current_sum` a `previous_sum`
+  (hodnota celého období);
 - `total` (celkový stav, např. všech účtů; jinak `null`);
 - `kept_days` (retence kratší než rok, jinak `null`);
 - `ratio` (podíl v procentech vedle počtu, jinak `null`);
@@ -38,6 +43,12 @@ Jedna metrika obsahuje:
 U metriky s `distinct` (různí lidé) jsou úseky počty různých hodnot v úseku a součty počty
 různých hodnot za celé období, takže jeden člověk přihlášený pět dní je 1.
 
+U metriky se `sum` (např. částky objednávek, osoby rezervací) jsou úseky součty sloupce
+(`TrendRange::sumSeries()`, zaokrouhleno na 2 desetinná místa). Odvozenou metriku (např. průměrná
+objednávka = tržby / počet objednávek) zdroj sestaví sám: `DashboardContext::average($sums, $counts)`
+a `$dashboard->derived('avg_order', $series, 'up_good', 'sales', 'EUR')`. Hodnota období je pak
+celý součet / celý počet, ne průměr úseků.
+
 Filtr patří k metrice, ne k celé nástěnce. `options` jsou hodnoty záznamů té metriky v obou
 obdobích (jen kódy, nejvýš 100), takže žádná volba nedá prázdný graf jen proto, že kombinace
 nedává smysl. `value` je zvolená hodnota, nebo `null`, když ji metrika v nabídce nemá. Filtr zúží
@@ -47,7 +58,8 @@ pole nebo víc než 5 filtrů vrátí 422.
 
 Obě routy mají vlastní pojmenovaný limit 60 požadavků za minutu (`core-dashboard-trends`,
 `core-dashboard-attention`). Neznámý modul nebo období vrátí 422. Aplikace, kterou uživatel nesmí
-otevřít, nebo aplikace bez zdroje vrátí prázdné seznamy.
+otevřít, aplikace bez oprávnění její stránky nástěnky (`AppManifest::dashboardPermission()`, např.
+`shop-view-dashboard`) nebo aplikace bez zdroje vrátí prázdné seznamy.
 
 ## Období a úseky
 
@@ -69,9 +81,11 @@ otevřít, nebo aplikace bez zdroje vrátí prázdné seznamy.
 
 - Metrika nebo položka se vrátí jen uživateli s oprávněním k její stránce **a** s oprávněním
   k záložce modulu. Sysadmin vidí vše (`DashboardContext::can()`, stejné pravidlo jako kalendář).
+- Nástěnka aplikace navíc odpoví jen účtu s oprávněním její stránky nástěnky
+  (`AppManifest::dashboardPermission()` – stejné jako route admina).
 - Logové metriky core jsou zúžené stejně jako seznam logu (`CoreLogController::restrictForViewer()`):
   řádky stavu systému vidí jen sysadmin.
-- Odpověď obsahuje jen počty a odkazy, žádné osobní údaje.
+- Odpověď obsahuje jen počty, součty a odkazy, žádné osobní údaje.
 
 ## Nástěnka core (`CoreDashboardSource`)
 
@@ -105,23 +119,74 @@ metriky, jejichž řádky jsou z více oblastí. Přihlášení jsou vždy oblas
 Role, právní dokumenty a externí odkazy nejsou metriky. Skoro se nemění, graf by byl rovná čára,
 a jejich stránky jsou v levém menu.
 
-## Metriky aplikace
+## Nástěnky aplikací
+
+Společné metriky logu aplikace dává `AppLogMetrics` (skupina `operation`, texty ve sdílené sekci
+`dashboard` admina): `changes` (`AuditLog::CHANGE_EVENTS`), `log_entries` (všechny řádky) a
+`errors` (`AuditLog::ERROR_EVENTS`, up_bad), všechny s filtrem `log_module`; a položku pozornosti
+`errors_recent` (chyby logu za posledních 24 h, odkaz `…/logs?preset=errors`, danger). Vše jen
+s oprávněním logu aplikace.
+
+| Aplikace | Skupina | Metriky | Oprávnění |
+|---|---|---|---|
+| web | `inbox` | `inquiries` (poptávky), `job_applications` (přihlášky) – up_good | `web-user-requests-view`, `web-job-applications-view` |
+| web | `operation` | `changes`, `log_entries`, `errors` | `web-view-web-logs` |
+| project-portal | `sales` | `leads`, `orders` – up_good | `project-portal-sales-leads-view`, `…-sales-orders-view` |
+| project-portal | `projects` | `projects` (+ `total`), `checkpoints_done` (kroky `done` podle `status_changed_at`) | `project-portal-projects-view` |
+| project-portal | `clients` | `client_messages` (zprávy klientů, ne interní), `portal_logins` (řádky `portal_login`) | projekty / `project-portal-view-logs` |
+| project-portal | `operation` | `changes`, `log_entries`, `errors` | `project-portal-view-logs` |
+| booking | `reservations` | `reservations` (vytvoření, filtr `source`), `visits` (probíhající podle `starts_at`), `persons` (`sum: persons`), `cancellations` (`cancelled_at`, up_bad), `no_shows` (up_bad) | `booking-reservations-view` |
+| booking | `operation` | `log_entries`, `errors` (bez `changes` – log má vlastní typy akcí) | `booking-view-logs` |
+| shop | `sales` | `revenue` (součet `final_amount` zaplacených, nezrušených a nevrácených objednávek, EUR), `orders` (filtr `order_status`), `avg_order` (EUR, odvozená), `lost_orders` (zrušené a vrácené, up_bad) | `shop-orders-view` |
+| shop | `customers` | `customers` (+ `total`) | `shop-customers-view` |
+| shop | `operation` | `changes`, `log_entries`, `errors` | `shop-view-logs` |
+
+| Aplikace | Pozornost |
+|---|---|
+| web | `inquiries_new`, `job_applications_new` (předvolby `new`), `texts_missing` (chybějící texty, titulky a obsah webu; `web-edit-website-update`, info), `errors_recent` |
+| project-portal | `waiting` (danger), `approvals_pending`, `checkpoints_overdue`, `projects_overdue`, `leads_follow_up`, `orders_without_project` (info), `errors_recent` (PP-18) |
+| booking | `unresolved` (předvolba `unresolved`), `paused` (globální pauza, `countable: false`; `booking-settings-view`), `errors_recent` |
+| shop | `orders_open` (předvolba `open`), `low_stock` (předvolba `low_stock`), `texts_missing` (`shop-edit-eshop-update`, info), `errors_recent` |
+
+## Metriky nové aplikace
 
 1. Napiš třídu, která implementuje `App\Services\Dashboard\DashboardSource`, a zaregistruj ji
-   v manifestu: `dashboardSources(): [MyAppDashboardSource::class]`. Použije se první platná.
+   v manifestu: `dashboardSources(): [MyAppDashboardSource::class]` a
+   `dashboardPermission(): '<id>-view-dashboard'`. Použije se první platný zdroj.
 2. `trends()` vrací metriky přes `$dashboard->trend('orders', Order::query(), 'created_at', 'up_good', group: 'sales')`.
    Každou metriku obal `if ($dashboard->can('<id>-orders-view'))`. Dotaz musí obsahovat stejná
    zúžení jako seznam stránky. Různé hodnoty místo záznamů počítá `distinct: '<sloupec>'`,
-   podíl vedle počtu ukáže `ratio:`.
+   součet sloupce `sum: '<sloupec>'`, peníze `currency: 'EUR'`, podíl vedle počtu `ratio:`.
+   Metriky logu přidej `...AppLogMetrics::trends($dashboard, MyLog::class, '<id>-view-logs')`.
 3. Filtr grafu metriky: `trend(…, filterBy: ['key' => '<klíč>', 'column' => '<sloupec>'])`.
    Nabídku i zúženou řadu spočítá `DashboardContext`; dej ho jen metrice, jejíž záznamy mají
-   v tom sloupci víc hodnot.
+   v tom sloupci víc hodnot, a jen sloupci s kódy (hodnota musí projít tvarem `filter_<klíč>`).
 4. `attention()` vrací položky přes `$dashboard->attention('orders_new', $count, '/admin/<id>/orders?preset=new', 'warning')`.
    Položka s počtem 0 se neukáže. Stav bez počtu (něco neběží) se předá s `countable: false`.
-5. Texty `trend_<key>`, `group_<key>`, `filter_<key>` (a `trend_<key>_ratio`) a `attention_<key>`
-   dej do sekce překladů nástěnky aplikace.
+   Chyby logu: `AppLogMetrics::recentErrors($dashboard, MyLog::class, '<id>-view-logs', '/admin/<id>/logs')`.
+5. Texty `trend_<key>`, `group_<key>`, `filter_<key>`, `filter_<key>_<hodnota>` (a
+   `trend_<key>_ratio`) a `attention_<key>` dej do sekce překladů nástěnky aplikace; sdílené
+   (logové metriky, `group_operation`, `attention_errors_recent`, `attention_texts_missing`) jsou
+   v sekci `dashboard`.
 6. Core aplikaci nikdy nejmenuje. Stačí registrace v manifestu, endpoint ji najde přes
    `AppRegistry::dashboardSource()`.
+
+## Ukázková data
+
+Pro vizuální kontrolu na **lokální** instalaci (`APP_ENV=local`, jinde příkaz odmítne běžet):
+
+| Příkaz | Co zapíše | Značka (pro `--remove`) |
+|---|---|---|
+| `php artisan demo:core` | log core, bezpečnostní události, souhlasy s cookies, kalendář | `[demo] `, `"demo": true`, `de300000-` |
+| `php artisan demo:web` | poptávky, přihlášky, log webu | předmět / pozice / popis `[demo] ` |
+| `php artisan demo:project-portal` | leady, objednávky, soukromé projekty s kroky a vlákny, log portálu | `[demo] ` v předmětu, klientovi, názvu projektu, popisu |
+| `php artisan demo:booking` | 2 archivované události jen na odkaz, rezervace (minulé, dnešní, příští týden), log | název události / popis `[demo] ` |
+| `php artisan demo:shop` | zákazníci, objednávky bez platební metody, log e-shopu | `DEMO-` číslo, `demo-zakaznik-` e-mail, `[demo] ` |
+
+Všechny mají `--days=180` (7–365) a `--remove`; nový běh nejdřív smaže data předchozího.
+Aplikační příkazy dědí `App\Console\Commands\Demo\DemoDataCommand` a registruje je manifest
+(`commands()`). Nevytvoří účet, roli, oprávnění, nastavení ani nic na veřejných stránkách, řádky
+vkládají přímo (žádný e-mail ani notifikace), e-maily jen `@example.com`.
 
 ## Předvolby seznamu logu
 
@@ -131,7 +196,9 @@ Seznam každého logu (`AuditLogController`) má předvolby `preset=errors` (chy
 
 ## Testy
 
-`api/tests/Feature/Core/DashboardTest.php` ověřuje:
+`api/tests/Feature/Core/DashboardTest.php` (core) a `tests/Apps/<App>/Feature/<App>DashboardTest.php`
+(metriky, oprávnění a pozornost každé aplikace, peníze a průměr e-shopu, filtr původu rezervací)
+ověřují:
 
 - dny podle zóny uživatele, včetně zóny s půlhodinovým posunem;
 - skupiny metrik, různé lidi, podíl souhlasů a filtr oblasti logu;
@@ -141,4 +208,5 @@ Seznam každého logu (`AuditLogController`) má předvolby `preset=errors` (chy
 - položky pozornosti;
 - předvolby logu.
 
-Pojmenované limity hlídá `RouteThrottleTest`.
+Pojmenované limity hlídá `RouteThrottleTest`. Ukázková data testují `DemoCoreDataCommandTest` a
+`Demo<App>DataCommandTest` (jen lokálně, značky, bez zdvojení, `--remove` smaže jen ukázková data).

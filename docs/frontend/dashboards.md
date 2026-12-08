@@ -4,19 +4,21 @@
   @project JS web-platform
   @author JS
   @created 2026
-  @description Developer guide (in Czech) to the shared parts of the module dashboards in the
-  admin: DashboardAttentionComponent, DashboardTrendsComponent and DashboardActivityComponent -
-  what each shows, their inputs, the address of the selected metric and period, the texts, the
-  accessibility rules, the reload every minute, the core dashboard built from them and how to move
-  the dashboard of an application to them.
-  @dependencies erp/src/app/admin/components/dashboard/*, CoreDashboardComponent, API
-  core/dashboard/trends + attention (docs/api/dashboard.md)
+  @description Developer guide (in Czech) to the module dashboards in the admin: the whole
+  dashboard ModuleDashboardComponent and its parts DashboardAttentionComponent,
+  DashboardTrendsComponent, DashboardActivityComponent and DashboardListComponent - what each
+  shows, their inputs, money metrics, the address of the selected metric and period, the texts,
+  the accessibility rules, the reload every minute, the dashboards of the core and of the
+  applications built from them and how a new application gets its dashboard.
+  @dependencies erp/src/app/admin/components/dashboard/*, CoreDashboardComponent, the dashboards
+  of web / project-portal / booking / shop, API core/dashboard/trends + attention (docs/api/dashboard.md)
 -->
 
 # Nástěnky modulů – sdílené části
 
-Nástěnka má dávat nejdůležitější informace hned. Proto má tři části nad sebou, každá přes celou
-šířku:
+Nástěnka má dávat nejdůležitější informace hned. Všechny nástěnky (core, web, projektový portál,
+rezervace, e-shop) jsou stejná komponenta `<app-module-dashboard>` se třemi částmi nad sebou, každá
+přes celou šířku:
 
 1. **Vyžaduje pozornost:** co je teď potřeba vyřešit, s odkazem přímo na ty záznamy.
 2. **Vývoj v čase:** uzly s metrikami a pod nimi široký graf vybraného uzlu za 1, 3 nebo 6 měsíců.
@@ -35,9 +37,11 @@ jen to, co uživatel smí vidět.
 
 | Komponenta | Vstupy | Co dělá |
 |---|---|---|
+| `<app-module-dashboard>` | `module`, `section`, `appId` (stav aplikace s přepínačem údržby v hlavičce; core bez), `log`, `logsRoute`, `logsPermission`, `activityFilters`; výstup `(reloaded)`; metoda `reload()` | Celá nástěnka: hlavička (`<section>.header_title`, čas aktualizace, „Aktualizovat“ – načte i stav aplikace, nápověda), pozornost, trendy, poslední akce (jen s `logsPermission`). Načítá vše znovu každou minutu (viditelná záložka), po „Aktualizovat“ a po `reload()`; `(reloaded)` řekne modulu, ať načte i své části. Vlastní části modulu se vkládají do slotů `[dashboardTop]` (za pozornost) a `[dashboardBottom]` (za trendy). |
+| `<app-dashboard-list>` | `title`, `rows` (`DashboardListRow[]`, `null` = načítání), `emptyText`, `failed`, `errorText`, `allLabel` / `allLink` / `allQuery` | Karta s krátkým seznamem záznamů ve vzhledu posledních akcí: vlevo `lead` (čas), název, text, meta, štítek stavu (`neutral` / `good` / `warn` / `bad`), vpravo `aside` (částka); řádek je odkaz na záznam. Dnešní rezervace, poslední objednávky. |
 | `<app-dashboard-attention>` | `module`, `section`, `reload` | `GET core/dashboard/attention`. Odkazy seřazené podle závažnosti (danger, warning, info) s počtem a textem `<section>.attention_<key>`. Bez položek ukáže zelený řádek „Vše v pořádku“. |
 | `<app-dashboard-trends>` | `module`, `section`, `log` (popisky oblastí logu), `reload`; výstup `(loaded)` | `GET core/dashboard/trends`. Uzly ve skupinách (jeden tablist) a pod nimi spojnicový graf Chart.js (toto období plná čára s plochou, předchozí přerušovaná). Filtry jsou na jednom místě v hlavičce grafu: přepínač 1/3/6 měsíců (mění uzly i graf) a filtr metriky, jen když ho vybraná metrika má. Texty `<section>.trend_<key>`, `group_<key>`, `filter_<key>`. |
-| `<app-dashboard-activity>` | `log` (`AuditLogPageConfig`), `logsRoute`, `reload` | Posledních 15 řádků logu po dnech (Dnes, Včera, datum), filtry Vše / Přihlášení / Změny / Chyby (`preset` API), odkaz na detail `?record=ID`. Popisky bere ze stránky logu (`auditLogLabel`). |
+| `<app-dashboard-activity>` | `log` (`AuditLogPageConfig`), `logsRoute`, `filters`, `reload` | Posledních 15 řádků logu po dnech (Dnes, Včera, datum), filtry (`preset` API): core Vše / Přihlášení / Změny / Chyby (`ACTIVITY_FILTERS`), aplikace bez přihlášení (`APP_ACTIVITY_FILTERS`), rezervace jen Vše / Chyby (vlastní typy akcí). Odkaz na detail `?record=ID`. Popisky bere ze stránky logu (`auditLogLabel`). |
 
 Společné typy a čisté funkce jsou v `dashboard.models.ts`:
 
@@ -45,7 +49,11 @@ Společné typy a čisté funkce jsou v `dashboard.models.ts`:
 - `groupMetrics()`: metriky ve skupinách v pořadí API;
 - `sparklinePoints()`: malá čára v uzlu;
 - `linkParts()`: rozdělení odkazu na cestu a query;
-- `activityKind()`: druh řádku logu (odmítnutá akce červeně, chyba oranžově).
+- `formatMetricValue()`: hodnota metriky – částka měny (`unit: 'money'`, celé jednotky, „1 284 €“),
+  jinak číslo;
+- `activityKind()`: druh řádku logu (odmítnutá akce červeně, chyba oranžově); vlastní typy aplikací
+  podle konce (`reservation_created` = vytvoření, `…_updated`, `…_cancelled` / `…_deleted`),
+  `portal_login` = přihlášení.
 
 ## Chování
 
@@ -97,6 +105,8 @@ Společné typy a čisté funkce jsou v `dashboard.models.ts`:
   takže tlačítko „Aktualizovat“ se uvolní i po chybě a čas aktualizace se posune jen po úspěchu.
 - **Pozornost bez počtu:** položka s `countable: false` (např. „Stav systému se nekontroluje“)
   ukáže jen text.
+- **Peníze:** metrika s `unit: 'money'` (tržby, průměrná objednávka e-shopu) ukáže hodnoty jako
+  částky své měny v uzlu, v části proti celku, v textovém shrnutí, na ose i v tooltipu grafu.
 
 ## Texty
 
@@ -108,32 +118,38 @@ Sdílené texty jsou v sekci `dashboard`:
 - `delta_unavailable`, `chart_summary_single`, `data_stale`, `attention_error`;
 - `kept_days_note`.
 
-Sekce nástěnky modulu (např. `core-dashboard`) má `header_title`, `header_subtitle`,
-`trend_<key>` (a `trend_<key>_ratio` s `{pct}`), `group_<key>`, `filter_<key>`
-a `attention_<key>`. Popisky akcí jsou ze sekce stránky logu (`core-logs.event_*`,
+Ve sdílené sekci jsou i texty, které má každá aplikace: `trend_changes`, `trend_log_entries`,
+`trend_errors`, `group_operation`, `filter_log_module`, `attention_errors_recent` a
+`attention_texts_missing`. Část je najde, když je sekce nástěnky nemá.
+
+Sekce nástěnky modulu (např. `core-dashboard`, `shop-dashboard`) má `header_title`,
+`trend_<key>` (a `trend_<key>_ratio` s `{pct}`), `group_<key>`, `filter_<key>`,
+`filter_<key>_<hodnota>` a `attention_<key>` (a texty vlastních částí, např. `today_*`, `orders_*`). Popisky akcí jsou ze sekce stránky logu (`core-logs.event_*`,
 `audit-log.event_*`), takže nový typ události potřebuje text jen jednou.
 
-## Nástěnka core
+## Nástěnky
 
-Lokálně ji naplníš ukázkovými daty příkazem `php artisan demo:core` ([setup.md](../setup.md#ukázková-data-core)).
+Lokálně je naplníš ukázkovými daty: `php artisan demo:core`, `demo:web`, `demo:project-portal`,
+`demo:booking`, `demo:shop` ([setup.md](../setup.md#ukázková-data)).
 
-`CoreDashboardComponent` (`admin/core-pages/dashboard`) skládá tři části pro modul `core`
-a sekci `core-dashboard`. Poslední akce zobrazí jen s `core-logs-view`. Co přesně ukazuje, popisuje
-[api/dashboard.md](../api/dashboard.md#nástěnka-core-coredashboardsource) a manuál (KB
-`core-dashboard`).
+| Nástěnka | Komponenta | Vlastní části |
+|---|---|---|
+| core | `CoreDashboardComponent` (`admin/core-pages/dashboard`) – `module="core"`, všechny filtry akcí | – |
+| web | `apps/web/admin/dashboard` – `appId="web"` | – |
+| projektový portál | `apps/project-portal/admin/dashboard` – `appId="project-portal"` | – |
+| rezervace | `apps/booking/admin/dashboard` – `appId="booking"`, filtry Vše / Chyby | `[dashboardTop]` dnešní rezervace (`<app-dashboard-list>`, `booking/reservations?preset=today`); signál `booking.reservations.changed` → `reload()` |
+| e-shop | `apps/shop/admin/dashboard` – `appId="shop"` | `[dashboardBottom]` poslední objednávky (`shop/orders?per_page=8`, částky EUR) |
 
-## Převod nástěnky aplikace
+Co přesně ukazují, popisuje [api/dashboard.md](../api/dashboard.md) a manuál (KB `*-dashboard`).
 
-Nástěnky aplikací zatím používají `BaseDashboardComponent` + `<app-dashboard-view>`. Převod jedné
-aplikace:
+## Nástěnka nové aplikace
 
-1. API: `DashboardSource` aplikace v manifestu (`dashboardSources()`), viz
-   [api/dashboard.md](../api/dashboard.md#metriky-aplikace).
-2. Komponenta nástěnky: hlavička (`<app-page-header>` s „Aktualizovat“), pak
-   `<app-dashboard-attention module="<id>" section="<id>-dashboard">`,
-   `<app-dashboard-trends … [log]="<ID>_AUDIT_LOG">`
-   a `<app-dashboard-activity [log]="<ID>_AUDIT_LOG" logsRoute="/admin/<id>/logs">`. Vlastní
-   sekce aplikace (např. dnešní rezervace) přidej mezi ně.
-3. Texty `trend_<key>` a `attention_<key>` do sekce `<id>-dashboard` (cz + en). Nepoužívané
-   texty dlaždic a zkratek smaž.
-4. Testy podle `admin/core-pages/dashboard/dashboard.component.spec.ts` a článek KB nástěnky.
+1. API: `DashboardSource` aplikace a `dashboardPermission()` v manifestu, viz
+   [api/dashboard.md](../api/dashboard.md#metriky-nové-aplikace).
+2. Komponenta: `<app-module-dashboard module="<id>" section="<id>-dashboard" appId="<id>"
+   [log]="<ID>_AUDIT_LOG" logsRoute="/admin/<id>/logs" logsPermission="<id>-view-logs"
+   [activityFilters]="APP_ACTIVITY_FILTERS">`. Vlastní části vlož se `dashboardTop` /
+   `dashboardBottom` a načítej je znovu na `(reloaded)`.
+3. Texty `header_title`, `trend_<key>`, `group_<key>` a `attention_<key>` do sekce
+   `<id>-dashboard` (cz + en).
+4. Testy podle `apps/web/admin/dashboard/dashboard.component.spec.ts` a článek KB nástěnky.

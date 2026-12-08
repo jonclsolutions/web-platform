@@ -49,12 +49,13 @@ testů. Skutečné stránky se staví na tomto základu.
 - **Aplikace nikdy neimportuje jinou aplikaci.** Když nabízí něco z jiné aplikace (odkaz,
   tlačítko), nejdřív se zeptá registru: `hasApp('shop')` (frontend), `AppRegistry::app('shop')` (API).
 - **Sdílené věci jsou z core:** auditní log (`AuditLog`, `AuditLogPageComponent`), nástěnka
-  (sdílené části `<app-dashboard-attention>`, `<app-dashboard-trends>`,
-  `<app-dashboard-activity>` – [frontend/dashboards.md](frontend/dashboards.md); dosud
-  `BaseDashboardComponent` + `<app-dashboard-view>`), editor překladů
+  (`<app-module-dashboard>` se sdílenými částmi – [frontend/dashboards.md](frontend/dashboards.md)),
+  editor překladů
   (`BaseTranslationEditorComponent` + `<app-translation-editor-view>`), názvy stránek, právní
   stránky, 404 (`publicNotFoundRoute()`), přílohy, kalendář (`agendaSources()`), data nástěnky
-  (`dashboardSources()`, [api/dashboard.md](api/dashboard.md)), retence
+  (`dashboardSources()` + `dashboardPermission()`, metriky logu `AppLogMetrics`,
+  [api/dashboard.md](api/dashboard.md)), ukázková data (`commands()` s potomkem
+  `DemoDataCommand`), retence
   (`retentionSources()`), autor a historie záznamů (`HasAuthorship` + migrace s
   `Authorship::addTo()`, `HasHistory` + `historyModels()`). Nekopíruj je do aplikace.
 - **Názvy:** oprávnění `<id>-…` s modulem `<id>`, tabulky `<app_snake>_…`, URL administrace

@@ -14,7 +14,9 @@
 
 namespace App\Apps\Web;
 
+use App\Apps\Web\Console\DemoWebDataCommand;
 use App\Apps\Web\Http\Middleware\CheckWebActive;
+use App\Apps\Web\Services\WebDashboardSource;
 use App\Apps\Web\Services\WebAgendaSource;
 use App\Apps\Web\Services\WebContentMissing;
 use App\Apps\Web\Services\WebNotificationSource;
@@ -110,6 +112,24 @@ final class WebApp extends AppManifest
     public function agendaSources(): array
     {
         return [WebAgendaSource::class];
+    }
+
+    /** @description See AppManifest::commands() - the demo data for a visual check (local installation only). */
+    public function commands(): array
+    {
+        return [DemoWebDataCommand::class];
+    }
+
+    /** @description See AppManifest::dashboardSources() - the metrics and the attention of the dashboard. */
+    public function dashboardSources(): array
+    {
+        return [WebDashboardSource::class];
+    }
+
+    /** @description See AppManifest::dashboardPermission(). */
+    public function dashboardPermission(): ?string
+    {
+        return 'web-view-dashboard';
     }
 
     /** @description See AppManifest::notificationSources(). */
