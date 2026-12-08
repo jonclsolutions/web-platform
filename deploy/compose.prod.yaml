@@ -177,7 +177,7 @@ services:
   redis:
     # Pinned by digest like MariaDB; Dependabot (docker-compose) proposes new digests. A new
     # major version is a planned change: docker buildx imagetools inspect redis:<tag>
-    image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    image: redis:8-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
     environment:
       # Empty (an installation older than 2026-11) = no password; Laravel then sends none either.
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
