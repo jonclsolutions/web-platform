@@ -1,456 +1,461 @@
 {
-    "unreleased": [
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "public",
-            "text": "Services: the cooperation steps are lighter - left-aligned text, large outlined numbers and a line to the next step that draws itself on scroll (a vertical rail on a phone); no hover effect."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "public",
-            "text": "Menu: on the first visit of the home page (the root of a language, e.g. /cs) the item Home is selected."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "public",
-            "text": "Services: the cells \"no\" of the price table show a dash again instead of \"Cannot load text\"."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "public",
-            "text": "Knowledge base describes how the platform is run: monitoring, updates, vulnerability checks, backups, security monitoring, access, audit, GDPR and the server (replaces the general texts unless they were edited)."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "public",
-            "text": "About us presents JonclSolutions as a software company: why we started with a picture (a placeholder until a photo is uploaded in Media), figures that count up, what we enjoy in rows with pictures, who we work for and the milestones 2022–today; new texts in all languages."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "System dashboard: what needs attention at the top, 11 metrics in sections (sign-ins, active users, log entries, exports, errors, cookie consents …) with a filter of the log area and a chart over 1, 3 or 6 months against the previous period, bigger latest actions by day."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website dashboard in the look of the system dashboard: new inquiries and applications, missing texts and errors at the top; inquiries, applications, changes and errors of the web log over 1, 3 or 6 months; the latest actions."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Project portal dashboard in the look of the system dashboard: what needs attention at the top, sales, projects, client messages and sign-ins over 1, 3 or 6 months, the latest actions of the portal log."
-        },
-        {
-            "type": "changed",
-            "area": "booking",
-            "part": "admin",
-            "text": "Reservations dashboard in the look of the system dashboard: what needs attention, today's reservations, new reservations (by origin), appointments, persons, cancellations, no-shows and the changes of data of the log over 1, 3 or 6 months."
-        },
-        {
-            "type": "changed",
-            "area": "shop",
-            "part": "admin",
-            "text": "E-shop dashboard in the look of the system dashboard: orders to process, low stock and errors at the top; revenue, orders, the average order (EUR) and lost orders over 1, 3 or 6 months; the latest orders."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "Demo data of the applications for a visual check on a local installation: php artisan demo:web, demo:project-portal, demo:booking and demo:shop (marked records, --days, --remove; refused outside APP_ENV=local)."
-        },
-        {
-            "type": "changed",
-            "area": "web",
-            "part": "public",
-            "text": "Website: the header has About us instead of the e-shop (desktop and mobile menu); the header and the footer no longer link to the e-shop, which keeps running on its own address."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Notifications, the calendar, the release notes and the search of the manual no longer answer \"too many requests\" after a busy minute in the administration - their limits no longer share the counter of the other pages."
-        },
-        {
-            "type": "fixed",
-            "area": "shop",
-            "part": "public",
-            "text": "The arrows of the catalogue pages and the remove button of the cart are named for screen readers."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Dashboards: the quick navigation no longer runs past the screen of a phone (the whole description on two lines); a dashboard or a log page without an own text shows the shared one, never \"Cannot load text\"."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Dashboards: the period All time shows the metrics and the chart by month from the first record to today (without a comparison with a previous period)."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Dashboards use the whole width of the screen and have a one-row header: a click on the state next to the title starts or ends the maintenance; what needs attention is one button with the number of items that opens them in a window."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Dashboards: the refresh every minute, the button Refresh and switching a metric or a filter of the latest actions no longer cover the page with the loading screen; the header of a dashboard keeps its buttons beside the title on a phone."
-        },
-        {
-            "type": "fixed",
-            "area": "booking",
-            "part": "public",
-            "text": "Reservation pages: the e-mail limit is said at the e-mail (not \"invalid e-mail\"), a paused event offers View details, one message when the form protection fails, the cancel page names a cancelled reservation, a missing event looks like the 404 page."
-        },
-        {
-            "type": "fixed",
-            "area": "booking",
-            "part": "public",
-            "text": "Embedded reservations: a move to another page inside the frame (an event from the overview, back) brings the top of the frame into view."
-        },
-        {
-            "type": "changed",
-            "area": "booking",
-            "part": "admin",
-            "text": "Reservations: the time never cut, Persons only when used, Close beside Cancel reservation, a new reservation starts on the nearest free day, correct Czech plurals, the upcoming count plain; the copyright of the public footer can be switched off on Texty rezervací."
-        },
-        {
-            "type": "added",
-            "area": "booking",
-            "part": "admin",
-            "text": "Texts of the reservations: the button Open editor edits the texts right on the public reservation pages (the list, every public event with its form, privacy policy, maintenance, page not found, language offer) - the same editor as for the website texts."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: the switch of the copyright in the footer no longer touches the edges of the panel of the texts."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "Embedded parts: an application can offer parts of its public pages (AppManifest::embeds()) and another can place them at the end of its pages (embedPages()); stored in core_embed_placements, own website only (same origin), the height of the frame adapts to its content."
-        },
-        {
-            "type": "added",
-            "area": "web",
-            "part": "admin",
-            "text": "Website texts: a new tab Embedded parts places parts of other applications (e.g. the reservations: the overview of the events or the form of one event) at the end of the pages of the website, up to 10 per page, saved at once."
-        },
-        {
-            "type": "added",
-            "area": "booking",
-            "part": "public",
-            "text": "The overview of the events and the form of an event can be embedded on the own website (/booking/embed, without header and footer, not indexed); the separate reservation pages are unchanged."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "deploy.sh: a rollback across the move of times to UTC needs --with-db (it stops otherwise, also when the database cannot be checked); restore-db runs the migrations of the running release after the restore."
-        },
-        {
-            "type": "changed",
-            "area": "shop",
-            "part": "admin",
-            "text": "Coupons: the validity days are days of the shop's time zone, whatever the zone of the admin, and \"valid until\" now includes the whole last day (existing coupons are moved by a migration). Lists and details show them as days, and a new order in the admin accepts a coupon on its last day."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Times: the log detail shows changed and other times in your zone, old zone names of some browsers are understood, e-mails name the zone of their times and the clock tooltip tells which zone the admin shows."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "Times are stored in UTC: the migration moves all existing times once (back up before). APP_TIMEZONE now only sets the zone of e-mails, nightly tasks and dates without a zone, and can be changed any time."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Filters by day and the calendar use the day of your browser's time zone (coupon validity: the shop's days, as in the list); a coupon's validity dates show in the edit form again; order numbers take the month of the shop's time zone."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Logs: the rows of one action (the same second) are listed in the order they were written; a new account writes one Created row (with its extra permissions) and saving an account writes the permissions row only when they changed."
-        },
-        {
-            "type": "changed",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery: the window with the key of a server shows the way to connect it step by step - the command for your computer (deploy.sh report-to) and the three lines, each with its own copy button; the manual way in a short note."
-        },
-        {
-            "type": "fixed",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery: the first report of a server no longer shows a warning \"no report delivered yet\" - the check of the report itself is no longer sent with the report (its arrival is the proof)."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Logs: the time of an event is now stored in the time zone of the application - before, it was shown 1 hour early (2 hours in summer) and the filter of a day missed the events after midnight. The existing rows are moved by a migration."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "System status: four checks of the server itself - backups (the newest older than 26 h is an error), containers (a stopped or unhealthy service is an error), security updates and restart of the system, and the age of the host status written by deploy.sh every 10 minutes. JS Servery shows them too."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "Installation: the time zone is set in .env (APP_TIMEZONE, default Europe/Prague) - for a client in another zone. Set it before the first start; deploy.sh check refuses an unknown zone."
-        },
-        {
-            "type": "security",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery: its log (names, e-mails and addresses of the sysadmins) is now deleted after the audit log period of Data retention like every other log; blocking a server asks for the password (it stops watching it)."
-        },
-        {
-            "type": "changed",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "Server detail: hours without a report show as Silent in the history; a refused report is shown with its reason and what to do; the bottom line says when the key changed; the card colour follows the state of the server."
-        },
-        {
-            "type": "changed",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery: the key window asks before Escape or the cross close it; old data after a failed refresh is announced; domains with diacritics are accepted; the texts of blocking, deleting and connecting are clearer."
-        },
-        {
-            "type": "fixed",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery: a report with the same check twice or a run time over a day away is refused; editing a server logs the old values too; errors of its scheduled jobs go to the JS Servery log, not Core → Logs."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "System status: an age of zero reads \"<1 min\"; screen readers hear only a change of the state; the report download cannot be started twice."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "deploy.sh: report-to waits for the paste before locking deployments, asks before switching to another server and sends its first report as a manual check; status shows the connection to JS Servery and the host; kernel security updates are counted."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "System status and JS Servery: checks that do not apply are no longer rows; one muted line under the results names them. Reports, counts and e-mails are unchanged."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Security monitoring records who explores the server: every tried path of an event, scanning tools, attack patterns (names only, never values), malformed requests, trying other people's records, and probes of paths like /wp-login.php or /.env."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Security monitoring shows who tries what: tried requests in the detail, the network of an IP (local DB-IP Lite), everything one IP or account did, and an overview of top actors, paths and networks. Optional e-mail in My account about repeated attack attempts."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "Security monitoring keeps a sample of the first request of a probe or attack attempt (secrets hidden, never of logins, forms or signed-in requests). Only the sysadmin opens it, every view is logged; deleted after 30 days."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Every record with a detail shows who created it and who changed it last (an admin's e-mail, System, Public or Unknown with the time of the last change for older records); lists have a Last changed by column, both are in the filters and the export."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "History button in the detail of a record: all changes newest first with time, author and old → new values (initial values incl. fields left empty), including its parts (variants, items, checkpoints, attachments), bulk actions and a link to the matching log rows."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "admin",
-            "text": "Inquiries, job applications and sales orders created in the administration show the consent as \"not required (created in the administration)\" instead of \"not recorded\"."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Instant updates over WebSocket: a new container realtime (Laravel Reverb 1.8.1+) sends short signals (what changed, never data) to the open administration and client portal. Keys come from APP_KEY, REALTIME_ENABLED=false switches it off; System status checks the server and its signature."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Instant updates in the administration: menu numbers and notices appear within seconds and clear in all your tabs, a sign-in ended elsewhere signs the tab out at once, changed permissions update the menu, Applications show maintenance changes at once."
-        },
-        {
-            "type": "added",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Conversations: a new message of the client or a colleague, a new thread, a changed state or assignee and \"read by the client\" show within seconds on the project page and in the Unread column of the projects - no more waiting a minute."
-        },
-        {
-            "type": "added",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Conversations: a reply of the supplier, a new thread or a changed state show within seconds in the open portal; an ended sign-in (password reset, removed account, private project) opens the login at once."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "The e-mail switches on Conversations and Approvals are a small envelope toggle at the edge of the tab's head instead of a box above the list (green dot = on); after a change a short notice says what it does."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Instant updates: a password reset by link signs the open tabs of the account out at once; security events right after the first one still update the menu number; saving many records (a product with variants) no longer slows the request."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "System status warns when 80 % of the connections of the realtime server are taken (REVERB_APP_MAX_CONNECTIONS, default 800, at most 900 without the PHP extension uv); after a failed send the API pauses sending for 30 s, so a stuck realtime server never holds the requests."
-        },
-        {
-            "type": "fixed",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Logging out of the client portal signs the other tabs of the same browser out at once (their login says the sign-in ended); the tab logging out shows the plain login."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Instant updates: a tab shown again catches up on what it skipped while hidden, a change during a running refresh is never lost, missed permission changes reload after a reconnection, and a failed connection is tried again (30 s to 5 min)."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "After an instant sign-out (account blocked, password or e-mail changed, signed in on another device) the login page says why; dashboards follow a maintenance switch made by a colleague at once."
-        },
-        {
-            "type": "added",
-            "area": "project-portal",
-            "part": "public",
-            "text": "When the supplier ends a client's session (password reset, ended access, private project), the login page of the portal says why."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "After the realtime server restarts (a deployment), the open tabs check the version and the permissions spread over 10 s instead of all at once."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Manual: matches the administration again - menu numbers and permission changes arrive within seconds, one sign-in per account and the sign-in page says why it ended, times in the browser's zone, checks that do not apply in one line, the sysadmin e-mail of System status in My account."
-        },
-        {
-            "type": "fixed",
-            "area": "project-portal",
-            "part": "admin",
-            "text": "Manual: the e-mail switches of Conversations and Approvals are described as the envelope at the edge of the tab's head; the open portal signs out at once when the supplier ends the session or another tab logs out."
-        },
-        {
-            "type": "added",
-            "area": "booking",
-            "part": "admin",
-            "text": "New application JS Rezervace: reservation events with fixed times or a chosen length, capacity in reservations or persons, booking window, pause, limits per e-mail or connection, reservations with states and bulk cancel, e-mails with a calendar file, dashboard and texts per language."
-        },
-        {
-            "type": "added",
-            "area": "booking",
-            "part": "public",
-            "text": "Public reservation pages /<language>/booking: list of the events, calendar of free times, form with the privacy notice and captcha, confirmation, cancel link and maintenance page. The secret link of a link-only event stays a secret link."
-        },
-        {
-            "type": "added",
-            "area": "booking",
-            "part": "admin",
-            "text": "Reservations: the number of new public reservations in the menu, instant updates of the lists, reservations in the calendar and an e-mail about every new reservation for whoever switches it on (envelope on the Reservations page, off by default)."
-        },
-        {
-            "type": "added",
-            "area": "booking",
-            "part": "admin",
-            "text": "Reservations are anonymised 12 months after they took place (period in Core → Legal documents → retention); the stored network fingerprints of finished reservations are erased every night."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "public",
-            "text": "Public pages of a new application show its base texts even before the texts are synchronised on the server (until then they had no texts at all)."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "public",
-            "text": "Browser tab titles of a new application's pages show its default titles even before its base data is added on the server (until then the tab said \"Loading\")."
-        },
-        {
-            "type": "added",
-            "area": "js-servers",
-            "part": "admin",
-            "audience": "sysadmin",
-            "text": "JS Servery: a server can have its own note (e.g. what runs there, who looks after it, where the hosting is) - in the window of adding / editing; the list shows it in one line, the detail of the server whole. The log says only that the note changed, not its text."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Media of the public pages, notifications and the visual text editor: a name without its own text shows the slot name or the general title instead of \"Cannot load text\"."
-        }
-    ],
+    "unreleased": [],
     "releases": [
+        {
+            "version": "v2026.12.3",
+            "date": "2026-12-08",
+            "changes": [
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Services: the cooperation steps are lighter - left-aligned text, large outlined numbers and a line to the next step that draws itself on scroll (a vertical rail on a phone); no hover effect."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Menu: on the first visit of the home page (the root of a language, e.g. /cs) the item Home is selected."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Services: the cells \"no\" of the price table show a dash again instead of \"Cannot load text\"."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Knowledge base describes how the platform is run: monitoring, updates, vulnerability checks, backups, security monitoring, access, audit, GDPR and the server (replaces the general texts unless they were edited)."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "About us presents JonclSolutions as a software company: why we started with a picture (a placeholder until a photo is uploaded in Media), figures that count up, what we enjoy in rows with pictures, who we work for and the milestones 2022–today; new texts in all languages."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "System dashboard: what needs attention at the top, 11 metrics in sections (sign-ins, active users, log entries, exports, errors, cookie consents …) with a filter of the log area and a chart over 1, 3 or 6 months against the previous period, bigger latest actions by day."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website dashboard in the look of the system dashboard: new inquiries and applications, missing texts and errors at the top; inquiries, applications, changes and errors of the web log over 1, 3 or 6 months; the latest actions."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Project portal dashboard in the look of the system dashboard: what needs attention at the top, sales, projects, client messages and sign-ins over 1, 3 or 6 months, the latest actions of the portal log."
+                },
+                {
+                    "type": "changed",
+                    "area": "booking",
+                    "part": "admin",
+                    "text": "Reservations dashboard in the look of the system dashboard: what needs attention, today's reservations, new reservations (by origin), appointments, persons, cancellations, no-shows and the changes of data of the log over 1, 3 or 6 months."
+                },
+                {
+                    "type": "changed",
+                    "area": "shop",
+                    "part": "admin",
+                    "text": "E-shop dashboard in the look of the system dashboard: orders to process, low stock and errors at the top; revenue, orders, the average order (EUR) and lost orders over 1, 3 or 6 months; the latest orders."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "Demo data of the applications for a visual check on a local installation: php artisan demo:web, demo:project-portal, demo:booking and demo:shop (marked records, --days, --remove; refused outside APP_ENV=local)."
+                },
+                {
+                    "type": "changed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Website: the header has About us instead of the e-shop (desktop and mobile menu); the header and the footer no longer link to the e-shop, which keeps running on its own address."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Notifications, the calendar, the release notes and the search of the manual no longer answer \"too many requests\" after a busy minute in the administration - their limits no longer share the counter of the other pages."
+                },
+                {
+                    "type": "fixed",
+                    "area": "shop",
+                    "part": "public",
+                    "text": "The arrows of the catalogue pages and the remove button of the cart are named for screen readers."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Dashboards: the quick navigation no longer runs past the screen of a phone (the whole description on two lines); a dashboard or a log page without an own text shows the shared one, never \"Cannot load text\"."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Dashboards: the period All time shows the metrics and the chart by month from the first record to today (without a comparison with a previous period)."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Dashboards use the whole width of the screen and have a one-row header: a click on the state next to the title starts or ends the maintenance; what needs attention is one button with the number of items that opens them in a window."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Dashboards: the refresh every minute, the button Refresh and switching a metric or a filter of the latest actions no longer cover the page with the loading screen; the header of a dashboard keeps its buttons beside the title on a phone."
+                },
+                {
+                    "type": "fixed",
+                    "area": "booking",
+                    "part": "public",
+                    "text": "Reservation pages: the e-mail limit is said at the e-mail (not \"invalid e-mail\"), a paused event offers View details, one message when the form protection fails, the cancel page names a cancelled reservation, a missing event looks like the 404 page."
+                },
+                {
+                    "type": "fixed",
+                    "area": "booking",
+                    "part": "public",
+                    "text": "Embedded reservations: a move to another page inside the frame (an event from the overview, back) brings the top of the frame into view."
+                },
+                {
+                    "type": "changed",
+                    "area": "booking",
+                    "part": "admin",
+                    "text": "Reservations: the time never cut, Persons only when used, Close beside Cancel reservation, a new reservation starts on the nearest free day, correct Czech plurals, the upcoming count plain; the copyright of the public footer can be switched off on Texty rezervací."
+                },
+                {
+                    "type": "added",
+                    "area": "booking",
+                    "part": "admin",
+                    "text": "Texts of the reservations: the button Open editor edits the texts right on the public reservation pages (the list, every public event with its form, privacy policy, maintenance, page not found, language offer) - the same editor as for the website texts."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: the switch of the copyright in the footer no longer touches the edges of the panel of the texts."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "Embedded parts: an application can offer parts of its public pages (AppManifest::embeds()) and another can place them at the end of its pages (embedPages()); stored in core_embed_placements, own website only (same origin), the height of the frame adapts to its content."
+                },
+                {
+                    "type": "added",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Website texts: a new tab Embedded parts places parts of other applications (e.g. the reservations: the overview of the events or the form of one event) at the end of the pages of the website, up to 10 per page, saved at once."
+                },
+                {
+                    "type": "added",
+                    "area": "booking",
+                    "part": "public",
+                    "text": "The overview of the events and the form of an event can be embedded on the own website (/booking/embed, without header and footer, not indexed); the separate reservation pages are unchanged."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "deploy.sh: a rollback across the move of times to UTC needs --with-db (it stops otherwise, also when the database cannot be checked); restore-db runs the migrations of the running release after the restore."
+                },
+                {
+                    "type": "changed",
+                    "area": "shop",
+                    "part": "admin",
+                    "text": "Coupons: the validity days are days of the shop's time zone, whatever the zone of the admin, and \"valid until\" now includes the whole last day (existing coupons are moved by a migration). Lists and details show them as days, and a new order in the admin accepts a coupon on its last day."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Times: the log detail shows changed and other times in your zone, old zone names of some browsers are understood, e-mails name the zone of their times and the clock tooltip tells which zone the admin shows."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "Times are stored in UTC: the migration moves all existing times once (back up before). APP_TIMEZONE now only sets the zone of e-mails, nightly tasks and dates without a zone, and can be changed any time."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Filters by day and the calendar use the day of your browser's time zone (coupon validity: the shop's days, as in the list); a coupon's validity dates show in the edit form again; order numbers take the month of the shop's time zone."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Logs: the rows of one action (the same second) are listed in the order they were written; a new account writes one Created row (with its extra permissions) and saving an account writes the permissions row only when they changed."
+                },
+                {
+                    "type": "changed",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery: the window with the key of a server shows the way to connect it step by step - the command for your computer (deploy.sh report-to) and the three lines, each with its own copy button; the manual way in a short note."
+                },
+                {
+                    "type": "fixed",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery: the first report of a server no longer shows a warning \"no report delivered yet\" - the check of the report itself is no longer sent with the report (its arrival is the proof)."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Logs: the time of an event is now stored in the time zone of the application - before, it was shown 1 hour early (2 hours in summer) and the filter of a day missed the events after midnight. The existing rows are moved by a migration."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "System status: four checks of the server itself - backups (the newest older than 26 h is an error), containers (a stopped or unhealthy service is an error), security updates and restart of the system, and the age of the host status written by deploy.sh every 10 minutes. JS Servery shows them too."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "Installation: the time zone is set in .env (APP_TIMEZONE, default Europe/Prague) - for a client in another zone. Set it before the first start; deploy.sh check refuses an unknown zone."
+                },
+                {
+                    "type": "security",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery: its log (names, e-mails and addresses of the sysadmins) is now deleted after the audit log period of Data retention like every other log; blocking a server asks for the password (it stops watching it)."
+                },
+                {
+                    "type": "changed",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "Server detail: hours without a report show as Silent in the history; a refused report is shown with its reason and what to do; the bottom line says when the key changed; the card colour follows the state of the server."
+                },
+                {
+                    "type": "changed",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery: the key window asks before Escape or the cross close it; old data after a failed refresh is announced; domains with diacritics are accepted; the texts of blocking, deleting and connecting are clearer."
+                },
+                {
+                    "type": "fixed",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery: a report with the same check twice or a run time over a day away is refused; editing a server logs the old values too; errors of its scheduled jobs go to the JS Servery log, not Core → Logs."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "System status: an age of zero reads \"<1 min\"; screen readers hear only a change of the state; the report download cannot be started twice."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "deploy.sh: report-to waits for the paste before locking deployments, asks before switching to another server and sends its first report as a manual check; status shows the connection to JS Servery and the host; kernel security updates are counted."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "System status and JS Servery: checks that do not apply are no longer rows; one muted line under the results names them. Reports, counts and e-mails are unchanged."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security monitoring records who explores the server: every tried path of an event, scanning tools, attack patterns (names only, never values), malformed requests, trying other people's records, and probes of paths like /wp-login.php or /.env."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Security monitoring shows who tries what: tried requests in the detail, the network of an IP (local DB-IP Lite), everything one IP or account did, and an overview of top actors, paths and networks. Optional e-mail in My account about repeated attack attempts."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "Security monitoring keeps a sample of the first request of a probe or attack attempt (secrets hidden, never of logins, forms or signed-in requests). Only the sysadmin opens it, every view is logged; deleted after 30 days."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Every record with a detail shows who created it and who changed it last (an admin's e-mail, System, Public or Unknown with the time of the last change for older records); lists have a Last changed by column, both are in the filters and the export."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "History button in the detail of a record: all changes newest first with time, author and old → new values (initial values incl. fields left empty), including its parts (variants, items, checkpoints, attachments), bulk actions and a link to the matching log rows."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "admin",
+                    "text": "Inquiries, job applications and sales orders created in the administration show the consent as \"not required (created in the administration)\" instead of \"not recorded\"."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Instant updates over WebSocket: a new container realtime (Laravel Reverb 1.8.1+) sends short signals (what changed, never data) to the open administration and client portal. Keys come from APP_KEY, REALTIME_ENABLED=false switches it off; System status checks the server and its signature."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Instant updates in the administration: menu numbers and notices appear within seconds and clear in all your tabs, a sign-in ended elsewhere signs the tab out at once, changed permissions update the menu, Applications show maintenance changes at once."
+                },
+                {
+                    "type": "added",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Conversations: a new message of the client or a colleague, a new thread, a changed state or assignee and \"read by the client\" show within seconds on the project page and in the Unread column of the projects - no more waiting a minute."
+                },
+                {
+                    "type": "added",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Conversations: a reply of the supplier, a new thread or a changed state show within seconds in the open portal; an ended sign-in (password reset, removed account, private project) opens the login at once."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "The e-mail switches on Conversations and Approvals are a small envelope toggle at the edge of the tab's head instead of a box above the list (green dot = on); after a change a short notice says what it does."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Instant updates: a password reset by link signs the open tabs of the account out at once; security events right after the first one still update the menu number; saving many records (a product with variants) no longer slows the request."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "System status warns when 80 % of the connections of the realtime server are taken (REVERB_APP_MAX_CONNECTIONS, default 800, at most 900 without the PHP extension uv); after a failed send the API pauses sending for 30 s, so a stuck realtime server never holds the requests."
+                },
+                {
+                    "type": "fixed",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Logging out of the client portal signs the other tabs of the same browser out at once (their login says the sign-in ended); the tab logging out shows the plain login."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Instant updates: a tab shown again catches up on what it skipped while hidden, a change during a running refresh is never lost, missed permission changes reload after a reconnection, and a failed connection is tried again (30 s to 5 min)."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "After an instant sign-out (account blocked, password or e-mail changed, signed in on another device) the login page says why; dashboards follow a maintenance switch made by a colleague at once."
+                },
+                {
+                    "type": "added",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "When the supplier ends a client's session (password reset, ended access, private project), the login page of the portal says why."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "After the realtime server restarts (a deployment), the open tabs check the version and the permissions spread over 10 s instead of all at once."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Manual: matches the administration again - menu numbers and permission changes arrive within seconds, one sign-in per account and the sign-in page says why it ended, times in the browser's zone, checks that do not apply in one line, the sysadmin e-mail of System status in My account."
+                },
+                {
+                    "type": "fixed",
+                    "area": "project-portal",
+                    "part": "admin",
+                    "text": "Manual: the e-mail switches of Conversations and Approvals are described as the envelope at the edge of the tab's head; the open portal signs out at once when the supplier ends the session or another tab logs out."
+                },
+                {
+                    "type": "added",
+                    "area": "booking",
+                    "part": "admin",
+                    "text": "New application JS Rezervace: reservation events with fixed times or a chosen length, capacity in reservations or persons, booking window, pause, limits per e-mail or connection, reservations with states and bulk cancel, e-mails with a calendar file, dashboard and texts per language."
+                },
+                {
+                    "type": "added",
+                    "area": "booking",
+                    "part": "public",
+                    "text": "Public reservation pages /<language>/booking: list of the events, calendar of free times, form with the privacy notice and captcha, confirmation, cancel link and maintenance page. The secret link of a link-only event stays a secret link."
+                },
+                {
+                    "type": "added",
+                    "area": "booking",
+                    "part": "admin",
+                    "text": "Reservations: the number of new public reservations in the menu, instant updates of the lists, reservations in the calendar and an e-mail about every new reservation for whoever switches it on (envelope on the Reservations page, off by default)."
+                },
+                {
+                    "type": "added",
+                    "area": "booking",
+                    "part": "admin",
+                    "text": "Reservations are anonymised 12 months after they took place (period in Core → Legal documents → retention); the stored network fingerprints of finished reservations are erased every night."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Public pages of a new application show its base texts even before the texts are synchronised on the server (until then they had no texts at all)."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Browser tab titles of a new application's pages show its default titles even before its base data is added on the server (until then the tab said \"Loading\")."
+                },
+                {
+                    "type": "added",
+                    "area": "js-servers",
+                    "part": "admin",
+                    "audience": "sysadmin",
+                    "text": "JS Servery: a server can have its own note (e.g. what runs there, who looks after it, where the hosting is) - in the window of adding / editing; the list shows it in one line, the detail of the server whole. The log says only that the note changed, not its text."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Media of the public pages, notifications and the visual text editor: a name without its own text shows the slot name or the general title instead of \"Cannot load text\"."
+                }
+            ]
+        },
         {
             "version": "v2026.12.2",
             "date": "2026-12-01",
