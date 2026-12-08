@@ -4,6 +4,30 @@
             "type": "changed",
             "area": "web",
             "part": "public",
+            "text": "Services: the cooperation steps are lighter - left-aligned text, large outlined numbers and a line to the next step that draws itself on scroll (a vertical rail on a phone); no hover effect."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Menu: on the first visit of the home page (the root of a language, e.g. /cs) the item Home is selected."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the cells \"no\" of the price table show a dash again instead of \"Cannot load text\"."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Knowledge base describes how the platform is run: monitoring, updates, vulnerability checks, backups, security monitoring, access, audit, GDPR and the server (replaces the general texts unless they were edited)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
             "text": "About us presents JonclSolutions as a software company: why we started with a picture (a placeholder until a photo is uploaded in Media), figures that count up, what we enjoy in rows with pictures, who we work for and the milestones 2022–today; new texts in all languages."
         },
         {

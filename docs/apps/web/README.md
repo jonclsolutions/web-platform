@@ -23,6 +23,7 @@ a vložené prvky ostatních aplikací. Web obsluhuje kořen domény (`servesSit
 | Frontend | `erp/src/app/apps/web` (manifest `web.app.ts`, `admin/`, `public/`) |
 | Testy | `api/tests/Apps/Web`, specy vedle kódu v `erp/src/app/apps/web` |
 | Manuál administrace | `api/app/Apps/Web/Resources/knowledge-base` |
+| Obsah veřejné znalostní báze o provozu platformy (texty 5 jazyků) | `api/app/Apps/Web/Resources/kb-content` |
 
 ## Stránky
 
@@ -47,6 +48,15 @@ jiné aplikace – e-shop běží dál na `/shop`, jen na něj hlavička ani pat
 - Napojení na core (`WebApp`): údržba (`availability()`), retence, kalendář, upozornění, historie
   záznamů, uploady, texty po jazycích (`translationPermission()`, `languageDeleted()`,
   `contentMissing()`), média (`mediaSlots()`), stránky pro vložené prvky (`embedPages()`), sitemap.
+- **Veřejná znalostní báze – obsah o provozu platformy** (`WebKbSystemContent`, 2026-12):
+  monitoring, aktualizace, kontroly zranitelností, zálohy, bezpečnostní monitoring, přístup,
+  záznam změn, GDPR a server – 9 bloků se 4 podbloky, bez obrázků (obrázky nahrazených bloků
+  se smažou). Migrace `2026_12_08_000001_web_kb_platform_content` ho nahraje jen
+  do znalostní báze, kterou nikdo neupravil v administraci (žádný řádek uložený po vytvoření,
+  žádný obrázek); upravenou nechá a vypíše, jak ji nahradit:
+  `docker compose exec app php artisan web:kb-platform-content` (zeptá se, `--force` bez otázky;
+  zapíše se do logu webu). Texty se uloží jen v jazycích webu. Když se změní provoz (např. čas
+  noční zálohy), uprav `content.json` i texty na webu.
 
 ## Další dokumenty
 

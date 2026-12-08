@@ -1,0 +1,768 @@
+{
+  "format": 1,
+  "intro": {
+    "heading": {
+      "cz": "Jak se o váš systém staráme",
+      "en": "How we look after your system",
+      "de": "Wie wir uns um Ihr System kümmern",
+      "fr": "Comment nous prenons soin de votre système",
+      "pl": "Jak dbamy o Twój system"
+    },
+    "text": {
+      "cz": "Tady najdete konkrétně, co běží na pozadí každé instalace naší platformy – jak systém hlídáme, aktualizujeme, zálohujeme a chráníme. Žádné obecné sliby, jen to, co opravdu děláme a co si můžete ověřit v administraci.",
+      "en": "Here you will find exactly what runs behind every installation of our platform – how we monitor, update, back up and protect the system. No general promises, only what we really do and what you can check in the administration.",
+      "de": "Hier finden Sie konkret, was im Hintergrund jeder Installation unserer Plattform läuft – wie wir das System überwachen, aktualisieren, sichern und schützen. Keine allgemeinen Versprechen, nur das, was wir wirklich tun und was Sie in der Administration überprüfen können.",
+      "fr": "Vous trouverez ici concrètement ce qui fonctionne en arrière-plan de chaque installation de notre plateforme – comment nous surveillons, mettons à jour, sauvegardons et protégeons le système. Pas de promesses générales, seulement ce que nous faisons réellement et que vous pouvez vérifier dans l'administration.",
+      "pl": "Tutaj znajdziesz konkretnie, co działa w tle każdej instalacji naszej platformy – jak monitorujemy, aktualizujemy, tworzymy kopie zapasowe i chronimy system. Żadnych ogólnych obietnic, tylko to, co naprawdę robimy i co możesz sprawdzić w panelu administracyjnym."
+    }
+  },
+  "sections": [
+    {
+      "key": "monitoring",
+      "heading": {
+        "cz": "Monitoring – dohled nad systémem 24/7",
+        "en": "Monitoring – watching the system 24/7",
+        "de": "Monitoring – Überwachung rund um die Uhr",
+        "fr": "Surveillance – le système sous contrôle 24 h/24",
+        "pl": "Monitoring – nadzór nad systemem 24/7"
+      },
+      "text": {
+        "cz": "Každá instalace se sama kontroluje každých 10 minut. Výsledek vidíte v administraci (Core → Stav systému) a o problému se dozvíme dřív, než ho začnou řešit vaši zákazníci.",
+        "en": "Every installation checks itself every 10 minutes. You see the result in the administration (Core → System status) and we learn about a problem before your customers run into it.",
+        "de": "Jede Installation prüft sich alle 10 Minuten selbst. Das Ergebnis sehen Sie in der Administration (Core → Systemstatus), und wir erfahren von einem Problem, bevor Ihre Kunden darauf stoßen.",
+        "fr": "Chaque installation se vérifie elle-même toutes les 10 minutes. Vous voyez le résultat dans l'administration (Core → État du système) et nous découvrons un problème avant que vos clients n'y soient confrontés.",
+        "pl": "Każda instalacja sprawdza się sama co 10 minut. Wynik widzisz w panelu administracyjnym (Core → Stan systemu), a my dowiadujemy się o problemie, zanim zauważą go Twoi klienci."
+      },
+      "items": [
+        {
+          "title": {
+            "cz": "18 automatických kontrol",
+            "en": "18 automatic checks",
+            "de": "18 automatische Prüfungen",
+            "fr": "18 contrôles automatiques",
+            "pl": "18 automatycznych kontroli"
+          },
+          "text": {
+            "cz": "Databáze, fronta úloh, plánovač, místo na disku, stáří zálohy, platnost HTTPS certifikátu, odesílání e-mailů, běžící kontejnery i čekající bezpečnostní aktualizace serveru. Každá kontrola má jasné limity pro varování a chybu.",
+            "en": "Database, job queue, scheduler, disk space, age of the backup, validity of the HTTPS certificate, sending of e-mails, running containers and pending security updates of the server. Every check has clear limits for a warning and an error.",
+            "de": "Datenbank, Job-Warteschlange, Planer, Speicherplatz, Alter der Sicherung, Gültigkeit des HTTPS-Zertifikats, E-Mail-Versand, laufende Container und ausstehende Sicherheitsupdates des Servers. Jede Prüfung hat klare Grenzen für Warnung und Fehler.",
+            "fr": "Base de données, file de tâches, planificateur, espace disque, âge de la sauvegarde, validité du certificat HTTPS, envoi des e-mails, conteneurs en marche et mises à jour de sécurité en attente du serveur. Chaque contrôle a des seuils clairs d'avertissement et d'erreur.",
+            "pl": "Baza danych, kolejka zadań, harmonogram, miejsce na dysku, wiek kopii zapasowej, ważność certyfikatu HTTPS, wysyłanie e-maili, działające kontenery i oczekujące aktualizacje bezpieczeństwa serwera. Każda kontrola ma jasne progi ostrzeżenia i błędu."
+          }
+        },
+        {
+          "title": {
+            "cz": "E-mail při chybě i po opravě",
+            "en": "E-mail on an error and after the fix",
+            "de": "E-Mail bei Fehler und nach der Behebung",
+            "fr": "E-mail en cas d'erreur et après la correction",
+            "pl": "E-mail przy błędzie i po naprawie"
+          },
+          "text": {
+            "cz": "Když kontrola začne selhávat, správce dostane e-mail, a další, jakmile zase funguje. Nedoručený e-mail se zkouší znovu, takže se žádné upozornění neztratí.",
+            "en": "When a check starts failing, the administrator gets an e-mail, and another one as soon as it works again. An undelivered e-mail is retried, so no alert is lost.",
+            "de": "Wenn eine Prüfung fehlschlägt, erhält der Administrator eine E-Mail und eine weitere, sobald wieder alles funktioniert. Eine nicht zugestellte E-Mail wird erneut versucht, so geht keine Warnung verloren.",
+            "fr": "Quand un contrôle commence à échouer, l'administrateur reçoit un e-mail, puis un autre dès que tout fonctionne à nouveau. Un e-mail non distribué est renvoyé, aucune alerte ne se perd.",
+            "pl": "Gdy kontrola zaczyna zawodzić, administrator dostaje e-mail, a kolejny, gdy wszystko znów działa. Niedostarczony e-mail jest ponawiany, więc żadne ostrzeżenie nie ginie."
+          }
+        },
+        {
+          "title": {
+            "cz": "Hlídač, který hlídá hlídače",
+            "en": "A watchdog that watches the watchdog",
+            "de": "Ein Wächter, der den Wächter bewacht",
+            "fr": "Un gardien qui surveille le gardien",
+            "pl": "Strażnik, który pilnuje strażnika"
+          },
+          "text": {
+            "cz": "Kdyby se zastavil plánovač, který kontroly spouští, převezme je fronta úloh. Výpadek samotného dohledu se tak nahlásí nejpozději do 35 minut.",
+            "en": "If the scheduler that runs the checks stopped, the job queue takes them over. An outage of the monitoring itself is reported within 35 minutes at the latest.",
+            "de": "Würde der Planer, der die Prüfungen startet, stehen bleiben, übernimmt die Job-Warteschlange. Ein Ausfall der Überwachung selbst wird spätestens nach 35 Minuten gemeldet.",
+            "fr": "Si le planificateur qui lance les contrôles s'arrêtait, la file de tâches prend le relais. Une panne de la surveillance elle-même est signalée au plus tard en 35 minutes.",
+            "pl": "Gdyby zatrzymał się harmonogram uruchamiający kontrole, przejmie je kolejka zadań. Awaria samego nadzoru zostanie zgłoszona najpóźniej w ciągu 35 minut."
+          }
+        },
+        {
+          "title": {
+            "cz": "Centrální přehled všech serverů",
+            "en": "Central overview of all servers",
+            "de": "Zentrale Übersicht aller Server",
+            "fr": "Vue centrale de tous les serveurs",
+            "pl": "Centralny przegląd wszystkich serwerów"
+          },
+          "text": {
+            "cz": "Každý server po kontrole posílá podepsané hlášení na naši centrálu, kde máme stav všech instalací na jednom místě. Hlášení neobsahuje osobní údaje ani hesla.",
+            "en": "After each check, every server sends a signed report to our central system, where we see the state of all installations in one place. The report contains no personal data or passwords.",
+            "de": "Nach jeder Prüfung sendet jeder Server einen signierten Bericht an unsere Zentrale, wo wir den Zustand aller Installationen an einem Ort sehen. Der Bericht enthält keine personenbezogenen Daten und keine Passwörter.",
+            "fr": "Après chaque contrôle, chaque serveur envoie un rapport signé à notre centrale, où nous voyons l'état de toutes les installations au même endroit. Le rapport ne contient ni données personnelles ni mots de passe.",
+            "pl": "Po każdej kontroli każdy serwer wysyła podpisany raport do naszej centrali, gdzie widzimy stan wszystkich instalacji w jednym miejscu. Raport nie zawiera danych osobowych ani haseł."
+          }
+        }
+      ]
+    },
+    {
+      "key": "updates",
+      "heading": {
+        "cz": "Pravidelné aktualizace",
+        "en": "Regular updates",
+        "de": "Regelmäßige Updates",
+        "fr": "Mises à jour régulières",
+        "pl": "Regularne aktualizacje"
+      },
+      "text": {
+        "cz": "Software, který se neaktualizuje, stárne a slábne. Aktualizace proto neřešíme nárazově, ale mají pevný rytmus – na serveru, v knihovnách aplikace i ve vydáních nových verzí.",
+        "en": "Software that is not updated ages and weakens. That is why updates are not ad hoc but follow a fixed rhythm – on the server, in the libraries of the application and in the releases of new versions.",
+        "de": "Software, die nicht aktualisiert wird, altert und wird schwächer. Updates erfolgen deshalb nicht sporadisch, sondern in einem festen Rhythmus – auf dem Server, in den Bibliotheken der Anwendung und in neuen Versionen.",
+        "fr": "Un logiciel qui n'est pas mis à jour vieillit et s'affaiblit. Les mises à jour ne se font donc pas au coup par coup, mais selon un rythme fixe – sur le serveur, dans les bibliothèques de l'application et dans les nouvelles versions.",
+        "pl": "Oprogramowanie, które nie jest aktualizowane, starzeje się i słabnie. Dlatego aktualizacje nie odbywają się doraźnie, lecz w stałym rytmie – na serwerze, w bibliotekach aplikacji i w nowych wersjach."
+      },
+      "items": [
+        {
+          "title": {
+            "cz": "Bezpečnostní záplaty serveru každý den",
+            "en": "Security patches of the server every day",
+            "de": "Sicherheitspatches des Servers täglich",
+            "fr": "Correctifs de sécurité du serveur chaque jour",
+            "pl": "Łatki bezpieczeństwa serwera codziennie"
+          },
+          "text": {
+            "cz": "Operační systém serveru si bezpečnostní aktualizace instaluje sám každý den. Pokud je potřeba restart, proběhne v noci ve 4:30, kdy je provoz nejnižší.",
+            "en": "The operating system of the server installs its security updates by itself every day. If a restart is needed, it happens at 4:30 at night, when traffic is lowest.",
+            "de": "Das Betriebssystem des Servers installiert Sicherheitsupdates jeden Tag selbst. Ist ein Neustart nötig, erfolgt er nachts um 4:30 Uhr, wenn am wenigsten Betrieb ist.",
+            "fr": "Le système d'exploitation du serveur installe lui-même ses mises à jour de sécurité chaque jour. Si un redémarrage est nécessaire, il a lieu la nuit à 4 h 30, quand le trafic est le plus faible.",
+            "pl": "System operacyjny serwera sam codziennie instaluje aktualizacje bezpieczeństwa. Jeśli potrzebny jest restart, następuje w nocy o 4:30, gdy ruch jest najmniejszy."
+          }
+        },
+        {
+          "title": {
+            "cz": "Kontrola knihoven každý týden",
+            "en": "Libraries checked every week",
+            "de": "Bibliotheken jede Woche geprüft",
+            "fr": "Bibliothèques vérifiées chaque semaine",
+            "pl": "Biblioteki sprawdzane co tydzień"
+          },
+          "text": {
+            "cz": "Každé pondělí automaticky hledáme nové verze všech knihoven aplikace, serverových obrazů i nástrojů pro sestavení. Každou aktualizaci před nasazením projdou automatické testy.",
+            "en": "Every Monday we automatically look for new versions of all libraries of the application, server images and build tools. Every update passes the automated tests before it is deployed.",
+            "de": "Jeden Montag suchen wir automatisch nach neuen Versionen aller Bibliotheken der Anwendung, der Server-Images und der Build-Werkzeuge. Jedes Update durchläuft vor dem Einsatz die automatischen Tests.",
+            "fr": "Chaque lundi, nous recherchons automatiquement les nouvelles versions de toutes les bibliothèques de l'application, des images du serveur et des outils de compilation. Chaque mise à jour passe les tests automatiques avant le déploiement.",
+            "pl": "W każdy poniedziałek automatycznie szukamy nowych wersji wszystkich bibliotek aplikacji, obrazów serwera i narzędzi do budowania. Każda aktualizacja przed wdrożeniem przechodzi testy automatyczne."
+          }
+        },
+        {
+          "title": {
+            "cz": "Vydání s čísly a poznámkami",
+            "en": "Releases with numbers and notes",
+            "de": "Versionen mit Nummer und Notizen",
+            "fr": "Des versions numérotées et documentées",
+            "pl": "Wydania z numerami i opisem zmian"
+          },
+          "text": {
+            "cz": "Každá nová verze má vlastní číslo a seznam změn, který najdete přímo v administraci (Core → Verze). Vždy víte, co se změnilo a kdy.",
+            "en": "Every new version has its own number and a list of changes that you find right in the administration (Core → Versions). You always know what changed and when.",
+            "de": "Jede neue Version hat eine eigene Nummer und eine Liste der Änderungen, die Sie direkt in der Administration finden (Core → Versionen). Sie wissen immer, was sich wann geändert hat.",
+            "fr": "Chaque nouvelle version a son propre numéro et une liste des changements, disponible directement dans l'administration (Core → Versions). Vous savez toujours ce qui a changé et quand.",
+            "pl": "Każda nowa wersja ma własny numer i listę zmian, którą znajdziesz bezpośrednio w panelu (Core → Wersje). Zawsze wiesz, co i kiedy się zmieniło."
+          }
+        },
+        {
+          "title": {
+            "cz": "Nasazení s pojistkou",
+            "en": "Deployment with a safety net",
+            "de": "Bereitstellung mit Sicherheitsnetz",
+            "fr": "Un déploiement avec filet de sécurité",
+            "pl": "Wdrożenie z zabezpieczeniem"
+          },
+          "text": {
+            "cz": "Před každým vydáním se automaticky vytvoří záloha. Pokud cokoli selže, systém se sám vrátí na předchozí verzi i s databází. Přerušení při vydání trvá obvykle desítky sekund.",
+            "en": "A backup is created automatically before every release. If anything fails, the system returns to the previous version by itself, including the database. The interruption during a release usually lasts tens of seconds.",
+            "de": "Vor jeder Veröffentlichung wird automatisch eine Sicherung erstellt. Schlägt etwas fehl, kehrt das System selbst zur vorherigen Version zurück, einschließlich der Datenbank. Die Unterbrechung dauert meist einige Dutzend Sekunden.",
+            "fr": "Une sauvegarde est créée automatiquement avant chaque mise en production. En cas d'échec, le système revient de lui-même à la version précédente, base de données comprise. L'interruption dure généralement quelques dizaines de secondes.",
+            "pl": "Przed każdym wydaniem automatycznie powstaje kopia zapasowa. Jeśli coś się nie powiedzie, system sam wraca do poprzedniej wersji, łącznie z bazą danych. Przerwa przy wydaniu trwa zwykle kilkadziesiąt sekund."
+          }
+        }
+      ]
+    },
+    {
+      "key": "vulnerabilities",
+      "heading": {
+        "cz": "Kontroly zranitelností",
+        "en": "Vulnerability checks",
+        "de": "Prüfung auf Schwachstellen",
+        "fr": "Contrôle des vulnérabilités",
+        "pl": "Kontrola podatności"
+      },
+      "text": {
+        "cz": "Zranitelnosti hledáme dřív, než je najde někdo jiný. Každá změna kódu i každý server procházejí automatickými kontrolami.",
+        "en": "We look for vulnerabilities before anyone else finds them. Every change of the code and every server goes through automatic checks.",
+        "de": "Wir suchen Schwachstellen, bevor andere sie finden. Jede Änderung am Code und jeder Server durchläuft automatische Prüfungen.",
+        "fr": "Nous cherchons les vulnérabilités avant que quelqu'un d'autre ne les trouve. Chaque modification du code et chaque serveur passent par des contrôles automatiques.",
+        "pl": "Szukamy podatności, zanim znajdzie je ktoś inny. Każda zmiana kodu i każdy serwer przechodzą automatyczne kontrole."
+      },
+      "items": [
+        {
+          "title": {
+            "cz": "Týdenní audit závislostí",
+            "en": "Weekly dependency audit",
+            "de": "Wöchentliches Abhängigkeits-Audit",
+            "fr": "Audit hebdomadaire des dépendances",
+            "pl": "Cotygodniowy audyt zależności"
+          },
+          "text": {
+            "cz": "Každé pondělí a po každé změně knihoven porovnáváme použité balíčky s databázemi známých zranitelností. Kritický nebo závažný nález zastaví další vydání, dokud není opravený.",
+            "en": "Every Monday and after every change of the libraries we compare the packages in use with the databases of known vulnerabilities. A critical or high finding stops further releases until it is fixed.",
+            "de": "Jeden Montag und nach jeder Änderung der Bibliotheken vergleichen wir die verwendeten Pakete mit den Datenbanken bekannter Schwachstellen. Ein kritischer oder schwerer Befund stoppt weitere Veröffentlichungen, bis er behoben ist.",
+            "fr": "Chaque lundi et après chaque changement de bibliothèques, nous comparons les paquets utilisés aux bases de vulnérabilités connues. Une découverte critique ou grave bloque les mises en production suivantes jusqu'à sa correction.",
+            "pl": "W każdy poniedziałek i po każdej zmianie bibliotek porównujemy używane pakiety z bazami znanych podatności. Krytyczne lub poważne znalezisko wstrzymuje kolejne wydania do czasu naprawy."
+          }
+        },
+        {
+          "title": {
+            "cz": "Více než 3 700 automatických testů",
+            "en": "More than 3,700 automated tests",
+            "de": "Mehr als 3.700 automatische Tests",
+            "fr": "Plus de 3 700 tests automatiques",
+            "pl": "Ponad 3700 testów automatycznych"
+          },
+          "text": {
+            "cz": "Před každým vydáním proběhnou všechny testy serverové části i rozhraní, včetně testů oprávnění a odolnosti proti neplatným vstupům. Bez úspěšných testů se nic nenasadí.",
+            "en": "Before every release all tests of the server part and of the interface run, including tests of permissions and of robustness against invalid input. Nothing is deployed without passing tests.",
+            "de": "Vor jeder Veröffentlichung laufen alle Tests des Server-Teils und der Oberfläche, einschließlich Tests der Berechtigungen und der Robustheit gegen ungültige Eingaben. Ohne erfolgreiche Tests wird nichts bereitgestellt.",
+            "fr": "Avant chaque mise en production, tous les tests de la partie serveur et de l'interface sont exécutés, y compris les tests d'autorisations et de résistance aux entrées invalides. Rien n'est déployé sans tests réussis.",
+            "pl": "Przed każdym wydaniem uruchamiane są wszystkie testy części serwerowej i interfejsu, w tym testy uprawnień i odporności na nieprawidłowe dane. Bez udanych testów nic nie zostanie wdrożone."
+          }
+        },
+        {
+          "title": {
+            "cz": "Kontrola serveru zvenku i zevnitř",
+            "en": "Server checked from outside and inside",
+            "de": "Server von außen und innen geprüft",
+            "fr": "Serveur contrôlé de l'extérieur et de l'intérieur",
+            "pl": "Serwer sprawdzany z zewnątrz i od środka"
+          },
+          "text": {
+            "cz": "Po vydání a pravidelně ověřujeme firewall, přihlášení na server jen klíčem, platnost certifikátu, bezpečnostní hlavičky a to, že skryté soubory jako konfigurace nejsou z internetu dostupné.",
+            "en": "After a release and regularly we verify the firewall, key-only sign-in to the server, the validity of the certificate, the security headers and that hidden files such as the configuration cannot be reached from the internet.",
+            "de": "Nach einer Veröffentlichung und regelmäßig prüfen wir die Firewall, die Anmeldung am Server nur per Schlüssel, die Gültigkeit des Zertifikats, die Sicherheits-Header und dass versteckte Dateien wie die Konfiguration aus dem Internet nicht erreichbar sind.",
+            "fr": "Après une mise en production et régulièrement, nous vérifions le pare-feu, la connexion au serveur uniquement par clé, la validité du certificat, les en-têtes de sécurité et que les fichiers cachés comme la configuration ne sont pas accessibles depuis Internet.",
+            "pl": "Po wydaniu i regularnie sprawdzamy zaporę, logowanie na serwer wyłącznie kluczem, ważność certyfikatu, nagłówki bezpieczeństwa oraz to, że ukryte pliki, np. konfiguracja, nie są dostępne z internetu."
+          }
+        },
+        {
+          "title": {
+            "cz": "Pevné verze nástrojů",
+            "en": "Pinned tool versions",
+            "de": "Feste Versionen der Werkzeuge",
+            "fr": "Versions des outils figées",
+            "pl": "Stałe wersje narzędzi"
+          },
+          "text": {
+            "cz": "Nástroje pro sestavení i základní obrazy serveru jsou připnuté na přesnou verzi. Nic se tak nezmění potichu bez naší kontroly.",
+            "en": "The build tools and the base images of the server are pinned to an exact version. Nothing changes silently without our review.",
+            "de": "Build-Werkzeuge und Basis-Images des Servers sind auf eine genaue Version festgelegt. So ändert sich nichts unbemerkt ohne unsere Prüfung.",
+            "fr": "Les outils de compilation et les images de base du serveur sont figés sur une version précise. Rien ne change discrètement sans notre contrôle.",
+            "pl": "Narzędzia do budowania i obrazy bazowe serwera są przypięte do dokładnej wersji. Nic nie zmieni się po cichu bez naszej kontroli."
+          }
+        }
+      ]
+    },
+    {
+      "key": "backups",
+      "heading": {
+        "cz": "Zálohy a obnova",
+        "en": "Backups and recovery",
+        "de": "Sicherungen und Wiederherstellung",
+        "fr": "Sauvegardes et restauration",
+        "pl": "Kopie zapasowe i odtwarzanie"
+      },
+      "text": {
+        "cz": "Data jsou to nejcennější, co v systému máte. Zálohujeme automaticky každý den a každou zálohu hlídáme.",
+        "en": "Data is the most valuable thing in your system. We back up automatically every day and watch every backup.",
+        "de": "Daten sind das Wertvollste in Ihrem System. Wir sichern jeden Tag automatisch und überwachen jede Sicherung.",
+        "fr": "Les données sont ce que votre système a de plus précieux. Nous sauvegardons automatiquement chaque jour et surveillons chaque sauvegarde.",
+        "pl": "Dane to najcenniejsze, co masz w systemie. Kopie zapasowe tworzymy automatycznie każdego dnia i pilnujemy każdej z nich."
+      },
+      "items": [
+        {
+          "title": {
+            "cz": "Každou noc úplná záloha",
+            "en": "A full backup every night",
+            "de": "Jede Nacht eine vollständige Sicherung",
+            "fr": "Une sauvegarde complète chaque nuit",
+            "pl": "Co noc pełna kopia zapasowa"
+          },
+          "text": {
+            "cz": "Ve 2:40 se zálohuje celá databáze i nahrané soubory. Každá záloha má kontrolní součet SHA-256, takže při obnově poznáme, že je nepoškozená.",
+            "en": "At 2:40 the whole database and the uploaded files are backed up. Every backup has a SHA-256 checksum, so on recovery we know it is intact.",
+            "de": "Um 2:40 Uhr werden die gesamte Datenbank und die hochgeladenen Dateien gesichert. Jede Sicherung hat eine SHA-256-Prüfsumme, sodass wir bei der Wiederherstellung erkennen, dass sie unbeschädigt ist.",
+            "fr": "À 2 h 40, toute la base de données et les fichiers téléversés sont sauvegardés. Chaque sauvegarde a une somme de contrôle SHA-256 : à la restauration, nous savons qu'elle est intacte.",
+            "pl": "O 2:40 tworzona jest kopia całej bazy danych i przesłanych plików. Każda kopia ma sumę kontrolną SHA-256, więc przy odtwarzaniu wiemy, że jest nieuszkodzona."
+          }
+        },
+        {
+          "title": {
+            "cz": "Záloha navíc před každou změnou",
+            "en": "An extra backup before every change",
+            "de": "Zusätzliche Sicherung vor jeder Änderung",
+            "fr": "Une sauvegarde supplémentaire avant chaque changement",
+            "pl": "Dodatkowa kopia przed każdą zmianą"
+          },
+          "text": {
+            "cz": "Před nasazením nové verze vzniká další záloha. Kdyby vydání selhalo, data se vrátí do stavu těsně před ním.",
+            "en": "Another backup is made before a new version is deployed. If a release failed, the data returns to the state right before it.",
+            "de": "Vor der Bereitstellung einer neuen Version entsteht eine weitere Sicherung. Schlägt eine Veröffentlichung fehl, kehren die Daten zum Stand direkt davor zurück.",
+            "fr": "Une autre sauvegarde est créée avant le déploiement d'une nouvelle version. Si la mise en production échoue, les données reviennent à l'état juste avant.",
+            "pl": "Przed wdrożeniem nowej wersji powstaje kolejna kopia. Gdyby wydanie się nie powiodło, dane wracają do stanu tuż sprzed niego."
+          }
+        },
+        {
+          "title": {
+            "cz": "Kopie mimo server",
+            "en": "A copy off the server",
+            "de": "Kopie außerhalb des Servers",
+            "fr": "Une copie hors du serveur",
+            "pl": "Kopia poza serwerem"
+          },
+          "text": {
+            "cz": "Zálohy se mohou automaticky kopírovat i na oddělený záložní server, kam je povolený jen zápis do jedné složky. Ztráta nebo napadení hlavního serveru tak nezničí i zálohy.",
+            "en": "Backups can also be copied automatically to a separate backup server that only allows writing into one folder. Losing or compromising the main server therefore does not destroy the backups too.",
+            "de": "Sicherungen können zusätzlich automatisch auf einen separaten Backup-Server kopiert werden, auf dem nur das Schreiben in einen Ordner erlaubt ist. Ein Verlust oder Angriff auf den Hauptserver zerstört so nicht auch die Sicherungen.",
+            "fr": "Les sauvegardes peuvent aussi être copiées automatiquement sur un serveur de sauvegarde séparé, qui n'autorise que l'écriture dans un seul dossier. La perte ou la compromission du serveur principal ne détruit donc pas les sauvegardes.",
+            "pl": "Kopie mogą być też automatycznie przesyłane na oddzielny serwer zapasowy, który pozwala tylko na zapis do jednego folderu. Utrata lub atak na główny serwer nie zniszczy więc również kopii."
+          }
+        },
+        {
+          "title": {
+            "cz": "Hlídané stáří a lhůta 14 dní",
+            "en": "Watched age and 14-day retention",
+            "de": "Überwachtes Alter und 14 Tage Aufbewahrung",
+            "fr": "Âge surveillé et conservation de 14 jours",
+            "pl": "Pilnowany wiek i przechowywanie 14 dni"
+          },
+          "text": {
+            "cz": "Pokud je nejnovější záloha starší než 26 hodin, Stav systému hlásí chybu. Zálohy uchováváme 14 dní – obsahují osobní údaje, a proto je nedržíme déle, než je potřeba.",
+            "en": "If the newest backup is older than 26 hours, System status reports an error. We keep backups for 14 days – they contain personal data, so we do not keep them longer than needed.",
+            "de": "Ist die neueste Sicherung älter als 26 Stunden, meldet der Systemstatus einen Fehler. Sicherungen bewahren wir 14 Tage auf – sie enthalten personenbezogene Daten, deshalb nicht länger als nötig.",
+            "fr": "Si la sauvegarde la plus récente a plus de 26 heures, l'état du système signale une erreur. Nous conservons les sauvegardes 14 jours – elles contiennent des données personnelles, nous ne les gardons donc pas plus longtemps que nécessaire.",
+            "pl": "Jeśli najnowsza kopia jest starsza niż 26 godzin, Stan systemu zgłasza błąd. Kopie przechowujemy 14 dni – zawierają dane osobowe, dlatego nie trzymamy ich dłużej, niż to konieczne."
+          }
+        }
+      ]
+    },
+    {
+      "key": "security-monitoring",
+      "heading": {
+        "cz": "Bezpečnostní monitoring",
+        "en": "Security monitoring",
+        "de": "Sicherheitsmonitoring",
+        "fr": "Surveillance de la sécurité",
+        "pl": "Monitoring bezpieczeństwa"
+      },
+      "text": {
+        "cz": "Systém zaznamenává, kdo a jak se ho pokouší zneužít. Podezřelou aktivitu vidíte v administraci (Core → Bezpečnostní monitoring).",
+        "en": "The system records who tries to misuse it and how. You see suspicious activity in the administration (Core → Security monitoring).",
+        "de": "Das System zeichnet auf, wer es auf welche Weise zu missbrauchen versucht. Verdächtige Aktivitäten sehen Sie in der Administration (Core → Sicherheitsmonitoring).",
+        "fr": "Le système enregistre qui tente de l'utiliser abusivement et comment. Vous voyez l'activité suspecte dans l'administration (Core → Surveillance de la sécurité).",
+        "pl": "System rejestruje, kto i w jaki sposób próbuje go nadużyć. Podejrzaną aktywność widzisz w panelu (Core → Monitoring bezpieczeństwa)."
+      },
+      "items": [
+        {
+          "title": {
+            "cz": "Pokusy o průnik pod dohledem",
+            "en": "Intrusion attempts under watch",
+            "de": "Einbruchsversuche im Blick",
+            "fr": "Tentatives d'intrusion sous surveillance",
+            "pl": "Próby włamania pod nadzorem"
+          },
+          "text": {
+            "cz": "Zapisujeme neúspěšná přihlášení, pokusy o vložení škodlivého kódu, skenování serveru i známé útočné nástroje. Tisíce pokusů jednoho útočníka se sloučí do několika přehledných záznamů.",
+            "en": "We record failed sign-ins, attempts to inject malicious code, scans of the server and known attack tools. Thousands of attempts by one attacker are merged into a few clear records.",
+            "de": "Wir erfassen fehlgeschlagene Anmeldungen, Versuche, Schadcode einzuschleusen, Scans des Servers und bekannte Angriffswerkzeuge. Tausende Versuche eines Angreifers werden zu wenigen übersichtlichen Einträgen zusammengefasst.",
+            "fr": "Nous enregistrons les connexions échouées, les tentatives d'injection de code malveillant, les scans du serveur et les outils d'attaque connus. Des milliers de tentatives d'un même attaquant sont regroupées en quelques entrées claires.",
+            "pl": "Rejestrujemy nieudane logowania, próby wstrzyknięcia złośliwego kodu, skanowanie serwera i znane narzędzia ataku. Tysiące prób jednego atakującego łączą się w kilka przejrzystych wpisów."
+          }
+        },
+        {
+          "title": {
+            "cz": "Okamžité upozornění",
+            "en": "Immediate alerts",
+            "de": "Sofortige Warnung",
+            "fr": "Alerte immédiate",
+            "pl": "Natychmiastowe ostrzeżenie"
+          },
+          "text": {
+            "cz": "Při kritické události, například pokusu o uhodnutí hesla nebo zneužití přihlášení, odejde správci e-mail. Stejně tak když jedna adresa opakovaně zkouší vložit útočný kód.",
+            "en": "On a critical event, for example an attempt to guess a password or to misuse a session, the administrator gets an e-mail. The same happens when one address keeps trying to inject attack code.",
+            "de": "Bei einem kritischen Ereignis, etwa dem Versuch, ein Passwort zu erraten oder eine Sitzung zu missbrauchen, erhält der Administrator eine E-Mail. Ebenso, wenn eine Adresse wiederholt versucht, Angriffscode einzuschleusen.",
+            "fr": "Lors d'un événement critique, par exemple une tentative de deviner un mot de passe ou de détourner une session, l'administrateur reçoit un e-mail. De même lorsqu'une adresse essaie à plusieurs reprises d'injecter du code d'attaque.",
+            "pl": "Przy krytycznym zdarzeniu, np. próbie odgadnięcia hasła lub przejęcia sesji, administrator dostaje e-mail. Tak samo, gdy jeden adres wielokrotnie próbuje wstrzyknąć kod ataku."
+          }
+        },
+        {
+          "title": {
+            "cz": "Formuláře chráněné neviditelně",
+            "en": "Forms protected invisibly",
+            "de": "Unsichtbar geschützte Formulare",
+            "fr": "Des formulaires protégés de façon invisible",
+            "pl": "Formularze chronione niewidocznie"
+          },
+          "text": {
+            "cz": "Kontaktní a další veřejné formuláře chrání neviditelná kontrola proti robotům, past na roboty a limity odeslání. Skuteční návštěvníci nic navíc neklikají.",
+            "en": "The contact form and other public forms are protected by an invisible bot check, a bot trap and sending limits. Real visitors do not have to click anything extra.",
+            "de": "Das Kontaktformular und weitere öffentliche Formulare schützen eine unsichtbare Bot-Prüfung, eine Bot-Falle und Sendelimits. Echte Besucher müssen nichts zusätzlich anklicken.",
+            "fr": "Le formulaire de contact et les autres formulaires publics sont protégés par une vérification anti-robots invisible, un piège à robots et des limites d'envoi. Les vrais visiteurs n'ont rien de plus à cliquer.",
+            "pl": "Formularz kontaktowy i inne publiczne formularze chroni niewidoczna kontrola antybotowa, pułapka na boty i limity wysyłania. Prawdziwi odwiedzający nie muszą nic dodatkowo klikać."
+          }
+        },
+        {
+          "title": {
+            "cz": "Žádná data třetím stranám",
+            "en": "No data to third parties",
+            "de": "Keine Daten an Dritte",
+            "fr": "Aucune donnée transmise à des tiers",
+            "pl": "Żadnych danych dla stron trzecich"
+          },
+          "text": {
+            "cz": "Odkud IP adresa pochází, určujeme z databáze uložené přímo na našem serveru – adresy nikam neodcházejí. Záznamy se po nastavené lhůtě samy mažou.",
+            "en": "Where an IP address comes from is determined from a database stored right on our server – the addresses go nowhere. The records delete themselves after the set period.",
+            "de": "Woher eine IP-Adresse stammt, ermitteln wir aus einer Datenbank direkt auf unserem Server – die Adressen gehen nirgendwohin. Die Einträge löschen sich nach der eingestellten Frist selbst.",
+            "fr": "L'origine d'une adresse IP est déterminée à partir d'une base de données stockée directement sur notre serveur – les adresses ne partent nulle part. Les entrées se suppriment d'elles-mêmes après le délai fixé.",
+            "pl": "Skąd pochodzi adres IP, ustalamy z bazy danych zapisanej bezpośrednio na naszym serwerze – adresy nigdzie nie trafiają. Wpisy same usuwają się po ustalonym czasie."
+          }
+        }
+      ]
+    },
+    {
+      "key": "access",
+      "heading": {
+        "cz": "Přístup do administrace",
+        "en": "Access to the administration",
+        "de": "Zugang zur Administration",
+        "fr": "Accès à l'administration",
+        "pl": "Dostęp do panelu administracyjnego"
+      },
+      "text": {
+        "cz": "Administrace je klíčem k celému systému. Proto má přihlášení několik stupňů a každý účet smí jen to, co skutečně potřebuje.",
+        "en": "The administration is the key to the whole system. That is why sign-in has several steps and every account may do only what it really needs.",
+        "de": "Die Administration ist der Schlüssel zum ganzen System. Deshalb hat die Anmeldung mehrere Stufen und jedes Konto darf nur das, was es wirklich braucht.",
+        "fr": "L'administration est la clé de tout le système. C'est pourquoi la connexion comporte plusieurs étapes et chaque compte ne peut faire que ce dont il a réellement besoin.",
+        "pl": "Panel administracyjny to klucz do całego systemu. Dlatego logowanie ma kilka etapów, a każde konto może tylko to, czego naprawdę potrzebuje."
+      },
+      "items": [
+        {
+          "title": {
+            "cz": "Dvoufaktorové ověření",
+            "en": "Two-factor authentication",
+            "de": "Zwei-Faktor-Authentifizierung",
+            "fr": "Authentification à deux facteurs",
+            "pl": "Uwierzytelnianie dwuskładnikowe"
+          },
+          "text": {
+            "cz": "Kromě hesla lze vyžadovat jednorázový kód z e-mailu. Pro správce systému je dvoufaktorové ověření povinné.",
+            "en": "Besides the password, a one-time code from an e-mail can be required. Two-factor authentication is mandatory for system administrators.",
+            "de": "Zusätzlich zum Passwort kann ein Einmalcode per E-Mail verlangt werden. Für Systemadministratoren ist die Zwei-Faktor-Authentifizierung Pflicht.",
+            "fr": "En plus du mot de passe, un code à usage unique envoyé par e-mail peut être exigé. Pour les administrateurs système, l'authentification à deux facteurs est obligatoire.",
+            "pl": "Oprócz hasła można wymagać jednorazowego kodu z e-maila. Dla administratorów systemu uwierzytelnianie dwuskładnikowe jest obowiązkowe."
+          }
+        },
+        {
+          "title": {
+            "cz": "Role a oprávnění",
+            "en": "Roles and permissions",
+            "de": "Rollen und Berechtigungen",
+            "fr": "Rôles et autorisations",
+            "pl": "Role i uprawnienia"
+          },
+          "text": {
+            "cz": "U každého účtu nastavíte, které části administrace vidí a co v nich smí měnit. Nikdo nemůže přidělit víc oprávnění, než má sám.",
+            "en": "For every account you set which parts of the administration it sees and what it may change there. Nobody can grant more permissions than they have themselves.",
+            "de": "Für jedes Konto legen Sie fest, welche Teile der Administration es sieht und was es dort ändern darf. Niemand kann mehr Berechtigungen vergeben, als er selbst hat.",
+            "fr": "Pour chaque compte, vous définissez quelles parties de l'administration il voit et ce qu'il peut y modifier. Personne ne peut attribuer plus d'autorisations qu'il n'en a lui-même.",
+            "pl": "Dla każdego konta ustawiasz, które części panelu widzi i co może w nich zmieniać. Nikt nie może nadać więcej uprawnień, niż sam posiada."
+          }
+        },
+        {
+          "title": {
+            "cz": "Potvrzení heslem u citlivých akcí",
+            "en": "Password confirmation for sensitive actions",
+            "de": "Passwortbestätigung bei sensiblen Aktionen",
+            "fr": "Confirmation par mot de passe pour les actions sensibles",
+            "pl": "Potwierdzenie hasłem przy wrażliwych akcjach"
+          },
+          "text": {
+            "cz": "Přidání správce, změna pravidel přístupu nebo vysypání koše vyžadují znovu zadat heslo. Ukradené přihlášení samo o sobě tyto kroky neumožní.",
+            "en": "Adding an administrator, changing the access rules or emptying the trash require the password again. A stolen session alone does not allow these steps.",
+            "de": "Das Hinzufügen eines Administrators, die Änderung der Zugangsregeln oder das Leeren des Papierkorbs erfordern die erneute Eingabe des Passworts. Eine gestohlene Sitzung allein ermöglicht diese Schritte nicht.",
+            "fr": "L'ajout d'un administrateur, la modification des règles d'accès ou le vidage de la corbeille exigent de saisir à nouveau le mot de passe. Une session volée ne permet pas à elle seule ces actions.",
+            "pl": "Dodanie administratora, zmiana zasad dostępu czy opróżnienie kosza wymagają ponownego podania hasła. Samo przejęcie sesji nie pozwoli na te kroki."
+          }
+        },
+        {
+          "title": {
+            "cz": "Hlídané relace",
+            "en": "Watched sessions",
+            "de": "Überwachte Sitzungen",
+            "fr": "Sessions surveillées",
+            "pl": "Pilnowane sesje"
+          },
+          "text": {
+            "cz": "Přihlášení vyprší po nečinnosti a nejpozději po 30 dnech. Změna hesla nebo e-mailu odhlásí ostatní zařízení a přístup lze omezit jen na e-mailové adresy vaší firmy.",
+            "en": "A sign-in expires after inactivity and after 30 days at the latest. Changing the password or e-mail signs out the other devices, and access can be limited to the e-mail addresses of your company.",
+            "de": "Eine Anmeldung läuft nach Inaktivität und spätestens nach 30 Tagen ab. Eine Änderung von Passwort oder E-Mail meldet die anderen Geräte ab, und der Zugang lässt sich auf die E-Mail-Adressen Ihres Unternehmens beschränken.",
+            "fr": "Une connexion expire après une période d'inactivité et au plus tard après 30 jours. Le changement du mot de passe ou de l'e-mail déconnecte les autres appareils, et l'accès peut être limité aux adresses e-mail de votre entreprise.",
+            "pl": "Logowanie wygasa po okresie bezczynności i najpóźniej po 30 dniach. Zmiana hasła lub e-maila wylogowuje inne urządzenia, a dostęp można ograniczyć do adresów e-mail Twojej firmy."
+          }
+        }
+      ]
+    },
+    {
+      "key": "audit",
+      "heading": {
+        "cz": "Záznam změn a historie",
+        "en": "Record of changes and history",
+        "de": "Änderungsprotokoll und Verlauf",
+        "fr": "Journal des modifications et historique",
+        "pl": "Rejestr zmian i historia"
+      },
+      "text": {
+        "cz": "V systému je vždy dohledatelné, kdo co udělal a kdy. Pomáhá to při řešení chyb, nejasností i auditů.",
+        "en": "In the system it is always traceable who did what and when. This helps when solving errors, unclear situations and audits.",
+        "de": "Im System lässt sich immer nachvollziehen, wer was wann getan hat. Das hilft bei Fehlern, Unklarheiten und Audits.",
+        "fr": "Dans le système, il est toujours possible de retrouver qui a fait quoi et quand. Cela aide à résoudre les erreurs, les incertitudes et les audits.",
+        "pl": "W systemie zawsze można ustalić, kto co zrobił i kiedy. Pomaga to w rozwiązywaniu błędów, niejasności i audytach."
+      },
+      "items": [
+        {
+          "title": {
+            "cz": "Log každé akce",
+            "en": "A log of every action",
+            "de": "Ein Protokoll jeder Aktion",
+            "fr": "Un journal de chaque action",
+            "pl": "Dziennik każdej akcji"
+          },
+          "text": {
+            "cz": "Každá změna v administraci se zapisuje do logu své části systému – kdo, co a kdy. Hesla a přístupové klíče se do logu nikdy nedostanou.",
+            "en": "Every change in the administration is written to the log of its part of the system – who, what and when. Passwords and access keys never get into the log.",
+            "de": "Jede Änderung in der Administration wird im Protokoll ihres Systembereichs festgehalten – wer, was und wann. Passwörter und Zugangsschlüssel gelangen nie ins Protokoll.",
+            "fr": "Chaque modification dans l'administration est enregistrée dans le journal de sa partie du système – qui, quoi et quand. Les mots de passe et les clés d'accès n'y figurent jamais.",
+            "pl": "Każda zmiana w panelu zapisywana jest w dzienniku swojej części systemu – kto, co i kiedy. Hasła i klucze dostępu nigdy do dziennika nie trafiają."
+          }
+        },
+        {
+          "title": {
+            "cz": "Historie každého záznamu",
+            "en": "History of every record",
+            "de": "Verlauf jedes Datensatzes",
+            "fr": "Historique de chaque enregistrement",
+            "pl": "Historia każdego rekordu"
+          },
+          "text": {
+            "cz": "U záznamů vidíte, kdo je vytvořil a kdo je naposledy upravil, včetně historie jejich změn.",
+            "en": "For records you see who created them and who last edited them, including the history of their changes.",
+            "de": "Bei Datensätzen sehen Sie, wer sie erstellt und wer sie zuletzt bearbeitet hat, einschließlich des Verlaufs ihrer Änderungen.",
+            "fr": "Pour les enregistrements, vous voyez qui les a créés et qui les a modifiés en dernier, ainsi que l'historique de leurs modifications.",
+            "pl": "Przy rekordach widzisz, kto je utworzył i kto ostatnio edytował, łącznie z historią ich zmian."
+          }
+        },
+        {
+          "title": {
+            "cz": "Koš místo okamžitého smazání",
+            "en": "Trash instead of instant deletion",
+            "de": "Papierkorb statt sofortigem Löschen",
+            "fr": "Une corbeille au lieu de la suppression immédiate",
+            "pl": "Kosz zamiast natychmiastowego usunięcia"
+          },
+          "text": {
+            "cz": "Smazaný záznam se nejdřív přesune do koše, odkud ho lze obnovit. Definitivně zmizí až po vysypání koše.",
+            "en": "A deleted record first moves to the trash, from where it can be restored. It disappears for good only when the trash is emptied.",
+            "de": "Ein gelöschter Datensatz landet zuerst im Papierkorb, aus dem er wiederhergestellt werden kann. Endgültig verschwindet er erst, wenn der Papierkorb geleert wird.",
+            "fr": "Un enregistrement supprimé passe d'abord dans la corbeille, d'où il peut être restauré. Il disparaît définitivement seulement quand la corbeille est vidée.",
+            "pl": "Usunięty rekord najpierw trafia do kosza, skąd można go przywrócić. Znika na dobre dopiero po opróżnieniu kosza."
+          }
+        },
+        {
+          "title": {
+            "cz": "Přehledné nástěnky",
+            "en": "Clear dashboards",
+            "de": "Übersichtliche Dashboards",
+            "fr": "Des tableaux de bord clairs",
+            "pl": "Przejrzyste pulpity"
+          },
+          "text": {
+            "cz": "Nástěnky administrace ukazují přihlášení, změny a chyby za zvolené období až po celou historii. Neobvyklé dění je tak vidět na první pohled.",
+            "en": "The dashboards of the administration show sign-ins, changes and errors over a chosen period, up to the whole history. Unusual activity is visible at first glance.",
+            "de": "Die Dashboards der Administration zeigen Anmeldungen, Änderungen und Fehler für einen gewählten Zeitraum bis hin zur gesamten Historie. Ungewöhnliche Vorgänge sind so auf den ersten Blick sichtbar.",
+            "fr": "Les tableaux de bord de l'administration montrent les connexions, les modifications et les erreurs sur une période choisie, jusqu'à tout l'historique. Une activité inhabituelle se voit au premier coup d'œil.",
+            "pl": "Pulpity panelu pokazują logowania, zmiany i błędy za wybrany okres, aż po całą historię. Nietypowe zdarzenia widać na pierwszy rzut oka."
+          }
+        }
+      ]
+    },
+    {
+      "key": "gdpr",
+      "heading": {
+        "cz": "Osobní údaje a GDPR v praxi",
+        "en": "Personal data and GDPR in practice",
+        "de": "Personenbezogene Daten und DSGVO in der Praxis",
+        "fr": "Données personnelles et RGPD en pratique",
+        "pl": "Dane osobowe i RODO w praktyce"
+      },
+      "text": {
+        "cz": "Ochrana osobních údajů není jen text v zásadách – je zabudovaná do toho, jak systém s daty pracuje.",
+        "en": "Protecting personal data is not just text in a policy – it is built into how the system works with data.",
+        "de": "Datenschutz ist nicht nur ein Text in der Erklärung – er ist in die Art eingebaut, wie das System mit Daten arbeitet.",
+        "fr": "La protection des données personnelles n'est pas qu'un texte dans une politique – elle est intégrée à la façon dont le système traite les données.",
+        "pl": "Ochrona danych osobowych to nie tylko tekst w polityce – jest wbudowana w sposób, w jaki system pracuje z danymi."
+      },
+      "items": [
+        {
+          "title": {
+            "cz": "Data na serveru v EU",
+            "en": "Data on a server in the EU",
+            "de": "Daten auf einem Server in der EU",
+            "fr": "Des données sur un serveur dans l'UE",
+            "pl": "Dane na serwerze w UE"
+          },
+          "text": {
+            "cz": "Systém běží na serveru v České republice. Data, zálohy i bezpečnostní záznamy zůstávají v Evropské unii.",
+            "en": "The system runs on a server in the Czech Republic. Data, backups and security records stay in the European Union.",
+            "de": "Das System läuft auf einem Server in der Tschechischen Republik. Daten, Sicherungen und Sicherheitseinträge bleiben in der Europäischen Union.",
+            "fr": "Le système fonctionne sur un serveur en République tchèque. Les données, les sauvegardes et les journaux de sécurité restent dans l'Union européenne.",
+            "pl": "System działa na serwerze w Czechach. Dane, kopie zapasowe i wpisy bezpieczeństwa pozostają w Unii Europejskiej."
+          }
+        },
+        {
+          "title": {
+            "cz": "Automatické mazání po lhůtách",
+            "en": "Automatic deletion after set periods",
+            "de": "Automatisches Löschen nach Fristen",
+            "fr": "Suppression automatique après des délais",
+            "pl": "Automatyczne usuwanie po terminach"
+          },
+          "text": {
+            "cz": "Žádosti o práci se mažou po 6 měsících, poptávky po 2 letech a záznamy souhlasu s cookies po 3 letech. Lhůty si můžete upravit v administraci.",
+            "en": "Job applications are deleted after 6 months, inquiries after 2 years and records of cookie consent after 3 years. You can adjust the periods in the administration.",
+            "de": "Bewerbungen werden nach 6 Monaten gelöscht, Anfragen nach 2 Jahren und Nachweise der Cookie-Einwilligung nach 3 Jahren. Die Fristen können Sie in der Administration anpassen.",
+            "fr": "Les candidatures sont supprimées après 6 mois, les demandes après 2 ans et les preuves de consentement aux cookies après 3 ans. Vous pouvez ajuster ces délais dans l'administration.",
+            "pl": "Aplikacje o pracę usuwane są po 6 miesiącach, zapytania po 2 latach, a zapisy zgody na cookies po 3 latach. Terminy możesz zmienić w panelu."
+          }
+        },
+        {
+          "title": {
+            "cz": "Doložitelný souhlas s cookies",
+            "en": "Provable cookie consent",
+            "de": "Nachweisbare Cookie-Einwilligung",
+            "fr": "Un consentement aux cookies prouvable",
+            "pl": "Udokumentowana zgoda na cookies"
+          },
+          "text": {
+            "cz": "Každé rozhodnutí návštěvníka o cookies se uloží jako doklad – s verzí a kategoriemi, ale bez IP adresy.",
+            "en": "Every visitor's decision about cookies is stored as proof – with the version and categories, but without the IP address.",
+            "de": "Jede Entscheidung eines Besuchers zu Cookies wird als Nachweis gespeichert – mit Version und Kategorien, aber ohne IP-Adresse.",
+            "fr": "Chaque décision d'un visiteur concernant les cookies est enregistrée comme preuve – avec la version et les catégories, mais sans l'adresse IP.",
+            "pl": "Każda decyzja odwiedzającego dotycząca cookies zapisywana jest jako dowód – z wersją i kategoriami, ale bez adresu IP."
+          }
+        },
+        {
+          "title": {
+            "cz": "Soubory bez skrytých metadat",
+            "en": "Files without hidden metadata",
+            "de": "Dateien ohne versteckte Metadaten",
+            "fr": "Des fichiers sans métadonnées cachées",
+            "pl": "Pliki bez ukrytych metadanych"
+          },
+          "text": {
+            "cz": "Nahrané fotky se na serveru překódují a zahodí se z nich metadata, například poloha GPS nebo typ zařízení.",
+            "en": "Uploaded photos are re-encoded on the server and their metadata, such as the GPS location or the type of device, is discarded.",
+            "de": "Hochgeladene Fotos werden auf dem Server neu kodiert und ihre Metadaten, etwa der GPS-Standort oder der Gerätetyp, werden verworfen.",
+            "fr": "Les photos téléversées sont réencodées sur le serveur et leurs métadonnées, comme la position GPS ou le type d'appareil, sont supprimées.",
+            "pl": "Przesłane zdjęcia są na serwerze ponownie kodowane, a ich metadane, np. lokalizacja GPS czy typ urządzenia, są usuwane."
+          }
+        }
+      ]
+    },
+    {
+      "key": "infrastructure",
+      "heading": {
+        "cz": "Server a infrastruktura",
+        "en": "Server and infrastructure",
+        "de": "Server und Infrastruktur",
+        "fr": "Serveur et infrastructure",
+        "pl": "Serwer i infrastruktura"
+      },
+      "text": {
+        "cz": "Každý klient má vlastní server s oddělenou instalací. Jednotlivé části systému běží odděleně a do internetu je otevřené jen to nejnutnější.",
+        "en": "Every client has their own server with a separate installation. The parts of the system run separately and only what is necessary is open to the internet.",
+        "de": "Jeder Kunde hat einen eigenen Server mit einer getrennten Installation. Die Teile des Systems laufen getrennt, und zum Internet ist nur das Nötigste offen.",
+        "fr": "Chaque client dispose de son propre serveur avec une installation séparée. Les parties du système fonctionnent séparément et seul le strict nécessaire est ouvert sur Internet.",
+        "pl": "Każdy klient ma własny serwer z oddzielną instalacją. Poszczególne części systemu działają osobno, a do internetu otwarte jest tylko to, co niezbędne."
+      },
+      "items": [
+        {
+          "title": {
+            "cz": "Oddělené kontejnery",
+            "en": "Separate containers",
+            "de": "Getrennte Container",
+            "fr": "Des conteneurs séparés",
+            "pl": "Oddzielne kontenery"
+          },
+          "text": {
+            "cz": "Web, aplikace, fronta úloh, plánovač, databáze a cache běží každá ve vlastním kontejneru. Databáze nemá do internetu žádný port.",
+            "en": "The web server, the application, the job queue, the scheduler, the database and the cache each run in their own container. The database has no port open to the internet.",
+            "de": "Webserver, Anwendung, Job-Warteschlange, Planer, Datenbank und Cache laufen jeweils in einem eigenen Container. Die Datenbank hat keinen Port zum Internet.",
+            "fr": "Le serveur web, l'application, la file de tâches, le planificateur, la base de données et le cache fonctionnent chacun dans leur propre conteneur. La base de données n'a aucun port ouvert sur Internet.",
+            "pl": "Serwer WWW, aplikacja, kolejka zadań, harmonogram, baza danych i pamięć podręczna działają każda we własnym kontenerze. Baza danych nie ma żadnego portu otwartego do internetu."
+          }
+        },
+        {
+          "title": {
+            "cz": "Uzavřený firewall",
+            "en": "Closed firewall",
+            "de": "Geschlossene Firewall",
+            "fr": "Un pare-feu fermé",
+            "pl": "Zamknięta zapora"
+          },
+          "text": {
+            "cz": "Zvenku jsou otevřené jen porty pro web a zabezpečený vzdálený přístup. Na server se lze přihlásit jen kryptografickým klíčem a opakované pokusy se automaticky blokují.",
+            "en": "Only the ports for the web and for secure remote access are open from outside. Signing in to the server is possible only with a cryptographic key, and repeated attempts are blocked automatically.",
+            "de": "Von außen sind nur die Ports für das Web und für den sicheren Fernzugang offen. Die Anmeldung am Server ist nur mit einem kryptografischen Schlüssel möglich, wiederholte Versuche werden automatisch gesperrt.",
+            "fr": "Seuls les ports du web et de l'accès distant sécurisé sont ouverts de l'extérieur. La connexion au serveur n'est possible qu'avec une clé cryptographique, et les tentatives répétées sont bloquées automatiquement.",
+            "pl": "Z zewnątrz otwarte są tylko porty dla strony i bezpiecznego zdalnego dostępu. Logowanie na serwer możliwe jest wyłącznie kluczem kryptograficznym, a powtarzające się próby są automatycznie blokowane."
+          }
+        },
+        {
+          "title": {
+            "cz": "HTTPS automaticky",
+            "en": "HTTPS automatically",
+            "de": "HTTPS automatisch",
+            "fr": "HTTPS automatique",
+            "pl": "HTTPS automatycznie"
+          },
+          "text": {
+            "cz": "Certifikát pro šifrované spojení se vydává i obnovuje sám. Stav systému upozorní, kdyby do jeho vypršení zbývalo méně než 21 dní.",
+            "en": "The certificate for the encrypted connection is issued and renewed by itself. System status warns when fewer than 21 days remain until it expires.",
+            "de": "Das Zertifikat für die verschlüsselte Verbindung wird selbstständig ausgestellt und erneuert. Der Systemstatus warnt, wenn bis zum Ablauf weniger als 21 Tage bleiben.",
+            "fr": "Le certificat de la connexion chiffrée est émis et renouvelé automatiquement. L'état du système avertit lorsqu'il reste moins de 21 jours avant son expiration.",
+            "pl": "Certyfikat szyfrowanego połączenia jest wystawiany i odnawiany samodzielnie. Stan systemu ostrzega, gdy do jego wygaśnięcia zostaje mniej niż 21 dni."
+          }
+        },
+        {
+          "title": {
+            "cz": "Odolnost proti zahlcení",
+            "en": "Resistance to flooding",
+            "de": "Schutz vor Überlastung",
+            "fr": "Résistance à la surcharge",
+            "pl": "Odporność na przeciążenie"
+          },
+          "text": {
+            "cz": "Server omezuje počet spojení z jedné adresy a ukončí příliš dlouho čekající požadavky. Jeden útočník tak web ostatním nezahltí.",
+            "en": "The server limits the number of connections from one address and ends requests that wait too long. One attacker therefore cannot flood the website for everyone else.",
+            "de": "Der Server begrenzt die Zahl der Verbindungen von einer Adresse und beendet Anfragen, die zu lange warten. Ein einzelner Angreifer kann die Website so nicht für alle anderen lahmlegen.",
+            "fr": "Le serveur limite le nombre de connexions par adresse et met fin aux requêtes qui attendent trop longtemps. Un seul attaquant ne peut donc pas saturer le site pour tous les autres.",
+            "pl": "Serwer ogranicza liczbę połączeń z jednego adresu i kończy żądania, które czekają zbyt długo. Jeden atakujący nie przeciąży więc strony dla wszystkich pozostałych."
+          }
+        }
+      ]
+    }
+  ]
+}

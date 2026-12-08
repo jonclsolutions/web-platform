@@ -293,23 +293,24 @@ class TranslationTest extends TestCase
      * @description The public pages get the texts of a language complete: every key of Czech, a
      *   missing / empty text 'Cannot load text' (also without a file of the language) - never a
      *   Czech text; the editors get the stored texts (404 without a file).
-     * @input cz {home: {title, text}, items: [a, b]}; en {home: {title: Home, text: ''}, extra: X};
-     *   GET en / en?complete=1 / de?complete=1 / de
+     *   A flag (true / false - cells of the price table) is a value: it stays, also false.
+     * @input cz {home: {title, text}, items: [a, b], flags: {yes, no}}; en {home: {title: Home,
+     *   text: ''}, extra: X, flags: {yes: true, no: false}}; GET en / en?complete=1 / de?complete=1 / de
      * @output stored en; complete en {home: {Home, Cannot load text}, items: [Cannot…, Cannot…],
-     *   extra: X}; de all 'Cannot load text'; de 404
+     *   extra: X, flags: {true, false}}; de all 'Cannot load text'; de 404
      */
     public function test_public_texts_are_complete_without_another_language(): void
     {
         File::ensureDirectoryExists($this->file('web'));
-        File::put($this->file('web/cz.json'), json_encode(['home' => ['title' => 'Domů', 'text' => 'Text'], 'items' => ['a', 'b']]));
-        File::put($this->file('web/en.json'), json_encode(['home' => ['title' => 'Home', 'text' => ''], 'extra' => 'X']));
+        File::put($this->file('web/cz.json'), json_encode(['home' => ['title' => 'Domů', 'text' => 'Text'], 'items' => ['a', 'b'], 'flags' => ['yes' => true, 'no' => false]]));
+        File::put($this->file('web/en.json'), json_encode(['home' => ['title' => 'Home', 'text' => ''], 'extra' => 'X', 'flags' => ['yes' => true, 'no' => false]]));
         $missing = 'Cannot load text';
 
-        $this->getJson('/api/translations/web/en')->assertOk()->assertExactJson(['data' => ['home' => ['title' => 'Home', 'text' => ''], 'extra' => 'X']]);
+        $this->getJson('/api/translations/web/en')->assertOk()->assertExactJson(['data' => ['home' => ['title' => 'Home', 'text' => ''], 'extra' => 'X', 'flags' => ['yes' => true, 'no' => false]]]);
         $this->getJson('/api/translations/web/en?complete=1')->assertOk()
-            ->assertExactJson(['data' => ['home' => ['title' => 'Home', 'text' => $missing], 'extra' => 'X', 'items' => [$missing, $missing]]]);
+            ->assertExactJson(['data' => ['home' => ['title' => 'Home', 'text' => $missing], 'extra' => 'X', 'items' => [$missing, $missing], 'flags' => ['yes' => true, 'no' => false]]]);
         $this->getJson('/api/translations/web/de?complete=1')->assertOk()
-            ->assertExactJson(['data' => ['home' => ['title' => $missing, 'text' => $missing], 'items' => [$missing, $missing]]]);
+            ->assertExactJson(['data' => ['home' => ['title' => $missing, 'text' => $missing], 'items' => [$missing, $missing], 'flags' => ['yes' => $missing, 'no' => $missing]]]);
         $this->getJson('/api/translations/web/de')->assertStatus(404);
     }
 

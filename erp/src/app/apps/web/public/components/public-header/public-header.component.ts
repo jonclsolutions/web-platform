@@ -160,10 +160,7 @@ export class PublicHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private handleRouteChange(): void {
     if (this.isMobileView) return;
     const allLinks = this.navLinks.map(link => link.nativeElement);
-    const targetLink = allLinks.find(link => {
-      const linkRoute = link.getAttribute('routerLink');
-      return linkRoute && this.currentActiveRoute?.startsWith(linkRoute);
-    });
+    const targetLink = allLinks.find(link => this.linkMatches(link, this.currentActiveRoute));
 
     this.navLinks.forEach(link => {
       link.nativeElement.classList.remove('active', 'highlight-text', 'is-clicked-animating');
@@ -187,6 +184,21 @@ export class PublicHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       if (targetLink) targetLink.classList.add('active');
       this.cdr.detectChanges();
     }, this.INDICATOR_ANIMATION_DURATION);
+  }
+
+  /**
+   * @description Whether a menu link belongs to a URL (without the language). The home page has
+   *   two addresses: the root of the language (`/cs` → `/`, also with a query or fragment) is
+   *   the same page as `/home`, so it selects the link "Home".
+   * @param link Menu link with a `routerLink` attribute.
+   * @param route Current URL without the language prefix.
+   * @returns true when the URL starts with the route of the link.
+   */
+  private linkMatches(link: HTMLElement, route: string | null | undefined): boolean {
+    const linkRoute = link.getAttribute('routerLink');
+    if (!linkRoute || route == null) return false;
+    const path = /^\/?(?:[?#].*)?$/.test(route) ? '/home' : route;
+    return path.startsWith(linkRoute);
   }
 
   /**
@@ -247,14 +259,12 @@ export class PublicHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     const allLinks = this.navLinks.map(link => link.nativeElement);
     let targetLinkElement = allLinks.find(link =>
       (this.showIndicator || this.isAnimatingTransition)
-        ? link.getAttribute('routerLink') && this.currentActiveRoute?.startsWith(link.getAttribute('routerLink')!)
+        ? this.linkMatches(link, this.currentActiveRoute)
         : link.classList.contains('active')
     );
 
     if (!targetLinkElement) {
-      targetLinkElement = allLinks.find(link =>
-        link.getAttribute('routerLink') && stripLanguagePrefix(this.router.url).startsWith(link.getAttribute('routerLink')!)
-      );
+      targetLinkElement = allLinks.find(link => this.linkMatches(link, stripLanguagePrefix(this.router.url)));
     }
 
     if (targetLinkElement) {

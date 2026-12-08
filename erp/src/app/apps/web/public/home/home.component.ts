@@ -97,8 +97,8 @@ export class HomeComponent extends BasePublicComponent {
   /** Admin screenshot in the hero frame (1600 px; 2400 px for high-density screens). */
   readonly dashboardImg = 'assets/images/home/dashboard_sc_desktop-1600.webp';
   readonly dashboardSrcset = 'assets/images/home/dashboard_sc_desktop-1600.webp 1600w, assets/images/home/dashboard_sc_desktop-2400.webp 2400w';
-  /** Address shown in the hero browser bar – the site's own host. */
-  readonly heroDeviceUrl = `${this.document.location?.host ?? ''}/admin`;
+  /** Address shown in the hero browser bar – always the product address (the same on every installation, also locally). */
+  readonly heroDeviceUrl = 'www.jonclsolutions.com/admin';
 
   graphs_1: string = "assets/images/home/graphs_1.png";
   stats_1: string = "assets/images/home/stats_1.png";

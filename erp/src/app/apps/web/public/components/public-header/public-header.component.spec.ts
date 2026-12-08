@@ -142,6 +142,26 @@ describe('PublicHeaderComponent', () => {
   }));
 
   /**
+   * @description The root of a language (`/cs`, also with a query) is the home page: the link
+   *   "Home" is the active one on the first visit, not none.
+   * @input Initial URL '/cs' (no navigation event); then NavigationEnd '/cs?ref=x'; tick 440 each.
+   * @output /home active both times; /services not active.
+   */
+  it('selects Home on the root of a language', fakeAsync(() => {
+    spyOnProperty(router, 'url', 'get').and.returnValue('/cs');
+    create();
+    tick(500);
+    expect(link('/home').classList.contains('active')).toBeTrue();
+    expect(link('/services').classList.contains('active')).toBeFalse();
+
+    (router.events as Subject<RouterEvent>).next(new NavigationEnd(2, '/cs?ref=x', '/cs?ref=x'));
+    tick(440);
+    expect(link('/home').classList.contains('active')).toBeTrue();
+    fixture.destroy();
+    flush();
+  }));
+
+  /**
    * @description Scrolled header: smaller indicator and gap; a route without nav link hides it.
    * @input Active /contact, scrollY 150 + scroll event; then route '/other' + updateIndicatorPosition().
    * @output scrolled true, height 26px, translateX(318px) (3 × 100 + 3 × 6); hidden style for /other.

@@ -126,8 +126,9 @@ final class MissingTranslations
 
     /**
      * @description Texts of a language as the visitors get them: every key of Czech (the
-     *   structure), the texts of the language; a missing or empty text is MISSING_TEXT. Keys only
-     *   the language has stay. Never a text of another language.
+     *   structure), the texts of the language; a missing or empty text is MISSING_TEXT (a flag
+     *   true / false stays as it is). Keys only the language has stay. Never a text of another
+     *   language.
      * @param string $module Translation module.
      * @param array<mixed> $texts Stored texts of the language ([] when it has no file).
      * @return array<mixed>|null The completed texts, null when the module has no Czech file
@@ -155,7 +156,9 @@ final class MissingTranslations
             if (is_array($value)) {
                 $out[$key] = self::completeWith($value, is_array($own) ? $own : []);
             } else {
-                $out[$key] = is_scalar($own) && trim((string) $own) !== '' ? $own : self::MISSING_TEXT;
+                // A flag (true / false, e.g. a cell of the price table) is a value, not an empty
+                // text - (string) false is '' and would become MISSING_TEXT.
+                $out[$key] = is_bool($own) || (is_scalar($own) && trim((string) $own) !== '') ? $own : self::MISSING_TEXT;
             }
         }
 

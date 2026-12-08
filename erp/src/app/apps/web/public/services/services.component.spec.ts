@@ -5,7 +5,7 @@
  * @author JS
  * @created 2026
  * @description Unit tests of ServicesComponent: feature cards built from the translations, the pricing
- *   matrix (packages, features, cell types), tooltips and the workflow steps; the images of the
+ *   matrix (packages, features, cell types), tooltips and the workflow steps (one list with lines); the images of the
  *   media slots (default kept, an uploaded image shown).
  * @dependencies
  * - createPublicPageContext, PublicMediaService (override).
@@ -55,6 +55,25 @@ describe('ServicesComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Most used');
     expect(text).toContain('Prices without VAT');
+  });
+
+  /**
+   * @description The cooperation steps are one list for every width: 8 steps with an icon, the
+   *   number 01-08 and a line to the next step (none after the last one).
+   * @input Translations above (item_1 'Call', item_2 'Offer', the rest missing).
+   * @output 8 li.wf-step with an svg; numbers 01 … 08; 7 horizontal and 7 vertical lines; no
+   *   former desktop / mobile copy.
+   */
+  it('renders the cooperation steps once with lines between them', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const steps = root.querySelectorAll('ol.wf-track > li.wf-step');
+    expect(steps.length).toBe(8);
+    expect(root.querySelectorAll('.wf-node svg').length).toBe(8);
+    expect(Array.from(root.querySelectorAll('.wf-num')).map(n => n.textContent)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08']);
+    expect(root.querySelectorAll('.wf-line--x').length).toBe(7);
+    expect(root.querySelectorAll('.wf-line--y').length).toBe(7);
+    expect(steps[7].querySelector('.wf-line')).toBeNull();
+    expect(root.querySelector('.wf-desktop, .wf-mobile')).toBeNull();
   });
 
   /**

@@ -15,6 +15,7 @@
 namespace App\Apps\Web;
 
 use App\Apps\Web\Console\DemoWebDataCommand;
+use App\Apps\Web\Console\KbPlatformContentCommand;
 use App\Apps\Web\Http\Middleware\CheckWebActive;
 use App\Apps\Web\Services\WebDashboardSource;
 use App\Apps\Web\Services\WebAgendaSource;
@@ -114,10 +115,13 @@ final class WebApp extends AppManifest
         return [WebAgendaSource::class];
     }
 
-    /** @description See AppManifest::commands() - the demo data for a visual check (local installation only). */
+    /**
+     * @description See AppManifest::commands() - the demo data for a visual check (local installation
+     *   only) and the replacement of the knowledge base with the platform content.
+     */
     public function commands(): array
     {
-        return [DemoWebDataCommand::class];
+        return [DemoWebDataCommand::class, KbPlatformContentCommand::class];
     }
 
     /** @description See AppManifest::dashboardSources() - the metrics and the attention of the dashboard. */
