@@ -16,6 +16,8 @@
 #   Debian / PHP / Node.js / Caddy / MariaDB). A new PHP, Node.js or MariaDB version (8.6, 26,
 #   11.x) is a planned change, not a Dependabot update. The development image (dev/) is not
 #   pinned: its versions come from dev/.env of each workspace (equal to the hosting).
+# @note npm: Angular (@angular/*, @angular-devkit/*) has its own group - its packages are always
+#   updated together to the same version (they require each other's exact version).
 # @note The xlsx package comes from the SheetJS CDN (tarball URL) - Dependabot cannot update it,
 #   check https://cdn.sheetjs.com when the SheetJS release notes announce a fix.
 # =============================================================================
@@ -51,6 +53,12 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
     groups:
+      # Angular as one whole: its packages require the exact same version of each other
+      # (peer "21.2.27"), so a group that updates only some of them breaks `npm ci` (ERESOLVE,
+      # pull request #95). Listed first - Dependabot puts a package into the first matching group.
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*"]
+        update-types: ["minor", "patch"]
       npm-minor-patch:
         update-types: ["minor", "patch"]
 
