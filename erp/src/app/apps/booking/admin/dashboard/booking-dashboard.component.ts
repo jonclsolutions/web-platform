@@ -14,13 +14,13 @@
  *   months; the latest actions of the log (only with its permission). A reservation made or
  *   changed anywhere reloads the whole dashboard at once (instant updates, a burst once).
  * @dependencies ModuleDashboardComponent, DashboardListComponent, BOOKING_AUDIT_LOG,
- *   APP_ACTIVITY_FILTERS, DataHandler, PermissionService, AdminLocalizationService,
+ *   APP_ACTIVITY_FILTERS, DataHandler (getInBackground), PermissionService, AdminLocalizationService,
  *   AdminRealtimeService (booking.reservations.changed).
  */
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { debounceTime } from 'rxjs';
+import { Subscription, debounceTime } from 'rxjs';
 
 import { DataHandler } from '../../../../core/services/data-handler.service';
 import { PermissionService } from '../../../../core/auth/services/permission.service';
@@ -30,12 +30,31 @@ import { ModuleDashboardComponent } from '../../../../admin/components/dashboard
 import { DashboardListComponent, DashboardListRow } from '../../../../admin/components/dashboard/dashboard-list.component';
 import { APP_ACTIVITY_FILTERS } from '../../../../admin/components/dashboard/dashboard.models';
 import { BOOKING_AUDIT_LOG } from '../booking-logs.config';
-import { BookingReservation, formatWhen } from '../booking.models';
+import { formatWhen } from '../booking.models';
+
+/** @description One reservation of today (API booking/dashboard/today - only the columns shown). */
+export interface TodayReservation {
+  id: number;
+  starts_at: string;
+  ends_at: string;
+  name: string;
+  persons: number;
+  status: string;
+  event: { id: number; name: string; capacity_unit: string } | null;
+}
+
+/** @description Answer of today's reservations. */
+interface TodayAnswer {
+  items: TodayReservation[];
+  total: number;
+}
 
 /** Most reservations of today listed on the dashboard (the rest through the link). */
 export const TODAY_LIST_LIMIT = 12;
 /** A burst of signals reloads the dashboard once (ms). */
 export const TODAY_SIGNAL_DEBOUNCE_MS = 1500;
+/** Today's reservations that take place, from the earliest - only the columns shown (API BookingDashboardController). */
+export const TODAY_URL = 'booking/dashboard/today';
 /** Permission of the reservations (today's list). */
 const RESERVATIONS_PERMISSION = 'booking-reservations-view';
 /** Badge tone of a state of a reservation other than confirmed. */
@@ -57,10 +76,10 @@ export class BookingDashboardComponent implements OnInit {
   /** Log of the reservations (endpoint and labels of the activity). */
   readonly log = BOOKING_AUDIT_LOG;
   /**
-   * Filters of the activity: the log of the reservations has its own event types
-   * (reservation_created …), so the preset "changes of data" would hide them - all / errors.
+   * Filters of the activity of an application log (the preset "changes" counts the own event
+   * types of the reservations too - API BookingLog::changeEvents()).
    */
-  readonly activityFilters = APP_ACTIVITY_FILTERS.filter(f => f !== 'changes');
+  readonly activityFilters = APP_ACTIVITY_FILTERS;
 
   @ViewChild(ModuleDashboardComponent) dashboard?: ModuleDashboardComponent;
 
@@ -71,12 +90,16 @@ export class BookingDashboardComponent implements OnInit {
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
-  /** Today's reservations (null = not loaded yet). */
-  today: BookingReservation[] | null = null;
+  /** Today's reservations, at most TODAY_LIST_LIMIT (null = not loaded yet). */
+  today: TodayReservation[] | null = null;
+  /** Number of all of today's reservations (the link names it when some are not listed). */
+  todayTotal = 0;
   /** Rows of today's list (at most TODAY_LIST_LIMIT; null while loading) - built on each load / language. */
   todayRows: DashboardListRow[] | null = null;
   /** The last load of today's reservations failed. */
   todayFailed = false;
+  /** The load in flight (a newer one replaces it). */
+  private todayRequest: Subscription | null = null;
 
   constructor() {
     this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -104,14 +127,18 @@ export class BookingDashboardComponent implements OnInit {
     return this.permissionService.hasPermission(RESERVATIONS_PERMISSION);
   }
 
-  /** @description Loads today's reservations that take place, from the earliest. */
+  /**
+   * @description Loads today's reservations that take place, from the earliest - in the
+   *   background like the other parts (no overlay, no error dialog of a failed minute reload); a
+   *   newer load replaces the running one, so an older answer never overwrites a newer one.
+   */
   loadToday(): void {
     if (!this.canSeeToday) return;
-    this.dataHandler.getCollection<BookingReservation>('booking/reservations', {
-      preset: 'today', sort_by: 'starts_at', sort_direction: 'asc', no_pagination: 1,
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: rows => {
-        this.today = rows ?? [];
+    this.todayRequest?.unsubscribe();
+    this.todayRequest = this.dataHandler.getInBackground<TodayAnswer>(TODAY_URL).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: answer => {
+        this.today = Array.isArray(answer?.items) ? answer.items : [];
+        this.todayTotal = answer?.total ?? this.today.length;
         this.todayFailed = false;
         this.buildTodayRows();
         this.cd.markForCheck();
@@ -146,7 +173,7 @@ export class BookingDashboardComponent implements OnInit {
    *   ("Sauna · 3 os.").
    * @param reservation The reservation.
    */
-  private eventText(reservation: BookingReservation): string {
+  private eventText(reservation: TodayReservation): string {
     const event = reservation.event;
     if (!event) return '';
     return event.capacity_unit === 'persons' ? `${event.name} · ${this.t('today_persons').replace('{count}', String(reservation.persons))}` : event.name;
@@ -154,15 +181,14 @@ export class BookingDashboardComponent implements OnInit {
 
   /** @description Label of the link to the whole list ("Všech 14 dnešních" when some are not listed). */
   get todayAllLabel(): string {
-    const count = this.today?.length ?? 0;
-    return count > TODAY_LIST_LIMIT ? this.t('today_more').replace('{count}', String(count)) : this.t('today_all');
+    return this.todayTotal > (this.today?.length ?? 0) ? this.t('today_more').replace('{count}', String(this.todayTotal)) : this.t('today_all');
   }
 
   /**
    * @description Time of a reservation of today ("9:00–10:00").
    * @param reservation The reservation.
    */
-  timeOf(reservation: BookingReservation): string {
+  timeOf(reservation: TodayReservation): string {
     const time = new Intl.DateTimeFormat(this.i18n.getDateLocale(), { hour: 'numeric', minute: '2-digit' });
     return `${time.format(new Date(reservation.starts_at))}–${time.format(new Date(reservation.ends_at))}`;
   }
@@ -171,7 +197,7 @@ export class BookingDashboardComponent implements OnInit {
    * @description Full time of a reservation (the tooltip).
    * @param reservation The reservation.
    */
-  whenOf(reservation: BookingReservation): string {
+  whenOf(reservation: TodayReservation): string {
     return formatWhen(reservation.starts_at, reservation.ends_at, this.i18n.getDateLocale());
   }
 }

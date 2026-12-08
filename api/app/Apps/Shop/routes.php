@@ -17,6 +17,7 @@
  */
 
 use App\Http\Controllers\Api\Legal\PageTitleController;
+use App\Apps\Shop\Http\Controllers\ShopDashboardController;
 use App\Apps\Shop\Http\Controllers\ShopCategoryController;
 use App\Apps\Shop\Http\Controllers\ShopCheckoutController;
 use App\Apps\Shop\Http\Controllers\ShopCouponController;
@@ -155,6 +156,10 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             ->middleware('permission:shop-customers-update');
         Route::delete('customers/{id}', [ShopCustomerController::class, 'destroy'])
             ->middleware('permission:shop-customers-delete');
+
+        // The latest orders of the dashboard (only the columns it shows)
+        Route::get('dashboard/recent-orders', [ShopDashboardController::class, 'recentOrders'])
+            ->middleware(['permission:shop-orders-view', 'throttle:60,1,shop-dashboard-orders']);
 
         // Orders
         Route::prefix('orders')->group(function () {

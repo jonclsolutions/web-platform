@@ -30,7 +30,7 @@ describe('ProjectPortalDashboardComponent', () => {
     ctx = createAdminTestContext();
     // the state of the application (AppStatusService - the header): no application listed
     (ctx.dataHandler as any).get.and.returnValue(of([]));
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.callFake((url: string) =>
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.callFake((url: string) =>
       of(url.startsWith('core/dashboard/trends') ? { metrics: [], labels: [] } : url.startsWith('core/dashboard/attention') ? { items: [] } : []));
     await TestBed.configureTestingModule({ imports: [ProjectPortalDashboardComponent], providers: ctx.providers }).compileComponents();
     fixture = TestBed.createComponent(ProjectPortalDashboardComponent);
@@ -39,7 +39,7 @@ describe('ProjectPortalDashboardComponent', () => {
 
   /** @description Requested URLs of the quiet GET. */
   function urls(): string[] {
-    return (ctx.dataHandler.getQuietly as jasmine.Spy).calls.allArgs().map(args => args[0]);
+    return (ctx.dataHandler.getInBackground as jasmine.Spy).calls.allArgs().map(args => args[0]);
   }
 
   /**

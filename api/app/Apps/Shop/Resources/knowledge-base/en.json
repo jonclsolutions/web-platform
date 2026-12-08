@@ -165,7 +165,7 @@
                 },
                 {
                   "title": "Operation",
-                  "text": "Data changes - records created, edited, deleted and restored; Log entries - every row of the e-shop log; Errors - errors written to the log. All three have the filter Log area."
+                  "text": "Data changes - records created, edited, deleted and restored, payments, unpaid orders cancelled automatically and anonymised customers; Log entries - every row of the e-shop log; Errors - errors written to the log. All three have the filter Log area."
                 }
               ]
             },

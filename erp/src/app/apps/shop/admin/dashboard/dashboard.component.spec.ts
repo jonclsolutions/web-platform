@@ -16,7 +16,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
 
-import { DashboardComponent, RECENT_ORDERS_COUNT, RecentOrder } from './dashboard.component';
+import { DashboardComponent, RECENT_ORDERS_URL, RecentOrder } from './dashboard.component';
 import { ModuleDashboardComponent } from '../../../../admin/components/dashboard/module-dashboard.component';
 import { DashboardActivityComponent } from '../../../../admin/components/dashboard/dashboard-activity.component';
 import { DashboardListComponent } from '../../../../admin/components/dashboard/dashboard-list.component';
@@ -28,12 +28,12 @@ describe('Shop DashboardComponent', () => {
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<DashboardComponent>;
   let component: DashboardComponent;
-  const ORDERS_URL = `shop/orders?per_page=${RECENT_ORDERS_COUNT}&sort_by=created_at&sort_direction=desc`;
+  const ORDERS_URL = RECENT_ORDERS_URL;
 
-  /** @description Two latest orders: one with the buyer of the order, one with the account only. */
+  /** @description Two latest orders (only the columns of the dashboard - no contact of the buyer). */
   const orders: RecentOrder[] = [
-    { id: 7, order_number: '2026-0007', contact: { full_name: 'Eva Nová' }, customer: { full_name: 'Eva N.' }, status: 'pending', payment_status: 'pending', final_amount: '1284.40', created_at: '2026-12-07T09:30:00Z' },
-    { id: 6, order_number: '2026-0006', contact: null, customer: { full_name: 'Jan Malý' }, status: 'delivered', payment_status: 'paid', final_amount: 99, created_at: '2026-12-06T12:00:00Z' },
+    { id: 7, order_number: '2026-0007', buyer: 'Eva Nová', status: 'pending', payment_status: 'pending', final_amount: 1284.4, created_at: '2026-12-07T09:30:00Z' },
+    { id: 6, order_number: '2026-0006', buyer: 'Jan Malý', status: 'delivered', payment_status: 'paid', final_amount: 99, created_at: '2026-12-06T12:00:00Z' },
   ];
 
   /** @description Creates the dashboard with the granted permissions and the answer of the orders. */
@@ -43,7 +43,7 @@ describe('Shop DashboardComponent', () => {
     ctx.i18n.findValue.and.callFake((path: string) => (path.startsWith('shop-dashboard.') ? path : null));
     // the state of the application (AppStatusService - the header): no application listed
     (ctx.dataHandler as any).get.and.returnValue(of([]));
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.callFake((url: string) =>
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.callFake((url: string) =>
       url === ORDERS_URL ? answer
         : of(url.startsWith('core/dashboard/trends') ? { metrics: [], labels: [] } : url.startsWith('core/dashboard/attention') ? { items: [] } : []));
     await TestBed.configureTestingModule({ imports: [DashboardComponent], providers: ctx.providers }).compileComponents();
@@ -54,7 +54,7 @@ describe('Shop DashboardComponent', () => {
 
   /** @description Requested URLs of the quiet GET. */
   function urls(): string[] {
-    return (ctx.dataHandler.getQuietly as jasmine.Spy).calls.allArgs().map(args => args[0]);
+    return (ctx.dataHandler.getInBackground as jasmine.Spy).calls.allArgs().map(args => args[0]);
   }
 
   /**
@@ -76,8 +76,8 @@ describe('Shop DashboardComponent', () => {
   });
 
   /**
-   * @description The latest orders under the metrics: the buyer of the order first (else the
-   *   account), the date with the payment, the state as a badge, the amount in EUR, a link to the
+   * @description The latest orders under the metrics (from shop/dashboard/recent-orders): the
+   *   buyer, the date with the payment, the state as a badge, the amount in EUR, a link to the
    *   order; every reload of the dashboard loads them again.
    * @input Two orders; render; reloaded of the dashboard.
    * @output the list right after app-dashboard-trends; rows "#2026-0007" Eva Nová, meta with
@@ -121,11 +121,11 @@ describe('Shop DashboardComponent', () => {
   /**
    * @description Unusual rows: an unknown state (its raw value, a neutral badge), a buyer without
    *   a name, an amount that is not a number; an answer that is not a list is no rows.
-   * @input An order 'on_hold' without contact and customer, amount 'x'; then the answer null.
+   * @input An order 'on_hold' without a buyer, amount 'x'; then the answer null.
    * @output badge 'on_hold' neutral; text '—'; aside = 0 €; orders [] after null.
    */
   it('handles unusual orders', async () => {
-    await create('all', of([{ ...orders[0], status: 'on_hold', contact: null, customer: null, final_amount: 'x' }]));
+    await create('all', of([{ ...orders[0], status: 'on_hold', buyer: null, final_amount: 'x' }]));
     // the shop has no label of this state
     ctx.i18n.findValue.and.returnValue(null);
     component.loadOrders();
@@ -134,7 +134,7 @@ describe('Shop DashboardComponent', () => {
     expect(row.text).toBe('—');
     expect(row.aside).toBe(new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(0));
 
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of(null));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of(null));
     component.loadOrders();
     expect(component.orders).toEqual([]);
   });

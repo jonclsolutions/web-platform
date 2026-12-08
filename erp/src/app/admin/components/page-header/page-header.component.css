@@ -6,7 +6,8 @@
     @created: 2026
     @description: The single style of the admin page headers: Poppins title 1.6 rem / 700 (the
         global h1 font), muted subtitle, actions vertically centred with the title on the right;
-        on a phone the actions wrap under the title and the title is 1.3 rem.
+        on a phone the actions wrap under the title (a compact header keeps them beside it) and
+        the title is 1.3 rem.
     @dependencies: global colour variables (--color-zinc-*), global h1 font (styles.css)
 */
 
@@ -72,4 +73,9 @@
   .ph:has(> .ph-actions > app-page-help:only-child) { position: relative; flex-wrap: nowrap; align-items: flex-start; }
   .ph:has(> .ph-actions > app-page-help:only-child) .ph-text { flex: 1 1 auto; }
   .ph-actions:has(> app-page-help:only-child) { flex: 0 0 auto; min-height: 0; }
+  /* Compact header (the dashboards - a few small actions): one row, the long title and the
+     subtitle wrap in their column, the actions keep their width at the top right (audit D7). */
+  .ph--compact { flex-wrap: nowrap; align-items: flex-start; }
+  .ph--compact .ph-text { flex: 1 1 auto; }
+  .ph--compact .ph-actions { flex: 0 0 auto; flex-wrap: nowrap; min-height: 0; }
 }

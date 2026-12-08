@@ -19,6 +19,7 @@
  *   `permission`, `throttle`, `booking.active`.
  */
 
+use App\Apps\Booking\Http\Controllers\BookingDashboardController;
 use App\Apps\Booking\Http\Controllers\BookingEventController;
 use App\Apps\Booking\Http\Controllers\BookingLogController;
 use App\Apps\Booking\Http\Controllers\BookingMaintenanceController;
@@ -113,6 +114,11 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->prefix('booking')->group(
     // the times of the dialog of a new reservation (window ignored, full times included)
     Route::get('events/{id}/availability', [BookingEventController::class, 'availability'])
         ->whereNumber('id')->middleware('permission:booking-reservations-manage');
+
+    // ── booking/dashboard ────────────────────────────────────────────────────
+    // today's reservations of the dashboard (only the columns it shows)
+    Route::get('dashboard/today', [BookingDashboardController::class, 'today'])
+        ->middleware(['permission:booking-reservations-view', 'throttle:60,1,booking-dashboard-today']);
 
     // ── booking/reservations ─────────────────────────────────────────────────
     Route::get('reservations', [BookingReservationController::class, 'index'])

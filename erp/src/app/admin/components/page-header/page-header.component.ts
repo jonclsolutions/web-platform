@@ -15,7 +15,9 @@
  *     <app-action-menu-builder …></app-action-menu-builder>   (actions, right)
  *   </app-page-header>
  *   [help]="false" hides the help button (a page without its knowledge base page);
- *   [helpChapter]="'tab-' + activeTab" opens the manual at the chapter of the open tab.
+ *   [helpChapter]="'tab-' + activeTab" opens the manual at the chapter of the open tab;
+ *   [compact]="true" keeps the actions beside the title on a phone (a page with a few small
+ *   actions - the dashboards: the title wraps, the actions never move under it).
  * @dependencies PageHelpComponent (route data `help` of the page).
  */
 
@@ -39,4 +41,6 @@ export class PageHeaderComponent {
   @Input() help = true;
   /** Chapter of the manual page for the open part of the page (e.g. `tab-faq`), null = the top. */
   @Input() helpChapter: string | null = null;
+  /** Phone: the actions stay beside the title, the title wraps (default: they may wrap under it). */
+  @Input() compact = false;
 }

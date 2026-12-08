@@ -17,6 +17,7 @@
 
 namespace Tests\Apps\Shop\Feature;
 
+use App\Apps\Shop\Http\Controllers\ShopDashboardController;
 use App\Apps\Shop\Models\ShopLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -142,5 +143,54 @@ class ShopDashboardTest extends TestCase
         $this->assertSame([2, '/admin/shop/orders?preset=open'], [$items['orders_open']['count'], $items['orders_open']['link']]);
         $this->assertSame([1, '/admin/shop/products?preset=low_stock'], [$items['low_stock']['count'], $items['low_stock']['link']]);
         $this->assertSame([1, 'danger'], [$items['errors_recent']['count'], $items['errors_recent']['severity']]);
+    }
+
+    /**
+     * @description The latest orders of the dashboard: the newest LIMIT orders (not the deleted
+     *   ones) with only the columns shown - the name of the buyer as given for the order (else of
+     *   the account), never the e-mail, the phone or the address (GDPR).
+     * @input Orders-view only; LIMIT + 1 orders one hour apart (the newest with a snapshot "Eva
+     *   Nová" and her e-mail and phone; the second of the account "Jan Malý" without a snapshot);
+     *   a deleted newest one.
+     * @output LIMIT items, newest first, the deleted one missing; keys id, order_number, buyer,
+     *   status, payment_status, final_amount, created_at; buyer "Eva Nová" / "Jan Malý"; amount a
+     *   number; no e-mail or phone anywhere in the answer.
+     */
+    public function test_latest_orders(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-view']));
+        $ids = [];
+        for ($i = ShopDashboardController::LIMIT; $i >= 0; $i--) {
+            $attributes = $i === 0 ? ['customer_first_name' => 'Eva', 'customer_last_name' => 'Nová', 'customer_email' => 'eva@example.com', 'customer_phone' => '+420 777 111 222', 'final_amount' => 1284.4] : [];
+            $customer = $i === 1 ? $this->customer(['first_name' => 'Jan', 'last_name' => 'Malý', 'email' => 'jan@example.com', 'phone' => '+420 777 333 444']) : null;
+            $order = $this->order($customer, $attributes);
+            DB::table('shop_orders')->where('id', $order->id)->update(['created_at' => Carbon::now()->subHours($i + 1)]);
+            $ids[] = $order->id;
+        }
+        $deleted = $this->order();
+        $deleted->delete();
+
+        $response = $this->getJson('/api/shop/dashboard/recent-orders')->assertOk();
+        $data = $response->json('data');
+        $this->assertSame(array_slice(array_reverse($ids), 0, ShopDashboardController::LIMIT), array_column($data, 'id'));
+        $this->assertSame(['id', 'order_number', 'buyer', 'status', 'payment_status', 'final_amount', 'created_at'], array_keys($data[0]));
+        $this->assertSame(['Eva Nová', 1284.4], [$data[0]['buyer'], $data[0]['final_amount']]);
+        $this->assertSame('Jan Malý', $data[1]['buyer']);
+        foreach (['@example.com', '+420', 'Main 1'] as $private) {
+            $this->assertStringNotContainsString($private, $response->getContent());
+        }
+    }
+
+    /**
+     * @description The latest orders need the sign-in and the orders (the dashboard page alone is
+     *   not enough).
+     * @input No sign-in; then view-eshop + shop-view-dashboard.
+     * @output 401; 403.
+     */
+    public function test_latest_orders_need_the_orders(): void
+    {
+        $this->getJson('/api/shop/dashboard/recent-orders')->assertUnauthorized();
+        $this->signIn($this->userWith(['view-eshop', 'shop-view-dashboard']));
+        $this->getJson('/api/shop/dashboard/recent-orders')->assertForbidden();
     }
 }

@@ -28,7 +28,7 @@ describe('CoreDashboardComponent', () => {
   /** @description Creates the dashboard with the granted permissions. */
   async function create(granted: string[] | 'all' = 'all'): Promise<void> {
     ctx = createAdminTestContext({ granted });
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.callFake((url: string) =>
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.callFake((url: string) =>
       of(url.startsWith('core/dashboard/trends') ? { metrics: [], labels: [] } : url.startsWith('core/dashboard/attention') ? { items: [] } : []));
     await TestBed.configureTestingModule({ imports: [CoreDashboardComponent], providers: ctx.providers }).compileComponents();
     fixture = TestBed.createComponent(CoreDashboardComponent);
@@ -36,7 +36,7 @@ describe('CoreDashboardComponent', () => {
 
   /** @description Requested URLs of the quiet GET. */
   function urls(): string[] {
-    return (ctx.dataHandler.getQuietly as jasmine.Spy).calls.allArgs().map(args => args[0]);
+    return (ctx.dataHandler.getInBackground as jasmine.Spy).calls.allArgs().map(args => args[0]);
   }
 
   /**

@@ -179,10 +179,10 @@ describe('AppsComponent', () => {
    * @description The states refresh themselves quietly every 10 s while the tab is visible and
    *   stop with the page.
    * @input render; 10 s; hidden tab 10 s; visible 10 s; destroy; 10 s.
-   * @output getQuietly('core/apps/status') 1×, still 1× while hidden, 2×, still 2× after destroy.
+   * @output getInBackground('core/apps/status') 1×, still 1× while hidden, 2×, still 2× after destroy.
    */
   it('refreshes the states every 10 seconds', fakeAsync(() => {
-    const quiet = (ctx.dataHandler as any).getQuietly as jasmine.Spy;
+    const quiet = (ctx.dataHandler as any).getInBackground as jasmine.Spy;
     quiet.and.returnValue(of(statuses));
     fixture.detectChanges();
     tick(AppsComponent.POLL_INTERVAL_MS);
@@ -209,7 +209,7 @@ describe('AppsComponent', () => {
    *   60 s; one 10 s after the connection was lost.
    */
   it('refreshes at once on a signal and rarely while connected', fakeAsync(() => {
-    const quiet = (ctx.dataHandler as any).getQuietly as jasmine.Spy;
+    const quiet = (ctx.dataHandler as any).getInBackground as jasmine.Spy;
     quiet.and.returnValue(of(statuses));
     fixture.detectChanges();
     ctx.realtime.emit('core.apps.changed');

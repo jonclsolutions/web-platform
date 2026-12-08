@@ -305,7 +305,7 @@ erp/src/app/apps/<id>/{admin,public}     jedna aplikace (+ manifest <id>.app.ts)
 
 | Potřebuju | Použij |
 |---|---|
-| Volat API (administrace) | `DataHandler` – `get`, `getCollection`, `getPaginatedCollection`, `getWithMeta`, `post`, `put`, `delete`; `…Quietly`, když chybu vysvětluje komponenta sama (409, 422) |
+| Volat API (administrace) | `DataHandler` – `get`, `getCollection`, `getPaginatedCollection`, `getWithMeta`, `post`, `put`, `delete`; `…Quietly`, když chybu vysvětluje komponenta sama (409, 422); `getInBackground` pro načtení na pozadí (pravidelné obnovení, nástěnky, stav v hlavičce) – bez dialogu chyby i bez celostránkového překryvu načítání |
 | Volat API (veřejně) | `PublicDataService` |
 | Jednotlivá CRUD volání stránky detailu | `EntityCrudService` |
 | Stránku se seznamem (tabulka, filtry, stránkování, export, okno záznamu, koš) | děď z `BaseDataComponent` + `<stránka>.config.ts`; šablona ze `SHARED_UI_BUILDERS` |

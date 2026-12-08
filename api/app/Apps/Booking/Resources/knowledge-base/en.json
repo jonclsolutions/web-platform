@@ -82,7 +82,7 @@
                 },
                 {
                   "title": "Operation",
-                  "text": "Log entries - every row of the reservation log; Errors - errors written to the log. Both have the filter Log area."
+                  "text": "Data changes - reservations created, edited and cancelled, changes of the events, pausing the reservations and edits of the e-mail texts and the footer; Log entries - every row of the reservation log; Errors - errors written to the log. All three have the filter Log area."
                 }
               ]
             },
@@ -105,7 +105,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The last 15 entries of the reservation log, grouped by day (Today, Yesterday, a date). Each shows the type of the action, the description, who did it, the area and the time; errors have an amber name. Click to open the detail of the entry in the log; View all opens the whole log. Filters: All, Errors (reservations have their own action types, so there is no filter Changes)."
+              "content": "The last 15 entries of the reservation log, grouped by day (Today, Yesterday, a date). Each shows the type of the action, the description, who did it, the area and the time; errors have an amber name. Click to open the detail of the entry in the log; View all opens the whole log. Filters: All, Changes (the same actions as the metric Data changes), Errors."
             },
             {
               "type": "text",

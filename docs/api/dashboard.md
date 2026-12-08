@@ -122,7 +122,8 @@ a jejich stránky jsou v levém menu.
 ## Nástěnky aplikací
 
 Společné metriky logu aplikace dává `AppLogMetrics` (skupina `operation`, texty ve sdílené sekci
-`dashboard` admina): `changes` (`AuditLog::CHANGE_EVENTS`), `log_entries` (všechny řádky) a
+`dashboard` admina): `changes` (`changeEvents()` modelu logu – sdílené `AuditLog::CHANGE_EVENTS`
+a vlastní typy aplikace, viz níže), `log_entries` (všechny řádky) a
 `errors` (`AuditLog::ERROR_EVENTS`, up_bad), všechny s filtrem `log_module`; a položku pozornosti
 `errors_recent` (chyby logu za posledních 24 h, odkaz `…/logs?preset=errors`, danger). Vše jen
 s oprávněním logu aplikace.
@@ -136,7 +137,7 @@ s oprávněním logu aplikace.
 | project-portal | `clients` | `client_messages` (zprávy klientů, ne interní), `portal_logins` (řádky `portal_login`) | projekty / `project-portal-view-logs` |
 | project-portal | `operation` | `changes`, `log_entries`, `errors` | `project-portal-view-logs` |
 | booking | `reservations` | `reservations` (vytvoření, filtr `source`), `visits` (probíhající podle `starts_at`), `persons` (`sum: persons`), `cancellations` (`cancelled_at`, up_bad), `no_shows` (up_bad) | `booking-reservations-view` |
-| booking | `operation` | `log_entries`, `errors` (bez `changes` – log má vlastní typy akcí) | `booking-view-logs` |
+| booking | `operation` | `changes`, `log_entries`, `errors` | `booking-view-logs` |
 | shop | `sales` | `revenue` (součet `final_amount` zaplacených, nezrušených a nevrácených objednávek, EUR), `orders` (filtr `order_status`), `avg_order` (EUR, odvozená), `lost_orders` (zrušené a vrácené, up_bad) | `shop-orders-view` |
 | shop | `customers` | `customers` (+ `total`) | `shop-customers-view` |
 | shop | `operation` | `changes`, `log_entries`, `errors` | `shop-view-logs` |
@@ -147,6 +148,20 @@ s oprávněním logu aplikace.
 | project-portal | `waiting` (danger), `approvals_pending`, `checkpoints_overdue`, `projects_overdue`, `leads_follow_up`, `orders_without_project` (info), `errors_recent` (PP-18) |
 | booking | `unresolved` (předvolba `unresolved`), `paused` (globální pauza, `countable: false`; `booking-settings-view`), `errors_recent` |
 | shop | `orders_open` (předvolba `open`), `low_stock` (předvolba `low_stock`), `texts_missing` (`shop-edit-eshop-update`, info), `errors_recent` |
+
+**Změny dat aplikace.** Log, který zapisuje vlastní typy akcí, přepíše `static changeEvents()`
+(výchozí `AuditLog::CHANGE_EVENTS`) a přidá je ke sdíleným: rezervace `BookingLog::BOOKING_CHANGE_EVENTS`
+(`reservation_*`, `event_*`, pauza příjmu, texty e-mailů, patička), portál
+`ProjectPortalLog::PORTAL_CHANGE_EVENTS` (šablony, vlákna, kroky, schválení, novinky, účty klientů
+a rozhodnutí klientů), e-shop `ShopLog::SHOP_CHANGE_EVENTS` (`payment`, `auto_cancel`, `anonymize`).
+Přihlášení, odkazy, tokeny, předvolby e-mailů ani chyby změnou nejsou (`LogChangeEventsTest`).
+
+**Vlastní seznamy nástěnky** (jen sloupce, které nástěnka ukazuje – GDPR, minimalizace údajů):
+
+| Endpoint | Oprávnění, limit | Odpověď (`data`) |
+|---|---|---|
+| `GET booking/dashboard/today` | `booking-reservations-view`, `throttle:60,1,booking-dashboard-today` | `items` (nejvýš 12 dnešních konaných rezervací v zóně uživatele od nejdřívější: `id`, `starts_at`, `ends_at`, `name`, `persons`, `status`, `event` {`id`, `name`, `capacity_unit`}), `total` (všechny dnešní) |
+| `GET shop/dashboard/recent-orders` | `shop-orders-view`, `throttle:60,1,shop-dashboard-orders` | 8 nejnovějších objednávek: `id`, `order_number`, `buyer` (jméno kupujícího, jinak `null`), `status`, `payment_status`, `final_amount`, `created_at` – bez e-mailu, telefonu a adresy |
 
 ## Metriky nové aplikace
 
@@ -184,15 +199,16 @@ Pro vizuální kontrolu na **lokální** instalaci (`APP_ENV=local`, jinde pří
 | `php artisan demo:shop` | zákazníci, objednávky bez platební metody, log e-shopu | `DEMO-` číslo, `demo-zakaznik-` e-mail, `[demo] ` |
 
 Všechny mají `--days=180` (7–365) a `--remove`; nový běh nejdřív smaže data předchozího.
-Aplikační příkazy dědí `App\Console\Commands\Demo\DemoDataCommand` a registruje je manifest
-(`commands()`). Nevytvoří účet, roli, oprávnění, nastavení ani nic na veřejných stránkách, řádky
+Všechny příkazy dědí `App\Console\Commands\Demo\DemoDataCommand` (prostředí, `--days`, odstranění,
+`dayLoop`, `past`, `insertRows`); aplikační registruje manifest (`commands()`). Nevytvoří účet, roli, oprávnění, nastavení ani nic na veřejných stránkách, řádky
 vkládají přímo (žádný e-mail ani notifikace), e-maily jen `@example.com`.
 
 ## Předvolby seznamu logu
 
 Seznam každého logu (`AuditLogController`) má předvolby `preset=errors` (chyby), `preset=auth`
 (přihlášení, odhlášení, hesla, `AuditLog::AUTH_EVENTS`) a `preset=changes` (změny dat,
-`AuditLog::CHANGE_EVENTS`). Nástěnka jimi filtruje poslední akce.
+`changeEvents()` modelu logu – stejné typy jako metrika `changes`). Nástěnka jimi filtruje
+poslední akce.
 
 ## Testy
 
@@ -205,8 +221,13 @@ ověřují:
 - týdenní období a výchozí `3m`;
 - filtrování metrik podle oprávnění a skrytí řádků stavu systému;
 - validaci vstupu;
+- přihlášení (401) a vlastní limit každého endpointu (61. požadavek 429, druhý endpoint dál běží);
 - položky pozornosti;
 - předvolby logu.
+
+Testy aplikací ověřují i vlastní seznamy nástěnky (`booking/dashboard/today`: zóna, limit, počet,
+jen zobrazené sloupce; `shop/dashboard/recent-orders`: pořadí, smazané, žádný kontakt) a změny dat
+podle vlastních typů logu.
 
 Pojmenované limity hlídá `RouteThrottleTest`. Ukázková data testují `DemoCoreDataCommandTest` a
 `Demo<App>DataCommandTest` (jen lokálně, značky, bez zdvojení, `--remove` smaže jen ukázková data).

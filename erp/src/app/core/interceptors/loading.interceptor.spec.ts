@@ -21,12 +21,15 @@
  * Uses `fakeAsync` + `tick()`, because the interceptor works with a real `setTimeout`. Every
  * test must either finish the HTTP request (flush / error) or tick the time explicitly,
  * otherwise `fakeAsync` reports "X timer(s) still in the queue." at the end of the test.
- * @dependencies LoadingInterceptor, LoadingService (jasmine spy), HttpClientTestingModule.
+ *  - a background request (BACKGROUND_REQUEST - DataHandler.getInBackground) is left out.
+ * @dependencies LoadingInterceptor, LoadingService (jasmine spy), HttpClientTestingModule,
+ *   backgroundContext().
  */
 
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { HTTP_INTERCEPTORS, HttpClient } from '@angular/common/http';
+import { backgroundContext } from './background-request';
 
 import { LoadingInterceptor } from './loading.interceptor';
 import { LoadingService } from '../services/loading.service';
@@ -66,6 +69,31 @@ describe('LoadingInterceptor', () => {
     const interceptor = TestBed.inject(LoadingInterceptor);
     expect(interceptor).toBeTruthy();
   });
+
+  /**
+   * @description A background request (a part of a dashboard reloading) never shows or hides the
+   *   overlay and does not count as a running request: a slow one leaves the overlay alone, and
+   *   an ordinary request running beside it still hides it when it ends.
+   * @input GET /bg with backgroundContext() pending 2 s; GET /page pending 500 ms, then answered;
+   *   then /bg answered.
+   * @output show() once (only for /page), hide() once - right after /page, not after /bg.
+   */
+  it('leaves the overlay to the ordinary requests for a background request', fakeAsync(() => {
+    http.get('/bg', { context: backgroundContext() }).subscribe();
+    const background = httpMock.expectOne('/bg');
+    tick(2000);
+    expect(loadingServiceSpy.show).not.toHaveBeenCalled();
+
+    http.get('/page').subscribe();
+    const page = httpMock.expectOne('/page');
+    tick(500);
+    expect(loadingServiceSpy.show).toHaveBeenCalledTimes(1);
+    page.flush({});
+    expect(loadingServiceSpy.hide).toHaveBeenCalledTimes(1);
+
+    background.flush({});
+    expect(loadingServiceSpy.hide).toHaveBeenCalledTimes(1);
+  }));
 
   // ---------------------------------------------------------------------
   // Fast request (finishes before 500 ms)

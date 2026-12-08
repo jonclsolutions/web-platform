@@ -10,7 +10,7 @@
         the log (only with its permission).
 -->
 <div class="mdash">
-  <app-page-header [title]="t('header_title')">
+  <app-page-header [title]="t('header_title')" [compact]="true">
     @if (appId) {
       <app-status-control phSub class="mdash-app-status" [appId]="appId"></app-status-control>
     }

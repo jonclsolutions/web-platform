@@ -76,7 +76,7 @@ describe('DashboardTrendsComponent', () => {
       providers: [...ctx.providers, { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } }],
     }).compileComponents();
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.callFake((url: string) =>
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.callFake((url: string) =>
       of(answer((/range=(\w+)/.exec(url)?.[1] ?? '3m') as '3m', /filter_log_module=(\w+)/.exec(url)?.[1] ?? null)));
     fixture = TestBed.createComponent(DashboardTrendsComponent);
     component = fixture.componentInstance;
@@ -110,7 +110,7 @@ describe('DashboardTrendsComponent', () => {
     const loaded = jasmine.createSpy('loaded');
     component.loaded.subscribe(loaded);
 
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=3m');
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=3m');
     expect(texts('.dtr-group-label')).toEqual(['core-dashboard.group_access', 'core-dashboard.group_data', 'core-dashboard.group_people']);
     expect(texts('.dtr-node-label')).toEqual(['core-dashboard.trend_logins', 'core-dashboard.trend_failed_logins', 'core-dashboard.trend_log_entries', 'core-dashboard.trend_accounts', 'core-dashboard.trend_security_events']);
     expect(texts('.dtr-node-value')).toEqual(['12', '5', '27', '1', '3']);
@@ -164,12 +164,12 @@ describe('DashboardTrendsComponent', () => {
     await create();
     const buttons = fixture.nativeElement.querySelectorAll('.dtr-range') as NodeListOf<HTMLButtonElement>;
     buttons[2].click();
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=6m');
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=6m');
     expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { metric: 'logins', range: '6m', filter_log_module: null } }));
 
     TestBed.resetTestingModule();
     await create({ metric: 'accounts', range: '1m' });
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=1m');
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=1m');
     expect(component.selected!.key).toBe('accounts');
     expect(fixture.nativeElement.querySelector('.dtr-range[aria-pressed="true"]').textContent.trim()).toBe('dashboard.range_1m');
   });
@@ -226,7 +226,7 @@ describe('DashboardTrendsComponent', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=3m&filter_log_module=Role');
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=3m&filter_log_module=Role');
     expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: jasmine.objectContaining({ filter_log_module: 'Role' }) }));
     expect(FakeChart.created[FakeChart.created.length - 1].data.datasets[0]['data']).toEqual([1, 2, 0]);
     expect(fixture.nativeElement.querySelector('.dtr-part').textContent.trim()).toBe('dashboard.filter_summary');
@@ -243,7 +243,7 @@ describe('DashboardTrendsComponent', () => {
 
     TestBed.resetTestingModule();
     await create({ filter_log_module: 'Auth' });
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=3m&filter_log_module=Auth');
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=3m&filter_log_module=Auth');
   });
 
   /**
@@ -264,16 +264,16 @@ describe('DashboardTrendsComponent', () => {
     await fixture.whenStable();
     expect(FakeChart.created[0].update).toHaveBeenCalledWith('none');
 
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
     fixture.componentRef.setInput('reload', 2);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.dtr-stale').textContent.trim()).toBe('dashboard.data_stale');
     expect(loaded).toEqual([true, false]);
 
-    const calls = (ctx.dataHandler.getQuietly as jasmine.Spy).calls.count();
+    const calls = (ctx.dataHandler.getInBackground as jasmine.Spy).calls.count();
     fixture.componentRef.setInput('log', { endpoint: 'core/logs', section: 'core-logs', reportPermission: '', eventTypes: [], modules: [] });
     fixture.detectChanges();
-    expect((ctx.dataHandler.getQuietly as jasmine.Spy).calls.count()).toBe(calls);
+    expect((ctx.dataHandler.getInBackground as jasmine.Spy).calls.count()).toBe(calls);
   });
 
   /**
@@ -295,7 +295,7 @@ describe('DashboardTrendsComponent', () => {
   it('explains an empty dashboard', async () => {
     ctx = createAdminTestContext();
     await TestBed.configureTestingModule({ imports: [DashboardTrendsComponent], providers: ctx.providers }).compileComponents();
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of({ ...answer(), metrics: [] }));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of({ ...answer(), metrics: [] }));
     FakeChart.created = [];
     fixture = TestBed.createComponent(DashboardTrendsComponent);
     fixture.componentInstance.chartLoader = () => Promise.resolve(FakeChart as any);
@@ -324,7 +324,7 @@ describe('DashboardTrendsComponent', () => {
       key: 'revenue', group: 'sales', tone: 'up_good' as const, unit: 'money' as const, currency: 'EUR', current: [100.5, 0, 200], previous: [80, 0, 0],
       current_sum: 300.5, previous_sum: 80, total: null, kept_days: null, ratio: null, filter: null, filtered: null,
     };
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of({ ...answer(), module: 'shop', metrics: [revenue] }));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of({ ...answer(), module: 'shop', metrics: [revenue] }));
     FakeChart.created = [];
     fixture = TestBed.createComponent(DashboardTrendsComponent);
     component = fixture.componentInstance;
@@ -365,7 +365,7 @@ describe('DashboardTrendsComponent', () => {
 
     const data = answer();
     data.metrics = data.metrics.map(m => ({ ...m, group: 'sales' }));
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of(data));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of(data));
     component.load();
     fixture.detectChanges();
     await fixture.whenStable();

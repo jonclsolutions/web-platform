@@ -22,24 +22,27 @@
  *   - calendar events: the title starts with "[demo] ".
  *   The addresses are from the ranges reserved for documentation (198.51.100.0/24,
  *   203.0.113.0/24), never real ones.
- * @security Refuses to run outside APP_ENV=local - never in production or on a test server.
+ * @security Refuses to run outside APP_ENV=local - never in production or on a test server
+ *   (DemoDataCommand - the shared run of every demo command: the environment, --days, the
+ *   removal of the previous run, --remove).
  * @usage php artisan demo:core [--days=180] [--remove]
- * @dependencies CoreLog, CoreSecurityEvent, CoreSecurityEventHit table, CookieConsent,
- *   CoreCalendarEvent table, User, DevelopmentSeeder::TEST_EMAIL.
+ * @dependencies DemoDataCommand (the run, dayLoop, past, insertRows), CoreLog, CoreSecurityEvent,
+ *   CoreSecurityEventHit table, CookieConsent, CoreCalendarEvent table, User,
+ *   DevelopmentSeeder::TEST_EMAIL.
  */
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Demo\DemoDataCommand;
 use App\Models\Core\CoreLog;
 use App\Models\Core\CoreSecurityEvent;
 use App\Models\Legal\CookieConsent;
 use App\Models\User;
 use Database\Seeders\DevelopmentSeeder;
-use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-class DemoCoreDataCommand extends Command
+class DemoCoreDataCommand extends DemoDataCommand
 {
     /** @var string */
     protected $signature = 'demo:core
@@ -50,13 +53,13 @@ class DemoCoreDataCommand extends Command
     protected $description = 'Fill the core with demo data for a visual check (local installation only)';
 
     /** @description Start of the description of a demo log row and of the title of a demo calendar event. */
-    public const MARK = '[demo] ';
+    public const MARK = self::DEMO_MARK;
 
     /** @description Start of the id of a demo cookie consent. */
     public const CONSENT_PREFIX = 'de300000-';
 
-    /** @description Rows of one insert. */
-    private const CHUNK = 500;
+    /** @description Seed of the random numbers of the core (its data stay as they were). */
+    protected const SEED = 20261207;
 
     /** @description Areas of the log the changes are written to (labelled on the log page). */
     private const CHANGE_MODULES = ['CoreRole', 'User', 'Legal', 'Core', 'CoreLanguage', 'CoreExternalLink', 'CoreCalendarEvent'];
@@ -77,58 +80,36 @@ class DemoCoreDataCommand extends Command
     private const PROBE_PATHS = ['/wp-login.php', '/.env', '/api/login', '/admin/config.php', '/api/core/users', '/phpmyadmin/', '/api/public/contact'];
 
     /**
-     * @description Writes (or with --remove only deletes) the demo data.
-     * @return int Command::SUCCESS, Command::FAILURE outside APP_ENV=local or with a bad --days.
+     * @description Writes the demo data of the core: the log, the security events, the cookie
+     *   consents and the calendar of the local test account.
+     * @param int $days How many days back.
+     * @return string What was written.
      */
-    public function handle(): int
+    protected function writeDemo(int $days): string
     {
-        if (!app()->environment('local')) {
-            $this->error('demo:core runs only on a local installation (APP_ENV=local).');
-
-            return self::FAILURE;
-        }
-        $days = filter_var($this->option('days'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 7, 'max_range' => 365]]);
-        if ($days === false) {
-            $this->error('--days must be a whole number from 7 to 365.');
-
-            return self::FAILURE;
-        }
-
-        $removed = $this->remove();
-        $this->info("Removed demo rows: {$removed}.");
-        if ($this->option('remove')) {
-            return self::SUCCESS;
-        }
-
-        mt_srand(20261207);
         $users = User::query()->orderBy('id')->get(['id', 'user_email'])->map(fn (User $u) => ['id' => $u->id, 'email' => $u->user_email])->all();
-        $logs = $this->logRows($days, $users);
-        foreach (array_chunk($logs, self::CHUNK) as $chunk) {
-            CoreLog::query()->insert($chunk);
-        }
+        $logs = $this->insertRows(CoreLog::class, $this->logRows($days, $users));
         $events = $this->securityEvents($days);
         $consents = $this->cookieConsents($days);
         $calendar = $this->calendarEvents();
 
-        $this->info(sprintf('Written: %d log rows, %d security events, %d cookie consents, %d calendar events.', count($logs), $events, $consents, $calendar));
-
-        return self::SUCCESS;
+        return sprintf('%d log rows, %d security events, %d cookie consents, %d calendar events', $logs, $events, $consents, $calendar);
     }
 
     /**
      * @description Deletes every demo row (by its mark).
      * @return int Number of deleted rows.
      */
-    private function remove(): int
+    protected function removeDemo(): int
     {
         $events = CoreSecurityEvent::query()->where('context_data', 'like', '%"demo":true%')->pluck('id');
         // the requests of an event go with it (cascade) - deleted first anyway, whatever the engine
         DB::table('core_security_event_hits')->whereIn('event_id', $events)->delete();
 
-        return CoreLog::query()->where('description', 'like', '[demo] %')->delete()
+        return CoreLog::query()->where('description', 'like', self::MARK . '%')->delete()
             + CoreSecurityEvent::query()->whereIn('id', $events)->delete()
             + CookieConsent::query()->where('consent_id', 'like', self::CONSENT_PREFIX . '%')->delete()
-            + DB::table('core_calendar_events')->where('title', 'like', '[demo] %')->delete();
+            + DB::table('core_calendar_events')->where('title', 'like', self::MARK . '%')->delete();
     }
 
     /**
@@ -142,10 +123,7 @@ class DemoCoreDataCommand extends Command
     private function logRows(int $days, array $users): array
     {
         $rows = [];
-        for ($d = $days; $d >= 0; $d--) {
-            $day = now()->subDays($d)->startOfDay();
-            $weekend = $day->isWeekend();
-            $growth = 1 + ($days - $d) / max(1, $days);
+        $this->dayLoop($days, function (Carbon $day, bool $weekend, float $growth, int $d) use (&$rows, $users): void {
             $at = fn (int $from = 420, int $to = 1140): Carbon => $day->copy()->addMinutes(mt_rand($from, $to));
             $user = fn () => $users === [] ? null : $users[mt_rand(0, count($users) - 1)];
 
@@ -178,7 +156,7 @@ class DemoCoreDataCommand extends Command
             if (mt_rand(0, 9) === 0) {
                 $rows[] = $this->row('Application', ['error', 'log_error', 'log_warning'][mt_rand(0, 2)], 'Mail delivery failed (timeout)', $at(0, 1439), null, 'system');
             }
-        }
+        });
 
         return $rows;
     }
@@ -207,17 +185,6 @@ class DemoCoreDataCommand extends Command
             'user_plain'           => $actor['email'] ?? 'system',
             'created_at'           => $this->past($at)->utc(),
         ];
-    }
-
-    /**
-     * @description A generated moment of today that is still ahead becomes a moment of the last
-     *   hour - demo data never lie in the future.
-     * @param Carbon $at The moment.
-     * @return Carbon A copy, not after now.
-     */
-    private function past(Carbon $at): Carbon
-    {
-        return $at->greaterThan(now()) ? now()->subMinutes(mt_rand(1, 59)) : $at->copy();
     }
 
     /**
@@ -288,11 +255,7 @@ class DemoCoreDataCommand extends Command
                 ];
             }
         }
-        foreach (array_chunk($rows, self::CHUNK) as $chunk) {
-            CookieConsent::query()->insert($chunk);
-        }
-
-        return count($rows);
+        return $this->insertRows(CookieConsent::class, $rows);
     }
 
     /**

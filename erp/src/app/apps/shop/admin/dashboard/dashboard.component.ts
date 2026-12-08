@@ -11,11 +11,12 @@
  *   nodes of the sales (revenue, orders, average order, lost orders - amounts in EUR), the
  *   customers and the shop log with the chart for 1 / 3 / 6 months; under them the latest orders
  *   (number, buyer, state, payment, amount - with `shop-orders-view`; a row opens the order); the
- *   latest actions of the shop log (only with its permission).
+ *   latest actions of the shop log (only with its permission). The latest orders come without any
+ *   contact of the buyer but the name (GDPR - data minimisation).
  * @note The sales are summed by the API (ShopDashboardSource - the paid orders that were not
  *   cancelled or returned count as revenue); the dashboard never loads all orders.
  * @dependencies ModuleDashboardComponent, DashboardListComponent, SHOP_AUDIT_LOG,
- *   APP_ACTIVITY_FILTERS, formatMetricValue, DataHandler (getQuietly), PermissionService,
+ *   APP_ACTIVITY_FILTERS, formatMetricValue, DataHandler (getInBackground), PermissionService,
  *   AdminLocalizationService.
  */
 
@@ -31,22 +32,21 @@ import { DashboardListComponent, DashboardListRow } from '../../../../admin/comp
 import { APP_ACTIVITY_FILTERS, formatMetricValue } from '../../../../admin/components/dashboard/dashboard.models';
 import { SHOP_AUDIT_LOG } from '../shop-logs/shop-logs.config';
 
-/** @description Number of the latest orders listed. */
-export const RECENT_ORDERS_COUNT = 8;
-
 /** @description Currency of the amounts of the shop (the prices are kept in EUR). */
 export const SHOP_CURRENCY = 'EUR';
 
 /** @description Permission of the orders (the latest orders). */
 const ORDERS_PERMISSION = 'shop-orders-view';
 
-/** @description One of the latest orders (shop/orders - only the columns shown). */
+/** @description The latest orders - only the columns shown (API ShopDashboardController). */
+export const RECENT_ORDERS_URL = 'shop/dashboard/recent-orders';
+
+/** @description One of the latest orders. */
 export interface RecentOrder {
   id: number;
   order_number: string;
-  /** Buyer as given for the order (snapshot) - preferred over the customer account. */
-  contact?: { full_name?: string | null } | null;
-  customer?: { full_name?: string | null } | null;
+  /** Name of the buyer as given for the order (null = none). */
+  buyer: string | null;
   status: string;
   payment_status: string;
   final_amount: number | string;
@@ -116,7 +116,7 @@ export class DashboardComponent implements OnInit {
     if (!this.canSeeOrders) return;
     this.request?.unsubscribe();
     this.request = this.dataHandler
-      .getQuietly<RecentOrder[]>(`shop/orders?per_page=${RECENT_ORDERS_COUNT}&sort_by=created_at&sort_direction=desc`)
+      .getInBackground<RecentOrder[]>(RECENT_ORDERS_URL)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: rows => {
@@ -151,7 +151,7 @@ export class DashboardComponent implements OnInit {
     this.orderRows = this.orders.map(order => ({
       id: order.id,
       title: `#${order.order_number}`,
-      text: (order.contact ?? order.customer)?.full_name || '—',
+      text: order.buyer || '—',
       meta: `${date.format(new Date(order.created_at))} · ${this.label('payment_status_', order.payment_status)}`,
       badge: { label: this.label('status_', order.status), tone: STATUS_TONES[order.status] ?? 'neutral' },
       aside: this.formatAmount(order.final_amount),

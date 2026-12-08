@@ -5,8 +5,11 @@
  * @author JS
  * @created 2026
  * @description Interceptor that tracks global HTTP activity to manage the application's loading state.
+ *   A background request (BACKGROUND_REQUEST - parts of a dashboard, polling) is not counted: it
+ *   must never cover the whole page with the overlay.
  * @dependencies
  * - LoadingService: Used to toggle the global loading visibility.
+ * - BACKGROUND_REQUEST: context token of a background request.
  */
 
 import { Injectable } from '@angular/core';
@@ -14,6 +17,7 @@ import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent } from '@angular/c
 import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { LoadingService } from '../services/loading.service';
+import { BACKGROUND_REQUEST } from './background-request';
 
 /**
  * @description Monitors all outgoing HTTP requests and controls a loading indicator.
@@ -34,6 +38,8 @@ export class LoadingInterceptor implements HttpInterceptor {
    * @note If multiple requests are fired, the loading state persists until all are finalized.
    */
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    // a part of the page loading in the background shows its own state, not the overlay
+    if (request.context.get(BACKGROUND_REQUEST)) return next.handle(request);
     this.activeRequests++;
 
     /**

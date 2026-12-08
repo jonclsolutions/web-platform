@@ -30,9 +30,10 @@ describe('DashboardListComponent', () => {
    * @description The rows: a link to the record with its query, the lead, the title with the
    *   badge, the text, the meta, the aside; the link to the whole list with its query.
    * @input Two rows (one with all the parts, one with the title only); allLabel / allLink / allQuery.
-   * @output two a.dls-row; the first: href /admin/booking/reservations?preset=today&record=1, lead
-   *   9:00–10:00, badge "Dorazil" dls-badge--good, text, meta, aside, title attribute; the
-   *   second without a lead class; a.dls-all with ?preset=today.
+   * @output two a.dls-row in a list with the lead column (dls-list--lead); the first: href
+   *   /admin/booking/reservations?preset=today&record=1, lead 9:00–10:00, badge "Dorazil"
+   *   dls-badge--good, text, meta, aside, title attribute; the second with an empty lead cell;
+   *   a.dls-all with ?preset=today.
    */
   it('shows the rows as links', () => {
     const rows: DashboardListRow[] = [
@@ -49,12 +50,13 @@ describe('DashboardListComponent', () => {
     const links = el().querySelectorAll<HTMLAnchorElement>('a.dls-row');
     expect(links.length).toBe(2);
     expect(links[0].getAttribute('href')).toBe('/admin/booking/reservations?preset=today&record=1');
-    expect(links[0].classList).toContain('dls-row--lead');
+    expect(el().querySelector('ul.dls-list')!.classList).toContain('dls-list--lead');
     expect(links[0].getAttribute('title')).toBe('Po 7. 12.');
     expect(links[0].querySelector('.dls-lead')!.textContent!.trim()).toBe('9:00–10:00');
     expect(links[0].querySelector('.dls-badge')!.classList).toContain('dls-badge--good');
     expect(['.dls-name', '.dls-text', '.dls-meta', '.dls-aside'].map(s => links[0].querySelector(s)!.textContent!.trim())).toEqual(['Jana', 'Sauna', 'meta', '120 €']);
-    expect(links[1].classList).not.toContain('dls-row--lead');
+    // the row without a lead keeps an empty lead cell - the columns stay aligned
+    expect(links[1].querySelector('.dls-lead')!.textContent!.trim()).toBe('');
     expect(links[1].querySelector('.dls-badge, .dls-text, .dls-aside')).toBeNull();
     expect(el().querySelector('a.dls-all')!.getAttribute('href')).toBe('/admin/booking/reservations?preset=today');
   });
@@ -79,5 +81,16 @@ describe('DashboardListComponent', () => {
     fixture.componentRef.setInput('failed', true);
     fixture.detectChanges();
     expect(el().querySelector('.dls-empty')!.textContent!.trim()).toBe('Chyba');
+  });
+  /**
+   * @description Without any lead (the latest orders) the list has no lead column.
+   * @input One row without a lead.
+   * @output no dls-list--lead, no .dls-lead.
+   */
+  it('has no lead column without leads', () => {
+    fixture.componentRef.setInput('rows', [{ id: 1, title: '#1', aside: '10 €', link: '/admin/shop/orders' }]);
+    fixture.detectChanges();
+    expect(el().querySelector('ul.dls-list')!.classList).not.toContain('dls-list--lead');
+    expect(el().querySelector('.dls-lead')).toBeNull();
   });
 });

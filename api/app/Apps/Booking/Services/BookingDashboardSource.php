@@ -12,8 +12,8 @@
  *     origin - the public pages / the administration), the appointments that take or took place
  *     and their persons (both by their start - what the calendar of the period held),
  *     cancellations (by the moment of the cancellation) and no-shows (by the start);
- *   - operation: the rows and the errors of the reservation log (AppLogMetrics - without the
- *     changes of data: the log has its own event types, reservation_created …).
+ *   - operation: the changes of data, the rows and the errors of the reservation log
+ *     (AppLogMetrics - the changes by BookingLog::changeEvents(): reservation_created …).
  *   Attention: confirmed reservations that ended and wait for their result (the list preset
  *   `unresolved` - the same records as the reminder of the calendar), the global pause of the
  *   reservations (a state, no count) and errors of the log of the last day.
@@ -59,7 +59,7 @@ final class BookingDashboardSource implements DashboardSource
             $metrics[] = $dashboard->trend('no_shows', BookingReservation::query()->where('status', BookingReservation::STATUS_NO_SHOW), 'starts_at', 'up_bad', group: 'reservations');
         }
 
-        return [...$metrics, ...AppLogMetrics::trends($dashboard, BookingLog::class, self::LOGS_PERMISSION, ['log_entries', 'errors'])];
+        return [...$metrics, ...AppLogMetrics::trends($dashboard, BookingLog::class, self::LOGS_PERMISSION)];
     }
 
     /** @description See DashboardSource::attention(). */

@@ -5,8 +5,8 @@
     @author: JS
     @created: 2026
     @description: A card with a short list of records: title with the link to the whole list, the
-        rows (lead, title, text, meta, badge, aside) each a link to its record; skeleton, empty and
-        error states.
+        rows (lead, title, text, meta, badge, aside) each a link to its record - the columns of all
+        rows aligned; skeleton, empty and error states.
 -->
 <section class="dls" [attr.aria-label]="title" [attr.aria-busy]="rows === null && !failed">
   <div class="dls-head">
@@ -27,12 +27,12 @@
   } @else if (rows.length === 0) {
     <p class="dls-empty">{{ emptyText }}</p>
   } @else {
-    <ul class="dls-list">
+    <ul class="dls-list" [class.dls-list--lead]="hasLead" role="list">
       @for (row of rows; track row.id) {
-        <li>
-          <a class="dls-row" [class.dls-row--lead]="row.lead" [routerLink]="row.link" [queryParams]="row.query ?? null" [attr.title]="row.tooltip ?? null">
-            @if (row.lead) {
-              <span class="dls-lead">{{ row.lead }}</span>
+        <li role="listitem">
+          <a class="dls-row" [routerLink]="row.link" [queryParams]="row.query ?? null" [attr.title]="row.tooltip ?? null">
+            @if (hasLead) {
+              <span class="dls-lead">{{ row.lead ?? '' }}</span>
             }
             <span class="dls-main">
               <span class="dls-line">

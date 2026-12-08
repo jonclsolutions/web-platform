@@ -20,7 +20,7 @@ import { createAdminTestContext } from '../../../../testing/admin-test-helpers';
   standalone: true,
   imports: [PageHeaderComponent],
   template: `
-    <app-page-header [title]="title" [subtitle]="subtitle" [help]="help">
+    <app-page-header [title]="title" [subtitle]="subtitle" [help]="help" [compact]="compact">
       @if (full) { <a phBefore class="back">Back</a> }
       @if (full) { <span phMeta class="badge">Public</span> }
       @if (full) { <span phSub class="rich">#7 · <strong>Jana</strong></span> }
@@ -32,6 +32,7 @@ class HostComponent {
   subtitle: string | null = 'All inquiries of the web form';
   help = true;
   full = true;
+  compact = false;
 }
 
 describe('PageHeaderComponent', () => {
@@ -79,5 +80,17 @@ describe('PageHeaderComponent', () => {
     expect(el.querySelector('.ph-before')!.children.length).toBe(0);
     expect(el.querySelector('.ph-subtitle--rich')!.children.length).toBe(0);
     expect(el.querySelector('app-page-help')).toBeNull();
+  });
+
+  /**
+   * @description A compact header (the dashboards) marks the header, so on a phone the actions
+   *   stay beside the title; by default it is not compact.
+   * @input compact false; then compact true.
+   * @output no .ph--compact; then header.ph.ph--compact.
+   */
+  it('marks a compact header', () => {
+    expect(render().querySelector('.ph--compact')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(render({ compact: true }).querySelector('header.ph.ph--compact')).not.toBeNull();
   });
 });

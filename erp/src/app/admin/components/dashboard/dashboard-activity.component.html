@@ -36,6 +36,7 @@
   } @else if (days.length === 0) {
     <p class="dac-empty">{{ t('activity_empty_filtered') }}</p>
   } @else {
+    <div class="dac-days" [class.dac-days--loading]="loading">
     @for (group of days; track group.day) {
       <h3 class="dac-day">{{ group.label }}</h3>
       <ul class="dac-list">
@@ -56,5 +57,6 @@
         }
       </ul>
     }
+    </div>
   }
 </section>

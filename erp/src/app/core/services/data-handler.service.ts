@@ -27,6 +27,7 @@ import { isPasswordConfirmationCancelled } from './password-confirmation.service
 import { AdminLocalizationService } from './admin-localization.service';
 import { environment } from '../../../environments/environment';
 import { ApiEnvelope, ApiPage } from '../../shared/interfaces/api-envelope';
+import { backgroundContext } from '../interceptors/background-request';
 
 /**
  * @description Handles REST API interactions, including header management, serialization, and global error processing.
@@ -248,6 +249,19 @@ export class DataHandler {
    */
   getQuietly<T>(apiUrl: string): Observable<T> {
     return this.http.get<ApiEnvelope<T>>(`${this.baseUrl}/${apiUrl}`, { headers: this.getHeaders() }).pipe(
+      map(response => this.unwrap<T>(response))
+    );
+  }
+
+  /**
+   * @description GET of the payload of a part of a shown page loading in the background (a part
+   *   of a dashboard, a filter of its chart, polling): no global error dialog (like getQuietly)
+   *   and no global loading overlay - the part shows its own loading and error state.
+   * @param apiUrl The relative path to the resource (with its query).
+   * @returns {Observable<T>} The payload; errors are passed on unchanged.
+   */
+  getInBackground<T>(apiUrl: string): Observable<T> {
+    return this.http.get<ApiEnvelope<T>>(`${this.baseUrl}/${apiUrl}`, { headers: this.getHeaders(), context: backgroundContext() }).pipe(
       map(response => this.unwrap<T>(response))
     );
   }

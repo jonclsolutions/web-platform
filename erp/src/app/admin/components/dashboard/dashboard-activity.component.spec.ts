@@ -12,7 +12,7 @@
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { DashboardActivityComponent } from './dashboard-activity.component';
 import { ActivityLogRow } from './dashboard.models';
@@ -44,7 +44,7 @@ describe('DashboardActivityComponent', () => {
     ];
     ctx = createAdminTestContext();
     await TestBed.configureTestingModule({ imports: [DashboardActivityComponent], providers: ctx.providers }).compileComponents();
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of(rows));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of(rows));
     fixture = TestBed.createComponent(DashboardActivityComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('log', LOG);
@@ -68,7 +68,7 @@ describe('DashboardActivityComponent', () => {
    *   auth; second author audit-log.deleted_account; third action warn (red); fourth error.
    */
   it('groups the newest rows by day with their labels and links', () => {
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledWith('core/logs?per_page=15&sort_by=created_at&sort_direction=desc');
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledWith('core/logs?per_page=15&sort_by=created_at&sort_direction=desc');
     const days = texts('.dac-day');
     expect(days.slice(0, 2)).toEqual(['dashboard.day_today', 'dashboard.day_yesterday']);
     expect(days.length).toBe(3);
@@ -94,11 +94,11 @@ describe('DashboardActivityComponent', () => {
     expect(texts('.dac-filter')).toEqual(['dashboard.activity_filter_all', 'dashboard.activity_filter_auth', 'dashboard.activity_filter_changes', 'dashboard.activity_filter_errors']);
     chips[1].click();
     fixture.detectChanges();
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledWith('core/logs?per_page=15&sort_by=created_at&sort_direction=desc&preset=auth');
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledWith('core/logs?per_page=15&sort_by=created_at&sort_direction=desc&preset=auth');
     expect(chips[1].getAttribute('aria-pressed')).toBe('true');
 
     chips[0].click();
-    expect((ctx.dataHandler.getQuietly as jasmine.Spy).calls.mostRecent().args[0]).toBe('core/logs?per_page=15&sort_by=created_at&sort_direction=desc');
+    expect((ctx.dataHandler.getInBackground as jasmine.Spy).calls.mostRecent().args[0]).toBe('core/logs?per_page=15&sort_by=created_at&sort_direction=desc');
   });
 
   /**
@@ -109,22 +109,51 @@ describe('DashboardActivityComponent', () => {
    *   dashboard.activity_error.
    */
   it('shows the empty and error states', () => {
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
     fixture.componentRef.setInput('reload', 1);
     fixture.detectChanges();
     expect(component.days!.length).toBe(3);
     expect(fixture.nativeElement.querySelector('.dac-empty').textContent.trim()).toBe('dashboard.data_stale');
 
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of([]));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of([]));
     fixture.componentRef.setInput('reload', 2);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.dac-empty').textContent.trim()).toBe('dashboard.activity_empty_filtered');
 
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
     const second = TestBed.createComponent(DashboardActivityComponent);
     second.componentRef.setInput('log', LOG);
     second.componentRef.setInput('logsRoute', '/admin/core/logs');
     second.detectChanges();
     expect(second.nativeElement.querySelector('.dac-empty').textContent.trim()).toBe('dashboard.activity_error');
+  });
+  /**
+   * @description Another filter keeps the shown rows (dimmed) until its answer - the page does not
+   *   collapse to a skeleton and jump back; when it fails, the error replaces the rows of the
+   *   other filter.
+   * @input A pending answer of "Chyby"; then its rows; then "Přihlášení" failing.
+   * @output while pending: the 3 days still shown, .dac-days--loading, no skeleton; then the new
+   *   rows without the dimming; after the failure: no rows, dashboard.activity_error.
+   */
+  it('keeps the rows while another filter loads', () => {
+    const answer = new Subject<ActivityLogRow[]>();
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(answer);
+    const chips = fixture.nativeElement.querySelectorAll('.dac-filter') as NodeListOf<HTMLButtonElement>;
+    chips[3].click();
+    fixture.detectChanges();
+    expect(component.days!.length).toBe(3);
+    expect(fixture.nativeElement.querySelector('.dac-days--loading')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.dac-skeleton')).toBeNull();
+
+    answer.next([rows[3]]);
+    fixture.detectChanges();
+    expect(component.days!.length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.dac-days--loading')).toBeNull();
+
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
+    chips[1].click();
+    fixture.detectChanges();
+    expect(component.days).toBeNull();
+    expect(fixture.nativeElement.querySelector('.dac-empty').textContent.trim()).toBe('dashboard.activity_error');
   });
 });

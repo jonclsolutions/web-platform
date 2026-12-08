@@ -37,7 +37,7 @@ jen to, co uživatel smí vidět.
 
 | Komponenta | Vstupy | Co dělá |
 |---|---|---|
-| `<app-module-dashboard>` | `module`, `section`, `appId` (stav aplikace s přepínačem údržby v hlavičce; core bez), `log`, `logsRoute`, `logsPermission`, `activityFilters`; výstup `(reloaded)`; metoda `reload()` | Celá nástěnka: hlavička (`<section>.header_title`, čas aktualizace, „Aktualizovat“ – načte i stav aplikace, nápověda), pozornost, trendy, poslední akce (jen s `logsPermission`). Načítá vše znovu každou minutu (viditelná záložka), po „Aktualizovat“ a po `reload()`; `(reloaded)` řekne modulu, ať načte i své části. Vlastní části modulu se vkládají do slotů `[dashboardTop]` (za pozornost) a `[dashboardBottom]` (za trendy). |
+| `<app-module-dashboard>` | `module`, `section`, `appId` (stav aplikace s přepínačem údržby v hlavičce; core bez), `log`, `logsRoute`, `logsPermission`, `activityFilters`; výstup `(reloaded)`; metoda `reload()` | Celá nástěnka: hlavička (`<app-page-header [compact]="true">` – na telefonu zůstanou akce vedle názvu; `<section>.header_title`, čas aktualizace, „Aktualizovat“ – načte i stav aplikace, nápověda), pozornost, trendy, poslední akce (jen s `logsPermission`). Načítá vše znovu každou minutu (viditelná záložka), po „Aktualizovat“ a po `reload()`; `(reloaded)` řekne modulu, ať načte i své části. Vlastní části modulu se vkládají do slotů `[dashboardTop]` (za pozornost) a `[dashboardBottom]` (za trendy). |
 | `<app-dashboard-list>` | `title`, `rows` (`DashboardListRow[]`, `null` = načítání), `emptyText`, `failed`, `errorText`, `allLabel` / `allLink` / `allQuery` | Karta s krátkým seznamem záznamů ve vzhledu posledních akcí: vlevo `lead` (čas), název, text, meta, štítek stavu (`neutral` / `good` / `warn` / `bad`), vpravo `aside` (částka); řádek je odkaz na záznam. Dnešní rezervace, poslední objednávky. |
 | `<app-dashboard-attention>` | `module`, `section`, `reload` | `GET core/dashboard/attention`. Odkazy seřazené podle závažnosti (danger, warning, info) s počtem a textem `<section>.attention_<key>`. Bez položek ukáže zelený řádek „Vše v pořádku“. |
 | `<app-dashboard-trends>` | `module`, `section`, `log` (popisky oblastí logu), `reload`; výstup `(loaded)` | `GET core/dashboard/trends`. Uzly ve skupinách (jeden tablist) a pod nimi spojnicový graf Chart.js (toto období plná čára s plochou, předchozí přerušovaná). Filtry jsou na jednom místě v hlavičce grafu: přepínač 1/3/6 měsíců (mění uzly i graf) a filtr metriky, jen když ho vybraná metrika má. Texty `<section>.trend_<key>`, `group_<key>`, `filter_<key>`. |
@@ -94,8 +94,11 @@ Společné typy a čisté funkce jsou v `dashboard.models.ts`:
 - **Tmavý režim:** CSS používá tokeny. Graf čte barvy z týchž tokenů v obou režimech
   (`--color-zinc-900` je ve světlém téměř černá, v tmavém téměř bílá, takže žádné vlastní tmavé
   barvy) a po přepnutí režimu se vykreslí znovu (`UiThemeService.theme('admin')`).
-- **Načítání:** všechny části čtou přes `getQuietly`, takže chyba neotevře dialog a už zobrazená
-  data zůstanou. Nástěnka zvýší `reload` každou minutu, když je záložka vidět, a hned po
+- **Načítání:** všechny části (i vlastní seznamy aplikací a stav aplikace v hlavičce) čtou přes
+  `DataHandler.getInBackground()`: chyba neotevře dialog, už zobrazená data zůstanou a požadavek
+  nese `BACKGROUND_REQUEST` (`core/interceptors/background-request.ts`), takže `LoadingInterceptor`
+  neukáže celostránkový překryv ani u pomalé odpovědi (stránka „neblikne“ při minutovém obnovení
+  ani při přepnutí uzlu či filtru). Nástěnka zvýší `reload` každou minutu, když je záložka vidět, a hned po
   „Aktualizovat“. Takové načtení je tiché: graf se neztlumí a změní se bez animace
   (`update('none')`). Ztlumení je jen po změně období nebo filtru. Načítá jen změna `reload`
   nebo modulu, jiné vstupy ne. Chart.js se načte až s prvním grafem (vlastní chunk).
@@ -137,8 +140,8 @@ Lokálně je naplníš ukázkovými daty: `php artisan demo:core`, `demo:web`, `
 | core | `CoreDashboardComponent` (`admin/core-pages/dashboard`) – `module="core"`, všechny filtry akcí | – |
 | web | `apps/web/admin/dashboard` – `appId="web"` | – |
 | projektový portál | `apps/project-portal/admin/dashboard` – `appId="project-portal"` | – |
-| rezervace | `apps/booking/admin/dashboard` – `appId="booking"`, filtry Vše / Chyby | `[dashboardTop]` dnešní rezervace (`<app-dashboard-list>`, `booking/reservations?preset=today`); signál `booking.reservations.changed` → `reload()` |
-| e-shop | `apps/shop/admin/dashboard` – `appId="shop"` | `[dashboardBottom]` poslední objednávky (`shop/orders?per_page=8`, částky EUR) |
+| rezervace | `apps/booking/admin/dashboard` – `appId="booking"` | `[dashboardTop]` dnešní rezervace (`<app-dashboard-list>`, `booking/dashboard/today` – jen zobrazené sloupce a počet všech; předchozí požadavek se zruší); signál `booking.reservations.changed` → `reload()` |
+| e-shop | `apps/shop/admin/dashboard` – `appId="shop"` | `[dashboardBottom]` poslední objednávky (`shop/dashboard/recent-orders` – bez kontaktu kupujícího, částky EUR) |
 
 Co přesně ukazují, popisuje [api/dashboard.md](../api/dashboard.md) a manuál (KB `*-dashboard`).
 

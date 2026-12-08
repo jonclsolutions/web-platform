@@ -84,7 +84,7 @@
                 },
                 {
                   "title": "Operation",
-                  "text": "Data changes - records created, edited, deleted and restored; Log entries - every row of the portal log; Errors - errors written to the log. All three have the filter Log area."
+                  "text": "Data changes - records created, edited, deleted and restored, including the templates, threads, steps, approvals, updates, client accounts and the decisions of the clients; Log entries - every row of the portal log; Errors - errors written to the log. All three have the filter Log area."
                 }
               ]
             },

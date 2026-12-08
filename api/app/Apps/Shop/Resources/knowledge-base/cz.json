@@ -165,7 +165,7 @@
                 },
                 {
                   "title": "Provoz",
-                  "text": "Změny dat - vytvoření, úpravy, smazání a obnovení záznamů; Záznamy v logu - všechny řádky logu e-shopu; Chyby - chyby zapsané do logu. U všech tří je filtr Oblast logu."
+                  "text": "Změny dat - vytvoření, úpravy, smazání a obnovení záznamů, platby, automaticky zrušené nezaplacené objednávky a anonymizace zákazníků; Záznamy v logu - všechny řádky logu e-shopu; Chyby - chyby zapsané do logu. U všech tří je filtr Oblast logu."
                 }
               ]
             },

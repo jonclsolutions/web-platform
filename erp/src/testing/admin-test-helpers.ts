@@ -158,14 +158,15 @@ export function createAuthStub(loggedIn = true): AuthStub {
 
 /**
  * @description Creates a DataHandler spy; every request returns an empty successful response.
- * @returns jasmine spy object (get/getQuietly/getOne/getCollection/getPaginatedCollection/getWithMeta/getWithMetaQuietly/post/postWithMeta/postQuietly/put/patch/delete/upload/uploadPut/uploadWithProgress/reportError);
+ * @returns jasmine spy object (get/getQuietly/getInBackground/getOne/getCollection/getPaginatedCollection/getWithMeta/getWithMetaQuietly/post/postWithMeta/postQuietly/put/patch/delete/upload/uploadPut/uploadWithProgress/reportError);
  *   envelope-returning methods answer `{data, meta}` (finding #6).
  */
 export function createDataHandlerSpy(): jasmine.SpyObj<DataHandler> {
   const spy = jasmine.createSpyObj<DataHandler>('DataHandler',
-    ['get', 'getQuietly', 'getOne', 'getCollection', 'getPaginatedCollection', 'getWithMeta', 'getWithMetaQuietly', 'post', 'postWithMeta', 'postQuietly', 'put', 'putWithMeta', 'putQuietly', 'patch', 'delete', 'deleteWithMeta', 'upload', 'uploadPut', 'uploadWithProgress', 'reportError'] as any);
+    ['get', 'getQuietly', 'getInBackground', 'getOne', 'getCollection', 'getPaginatedCollection', 'getWithMeta', 'getWithMetaQuietly', 'post', 'postWithMeta', 'postQuietly', 'put', 'putWithMeta', 'putQuietly', 'patch', 'delete', 'deleteWithMeta', 'upload', 'uploadPut', 'uploadWithProgress', 'reportError'] as any);
   (spy as any).get.and.returnValue(of({}));
   (spy as any).getQuietly.and.returnValue(of({}));
+  (spy as any).getInBackground.and.returnValue(of({}));
   (spy as any).getOne.and.returnValue(of({}));
   (spy as any).getCollection.and.returnValue(of([]));
   (spy as any).putWithMeta.and.returnValue(of({ data: null, meta: {} }));

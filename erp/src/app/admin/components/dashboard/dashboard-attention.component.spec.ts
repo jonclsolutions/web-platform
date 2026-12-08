@@ -48,10 +48,10 @@ describe('DashboardAttentionComponent', () => {
    *   class dat-item--danger.
    */
   it('shows the items sorted by severity as links', () => {
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of({ items }));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of({ items }));
     fixture.detectChanges();
 
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledWith('core/dashboard/attention?module=core');
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledWith('core/dashboard/attention?module=core');
     expect(component.items!.map(i => i.key)).toEqual(['security_events_new', 'activations_expiring', 'apps_maintenance']);
     const first = fixture.nativeElement.querySelector('a.dat-item') as HTMLAnchorElement;
     expect(first.getAttribute('href')).toBe('/admin/core/security-events?preset=new');
@@ -66,7 +66,7 @@ describe('DashboardAttentionComponent', () => {
    * @output p.dat-clear with dashboard.attention_all_clear; no link.
    */
   it('shows a calm line when nothing needs attention', () => {
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of({ items: [] }));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of({ items: [] }));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.dat-clear').textContent.trim()).toBe('dashboard.attention_all_clear');
@@ -79,13 +79,13 @@ describe('DashboardAttentionComponent', () => {
    * @output Two requests; items unchanged; failed true; the note data_stale.
    */
   it('keeps the items when a reload fails', () => {
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of({ items }));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of({ items }));
     fixture.detectChanges();
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
     fixture.componentRef.setInput('reload', 1);
     fixture.detectChanges();
 
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledTimes(2);
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledTimes(2);
     expect(component.items!.length).toBe(3);
     expect(component.failed).toBeTrue();
     expect(fixture.nativeElement.querySelector('.dat-note').textContent.trim()).toBe('dashboard.data_stale');
@@ -98,15 +98,15 @@ describe('DashboardAttentionComponent', () => {
    * @output No .dat-count, the label; .dat-note attention_error; no new request.
    */
   it('shows a state without a count and a failed first load', () => {
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of({ items: [{ key: 'system_status_stale', count: 1, link: '/admin/core/system-status', severity: 'warning', countable: false }] }));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of({ items: [{ key: 'system_status_stale', count: 1, link: '/admin/core/system-status', severity: 'warning', countable: false }] }));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.dat-count')).toBeNull();
     expect(fixture.nativeElement.querySelector('.dat-label').textContent.trim()).toBe('core-dashboard.attention_system_status_stale');
     fixture.componentRef.setInput('section', 'other-dashboard');
     fixture.detectChanges();
-    expect(ctx.dataHandler.getQuietly).toHaveBeenCalledTimes(1);
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledTimes(1);
 
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(throwError(() => new Error('offline')));
     const second = TestBed.createComponent(DashboardAttentionComponent);
     second.componentRef.setInput('module', 'core');
     second.componentRef.setInput('section', 'core-dashboard');
@@ -121,7 +121,7 @@ describe('DashboardAttentionComponent', () => {
    */
   it('falls back to the shared label', () => {
     fixture.componentRef.setInput('section', 'shop-dashboard');
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.returnValue(of({ items: [{ key: 'errors_recent', count: 2, link: '/admin/shop/logs?preset=errors', severity: 'danger' }] }));
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.returnValue(of({ items: [{ key: 'errors_recent', count: 2, link: '/admin/shop/logs?preset=errors', severity: 'danger' }] }));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.dat-label').textContent.trim()).toBe('dashboard.attention_errors_recent');
   });

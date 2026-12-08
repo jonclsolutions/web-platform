@@ -84,7 +84,7 @@
                 },
                 {
                   "title": "Provoz",
-                  "text": "Změny dat - vytvoření, úpravy, smazání a obnovení záznamů; Záznamy v logu - všechny řádky logu portálu; Chyby - chyby zapsané do logu. U všech tří je filtr Oblast logu."
+                  "text": "Změny dat - vytvoření, úpravy, smazání a obnovení záznamů včetně šablon, vláken, kroků, schválení, novinek, klientských účtů a rozhodnutí klientů; Záznamy v logu - všechny řádky logu portálu; Chyby - chyby zapsané do logu. U všech tří je filtr Oblast logu."
                 }
               ]
             },

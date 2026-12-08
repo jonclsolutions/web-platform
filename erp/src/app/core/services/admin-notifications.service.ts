@@ -25,7 +25,7 @@
  *   lacks - visitors do not see it, so it is not in the count) gives a GREY dot on the same
  *   places, only when nothing is orange; the label says "vypnuté jazyky: polština 14".
  * @usage AdminLayoutComponent calls start() while a user is signed in and stop() otherwise.
- * @dependencies DataHandler (getQuietly / postQuietly), Router, AlertDialogService, AdminRealtimeService,
+ * @dependencies DataHandler (getInBackground / postQuietly), Router, AlertDialogService, AdminRealtimeService,
  *   AdminLocalizationService (section `notifications`, the admin locale for language names),
  *   language-url (`cz` -> `cs` for Intl language names).
  */
@@ -180,7 +180,7 @@ export class AdminNotificationsService {
     }
     const sequence = ++this.sequence;
     this.polling = true;
-    this.dataHandler.getQuietly<NotificationsAnswer>('core/notifications').subscribe({
+    this.dataHandler.getInBackground<NotificationsAnswer>('core/notifications').subscribe({
       next: answer => {
         this.polled();
         if (sequence === this.sequence) this.apply(answer?.kinds ?? [], true);

@@ -22,7 +22,7 @@
             "type": "changed",
             "area": "booking",
             "part": "admin",
-            "text": "Reservations dashboard in the look of the system dashboard: what needs attention, today's reservations, new reservations (by origin), appointments, persons, cancellations and no-shows over 1, 3 or 6 months."
+            "text": "Reservations dashboard in the look of the system dashboard: what needs attention, today's reservations, new reservations (by origin), appointments, persons, cancellations, no-shows and the changes of data of the log over 1, 3 or 6 months."
         },
         {
             "type": "changed",
@@ -60,6 +60,12 @@
             "area": "core",
             "part": "admin",
             "text": "Dashboards: the quick navigation no longer runs past the screen of a phone (the whole description on two lines); a dashboard or a log page without an own text shows the shared one, never \"Cannot load text\"."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Dashboards: the refresh every minute and switching a metric or a filter of the latest actions no longer cover the page with the loading screen; the header of a dashboard keeps its buttons beside the title on a phone."
         },
         {
             "type": "fixed",

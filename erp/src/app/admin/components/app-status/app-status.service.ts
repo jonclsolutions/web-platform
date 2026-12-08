@@ -143,7 +143,7 @@ export class AppStatusService {
     if (this.loading() || this.polling) return;
     const sequence = ++this.sequence;
     this.polling = true;
-    this.dataHandler.getQuietly<AppStatus[]>('core/apps/status')
+    this.dataHandler.getInBackground<AppStatus[]>('core/apps/status')
       .pipe(finalize(() => {
         this.polling = false;
         this.settled();

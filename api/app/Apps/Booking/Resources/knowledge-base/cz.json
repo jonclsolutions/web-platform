@@ -82,7 +82,7 @@
                 },
                 {
                   "title": "Provoz",
-                  "text": "Záznamy v logu - všechny řádky logu rezervací; Chyby - chyby zapsané do logu. U obou je filtr Oblast logu."
+                  "text": "Změny dat - vytvoření, úpravy a zrušení rezervací, změny událostí, pozastavení příjmu rezervací a úpravy textů e-mailů a patičky; Záznamy v logu - všechny řádky logu rezervací; Chyby - chyby zapsané do logu. U všech tří je filtr Oblast logu."
                 }
               ]
             },
@@ -105,7 +105,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Posledních 15 záznamů z logu rezervací, seskupených po dnech (Dnes, Včera, datum). U každého je typ akce, popis, kdo ji provedl, oblast a čas; chyby mají oranžový název. Kliknutím otevřete detail záznamu v logu, odkaz Zobrazit vše otevře celý log. Filtry: Vše, Chyby (rezervace mají vlastní typy akcí, proto tu filtr Změny není)."
+              "content": "Posledních 15 záznamů z logu rezervací, seskupených po dnech (Dnes, Včera, datum). U každého je typ akce, popis, kdo ji provedl, oblast a čas; chyby mají oranžový název. Kliknutím otevřete detail záznamu v logu, odkaz Zobrazit vše otevře celý log. Filtry: Vše, Změny (stejné akce jako metrika Změny dat), Chyby."
             },
             {
               "type": "text",

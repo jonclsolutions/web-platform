@@ -6,9 +6,9 @@
     @created: 2026
     @description: Header of an admin page: optional content above the title ([phBefore]), the
         h1 with inline badges ([phMeta]), the subtitle ([subtitle] or [phSub]); on the right the
-        projected actions and the help button.
+        projected actions and the help button; [compact] keeps them beside the title on a phone.
 -->
-<header class="ph">
+<header class="ph" [class.ph--compact]="compact">
   <div class="ph-text">
     <div class="ph-before"><ng-content select="[phBefore]"></ng-content></div>
     <div class="ph-title-row">

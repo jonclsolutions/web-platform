@@ -8,7 +8,7 @@
  *   the latest orders …) in the look of the latest actions: the title with the link to the whole
  *   list, then the rows - an optional lead on the left (a time), the title, a text and a meta
  *   line, an optional badge (a state) and an aside on the right (an amount); every row opens its
- *   record. Skeleton before the first answer, an empty and an error text.
+ *   record. The columns of all rows are aligned (one grid for the whole list). Skeleton before the first answer, an empty and an error text.
  * @usage `<app-dashboard-list [title]="…" [rows]="rows" [emptyText]="…" [allLabel]="…" allLink="/admin/shop/orders">`
  *   - `rows` null = still loading; the module builds the rows (texts already translated).
  * @dependencies RouterLink.
@@ -66,4 +66,12 @@ export class DashboardListComponent {
   @Input() allLink: string | null = null;
   /** Query of the link to the whole list. */
   @Input() allQuery: Record<string, string> | null = null;
+
+  /**
+   * @description Some row has a lead - then every row gets the lead column and the columns of all
+   *   rows line up (the times of different widths, e.g. "9:00 AM–10:00 AM" / "11:00 AM–12:00 PM").
+   */
+  get hasLead(): boolean {
+    return !!this.rows?.some(row => row.lead);
+  }
 }

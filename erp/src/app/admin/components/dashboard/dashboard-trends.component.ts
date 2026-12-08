@@ -26,7 +26,7 @@
  *   `reload` loads the data again quietly (the shown chart stays until the answer).
  * @note Money (the e-shop): a metric with the unit `money` shows its values as amounts of its
  *   currency - the nodes, the chosen part, the summary, the axis and the tooltip of the chart.
- * @dependencies DataHandler (getQuietly), AdminLocalizationService, UiThemeService (colours of
+ * @dependencies DataHandler (getInBackground), AdminLocalizationService, UiThemeService (colours of
  *   the dark mode - a switch draws the chart again), Router / ActivatedRoute (the address), chart.js (lazy), dashboard.models.
  */
 
@@ -205,7 +205,7 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
     this.request?.unsubscribe();
     this.loading = !quiet;
     this.cd.markForCheck();
-    this.request = this.dataHandler.getQuietly<TrendsData>(`core/dashboard/trends?module=${encodeURIComponent(this.module)}&range=${this.range}${this.filterQuery()}`)
+    this.request = this.dataHandler.getInBackground<TrendsData>(`core/dashboard/trends?module=${encodeURIComponent(this.module)}&range=${this.range}${this.filterQuery()}`)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: data => {

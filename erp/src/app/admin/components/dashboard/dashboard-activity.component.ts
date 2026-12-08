@@ -14,7 +14,7 @@
  * @usage `<app-dashboard-activity [log]="CORE_AUDIT_LOG" logsRoute="/admin/core/logs" [filters]="APP_ACTIVITY_FILTERS" [reload]="reloadKey">`
  *   - shown only to a user with the permission of the log (the dashboard decides); a new
  *   `reload` loads the rows again quietly.
- * @dependencies DataHandler (getQuietly), AdminLocalizationService, AuditLogPageConfig +
+ * @dependencies DataHandler (getInBackground), AdminLocalizationService, AuditLogPageConfig +
  *   auditLogLabel / auditLogAuthor (labels of the log page), RouterLink,
  *   dashboard.models.
  */
@@ -69,6 +69,8 @@ export class DashboardActivityComponent implements OnChanges {
   filter: ActivityFilter = 'all';
   /** Rows by day (null = not loaded yet). */
   days: ActivityDay[] | null = null;
+  /** Filter of the shown rows (they stay, dimmed, while another filter loads). */
+  shownFilter: ActivityFilter | null = null;
   /** A request is running. */
   loading = false;
   /** The last request failed (shown rows stay). */
@@ -93,13 +95,13 @@ export class DashboardActivityComponent implements OnChanges {
   }
 
   /**
-   * @description Shows another filter and loads its rows.
+   * @description Shows another filter and loads its rows - the shown rows stay (dimmed) until the
+   *   answer, so the page does not collapse to a skeleton and jump back.
    * @param filter The filter.
    */
   setFilter(filter: ActivityFilter): void {
     if (filter === this.filter) return;
     this.filter = filter;
-    this.days = null;
     this.load();
   }
 
@@ -110,11 +112,12 @@ export class DashboardActivityComponent implements OnChanges {
     this.cd.markForCheck();
     const preset = this.filter === 'all' ? '' : `&preset=${this.filter}`;
     this.request = this.dataHandler
-      .getQuietly<ActivityLogRow[]>(`${this.log.endpoint}?per_page=${DashboardActivityComponent.COUNT}&sort_by=created_at&sort_direction=desc${preset}`)
+      .getInBackground<ActivityLogRow[]>(`${this.log.endpoint}?per_page=${DashboardActivityComponent.COUNT}&sort_by=created_at&sort_direction=desc${preset}`)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: rows => {
           this.days = this.group(Array.isArray(rows) ? rows : []);
+          this.shownFilter = this.filter;
           this.loading = false;
           this.failed = false;
           this.cd.markForCheck();
@@ -122,6 +125,8 @@ export class DashboardActivityComponent implements OnChanges {
         error: () => {
           this.loading = false;
           this.failed = true;
+          // rows of another filter would mislead - the error text instead
+          if (this.shownFilter !== this.filter) this.days = null;
           this.cd.markForCheck();
         },
       });

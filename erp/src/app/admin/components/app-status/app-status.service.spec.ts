@@ -57,14 +57,14 @@ describe('AppStatusService', () => {
   });
 
   /**
-   * @description poll() asks quietly (getQuietly - no error dialog) without the loading state; a
+   * @description poll() asks quietly (getInBackground - no error dialog) without the loading state; a
    *   failure sets `failed`, the next success clears it; an answer overtaken by a newer request
    *   is ignored; no poll while a load runs.
    * @input poll() ok; poll() failing; poll() ok; a slow poll overtaken by load(true); poll() during a load.
    * @output loading never true; statuses / failed as described; the slow answer not applied; skipped poll.
    */
   it('polls quietly and ignores stale answers', () => {
-    const quiet = (ctx.dataHandler as any).getQuietly as jasmine.Spy;
+    const quiet = (ctx.dataHandler as any).getInBackground as jasmine.Spy;
     quiet.and.returnValue(of([web]));
     service.poll();
     expect(quiet).toHaveBeenCalledWith('core/apps/status');
@@ -187,7 +187,7 @@ describe('AppStatusService', () => {
    *   one more (not two) after the pending poll; one quiet request after the pending load.
    */
   it('follows the signals of the applications', () => {
-    const quiet = (ctx.dataHandler as any).getQuietly as jasmine.Spy;
+    const quiet = (ctx.dataHandler as any).getInBackground as jasmine.Spy;
     quiet.and.returnValue(of([web]));
     ctx.realtime.emit('core.apps.changed');
     expect(quiet).not.toHaveBeenCalled();

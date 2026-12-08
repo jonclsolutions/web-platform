@@ -12,7 +12,7 @@
  * @usage `<app-dashboard-attention module="core" section="core-dashboard" [reload]="reloadKey">`
  *   - the label of an item is `<section>.attention_<key>` (else `dashboard.attention_<key>`); a new `reload` loads the items again
  *   quietly (the shown ones stay until the answer).
- * @dependencies DataHandler (getQuietly - a failure shows no dialog), AdminLocalizationService,
+ * @dependencies DataHandler (getInBackground - a failure shows no dialog), AdminLocalizationService,
  *   RouterLink, AdminIconComponent, dashboard.models.
  */
 
@@ -73,7 +73,7 @@ export class DashboardAttentionComponent implements OnChanges {
   /** @description Loads the items (quietly - a failure keeps the shown ones). */
   load(): void {
     this.request?.unsubscribe();
-    this.request = this.dataHandler.getQuietly<{ items: AttentionItem[] }>(`core/dashboard/attention?module=${encodeURIComponent(this.module)}`)
+    this.request = this.dataHandler.getInBackground<{ items: AttentionItem[] }>(`core/dashboard/attention?module=${encodeURIComponent(this.module)}`)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: data => {

@@ -48,7 +48,7 @@
     @module: Activity rows
     @description: Day heading and rows: action (a refused one red, an error amber) + description + author ·
         module, time; the whole row is a link to its detail.
-    @usage: h3.dac-day + ul.dac-list > li > a.dac-row > .dac-main (> .dac-action.dac-action--<kind>) + time.dac-time
+    @usage: div.dac-days(.dac-days--loading) > h3.dac-day + ul.dac-list > li > a.dac-row > .dac-main (> .dac-action.dac-action--<kind>) + time.dac-time
 */
 .dac-day {
   margin: 8px 0 0;
@@ -59,6 +59,9 @@
   letter-spacing: 0.08em;
 }
 .dac-list { margin: 0; padding: 0; list-style: none; }
+/* another filter is loading - the shown rows stay, dimmed (no collapse of the page) */
+.dac-days { transition: opacity var(--ease, 0.18s ease); }
+.dac-days--loading { opacity: 0.55; }
 .dac-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

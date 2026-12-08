@@ -17,7 +17,8 @@
  *   (`no_pagination`) is cut to EXPORT_LIMIT rows (`meta.limited`). `%` and `_` typed into the
  *   text filters are plain characters; `date_from` / `date_to` filter the day of `created_at`
  *   (a day without a time = the whole day); "errors only" covers every error type (ERROR_EVENTS),
- *   the presets `auth` / `changes` the sign-in (AUTH_EVENTS) / data changes (CHANGE_EVENTS);
+ *   the presets `auth` / `changes` the sign-in (AUTH_EVENTS) / data changes (changeEvents() of the
+ *   log model - the shared ones and those of the application);
  *   the `conditions` of the filter builder (ListFilter, filterFields()).
  * @dependencies
  * - App\Traits\AppliesSafeSorting: whitelisted sort column / direction.
@@ -114,7 +115,7 @@ abstract class AuditLogController extends Controller
         $preset = match ($request->input('preset')) {
             'errors'  => AuditLog::ERROR_EVENTS,
             'auth'    => AuditLog::AUTH_EVENTS,
-            'changes' => AuditLog::CHANGE_EVENTS,
+            'changes' => $this->model()::changeEvents(),
             default   => null,
         };
         if ($preset !== null) {

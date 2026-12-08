@@ -53,7 +53,7 @@ describe('ModuleDashboardComponent', () => {
   /** @description Creates the dashboard of an application with the granted permissions. */
   async function create(granted: string[] | 'all' = 'all'): Promise<void> {
     ctx = createAdminTestContext({ granted });
-    (ctx.dataHandler.getQuietly as jasmine.Spy).and.callFake((url: string) =>
+    (ctx.dataHandler.getInBackground as jasmine.Spy).and.callFake((url: string) =>
       of(url.startsWith('core/dashboard/trends') ? { metrics: [], labels: [] } : url.startsWith('core/dashboard/attention') ? { items: [] } : []));
     await TestBed.configureTestingModule({ imports: [HostComponent], providers: ctx.providers }).compileComponents();
     statusLoad = spyOn(TestBed.inject(AppStatusService), 'load');
@@ -63,15 +63,17 @@ describe('ModuleDashboardComponent', () => {
 
   /** @description Requested URLs of the quiet GET. */
   function urls(): string[] {
-    return (ctx.dataHandler.getQuietly as jasmine.Spy).calls.allArgs().map(args => args[0]);
+    return (ctx.dataHandler.getInBackground as jasmine.Spy).calls.allArgs().map(args => args[0]);
   }
 
   /**
    * @description The parts of the application: its metrics and attention, the state of the
-   *   application in the header, the own parts of the module between them in order, the activity
-   *   of its log with the filters of an application log.
+   *   application in the header (compact - the actions beside the title on a phone), the own
+   *   parts of the module between them in order, the activity of its log with the filters of an
+   *   application log.
    * @input All permissions; first render.
-   * @output requests attention?module=shop and trends?module=shop; app-status-control; the order
+   * @output requests attention?module=shop and trends?module=shop; app-status-control; a compact
+   *   header; the order
    *   attention, top, trends, bottom, activity; activity filters all / changes / errors.
    */
   it('shows the parts of the module with its own parts', async () => {
@@ -80,6 +82,7 @@ describe('ModuleDashboardComponent', () => {
     expect(urls()).toContain('core/dashboard/attention?module=shop');
     expect(urls()).toContain('core/dashboard/trends?module=shop&range=3m');
     expect(fixture.nativeElement.querySelector('app-status-control')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-page-header header.ph--compact')).not.toBeNull();
     const order = Array.from((fixture.nativeElement.querySelector('.mdash') as HTMLElement).children).map(el => el.tagName.toLowerCase() + (el.className ? '.' + el.className.split(' ')[0] : ''));
     expect(order).toEqual(['app-page-header', 'app-dashboard-attention', 'section.own-top', 'app-dashboard-trends', 'section.own-bottom', 'app-dashboard-activity']);
     const activity = fixture.debugElement.query(el => el.componentInstance instanceof DashboardActivityComponent).componentInstance as DashboardActivityComponent;

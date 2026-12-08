@@ -50,6 +50,18 @@ abstract class AuditLog extends Model
     public const CHANGE_EVENTS = ['create', 'update', 'delete', 'soft_delete', 'hard_delete', 'restore', 'force_delete_all'];
 
     /**
+     * @description Event types of a change of data in this log - the "changes" preset of its log
+     *   list (AuditLogController) and the "Změny dat" metric of its dashboard (AppLogMetrics). A log
+     *   whose rows have their own event types (a reservation created, a template applied …)
+     *   overrides it, so its changes are counted too.
+     * @return array<int, string> CHANGE_EVENTS by default.
+     */
+    public static function changeEvents(): array
+    {
+        return self::CHANGE_EVENTS;
+    }
+
+    /**
      * @description Event types of signing in, out and of the passwords (AuthController,
      *   PasswordResetController …) - the "auth" preset of a log list (dashboard activity filter).
      */

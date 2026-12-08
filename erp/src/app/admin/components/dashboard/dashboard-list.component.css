@@ -34,7 +34,7 @@
     @module: List rows
     @description: The whole row is a link: lead (time), title with a badge, text, meta, aside
         (amount); hover background, a thin line between the rows.
-    @usage: ul.dls-list > li > a.dls-row(.dls-row--lead) > span.dls-lead + span.dls-main + span.dls-aside
+    @usage: ul.dls-list(.dls-list--lead) > li > a.dls-row > span.dls-lead + span.dls-main + span.dls-aside
 */
 .dls-list { margin: 0; padding: 0; list-style: none; }
 .dls-row {
@@ -49,10 +49,16 @@
   text-decoration: none;
   transition: background var(--ease, 0.18s ease);
 }
-.dls-row--lead { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* with a lead the whole list is one grid and every row takes its columns (subgrid) - the times
+   of all rows have one width, the names start under each other */
+.dls-list--lead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+.dls-list--lead li { display: contents; }
+.dls-list--lead .dls-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
 .dls-list li:first-child .dls-row { border-top-color: transparent; }
+/* a row without an aside still ends in the last column */
+.dls-list--lead .dls-aside { grid-column: 3; }
 .dls-row:hover { background: var(--surface-2, var(--color-zinc-50)); }
-.dls-lead { min-width: 92px; font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dls-lead { font-size: 0.85rem; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dls-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dls-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dls-name { font-size: 0.9rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -91,5 +97,5 @@
 @media (max-width: 640px) {
   .dls { padding: 14px 12px 6px; }
   .dls-row { gap: 10px; padding: 10px 4px; }
-  .dls-lead { min-width: 0; font-size: 0.8rem; }
+  .dls-lead { font-size: 0.8rem; }
 }

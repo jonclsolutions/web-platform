@@ -18,6 +18,7 @@ import { provideHttpClient, HttpErrorResponse, HttpEventType } from '@angular/co
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 
 import { DataHandler } from './data-handler.service';
+import { BACKGROUND_REQUEST } from '../interceptors/background-request';
 import { AlertDialogService } from './alert-dialog.service';
 import { AdminLocalizationService } from './admin-localization.service';
 import { environment } from '../../../environments/environment';
@@ -129,6 +130,30 @@ describe('DataHandler', () => {
     http.expectOne(`${base}/q`).flush({ data: [1] });
     service.getQuietly('q').subscribe({ error: e => (status = e.status) });
     http.expectOne(`${base}/q`).flush(null, { status: 500, statusText: 'Server Error' });
+    expect(results).toEqual([[1]]);
+    expect(status).toBe(500);
+    expect(alert.open).not.toHaveBeenCalled();
+  });
+
+  /**
+   * @description getInBackground returns the payload, passes an error on WITHOUT the error dialog
+   *   and marks the request as a background one (no global loading overlay); each request has
+   *   its own context.
+   * @input getInBackground → {data: [1]}; getInBackground → 500.
+   * @output [1]; BACKGROUND_REQUEST true; two different contexts; the error reaches the subscriber
+   *   (status 500); alert not opened.
+   */
+  it('getInBackground runs without the dialog and the loading overlay', () => {
+    const results: any[] = [];
+    let status = 0;
+    service.getInBackground('b').subscribe(r => results.push(r));
+    const first = http.expectOne(`${base}/b`);
+    expect(first.request.context.get(BACKGROUND_REQUEST)).toBeTrue();
+    first.flush({ data: [1] });
+    service.getInBackground('b').subscribe({ error: e => (status = e.status) });
+    const second = http.expectOne(`${base}/b`);
+    expect(second.request.context).not.toBe(first.request.context);
+    second.flush(null, { status: 500, statusText: 'Server Error' });
     expect(results).toEqual([[1]]);
     expect(status).toBe(500);
     expect(alert.open).not.toHaveBeenCalled();

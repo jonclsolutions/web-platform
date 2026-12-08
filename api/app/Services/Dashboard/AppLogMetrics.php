@@ -6,7 +6,7 @@
  * @author JS
  * @created 2026
  * @description The metrics of the log of an application that every application dashboard shows
- *   the same way (section `operation` - "Provoz"): changes of data (AuditLog::CHANGE_EVENTS),
+ *   the same way (section `operation` - "Provoz"): changes of data (changeEvents() of the log),
  *   every row of the log and the errors (AuditLog::ERROR_EVENTS) - each with the filter of the
  *   area of the log (`log_module`); and the attention item of the errors of the last
  *   RECENT_ERROR_HOURS with the link to the errors of the log. Only with the view permission of
@@ -42,8 +42,7 @@ final class AppLogMetrics
      * @param DashboardContext $dashboard Permission check and metric builder.
      * @param class-string<AuditLog> $logModel Model of the log of the application.
      * @param string $permission View permission of the log page.
-     * @param array<int, string> $only Which of METRICS (e.g. without `changes` for a log whose
-     *   rows have their own event types - the reservations).
+     * @param array<int, string> $only Which of METRICS (all by default).
      * @return array<int, array<string, mixed>> Metrics (none without the permission).
      */
     public static function trends(DashboardContext $dashboard, string $logModel, string $permission, array $only = self::METRICS): array
@@ -56,7 +55,7 @@ final class AppLogMetrics
         foreach (array_intersect(self::METRICS, $only) as $key) {
             $query = $logModel::query();
             match ($key) {
-                'changes' => $query->whereIn('event_type', AuditLog::CHANGE_EVENTS),
+                'changes' => $query->whereIn('event_type', $logModel::changeEvents()),
                 'errors'  => $query->whereIn('event_type', AuditLog::ERROR_EVENTS),
                 default   => null,
             };

@@ -29,7 +29,7 @@ import { RealtimeStub, createRealtimeStub } from '../../../testing/realtime-stub
 describe('AdminNotificationsService', () => {
   let service: AdminNotificationsService;
   let polls: Subject<any>[];
-  let dataHandler: { getQuietly: jasmine.Spy; postQuietly: jasmine.Spy };
+  let dataHandler: { getInBackground: jasmine.Spy; postQuietly: jasmine.Spy };
   let alert: { open: jasmine.Spy };
   let router: { url: string; events: Subject<any>; navigateByUrl: jasmine.Spy };
   let hidden: boolean;
@@ -62,7 +62,7 @@ describe('AdminNotificationsService', () => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
     polls = [];
     dataHandler = {
-      getQuietly: jasmine.createSpy('getQuietly').and.callFake(() => {
+      getInBackground: jasmine.createSpy('getInBackground').and.callFake(() => {
         const poll = new Subject<any>();
         polls.push(poll);
         return poll;
@@ -100,12 +100,12 @@ describe('AdminNotificationsService', () => {
   it('polls now and every minute; the first answer pops up nothing', fakeAsync(() => {
     service.start();
     tick();
-    expect(dataHandler.getQuietly).toHaveBeenCalledOnceWith('core/notifications');
+    expect(dataHandler.getInBackground).toHaveBeenCalledOnceWith('core/notifications');
     respond(kind('user-request', 2));
     expect(service.badgeFor('/admin/web/user-request')).toEqual({ text: '2', attention: false, preparing: false, label: 'Nové záznamy: 2' });
     expect(alert.open).not.toHaveBeenCalled();
     tick(NOTIFICATIONS_POLL_MS);
-    expect(dataHandler.getQuietly).toHaveBeenCalledTimes(2);
+    expect(dataHandler.getInBackground).toHaveBeenCalledTimes(2);
     discardPeriodicTasks();
   }));
 
@@ -270,11 +270,11 @@ describe('AdminNotificationsService', () => {
     service.start();
     tick();
     tick(3 * NOTIFICATIONS_POLL_MS);
-    expect(dataHandler.getQuietly).not.toHaveBeenCalled();
+    expect(dataHandler.getInBackground).not.toHaveBeenCalled();
     hidden = false;
     document.dispatchEvent(new Event('visibilitychange'));
     tick();
-    expect(dataHandler.getQuietly).toHaveBeenCalledTimes(1);
+    expect(dataHandler.getInBackground).toHaveBeenCalledTimes(1);
     discardPeriodicTasks();
   }));
 
@@ -290,7 +290,7 @@ describe('AdminNotificationsService', () => {
     service.stop();
     tick(2 * NOTIFICATIONS_POLL_MS);
     expect(service.kinds()).toEqual([]);
-    expect(dataHandler.getQuietly).toHaveBeenCalledTimes(1);
+    expect(dataHandler.getInBackground).toHaveBeenCalledTimes(1);
   }));
 
   /**
@@ -319,7 +319,7 @@ describe('AdminNotificationsService', () => {
     service.start();
     tick();
     respond(kind('user-request', 1));
-    const calls = () => dataHandler.getQuietly.calls.count();
+    const calls = () => dataHandler.getInBackground.calls.count();
 
     realtime.setState('connected');
     tick();

@@ -296,6 +296,27 @@ class DashboardTest extends TestCase
     }
 
     /**
+     * @description Both endpoints need the sign-in; each has its own limit of 60 requests a minute
+     *   (a dashboard asks every minute - a full limit of one does not block the other).
+     * @input No sign-in (trends, attention); then an account with view-core: 61 requests of the
+     *   trends of a closed application (a quick empty answer), then the attention.
+     * @output 401, 401; 60 × 200, the 61st 429; the attention still 200.
+     */
+    public function test_requires_sign_in_and_has_its_own_limit(): void
+    {
+        $this->getJson('/api/core/dashboard/trends?module=core')->assertUnauthorized();
+        $this->getJson('/api/core/dashboard/attention?module=core')->assertUnauthorized();
+
+        $this->signIn($this->userWith(['view-core']));
+        $appId = array_key_first(AppRegistry::apps());
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson("/api/core/dashboard/trends?module={$appId}")->assertOk();
+        }
+        $this->getJson("/api/core/dashboard/trends?module={$appId}")->assertStatus(429);
+        $this->getJson("/api/core/dashboard/attention?module={$appId}")->assertOk();
+    }
+
+    /**
      * @description Attention of the core: security events waiting for a triage, activation links
      *   expiring within 3 days (only of accounts not yet activated), failing / warning checks of
      *   the last run of the system status and applications with an error in the last hour - the
