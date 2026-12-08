@@ -33,7 +33,7 @@ describe('AppsComponent', () => {
 
   beforeEach(async () => {
     ctx = createAdminTestContext({ granted: [] });
-    (ctx.dataHandler as any).get.and.returnValue(of(statuses));
+    (ctx.dataHandler as any).getInBackground.and.returnValue(of(statuses));
     await TestBed.configureTestingModule({ imports: [AppsComponent], providers: ctx.providers }).compileComponents();
     fixture = TestBed.createComponent(AppsComponent);
   });
@@ -78,7 +78,7 @@ describe('AppsComponent', () => {
     ctx.permissions.granted = new Set(['view-eshop', 'shop-orders-view', 'view-project-portal', 'project-portal-projects-view']);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('core/apps/status');
+    expect((ctx.dataHandler as any).getInBackground).toHaveBeenCalledWith('core/apps/status');
     const cards = Array.from(el.querySelectorAll('.apps-card'));
     expect(cards.map(c => c.className.includes('apps-card--offline') ? 'offline' : c.className.includes('apps-card--warning') ? 'warning' : '?')).toEqual(['offline', 'warning']);
     expect(cards[0].querySelector('.apps-health')!.textContent!.trim()).toBe('app-status.state_maintenance');
@@ -95,7 +95,7 @@ describe('AppsComponent', () => {
     expect(el.querySelector('.apps-checked')!.textContent).toContain(new Date('2026-11-14T11:00:05+01:00').toTimeString().slice(0, 8));
 
     fixture.componentInstance.refresh();
-    expect((ctx.dataHandler as any).get).toHaveBeenCalledTimes(2);
+    expect((ctx.dataHandler as any).getInBackground).toHaveBeenCalledTimes(2);
   });
 
   /**
@@ -115,7 +115,7 @@ describe('AppsComponent', () => {
     const portal = statuses[1];
     const answer = (portalState: object) => of([statuses[0], { ...portal, ...portalState },
       { id: 'js-creator', health: 'ok', active: null, maintenance_message: null, diagnostics: diag(0), checked_at: statuses[0].checked_at }]);
-    (ctx.dataHandler as any).get.and.returnValue(answer({}));
+    (ctx.dataHandler as any).getInBackground.and.returnValue(answer({}));
     ctx.permissions.granted = new Set(['view-eshop', 'shop-orders-view', 'view-project-portal', 'project-portal-projects-view',
       'project-portal-view-logs', 'view-js-creator', 'js-creator-images-view']);
     fixture.detectChanges();
@@ -130,20 +130,20 @@ describe('AppsComponent', () => {
     expect(creator.querySelector('.apps-health')!.textContent!.trim()).toBe('app-status.state_admin');
     expect(creator.querySelector('.apps-health-hint')!.textContent!.trim()).toBe('apps.hint_admin');
 
-    (ctx.dataHandler as any).get.and.returnValue(answer({ health: 'offline', active: false, maintenance_message: 'Back at 6' }));
+    (ctx.dataHandler as any).getInBackground.and.returnValue(answer({ health: 'offline', active: false, maintenance_message: 'Back at 6' }));
     fixture.componentInstance.refresh();
     fixture.detectChanges();
     expect(card('project-portal').querySelector('q.apps-maintenance-text')!.textContent!.trim()).toBe('Back at 6');
     expect(card('project-portal').querySelector('.apps-health-hint')!.textContent!.trim()).toBe('apps.hint_maintenance');
 
-    (ctx.dataHandler as any).get.and.returnValue(answer({ health: 'offline', active: false, maintenance_message: null }));
+    (ctx.dataHandler as any).getInBackground.and.returnValue(answer({ health: 'offline', active: false, maintenance_message: null }));
     fixture.componentInstance.refresh();
     fixture.detectChanges();
     expect(card('project-portal').querySelector('q.apps-maintenance-text')).toBeNull();
     expect(card('project-portal').querySelector('.apps-health-hint')!.textContent!.trim()).toBe('apps.hint_maintenance_default');
 
     ctx.permissions.granted.delete('project-portal-view-logs');
-    (ctx.dataHandler as any).get.and.returnValue(answer({}));
+    (ctx.dataHandler as any).getInBackground.and.returnValue(answer({}));
     fixture.componentInstance.refresh();
     fixture.detectChanges();
     expect(card('project-portal').querySelector('a.apps-errors-link')).toBeNull();
@@ -179,12 +179,15 @@ describe('AppsComponent', () => {
    * @description The states refresh themselves quietly every 10 s while the tab is visible and
    *   stop with the page.
    * @input render; 10 s; hidden tab 10 s; visible 10 s; destroy; 10 s.
-   * @output getInBackground('core/apps/status') 1×, still 1× while hidden, 2×, still 2× after destroy.
+   * @output after the first load: getInBackground('core/apps/status') 1×, still 1× while hidden,
+   *   2×, still 2× after destroy.
    */
   it('refreshes the states every 10 seconds', fakeAsync(() => {
     const quiet = (ctx.dataHandler as any).getInBackground as jasmine.Spy;
     quiet.and.returnValue(of(statuses));
     fixture.detectChanges();
+    // the first load runs in the background too - count only the refreshes
+    quiet.calls.reset();
     tick(AppsComponent.POLL_INTERVAL_MS);
     expect(quiet).toHaveBeenCalledOnceWith('core/apps/status');
 
@@ -205,13 +208,16 @@ describe('AppsComponent', () => {
    *   core.apps.changed) or a re-connection refreshes at once (AppStatusService); while connected
    *   the states are asked for every 60 s, after a lost connection every 10 s again.
    * @input render; core.apps.changed; resync; connected + 10 s; 60 s; unavailable + 10 s.
-   * @output 1 request each for the signal and the resync; none after 10 s connected; one after
+   * @output after the first load: 1 request each for the signal and the resync; none after 10 s
+   *   connected; one after
    *   60 s; one 10 s after the connection was lost.
    */
   it('refreshes at once on a signal and rarely while connected', fakeAsync(() => {
     const quiet = (ctx.dataHandler as any).getInBackground as jasmine.Spy;
     quiet.and.returnValue(of(statuses));
     fixture.detectChanges();
+    // the first load runs in the background too - count only the refreshes
+    quiet.calls.reset();
     ctx.realtime.emit('core.apps.changed');
     expect(quiet).toHaveBeenCalledTimes(1);
     ctx.realtime.resync();
@@ -235,7 +241,7 @@ describe('AppsComponent', () => {
    */
   it('reports a failed status request', () => {
     requiresApps('shop');
-    (ctx.dataHandler as any).get.and.returnValue(throwError(() => new Error('down')));
+    (ctx.dataHandler as any).getInBackground.and.returnValue(throwError(() => new Error('down')));
     ctx.permissions.granted = new Set(['view-eshop', 'shop-orders-view']);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;

@@ -56,7 +56,7 @@ describe('ModuleDashboardComponent', () => {
     (ctx.dataHandler.getInBackground as jasmine.Spy).and.callFake((url: string) =>
       of(url.startsWith('core/dashboard/trends') ? { metrics: [], labels: [] } : url.startsWith('core/dashboard/attention') ? { items: [] } : []));
     await TestBed.configureTestingModule({ imports: [HostComponent], providers: ctx.providers }).compileComponents();
-    statusLoad = spyOn(TestBed.inject(AppStatusService), 'load');
+    statusLoad = spyOn(TestBed.inject(AppStatusService), 'load').and.callThrough();
     fixture = TestBed.createComponent(HostComponent);
     dashboard = fixture.debugElement.query(el => el.componentInstance instanceof ModuleDashboardComponent).componentInstance;
   }
@@ -106,7 +106,8 @@ describe('ModuleDashboardComponent', () => {
    * @description "Aktualizovat" loads every part and the state of the application again and tells
    *   the module; the answer of the metrics sets the time of the update.
    * @input refresh(); a second refresh() while running; change detection (the parts answer).
-   * @output reloadKey 1 (the second press ignored), reloaded [1], AppStatusService.load(true),
+   * @output reloadKey 1 (the second press ignored), reloaded [1], AppStatusService.load(true) as a
+   *   background request (core/apps/status, no DataHandler.get),
    *   isRefreshing true → false, lastUpdatedAt set and shown; the parts asked again.
    */
   it('refreshes every part', async () => {
@@ -119,6 +120,9 @@ describe('ModuleDashboardComponent', () => {
     expect(dashboard.reloadKey).toBe(1);
     expect(fixture.componentInstance.reloads).toEqual([1]);
     expect(statusLoad).toHaveBeenCalledWith(true);
+    // the state of the application loads in the background too - no loading overlay, no dialog
+    expect(urls()).toContain('core/apps/status');
+    expect((ctx.dataHandler as any).get).not.toHaveBeenCalled();
     expect(dashboard.isRefreshing).toBeTrue();
 
     fixture.detectChanges();

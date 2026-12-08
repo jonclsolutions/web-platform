@@ -24,7 +24,8 @@ describe('AppStatusService', () => {
   let ctx: AdminTestContext;
   let service: AppStatusService;
   const web: AppStatus = { id: 'web', health: 'ok', active: true, maintenance_message: 'Saved text', diagnostics: null, checked_at: 'x' };
-  const get = () => (ctx.dataHandler as any).get as jasmine.Spy;
+  /** @description Every request of the states (load and poll - both in the background). */
+  const get = () => (ctx.dataHandler as any).getInBackground as jasmine.Spy;
 
   beforeEach(() => {
     ctx = createAdminTestContext({ granted: [] });
@@ -34,16 +35,19 @@ describe('AppStatusService', () => {
   });
 
   /**
-   * @description The first load asks the API; a second one within 30 s reuses the answer, a
-   *   forced one asks again; a failure sets `failed` and keeps the last states.
+   * @description The first load asks the API in the background (no loading overlay, no error
+   *   dialog - not DataHandler.get); a second one within 30 s reuses the answer, a forced one asks
+   *   again; a failure sets `failed` and keeps the last states; a non-list answer = no states.
    * @input load(); load(); load(true); failing load(true).
-   * @output 1, 1, 2 requests; statusOf('web') = web; failed true, statuses kept; loading false.
+   * @output 1, 1, 2 background requests, no DataHandler.get; statusOf('web') = web; failed true,
+   *   statuses kept; loading false; then an answer {} → [].
    */
   it('loads once and reloads on demand', () => {
     service.load();
     service.load();
     expect(get().calls.count()).toBe(1);
     expect(get()).toHaveBeenCalledWith('core/apps/status');
+    expect((ctx.dataHandler as any).get).not.toHaveBeenCalled();
     expect(service.statusOf('web')).toEqual(web);
     expect(service.statusOf('nope')).toBeUndefined();
     service.load(true);
@@ -54,6 +58,10 @@ describe('AppStatusService', () => {
     expect(service.failed()).toBeTrue();
     expect(service.statuses()).toEqual([web]);
     expect(service.loading()).toBeFalse();
+
+    get().and.returnValue(of({}));
+    service.load(true);
+    expect(service.statuses()).toEqual([]);
   });
 
   /**
@@ -68,7 +76,6 @@ describe('AppStatusService', () => {
     quiet.and.returnValue(of([web]));
     service.poll();
     expect(quiet).toHaveBeenCalledWith('core/apps/status');
-    expect(get()).not.toHaveBeenCalled();
     expect(service.statusOf('web')).toEqual(web);
     expect(service.loading()).toBeFalse();
 
@@ -183,8 +190,9 @@ describe('AppStatusService', () => {
    *   while a request runs polls once more when it ends (R-06), after a load as after a poll.
    * @input signal before any load; load(); signal; resync 'visible'; resync; a pending poll +
    *   two signals; answer; a pending load + a signal; answer.
-   * @output no request; one quiet request for the signal; none for 'visible'; one for the resync;
-   *   one more (not two) after the pending poll; one quiet request after the pending load.
+   * @output no request; after the load: one quiet request for the signal; none for 'visible'; one
+   *   for the resync; one more (not two) after the pending poll; the forced load, then one quiet
+   *   request after it.
    */
   it('follows the signals of the applications', () => {
     const quiet = (ctx.dataHandler as any).getInBackground as jasmine.Spy;
@@ -193,6 +201,8 @@ describe('AppStatusService', () => {
     expect(quiet).not.toHaveBeenCalled();
 
     service.load();
+    // the load runs in the background too - count only the refreshes after it
+    quiet.calls.reset();
     ctx.realtime.emit('core.apps.changed');
     expect(quiet).toHaveBeenCalledTimes(1);
     ctx.realtime.resync('visible');
@@ -215,10 +225,11 @@ describe('AppStatusService', () => {
     const loading = new Subject<AppStatus[]>();
     get().and.returnValue(loading);
     service.load(true);
+    expect(quiet).toHaveBeenCalledTimes(5);
     ctx.realtime.emit('core.apps.changed');
-    expect(quiet).toHaveBeenCalledTimes(4);
+    expect(quiet).toHaveBeenCalledTimes(5);
     loading.next([web]);
     loading.complete();
-    expect(quiet).toHaveBeenCalledTimes(5);
+    expect(quiet).toHaveBeenCalledTimes(6);
   });
 });

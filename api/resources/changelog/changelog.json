@@ -65,7 +65,7 @@
             "type": "fixed",
             "area": "core",
             "part": "admin",
-            "text": "Dashboards: the refresh every minute and switching a metric or a filter of the latest actions no longer cover the page with the loading screen; the header of a dashboard keeps its buttons beside the title on a phone."
+            "text": "Dashboards: the refresh every minute, the button Refresh and switching a metric or a filter of the latest actions no longer cover the page with the loading screen; the header of a dashboard keeps its buttons beside the title on a phone."
         },
         {
             "type": "fixed",

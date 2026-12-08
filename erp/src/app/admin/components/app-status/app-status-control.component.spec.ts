@@ -35,7 +35,7 @@ describe('AppStatusControlComponent', () => {
   function create(statuses: AppStatus[], granted: string[] = [], appId = 'web'): void {
     requiresApps('web');
     ctx = createAdminTestContext({ granted });
-    (ctx.dataHandler as any).get.and.returnValue(of(statuses));
+    (ctx.dataHandler as any).getInBackground.and.returnValue(of(statuses));
     passwordDialog = jasmine.createSpyObj<PasswordDialogService>('PasswordDialogService', ['open']);
     passwordDialog.open.and.returnValue(Promise.resolve(false));
     TestBed.configureTestingModule({
@@ -190,7 +190,7 @@ describe('AppStatusControlComponent', () => {
     expect(put[1].portal_maintenance_message).toBe('Inventory today');
 
     (ctx.dataHandler as any).put.calls.reset();
-    (ctx.dataHandler as any).get.and.returnValue(of([{ ...state()[0], id: 'project-portal' }]));
+    (ctx.dataHandler as any).getInBackground.and.returnValue(of([{ ...state()[0], id: 'project-portal' }]));
     component.status.statuses.set([{ ...state()[0], id: 'project-portal' }]);
     passwordDialog.open.and.callFake(async options => (await options.submit('pw', '   ')) === null);
     component.open();

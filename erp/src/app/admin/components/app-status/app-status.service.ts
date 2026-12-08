@@ -8,8 +8,9 @@
  *   errors and a light diagnosis from the audit log) - one request `core/apps/status` for every application the user may open, shared
  *   by the status in the dashboard headers and the page Applications, so a switch made in one
  *   place shows everywhere. Switching goes to the endpoint of the application from its manifest
- *   (`AppManifest.maintenance`) with the password of the signed-in user. A page can refresh the
- *   states quietly in the background (poll(): no loading state, no error dialog); an answer
+ *   (`AppManifest.maintenance`) with the password of the signed-in user. Every load runs in the
+ *   background of the page (DataHandler.getInBackground: no global loading overlay, no error
+ *   dialog - `failed` is shown by the page); poll() also keeps no loading state; an answer
  *   older than the newest request or switch is ignored. toneOf() / labelKeyOf() turn a state
  *   into the colour and the text shown everywhere (the state reports the switch and the log, it
  *   does not test the public pages - so the texts say "on", not "online").
@@ -109,7 +110,10 @@ export class AppStatusService {
   }
 
   /**
-   * @description Loads the states (reuses an answer younger than 30 s unless forced).
+   * @description Loads the states (reuses an answer younger than 30 s unless forced) in the
+   *   background of the shown page (getInBackground): no global loading overlay and no error
+   *   dialog - the page and the headers show `loading` and `failed` themselves (audit F1 of the
+   *   dashboards: "Aktualizovat" of a dashboard no longer covers the page).
    * @param force Ask the API even with a fresh answer (manual refresh, after a switch).
    */
   load(force = false): void {
@@ -118,7 +122,7 @@ export class AppStatusService {
     }
     const sequence = ++this.sequence;
     this.loading.set(true);
-    this.dataHandler.get<AppStatus[]>('core/apps/status')
+    this.dataHandler.getInBackground<AppStatus[]>('core/apps/status')
       .pipe(finalize(() => {
         this.loading.set(false);
         this.settled();
@@ -126,7 +130,7 @@ export class AppStatusService {
       .subscribe({
         next: list => {
           if (sequence !== this.sequence) return;
-          this.statuses.set(list ?? []);
+          this.statuses.set(Array.isArray(list) ? list : []);
           this.failed.set(false);
           this.loadedAt = Date.now();
         },
@@ -151,7 +155,7 @@ export class AppStatusService {
       .subscribe({
         next: list => {
           if (sequence !== this.sequence) return;
-          this.statuses.set(list ?? []);
+          this.statuses.set(Array.isArray(list) ? list : []);
           this.failed.set(false);
           this.loadedAt = Date.now();
         },
