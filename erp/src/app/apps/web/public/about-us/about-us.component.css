@@ -4,7 +4,10 @@
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Styles of the about us component.
+    @description: Styles of the About us page: hero, who we are (text + picture), figures, service
+      rows (text + picture, alternating), cards of the client groups, milestones and the CTA row.
+    @note: Animations move only transform / opacity (design guide); hover lifts use transform and
+      a glow layer that fades in. The pulse of "today" stops with reduced motion.
 */
 
 :host {
@@ -13,6 +16,7 @@
   --text-body:    #b0b0c8;
   --white:        var(--color-white);
   --max-w:        1200px;
+  --placeholder:  #f2c94c;   /* the yellow of the picture placeholder (frame behind the image) */
 
   /* ── Unified spacing (same values on every public page) ── */
   --section-y:    96px;   /* vertical space between sections */
@@ -34,6 +38,22 @@
   z-index: 0;
 }
 
+/* Visible only to screen readers (figures are read once as a whole) */
+.about-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HERO
+   ═══════════════════════════════════════════════════════════════ */
 .about-hero-title {
   font-family: var(--ff-display);
   font-size: clamp(2.4rem, 5vw, 4rem);
@@ -45,31 +65,48 @@
 }
 
 .about-hero-sub {
-  font-size: 1rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
   color: var(--text-muted);
   margin-bottom: 0;
-  max-width: 520px;
+  max-width: 640px;
 }
 
-/* ── Main text column ────────────────────────────────────────── */
-.about-main {
+/* ═══════════════════════════════════════════════════════════════
+   SHARED SECTION PARTS
+   ═══════════════════════════════════════════════════════════════ */
+.about-story,
+.about-services,
+.about-approach,
+.milestones-section {
   position: relative;
   z-index: 1;
-  padding: 0 var(--gutter);
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
   max-width: calc(var(--max-w) + var(--gutter) * 2);
   margin: 0 auto;
+  padding: var(--section-y) var(--gutter);
 }
 
-/* Paragraphs */
-.about-content {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding-bottom: var(--hero-bottom);
-  border-bottom: 1px solid var(--border);
+.about-section-head {
+  text-align: center;
+  margin-bottom: var(--head-gap);
+}
+
+.about-section-title {
+  font-family: var(--ff-display);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--white);
+}
+
+.about-section-title--left { text-align: left; }
+
+.about-section-sub {
+  max-width: 600px;
+  margin: var(--title-gap) auto 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
 }
 
 .about-paragraph {
@@ -80,29 +117,240 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   MILESTONES – timeline
+   WHO WE ARE – text + picture
    ═══════════════════════════════════════════════════════════════ */
-.milestones-section {
+.about-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 64px;
+  padding-top: calc(var(--section-y) / 2);
+}
+
+.about-story-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.about-story-media {
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--placeholder);
+  border: 1px solid var(--border-mid);
+  box-shadow: 0 30px 80px -30px rgba(166, 125, 255, 0.45);
+}
+
+.about-story-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FIGURES
+   ═══════════════════════════════════════════════════════════════ */
+.about-stats {
   position: relative;
   z-index: 1;
-  max-width: calc(var(--max-w) + var(--gutter) * 2);
-  margin: 0 auto;
-  padding: var(--section-y) var(--gutter);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 56px var(--gutter);
 }
+
+.about-stats-list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: var(--max-w);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.about-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 8px 16px;
+}
+
+.about-stat + .about-stat { border-left: 1px solid var(--border-mid); }
+
+.about-stat-num {
+  font-family: var(--ff-display);
+  font-size: clamp(2.8rem, 5.5vw, 4.2rem);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, var(--white) 20%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.about-stat-label {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   WHAT WE DO – rows text + picture, sides alternate (style of the /services feature rows:
+   no frame, text on the column edge; a bit more compact)
+   ═══════════════════════════════════════════════════════════════ */
+.about-services-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.about-service-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr);
+  align-items: center;
+  gap: 64px;
+  perspective: 1300px; /* depth for the picture turning in (appScrollEffect="tilt") */
+}
+
+.about-service-row--reverse { grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr); }
+.about-service-row--reverse .about-service-media { order: -1; }
+
+.about-service-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.about-service-title {
+  font-family: var(--ff-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--white);
+}
+
+.about-service-desc {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+  max-width: 560px;
+}
+
+.about-service-media {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--placeholder);
+  box-shadow: 0 24px 60px -28px rgba(166, 125, 255, 0.4);
+}
+
+.about-service-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CARDS – who we work for (client groups)
+   ═══════════════════════════════════════════════════════════════ */
+.about-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+
+.about-cards--4 { grid-template-columns: repeat(4, 1fr); }
+
+.about-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 26px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: transform 0.3s var(--ease-out);
+}
+
+/* Glow layer of the hover: only its opacity changes */
+.about-card::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid var(--border-mid);
+  background: radial-gradient(120% 80% at 0% 0%, rgba(166, 125, 255, 0.10), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-out);
+  pointer-events: none;
+}
+
+.about-card:hover { transform: translateY(-4px); }
+.about-card:hover::after { opacity: 1; }
+
+.about-card-index {
+  font-family: var(--ff-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+  opacity: 0.45;
+}
+
+.about-card-title {
+  font-family: var(--ff-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--white);
+}
+
+.about-card-text {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+
+.about-approach { padding-top: 0; }
+
+/* ═══════════════════════════════════════════════════════════════
+   MILESTONES – timeline
+   ═══════════════════════════════════════════════════════════════ */
+.milestones-section { padding-top: 0; }
 
 .milestones-header {
   text-align: center;
   margin-bottom: var(--head-gap);
 }
 
-.milestones-heading {
-  font-family: var(--ff-display);
-  font-size: clamp(1.6rem, 3vw, 2.4rem);
-  font-weight: 700;
-  color: var(--white);
+.milestones-wrap { position: relative; }
+
+/* The line runs through the centre of the dots and is drawn from the left on scroll */
+.milestones-rail {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(to right, var(--accent-dark), var(--accent) 70%, rgba(166, 125, 255, 0.15));
+  transform-origin: left center;
 }
 
 .milestones-track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 24px;
@@ -114,37 +362,32 @@
   gap: 8px;
 }
 
-/* Row: line-left | dot | line-right – same pattern as the workflow
-   section on /services. Keeps the line aligned with the dot
-   regardless of column width. */
-.milestone-connector {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 18px;
-}
-
-.milestone-line {
-  flex: 1;
-  height: 1px;
-  background: var(--border-mid);
-}
-
-.milestone-line--hidden {
-  background: transparent;
-}
-
 .milestone-dot {
-  flex-shrink: 0;
+  position: relative;
   width: 13px;
   height: 13px;
+  margin-bottom: 18px;
   border-radius: 50%;
   background: var(--accent-dark);
   border: 2px solid var(--accent);
   box-shadow: 0 0 10px -2px rgba(166, 125, 255, 0.7);
-  position: relative;
-  z-index: 1;
-  margin: 0 2px;
+}
+
+/* "Today": a ring that pulses a few times (transform + opacity) */
+.milestone-item--now .milestone-dot { background: var(--accent); }
+
+.milestone-item--now .milestone-dot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: about-pulse 2.4s var(--ease-out) 3;   /* stops before 5 s of motion would pass much (WCAG 2.2.2) */
+}
+
+@keyframes about-pulse {
+  from { transform: scale(1);   opacity: 0.8; }
+  to   { transform: scale(2.6); opacity: 0; }
 }
 
 .milestone-year {
@@ -240,30 +483,54 @@
    RESPONSIVE
    ═══════════════════════════════════════════════════════════════ */
 @media (max-width: 1100px) {
-  .about-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .about-sidebar {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: stretch;
-  }
-
-  .sidebar-card { flex: 1; min-width: 220px; }
+  .about-cards--4 { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 860px) {
-  .about-sidebar { flex-direction: column; }
+  .about-story {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  /* What we do: text, then its picture, in one column */
+  .about-services-rows { gap: 48px; }
+  .about-service-row,
+  .about-service-row--reverse {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .about-service-row--reverse .about-service-media { order: 0; }
 
   .cta-row { flex-direction: column; }
   .cta-divider { width: 120px; height: 1px; }
   .cta-block { padding: 32px 28px; }
 
+  /* Timeline turns vertical: the line runs down along the dots */
+  .milestones-rail {
+    top: 0;
+    bottom: 0;
+    left: 6px;
+    right: auto;
+    width: 1px;
+    height: auto;
+    background: linear-gradient(to bottom, var(--accent-dark), var(--accent) 70%, rgba(166, 125, 255, 0.15));
+  }
+
   .milestones-track {
     grid-template-columns: 1fr;
     gap: 28px;
+  }
+
+  .milestone-item {
+    position: relative;
+    padding-left: 36px;
+  }
+
+  .milestone-dot {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    margin: 0;
   }
 }
 
@@ -278,4 +545,16 @@
   }
 
   .about-hero-title { font-size: 2rem; }
+
+  .about-stats { padding: 32px var(--gutter); }
+  .about-stat { padding: 8px 4px; }
+  .about-stat-label { font-size: 0.78rem; }
+  .about-cards--4 { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .milestone-item--now .milestone-dot::after { animation: none; opacity: 0; }
+  .about-card,
+  .about-card::after { transition: none; }
+  .about-card:hover { transform: none; }
 }

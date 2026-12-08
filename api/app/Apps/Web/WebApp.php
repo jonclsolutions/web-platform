@@ -200,6 +200,12 @@ final class WebApp extends AppManifest
         'services.card_2' => ['type' => 'image', 'page' => 'services', 'width' => 600, 'height' => 540, 'widths' => [600, 1200], 'default' => 'assets/images/services/services-card2.svg'],
         'services.card_3' => ['type' => 'image', 'page' => 'services', 'width' => 600, 'height' => 540, 'widths' => [600, 1200], 'default' => 'assets/images/services/services-card3.svg'],
         'services.card_4' => ['type' => 'image', 'page' => 'services', 'width' => 600, 'height' => 540, 'widths' => [600, 1200], 'default' => 'assets/images/services/services-card4.svg'],
+        // About us: the picture beside "Kdo jsme" (4:3) - a plain yellow placeholder until a photo is uploaded
+        'about.story' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-story.svg'],
+        // About us: one picture beside each of the 3 services of "Co děláme" (4:3, yellow placeholder)
+        'about.service_1' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-service.svg'],
+        'about.service_2' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-service.svg'],
+        'about.service_3' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-service.svg'],
     ];
 
     /** @description See AppManifest::mediaSlots(). */

@@ -459,38 +459,90 @@
     },
     "about_us": {
         "header": "O nas",
-        "hero_sub": "Studio cyfrowe skupione na tworzeniu nowoczesnych produktów — od stron internetowych po AI.",
-        "paragraph_1": "Spółka RegioPartner s.r.o. działa od ponad 20 lat w obszarze ewaluacji i planowania rozwoju regionalnego. Koncentrujemy się na ocenie programów i projektów finansowanych ze środków publicznych oraz na strategicznym planowaniu rozwoju terytorialnego. Dzięki temu doświadczeniu zbudowaliśmy stabilne zaplecze i specjalistyczne know-how, na którym stopniowo rozwijamy również nowe działania.",
-        "paragraph_2": "Dlatego w 2023 roku założyliśmy nowy dział RPsoftware, który rozszerza działalność spółki w kierunku nowoczesnych technologii. RPsoftware kontynuuje wcześniejsze wsparcie IT świadczone na rzecz spółki macierzystej w zakresie badań ankietowych, statystycznego przetwarzania danych i innych produktów IT. Obecnie koncentruje się na tworzeniu oprogramowania i dostarczaniu rozwiązań cyfrowych, przede wszystkim dla małych i średnich przedsiębiorstw, a także dla osób prywatnych, które potrzebują niezawodnego partnera w swoich projektach IT.",
-        "paragraph_3": "Naszym celem jest dostarczanie oprogramowania, które jest nie tylko wysokiej jakości pod względem technicznym, ale też dopasowane do konkretnych potrzeb użytkowników. Zapewniamy kompleksowe usługi – od analizy i projektu rozwiązania, przez samo programowanie, aż po testy, wdrożenie i długoterminowe wsparcie.",
-        "paragraph_4": "RPsoftware działa pod szyldem RegioPartner s.r.o., co oznacza, że opiera się na tym samym profesjonalnym zapleczu i wartościach, a jednocześnie stanowi wyspecjalizowany dział skoncentrowany wyłącznie na obszarze IT. Połączenie obu części spółki pozwala nam łączyć doświadczenie z ewaluacji i planowania rozwoju w sferze publicznej z możliwościami technologicznymi, a tym samym oferować usługi o szerszym kontekście i wartości dodanej.",
+        "hero_sub": "Jesteśmy JonclSolutions – firmą programistyczną, która powstała z chęci uczciwego tworzenia oprogramowania. Oto nasza historia, to, co lubimy, i to, dla kogo pracujemy.",
+        "story": {
+            "heading": "Dlaczego powstaliśmy",
+            "p1": "Założyliśmy JonclSolutions w 2022 roku z prostą myślą: oprogramowanie ma ułatwiać ludziom pracę, a nie jej dokładać. Zbyt często widzieliśmy systemy, których nikt nie rozumiał, i dostawców, którzy znikali po przekazaniu projektu.",
+            "p2": "Dlatego robimy to inaczej. Rozwijamy też własne systemy i produkty i sprawdzamy na nich każde podejście, zanim zaproponujemy je klientom. Do każdej współpracy podchodzimy tak, jakby to był nasz własny projekt."
+        },
+        "stats": {
+            "heading": "JonclSolutions w liczbach",
+            "s1": {
+                "num": "4",
+                "label": "lata na rynku"
+            },
+            "s2": {
+                "num": "3",
+                "label": "zrealizowane projekty"
+            },
+            "s3": {
+                "num": "6",
+                "label": "własnych aplikacji"
+            }
+        },
+        "services": {
+            "heading": "Co lubimy robić",
+            "sub": "Trzy obszary, którym poświęcamy się w pełni. Szczegóły i ceny znajdziesz na stronie Usługi.",
+            "c1": {
+                "title": "Systemy i aplikacje internetowe",
+                "text": "Najbardziej lubimy moment, w którym pomysł staje się narzędziem używanym codziennie, bez którego nikt nie chce już pracować."
+            },
+            "c2": {
+                "title": "Audyt systemów",
+                "text": "Lubimy zaglądać pod powierzchnię. Niezależne spojrzenie na istniejący system często ujawnia ryzyka i oszczędności niewidoczne od środka."
+            },
+            "c3": {
+                "title": "Optymalizacja",
+                "text": "Wolna aplikacja lub niepotrzebnie skomplikowany proces nie dają nam spokoju. Szukamy miejsc, w których można zaoszczędzić czas, pieniądze i nerwy."
+            }
+        },
+        "approach": {
+            "heading": "Dla kogo pracujemy",
+            "sub": "Najlepiej dogadujemy się z ludźmi i firmami, które szukają partnera, a nie tylko dostawcy.",
+            "a1": {
+                "title": "Osoby prywatne",
+                "text": "Masz pomysł albo potrzebujesz własnej strony lub aplikacji? Przeprowadzimy Cię przez cały proces zrozumiale i bez technicznego żargonu."
+            },
+            "a2": {
+                "title": "Małe firmy",
+                "text": "Pomożemy zautomatyzować rutynę i przenieść firmę do sieci tak, by systemem dało się łatwo zarządzać nawet bez działu IT."
+            },
+            "a3": {
+                "title": "Średnie firmy",
+                "text": "Projektujemy systemy łączące działy, dane i narzędzia oraz wspieramy Twój zespół tam, gdzie brakuje mocy."
+            },
+            "a4": {
+                "title": "Firmy z istniejącym systemem",
+                "text": "Przejmiemy istniejące rozwiązanie, sprawdzimy jego stan i krok po kroku je ulepszymy – bez zaczynania od zera."
+            }
+        },
         "milestones": {
-            "heading": "Od założenia działu do dziś",
+            "heading": "Nasza droga",
             "m1": {
                 "year": "2022",
-                "title": "Powstanie działu IT",
-                "text": "RPSW powstaje jako dział oprogramowania grupy RegioPartner, s.r.o., kontynuując piętnastoletnią historię spółki macierzystej."
+                "title": "Powstanie JonclSolutions",
+                "text": "Zaczęliśmy z jasnym celem: tworzyć oprogramowanie, które oszczędza firmom czas i pracę."
             },
             "m2": {
-                "year": "2022–2023",
-                "title": "Budowa infrastruktury",
-                "text": "Budujemy wewnętrzne procesy, zaplecze technologiczne i zespół — fundament, na którym dziś opiera się każdy dostarczony projekt."
+                "year": "2023",
+                "title": "Pierwsze dostarczone oprogramowanie",
+                "text": "Przekazaliśmy klientowi pierwszy system i potwierdziliśmy, że nasze podejście sprawdza się w praktyce."
             },
             "m3": {
-                "year": "2024",
-                "title": "Pierwsze zlecenia zewnętrzne",
-                "text": "Otwieramy się na klientów spoza spółki macierzystej i dostarczamy pierwsze strony, aplikacje i rozwiązania AI na zamówienie."
+                "year": "2025",
+                "title": "Uruchomienie strony",
+                "text": "Pojawiliśmy się w sieci – na własnej platformie, na której działa także ta strona."
             },
             "m4": {
                 "year": "Dziś",
-                "title": "Stabilny zespół, rosnące portfolio",
-                "text": "Łączymy zaplecze uznanej firmy z elastycznością mniejszego zespołu i stale poszerzamy portfolio zrealizowanych projektów."
+                "title": "Własne systemy i projekty",
+                "text": "Rozwijamy własne produkty i pomagamy klientom w ich systemach."
             }
         },
         "cta": {
-            "ref_text": "Zobacz nasze zrealizowane projekty.",
-            "ref_btn": "Referencje",
-            "contact_text": "Gotowy, by rozpocząć współpracę?",
+            "ref_text": "Zobacz zrealizowane projekty i zainspiruj się.",
+            "ref_btn": "Nasze realizacje",
+            "contact_text": "Skontaktuj się z nami, a bezpłatnie omówimy Twój projekt.",
             "contact_btn": "Skontaktuj się z nami"
         }
     },

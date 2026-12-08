@@ -459,39 +459,91 @@
     },
     "about_us": {
         "header": "Über uns",
-        "hero_sub": "Ein Digitalstudio, das sich auf die Entwicklung moderner Produkte konzentriert — vom Web bis zur KI.",
-        "paragraph_1": "Die Gesellschaft RegioPartner s.r.o. ist seit mehr als 20 Jahren im Bereich Evaluierung und Regionalentwicklungsplanung tätig. Wir konzentrieren uns auf die Bewertung von Programmen und Projekten, die aus öffentlichen Mitteln finanziert werden, sowie auf die strategische Planung der Gebietsentwicklung. Dank dieser Erfahrung haben wir eine stabile Basis und fundiertes Fachwissen aufgebaut, auf dem wir schrittweise auch neue Aktivitäten aufbauen.",
-        "paragraph_2": "Im Jahr 2023 haben wir daher die neue Sparte RPsoftware gegründet, die die Tätigkeit des Unternehmens in Richtung moderner Technologien erweitert. RPsoftware knüpft an die bisherige IT-Unterstützung für das Stammunternehmen in den Bereichen Fragebogenerhebungen, statistische Datenverarbeitung und weitere IT-Produkte an. Neu konzentriert sie sich auf Softwareentwicklung und digitale Lösungen, insbesondere für kleine und mittlere Unternehmen sowie für Einzelpersonen, die einen zuverlässigen Partner für ihre IT-Projekte benötigen.",
-        "paragraph_3": "Unser Ziel ist es, Software zu liefern, die nicht nur technisch hochwertig, sondern auch an die konkreten Bedürfnisse der Nutzer angepasst ist. Wir bieten Komplettleistungen – von der Analyse und dem Lösungsentwurf über die eigentliche Entwicklung bis hin zu Tests, Implementierung und langfristigem Support.",
-        "paragraph_4": "RPsoftware agiert unter dem Dach der RegioPartner s.r.o. – sie stützt sich also auf denselben professionellen Hintergrund und dieselben Werte, ist aber zugleich eine spezialisierte Sparte, die sich ausschließlich auf den IT-Bereich konzentriert. Die Verbindung beider Unternehmensteile ermöglicht es uns, Erfahrungen aus Evaluierung und Entwicklungsplanung im öffentlichen Raum mit technologischen Möglichkeiten zu kombinieren und so Leistungen mit breiterem Kontext und Mehrwert anzubieten.",
+        "hero_sub": "Wir sind JonclSolutions – ein Softwareunternehmen, entstanden aus dem Wunsch, Software ehrlich zu entwickeln. Hier sind unsere Geschichte, was uns Freude macht und für wen wir arbeiten.",
+        "story": {
+            "heading": "Warum es uns gibt",
+            "p1": "Wir haben JonclSolutions 2022 mit einer einfachen Idee gegründet: Software soll Menschen die Arbeit erleichtern, nicht zusätzliche schaffen. Zu oft haben wir Systeme gesehen, die niemand verstand, und Anbieter, die nach der Übergabe verschwanden.",
+            "p2": "Deshalb machen wir es anders. Wir entwickeln auch eigene Systeme und Produkte und erproben jedes Vorgehen daran, bevor wir es Kunden anbieten. Jede Zusammenarbeit behandeln wir wie unser eigenes Projekt."
+        },
+        "stats": {
+            "heading": "JonclSolutions in Zahlen",
+            "s1": {
+                "num": "4",
+                "label": "Jahre am Markt"
+            },
+            "s2": {
+                "num": "3",
+                "label": "abgeschlossene Projekte"
+            },
+            "s3": {
+                "num": "6",
+                "label": "eigene Anwendungen"
+            }
+        },
+        "services": {
+            "heading": "Was uns Freude macht",
+            "sub": "Drei Bereiche, denen wir uns voll widmen. Details und Preise finden Sie auf der Seite Leistungen.",
+            "c1": {
+                "title": "Websysteme und Anwendungen",
+                "text": "Am meisten freut uns der Moment, in dem aus einer Idee ein Werkzeug wird, das Menschen täglich nutzen und nicht mehr missen möchten."
+            },
+            "c2": {
+                "title": "Systemaudit",
+                "text": "Wir schauen gern unter die Oberfläche. Ein unabhängiger Blick auf ein bestehendes System deckt oft Risiken und Einsparungen auf, die von innen nicht sichtbar sind."
+            },
+            "c3": {
+                "title": "Optimierung",
+                "text": "Eine langsame Anwendung oder ein unnötig komplizierter Ablauf lässt uns keine Ruhe. Wir suchen Stellen, an denen sich Zeit, Geld und Nerven sparen lassen."
+            }
+        },
+        "approach": {
+            "heading": "Für wen wir arbeiten",
+            "sub": "Am besten verstehen wir uns mit Menschen und Unternehmen, die einen Partner suchen, nicht nur einen Lieferanten.",
+            "a1": {
+                "title": "Privatpersonen",
+                "text": "Sie haben eine Idee oder brauchen eine eigene Website oder App? Wir begleiten Sie verständlich und ohne Fachjargon durch den ganzen Prozess."
+            },
+            "a2": {
+                "title": "Kleine Unternehmen",
+                "text": "Wir helfen, Routinearbeit zu automatisieren und Ihr Unternehmen online zu bringen – so, dass sich das System auch ohne IT-Abteilung leicht verwalten lässt."
+            },
+            "a3": {
+                "title": "Mittlere Unternehmen",
+                "text": "Wir entwerfen Systeme, die Abteilungen, Daten und Werkzeuge verbinden, und unterstützen Ihr Team dort, wo die Kapazität nicht reicht."
+            },
+            "a4": {
+                "title": "Unternehmen mit bestehendem System",
+                "text": "Wir übernehmen eine bestehende Lösung, prüfen ihren Zustand und verbessern sie Schritt für Schritt – ohne bei null anzufangen."
+            }
+        },
         "milestones": {
-            "heading": "Von der Gründung der Sparte bis heute",
+            "heading": "Unser Weg",
             "m1": {
                 "year": "2022",
-                "title": "Gründung der IT-Sparte",
-                "text": "RPSW entsteht als Software-Sparte der Gruppe RegioPartner, s.r.o. und knüpft an die fünfzehnjährige Geschichte des Mutterunternehmens an."
+                "title": "Gründung von JonclSolutions",
+                "text": "Wir sind mit einem klaren Ziel gestartet: Software zu entwickeln, die Unternehmen Zeit und Arbeit spart."
             },
             "m2": {
-                "year": "2022–2023",
-                "title": "Aufbau der Infrastruktur",
-                "text": "Wir bauen interne Prozesse, technologische Basis und Team auf — das Fundament, auf dem heute jedes gelieferte Projekt steht."
+                "year": "2023",
+                "title": "Erste ausgelieferte Software",
+                "text": "Wir haben das erste System an einen Kunden übergeben und gezeigt, dass unser Ansatz in der Praxis funktioniert."
             },
             "m3": {
-                "year": "2024",
-                "title": "Erste externe Aufträge",
-                "text": "Wir öffnen uns für Kunden außerhalb des Mutterunternehmens und liefern die ersten maßgeschneiderten Websites, Anwendungen und KI-Lösungen."
+                "year": "2025",
+                "title": "Start der Website",
+                "text": "Wir sind online gegangen – auf unserer eigenen Plattform, auf der auch diese Website läuft."
             },
             "m4": {
                 "year": "Heute",
-                "title": "Stabiles Team, wachsendes Portfolio",
-                "text": "Wir verbinden den Rückhalt eines etablierten Unternehmens mit der Flexibilität eines kleineren Teams und erweitern unser Portfolio abgeschlossener Projekte stetig."
+                "title": "Eigene Systeme und Projekte",
+                "text": "Wir entwickeln eigene Produkte und unterstützen Kunden bei ihren Systemen."
             }
         },
         "cta": {
-            "ref_text": "Sehen Sie sich unsere realisierten Projekte an.",
-            "ref_btn": "Referenzen",
-            "contact_text": "Bereit für eine Zusammenarbeit?",
-            "contact_btn": "Kontaktieren Sie uns"
+            "ref_text": "Sehen Sie sich unsere realisierten Projekte an und lassen Sie sich inspirieren.",
+            "ref_btn": "Unsere Referenzen",
+            "contact_text": "Kontaktieren Sie uns und wir besprechen Ihr Projekt kostenlos.",
+            "contact_btn": "Kontakt aufnehmen"
         }
     },
     "jobs": {

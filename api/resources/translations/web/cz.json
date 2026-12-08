@@ -459,39 +459,91 @@
     },
     "about_us": {
         "header": "O nás",
-        "hero_sub": "Digitální studio zaměřené na tvorbu moderních produktů — od webu po AI.",
-        "paragraph_1": "Společnost RegioPartner s.r.o. působí více jak 20 let v oblasti evaluací a plánování regionálního rozvoje. Zaměřujeme se na hodnocení programů a projektů financovaných z veřejných zdrojů a strategické plánování rozvoje území. Díky těmto zkušenostem jsme si vybudovali stabilní zázemí a odborné know-how, na kterém postupně stavíme i nové aktivity.",
-        "paragraph_2": "V roce 2023 jsme proto založili novou divizi RPsoftware, která rozšiřuje činnost společnosti směrem k moderním technologiím. RPsoftware navazuje na předchozí IT podporu poskytovanou kmenové firmě v oblasti dotazníkových šetření, statistického zpracování dat a dalších IT produktů. Nově se zaměřuje na vývoj softwaru a poskytování digitálních řešení zejména pro menší a střední podniky a také pro jednotlivce, kteří potřebují spolehlivého partnera pro své IT projekty.",
-        "paragraph_3": "Naším cílem je přinášet software, který je nejen technicky kvalitní, ale také přizpůsobený konkrétním potřebám uživatelů. Zajišťujeme kompletní služby – od analýzy a návrhy řešení přes samotný vývoj až po testování, implementaci a dlouhodobou podporu.",
-        "paragraph_4": "RPsoftware funguje pod hlavičkou RegioPartner s.r.o., což znamená, že vychází ze stejného profesionálního zázemí a hodnot, ale zároveň představuje specializovanou divizi soustředěnou výhradně na IT oblast. Spojení obou částí společnosti nám umožňuje kombinovat zkušenosti z evaluací a plánování rozvoje ve veřejném prostoru s technologickými možnostmi a nabízet tak služby, které mají širší kontext a přidanou hodnotu.",
+        "hero_sub": "Jsme JonclSolutions – softwarová firma, která vznikla z chuti dělat software poctivě. Tady je náš příběh, co nás baví a pro koho pracujeme.",
+        "story": {
+            "heading": "Proč jsme vznikli",
+            "p1": "JonclSolutions jsme založili v roce 2022 s jednoduchou myšlenkou: software má lidem práci ulehčovat, ne přidávat. Příliš často jsme viděli systémy, kterým nikdo nerozuměl, a dodavatele, kteří po předání zmizeli.",
+            "p2": "Proto to děláme jinak. Vyvíjíme i vlastní systémy a produkty a každý postup si na nich ověříme dřív, než ho nabídneme klientům. Ke každé spolupráci přistupujeme, jako by šlo o náš vlastní projekt."
+        },
+        "stats": {
+            "heading": "JonclSolutions v číslech",
+            "s1": {
+                "num": "4",
+                "label": "roky na trhu"
+            },
+            "s2": {
+                "num": "3",
+                "label": "dokončené projekty"
+            },
+            "s3": {
+                "num": "6",
+                "label": "vlastních aplikací"
+            }
+        },
+        "services": {
+            "heading": "Co nás baví",
+            "sub": "Tři oblasti, kterým se věnujeme naplno. Podrobnosti a ceny najdete na stránce Služby.",
+            "c1": {
+                "title": "Webové systémy a aplikace",
+                "text": "Nejvíc nás baví chvíle, kdy se z nápadu stane nástroj, který lidé používají každý den a ke starému řešení se už vrátit nechtějí."
+            },
+            "c2": {
+                "title": "Audit systémů",
+                "text": "Rádi se díváme pod povrch. Nezávislý pohled na existující systém často odhalí rizika i úspory, které zevnitř nejsou vidět."
+            },
+            "c3": {
+                "title": "Optimalizace",
+                "text": "Pomalá aplikace nebo zbytečně složitý proces nás nenechají v klidu. Hledáme místa, kde jde ušetřit čas, peníze i nervy."
+            }
+        },
+        "approach": {
+            "heading": "Pro koho pracujeme",
+            "sub": "Nejlépe si rozumíme s lidmi a firmami, které hledají partnera, ne jen dodavatele.",
+            "a1": {
+                "title": "Jednotlivci",
+                "text": "Máte nápad nebo potřebujete vlastní web či aplikaci? Provedeme vás celým procesem srozumitelně a bez technického žargonu."
+            },
+            "a2": {
+                "title": "Malé firmy",
+                "text": "Pomůžeme zautomatizovat rutinu a dostat firmu online tak, aby se systém dal snadno spravovat i bez IT oddělení."
+            },
+            "a3": {
+                "title": "Střední firmy",
+                "text": "Navrhneme systémy, které propojí oddělení, data i nástroje, a doplníme váš tým tam, kde nestačí kapacita."
+            },
+            "a4": {
+                "title": "Firmy s hotovým systémem",
+                "text": "Převezmeme existující řešení, zjistíme, jak na tom je, a postupně ho zlepšíme – bez nutnosti začínat od nuly."
+            }
+        },
         "milestones": {
-            "heading": "Od založení divize po dnešek",
+            "heading": "Naše cesta",
             "m1": {
                 "year": "2022",
-                "title": "Vznik IT divize",
-                "text": "RPSW vzniká jako softwarová divize skupiny RegioPartner, s.r.o., navazující na patnáctiletou historii mateřské firmy."
+                "title": "Vznik JonclSolutions",
+                "text": "Začali jsme s jasným cílem: vyvíjet software, který firmám šetří čas a práci."
             },
             "m2": {
-                "year": "2022–2023",
-                "title": "Budování infrastruktury",
-                "text": "Stavíme interní procesy, technologické zázemí a tým — základ, na kterém dnes stojí každý dodaný projekt."
+                "year": "2023",
+                "title": "První dodaný software",
+                "text": "Předali jsme klientovi první systém a ověřili si, že náš přístup funguje v praxi."
             },
             "m3": {
-                "year": "2024",
-                "title": "První zakázky navenek",
-                "text": "Otevíráme se klientům mimo mateřskou firmu a dodáváme první weby, aplikace a AI řešení na míru."
+                "year": "2025",
+                "title": "Spuštění webu",
+                "text": "Představili jsme se online – na vlastní platformě, na které běží i tento web."
             },
             "m4": {
                 "year": "Dnes",
-                "title": "Stabilní tým, rostoucí portfolio",
-                "text": "Kombinujeme zázemí zavedené firmy s pružností menšího týmu a dál rozšiřujeme portfolio dokončených projektů."
+                "title": "Vlastní systémy a projekty",
+                "text": "Rozvíjíme vlastní produkty a pomáháme klientům s jejich systémy."
             }
         },
         "cta": {
-            "ref_text": "Podívejte se na naše realizované projekty.",
-            "ref_btn": "Reference",
-            "contact_text": "Připraveni začít spolupráci?",
-            "contact_btn": "Kontaktujte nás"
+            "ref_text": "Podívejte se na realizované projekty a inspirujte se.",
+            "ref_btn": "Naše realizace",
+            "contact_text": "Kontaktujte nás a probereme váš projekt zdarma.",
+            "contact_btn": "Kontaktovat nás"
         }
     },
     "jobs": {

@@ -4,7 +4,12 @@
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Template of the about us component.
+    @description: Template of the About us page: hero, who we are (text + picture of the media slot
+      about.story), figures (count-up), what we do (3 rows text + picture of the media slots
+      about.service_1-3, alternating sides), who we work for (4 groups of clients),
+      milestones and the CTA row. Every text comes from the translation section `about_us`.
+    @note: Motion follows the design guide: word-mask headings, reveals, line drawing (divider,
+      CTA divider, milestone line) and one scroll effect on the page (tilt of the pictures, as on /services).
 -->
 
 @if (t) {
@@ -15,67 +20,92 @@
     <p class="about-hero-sub" appReveal [revealDelay]="0.35">{{ t?.hero_sub }}</p>
   </section>
 
-
-    <main class="about-main" appReveal>
-
-      <div class="about-content">
-        <p class="about-paragraph">{{ t?.paragraph_1 }}</p>
-        <p class="about-paragraph">{{ t?.paragraph_2 }}</p>
-        <p class="about-paragraph">{{ t?.paragraph_3 }}</p>
-        <p class="about-paragraph">{{ t?.paragraph_4 }}</p>
+  <!-- Who we are: text + picture (a yellow placeholder until a photo is uploaded in the admin) -->
+  <section class="about-story" aria-labelledby="about-story-heading">
+    <div class="about-story-text">
+      <h2 id="about-story-heading" class="about-section-title about-section-title--left" [appRevealText]="t?.story?.heading"></h2>
+      <div class="about-story-body" appReveal="group">
+        <p class="about-paragraph">{{ t?.story?.p1 }}</p>
+        <p class="about-paragraph">{{ t?.story?.p2 }}</p>
       </div>
-    </main>
-
-  <!-- Milestones — timeline from the founding of the division until now -->
-  <section class="milestones-section">
-    <div class="milestones-header">
-      <h2 class="milestones-heading" [appRevealText]="t?.milestones?.heading"></h2>
     </div>
+    <figure class="about-story-media" appScrollEffect="tilt" [scrollEffectDir]="1">
+      <img appMediaSlot="about.story" mediaModule="web" [src]="storyImage" width="1200" height="900"
+           sizes="(max-width: 860px) 100vw, 560px" alt="" decoding="async" loading="lazy">
+    </figure>
+  </section>
 
-    <div class="milestones-track" appReveal="group">
-      <div class="milestone-item">
-        <div class="milestone-connector">
-          <div class="milestone-line milestone-line--hidden" aria-hidden="true"></div>
-          <div class="milestone-dot" aria-hidden="true"></div>
-          <div class="milestone-line" aria-hidden="true"></div>
-        </div>
-        <div class="milestone-year">{{ t?.milestones?.m1?.year}}</div>
-        <h4 class="milestone-title">{{ t?.milestones?.m1?.title }}</h4>
-        <p class="milestone-text">{{ t?.milestones?.m1?.text }}</p>
-      </div>
+  <!-- Figures: the number counts up for sighted visitors, screen readers get the whole text once -->
+  <section class="about-stats" aria-labelledby="about-stats-heading">
+    <h2 id="about-stats-heading" class="about-sr-only">{{ t?.stats?.heading }}</h2>
+    <ul class="about-stats-list" appReveal="group">
+      @for (key of statKeys; track key) {
+        <li class="about-stat">
+          <span class="about-stat-num" aria-hidden="true" [appCountUp]="t?.stats?.[key]?.num"></span>
+          <span class="about-stat-label" aria-hidden="true">{{ t?.stats?.[key]?.label }}</span>
+          <span class="about-sr-only">{{ t?.stats?.[key]?.num }} {{ t?.stats?.[key]?.label }}</span>
+        </li>
+      }
+    </ul>
+  </section>
 
-      <div class="milestone-item">
-        <div class="milestone-connector">
-          <div class="milestone-line" aria-hidden="true"></div>
-          <div class="milestone-dot" aria-hidden="true"></div>
-          <div class="milestone-line" aria-hidden="true"></div>
+  <!-- What we do -->
+  <section class="about-services" aria-labelledby="about-services-heading">
+    <header class="about-section-head">
+      <h2 id="about-services-heading" class="about-section-title" [appRevealText]="t?.services?.heading"></h2>
+      <p class="about-section-sub" appReveal>{{ t?.services?.sub }}</p>
+    </header>
+    <!-- One row per service, the picture alternates sides (1st and 3rd on the left, like the feature rows of /services) -->
+    <div class="about-services-rows">
+      @for (service of services; track service.key; let even = $even) {
+        <div class="about-service-row" [class.about-service-row--reverse]="even">
+          <div class="about-service-text" appReveal="group">
+            <h3 class="about-service-title">{{ t?.services?.[service.key]?.title }}</h3>
+            <p class="about-service-desc">{{ t?.services?.[service.key]?.text }}</p>
+          </div>
+          <div class="about-service-media" appScrollEffect="tilt" [scrollEffectDir]="even ? -1 : 1">
+            <img [appMediaSlot]="service.slot" mediaModule="web" [src]="serviceImage" width="1200" height="900"
+                 sizes="(max-width: 860px) 100vw, 480px" alt="" decoding="async" loading="lazy">
+          </div>
         </div>
-        <div class="milestone-year">{{ t?.milestones?.m2?.year }}</div>
-        <h4 class="milestone-title">{{ t?.milestones?.m2?.title  }}</h4>
-        <p class="milestone-text">{{ t?.milestones?.m2?.text }}</p>
-      </div>
+      }
+    </div>
+  </section>
 
-      <div class="milestone-item">
-        <div class="milestone-connector">
-          <div class="milestone-line" aria-hidden="true"></div>
-          <div class="milestone-dot" aria-hidden="true"></div>
-          <div class="milestone-line" aria-hidden="true"></div>
-        </div>
-        <div class="milestone-year">{{ t?.milestones?.m3?.year  }}</div>
-        <h4 class="milestone-title">{{ t?.milestones?.m3?.title  }}</h4>
-        <p class="milestone-text">{{ t?.milestones?.m3?.text  }}</p>
-      </div>
+  <!-- Who we work for: 4 groups of clients (translation key `approach`) -->
+  <section class="about-approach" aria-labelledby="about-approach-heading">
+    <header class="about-section-head">
+      <h2 id="about-approach-heading" class="about-section-title" [appRevealText]="t?.approach?.heading"></h2>
+      <p class="about-section-sub" appReveal>{{ t?.approach?.sub }}</p>
+    </header>
+    <ol class="about-cards about-cards--4" appReveal="group">
+      @for (principle of principles; track principle.key) {
+        <li class="about-card about-card--principle">
+          <span class="about-card-index" aria-hidden="true">{{ principle.index }}</span>
+          <h3 class="about-card-title">{{ t?.approach?.[principle.key]?.title }}</h3>
+          <p class="about-card-text">{{ t?.approach?.[principle.key]?.text }}</p>
+        </li>
+      }
+    </ol>
+  </section>
 
-      <div class="milestone-item">
-        <div class="milestone-connector">
-          <div class="milestone-line" aria-hidden="true"></div>
-          <div class="milestone-dot" aria-hidden="true"></div>
-          <div class="milestone-line milestone-line--hidden" aria-hidden="true"></div>
-        </div>
-        <div class="milestone-year">{{ t?.milestones?.m4?.year  }}</div>
-        <h4 class="milestone-title">{{ t?.milestones?.m4?.title  }}</h4>
-        <p class="milestone-text">{{ t?.milestones?.m4?.text  }}</p>
-      </div>
+  <!-- Milestones: a line drawn across the track, dots on it -->
+  <section class="milestones-section" aria-labelledby="about-milestones-heading">
+    <div class="milestones-header">
+      <h2 id="about-milestones-heading" class="about-section-title" [appRevealText]="t?.milestones?.heading"></h2>
+    </div>
+    <div class="milestones-wrap">
+      <div class="milestones-rail" aria-hidden="true" appScrollEffect="draw-x"></div>
+      <ol class="milestones-track" appReveal="group">
+        @for (key of milestoneKeys; track key; let last = $last) {
+          <li class="milestone-item" [class.milestone-item--now]="last">
+            <div class="milestone-dot" aria-hidden="true"></div>
+            <div class="milestone-year">{{ t?.milestones?.[key]?.year }}</div>
+            <h3 class="milestone-title">{{ t?.milestones?.[key]?.title }}</h3>
+            <p class="milestone-text">{{ t?.milestones?.[key]?.text }}</p>
+          </li>
+        }
+      </ol>
     </div>
   </section>
 

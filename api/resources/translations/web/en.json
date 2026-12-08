@@ -459,38 +459,90 @@
     },
     "about_us": {
         "header": "About us",
-        "hero_sub": "A digital studio focused on creating modern products — from websites to AI.",
-        "paragraph_1": "RegioPartner s.r.o. has been active for more than 20 years in the field of evaluations and regional development planning. We focus on evaluating programmes and projects financed from public funds and on strategic territorial development planning. Thanks to this experience, we have built a stable background and expert know-how on which we are gradually building new activities.",
-        "paragraph_2": "That is why in 2023 we founded a new division, RPsoftware, which extends the company's activities towards modern technologies. RPsoftware builds on the IT support previously provided to the parent company in the areas of questionnaire surveys, statistical data processing and other IT products. It now focuses on software development and digital solutions mainly for small and medium-sized enterprises, as well as for individuals who need a reliable partner for their IT projects.",
-        "paragraph_3": "Our goal is to deliver software that is not only technically sound but also tailored to the specific needs of its users. We provide complete services – from analysis and solution design through the development itself to testing, implementation and long-term support.",
-        "paragraph_4": "RPsoftware operates under the umbrella of RegioPartner s.r.o., which means it draws on the same professional background and values, while being a specialised division focused exclusively on IT. Combining both parts of the company allows us to bring together experience from evaluations and development planning in the public sphere with technological possibilities, and thus offer services with a broader context and added value.",
+        "hero_sub": "We are JonclSolutions – a software company born from the wish to build software honestly. Here is our story, what we enjoy and who we work for.",
+        "story": {
+            "heading": "Why we started",
+            "p1": "We founded JonclSolutions in 2022 with a simple idea: software should make people's work easier, not add to it. Too often we saw systems nobody understood and suppliers who disappeared after the handover.",
+            "p2": "So we do it differently. We also build our own systems and products and test every approach on them before we offer it to clients. We treat every partnership as if it were our own project."
+        },
+        "stats": {
+            "heading": "JonclSolutions in numbers",
+            "s1": {
+                "num": "4",
+                "label": "years on the market"
+            },
+            "s2": {
+                "num": "3",
+                "label": "completed projects"
+            },
+            "s3": {
+                "num": "6",
+                "label": "in-house applications"
+            }
+        },
+        "services": {
+            "heading": "What we enjoy",
+            "sub": "Three areas we give our full attention to. Details and prices are on the Services page.",
+            "c1": {
+                "title": "Web systems and applications",
+                "text": "We love the moment an idea becomes a tool people use every day and never want to go back to the old way."
+            },
+            "c2": {
+                "title": "System audit",
+                "text": "We like to look beneath the surface. An independent view of an existing system often reveals risks and savings that cannot be seen from the inside."
+            },
+            "c3": {
+                "title": "Optimisation",
+                "text": "A slow application or a needlessly complicated process won't leave us alone. We look for places to save time, money and nerves."
+            }
+        },
+        "approach": {
+            "heading": "Who we work for",
+            "sub": "We get along best with people and companies looking for a partner, not just a supplier.",
+            "a1": {
+                "title": "Individuals",
+                "text": "Have an idea or need your own website or app? We guide you through the whole process clearly and without technical jargon."
+            },
+            "a2": {
+                "title": "Small businesses",
+                "text": "We help automate routine work and bring your business online so the system is easy to manage even without an IT department."
+            },
+            "a3": {
+                "title": "Medium-sized businesses",
+                "text": "We design systems that connect departments, data and tools, and support your team wherever capacity runs short."
+            },
+            "a4": {
+                "title": "Companies with an existing system",
+                "text": "We take over an existing solution, find out where it stands and improve it step by step – without starting from scratch."
+            }
+        },
         "milestones": {
-            "heading": "From founding the division to today",
+            "heading": "Our journey",
             "m1": {
                 "year": "2022",
-                "title": "IT division founded",
-                "text": "RPSW is created as the software division of the RegioPartner, s.r.o. group, building on the parent company's fifteen-year history."
+                "title": "JonclSolutions founded",
+                "text": "We started with a clear goal: to build software that saves businesses time and effort."
             },
             "m2": {
-                "year": "2022–2023",
-                "title": "Building infrastructure",
-                "text": "We build internal processes, technological background and a team — the foundation on which every delivered project stands today."
+                "year": "2023",
+                "title": "First software delivered",
+                "text": "We handed our first system over to a client and proved that our approach works in practice."
             },
             "m3": {
-                "year": "2024",
-                "title": "First external contracts",
-                "text": "We open up to clients outside the parent company and deliver our first custom websites, applications and AI solutions."
+                "year": "2025",
+                "title": "Website launched",
+                "text": "We went online – on our own platform, which also runs this website."
             },
             "m4": {
                 "year": "Today",
-                "title": "Stable team, growing portfolio",
-                "text": "We combine the background of an established company with the flexibility of a smaller team and keep expanding our portfolio of completed projects."
+                "title": "Own systems and projects",
+                "text": "We develop our own products and help clients with their systems."
             }
         },
         "cta": {
-            "ref_text": "Take a look at our completed projects.",
-            "ref_btn": "References",
-            "contact_text": "Ready to start working together?",
+            "ref_text": "Take a look at our completed projects and get inspired.",
+            "ref_btn": "Our work",
+            "contact_text": "Contact us and we'll discuss your project for free.",
             "contact_btn": "Contact us"
         }
     },

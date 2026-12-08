@@ -34,12 +34,13 @@ class WebMediaTest extends TestCase
     }
 
     /**
-     * @description The website offers its 9 slots (home.hero first, with its default) to the Texts
+     * @description The website offers its 13 slots (home.hero first, with its default; about.story on
+     *   the page about, with about.service_1-3) to the Texts
      *   of the website: view lists them (cannot change, a try is in the web log), update uploads
      *   (in the web log, in the public list); a guest gets 401.
      * @input Guest; account with web-edit-website-view (GET, POST); account with
      *   web-edit-website-update (POST home.story_1 300×400 PNG); public GET.
-     * @output 401; 9 slots in the order of WebApp::MEDIA_SLOTS, can_update false, 403 + update_denied
+     * @output 401; 13 slots in the order of WebApp::MEDIA_SLOTS, can_update false, 403 + update_denied
      *   web log; 200 + upload web log; public data home.story_1.
      */
     public function test_slots_permissions_and_log_of_the_website(): void
@@ -49,7 +50,11 @@ class WebMediaTest extends TestCase
         $this->signIn($this->userWith(['web-edit-website-view']));
         $index = $this->getJson('/api/media/web')->assertOk()->assertJsonPath('data.can_update', false);
         $this->assertSame(array_keys(WebApp::MEDIA_SLOTS), array_column($index->json('data.slots'), 'key'));
-        $this->assertCount(9, $index->json('data.slots'));
+        $this->assertCount(13, $index->json('data.slots'));
+        $story = collect($index->json('data.slots'))->firstWhere('key', 'about.story');
+        $this->assertSame(['about', 'assets/images/about/about-story.svg'], [$story['page'], $story['default']]);
+        $service = collect($index->json('data.slots'))->firstWhere('key', 'about.service_3');
+        $this->assertSame(['about', 'assets/images/about/about-service.svg'], [$service['page'], $service['default']]);
         $this->assertSame(WebApp::MEDIA_SLOTS['home.hero']['default'], $index->json('data.slots.0.default'));
         $this->post('/api/media/web/home.story_1', ['file' => $this->png(300, 400)], ['Accept' => 'application/json'])->assertForbidden();
         $this->assertTrue(WebLog::where('event_type', 'update_denied')->exists());

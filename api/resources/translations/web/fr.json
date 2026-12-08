@@ -459,39 +459,91 @@
     },
     "about_us": {
         "header": "À propos",
-        "hero_sub": "Un studio numérique spécialisé dans la création de produits modernes — du web à l'IA.",
-        "paragraph_1": "La société RegioPartner s.r.o. est active depuis plus de 20 ans dans le domaine de l'évaluation et de la planification du développement régional. Nous nous concentrons sur l'évaluation de programmes et de projets financés par des fonds publics ainsi que sur la planification stratégique du développement territorial. Grâce à cette expérience, nous avons bâti une base solide et un savoir-faire spécialisé sur lesquels nous développons progressivement de nouvelles activités.",
-        "paragraph_2": "C'est pourquoi nous avons fondé en 2023 une nouvelle division, RPsoftware, qui étend les activités de la société vers les technologies modernes. RPsoftware s'appuie sur le support informatique fourni auparavant à la société mère dans les domaines des enquêtes par questionnaire, du traitement statistique des données et d'autres produits informatiques. Elle se concentre désormais sur le développement de logiciels et la fourniture de solutions numériques, principalement pour les petites et moyennes entreprises, ainsi que pour les particuliers qui ont besoin d'un partenaire fiable pour leurs projets informatiques.",
-        "paragraph_3": "Notre objectif est de proposer des logiciels non seulement techniquement solides, mais aussi adaptés aux besoins concrets des utilisateurs. Nous assurons des services complets – de l'analyse et de la conception de la solution au développement proprement dit, jusqu'aux tests, à la mise en œuvre et au support à long terme.",
-        "paragraph_4": "RPsoftware opère sous l'égide de RegioPartner s.r.o., ce qui signifie qu'elle repose sur le même socle professionnel et les mêmes valeurs, tout en étant une division spécialisée exclusivement dédiée à l'informatique. L'association des deux parties de la société nous permet de combiner l'expérience de l'évaluation et de la planification du développement dans la sphère publique avec les possibilités technologiques, et d'offrir ainsi des services dotés d'un contexte plus large et d'une réelle valeur ajoutée.",
+        "hero_sub": "Nous sommes JonclSolutions – une société de logiciels née de l'envie de créer des logiciels honnêtement. Voici notre histoire, ce qui nous passionne et pour qui nous travaillons.",
+        "story": {
+            "heading": "Pourquoi nous existons",
+            "p1": "Nous avons fondé JonclSolutions en 2022 avec une idée simple : un logiciel doit faciliter le travail des gens, pas l'alourdir. Trop souvent, nous avons vu des systèmes que personne ne comprenait et des prestataires qui disparaissaient après la livraison.",
+            "p2": "Alors nous faisons autrement. Nous développons aussi nos propres systèmes et produits, et nous y testons chaque méthode avant de la proposer à nos clients. Nous abordons chaque collaboration comme notre propre projet."
+        },
+        "stats": {
+            "heading": "JonclSolutions en chiffres",
+            "s1": {
+                "num": "4",
+                "label": "ans sur le marché"
+            },
+            "s2": {
+                "num": "3",
+                "label": "projets réalisés"
+            },
+            "s3": {
+                "num": "6",
+                "label": "applications maison"
+            }
+        },
+        "services": {
+            "heading": "Ce qui nous passionne",
+            "sub": "Trois domaines auxquels nous nous consacrons pleinement. Les détails et les prix se trouvent sur la page Services.",
+            "c1": {
+                "title": "Systèmes et applications web",
+                "text": "Ce que nous préférons, c'est le moment où une idée devient un outil que l'on utilise chaque jour et dont on ne veut plus se passer."
+            },
+            "c2": {
+                "title": "Audit de systèmes",
+                "text": "Nous aimons regarder sous la surface. Un regard indépendant sur un système existant révèle souvent des risques et des économies invisibles de l'intérieur."
+            },
+            "c3": {
+                "title": "Optimisation",
+                "text": "Une application lente ou un processus inutilement compliqué ne nous laisse pas tranquilles. Nous cherchons où gagner du temps, de l'argent et de la sérénité."
+            }
+        },
+        "approach": {
+            "heading": "Pour qui nous travaillons",
+            "sub": "Nous nous entendons le mieux avec les personnes et les entreprises qui cherchent un partenaire, pas seulement un prestataire.",
+            "a1": {
+                "title": "Particuliers",
+                "text": "Vous avez une idée ou besoin de votre propre site ou application ? Nous vous accompagnons tout au long du projet, clairement et sans jargon technique."
+            },
+            "a2": {
+                "title": "Petites entreprises",
+                "text": "Nous aidons à automatiser les tâches répétitives et à mettre votre entreprise en ligne, avec un système simple à gérer même sans service informatique."
+            },
+            "a3": {
+                "title": "Moyennes entreprises",
+                "text": "Nous concevons des systèmes qui relient services, données et outils, et nous renforçons votre équipe là où la capacité manque."
+            },
+            "a4": {
+                "title": "Entreprises avec un système existant",
+                "text": "Nous reprenons une solution existante, évaluons son état et l'améliorons pas à pas – sans repartir de zéro."
+            }
+        },
         "milestones": {
-            "heading": "De la création de la division à aujourd'hui",
+            "heading": "Notre parcours",
             "m1": {
                 "year": "2022",
-                "title": "Création de la division informatique",
-                "text": "RPSW voit le jour en tant que division logicielle du groupe RegioPartner, s.r.o., dans la continuité des quinze années d'histoire de la société mère."
+                "title": "Création de JonclSolutions",
+                "text": "Nous avons commencé avec un objectif clair : créer des logiciels qui font gagner du temps et des efforts aux entreprises."
             },
             "m2": {
-                "year": "2022–2023",
-                "title": "Construction de l'infrastructure",
-                "text": "Nous mettons en place les processus internes, le socle technologique et l'équipe — la base sur laquelle repose aujourd'hui chaque projet livré."
+                "year": "2023",
+                "title": "Premier logiciel livré",
+                "text": "Nous avons remis notre premier système à un client et prouvé que notre approche fonctionne en pratique."
             },
             "m3": {
-                "year": "2024",
-                "title": "Premiers contrats externes",
-                "text": "Nous nous ouvrons aux clients en dehors de la société mère et livrons nos premiers sites web, applications et solutions d'IA sur mesure."
+                "year": "2025",
+                "title": "Lancement du site",
+                "text": "Nous sommes passés en ligne – sur notre propre plateforme, qui fait aussi fonctionner ce site."
             },
             "m4": {
                 "year": "Aujourd'hui",
-                "title": "Une équipe stable, un portfolio en croissance",
-                "text": "Nous combinons le soutien d'une entreprise établie avec la souplesse d'une petite équipe et continuons d'élargir notre portfolio de projets réalisés."
+                "title": "Nos propres systèmes et projets",
+                "text": "Nous développons nos propres produits et aidons nos clients avec leurs systèmes."
             }
         },
         "cta": {
-            "ref_text": "Découvrez nos projets réalisés.",
-            "ref_btn": "Références",
-            "contact_text": "Prêt à démarrer une collaboration ?",
-            "contact_btn": "Contactez-nous"
+            "ref_text": "Découvrez nos projets réalisés et inspirez-vous.",
+            "ref_btn": "Nos réalisations",
+            "contact_text": "Contactez-nous et discutons gratuitement de votre projet.",
+            "contact_btn": "Nous contacter"
         }
     },
     "jobs": {

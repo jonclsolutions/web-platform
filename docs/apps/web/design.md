@@ -297,7 +297,8 @@ rozložení, routy, formuláře a texty ostatních stránek zůstávají).
 | **Dlaždice po řádcích** (`appScrollEffect="cascade"`) | levé zleva, pravé zprava, posun 300 px, náklon ∓2,2°, řádek o 0,16 později, okno 0,42; **jeden sloupec (telefon):** každá dlaždice podle své pozice (`start 1` → `start 0.78`), strany se střídají, posun 120 px, rámeček hned | mřížka 2 sloupce (kap. 5.3) |
 | **Přiblížení** (`appScrollEffect="zoom"`) | `scale 0.78 → 1` | jedna velká ukázka (video) |
 | **Řady proti sobě** (`appScrollEffect="slide"`) | ±320 px → 0 | pás technologií / log |
-| **Kresba čáry** (`appScrollEffect="draw-x" / "draw-y"`) | `scaleX 0 → 1` od středu | oddělovače sekcí, svislý dělič CTA |
+| **Kresba čáry** (`appScrollEffect="draw-x" / "draw-y"`) | `scaleX 0 → 1` od středu | oddělovače sekcí, svislý dělič CTA; s `transform-origin: left` čára časové osy (O nás) |
+| **Napočítání čísla** (`[appCountUp]`) | číslo v textu běží 0 → hodnota, 1,4 s `EASE_OUT`, při 60 % viditelnosti, jednou; zbytek textu („10+“, „3 roky“) zůstává; v DOM je nejdřív konečný text, omezený pohyb a text bez čísla se nepočítají | čísla firmy (O nás); prvek `aria-hidden` + celý text pro čtečky |
 
 ### 7.3 Pevná pravidla
 1. **Animovat jen `transform` a `opacity`.** Ne `width/height/top/left/margin`, ne
