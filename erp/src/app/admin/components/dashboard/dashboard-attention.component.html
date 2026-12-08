@@ -1,0 +1,44 @@
+<!--
+    @file: dashboard-attention.component.html
+    @path: /src/app/admin/components/dashboard/dashboard-attention.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: "Vyžaduje pozornost" of a module dashboard: a row of links (count + label, colour
+        by severity) to the records someone has to act on; one calm line when there is nothing;
+        a skeleton before the first answer.
+-->
+<section class="dat" [attr.aria-label]="t('attention_title')" [attr.aria-busy]="items === null">
+  @if (items === null) {
+    @if (failed) {
+      <h2 class="dat-title">{{ t('attention_title') }}</h2>
+      <p class="dat-note" role="status">{{ t('attention_error') }}</p>
+    } @else {
+      <div class="dat-skeleton" aria-hidden="true"></div>
+    }
+  } @else if (items.length === 0) {
+    <h2 class="dat-title">{{ t('attention_title') }}</h2>
+    <p class="dat-clear">
+      <app-admin-icon name="check-circle" [size]="16"></app-admin-icon>
+      {{ t('attention_all_clear') }}
+    </p>
+  } @else {
+    <h2 class="dat-title">{{ t('attention_title') }}</h2>
+    <ul class="dat-list">
+      @for (item of items; track item.key) {
+        <li>
+          <a class="dat-item dat-item--{{ item.severity }}" [routerLink]="path(item)" [queryParams]="query(item)">
+            @if (item.countable !== false) {
+              <span class="dat-count">{{ item.count }}</span>
+            }
+            <span class="dat-label">{{ label(item) }}</span>
+            <span class="dat-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+  @if (items !== null && failed) {
+    <p class="dat-note" role="status">{{ t('data_stale') }}</p>
+  }
+</section>

@@ -48,6 +48,7 @@ Podrobné průvodce, které jsou součástí těchto standardů:
 | Spouštění testů | [docs/testing/unit-tests.md](testing/unit-tests.md) |
 | Ruční regrese před vydáním | [docs/testing/regression-tests.md](testing/regression-tests.md) |
 | Formát odpovědí API | [docs/api/response-format.md](api/response-format.md) |
+| Nástěnky modulů (data API a sdílené části) | [docs/api/dashboard.md](api/dashboard.md), [docs/frontend/dashboards.md](frontend/dashboards.md) |
 | Bezpečnostní a GDPR pravidla platformy | [docs/security.md](security.md) |
 | Architektura, core a aplikace | [docs/architecture.md](architecture.md) |
 | Design veřejného webu | [docs/apps/web/design.md](apps/web/design.md) |
@@ -291,6 +292,7 @@ erp/src/app/apps/<id>/{admin,public}     jedna aplikace (+ manifest <id>.app.ts)
 | Kdo záznam vytvořil / změnil, jeho historie | `HasAuthorship` + `Authorship::columns()` v migraci; `HasHistory` + `AppManifest::historyModels()` |
 | Retence osobních údajů | `RetentionSource` registrovaný přes `retentionSources()` |
 | Kalendář, upozornění, okamžité aktualizace | `AgendaSource`, `NotificationSource`, `Realtime::signal($type, $ids, AdminAudience::…)` |
+| Metriky a pozornost nástěnky | `DashboardSource` (`trend()`, `attention()` z `DashboardContext`) |
 | E-mail s texty po jazycích | podtřída `I18nEmailTemplate` |
 | Média veřejných stránek, vložené prvky | `MediaStore` (+ `mediaSlots()`), `EmbedRegistry` (+ `embeds()`) |
 | Jazyky, překlady, chybějící texty | `LanguageCatalog`, `LanguageRemoval`, `MissingTranslations` |
@@ -313,7 +315,7 @@ erp/src/app/apps/<id>/{admin,public}     jedna aplikace (+ manifest <id>.app.ts)
 | Otázku / hlášku / heslo | `ConfirmDialogService.open()`, `AlertDialogService.open()`, `PasswordDialogService.open()` |
 | Plovoucí ukládací lištu | `StickyBarDirective` (`appStickyBar`) |
 | Zobrazit jen s oprávněním | `*appHasPermission="'perm'"`, `PermissionService.hasPermission()` |
-| Nástěnku | `<app-dashboard-view>` (base-dashboard) |
+| Nástěnku | `<app-dashboard-attention>`, `<app-dashboard-trends>`, `<app-dashboard-activity>` ([frontend/dashboards.md](frontend/dashboards.md)); nepřevedené nástěnky aplikací `<app-dashboard-view>` |
 | Stránku auditního logu modulu | routa na `AuditLogPageComponent` s `data.auditLog` |
 | Editor textů, vizuální editor, texty e-mailů, názvy stránek, média, vložené prvky, copyright v patičce | `translation-editor`, `visual-text-editor`, `email-template-editor`, `page-titles-editor`, `media-slots`, `embed-placements`, `footer-copyright-option` |
 | Historii záznamu, jeho akce | `record-history`, `record-actions` |

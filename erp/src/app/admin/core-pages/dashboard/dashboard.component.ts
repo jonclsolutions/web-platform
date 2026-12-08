@@ -4,159 +4,115 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Dashboard of the core - the resources the core manages for every application
- * (user accounts, roles & permissions, legal documents, external links, the system audit log).
- *
- * @dependencies
- * - BaseDashboardComponent: stat tiles, hero, comparison bars, activity feed, icons, refresh.
- * - DashboardViewComponent: the layout.
- * - PermissionService (inherited): decides which stat / nav / activity requests are sent at all.
+ * @description Dashboard of the core ("Systémový přehled") - the most important things at once:
+ *   1. what needs attention now (security events to review, expiring activations, problems of the
+ *      system status, applications with errors or in maintenance);
+ *   2. nodes of the metrics with their change against the previous period and a wide chart of
+ *      the selected one for 1 / 3 / 6 months (sign-ins, failed sign-ins, changes of data, new
+ *      accounts, security events);
+ *   3. the latest actions of the core log, bigger and grouped by day, with filters.
+ *   Every part is a shared component of the dashboards (admin/components/dashboard); the API
+ *   returns only what the user may see. Everything is loaded again every minute while the tab
+ *   is visible, and at once by "Aktualizovat".
+ * @note Quick links, the distribution of the modules and the breakdown of the events are gone
+ *   (2026-12): the side menu has the pages, and the sizes of different things are not comparable.
+ * @dependencies DashboardAttentionComponent, DashboardTrendsComponent, DashboardActivityComponent,
+ *   PageHeaderComponent, PermissionService (the log part), AdminLocalizationService,
+ *   CORE_AUDIT_LOG (labels of the log).
  */
 
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, timer } from 'rxjs';
 
-import {
-  BaseDashboardComponent, DashboardNavSection, DashboardStatDef
-} from '../../components/base-dashboard/base-dashboard.component';
-import { DashboardViewComponent } from '../../components/base-dashboard/dashboard-view.component';
+import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
+import { PermissionService } from '../../../core/auth/services/permission.service';
+import { PageHeaderComponent } from '../../components/page-header/page-header.component';
+import { DashboardAttentionComponent } from '../../components/dashboard/dashboard-attention.component';
+import { DashboardTrendsComponent } from '../../components/dashboard/dashboard-trends.component';
+import { DashboardActivityComponent } from '../../components/dashboard/dashboard-activity.component';
+import { DASHBOARD_TEXTS } from '../../components/dashboard/dashboard.models';
+import { CORE_AUDIT_LOG } from '../logs/logs.config';
 
-/**
- * @description Serves as the sensitive system-configuration overview for administrators
- * with Core access. Aggregates counts from every resource owned by the Core module and
- * offers one-click navigation into each management screen.
- * @note The loading and rendering logic is shared with the dashboards of the applications
- * (BaseDashboardComponent, DashboardViewComponent); every aggregated piece is gated by
- * `PermissionService` / `isSysadmin()`.
- */
 @Component({
   selector: 'app-core-dashboard',
   standalone: true,
-  imports: [DashboardViewComponent],
-  template: '<app-dashboard-view [d]="this"></app-dashboard-view>',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  imports: [DatePipe, PageHeaderComponent, DashboardAttentionComponent, DashboardTrendsComponent, DashboardActivityComponent],
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['../../shared-styles/dashboard.css', './dashboard.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CoreDashboardComponent extends BaseDashboardComponent {
+export class CoreDashboardComponent implements OnInit {
+  /** Interval of the automatic reload while the tab is visible (ms). */
+  static readonly POLL_MS = 60_000;
 
-  protected override translationSection: string = 'core-dashboard';
-
-  protected readonly logsEndpoint = 'core/logs';
-  /** Permission key gating the `core/logs` GET (`CheckPermission` middleware). */
-  readonly logsPermission = 'core-logs-view';
+  /** Module of the shared dashboard endpoints. */
+  readonly module = 'core';
+  /** Translation section of the dashboard. */
+  readonly section = 'core-dashboard';
+  /** Log of the core (endpoint and labels of the activity). */
+  readonly log = CORE_AUDIT_LOG;
+  /** Admin page of the log. */
   readonly logsRoute = '/admin/core/logs';
+  /** Permission of the log list - shows the activity. */
+  readonly logsPermission = 'core-logs-view';
+
+  private readonly i18n = inject(AdminLocalizationService);
+  private readonly permissionService = inject(PermissionService);
+  private readonly cd = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Counter passed to the parts - a new value loads them again. */
+  reloadKey = 0;
+  /** Time of the last loaded metrics (header). */
+  lastUpdatedAt: Date | null = null;
+  /** "Aktualizovat" was pressed and the metrics did not answer yet. */
+  isRefreshing = false;
+
+  constructor() {
+    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => this.cd.markForCheck());
+  }
+
+  /** @description Reloads every part each minute while the browser tab is visible. */
+  ngOnInit(): void {
+    timer(CoreDashboardComponent.POLL_MS, CoreDashboardComponent.POLL_MS).pipe(
+      filter(() => !document.hidden),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => this.reloadAll());
+  }
+
+  /** @description Text of the dashboard: its own section, else the shared `dashboard`. */
+  t(key: string): string {
+    return this.i18n.findValue(`${this.section}.${key}`) ?? this.i18n.getValue(`${DASHBOARD_TEXTS}.${key}`);
+  }
+
+  /** @description The user may read the log of the core (the activity part). */
+  get canSeeLog(): boolean {
+    return this.permissionService.hasPermission(this.logsPermission);
+  }
+
+  /** @description "Aktualizovat": loads every part again at once. */
+  refresh(): void {
+    if (this.isRefreshing) return;
+    this.isRefreshing = true;
+    this.reloadAll();
+  }
 
   /**
-   * Stat cards of the dashboard - only the items whose `isAllowed()` returns true are requested.
+   * @description The metrics answered: the refresh button is released either way, the time of
+   *   the update in the header moves only after a success.
+   * @param ok The data were loaded.
    */
-  protected readonly statDefs: DashboardStatDef[] = [
-    {
-      key: 'users', labelKey: 'stat_users_label', icon: 'users',
-      endpoint: 'core/users?per_page=1',
-      isAllowed: () => this.permissionService.hasPermission('core-administrators-view'),
-    },
-    {
-      // core/roles is read by the sysadmin and the account managers; the card belongs to the
-      // role page, which only the sysadmin opens.
-      key: 'roles', labelKey: 'stat_roles_label', icon: 'shield',
-      endpoint: 'core/roles?per_page=1',
-      isAllowed: () => this.isSysadmin(),
-    },
-    {
-      key: 'legalDocs', labelKey: 'stat_legal_docs_label', icon: 'legal',
-      endpoint: 'legal/document-sections?per_page=1',
-      isAllowed: () => this.permissionService.hasPermission('core-legal-documents-view'),
-    },
-    {
-      key: 'externalLinks', labelKey: 'stat_external_links_label', icon: 'link',
-      endpoint: 'core/external_links?per_page=1',
-      isAllowed: () => this.permissionService.hasPermission('core-external-links-view'),
-    },
-    {
-      key: 'coreLogs', labelKey: 'stat_core_logs_label', icon: 'logs',
-      endpoint: 'core/logs?per_page=1',
-      isAllowed: () => this.permissionService.hasPermission(this.logsPermission),
-    },
-  ];
-  readonly navSections: DashboardNavSection[] = [
-    {
-      titleKey: 'nav_administrators_title',
-      icon: 'users',
-      route: '/admin/core/administrators',
-      descriptionKey: 'nav_administrators_desc',
-      isAllowed: () => this.permissionService.hasPermission('core-administrators-view'),
-    },
-    {
-      titleKey: 'nav_roles_title',
-      icon: 'shield',
-      route: '/admin/core/edit-roles',
-      descriptionKey: 'nav_roles_desc',
-      // The core/edit-roles route is protected by sysadminGuard, not by a permission key.
-      isAllowed: () => this.isSysadmin(),
-    },
-    {
-      titleKey: 'nav_legal_title',
-      icon: 'legal',
-      route: '/admin/core/edit-legal',
-      descriptionKey: 'nav_legal_desc',
-      isAllowed: () => this.permissionService.hasPermission('core-legal-documents-view'),
-    },
-    {
-      titleKey: 'nav_external_links_title',
-      icon: 'link',
-      route: '/admin/core/external-links',
-      descriptionKey: 'nav_external_links_desc',
-      isAllowed: () => this.permissionService.hasPermission('core-external-links-view'),
-    },
-    {
-      titleKey: 'nav_logs_title',
-      icon: 'logs',
-      route: '/admin/core/logs',
-      descriptionKey: 'nav_logs_desc',
-      isAllowed: () => this.permissionService.hasPermission(this.logsPermission),
-    },
-    {
-      titleKey: 'nav_settings_title',
-      icon: 'settings',
-      route: '/admin/core/settings',
-      descriptionKey: 'nav_settings_desc',
-      // SettingsComponent calls legal/config/* (SiteConfigurationController).
-      isAllowed: () => this.permissionService.hasPermission('core-legal-config-view'),
-    },
-  ];
-  /** @description event_type -> translation key for `eventTypeLabel()`. */
-  protected readonly eventTypeLabelKeys: Record<string, string> = {
-    login_success: 'ev_label_login_success',
-    login_failed: 'ev_label_login_failed',
-    logout: 'ev_label_logout',
-    password_reset_requested: 'ev_label_password_reset_requested',
-    password_reset_completed: 'ev_label_password_reset_completed',
-    password_reset_failed: 'ev_label_password_reset_failed',
-    password_reset_email_rate_limited: 'ev_label_password_reset_rate_limited',
-    create: 'ev_label_create',
-    update: 'ev_label_update',
-    soft_delete: 'ev_label_soft_delete',
-    hard_delete: 'ev_label_hard_delete',
-    restore: 'ev_label_restore',
-    error: 'ev_label_error',
-  };
-  /** @description event_type -> CSS badge class (auth events + CRUD). */
-  protected readonly eventTypeClassMap: Record<string, string> = {
-    login_success: 'ev-create',
-    login_failed: 'ev-delete',
-    logout: 'ev-update',
-    password_reset_requested: 'ev-update',
-    password_reset_completed: 'ev-create',
-    password_reset_failed: 'ev-delete',
-    password_reset_email_rate_limited: 'ev-error',
-    create: 'ev-create', update: 'ev-update', soft_delete: 'ev-delete',
-    hard_delete: 'ev-delete', restore: 'ev-restore', error: 'ev-error',
-  };
+  onTrendsLoaded(ok: boolean): void {
+    if (ok) this.lastUpdatedAt = new Date();
+    this.isRefreshing = false;
+    this.cd.markForCheck();
+  }
 
-  /**
-   * @description Whether the signed-in user has the 'sysadmin' role - the role page
-   *   (`/admin/core/edit-roles`) and every change of a role are the sysadmin's only.
-   * @returns True when the current user's role is 'sysadmin'.
-   */
-  private isSysadmin(): boolean {
-    return this.authService.getUserRole() === 'sysadmin';
+  /** @description New reload key for every part. */
+  private reloadAll(): void {
+    this.reloadKey++;
+    this.cd.markForCheck();
   }
 }

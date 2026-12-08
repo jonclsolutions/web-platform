@@ -1,0 +1,184 @@
+/*
+    @file: dashboard-trends.component.css
+    @path: /src/app/admin/components/dashboard/dashboard-trends.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Metrics over time of a module dashboard: the title with the period, the nodes
+        in their sections (two sections side by side on a wide screen, two node
+        columns on a phone), the wide panel with the line chart and the legend, skeletons. Only
+        the admin-layout design tokens are used.
+    @dependencies: none
+*/
+
+/*
+    @module: Title
+    @description: Title of the part with the dates of the period the nodes count and, after a
+        failed reload, the note that the figures may be older.
+    @usage: div.dtr-toolbar > h2.dtr-title + span.dtr-period + span.dtr-stale
+*/
+.dtr { display: flex; flex-direction: column; gap: 10px; }
+.dtr-toolbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.dtr-title {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-dim, var(--color-zinc-400));
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.dtr-period { font-size: 0.78rem; color: var(--text-muted, var(--color-zinc-500)); }
+/* the last reload failed - the shown figures may be older */
+.dtr-stale { font-size: 0.75rem; color: var(--color-amber-700); }
+
+/*
+    @module: Nodes
+    @description: The sections of the nodes (label + a row of nodes; two sections side by side
+        when there is room) and one button per metric (a tab): label, count, change coloured by
+        its meaning, total / share and a small line; the selected one has a dark border.
+    @usage: div.dtr-groups > .dtr-group > .dtr-group-label + .dtr-nodes > button.dtr-node(.dtr-node--on) > .dtr-node-label + .dtr-node-value + .dtr-node-foot + svg.dtr-spark
+*/
+.dtr-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr));
+  gap: 10px 16px;
+}
+.dtr-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dtr-group-label { font-size: 0.78rem; font-weight: 700; color: var(--text-muted, var(--color-zinc-500)); }
+.dtr-nodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.dtr-node {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 14px 8px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 14px;
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  transition: border-color var(--ease, 0.18s ease), box-shadow var(--ease, 0.18s ease);
+}
+.dtr-node:hover { border-color: var(--border-mid, var(--color-sand-300)); }
+.dtr-node:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+.dtr-node--on {
+  border-color: var(--text, var(--color-zinc-900));
+  box-shadow: 0 0 0 1px var(--text, var(--color-zinc-900));
+}
+.dtr-node-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted, var(--color-zinc-500)); }
+.dtr-node-value { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.dtr-node-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 0.75rem; }
+.dtr-delta { font-weight: 700; color: var(--text-muted, var(--color-zinc-500)); }
+.dtr-delta--good { color: var(--color-emerald-700); }
+.dtr-delta--bad { color: var(--color-rose-700); }
+.dtr-total { color: var(--text-dim, var(--color-zinc-400)); }
+.dtr-spark { width: 100%; height: 20px; margin-top: auto; padding-top: 4px; overflow: visible; }
+.dtr-spark polyline { fill: none; stroke: var(--text-dim, var(--color-zinc-400)); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.dtr-node--on .dtr-spark polyline { stroke: var(--text, var(--color-zinc-900)); }
+
+/*
+    @module: Chart panel
+    @description: Wide card: the head (title, period, the chosen part; on the right the filters
+        in one place - the select of the filter of the metric and the 1 / 3 / 6 months switch),
+        the chart, the legend (solid line = this period, dashed line = the previous one) and the
+        retention note.
+    @usage: div.dtr-panel > .dtr-panel-head (> .dtr-panel-text + .dtr-controls > label.dtr-filter + .dtr-ranges) + .dtr-chart > canvas + .dtr-legend + p.dtr-note
+*/
+.dtr-panel {
+  padding: 16px 18px 14px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: var(--radius-lg, 20px);
+  background: var(--surface, var(--color-white));
+}
+.dtr-panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.dtr-part { color: var(--text, var(--color-zinc-900)); font-weight: 700; }
+.dtr-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dtr-filter { display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--text-muted, var(--color-zinc-500)); }
+.dtr-filter-label { font-weight: 600; }
+.dtr-select {
+  min-height: 34px;
+  max-width: 220px;
+  padding: 4px 28px 4px 12px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 999px;
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.dtr-select:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 1px; }
+.dtr-panel-title { margin: 0; font-size: 0.95rem; font-weight: 700; }
+.dtr-panel-sub { margin: 2px 0 0; font-size: 0.78rem; color: var(--text-muted, var(--color-zinc-500)); }
+.dtr-ranges { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--accent-dim, var(--color-zinc-100)); }
+.dtr-range {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted, var(--color-zinc-500));
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dtr-range--on { background: var(--surface, var(--color-white)); color: var(--text, var(--color-zinc-900)); box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08); }
+.dtr-range:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 1px; }
+.dtr-chart { position: relative; height: 280px; transition: opacity var(--ease, 0.18s ease); }
+.dtr-chart--loading { opacity: 0.55; }
+.dtr-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 0.75rem; color: var(--text-muted, var(--color-zinc-500)); }
+.dtr-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.dtr-legend-line { display: inline-block; width: 18px; border-top: 2px dashed var(--color-zinc-400); }
+.dtr-legend-line--current { border-top-style: solid; border-top-color: var(--color-zinc-900); }
+.dtr-note { margin: 8px 0 0; font-size: 0.75rem; color: var(--color-amber-700); }
+
+/*
+    @module: Trends states
+    @description: Empty / error text, skeletons, the text of the chart for screen readers.
+    @usage: p.dtr-empty, .dtr-skeleton(--panel), p.dtr-sr
+*/
+.dtr-empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed var(--border, var(--color-sand-200));
+  border-radius: 16px;
+  color: var(--text-muted, var(--color-zinc-500));
+  font-size: 0.85rem;
+}
+.dtr-skeleton { background: var(--accent-dim, var(--color-zinc-100)); border-color: transparent; cursor: default; }
+.dtr-skeleton--panel { height: 360px; }
+.dtr-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  /* one row per section: as many columns as the section has nodes (2 or 3), no lonely node */
+  .dtr-nodes { grid-template-columns: repeat(var(--dtr-cols, 2), minmax(0, 1fr)); gap: 6px; }
+  .dtr-node { padding: 8px 8px 6px; border-radius: 12px; }
+  .dtr-node-label { font-size: 0.7rem; line-height: 1.25; min-height: 2.5em; }
+  .dtr-node-value { font-size: 1.15rem; }
+  .dtr-node-foot { gap: 2px 6px; font-size: 0.68rem; }
+  .dtr-spark { height: 16px; }
+  .dtr-chart { height: 220px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dtr-node, .dtr-chart { transition: none; }
+}

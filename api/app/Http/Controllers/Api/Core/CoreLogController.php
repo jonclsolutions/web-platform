@@ -53,7 +53,19 @@ class CoreLogController extends AuditLogController
     /** @description See AuditLogController::scope() and the class description. */
     protected function scope(Builder $query, Request $request): void
     {
-        $user = $request->user();
+        self::restrictForViewer($query, $request->user());
+    }
+
+    /**
+     * @description Hides the rows only the sysadmin reads (the class description) from any other
+     *   account - the list of this controller and the log metrics of the core dashboard
+     *   (CoreDashboardSource) narrow their query the same way.
+     * @param Builder $query Query of core_logs.
+     * @param mixed $user The signed-in account (null / not a User = no sysadmin).
+     * @return void
+     */
+    public static function restrictForViewer(Builder $query, mixed $user): void
+    {
         if ($user instanceof User && AccountAuthority::isSysadmin($user)) {
             return;
         }

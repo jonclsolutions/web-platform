@@ -1,0 +1,60 @@
+<!--
+    @file: dashboard-activity.component.html
+    @path: /src/app/admin/components/dashboard/dashboard-activity.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: "Poslední akce" of a module dashboard: title with the link to the whole log, the
+        filter chips, the rows grouped by day (action - refused / errors coloured, description,
+        author · module, time)
+        - each a link to its detail on the log page; skeleton, empty and error states.
+-->
+<section class="dac" [attr.aria-label]="t('activity_title')" [attr.aria-busy]="loading">
+  <div class="dac-head">
+    <h2 class="dac-title">{{ t('activity_title') }}</h2>
+    <a class="dac-all" [routerLink]="logsRoute">{{ t('activity_view_all') }} →</a>
+  </div>
+
+  <div class="dac-filters" role="group" [attr.aria-label]="t('activity_filter_aria')">
+    @for (option of filters; track option) {
+      <button type="button" class="dac-filter" [class.dac-filter--on]="option === filter"
+              [attr.aria-pressed]="option === filter" (click)="setFilter(option)">{{ t('activity_filter_' + option) }}</button>
+    }
+  </div>
+
+  @if (days !== null && failed) {
+    <p class="dac-empty" role="status">{{ t('data_stale') }}</p>
+  }
+  @if (days === null) {
+    @if (failed) {
+      <p class="dac-empty">{{ t('activity_error') }}</p>
+    } @else {
+      <div class="dac-skeleton" aria-hidden="true">
+        @for (i of [1, 2, 3, 4, 5]; track i) { <div class="dac-skeleton-row"></div> }
+      </div>
+    }
+  } @else if (days.length === 0) {
+    <p class="dac-empty">{{ t('activity_empty_filtered') }}</p>
+  } @else {
+    @for (group of days; track group.day) {
+      <h3 class="dac-day">{{ group.label }}</h3>
+      <ul class="dac-list">
+        @for (row of group.rows; track row.id) {
+          <li>
+            <a class="dac-row" [routerLink]="logsRoute" [queryParams]="recordQuery(row)">
+              <span class="dac-main">
+                <span class="dac-action dac-action--{{ kind(row) }}">{{ action(row) }}</span>
+                <span class="dac-desc">{{ row.description }}</span>
+                <span class="dac-meta">
+                  @if (author(row)) { <span>{{ author(row) }}</span><span aria-hidden="true">·</span> }
+                  <span>{{ moduleLabel(row) }}</span>
+                </span>
+              </span>
+              <time class="dac-time" [attr.datetime]="row.created_at">{{ time(row) }}</time>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

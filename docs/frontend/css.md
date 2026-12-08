@@ -59,7 +59,9 @@ erp/src/
     │   │                                   (nadpis, podtitulek, akce, nápověda) – <app-page-header>
     │   ├── components/builders/row-button-builder/row-button-builder.component.css   JEDINÁ řada tlačítek
     │   │                                   (záložky stránky, filtry, přepínač zobrazení, záložky jazyků) – <app-row-button-builder>
-    │   ├── components/base-dashboard/dashboard-view.component.css   rozložení každé nástěnky modulu
+    │   ├── components/base-dashboard/dashboard-view.component.css   rozložení nástěnky aplikace (zatím nepřevedené)
+    │   ├── components/dashboard/dashboard-*.component.css   sdílené části nástěnek: pozornost, uzly s grafem,
+    │   │                                   poslední akce (nástěnka core) – viz frontend/dashboards.md
     │   ├── components/app-status/app-status-control.component.css   stav aplikace + přepínač údržby
     │   ├── components/translation-editor/translation-editor-view.component.css   záložky jazyků
     │   └── components/builders/table-style.css  (buildery tabulek)

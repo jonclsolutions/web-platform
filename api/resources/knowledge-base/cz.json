@@ -1107,12 +1107,12 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Nástěnka systému je rychlý přehled sdílených zdrojů, které Core spravuje pro všechny aplikace: uživatelských účtů, rolí, právních dokumentů, externích odkazů a systémových logů. Odsud se jedním kliknutím dostanete na každou správní stránku Core."
+              "content": "Nástěnka systému (v menu Nástěnka, nadpis stránky Systémový přehled) ukáže hned po otevření to nejdůležitější: co vyžaduje vaši pozornost, jak se vyvíjí provoz systému za poslední 1, 3 nebo 6 měsíců a jaké akce v systému proběhly naposledy."
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Nástěnku vidí jen účty s oprávněním k sekci Core (view-core). Jednotlivé dlaždice a karty se zobrazí jen tehdy, když máte oprávnění k příslušné stránce - každý tedy může vidět jinou nástěnku."
+              "content": "Nástěnku vidí jen účty s oprávněním k sekci Core (view-core). Každá položka, metrika i výpis se zobrazí jen tomu, kdo má oprávnění k příslušné stránce - každý tedy může vidět jinou nástěnku (podrobně v oddílu 05)."
             }
           ]
         },
@@ -1121,62 +1121,128 @@
           "blocks": [
             {
               "type": "text",
-              "content": "V záhlaví je název Systémový přehled, čas poslední aktualizace a tlačítko Aktualizovat. Údaje se načtou při otevření stránky; tlačítkem je kdykoli načtete znovu."
+              "content": "V záhlaví je čas poslední aktualizace a tlačítko Aktualizovat (na telefonu jen ikona se šipkami, čas se tam nezobrazuje). Nástěnka se sama načte znovu každou minutu, dokud je záložka prohlížeče otevřená a viditelná; tlačítkem ji načtete hned. Automatické načtení probíhá tiše - graf neproblikne."
+            },
+            {
+              "type": "text",
+              "content": "Když se data nepodaří obnovit (výpadek spojení, restart serveru), zůstanou zobrazené poslední údaje a vedle nadpisu části se objeví věta „Data se nepodařilo obnovit – údaje mohou být starší.“ Při dalším úspěšném načtení zmizí."
             }
           ]
         },
         {
-          "heading": "02. Hlavní metrika a ostatní čísla",
+          "heading": "02. Vyžaduje pozornost",
           "blocks": [
             {
-              "type": "grid",
-              "cards": [
-                {
-                  "title": "Hlavní dlaždice",
-                  "text": "Velké číslo vlevo nahoře. Kliknutím na její název otevřete nabídku a vyberete, kterou metriku chcete mít zvýrazněnou: Uživatelé systému, Role a oprávnění, Právní dokumenty, Externí odkazy nebo Systémové logy."
-                },
-                {
-                  "title": "Přehled podle modulů",
-                  "text": "Sloupcový přehled ostatních metrik - pro rychlé porovnání velikostí."
-                },
-                {
-                  "title": "Distribuce",
-                  "text": "Barevný pruh, který ukazuje poměr jednotlivých metrik vůči sobě. Zobrazí se, jen když jsou k dispozici aspoň dvě metriky."
-                },
-                {
-                  "title": "Bez přehledů",
-                  "text": "Hláška „Pro váš účet nejsou k dispozici žádné přehledy.“ znamená, že nemáte oprávnění k žádné z měřených stránek."
-                }
-              ]
+              "type": "text",
+              "content": "Hned pod záhlavím je v jednom řádku seznam věcí, které je potřeba vyřešit. Každá položka ukazuje počet a vede přímo na seznam těch záznamů. Červená znamená vážný problém, oranžová varování, šedá informaci; nejvážnější jsou první. Když nic nečeká, uvidíte zelený řádek Vše v pořádku."
             },
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "Uživatelé systému - počet uživatelských účtů administrace (stránka Účty).",
-                "Role a oprávnění - počet rolí (jen pro správce systému).",
-                "Právní dokumenty - počet sekcí právních dokumentů.",
-                "Externí odkazy - počet vašich externích odkazů.",
-                "Systémové logy - počet záznamů v logu systému."
+                "Bezpečnostní události k posouzení - nové události bezpečnostního monitoringu, které ještě nikdo neposoudil (stránka Bezpečnostní monitoring s předvolbou Nové).",
+                "Aktivace účtů brzy vyprší - aktivační odkazy neaktivovaných účtů, které vyprší do 3 dnů (stránka Účty).",
+                "Stav systému hlásí problém - kontroly posledního běhu stavu systému s chybou nebo varováním (jen správce systému).",
+                "Stav systému se nekontroluje - kontrola stavu systému neproběhla déle než 30 minut nebo vůbec (zastavený plánovač); bez počtu, jen správce systému.",
+                "Aplikace s chybou za poslední hodinu a Aplikace v údržbě - jen aplikace, které smíte otevřít (stránka Aplikace)."
               ]
             }
           ]
         },
         {
-          "heading": "03. Rychlá navigace",
+          "heading": "03. Vývoj v čase",
           "blocks": [
             {
               "type": "text",
-              "content": "Karty s názvem a popisem stránky - Účty, Role a oprávnění, Právní dokumenty, Externí odkazy, Logy systému a Firemní profil. Kliknutím kartu otevřete. Karty stránek, ke kterým nemáte oprávnění, se nezobrazí."
+              "content": "Vedle nadpisu Vývoj v čase je období, které uzly počítají (např. 8. 9. – 7. 12.). Uzly jsou rozdělené do čtyř skupin; kliknutím na uzel (nebo šipkami a klávesami Home / End) ho zobrazíte ve velkém grafu pod nimi."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Číslo",
+                  "text": "Počet za zvolené období (u Aktivních uživatelů počet různých lidí - kdo se přihlásil víckrát, počítá se jednou)."
+                },
+                {
+                  "title": "Změna",
+                  "text": "Proti předchozímu stejně dlouhému období: ↑ / ↓ a procenta. Barva říká, jestli je změna dobrá: u Neúspěšných přihlášení, Bezpečnostních událostí, Odmítnutých akcí a Chyb systému je nárůst červený a pokles zelený; u ostatních metrik je změna šedá (víc přihlášení není samo o sobě dobře ani špatně)."
+                },
+                {
+                  "title": "nové / beze změny / bez srovnání",
+                  "text": "Nové = v předchozím období nebylo nic. Beze změny = stejný počet. Bez srovnání = předchozí období už není celé uložené (Bezpečnostní události se mažou po nastavené době, výchozí 90 dní), takže srovnání by klamalo - pod grafem je pak vysvětlení a graf ukáže jen toto období."
+                },
+                {
+                  "title": "celkem / analytika",
+                  "text": "U Nových účtů celkový počet účtů; u Souhlasů s cookies podíl návštěvníků, kteří v tomto období povolili analytiku. Malý graf dole ukazuje průběh období."
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Přístup",
+                  "text": "Přihlášení do administrace; Aktivní uživatelé; Neúspěšná přihlášení - odmítnutá přihlášení (špatné heslo, blokace, captcha, neplatný kód)."
+                },
+                {
+                  "title": "Data",
+                  "text": "Změny dat - vytvoření, úpravy, smazání a obnovení záznamů v Core; Záznamy v logu - všechny řádky systémového logu; Exporty dat - exporty a reporty dat (důležité pro ochranu osobních údajů)."
+                },
+                {
+                  "title": "Bezpečnost a provoz",
+                  "text": "Bezpečnostní události - všechny nové události monitoringu kromě informativních (položka pozornosti počítá jen ty, které čekají na posouzení); Odmítnuté akce - pokusy o akci bez oprávnění; Chyby systému - chyby zapsané do systémového logu."
+                },
+                {
+                  "title": "Účty a návštěvníci",
+                  "text": "Nové účty administrace; Souhlasy s cookies - nové souhlasy návštěvníků webu (anonymní záznamy)."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Velký graf: plná čára je toto období, přerušovaná předchozí období. Za 1 měsíc se počítá po dnech, za 3 a 6 měsíců po týdnech. Po najetí myší (na telefonu klepnutím) se ukážou hodnoty obou období pro daný den nebo týden. Dny se počítají podle vašeho časového pásma."
+            },
+            {
+              "type": "text",
+              "content": "Všechny filtry jsou na jednom místě, v hlavičce grafu: přepínač 1 měsíc / 3 měsíce / 6 měsíců (mění uzly i graf) a u Změn dat, Záznamů v logu, Odmítnutých akcí a Chyb systému filtr Oblast logu. Ten nabízí jen oblasti, ve kterých metrika opravdu má záznamy, a zúží jen graf - v hlavičce grafu uvidíte vybranou část proti celku (např. „Role: 45 z 337“), uzly ukazují dál celková čísla. Přihlášení jsou vždy v oblasti Autentizace a exporty vždy v oblasti Export, proto u nich filtr není. Vybraný uzel, období i filtr zůstanou v adrese stránky, takže je zachová obnovení stránky i poslaný odkaz."
             }
           ]
         },
         {
-          "heading": "04. Poslední systémové události",
+          "heading": "04. Poslední akce",
           "blocks": [
             {
               "type": "text",
-              "content": "Seznam posledních osmi záznamů ze systémového logu (přihlášení, odhlášení, změny účtů, rolí a dokumentů, žádosti o reset hesla …) s časem a uživatelem. Odkaz Zobrazit vše otevře stránku Logy systému s úplnou historií a filtry. Karta Rozložení posledních událostí ukazuje, kolik z těchto záznamů bylo vytvoření, úprav, smazání, obnovení, exportů a chyb."
+              "content": "Posledních 15 záznamů ze systémového logu, seskupených po dnech (Dnes, Včera, datum). U každého je typ akce, popis, kdo ji provedl, oblast a čas. Odmítnuté akce a neúspěšná přihlášení mají červený název, chyby oranžový. Kliknutím otevřete detail záznamu na stránce Logy systému; odkaz Zobrazit vše otevře celý log."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Přihlášení - přihlášení, odhlášení, ověřovací kódy, hesla a aktivace účtů.",
+                "Změny - vytvoření, úpravy, smazání a obnovení záznamů.",
+                "Chyby - chyby akcí a vážné záznamy aplikačního logu (varování mezi ně nepatří)."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Popis je technický text záznamu logu (anglicky), stejně jako na stránce Logy systému. U přihlášení je jako autor „system“ - v okamžiku zápisu ještě nikdo přihlášený není; kdo se přihlásil, je uvedeno v popisu."
+            }
+          ]
+        },
+        {
+          "heading": "05. Kdo co vidí",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Metriky ze systémového logu (Přihlášení, Aktivní uživatelé, Neúspěšná přihlášení, Změny dat, Záznamy v logu, Exporty dat, Odmítnuté akce, Chyby systému) a Poslední akce - oprávnění k Logům systému. Záznamy kontrol stavu systému se počítají jen správci systému.",
+                "Bezpečnostní události a položka Bezpečnostní události k posouzení - oprávnění k Bezpečnostnímu monitoringu.",
+                "Nové účty a Aktivace účtů brzy vyprší - oprávnění k Účtům.",
+                "Souhlasy s cookies - oprávnění k Firemnímu profilu.",
+                "Položky o stavu systému - jen správce systému; položky o aplikacích - jen aplikace, které smíte otevřít."
+              ]
             },
             {
               "type": "note",

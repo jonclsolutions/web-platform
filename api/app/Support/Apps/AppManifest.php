@@ -198,6 +198,17 @@ abstract class AppManifest
     }
 
     /**
+     * @description Source of the dashboard of the application (metrics over time and the matters
+     *   that need attention) - at most one is used (the first valid one); none = the dashboard of
+     *   the application gets no metrics from the shared dashboard endpoints.
+     * @return array<int, class-string<\App\Services\Dashboard\DashboardSource>>
+     */
+    public function dashboardSources(): array
+    {
+        return [];
+    }
+
+    /**
      * @description Sources of the admin notifications (numbers of unread records in the side menu).
      * @return array<int, class-string<\App\Services\Notifications\NotificationSource>>
      */

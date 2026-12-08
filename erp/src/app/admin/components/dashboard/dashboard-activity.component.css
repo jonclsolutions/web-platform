@@ -1,0 +1,97 @@
+/*
+    @file: dashboard-activity.component.css
+    @path: /src/app/admin/components/dashboard/dashboard-activity.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: "Poslední akce" of a module dashboard: a wide card, filter chips, day headings
+        and roomy rows (the action - a refused one red, an error amber -, two-line text, time on the
+        right); one column on a phone. Only the admin-layout design tokens are used.
+    @dependencies: none
+*/
+
+/*
+    @module: Activity card
+    @description: Card, title with the link to the whole log, filter chips.
+    @usage: section.dac > .dac-head + .dac-filters > button.dac-filter(.dac-filter--on)
+*/
+.dac {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 8px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: var(--radius-lg, 20px);
+  background: var(--surface, var(--color-white));
+}
+.dac-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dac-title { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; }
+.dac-all { font-size: 0.8rem; font-weight: 600; color: var(--text-muted, var(--color-zinc-500)); text-decoration: none; }
+.dac-all:hover { color: var(--text, var(--color-zinc-900)); }
+.dac-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.dac-filter {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted, var(--color-zinc-500));
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dac-filter--on { border-color: var(--text, var(--color-zinc-900)); background: var(--text, var(--color-zinc-900)); color: var(--surface, var(--color-white)); }
+.dac-filter:focus-visible, .dac-row:focus-visible, .dac-all:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+
+/*
+    @module: Activity rows
+    @description: Day heading and rows: action (a refused one red, an error amber) + description + author ·
+        module, time; the whole row is a link to its detail.
+    @usage: h3.dac-day + ul.dac-list > li > a.dac-row > .dac-main (> .dac-action.dac-action--<kind>) + time.dac-time
+*/
+.dac-day {
+  margin: 8px 0 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-dim, var(--color-zinc-400));
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.dac-list { margin: 0; padding: 0; list-style: none; }
+.dac-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 8px;
+  border-top: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--ease, 0.18s ease);
+}
+.dac-list li:first-child .dac-row { border-top-color: transparent; }
+.dac-row:hover { background: var(--surface-2, var(--color-zinc-50)); }
+.dac-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dac-action { font-size: 0.9rem; font-weight: 700; }
+.dac-action--warn { color: var(--color-rose-700); }
+.dac-action--error { color: var(--color-amber-700); }
+.dac-desc, .dac-meta { font-size: 0.8rem; color: var(--text-muted, var(--color-zinc-500)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dac-meta { display: flex; gap: 6px; color: var(--text-dim, var(--color-zinc-400)); }
+.dac-time { font-size: 0.8rem; font-weight: 600; color: var(--text-muted, var(--color-zinc-500)); font-variant-numeric: tabular-nums; }
+
+/*
+    @module: Activity states
+    @description: Skeleton rows, empty / error text.
+    @usage: div.dac-skeleton > div.dac-skeleton-row, p.dac-empty
+*/
+.dac-skeleton { display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; }
+.dac-skeleton-row { height: 52px; border-radius: 10px; background: var(--accent-dim, var(--color-zinc-100)); }
+.dac-empty { margin: 0 0 10px; color: var(--text-muted, var(--color-zinc-500)); font-size: 0.85rem; }
+
+@media (max-width: 640px) {
+  .dac { padding: 14px 12px 6px; }
+  .dac-row { gap: 10px; padding: 10px 4px; }
+    .dac-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+}

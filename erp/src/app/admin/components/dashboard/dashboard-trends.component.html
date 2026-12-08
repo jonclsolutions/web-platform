@@ -1,0 +1,125 @@
+<!--
+    @file: dashboard-trends.component.html
+    @path: /src/app/admin/components/dashboard/dashboard-trends.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Metrics over time of a module dashboard: the title with the period, the nodes
+        in their sections (one tablist - count, change, total / share, small line) and the panel
+        of the selected one (title, the filters in one place - the filter of the metric when it
+        has one and the period -, the chosen part, line chart with the previous period dashed,
+        text summary, legend, note about a short retention); skeletons before the first answer.
+-->
+<section class="dtr" [attr.aria-label]="t('trends_title')" [attr.aria-busy]="loading">
+  <div class="dtr-toolbar">
+    <h2 class="dtr-title">{{ t('trends_title') }}</h2>
+    @if (data) {
+      <span class="dtr-period">{{ periodText }}</span>
+    }
+    @if (data && failed) {
+      <span class="dtr-stale" role="status">{{ t('data_stale') }}</span>
+    }
+  </div>
+
+  @if (data === null) {
+    @if (failed) {
+      <p class="dtr-empty">{{ t('trends_error') }}</p>
+    } @else {
+      <div class="dtr-nodes" aria-hidden="true">
+        @for (i of [1, 2, 3, 4]; track i) { <div class="dtr-node dtr-skeleton"></div> }
+      </div>
+      <div class="dtr-panel dtr-skeleton dtr-skeleton--panel" aria-hidden="true"></div>
+    }
+  } @else if (metrics.length === 0) {
+    <p class="dtr-empty">{{ t('trends_empty') }}</p>
+  } @else {
+    <div class="dtr-groups" role="tablist" [attr.aria-label]="t('trends_title')">
+      @for (group of groups; track group.key) {
+        <div class="dtr-group" role="presentation">
+          @if (group.key) {
+            <div class="dtr-group-label" aria-hidden="true">{{ groupLabel(group) }}</div>
+          }
+          <div class="dtr-nodes" role="presentation" [style.--dtr-cols]="group.metrics.length">
+            @for (metric of group.metrics; track metric.key) {
+              <button type="button" role="tab" class="dtr-node" [id]="'dtr-tab-' + metric.key"
+                      [class.dtr-node--on]="metric.key === selected?.key"
+                      [attr.aria-selected]="metric.key === selected?.key"
+                      [attr.tabindex]="metric.key === selected?.key ? 0 : -1"
+                      aria-controls="dtr-panel"
+                      (click)="select(metric.key)" (keydown)="onNodeKey($event)">
+                @if (group.key) {
+                  <span class="dtr-sr">{{ groupLabel(group) }}: </span>
+                }
+                <span class="dtr-node-label">{{ label(metric) }}</span>
+                <span class="dtr-node-value">{{ formatNumber(metric.current_sum) }}</span>
+                <span class="dtr-node-foot">
+                  <span class="dtr-delta dtr-delta--{{ delta(metric).mood }}">{{ deltaText(metric) }}</span>
+                  @if (metric.total !== null) {
+                    <span class="dtr-total">{{ totalText(metric) }}</span>
+                  }
+                  @if (metric.ratio !== null) {
+                    <span class="dtr-total">{{ ratioText(metric) }}</span>
+                  }
+                </span>
+                <svg class="dtr-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline [attr.points]="spark(metric)"></polyline>
+                </svg>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="dtr-panel" id="dtr-panel" role="tabpanel" [attr.aria-labelledby]="'dtr-tab-' + selected?.key">
+      <div class="dtr-panel-head">
+        <div class="dtr-panel-text">
+          <h3 class="dtr-panel-title">{{ chartTitle }}</h3>
+          <p class="dtr-panel-sub">
+            {{ periodText }}
+            @if (selected && comparable(selected)) {
+              · {{ t('compared_previous') }}
+            }
+            @if (filterSummary) {
+              · <strong class="dtr-part">{{ filterSummary }}</strong>
+            }
+          </p>
+        </div>
+        <!-- @component: The filters of the chart in one place - the filter of the metric (only when
+             it has one) and the period (changes the nodes too). -->
+        <div class="dtr-controls">
+          @if (activeFilter; as filter) {
+            <label class="dtr-filter">
+              <span class="dtr-filter-label">{{ filterLabel(filter) }}</span>
+              <select class="dtr-select" (change)="setFilter(filter.key, $any($event.target).value)">
+                <option value="" [selected]="!filter.value">{{ t('filter_all') }}</option>
+                @for (option of filter.options; track option) {
+                  <option [value]="option" [selected]="option === filter.value">{{ optionLabel(filter, option) }}</option>
+                }
+              </select>
+            </label>
+          }
+          <div class="dtr-ranges" role="group" [attr.aria-label]="t('range_aria')">
+            @for (option of ranges; track option) {
+              <button type="button" class="dtr-range" [class.dtr-range--on]="option === range"
+                      [attr.aria-pressed]="option === range" (click)="setRange(option)">{{ t('range_' + option) }}</button>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="dtr-chart" [class.dtr-chart--loading]="loading">
+        <canvas #canvas role="img" [attr.aria-label]="summary"></canvas>
+      </div>
+      <div class="dtr-legend" aria-hidden="true">
+        <span class="dtr-legend-item"><span class="dtr-legend-line dtr-legend-line--current"></span>{{ t('chart_current') }}</span>
+        @if (selected && comparable(selected)) {
+          <span class="dtr-legend-item"><span class="dtr-legend-line"></span>{{ t('chart_previous') }}</span>
+        }
+      </div>
+      @if (keptNote) {
+        <p class="dtr-note">{{ keptNote }}</p>
+      }
+      <p class="dtr-sr" aria-live="polite">{{ summary }}</p>
+    </div>
+  }
+</section>

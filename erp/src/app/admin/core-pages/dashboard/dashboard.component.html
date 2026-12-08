@@ -1,0 +1,33 @@
+<!--
+    @file: dashboard.component.html
+    @path: /src/app/admin/core-pages/dashboard/dashboard.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Dashboard of the core: header (last update, "Aktualizovat", help), what needs
+        attention, the nodes with the chart of the selected metric, the latest actions of the
+        core log (only with its permission).
+-->
+<div class="core-dash">
+  <app-page-header [title]="t('header_title')">
+    @if (lastUpdatedAt) {
+      <span class="cd-last-updated">{{ t('last_updated_label') }} {{ lastUpdatedAt | date:'HH:mm' }}</span>
+    }
+    <button type="button" class="cd-refresh-btn" (click)="refresh()" [disabled]="isRefreshing" [title]="t('refresh_button_title')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="23 4 23 10 17 10"/>
+        <polyline points="1 20 1 14 7 14"/>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+      </svg>
+      <span class="cd-refresh-label">{{ t('refresh_button') }}</span>
+    </button>
+  </app-page-header>
+
+  <app-dashboard-attention [module]="module" [section]="section" [reload]="reloadKey"></app-dashboard-attention>
+
+  <app-dashboard-trends [module]="module" [section]="section" [log]="log" [reload]="reloadKey" (loaded)="onTrendsLoaded($event)"></app-dashboard-trends>
+
+  @if (canSeeLog) {
+    <app-dashboard-activity [log]="log" [logsRoute]="logsRoute" [reload]="reloadKey"></app-dashboard-activity>
+  }
+</div>

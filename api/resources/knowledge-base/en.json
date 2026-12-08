@@ -1107,76 +1107,142 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The system dashboard is a quick overview of the shared resources Core manages for all applications: user accounts, roles, legal documents, external links and system logs. From here one click takes you to every management page of Core."
+              "content": "The system dashboard (Dashboard in the menu, page title System overview) shows the most important things right away: what needs your attention, how the use of the system developed over the last 1, 3 or 6 months and the latest actions in the system."
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Only accounts with the permission for the Core section (view-core) see the dashboard. Each tile and card is shown only with the permission for its page - so everyone may see a different dashboard."
+              "content": "Only accounts with the permission to the Core section (view-core) see the dashboard. Every item, metric and list is shown only to those with the permission to its page - so everybody may see a different dashboard (details in section 05)."
             }
           ]
         },
         {
-          "heading": "01. Header and refreshing",
+          "heading": "01. Header and refresh",
           "blocks": [
             {
               "type": "text",
-              "content": "The header shows the title System overview, the time of the last update and the Refresh button. The data loads when the page opens; the button loads it again at any time."
+              "content": "The header shows the time of the last update and the Refresh button (on a phone only its arrows icon, without the time). The dashboard loads again by itself every minute while the browser tab is open and visible; the button loads it at once. The automatic reload is quiet - the chart does not blink."
+            },
+            {
+              "type": "text",
+              "content": "When the data cannot be refreshed (a lost connection, a server restart), the last figures stay and the sentence \"The data could not be refreshed – the figures may be older.\" appears beside the title of the part. It disappears with the next successful load."
             }
           ]
         },
         {
-          "heading": "02. Main metric and other numbers",
+          "heading": "02. Needs attention",
           "blocks": [
             {
-              "type": "grid",
-              "cards": [
-                {
-                  "title": "Main tile",
-                  "text": "The big number at the top left. Click its name to open a menu and choose which metric is highlighted: System users, Roles & permissions, Legal documents, External links or System logs."
-                },
-                {
-                  "title": "Overview by module",
-                  "text": "Bar overview of the other metrics - for a quick comparison of sizes."
-                },
-                {
-                  "title": "Distribution",
-                  "text": "A coloured bar showing the proportion of the metrics to each other. It is shown only when at least two metrics are available."
-                },
-                {
-                  "title": "No overviews",
-                  "text": "The message “No overview data is available for your account.” means you have no permission for any of the measured pages."
-                }
-              ]
+              "type": "text",
+              "content": "Right under the header, one row lists the matters to deal with. Each item shows a count and opens exactly those records. Red means a serious problem, amber a warning, grey information; the most serious come first. When nothing is waiting, you see the green line All clear."
             },
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "System users - the number of user accounts of the administration (page Accounts).",
-                "Roles & permissions - the number of roles (system administrators only).",
-                "Legal documents - the number of sections of the legal documents.",
-                "External links - the number of your external links.",
-                "System logs - the number of entries in the system log."
+                "Security events to review - new events of the security monitoring nobody has reviewed yet (page Security monitoring with the preset New).",
+                "Account activations expiring soon - activation links of accounts not yet activated that expire within 3 days (page Accounts).",
+                "System status reports a problem - checks of the last run of the system status with an error or a warning (system administrator only).",
+                "System status is not being checked - no check of the system status for more than 30 minutes or none at all (a stopped scheduler); without a count, system administrator only.",
+                "Applications with an error in the last hour and Applications in maintenance - only the applications you may open (page Applications)."
               ]
             }
           ]
         },
         {
-          "heading": "03. Quick navigation",
+          "heading": "03. Trends over time",
           "blocks": [
             {
               "type": "text",
-              "content": "Cards with the name and description of a page - Accounts, Roles & permissions, Legal documents, External links, System logs and Company profile. Click a card to open it. Cards of pages you have no permission for are not shown."
+              "content": "Beside the title Trends over time is the period the nodes count (e.g. 9/8 – 12/7). The nodes are split into four sections; a click on a node (or the arrow keys and Home / End) shows it in the big chart under them."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Number",
+                  "text": "The count for the chosen period (for Active users the number of different people - someone signing in several times counts once)."
+                },
+                {
+                  "title": "Change",
+                  "text": "Against the previous period of the same length: ↑ / ↓ and percent. The colour says whether the change is good: for Failed sign-ins, Security events, Refused actions and System errors a rise is red and a fall green; for the other metrics the change is grey (more sign-ins are neither good nor bad)."
+                },
+                {
+                  "title": "new / no change / no comparison",
+                  "text": "New = nothing in the previous period. No change = the same count. No comparison = the previous period is no longer fully stored (security events are deleted after the set time, 90 days by default), so a comparison would mislead - the chart then explains it under itself and shows this period only."
+                },
+                {
+                  "title": "in total / analytics",
+                  "text": "For New accounts the number of all accounts; for Cookie consents the share of visitors who allowed analytics in this period. The small line at the bottom shows the course of the period."
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Access",
+                  "text": "Sign-ins to the administration; Active users; Failed sign-ins - refused sign-ins (wrong password, block, captcha, invalid code)."
+                },
+                {
+                  "title": "Data",
+                  "text": "Data changes - creations, updates, deletions and restorations of records in the Core; Log entries - all rows of the system log; Data exports - exports and reports of data (important for data protection)."
+                },
+                {
+                  "title": "Security and operation",
+                  "text": "Security events - all new events of the monitoring except the informative ones (the attention item counts only those waiting for a review); Refused actions - attempts at an action without the permission; System errors - errors written to the system log."
+                },
+                {
+                  "title": "Accounts and visitors",
+                  "text": "New administration accounts; Cookie consents - new consents of the website visitors (anonymous records)."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Big chart: the solid line is this period, the dashed one the previous period. For 1 month it counts by day, for 3 and 6 months by week. Hovering (tapping on a phone) shows the values of both periods for that day or week. Days follow your time zone."
+            },
+            {
+              "type": "text",
+              "content": "All the filters are in one place, the head of the chart: the switch 1 month / 3 months / 6 months (changes the nodes and the chart) and, for Data changes, Log entries, Refused actions and System errors, the filter Log area. It offers only the areas in which the metric really has records and narrows the chart only - the head of the chart shows the chosen part against the whole (e.g. \"Role: 45 of 337\"), the nodes keep the whole counts. Sign-ins are always in the area Authentication and exports always in the area Export, so they have no filter. The selected node, the period and the filter stay in the address of the page, so a reload or a sent link keeps them."
             }
           ]
         },
         {
-          "heading": "04. Recent system events",
+          "heading": "04. Latest actions",
           "blocks": [
             {
               "type": "text",
-              "content": "A list of the last eight entries of the system log (sign-ins, logouts, changes of accounts, roles and documents, password reset requests …) with the time and the user. View all opens the System logs page with the full history and filters. The card Recent events breakdown shows how many of these entries were creations, updates, deletions, restorations, exports and errors."
+              "content": "The 15 newest entries of the system log grouped by day (Today, Yesterday, a date). Each shows the type of the action, the description, who did it, the area and the time. Refused actions and failed sign-ins have a red name, errors an amber one. A click opens the detail of the entry on the System logs page; View all opens the whole log."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Sign-in - sign-ins, sign-outs, verification codes, passwords and account activations.",
+                "Changes - creations, updates, deletions and restorations of records.",
+                "Errors - errors of actions and the serious entries of the application log (warnings are not among them)."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The description is the technical text of the log entry (in English), as on the System logs page. A sign-in shows \"system\" as its author - nobody is signed in yet when it is written; who signed in is in the description."
+            }
+          ]
+        },
+        {
+          "heading": "05. Who sees what",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Metrics from the system log (Sign-ins, Active users, Failed sign-ins, Data changes, Log entries, Data exports, Refused actions, System errors) and Latest actions - the permission to System logs. The entries of the system status checks count only for the system administrator.",
+                "Security events and the item Security events to review - the permission to Security monitoring.",
+                "New accounts and Account activations expiring soon - the permission to Accounts.",
+                "Cookie consents - the permission to Company profile.",
+                "Items about the system status - system administrator only; items about applications - only the applications you may open."
+              ]
             },
             {
               "type": "note",

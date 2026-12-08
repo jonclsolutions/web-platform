@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\CspReportController;
 use App\Http\Controllers\Api\VersionController;
 use App\Models\Core\CoreSecurityEvent;
 use App\Http\Controllers\Api\Core\CoreAgendaController;
+use App\Http\Controllers\Api\Core\CoreDashboardController;
 use App\Http\Controllers\Api\Core\CoreNotificationController;
 use App\Http\Controllers\Api\Core\CoreCalendarEventController;
 use App\Http\Controllers\Api\Core\CoreEmailAccessPolicyController;
@@ -274,6 +275,11 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         // Agenda of the admin calendar (core/calendar): no page permission - every source is
         // filtered by the user's permissions inside (CoreAgendaController).
         Route::get('/agenda', [CoreAgendaController::class, 'index'])->middleware('throttle:60,1,core-agenda');
+        // Shared data of the module dashboards (metrics over time, matters that need attention):
+        // no page permission - every metric / item is filtered by the user's permissions inside
+        // (CoreDashboardController). A dashboard asks again every minute while it is visible.
+        Route::get('/dashboard/trends', [CoreDashboardController::class, 'trends'])->middleware('throttle:60,1,core-dashboard-trends');
+        Route::get('/dashboard/attention', [CoreDashboardController::class, 'attention'])->middleware('throttle:60,1,core-dashboard-attention');
         // Notifications of the administration (side menu numbers): no page permission - every
         // kind is filtered by the user's permissions inside, marks are the user's own
         // (CoreNotificationController). Asked every minute while an admin page is visible.

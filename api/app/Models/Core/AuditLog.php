@@ -44,6 +44,32 @@ abstract class AuditLog extends Model
     public const ERROR_EVENTS = ['error', 'log_error', 'log_critical', 'log_alert', 'log_emergency'];
 
     /**
+     * @description Event types of a change of data - the "changes" preset of a log list and the
+     *   "Změny dat" metric of a dashboard (DashboardContext).
+     */
+    public const CHANGE_EVENTS = ['create', 'update', 'delete', 'soft_delete', 'hard_delete', 'restore', 'force_delete_all'];
+
+    /**
+     * @description Event types of signing in, out and of the passwords (AuthController,
+     *   PasswordResetController …) - the "auth" preset of a log list (dashboard activity filter).
+     */
+    public const AUTH_EVENTS = [
+        'login_success', 'login_failed', 'login_blocked', 'login_denied', 'login_captcha_failed',
+        'login_2fa_challenge_sent', 'login_2fa_code_invalid', 'login_2fa_code_resent', 'logout',
+        'refresh_token_reuse', 'password_confirmed', 'password_confirmation_failed',
+        'password_reset_requested', 'password_reset_completed', 'password_reset_failed',
+        'password_reset_email_rate_limited', 'PasswordChanged', 'password_change_denied',
+        'password_notification_rate_limited', 'password_link_sent', 'account_activated',
+        'two_factor_disabled',
+    ];
+
+    /**
+     * @description Event types of a refused sign-in - the "Neúspěšná přihlášení" metric of the core
+     *   dashboard (CoreDashboardSource).
+     */
+    public const LOGIN_FAILED_EVENTS = ['login_failed', 'login_blocked', 'login_denied', 'login_captcha_failed', 'login_2fa_code_invalid'];
+
+    /**
      * @description Rows carry only `created_at`, set by the application (booted()) - never the
      *   default of the database: its CURRENT_TIMESTAMP is UTC (MariaDB in a container, SQLite) and
      *   the application reads the column in its own time zone (config app.timezone).

@@ -26,6 +26,7 @@
 namespace App\Support\Apps;
 
 use App\Services\Agenda\AgendaSource;
+use App\Services\Dashboard\DashboardSource;
 use App\Services\Notifications\NotificationSource;
 use App\Services\Retention\RetentionSource;
 use Database\Seeders\ModuleBaseDataSeeder;
@@ -95,6 +96,23 @@ final class AppRegistry
     public static function retentionSources(): array
     {
         return array_map(fn (string $class) => app($class), self::classes(fn (AppManifest $app) => $app->retentionSources(), RetentionSource::class));
+    }
+
+    /**
+     * @description Dashboard source of one application (its first valid one).
+     * @param string $appId Id of the application.
+     * @return DashboardSource|null Null for an unknown / switched off application or one without
+     *   a source.
+     */
+    public static function dashboardSource(string $appId): ?DashboardSource
+    {
+        foreach (self::app($appId)?->dashboardSources() ?? [] as $class) {
+            if (self::valid($class, DashboardSource::class)) {
+                return app($class);
+            }
+        }
+
+        return null;
     }
 
     /**

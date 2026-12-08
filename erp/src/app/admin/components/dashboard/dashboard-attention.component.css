@@ -1,0 +1,88 @@
+/*
+    @file: dashboard-attention.component.css
+    @path: /src/app/admin/components/dashboard/dashboard-attention.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: "Vyžaduje pozornost" of a module dashboard in one compact row: links coloured
+        by severity (danger rose, warning amber, info neutral), the calm "all clear" line and the
+        skeleton; full-width rows on a phone.
+        Only the admin-layout design tokens are used.
+    @dependencies: none
+*/
+
+/*
+    @module: Attention
+    @description: One compact row: the title beside the items (they wrap under it when there is
+        no room) and their colours by severity; on a phone the items are full-width rows.
+    @usage: section.dat > h2.dat-title + ul.dat-list > li > a.dat-item.dat-item--danger|warning|info
+*/
+.dat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.dat-title {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-dim, var(--color-zinc-400));
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.dat-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dat-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 10px;
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--ease, 0.18s ease), transform var(--ease, 0.18s ease);
+}
+.dat-item:hover { transform: translateY(-1px); }
+.dat-item:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+.dat-count { font-size: 0.95rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dat-arrow { color: var(--text-dim, var(--color-zinc-400)); }
+
+.dat-item--danger { border-color: var(--color-rose-200); background: var(--color-rose-50); }
+.dat-item--danger .dat-count { color: var(--color-rose-700); }
+.dat-item--warning { border-color: var(--color-amber-200); background: var(--color-amber-50); }
+.dat-item--warning .dat-count { color: var(--color-amber-700); }
+.dat-item--info .dat-count { color: var(--text-muted, var(--color-zinc-500)); }
+
+/*
+    @module: Attention states
+    @description: Nothing to do (calm green line), loading (a thin skeleton) and a failed load
+        (a short grey note - first load, or the shown items may be older).
+    @usage: p.dat-clear, p.dat-note, div.dat-skeleton
+*/
+.dat-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--color-emerald-50);
+  color: var(--color-emerald-700);
+  font-size: 0.85rem;
+  font-weight: 600;
+  align-self: flex-start;
+}
+.dat-note { margin: 0; font-size: 0.78rem; color: var(--text-muted, var(--color-zinc-500)); }
+.dat-skeleton {
+  flex: 1 1 100%;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--accent-dim, var(--color-zinc-100));
+}
+
+@media (max-width: 640px) {
+  .dat-list { flex: 1 1 100%; flex-direction: column; gap: 6px; }
+  .dat-item { display: flex; width: 100%; min-height: 40px; }
+  .dat-arrow { margin-left: auto; }
+}

@@ -168,6 +168,29 @@ S `APP_ENV=local` seedery vytvoří:
 Účet a role existují **jen lokálně** – produkce nikdy nedostane účet se známým heslem (viz
 [Produkce](deploy/production.md)).
 
+### Ukázková data core
+
+Pro vizuální kontrolu administrace (nástěnka, logy, bezpečnostní monitoring, kalendář) naplní
+core realistickými daty za posledních 180 dní:
+
+```bash
+./dev.sh artisan demo:core                # 180 days back (repeatable - replaces the previous demo data)
+./dev.sh artisan demo:core --days=30      # a shorter period (7-365 days)
+./dev.sh artisan demo:core --remove       # delete only the demo data
+```
+
+| Co zapíše | Jak je označené |
+|---|---|
+| řádky systémového logu: přihlášení existujících účtů, neúspěšná přihlášení (s vlnou před dvěma týdny), změny, odmítnuté akce, exporty, chyby | popis začíná `[demo] ` |
+| bezpečnostní události s jejich požadavky (nejnovější čekají na posouzení) | `"demo": true` v kontextu |
+| souhlasy s cookies (anonymní, ~60 % s analytikou) | id začíná `de300000-` |
+| 6 osobních událostí kalendáře testovacího účtu | název začíná `[demo] ` |
+
+Nezakládá žádné účty, role, oprávnění, nastavení ani právní dokumenty. Adresy jsou z rozsahů
+vyhrazených pro dokumentaci (198.51.100.0/24, 203.0.113.0/24). Mimo `APP_ENV=local` se příkaz
+odmítne spustit. Stav systému naplní skutečná kontrola `./dev.sh artisan system:check`.
+Bezpečnostní události starší než nastavená retence (výchozí 90 dní) smaže denní úklid.
+
 ## Nová aplikace z web-platform
 
 web-platform je základ dalších aplikací. Nová aplikace začne jako klon a web-platform si nechá

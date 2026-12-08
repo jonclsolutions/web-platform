@@ -49,6 +49,16 @@ final class Like
     }
 
     /**
+     * @description Pattern "ends with the value" with `!`, `%` and `_` escaped.
+     * @param string $value Fixed text of the code or text typed by the user.
+     * @return string
+     */
+    public static function suffix(string $value): string
+    {
+        return '%' . self::escape($value);
+    }
+
+    /**
      * @description SQL of one LIKE condition with the escape character, for `whereRaw()` /
      *   `orWhereRaw()` in a chain (the binding is `pattern()` / `prefix()`).
      * @param string $column Column name - a fixed name of the code, never input.

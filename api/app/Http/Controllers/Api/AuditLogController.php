@@ -16,7 +16,8 @@
  *   EXPORT_PAGE_MAX rows (`export` parameter, LogDataExport logs it once); the list without pages
  *   (`no_pagination`) is cut to EXPORT_LIMIT rows (`meta.limited`). `%` and `_` typed into the
  *   text filters are plain characters; `date_from` / `date_to` filter the day of `created_at`
- *   (a day without a time = the whole day); "errors only" covers every error type (ERROR_EVENTS);
+ *   (a day without a time = the whole day); "errors only" covers every error type (ERROR_EVENTS),
+ *   the presets `auth` / `changes` the sign-in (AUTH_EVENTS) / data changes (CHANGE_EVENTS);
  *   the `conditions` of the filter builder (ListFilter, filterFields()).
  * @dependencies
  * - App\Traits\AppliesSafeSorting: whitelisted sort column / direction.
@@ -108,9 +109,16 @@ abstract class AuditLogController extends Controller
             $query->where('id', $request->input('id'));
         }
 
-        // Link preset of the page Applications ("errors" of an application -> its log, errors only).
-        if ($request->input('preset') === 'errors') {
-            $query->whereIn('event_type', AuditLog::ERROR_EVENTS);
+        // Presets: "errors" (the link of the page Applications - errors only), "auth" and
+        // "changes" (the activity filters of a dashboard - sign-in / changes of data only).
+        $preset = match ($request->input('preset')) {
+            'errors'  => AuditLog::ERROR_EVENTS,
+            'auth'    => AuditLog::AUTH_EVENTS,
+            'changes' => AuditLog::CHANGE_EVENTS,
+            default   => null,
+        };
+        if ($preset !== null) {
+            $query->whereIn('event_type', $preset);
         }
 
         if ($request->filled('event_type')) {
