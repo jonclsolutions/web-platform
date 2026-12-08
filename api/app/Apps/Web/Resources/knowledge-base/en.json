@@ -61,7 +61,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The website dashboard (title Website overview) shows the most important things right away: what is waiting on the website, how inquiries, job applications and the operation of the website develop over the last 1, 3 or 6 months, and the latest actions. With the permission you can also switch the website to maintenance here."
+              "content": "The website dashboard (title Website overview) shows the most important things right away: what is waiting on the website, how inquiries, job applications and the operation of the website develop over the last 1, 3 or 6 months or all time, and the latest actions. With the permission you can also switch the website to maintenance here."
             },
             {
               "type": "alert",
@@ -75,7 +75,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Under the title is the state of the public website: On, On · errors (an error in the log in the last hour), Maintenance or State unknown. With the permission Switch the website to maintenance mode (web-set-maintenance-mode) there is a button Start maintenance / End maintenance next to it; you confirm the change with your password (see the chapter Applications)."
+              "content": "Next to the title is the state of the public website: On, On · errors (an error in the log in the last hour), Maintenance or State unknown. With the permission Switch the website to maintenance mode (web-set-maintenance-mode) the state works as a button - a click starts or ends the maintenance; you confirm the change with your password (see the chapter Applications)."
             },
             {
               "type": "text",
@@ -93,7 +93,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Right under the header is one row of things that need to be dealt with. Each item shows a count and leads straight to the list of those records. Red means a serious problem, amber a warning, grey information; the most serious come first. When nothing is waiting, you see a green row All clear."
+              "content": "At the right end of the row Trends over time is the button Needs attention with the number of things that need to be dealt with; its colour is that of the most serious one (red a serious problem, amber a warning, grey information). It opens a window with the list: each item shows a count and leads straight to the list of those records, the most serious first. When nothing is waiting, a green All clear is shown instead of the button."
             },
             {
               "type": "list",
@@ -133,7 +133,7 @@
             },
             {
               "type": "text",
-              "content": "Large chart: the solid line is this period, the dashed one the previous period. For 1 month it counts by day, for 3 and 6 months by week; hover (tap on a phone) to see the values of both periods. Days follow your time zone. All filters are in the head of the chart: the period 1 month / 3 months / 6 months (changes the nodes and the chart) and, for metrics that have one, a filter (e.g. Log area) - it narrows only the chart and shows the chosen part against the whole in the head (“Inquiries: 12 of 40”); the nodes keep the whole numbers. The chosen node, period and filter stay in the page address."
+              "content": "Large chart: the solid line is this period, the dashed one the previous period. For 1 month it counts by day, for 3 and 6 months by week, for all time by month from the first month with a record (no comparison with a previous period); hover (tap on a phone) to see the values of both periods. Days follow your time zone. All filters are in the head of the chart: the period 1 month / 3 months / 6 months (changes the nodes and the chart) and, for metrics that have one, a filter (e.g. Log area) - it narrows only the chart and shows the chosen part against the whole in the head (“Inquiries: 12 of 40”); the nodes keep the whole numbers. The chosen node, period and filter stay in the page address."
             }
           ]
         },

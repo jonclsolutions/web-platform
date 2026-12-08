@@ -4,41 +4,58 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: "Vyžaduje pozornost" of a module dashboard: a row of links (count + label, colour
-        by severity) to the records someone has to act on; one calm line when there is nothing;
-        a skeleton before the first answer.
+    @description: "Vyžaduje pozornost" of a module dashboard: a small button with the number of
+        items, coloured by the most serious one, that opens a popup with the items (links ordered
+        by severity to the records someone has to act on; a click opens the list and closes the
+        popup); a calm "Vše v pořádku" when there is nothing; a skeleton before the first answer.
 -->
-<section class="dat" [attr.aria-label]="t('attention_title')" [attr.aria-busy]="items === null">
-  @if (items === null) {
-    @if (failed) {
-      <h2 class="dat-title">{{ t('attention_title') }}</h2>
-      <p class="dat-note" role="status">{{ t('attention_error') }}</p>
-    } @else {
-      <div class="dat-skeleton" aria-hidden="true"></div>
-    }
-  } @else if (items.length === 0) {
-    <h2 class="dat-title">{{ t('attention_title') }}</h2>
-    <p class="dat-clear">
-      <app-admin-icon name="check-circle" [size]="16"></app-admin-icon>
-      {{ t('attention_all_clear') }}
-    </p>
-  } @else {
-    <h2 class="dat-title">{{ t('attention_title') }}</h2>
-    <ul class="dat-list">
-      @for (item of items; track item.key) {
-        <li>
-          <a class="dat-item dat-item--{{ item.severity }}" [routerLink]="path(item)" [queryParams]="query(item)">
-            @if (item.countable !== false) {
-              <span class="dat-count">{{ item.count }}</span>
-            }
-            <span class="dat-label">{{ label(item) }}</span>
-            <span class="dat-arrow" aria-hidden="true">→</span>
-          </a>
-        </li>
+@if (items === null && !failed) {
+  <span class="dat-skeleton" aria-hidden="true"></span>
+} @else if (items !== null && items.length === 0 && !failed) {
+  <span class="dat-clear" role="status">
+    <app-admin-icon name="check-circle" [size]="15"></app-admin-icon>
+    {{ t('attention_all_clear_short') }}
+  </span>
+} @else {
+  <button type="button" class="dat-button dat-button--{{ topSeverity }}" aria-haspopup="dialog"
+          [attr.aria-label]="buttonLabel" (click)="openPopup()">
+    <svg class="dat-button-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+    <span class="dat-button-label">{{ t('attention_title') }}</span>
+    <span class="dat-badge" aria-hidden="true">{{ items ? items.length : '!' }}</span>
+  </button>
+}
+
+@if (open) {
+  <app-admin-modal size="md" [heading]="t('attention_title')" [subheading]="t('attention_popup_hint')" (dismissed)="closePopup()">
+    <section class="dat" [attr.aria-busy]="items === null">
+      @if (items === null) {
+        <p class="dat-note" role="status">{{ t('attention_error') }}</p>
+      } @else if (items.length === 0) {
+        <p class="dat-clear">
+          <app-admin-icon name="check-circle" [size]="16"></app-admin-icon>
+          {{ t('attention_all_clear') }}
+        </p>
+      } @else {
+        <ul class="dat-list">
+          @for (item of items; track item.key) {
+            <li>
+              <a class="dat-item dat-item--{{ item.severity }}" [routerLink]="path(item)" [queryParams]="query(item)" (click)="closePopup()">
+                @if (item.countable !== false) {
+                  <span class="dat-count">{{ item.count }}</span>
+                }
+                <span class="dat-label">{{ label(item) }}</span>
+                <span class="dat-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          }
+        </ul>
       }
-    </ul>
-  }
-  @if (items !== null && failed) {
-    <p class="dat-note" role="status">{{ t('data_stale') }}</p>
-  }
-</section>
+      @if (items !== null && failed) {
+        <p class="dat-note" role="status">{{ t('data_stale') }}</p>
+      }
+    </section>
+  </app-admin-modal>
+}

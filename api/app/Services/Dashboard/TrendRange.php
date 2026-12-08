@@ -9,11 +9,17 @@
  * day, `3m` = the last 91 days by week (13 buckets), `6m` = the last 182 days by week (26
  * buckets) - each ends today and is compared with the same number of days right before it (the
  * previous period). The buckets are rolling (the last one ends today), so the current and the
- * previous period always have the same length.
+ * previous period always have the same length. `all` = the whole history by calendar month, from
+ * the first month with a record of any metric of the dashboard (trim()) to today - no previous
+ * period to compare with (`compare` false, the previous series stay zero); at most
+ * ALL_MAX_MONTHS months back.
  * @note Days are the days of the person (X-Timezone, issue #86): the database groups the moments
  *   (UTC) by hour - by quarter of an hour in a zone with a half-hour offset - and every group gets
  *   its local day here, so a login at 23:30 UTC is on the next day in Prague. At most 2 × 182 × 24
- *   rows per metric come back from the database, never the records themselves.
+ *   rows per metric come back from the database, never the records themselves. `all` groups by
+ *   month in the database (the moments shifted by the current offset of the zone - a record in
+ *   the hour around midnight of the last day of a month in the other half of the year, summer /
+ *   winter time, may fall into the neighbouring month): at most ALL_MAX_MONTHS rows per metric.
  * @dependencies App\Support\Time\AppTime
  */
 
@@ -35,6 +41,18 @@ final class TrendRange
 
     /** @description Default period of a dashboard. */
     public const DEFAULT = '3m';
+
+    /** @description The whole history by month (no comparison). */
+    public const ALL = 'all';
+
+    /** @description How many months back `all` looks at most (ten years). */
+    public const ALL_MAX_MONTHS = 120;
+
+    /** @description The whole history by month (`all`). */
+    private readonly bool $all;
+
+    /** @description First bucket shown (`all`: the first month with a record - trim()). */
+    private int $firstBucket = 0;
 
     /** @description Zone of the days. */
     private readonly string $zone;
@@ -59,18 +77,34 @@ final class TrendRange
         public readonly int $bucketDays,
     ) {
         $this->zone = AppTime::zone();
+        $this->all = $key === self::ALL;
         $this->end = Carbon::now($this->zone)->startOfDay()->addDay();
-        $this->currentStart = $this->end->copy()->subDays($days);
-        $this->previousStart = $this->currentStart->copy()->subDays($days);
+        // `all`: from the first day of the month ALL_MAX_MONTHS - 1 months back, no previous period
+        $this->currentStart = $this->all
+            ? Carbon::now($this->zone)->startOfMonth()->subMonthsNoOverflow(self::ALL_MAX_MONTHS - 1)
+            : $this->end->copy()->subDays($days);
+        $this->previousStart = $this->all ? $this->currentStart->copy() : $this->currentStart->copy()->subDays($days);
+    }
+
+    /**
+     * @description Keys of all the periods (the validation of the request).
+     * @return array<int, string>
+     */
+    public static function keys(): array
+    {
+        return [...array_keys(self::RANGES), self::ALL];
     }
 
     /**
      * @description The period of a key.
-     * @param string $key `1m` | `3m` | `6m` (validated by the controller).
+     * @param string $key `1m` | `3m` | `6m` | `all` (validated by the controller).
      * @return self
      */
     public static function of(string $key): self
     {
+        if ($key === self::ALL) {
+            return new self(self::ALL, 0, 0);
+        }
         [$days, $bucketDays] = self::RANGES[$key] ?? self::RANGES[self::DEFAULT];
 
         return new self(array_key_exists($key, self::RANGES) ? $key : self::DEFAULT, $days, $bucketDays);
@@ -82,16 +116,74 @@ final class TrendRange
      */
     public function bucketCount(): int
     {
-        return intdiv($this->days, $this->bucketDays);
+        return $this->all ? self::ALL_MAX_MONTHS : intdiv($this->days, $this->bucketDays);
+    }
+
+    /**
+     * @description `all`: cuts the months before the first month with a record of any of the
+     *   metrics (also of a chosen filter), so the chart starts at the first occurrence; with no
+     *   record at all only the current month stays. Other periods: unchanged.
+     * @param array<int, array<string, mixed>> $metrics Metrics of the dashboard (DashboardContext).
+     * @return array<int, array<string, mixed>> The same metrics, their series from the first month.
+     */
+    public function trim(array $metrics): array
+    {
+        if (! $this->all) {
+            return $metrics;
+        }
+        $first = $this->bucketCount() - 1;
+        foreach ($metrics as $metric) {
+            foreach ([$metric['current'] ?? [], $metric['filtered']['current'] ?? []] as $series) {
+                foreach ($series as $index => $value) {
+                    if ($value != 0) {
+                        $first = min($first, $index);
+                        break;
+                    }
+                }
+            }
+        }
+        $this->firstBucket = $first;
+        $cut = fn (array $series): array => array_slice($series, $first);
+
+        return array_map(function (array $metric) use ($cut): array {
+            $metric['current'] = $cut($metric['current']);
+            $metric['previous'] = $cut($metric['previous']);
+            if (is_array($metric['filtered'] ?? null)) {
+                $metric['filtered']['current'] = $cut($metric['filtered']['current']);
+                $metric['filtered']['previous'] = $cut($metric['filtered']['previous']);
+            }
+
+            return $metric;
+        }, $metrics);
     }
 
     /**
      * @description Description of the period for the answer.
-     * @return array{range: string, days: int, bucket: string, from: string, to: string,
-     *   previous_from: string, previous_to: string, labels: array<int, string>}
+     * @return array{range: string, days: int, bucket: string, compare: bool, from: string, to: string,
+     *   previous_from: string|null, previous_to: string|null, labels: array<int, string>}
+     *   `all` (after trim()): from the first month with a record, by month, no previous period.
      */
     public function describe(): array
     {
+        if ($this->all) {
+            $from = $this->currentStart->copy()->addMonthsNoOverflow($this->firstBucket);
+            $labels = [];
+            for ($i = $this->firstBucket; $i < $this->bucketCount(); $i++) {
+                $labels[] = $this->currentStart->copy()->addMonthsNoOverflow($i)->toDateString();
+            }
+
+            return [
+                'range'         => $this->key,
+                'days'          => (int) $from->diffInDays($this->end),
+                'bucket'        => 'month',
+                'compare'       => false,
+                'from'          => $from->toDateString(),
+                'to'            => $this->end->copy()->subDay()->toDateString(),
+                'previous_from' => null,
+                'previous_to'   => null,
+                'labels'        => $labels,
+            ];
+        }
         $labels = [];
         for ($i = 0; $i < $this->bucketCount(); $i++) {
             $labels[] = $this->currentStart->copy()->addDays($i * $this->bucketDays)->toDateString();
@@ -101,6 +193,7 @@ final class TrendRange
             'range'         => $this->key,
             'days'          => $this->days,
             'bucket'        => $this->bucketDays === 1 ? 'day' : 'week',
+            'compare'       => true,
             'from'          => $this->currentStart->toDateString(),
             'to'            => $this->end->copy()->subDay()->toDateString(),
             'previous_from' => $this->previousStart->toDateString(),
@@ -120,12 +213,11 @@ final class TrendRange
     {
         $current = array_fill(0, $this->bucketCount(), 0);
         $previous = $current;
-        foreach ($this->groups($query, $column) as [$day, $count]) {
-            $index = intdiv($day % $this->days, $this->bucketDays);
-            if ($day < $this->days) {
-                $previous[$index] += $count;
-            } else {
+        foreach ($this->groups($query, $column) as [$index, $isCurrent, $count]) {
+            if ($isCurrent) {
                 $current[$index] += $count;
+            } else {
+                $previous[$index] += $count;
             }
         }
 
@@ -145,12 +237,11 @@ final class TrendRange
     {
         $current = array_fill(0, $this->bucketCount(), 0.0);
         $previous = $current;
-        foreach ($this->groups($query, $column, sum: $sum) as [$day, $value]) {
-            $index = intdiv($day % $this->days, $this->bucketDays);
-            if ($day < $this->days) {
-                $previous[$index] += $value;
-            } else {
+        foreach ($this->groups($query, $column, sum: $sum) as [$index, $isCurrent, $value]) {
+            if ($isCurrent) {
                 $current[$index] += $value;
+            } else {
+                $previous[$index] += $value;
             }
         }
         $round = fn (array $values): array => array_map(fn (float $v): float => round($v, 2), $values);
@@ -177,10 +268,9 @@ final class TrendRange
     {
         $buckets = array_fill(0, 2 * $this->bucketCount(), []);
         $periods = [[], []];
-        foreach ($this->groups($query, $column, $distinct) as [$day, $value]) {
-            $isCurrent = $day >= $this->days ? 1 : 0;
-            $buckets[$isCurrent * $this->bucketCount() + intdiv($day % $this->days, $this->bucketDays)][$value] = true;
-            $periods[$isCurrent][$value] = true;
+        foreach ($this->groups($query, $column, $distinct) as [$index, $isCurrent, $value]) {
+            $buckets[(int) $isCurrent * $this->bucketCount() + $index][$value] = true;
+            $periods[(int) $isCurrent][$value] = true;
         }
         $counts = array_map('count', $buckets);
 
@@ -217,18 +307,22 @@ final class TrendRange
     }
 
     /**
-     * @description The groups of a query in the two periods: [day index, count] - [day index,
-     *   value] with a distinct column, [day index, sum] with a summed column. The database groups
-     *   the moments by hour (by quarter of an hour in a zone with a half-hour offset); every group
-     *   gets its local day by the calendar, so a day of 23 or 25 hours (summer time) is still one day.
+     * @description The groups of a query in the two periods: [bucket, in the current period,
+     *   count] - the value with a distinct column, the sum with a summed column. The database
+     *   groups the moments by hour (by quarter of an hour in a zone with a half-hour offset); every
+     *   group gets its local day by the calendar, so a day of 23 or 25 hours (summer time) is still
+     *   one day. `all`: by month (monthGroups()).
      * @param Builder $query Records of the metric.
      * @param string $column Moment column (UTC).
      * @param string|null $distinct Column of the values to tell apart (null = counts).
      * @param string|null $sum Column of the summed values (null = counts).
-     * @return array<int, array{0: int, 1: int|float|string}> Day index 0 = first day of the previous period.
+     * @return array<int, array{0: int, 1: bool, 2: int|float|string}> Bucket of its period (0 = the oldest).
      */
     private function groups(Builder $query, string $column, ?string $distinct = null, ?string $sum = null): array
     {
+        if ($this->all) {
+            return $this->monthGroups($query, $column, $distinct, $sum);
+        }
         $quarter = $this->hasPartialHourOffset();
         $grammar = $query->getQuery()->getGrammar();
         $moment = $this->groupExpression($grammar->wrap($column), $quarter);
@@ -249,7 +343,49 @@ final class TrendRange
             $local = Carbon::createFromFormat($quarter ? '!Y-m-d H:i' : '!Y-m-d H', (string) $row->moment, 'UTC')->setTimezone($this->zone);
             $day = $dayIndex[$local->toDateString()] ?? null;
             if ($day !== null) {
-                $groups[] = [$day, match (true) {
+                $groups[] = [intdiv($day % $this->days, $this->bucketDays), $day >= $this->days, match (true) {
+                    $distinct !== null => (string) $row->aggregate,
+                    $sum !== null      => (float) $row->aggregate,
+                    default            => (int) $row->aggregate,
+                }];
+            }
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @description The groups of `all` by calendar month of the zone: the database groups the
+     *   moments shifted by the current offset of the zone by month ("Y-m"), so at most
+     *   ALL_MAX_MONTHS rows come back.
+     * @param Builder $query Records of the metric.
+     * @param string $column Moment column (UTC).
+     * @param string|null $distinct Column of the values to tell apart (null = counts).
+     * @param string|null $sum Column of the summed values (null = counts).
+     * @return array<int, array{0: int, 1: bool, 2: int|float|string}> Month index 0 = the first month of the window.
+     */
+    private function monthGroups(Builder $query, string $column, ?string $distinct, ?string $sum): array
+    {
+        $grammar = $query->getQuery()->getGrammar();
+        $offset = (int) Carbon::now($this->zone)->getOffset();
+        $wrapped = $grammar->wrap($column);
+        $month = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', {$wrapped}, '{$offset} seconds')"
+            : "DATE_FORMAT(DATE_ADD({$wrapped}, INTERVAL {$offset} SECOND), '%Y-%m')";
+        $base = $this->window((clone $query)->reorder(), $column)->toBase();
+        $rows = match (true) {
+            $distinct !== null => $base->whereNotNull($distinct)->selectRaw("{$month} as moment, {$grammar->wrap($distinct)} as aggregate")->groupBy('moment', 'aggregate')->get(),
+            $sum !== null      => $base->selectRaw("{$month} as moment, COALESCE(SUM({$grammar->wrap($sum)}), 0) as aggregate")->groupBy('moment')->get(),
+            default            => $base->selectRaw("{$month} as moment, COUNT(*) as aggregate")->groupBy('moment')->get(),
+        };
+
+        $start = (int) $this->currentStart->year * 12 + (int) $this->currentStart->month;
+        $groups = [];
+        foreach ($rows as $row) {
+            [$year, $monthOfYear] = array_map('intval', explode('-', (string) $row->moment));
+            $index = $year * 12 + $monthOfYear - $start;
+            if ($index >= 0 && $index < $this->bucketCount()) {
+                $groups[] = [$index, true, match (true) {
                     $distinct !== null => (string) $row->aggregate,
                     $sum !== null      => (float) $row->aggregate,
                     default            => (int) $row->aggregate,

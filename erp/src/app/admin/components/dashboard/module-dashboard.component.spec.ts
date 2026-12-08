@@ -67,24 +67,30 @@ describe('ModuleDashboardComponent', () => {
   }
 
   /**
-   * @description The parts of the application: its metrics and attention, the state of the
-   *   application in the header (compact - the actions beside the title on a phone), the own
-   *   parts of the module between them in order, the activity of its log with the filters of an
-   *   application log.
+   * @description The parts of the application: its metrics and attention (a button at the right
+   *   end of the title row of the metrics), the state of the application beside the title (the
+   *   compact control - the state is the maintenance switch; the header compact on a phone), the
+   *   own parts of the module between them in order, the activity of its log with the filters of
+   *   an application log.
    * @input All permissions; first render.
-   * @output requests attention?module=shop and trends?module=shop; app-status-control; a compact
-   *   header; the order
-   *   attention, top, trends, bottom, activity; activity filters all / changes / errors.
+   * @output requests attention?module=shop and trends?module=shop; app-status-control compact in
+   *   the title row; a compact header; the order header, top, trends (with the attention in its
+   *   title row), bottom, activity; activity filters all / changes / errors.
    */
   it('shows the parts of the module with its own parts', async () => {
     await create('all');
     fixture.detectChanges();
     expect(urls()).toContain('core/dashboard/attention?module=shop');
     expect(urls()).toContain('core/dashboard/trends?module=shop&range=3m');
-    expect(fixture.nativeElement.querySelector('app-status-control')).not.toBeNull();
+    // the state beside the title is the maintenance switch itself (compact control)
+    const status = fixture.debugElement.query(el => el.name === 'app-status-control');
+    expect(status.componentInstance.compact).toBeTrue();
+    expect(status.nativeElement.closest('.ph-title-row')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-page-header header.ph--compact')).not.toBeNull();
     const order = Array.from((fixture.nativeElement.querySelector('.mdash') as HTMLElement).children).map(el => el.tagName.toLowerCase() + (el.className ? '.' + el.className.split(' ')[0] : ''));
-    expect(order).toEqual(['app-page-header', 'app-dashboard-attention', 'section.own-top', 'app-dashboard-trends', 'section.own-bottom', 'app-dashboard-activity']);
+    expect(order).toEqual(['app-page-header', 'section.own-top', 'app-dashboard-trends', 'section.own-bottom', 'app-dashboard-activity']);
+    // what needs attention is a button at the right end of the title row of the metrics
+    expect(fixture.nativeElement.querySelector('app-dashboard-trends .dtr-toolbar .dtr-aside > app-dashboard-attention')).not.toBeNull();
     const activity = fixture.debugElement.query(el => el.componentInstance instanceof DashboardActivityComponent).componentInstance as DashboardActivityComponent;
     expect([activity.log.endpoint, activity.logsRoute, activity.filters]).toEqual(['shop/logs', '/admin/shop/logs', APP_ACTIVITY_FILTERS]);
     expect(fixture.debugElement.query(el => el.componentInstance instanceof DashboardTrendsComponent).componentInstance.log).toBe(TEST_LOG);

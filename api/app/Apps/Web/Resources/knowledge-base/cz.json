@@ -61,7 +61,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Nástěnka webu (nadpis Přehled webu) ukáže hned po otevření to nejdůležitější: co na webu čeká na vyřízení, jak se za poslední 1, 3 nebo 6 měsíců vyvíjejí poptávky, přihlášky uchazečů a provoz webu a jaké akce proběhly naposledy. S oprávněním odsud web také vypnete do režimu údržby."
+              "content": "Nástěnka webu (nadpis Přehled webu) ukáže hned po otevření to nejdůležitější: co na webu čeká na vyřízení, jak se za poslední 1, 3 nebo 6 měsíců či za celé období vyvíjejí poptávky, přihlášky uchazečů a provoz webu a jaké akce proběhly naposledy. S oprávněním odsud web také vypnete do režimu údržby."
             },
             {
               "type": "alert",
@@ -75,7 +75,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Pod nadpisem je stav veřejného webu: Zapnuto, Zapnuto · chyby (chyba v logu za poslední hodinu), Údržba nebo Stav nelze zjistit. S oprávněním Přepnout web do režimu údržby (web-set-maintenance-mode) je vedle tlačítko Zapnout údržbu / Ukončit údržbu; změnu potvrdíte svým heslem (postup v kapitole Aplikace)."
+              "content": "Vedle nadpisu je stav veřejného webu: Zapnuto, Zapnuto · chyby (chyba v logu za poslední hodinu), Údržba nebo Stav nelze zjistit. S oprávněním Přepnout web do režimu údržby (web-set-maintenance-mode) funguje stav jako tlačítko – kliknutím zapnete nebo ukončíte údržbu; změnu potvrdíte svým heslem (postup v kapitole Aplikace)."
             },
             {
               "type": "text",
@@ -93,7 +93,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Hned pod záhlavím je v jednom řádku seznam věcí, které je potřeba vyřešit. Každá položka ukazuje počet a vede přímo na seznam těch záznamů. Červená znamená vážný problém, oranžová varování, šedá informaci; nejvážnější jsou první. Když nic nečeká, uvidíte zelený řádek Vše v pořádku."
+              "content": "Vpravo na řádku Vývoj v čase je tlačítko Vyžaduje pozornost s počtem věcí, které je potřeba vyřešit; jeho barva odpovídá té nejvážnější (červená vážný problém, oranžová varování, šedá informace). Otevře okno se seznamem: každá položka ukazuje počet a vede přímo na seznam těch záznamů, nejvážnější jsou první. Když nic nečeká, je místo tlačítka zelené Vše v pořádku."
             },
             {
               "type": "list",
@@ -133,7 +133,7 @@
             },
             {
               "type": "text",
-              "content": "Velký graf: plná čára je toto období, přerušovaná předchozí. Za 1 měsíc se počítá po dnech, za 3 a 6 měsíců po týdnech; po najetí myší (na telefonu klepnutím) se ukážou hodnoty obou období. Dny se počítají podle vašeho časového pásma. Všechny filtry jsou v hlavičce grafu: období 1 měsíc / 3 měsíce / 6 měsíců (mění uzly i graf) a u metrik, které ho mají, filtr (např. Oblast logu) - ten zúží jen graf a v hlavičce ukáže vybranou část proti celku („Poptávky: 12 z 40“); uzly ukazují dál celková čísla. Vybraný uzel, období i filtr zůstanou v adrese stránky."
+              "content": "Velký graf: plná čára je toto období, přerušovaná předchozí. Za 1 měsíc se počítá po dnech, za 3 a 6 měsíců po týdnech, za celé období po měsících od prvního měsíce se záznamem (bez srovnání s předchozím obdobím); po najetí myší (na telefonu klepnutím) se ukážou hodnoty obou období. Dny se počítají podle vašeho časového pásma. Všechny filtry jsou v hlavičce grafu: období 1 měsíc / 3 měsíce / 6 měsíců (mění uzly i graf) a u metrik, které ho mají, filtr (např. Oblast logu) - ten zúží jen graf a v hlavičce ukáže vybranou část proti celku („Poptávky: 12 z 40“); uzly ukazují dál celková čísla. Vybraný uzel, období i filtr zůstanou v adrese stránky."
             }
           ]
         },

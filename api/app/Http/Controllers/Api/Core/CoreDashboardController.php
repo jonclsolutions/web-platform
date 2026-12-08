@@ -59,10 +59,11 @@ class CoreDashboardController extends Controller
 
     /**
      * @description Metrics over time of a module.
-     * @param Request $request module ('core' or an application id), range (1m | 3m | 6m; default 3m),
+     * @param Request $request module ('core' or an application id), range (1m | 3m | 6m | all; default 3m),
      *   filter_<key> (chosen values of the filters of the module, e.g. filter_log_module=Auth).
-     * @return JsonResponse { data: { module, today, range, days, bucket: day|week, from, to,
-     *   previous_from, previous_to, labels: [first day of each bucket], metrics: [{ key, group,
+     * @return JsonResponse { data: { module, today, range, days, bucket: day|week|month, compare
+     *   (false for `all` - no previous period), from, to, previous_from, previous_to (null for
+     *   `all`), labels: [first day of each bucket], metrics: [{ key, group,
      *   tone, unit: count|money, currency, current: [count / sum by bucket], previous: […],
      *   current_sum, previous_sum, total,
      *   kept_days, ratio, filter: { key, options, value } | null, filtered: { current, previous,
@@ -72,16 +73,18 @@ class CoreDashboardController extends Controller
     {
         $validated = $request->validate([
             'module' => $this->moduleRule(),
-            'range'  => ['sometimes', 'string', Rule::in(array_keys(TrendRange::RANGES))],
+            'range'  => ['sometimes', 'string', Rule::in(TrendRange::keys())],
         ]);
         $range = TrendRange::of($validated['range'] ?? TrendRange::DEFAULT);
         [$context, $source] = $this->resolve($request, $validated['module'], $range, $this->filters($request));
+        // `all` starts at the first month with a record of any metric - known only after them all
+        $metrics = $range->trim($source && $context ? array_values(array_filter($source->trends($context))) : []);
 
         return $this->respond([
             'module'  => $validated['module'],
             'today'   => AppTime::today(),
             ...$range->describe(),
-            'metrics' => $source && $context ? array_values(array_filter($source->trends($context))) : [],
+            'metrics' => $metrics,
         ]);
     }
 

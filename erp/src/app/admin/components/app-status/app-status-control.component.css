@@ -58,6 +58,19 @@
 .as-state--offline,
 .as-state--error { color: var(--color-rose-700, #be123c); }
 
+/*
+    @module: State as the switch
+    @description: Compact control (the header of a dashboard): the state itself is the button of
+        the maintenance switch - the same pill, a power icon and a hover / focus ring say it can
+        be clicked.
+    @usage: button.as-state.as-state--switch > .as-dot + text + svg.as-switch-icon
+*/
+.as-state--switch { cursor: pointer; font-family: inherit; line-height: inherit; transition: border-color 0.15s ease, background 0.15s ease; }
+.as-state--switch:hover { border-color: var(--color-zinc-400, #a1a1aa); background: var(--color-zinc-50, #fafafa); }
+.as-state--switch:focus-visible { outline: 2px solid var(--color-zinc-900, #18181b); outline-offset: 2px; }
+.as-switch-icon { opacity: 0.6; }
+.as-state--switch:hover .as-switch-icon { opacity: 1; }
+
 .as-switch-btn {
   padding: 7px 14px;
   border-radius: 999px;

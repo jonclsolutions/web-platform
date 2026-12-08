@@ -62,6 +62,18 @@
             "text": "Dashboards: the quick navigation no longer runs past the screen of a phone (the whole description on two lines); a dashboard or a log page without an own text shows the shared one, never \"Cannot load text\"."
         },
         {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Dashboards: the period All time shows the metrics and the chart by month from the first record to today (without a comparison with a previous period)."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Dashboards use the whole width of the screen and have a one-row header: a click on the state next to the title starts or ends the maintenance; what needs attention is one button with the number of items that opens them in a window."
+        },
+        {
             "type": "fixed",
             "area": "core",
             "part": "admin",

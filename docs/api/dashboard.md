@@ -18,12 +18,12 @@
 # Data nástěnek modulů
 
 Nástěnka každého modulu (core i aplikace) ukazuje nahoře, co **vyžaduje pozornost**, a pod tím
-**uzly s metrikami**. Klik na uzel přepne graf vývoje za 1, 3 nebo 6 měsíců. Obě části čtou dva
+**uzly s metrikami**. Klik na uzel přepne graf vývoje za 1, 3 nebo 6 měsíců nebo za celé období. Obě části čtou dva
 sdílené endpointy core. Frontend popisuje [frontend/dashboards.md](../frontend/dashboards.md).
 
 | Endpoint | Parametry | Odpověď (`data`) |
 |---|---|---|
-| `GET core/dashboard/trends` | `module` (`core` nebo id aplikace), `range` (`1m`, `3m`, `6m`; výchozí `3m`), `filter_<klíč>` (zvolená hodnota filtru, např. `filter_log_module=Auth`) | `module`, `today`, `range`, `days`, `bucket` (`day`/`week`), `from`, `to`, `previous_from`, `previous_to`, `labels` (první den každého úseku), `metrics` |
+| `GET core/dashboard/trends` | `module` (`core` nebo id aplikace), `range` (`1m`, `3m`, `6m`, `all`; výchozí `3m`), `filter_<klíč>` (zvolená hodnota filtru, např. `filter_log_module=Auth`) | `module`, `today`, `range`, `days`, `bucket` (`day`/`week`/`month`), `compare` (`false` u `all`), `from`, `to`, `previous_from`, `previous_to` (`null` u `all`), `labels` (první den každého úseku), `metrics` |
 | `GET core/dashboard/attention` | `module` | `module`, `items` (`key`, `count`, `link`, `severity`, `countable` – `false` = stav bez počtu) |
 
 Jedna metrika obsahuje:
@@ -68,6 +68,15 @@ otevřít, aplikace bez oprávnění její stránky nástěnky (`AppManifest::da
 | `1m` | 30 | den | 30 |
 | `3m` | 91 | týden | 13 |
 | `6m` | 182 | týden | 26 |
+| `all` | od prvního měsíce se záznamem | kalendářní měsíc | nejvýš 120 |
+
+**Celé období (`all`)** nemá předchozí období (`compare: false`, řady `previous` jsou nuly). Počítá
+se po kalendářních měsících zóny osoby nejvýš `TrendRange::ALL_MAX_MONTHS` (120) měsíců zpět;
+databáze seskupí okamžiky posunuté o současný posun zóny po měsících (záznam v hodině kolem půlnoci
+posledního dne měsíce v druhé polovině roku – letní / zimní čas – může spadnout do vedlejšího
+měsíce). Až když jsou spočítané všechny metriky, `TrendRange::trim()` odřízne měsíce před prvním
+měsícem se záznamem kterékoli metriky (i zvoleného filtru), takže graf začíná prvním výskytem; bez
+záznamu zůstane jen aktuální měsíc.
 
 - Období končí **dnes** (včetně). Minulé období je stejně dlouhé a leží těsně před ním. Úseky jsou
   klouzavé (poslední končí dnes), takže se obě období dají porovnat úsek po úseku.

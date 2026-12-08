@@ -19,6 +19,7 @@
     @if (data && failed) {
       <span class="dtr-stale" role="status">{{ t('data_stale') }}</span>
     }
+    <div class="dtr-aside"><ng-content select="[dtrAside]"></ng-content></div>
   </div>
 
   @if (data === null) {
@@ -35,7 +36,7 @@
   } @else {
     <div class="dtr-groups" role="tablist" [attr.aria-label]="t('trends_title')">
       @for (group of groups; track group.key) {
-        <div class="dtr-group" role="presentation" [class.dtr-group--wide]="group.metrics.length >= 4">
+        <div class="dtr-group" role="presentation" [class.dtr-group--wide]="group.metrics.length >= 4" [style.--dtr-n]="group.metrics.length">
           @if (group.key) {
             <div class="dtr-group-label" aria-hidden="true">{{ groupLabel(group) }}</div>
           }

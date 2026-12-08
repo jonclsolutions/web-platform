@@ -12,23 +12,23 @@
 
 /*
     @module: Module dashboard
-    @description: One column of the attention, the own parts, the metrics and the activity.
-    @usage: div.mdash > app-page-header + app-dashboard-attention + [dashboardTop] + app-dashboard-trends + [dashboardBottom] + app-dashboard-activity
+    @description: One column over the whole width of the content: the header, the own parts, the
+        metrics (with the attention button in their title row) and the activity.
+    @usage: div.mdash > app-page-header + [dashboardTop] + app-dashboard-trends (app-dashboard-attention[dtrAside]) + [dashboardBottom] + app-dashboard-activity
 */
 .mdash {
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: 1400px;
   color: var(--text, var(--color-zinc-900));
 }
 
 /*
     @module: State of the application
-    @description: The state with the maintenance switch under the title, from its left edge (one
-        compact row; the control keeps its inline width).
-    @usage: app-status-control.mdash-app-status (projected [phSub] of the page header)
+    @description: The state beside the title (the pill is the maintenance switch - compact
+        control); the control keeps its inline width.
+    @usage: app-status-control.mdash-app-status (projected [phMeta] of the page header)
 */
 .mdash-app-status { vertical-align: middle; }
 

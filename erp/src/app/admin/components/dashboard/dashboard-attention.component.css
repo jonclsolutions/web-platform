@@ -4,49 +4,91 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: "Vyžaduje pozornost" of a module dashboard in one compact row: links coloured
-        by severity (danger rose, warning amber, info neutral), the calm "all clear" line and the
-        skeleton; full-width rows on a phone.
+    @description: "Vyžaduje pozornost" of a module dashboard: the small button coloured by the
+        most serious item (danger rose, warning amber, info neutral) with the number of items,
+        the calm "all clear" pill, the skeleton, and in the popup the items as full-width rows
+        coloured by severity.
         Only the admin-layout design tokens are used.
     @dependencies: none
 */
 
+:host { display: inline-flex; }
+
 /*
-    @module: Attention
-    @description: One compact row: the title beside the items (they wrap under it when there is
-        no room) and their colours by severity; on a phone the items are full-width rows.
-    @usage: section.dat > h2.dat-title + ul.dat-list > li > a.dat-item.dat-item--danger|warning|info
+    @module: Button
+    @description: One small pill: a warning icon, "Vyžaduje pozornost" and the number of items;
+        its colour is that of the most serious item. On a phone only the icon and the number
+        (the text stays for screen readers in aria-label).
+    @usage: button.dat-button.dat-button--danger|warning|info|none > svg.dat-button-icon + .dat-button-label + .dat-badge
 */
-.dat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.dat-title {
-  flex: 0 0 auto;
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-dim, var(--color-zinc-400));
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.dat-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.dat-item {
+.dat-button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 5px 12px;
+  min-height: 34px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 999px;
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--ease, 0.18s ease), transform var(--ease, 0.18s ease);
+}
+.dat-button:hover { transform: translateY(-1px); }
+.dat-button:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+.dat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent-dim, var(--color-zinc-100));
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.dat-button--danger { border-color: var(--color-rose-200); background: var(--color-rose-50); }
+.dat-button--danger .dat-button-icon { color: var(--color-rose-700); }
+.dat-button--danger .dat-badge { background: var(--color-rose-600); color: var(--color-white); }
+.dat-button--warning { border-color: var(--color-amber-200); background: var(--color-amber-50); }
+.dat-button--warning .dat-button-icon { color: var(--color-amber-700); }
+.dat-button--warning .dat-badge { background: var(--color-amber-500); color: var(--color-zinc-900); }
+.dat-button--info .dat-button-icon,
+.dat-button--none .dat-button-icon { color: var(--text-muted, var(--color-zinc-500)); }
+
+/*
+    @module: Items (popup)
+    @description: The items in the popup, the most serious first: full-width rows with the count,
+        the label and an arrow, coloured by severity.
+    @usage: section.dat > ul.dat-list > li > a.dat-item.dat-item--danger|warning|info
+*/
+.dat { display: flex; flex-direction: column; gap: 10px; }
+.dat-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dat-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
   border: 1px solid var(--border, var(--color-sand-200));
   border-radius: 10px;
   background: var(--surface, var(--color-white));
   color: var(--text, var(--color-zinc-900));
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
   transition: border-color var(--ease, 0.18s ease), transform var(--ease, 0.18s ease);
 }
 .dat-item:hover { transform: translateY(-1px); }
 .dat-item:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
-.dat-count { font-size: 0.95rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.dat-arrow { color: var(--text-dim, var(--color-zinc-400)); }
+.dat-count { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dat-arrow { margin-left: auto; color: var(--text-dim, var(--color-zinc-400)); }
 
 .dat-item--danger { border-color: var(--color-rose-200); background: var(--color-rose-50); }
 .dat-item--danger .dat-count { color: var(--color-rose-700); }
@@ -56,9 +98,9 @@
 
 /*
     @module: Attention states
-    @description: Nothing to do (calm green line), loading (a thin skeleton) and a failed load
-        (a short grey note - first load, or the shown items may be older).
-    @usage: p.dat-clear, p.dat-note, div.dat-skeleton
+    @description: Nothing to do (calm green pill instead of the button, a line in the popup),
+        loading (a small skeleton of the button) and a failed load (a short grey note).
+    @usage: .dat-clear, p.dat-note, span.dat-skeleton
 */
 .dat-clear {
   display: inline-flex;
@@ -66,23 +108,29 @@
   gap: 8px;
   margin: 0;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--color-emerald-50);
   color: var(--color-emerald-700);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  align-self: flex-start;
+  white-space: nowrap;
 }
-.dat-note { margin: 0; font-size: 0.78rem; color: var(--text-muted, var(--color-zinc-500)); }
+.dat-note { margin: 0; font-size: 0.82rem; color: var(--text-muted, var(--color-zinc-500)); }
 .dat-skeleton {
-  flex: 1 1 100%;
-  height: 36px;
-  border-radius: 12px;
+  display: inline-block;
+  width: 180px;
+  height: 34px;
+  border-radius: 999px;
   background: var(--accent-dim, var(--color-zinc-100));
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .dat-button, .dat-item { transition: none; }
+  .dat-button:hover, .dat-item:hover { transform: none; }
+}
+
 @media (max-width: 640px) {
-  .dat-list { flex: 1 1 100%; flex-direction: column; gap: 6px; }
-  .dat-item { display: flex; width: 100%; min-height: 40px; }
-  .dat-arrow { margin-left: auto; }
+  .dat-button-label { display: none; }
+  .dat-button { padding-left: 10px; }
+  .dat-skeleton { width: 64px; }
 }

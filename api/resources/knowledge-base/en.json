@@ -1107,7 +1107,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The system dashboard (Dashboard in the menu, page title System overview) shows the most important things right away: what needs your attention, how the use of the system developed over the last 1, 3 or 6 months and the latest actions in the system."
+              "content": "The system dashboard (Dashboard in the menu, page title System overview) shows the most important things right away: what needs your attention, how the use of the system developed over the last 1, 3 or 6 months or all time and the latest actions in the system."
             },
             {
               "type": "alert",
@@ -1134,7 +1134,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Right under the header, one row lists the matters to deal with. Each item shows a count and opens exactly those records. Red means a serious problem, amber a warning, grey information; the most serious come first. When nothing is waiting, you see the green line All clear."
+              "content": "At the right end of the row Trends over time is the button Needs attention with the number of matters to deal with; its colour is that of the most serious one (red a serious problem, amber a warning, grey information). It opens a window with the list: each item shows a count and opens exactly those records, the most serious first. When nothing is waiting, a green All clear is shown instead of the button."
             },
             {
               "type": "list",
@@ -1200,11 +1200,11 @@
             },
             {
               "type": "text",
-              "content": "Big chart: the solid line is this period, the dashed one the previous period. For 1 month it counts by day, for 3 and 6 months by week. Hovering (tapping on a phone) shows the values of both periods for that day or week. Days follow your time zone."
+              "content": "Big chart: the solid line is this period, the dashed one the previous period. For 1 month it counts by day, for 3 and 6 months by week, for all time by month from the first month with a record (no comparison with a previous period). Hovering (tapping on a phone) shows the values of both periods for that day or week. Days follow your time zone."
             },
             {
               "type": "text",
-              "content": "All the filters are in one place, the head of the chart: the switch 1 month / 3 months / 6 months (changes the nodes and the chart) and, for Data changes, Log entries, Refused actions and System errors, the filter Log area. It offers only the areas in which the metric really has records and narrows the chart only - the head of the chart shows the chosen part against the whole (e.g. \"Role: 45 of 337\"), the nodes keep the whole counts. Sign-ins are always in the area Authentication and exports always in the area Export, so they have no filter. The selected node, the period and the filter stay in the address of the page, so a reload or a sent link keeps them."
+              "content": "All the filters are in one place, the head of the chart: the switch 1 month / 3 months / 6 months / All time (changes the nodes and the chart) and, for Data changes, Log entries, Refused actions and System errors, the filter Log area. It offers only the areas in which the metric really has records and narrows the chart only - the head of the chart shows the chosen part against the whole (e.g. \"Role: 45 of 337\"), the nodes keep the whole counts. Sign-ins are always in the area Authentication and exports always in the area Export, so they have no filter. The selected node, the period and the filter stay in the address of the page, so a reload or a sent link keeps them."
             }
           ]
         },
@@ -4243,7 +4243,7 @@
               "steps": [
                 {
                   "label": "Start maintenance",
-                  "text": "At the application press Start maintenance (the button is also in the header of the application dashboard).",
+                  "text": "At the application press Start maintenance (on the application dashboard click the state next to the title, e.g. On).",
                   "active": true
                 },
                 {

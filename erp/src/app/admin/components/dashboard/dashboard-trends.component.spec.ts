@@ -45,12 +45,15 @@ describe('DashboardTrendsComponent', () => {
   let navigate: jasmine.Spy;
 
   /** @description An answer of the API for a period. */
-  function answer(range: '1m' | '3m' | '6m' = '3m', area: string | null = null): TrendsData {
+  function answer(range: '1m' | '3m' | '6m' | 'all' = '3m', area: string | null = null): TrendsData {
     const base = { total: null, kept_days: null, ratio: null, filter: null, filtered: null };
+    // the whole history: by month from the first month with a record, nothing to compare with
+    const all = range === 'all';
     return {
-      module: 'core', today: '2026-12-07', range, days: 91, bucket: 'week',
-      from: '2026-09-08', to: '2026-12-07', previous_from: '2026-06-09', previous_to: '2026-09-07',
-      labels: ['2026-09-08', '2026-09-15', '2026-09-22'],
+      module: 'core', today: '2026-12-07', range, days: all ? 646 : 91, bucket: all ? 'month' : 'week', compare: !all,
+      from: all ? '2025-03-01' : '2026-09-08', to: '2026-12-07',
+      previous_from: all ? null : '2026-06-09', previous_to: all ? null : '2026-09-07',
+      labels: all ? ['2025-03-01', '2025-04-01', '2025-05-01'] : ['2026-09-08', '2026-09-15', '2026-09-22'],
       metrics: [
         { ...base, key: 'logins', group: 'access', tone: 'neutral', current: [4, 5, 3], previous: [3, 3, 4], current_sum: 12, previous_sum: 10 },
         { ...base, key: 'failed_logins', group: 'access', tone: 'up_bad', current: [1, 0, 4], previous: [1, 1, 0], current_sum: 5, previous_sum: 2 },
@@ -175,6 +178,41 @@ describe('DashboardTrendsComponent', () => {
   });
 
   /**
+   * @description The whole history ("Celé období"): asked for with range=all, by month with the
+   *   years, no comparison anywhere - no change in the nodes, no previous line, no "compared"
+   *   note - and a metric kept shorter than the history says the chart starts later.
+   * @input Click the fourth period button; select security_events (kept 90 days < 646).
+   * @output request …&range=all, aria-pressed on range_all; .dtr-delta all empty; the chart one
+   *   dataset with the labels as months (monthName), title with bucket_month, period with the
+   *   years (fullDate); tooltipTitle(0) = the long month; legend one item; summary
+   *   chart_summary_single; security_events: note kept_days_note_all.
+   */
+  it('shows the whole history by month without a comparison', async () => {
+    await create();
+    (fixture.nativeElement.querySelectorAll('.dtr-range') as NodeListOf<HTMLButtonElement>)[3].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(ctx.dataHandler.getInBackground).toHaveBeenCalledWith('core/dashboard/trends?module=core&range=all');
+    expect(fixture.nativeElement.querySelector('.dtr-range[aria-pressed="true"]').textContent.trim()).toBe('dashboard.range_all');
+    expect(texts('.dtr-delta').every(text => text === '')).toBeTrue();
+    const chart = FakeChart.created[FakeChart.created.length - 1];
+    expect(chart.data.datasets.length).toBe(1);
+    expect(chart.data.labels).toEqual(['2025-03-01', '2025-04-01', '2025-05-01'].map(day => component.monthName(day)));
+    expect(component.chartTitle).toContain('dashboard.bucket_month');
+    expect(component.periodText).toBe(`${component.fullDate('2025-03-01')} – ${component.fullDate('2026-12-07')}`);
+    expect(component.periodText).toContain('2025');
+    expect(component.tooltipTitle(0)).toBe(component.monthName('2025-03-01', true));
+    expect(fixture.nativeElement.querySelectorAll('.dtr-legend-item').length).toBe(1);
+    expect(component.summary).toBe('dashboard.chart_summary_single');
+    expect(fixture.nativeElement.querySelector('.dtr-note')).toBeNull();
+
+    component.select('security_events');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.dtr-note').textContent.trim()).toBe('dashboard.kept_days_note_all');
+  });
+
+  /**
    * @description The chart has a text summary; a metric kept shorter than the two periods shows
    *   the note; the tooltip of a week says "týden od".
    * @input Default; select security_events (kept_days 90 < 2 × 91).
@@ -219,7 +257,7 @@ describe('DashboardTrendsComponent', () => {
     fixture.detectChanges();
     const controls = fixture.nativeElement.querySelector('.dtr-panel-head .dtr-controls') as HTMLElement;
     const select = controls.querySelector('.dtr-select') as HTMLSelectElement;
-    expect(controls.querySelectorAll('.dtr-range').length).toBe(3);
+    expect(controls.querySelectorAll('.dtr-range').length).toBe(4);
     expect(Array.from(select.options).map(o => o.textContent!.trim())).toEqual(['dashboard.filter_all', 'core-logs.module_auth', 'core-logs.module_role']);
 
     select.value = 'Role';
@@ -355,13 +393,15 @@ describe('DashboardTrendsComponent', () => {
    *   section are in up to three columns (four in two rows of two).
    * @input phoneColumns() of sections with 1-6 metrics; the answer of the core (sections of 2, 1
    *   and 2 nodes).
-   * @output 1, 2, 3, 2, 3, 3; no .dtr-group--wide in the core answer, one with four metrics.
+   * @output 1, 2, 3, 2, 3, 3; no .dtr-group--wide in the core answer, each section with its
+   *   number of nodes (--dtr-n 2, 1, 2 - its share of a row); one wide with four metrics.
    */
   it('lays out wide sections', async () => {
     await create();
     const group = (count: number) => ({ key: 'g', metrics: Array.from({ length: count }, () => answer().metrics[0]) });
     expect([1, 2, 3, 4, 5, 6].map(n => component.phoneColumns(group(n)))).toEqual([1, 2, 3, 2, 3, 3]);
     expect(fixture.nativeElement.querySelector('.dtr-group--wide')).toBeNull();
+    expect(Array.from(fixture.nativeElement.querySelectorAll('.dtr-group') as NodeListOf<HTMLElement>).map(el => el.style.getPropertyValue('--dtr-n'))).toEqual(['2', '1', '2']);
 
     const data = answer();
     data.metrics = data.metrics.map(m => ({ ...m, group: 'sales' }));

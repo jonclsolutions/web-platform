@@ -13,7 +13,9 @@
  *   by a short note beside the button (no extra dialog - the state changes in place). The same
  *   control in the header of every application dashboard and on the page Applications.
  * @usage `<app-status-control appId="web" />`; `[showState]="false"` = only the button (the
- *   page Applications shows the state itself).
+ *   page Applications shows the state itself); `[compact]="true"` = only the state, which is the
+ *   switch itself for a user who may switch (a click opens the same dialog as the button - the
+ *   header of a dashboard, beside its title).
  * @dependencies AppStatusService (state, texts, switch), AdminLocalizationService (section
  *   `app-status`, names of the applications in `admin-layout`), PasswordDialogService (the
  *   confirmation; a refusal of the API is announced by DataHandler).
@@ -41,6 +43,13 @@ export class AppStatusControlComponent implements OnInit {
   @Input({ required: true }) appId!: string;
   /** Show the dot and the state text (false = only the switch button). */
   @Input() showState = true;
+  /** Only the state; with the switch permission the state is the switch (no separate button). */
+  @Input() compact = false;
+
+  /** @description Name of the switch of the state for screen readers / the tooltip ("Zapnuto - Zapnout údržbu"). */
+  get switchLabel(): string {
+    return `${this.stateText} – ${this.active ? this.t('switch_off') : this.t('switch_on')}`;
+  }
 
   readonly status = inject(AppStatusService);
   private readonly i18n = inject(AdminLocalizationService);

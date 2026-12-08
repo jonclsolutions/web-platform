@@ -310,7 +310,7 @@ erp/src/app/apps/<id>/{admin,public}     jedna aplikace (+ manifest <id>.app.ts)
 | Jednotlivá CRUD volání stránky detailu | `EntityCrudService` |
 | Stránku se seznamem (tabulka, filtry, stránkování, export, okno záznamu, koš) | děď z `BaseDataComponent` + `<stránka>.config.ts`; šablona ze `SHARED_UI_BUILDERS` |
 | Tabulku / formulář / detail / filtr / tlačítka | `app-table-builder`, `app-form-builder`, `app-details-builder`, `app-filter-form-builder`, `app-action-menu-builder` (akce stránky), `app-row-button-builder` (záložky, filtry, přepínač zobrazení, jazyky), `app-pagination-buttons-builder`, `app-trash-table-builder`, buildery exportu / importu, `app-graph-builder` |
-| Nadpis stránky, podtitulek, tlačítko nápovědy | `<app-page-header>` |
+| Nadpis stránky, podtitulek, tlačítko nápovědy | `<app-page-header>` (sloty `[phBefore]`, `[phMeta]`, `[phSub]`; `[compact]` na telefonu) |
 | Vyskakovací okno | `<app-admin-modal>` + tlačítka patičky z `modal.css` |
 | Otázku / hlášku / heslo | `ConfirmDialogService.open()`, `AlertDialogService.open()`, `PasswordDialogService.open()` |
 | Plovoucí ukládací lištu | `StickyBarDirective` (`appStickyBar`) |
@@ -319,7 +319,7 @@ erp/src/app/apps/<id>/{admin,public}     jedna aplikace (+ manifest <id>.app.ts)
 | Stránku auditního logu modulu | routa na `AuditLogPageComponent` s `data.auditLog` |
 | Editor textů, vizuální editor, texty e-mailů, názvy stránek, média, vložené prvky, copyright v patičce | `translation-editor`, `visual-text-editor`, `email-template-editor`, `page-titles-editor`, `media-slots`, `embed-placements`, `footer-copyright-option` |
 | Historii záznamu, jeho akce | `record-history`, `record-actions` |
-| Stav aplikace + přepínač údržby | `AppStatusControlComponent` |
+| Stav aplikace + přepínač údržby | `AppStatusControlComponent` (`[compact]` – stav je sám přepínačem) |
 | Okamžité aktualizace | `AdminRealtimeService.on('<signál>')` (dávky signálů přes debounce) |
 | Veřejnou stránku | děď z `BasePublicComponent`; chybějící text → `MISSING_TEXT` |
 | Přihlašovací stránku, stránku údržby, captchu, právní text, rámeček vložení, nahrávání | `app-auth-shell`, `app-maintenance-shell`, `app-captcha`, `app-legal-text`, `app-embed-frame`, `app-multi-file-upload` |

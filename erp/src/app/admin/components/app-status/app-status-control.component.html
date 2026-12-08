@@ -5,17 +5,29 @@
     @author: JS
     @created: 2026
     @description: State of an application (dot + text), its maintenance switch (the
-        confirmation is the shared password dialog) and the short note of a successful switch.
+        confirmation is the shared password dialog) and the short note of a successful switch;
+        compact: the state is the switch itself (no separate button).
 -->
 @if (visible) {
   <div class="as-control">
     @if (showState) {
-      <span class="as-state as-state--{{ tone }}" role="status">
-        <span class="as-dot" aria-hidden="true"></span>
-        {{ stateText }}
-      </span>
+      @if (compact && canSwitch) {
+        <button type="button" class="as-state as-state--{{ tone }} as-state--switch" aria-haspopup="dialog"
+                [attr.aria-label]="switchLabel" [title]="active ? t('switch_off') : t('switch_on')" (click)="open()">
+          <span class="as-dot" aria-hidden="true"></span>
+          {{ stateText }}
+          <svg class="as-switch-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>
+          </svg>
+        </button>
+      } @else {
+        <span class="as-state as-state--{{ tone }}" role="status">
+          <span class="as-dot" aria-hidden="true"></span>
+          {{ stateText }}
+        </span>
+      }
     }
-    @if (canSwitch) {
+    @if (canSwitch && !compact) {
       <button type="button" class="as-switch-btn" [class.as-switch-btn--end]="!active" (click)="open()">
         {{ active ? t('switch_off') : t('switch_on') }}
       </button>

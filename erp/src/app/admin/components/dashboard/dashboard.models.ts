@@ -15,8 +15,8 @@
 /** @description Translation section of the texts every dashboard shares. */
 export const DASHBOARD_TEXTS = 'dashboard';
 
-/** @description Periods of the metrics (API TrendRange::RANGES). */
-export const TREND_RANGES = ['1m', '3m', '6m'] as const;
+/** @description Periods of the metrics (API TrendRange::keys() - `all` = the whole history by month, no comparison). */
+export const TREND_RANGES = ['1m', '3m', '6m', 'all'] as const;
 
 /** @description One period of the metrics. */
 export type TrendRangeKey = typeof TREND_RANGES[number];
@@ -108,11 +108,13 @@ export interface TrendsData {
   today: string;
   range: TrendRangeKey;
   days: number;
-  bucket: 'day' | 'week';
+  bucket: 'day' | 'week' | 'month';
+  /** There is a previous period to compare with (false for `all`). */
+  compare: boolean;
   from: string;
   to: string;
-  previous_from: string;
-  previous_to: string;
+  previous_from: string | null;
+  previous_to: string | null;
   /** First day (YYYY-MM-DD) of each bucket of the current period. */
   labels: string[];
   metrics: TrendMetric[];

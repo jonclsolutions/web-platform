@@ -198,4 +198,38 @@ describe('AppStatusControlComponent', () => {
     expect((ctx.dataHandler as any).put.calls.mostRecent().args[1].portal_maintenance_message).toBeNull();
     discardPeriodicTasks();
   }));
+
+  /**
+   * @description The compact control (the header of a dashboard) has no separate button: the
+   *   state itself is the switch for a user who may switch - its click opens the same password
+   *   dialog; without the permission it stays a plain state.
+   * @input compact; web switched on with web-set-maintenance-mode, click the state; offline (in
+   *   maintenance); without the permission.
+   * @output button.as-state--switch, no .as-switch-btn, aria-label 'app-status.state_on –
+   *   app-status.switch_off', the dialog modal_title_off; in maintenance the label ends with
+   *   switch_on; without the permission a span with role status, no button.
+   */
+  it('makes the state itself the switch in the compact control', () => {
+    create(state(), ['web-set-maintenance-mode']);
+    fixture.componentRef.setInput('compact', true);
+    fixture.detectChanges();
+    const pill = el().querySelector('button.as-state--switch') as HTMLButtonElement;
+    expect(el().querySelector('.as-switch-btn')).toBeNull();
+    expect(pill.getAttribute('aria-label')).toBe('app-status.state_on – app-status.switch_off');
+    pill.click();
+    expect(dialogOptions().title).toBe('app-status.modal_title_off');
+
+    TestBed.resetTestingModule();
+    create(state({ health: 'offline', active: false }), ['web-set-maintenance-mode']);
+    fixture.componentRef.setInput('compact', true);
+    fixture.detectChanges();
+    expect(el().querySelector('button.as-state--switch')!.getAttribute('aria-label')).toBe('app-status.state_maintenance – app-status.switch_on');
+
+    TestBed.resetTestingModule();
+    create(state());
+    fixture.componentRef.setInput('compact', true);
+    fixture.detectChanges();
+    expect(el().querySelector('button')).toBeNull();
+    expect(el().querySelector('span.as-state')!.getAttribute('role')).toBe('status');
+  });
 });

@@ -4,15 +4,17 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: The dashboard of a module: header (title, the state of the application with its
-        maintenance switch, last update, "Aktualizovat", help), what needs attention, the own top
+    @description: The dashboard of a module: header (title with the state of the application beside
+        it - the state is its maintenance switch, last update, "Aktualizovat", help), the button
+        "Vyžaduje pozornost" (popup with the items) at the right end of the title row of the
+        metrics, the own top
         part of the module, the nodes with the chart, the own bottom part, the latest actions of
         the log (only with its permission).
 -->
 <div class="mdash">
   <app-page-header [title]="t('header_title')" [compact]="true">
     @if (appId) {
-      <app-status-control phSub class="mdash-app-status" [appId]="appId"></app-status-control>
+      <app-status-control phMeta class="mdash-app-status" [appId]="appId" [compact]="true"></app-status-control>
     }
     @if (lastUpdatedAt) {
       <span class="cd-last-updated">{{ t('last_updated_label') }} {{ lastUpdatedAt | date:'HH:mm' }}</span>
@@ -27,11 +29,11 @@
     </button>
   </app-page-header>
 
-  <app-dashboard-attention [module]="module" [section]="section" [reload]="reloadKey"></app-dashboard-attention>
-
   <ng-content select="[dashboardTop]"></ng-content>
 
-  <app-dashboard-trends [module]="module" [section]="section" [log]="log" [reload]="reloadKey" (loaded)="onTrendsLoaded($event)"></app-dashboard-trends>
+  <app-dashboard-trends [module]="module" [section]="section" [log]="log" [reload]="reloadKey" (loaded)="onTrendsLoaded($event)">
+    <app-dashboard-attention dtrAside [module]="module" [section]="section" [reload]="reloadKey"></app-dashboard-attention>
+  </app-dashboard-trends>
 
   <ng-content select="[dashboardBottom]"></ng-content>
 

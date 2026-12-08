@@ -1107,7 +1107,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Nástěnka systému (v menu Nástěnka, nadpis stránky Systémový přehled) ukáže hned po otevření to nejdůležitější: co vyžaduje vaši pozornost, jak se vyvíjí provoz systému za poslední 1, 3 nebo 6 měsíců a jaké akce v systému proběhly naposledy."
+              "content": "Nástěnka systému (v menu Nástěnka, nadpis stránky Systémový přehled) ukáže hned po otevření to nejdůležitější: co vyžaduje vaši pozornost, jak se vyvíjí provoz systému za poslední 1, 3 nebo 6 měsíců či za celé období a jaké akce v systému proběhly naposledy."
             },
             {
               "type": "alert",
@@ -1134,7 +1134,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Hned pod záhlavím je v jednom řádku seznam věcí, které je potřeba vyřešit. Každá položka ukazuje počet a vede přímo na seznam těch záznamů. Červená znamená vážný problém, oranžová varování, šedá informaci; nejvážnější jsou první. Když nic nečeká, uvidíte zelený řádek Vše v pořádku."
+              "content": "Vpravo na řádku Vývoj v čase je tlačítko Vyžaduje pozornost s počtem věcí, které je potřeba vyřešit; jeho barva odpovídá té nejvážnější (červená vážný problém, oranžová varování, šedá informace). Otevře okno se seznamem: každá položka ukazuje počet a vede přímo na seznam těch záznamů, nejvážnější jsou první. Když nic nečeká, je místo tlačítka zelené Vše v pořádku."
             },
             {
               "type": "list",
@@ -1200,11 +1200,11 @@
             },
             {
               "type": "text",
-              "content": "Velký graf: plná čára je toto období, přerušovaná předchozí období. Za 1 měsíc se počítá po dnech, za 3 a 6 měsíců po týdnech. Po najetí myší (na telefonu klepnutím) se ukážou hodnoty obou období pro daný den nebo týden. Dny se počítají podle vašeho časového pásma."
+              "content": "Velký graf: plná čára je toto období, přerušovaná předchozí období. Za 1 měsíc se počítá po dnech, za 3 a 6 měsíců po týdnech, za celé období po měsících od prvního měsíce se záznamem (bez srovnání s předchozím obdobím). Po najetí myší (na telefonu klepnutím) se ukážou hodnoty obou období pro daný den nebo týden. Dny se počítají podle vašeho časového pásma."
             },
             {
               "type": "text",
-              "content": "Všechny filtry jsou na jednom místě, v hlavičce grafu: přepínač 1 měsíc / 3 měsíce / 6 měsíců (mění uzly i graf) a u Změn dat, Záznamů v logu, Odmítnutých akcí a Chyb systému filtr Oblast logu. Ten nabízí jen oblasti, ve kterých metrika opravdu má záznamy, a zúží jen graf - v hlavičce grafu uvidíte vybranou část proti celku (např. „Role: 45 z 337“), uzly ukazují dál celková čísla. Přihlášení jsou vždy v oblasti Autentizace a exporty vždy v oblasti Export, proto u nich filtr není. Vybraný uzel, období i filtr zůstanou v adrese stránky, takže je zachová obnovení stránky i poslaný odkaz."
+              "content": "Všechny filtry jsou na jednom místě, v hlavičce grafu: přepínač 1 měsíc / 3 měsíce / 6 měsíců / Celé období (mění uzly i graf) a u Změn dat, Záznamů v logu, Odmítnutých akcí a Chyb systému filtr Oblast logu. Ten nabízí jen oblasti, ve kterých metrika opravdu má záznamy, a zúží jen graf - v hlavičce grafu uvidíte vybranou část proti celku (např. „Role: 45 z 337“), uzly ukazují dál celková čísla. Přihlášení jsou vždy v oblasti Autentizace a exporty vždy v oblasti Export, proto u nich filtr není. Vybraný uzel, období i filtr zůstanou v adrese stránky, takže je zachová obnovení stránky i poslaný odkaz."
             }
           ]
         },
@@ -4243,7 +4243,7 @@
               "steps": [
                 {
                   "label": "Zapnout údržbu",
-                  "text": "U aplikace stiskněte Zapnout údržbu (tlačítko je i v záhlaví nástěnky aplikace).",
+                  "text": "U aplikace stiskněte Zapnout údržbu (na nástěnce aplikace klikněte na stav vedle nadpisu, např. Zapnuto).",
                   "active": true
                 },
                 {

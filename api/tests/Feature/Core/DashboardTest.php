@@ -164,6 +164,40 @@ class DashboardTest extends TestCase
     }
 
     /**
+     * @description The whole history (`all`) is counted by calendar month of the zone of the
+     *   person, from the first month with a record of any metric to today, without a previous
+     *   period; a record older than ALL_MAX_MONTHS months is not counted; no record at all = only
+     *   the current month.
+     * @input Account with the log; logins 15. 3. 2025, 30. 11. 2026 23:30 UTC (= 1. 12. in Prague),
+     *   7. 12. 2026 and 1. 1. 2016 (older than ten years); range all in Prague; then an account
+     *   without any record of its metrics.
+     * @output range all, bucket month, compare false, previous_from null, from 2025-03-01, to
+     *   2026-12-07, 22 labels 2025-03-01 … 2026-12-01; logins current [0] = 1, [21] = 2, sum 3,
+     *   previous all 0; the second: one label 2026-12-01.
+     */
+    public function test_all_time_by_month(): void
+    {
+        $this->signIn($this->userWith(['view-core', 'core-logs-view']));
+        $this->logRow('login_success', '2025-03-15 10:00:00');
+        $this->logRow('login_success', '2026-11-30 23:30:00');
+        $this->logRow('login_success', '2026-12-07 08:00:00');
+        $this->logRow('login_success', '2016-01-01 10:00:00');
+
+        $data = $this->getJson('/api/core/dashboard/trends?module=core&range=all', ['X-Timezone' => 'Europe/Prague'])->assertOk()->json('data');
+        $this->assertSame(['all', 'month', false, null, '2025-03-01', '2026-12-07'], [$data['range'], $data['bucket'], $data['compare'], $data['previous_from'], $data['from'], $data['to']]);
+        $this->assertCount(22, $data['labels']);
+        $this->assertSame(['2025-03-01', '2026-12-01'], [$data['labels'][0], $data['labels'][21]]);
+        $logins = $this->metric($data, 'logins');
+        $this->assertCount(22, $logins['current']);
+        $this->assertSame([1, 2, 3, 0], [$logins['current'][0], $logins['current'][21], $logins['current_sum'], array_sum($logins['previous'])]);
+
+        CoreLog::query()->delete();
+        $empty = $this->getJson('/api/core/dashboard/trends?module=core&range=all', ['X-Timezone' => 'Europe/Prague'])->assertOk()->json('data');
+        $this->assertSame(['2026-12-01'], $empty['labels']);
+        $this->assertCount(1, $this->metric($empty, 'logins')['current']);
+    }
+
+    /**
      * @description Only the metrics of the pages the user may open (and the tab of the core);
      *   accounts bring the number of all accounts, security events the retention (90 days).
      * @input Account with view-core + core-logs-view; account with core-administrators-view

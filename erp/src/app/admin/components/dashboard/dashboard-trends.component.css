@@ -14,11 +14,14 @@
 /*
     @module: Title
     @description: Title of the part with the dates of the period the nodes count and, after a
-        failed reload, the note that the figures may be older.
-    @usage: div.dtr-toolbar > h2.dtr-title + span.dtr-period + span.dtr-stale
+        failed reload, the note that the figures may be older; at the right end an optional part
+        of the dashboard ([dtrAside] - the button "Vyžaduje pozornost").
+    @usage: div.dtr-toolbar > h2.dtr-title + span.dtr-period + span.dtr-stale + div.dtr-aside
 */
 .dtr { display: flex; flex-direction: column; gap: 10px; }
-.dtr-toolbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.dtr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.dtr-aside { display: flex; align-items: center; margin-left: auto; align-self: center; }
+.dtr-aside:empty { display: none; }
 .dtr-title {
   margin: 0;
   font-size: 0.72rem;
@@ -33,19 +36,29 @@
 
 /*
     @module: Nodes
-    @description: The sections of the nodes (label + a row of nodes; two sections side by side
-        when there is room) and one button per metric (a tab): label, count, change coloured by
-        its meaning, total / share and a small line; the selected one has a dark border.
+    @description: The sections of the nodes (label + a row of nodes; sections side by side when
+        there is room, together over the whole width - each grows by its number of nodes, so a
+        row never ends with an empty gap on a wide screen) and one button per metric (a tab):
+        label, count, change coloured by its meaning, total / share and a small line; the
+        selected one has a dark border.
     @usage: div.dtr-groups > .dtr-group(.dtr-group--wide) > .dtr-group-label + .dtr-nodes > button.dtr-node(.dtr-node--on) > .dtr-node-label + .dtr-node-value + .dtr-node-foot + svg.dtr-spark
 */
 .dtr-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px 16px;
 }
-.dtr-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* --dtr-n = the number of nodes of the section: at least 320 px or 168 px a node, the rest of the
+   row shared by the number of nodes */
+.dtr-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: var(--dtr-n, 1) 1 max(320px, calc(var(--dtr-n, 1) * 168px));
+}
 /* a section of four and more nodes takes the whole row (the sales of the e-shop, the reservations) */
-.dtr-group--wide { grid-column: 1 / -1; }
+.dtr-group--wide { flex-basis: 100%; }
 .dtr-group-label { font-size: 0.78rem; font-weight: 700; color: var(--text-muted, var(--color-zinc-500)); }
 .dtr-nodes {
   display: grid;

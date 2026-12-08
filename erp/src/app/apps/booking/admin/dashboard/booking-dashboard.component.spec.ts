@@ -6,7 +6,7 @@
  * @created 2026
  * @description Unit tests of BookingDashboardComponent: the shared module dashboard for the module
  *   booking (state of the public pages in the header, the log with the filters all / errors),
- *   today's reservations right after the attention (B7 - time, visitor, event, persons, a state
+ *   today's reservations right under the header (with the attention) (B7 - time, visitor, event, persons, a state
  *   badge, the link to all of them), reloaded with every reload of the dashboard, hidden without
  *   the reservations, and a burst of signals of the reservations reloading the dashboard once.
  * @dependencies src/testing/admin-test-helpers.ts (DataHandler spy - getInBackground, permission stub, i18n stub, realtime stub).
@@ -73,12 +73,12 @@ describe('BookingDashboardComponent', () => {
   });
 
   /**
-   * @description Today's reservations right after the attention: at most TODAY_LIST_LIMIT rows with
+   * @description Today's reservations right under the header (with the attention): at most TODAY_LIST_LIMIT rows with
    *   the time, the visitor, the event (with the persons of an event counted in persons) and a
    *   state other than confirmed; the link names the count when some are not listed; every
    *   reload of the dashboard loads the list again; a failure shows the error.
    * @input 12 rows of 13; render; reloaded of the dashboard; a failure of the next load.
-   * @output a background GET of booking/dashboard/today; the list right after app-dashboard-attention; 12 rows; the first:
+   * @output a background GET of booking/dashboard/today; the list right after app-page-header; 12 rows; the first:
    *   lead with "–", text "Sauna · today_persons", badge today_status_attended (good), link query
    *   preset today + record 1; allLabel today_more; another GET on reload; todayFailed.
    */
@@ -87,7 +87,8 @@ describe('BookingDashboardComponent', () => {
     fixture.detectChanges();
     expect(todayCalls()).toBe(1);
     const list = fixture.nativeElement.querySelector('app-dashboard-list') as HTMLElement;
-    expect(list.previousElementSibling!.tagName.toLowerCase()).toBe('app-dashboard-attention');
+    // right under the header (what needs attention sits in the header itself)
+    expect(list.previousElementSibling!.tagName.toLowerCase()).toBe('app-page-header');
     expect(component.todayRows!.length).toBe(TODAY_LIST_LIMIT);
     expect(list.querySelectorAll('.dls-row').length).toBe(TODAY_LIST_LIMIT);
     const first = component.todayRows![0];

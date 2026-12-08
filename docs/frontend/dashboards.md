@@ -21,7 +21,7 @@ rezervace, e-shop) jsou stejná komponenta `<app-module-dashboard>` se třemi č
 přes celou šířku:
 
 1. **Vyžaduje pozornost:** co je teď potřeba vyřešit, s odkazem přímo na ty záznamy.
-2. **Vývoj v čase:** uzly s metrikami a pod nimi široký graf vybraného uzlu za 1, 3 nebo 6 měsíců.
+2. **Vývoj v čase:** uzly s metrikami a pod nimi široký graf vybraného uzlu za 1, 3 nebo 6 měsíců nebo za celé období (po měsících od prvního výskytu, bez srovnání – uzly nemají změnu, graf jen jednu čáru, období s roky).
 3. **Poslední akce:** nejnovější řádky logu modulu po dnech, s filtry.
 
 Vzor je převzatý z dashboardů UI knihoven (shadcn/ui „Interactive Bar Chart“, „Metric Tabs Chart
@@ -37,9 +37,9 @@ jen to, co uživatel smí vidět.
 
 | Komponenta | Vstupy | Co dělá |
 |---|---|---|
-| `<app-module-dashboard>` | `module`, `section`, `appId` (stav aplikace s přepínačem údržby v hlavičce; core bez), `log`, `logsRoute`, `logsPermission`, `activityFilters`; výstup `(reloaded)`; metoda `reload()` | Celá nástěnka: hlavička (`<app-page-header [compact]="true">` – na telefonu zůstanou akce vedle názvu; `<section>.header_title`, čas aktualizace, „Aktualizovat“ – načte i stav aplikace, také na pozadí, nápověda), pozornost, trendy, poslední akce (jen s `logsPermission`). Načítá vše znovu každou minutu (viditelná záložka), po „Aktualizovat“ a po `reload()`; `(reloaded)` řekne modulu, ať načte i své části. Vlastní části modulu se vkládají do slotů `[dashboardTop]` (za pozornost) a `[dashboardBottom]` (za trendy). |
+| `<app-module-dashboard>` | `module`, `section`, `appId` (stav aplikace vedle nadpisu – sám je přepínačem údržby; core bez), `log`, `logsRoute`, `logsPermission`, `activityFilters`; výstup `(reloaded)`; metoda `reload()` | Celá nástěnka: hlavička (`<app-page-header [compact]="true">` – na telefonu zůstanou akce vedle názvu; `<section>.header_title`, čas aktualizace, „Aktualizovat“ – načte i stav aplikace, také na pozadí, nápověda; stav aplikace je `<app-status-control [compact]="true">` ve slotu `[phMeta]` vedle nadpisu – klik na něj otevře dialog údržby), trendy s tlačítkem pozornosti vpravo na řádku „Vývoj v čase“ (slot `[dtrAside]` trendů), poslední akce (jen s `logsPermission`). Nástěnka zabírá celou šířku obsahu. Načítá vše znovu každou minutu (viditelná záložka), po „Aktualizovat“ a po `reload()`; `(reloaded)` řekne modulu, ať načte i své části. Vlastní části modulu se vkládají do slotů `[dashboardTop]` (hned pod hlavičku) a `[dashboardBottom]` (za trendy). |
 | `<app-dashboard-list>` | `title`, `rows` (`DashboardListRow[]`, `null` = načítání), `emptyText`, `failed`, `errorText`, `allLabel` / `allLink` / `allQuery` | Karta s krátkým seznamem záznamů ve vzhledu posledních akcí: vlevo `lead` (čas), název, text, meta, štítek stavu (`neutral` / `good` / `warn` / `bad`), vpravo `aside` (částka); řádek je odkaz na záznam. Dnešní rezervace, poslední objednávky. |
-| `<app-dashboard-attention>` | `module`, `section`, `reload` | `GET core/dashboard/attention`. Odkazy seřazené podle závažnosti (danger, warning, info) s počtem a textem `<section>.attention_<key>`. Bez položek ukáže zelený řádek „Vše v pořádku“. |
+| `<app-dashboard-attention>` | `module`, `section`, `reload` | `GET core/dashboard/attention`. Tlačítko „Vyžaduje pozornost“ s počtem položek v barvě nejvážnější z nich (na telefonu jen ikona a počet); otevře popup (`<app-admin-modal>`) s odkazy seřazenými podle závažnosti (danger, warning, info) s počtem a textem `<section>.attention_<key>` – klik otevře seznam a popup zavře. Bez položek je místo tlačítka zelené „Vše v pořádku“ (`attention_all_clear_short`). |
 | `<app-dashboard-trends>` | `module`, `section`, `log` (popisky oblastí logu), `reload`; výstup `(loaded)` | `GET core/dashboard/trends`. Uzly ve skupinách (jeden tablist) a pod nimi spojnicový graf Chart.js (toto období plná čára s plochou, předchozí přerušovaná). Filtry jsou na jednom místě v hlavičce grafu: přepínač 1/3/6 měsíců (mění uzly i graf) a filtr metriky, jen když ho vybraná metrika má. Texty `<section>.trend_<key>`, `group_<key>`, `filter_<key>`. |
 | `<app-dashboard-activity>` | `log` (`AuditLogPageConfig`), `logsRoute`, `filters`, `reload` | Posledních 15 řádků logu po dnech (Dnes, Včera, datum), filtry (`preset` API): core Vše / Přihlášení / Změny / Chyby (`ACTIVITY_FILTERS`), aplikace Vše / Změny / Chyby (`APP_ACTIVITY_FILTERS`; Změny podle `changeEvents()` logu aplikace, i vlastní typy akcí rezervací, portálu a e-shopu). Odkaz na detail `?record=ID`. Popisky bere ze stránky logu (`auditLogLabel`). |
 
@@ -81,9 +81,14 @@ Společné typy a čisté funkce jsou v `dashboard.models.ts`:
   - tlačítka období mají `aria-pressed`;
   - klikací plochy mají aspoň 32–44 px;
   - `prefers-reduced-motion` vypne animace.
-- **Kompaktní horní část:** nástěnka nemá podtitulek. „Vyžaduje pozornost“ je jeden řádek
-  (nadpis vedle položek). Uzly jsou nízké a mezery mezi částmi malé, takže přehled s uzly je
+- **Kompaktní horní část:** nástěnka nemá podtitulek. Hlavička je jeden řádek: nadpis se stavem
+  aplikace (stav je sám přepínačem údržby, žádné samostatné tlačítko) a vpravo čas, Aktualizovat
+  a nápověda. „Vyžaduje pozornost“ je jedno tlačítko s počtem vpravo na řádku „Vývoj v čase“,
+  položky jsou až v popupu. Uzly jsou nízké a mezery mezi částmi malé, takže přehled s uzly je
   vidět bez posouvání.
+- **Celá šířka:** nástěnka nemá maximální šířku. Skupiny uzlů jsou vedle sebe, když se vejdou
+  (aspoň 320 px nebo 168 px na uzel), a zbytek řádku si dělí podle počtu uzlů (`--dtr-n`), takže
+  řádek nikdy nekončí prázdným místem; skupina se 4 a více uzly má celý řádek.
 - **Mobil:**
   - tlačítko Aktualizovat je jen ikona (text zůstává pro čtečky) a čas aktualizace je skrytý,
     takže nadpis, tlačítko a nápověda jsou v jednom řádku;

@@ -20,6 +20,7 @@
  * @note Chart.js is loaded only with the first chart (its own chunk, like the graph builder);
  *   `chartLoader` is replaceable in the tests.
  * @usage `<app-dashboard-trends module="core" section="core-dashboard" [log]="CORE_AUDIT_LOG" [reload]="reloadKey" (loaded)="…">`
+ *   (content marked `dtrAside` sits at the right end of the title row - the attention button)
  *   - the label of a metric is `<section>.trend_<key>`, of a section `<section>.group_<key>`, of a
  *   filter `<section>.filter_<key>` (the values of `log_module` like the log page `log`) - each
  *   falls back to the shared `dashboard.<key>` (the log metrics every application has); a new
@@ -407,6 +408,7 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
    * @param metric The metric.
    */
   comparable(metric: TrendMetric): boolean {
+    if (this.data?.compare === false) return false;
     return !metric.kept_days || !this.data || metric.kept_days >= 2 * this.data.days;
   }
 
@@ -415,8 +417,12 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
     return this.comparable(metric) ? trendDelta(metric) : { pct: null, direction: 'flat', mood: 'neutral' };
   }
 
-  /** @description Text of the change: "↑ 12 %", "↓ 3 %", "nové", "beze změny", "bez srovnání". */
+  /**
+   * @description Text of the change: "↑ 12 %", "↓ 3 %", "nové", "beze změny", "bez srovnání";
+   *   nothing for the whole history (no period compares there).
+   */
   deltaText(metric: TrendMetric): string {
+    if (this.data?.compare === false) return '';
     if (!this.comparable(metric)) return this.t('delta_unavailable');
     const delta = trendDelta(metric);
     if (delta.direction === 'new') return this.t('delta_new');
@@ -434,10 +440,11 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
     return sparklinePoints(metric.current);
   }
 
-  /** @description "8. 9. – 7. 12." of the current period. */
+  /** @description "8. 9. – 7. 12." of the current period; with the years for the whole history ("1. 3. 2025 – 7. 12. 2026"). */
   get periodText(): string {
     if (!this.data?.from || !this.data.to) return '';
-    return `${this.shortDate(this.data.from)} – ${this.shortDate(this.data.to)}`;
+    const date = this.data.bucket === 'month' ? (iso: string) => this.fullDate(iso) : (iso: string) => this.shortDate(iso);
+    return `${date(this.data.from)} – ${date(this.data.to)}`;
   }
 
   /** @description Title of the chart: the metric by day / by week. */
@@ -446,7 +453,7 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
     if (!metric || !this.data) return '';
     const filter = this.activeFilter;
     const part = metric.filtered && filter?.value ? ` · ${this.optionLabel(filter, filter.value)}` : '';
-    return `${this.label(metric)}${part} · ${this.t(this.data.bucket === 'day' ? 'bucket_day' : 'bucket_week')}`;
+    return `${this.label(metric)}${part} · ${this.t('bucket_' + this.data.bucket)}`;
   }
 
   /** @description Text of the chart for a screen reader (and its aria-label). */
@@ -468,8 +475,30 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
   /** @description Note when the records of the metric are kept shorter than the two periods. */
   get keptNote(): string {
     const metric = this.selected;
-    if (!metric?.kept_days || !this.data || this.comparable(metric)) return '';
+    if (!metric?.kept_days || !this.data) return '';
+    // the whole history: older records are deleted, so the chart starts at most kept_days back
+    if (this.data.compare === false) {
+      return metric.kept_days < this.data.days ? this.t('kept_days_note_all').replace('{days}', String(metric.kept_days)) : '';
+    }
+    if (this.comparable(metric)) return '';
     return this.t('kept_days_note').replace('{days}', String(metric.kept_days));
+  }
+
+  /** @description "1. 3. 2025" of a day (YYYY-MM-DD) in the admin language. */
+  fullDate(iso: string): string {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Intl.DateTimeFormat(this.i18n.getDateLocale(), { day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date(y, m - 1, d));
+  }
+
+  /**
+   * @description A month (its first day YYYY-MM-DD) in the admin language: short on the axis
+   *   ("bře 2025"), long in the tooltip ("březen 2025").
+   * @param iso First day of the month.
+   * @param long The long name.
+   */
+  monthName(iso: string, long = false): string {
+    const [y, m] = iso.split('-').map(Number);
+    return new Intl.DateTimeFormat(this.i18n.getDateLocale(), { month: long ? 'long' : 'short', year: 'numeric' }).format(new Date(y, m - 1, 1));
   }
 
   /** @description "8. 9." of a day (YYYY-MM-DD) in the admin language. */
@@ -514,7 +543,7 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
     const Chart = await this.chartLoader();
-    const labels = this.data.labels.map(day => this.shortDate(day));
+    const labels = this.data.labels.map(day => (this.data!.bucket === 'month' ? this.monthName(day) : this.shortDate(day)));
     // the same tokens in both modes - their values follow the mode (tokenColor())
     const line = tokenColor('--color-zinc-900', '#18181b');
     const previous = tokenColor('--color-zinc-400', '#a1a1aa');
@@ -596,12 +625,13 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * @description Title of the tooltip of a bucket: its day, or "týden od 8. 9." by week.
+   * @description Title of the tooltip of a bucket: its day, "týden od 8. 9." by week, "březen 2025" by month.
    * @param index Index of the bucket.
    */
   tooltipTitle(index: number): string {
     const day = this.data?.labels[index];
     if (!day) return '';
+    if (this.data!.bucket === 'month') return this.monthName(day, true);
     return this.data!.bucket === 'day' ? this.shortDate(day) : this.t('week_of').replace('{date}', this.shortDate(day));
   }
 }
