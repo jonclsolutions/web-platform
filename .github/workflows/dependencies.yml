@@ -1,0 +1,79 @@
+# =============================================================================
+# @file dependencies.yml
+# @path .github/workflows/dependencies.yml
+# @project JS web-platform
+# @author JS
+# @created 2026
+# @description Known vulnerabilities of the PRODUCTION dependencies (npm of erp/, Composer of
+#   api/ - audit C2 of the CI/CD): every Monday, after a change of a lock file on main and on
+#   demand (Actions → Dependencies → Run workflow). It runs `deploy/dependencies.sh check` - the
+#   same list as `./dev.sh deps-audit`:
+#     - the summary of the run: a table per package manager (counts by severity, which packages
+#       `./dev.sh deps-fix` fixes and which need a manual update), plus an annotation;
+#     - the artifact `dependency-audit` (14 days): the full JSON of `npm audit` and
+#       `composer audit` with every advisory and its link;
+#     - the run fails (red, GitHub notifies the repository by e-mail / in the app) on a critical
+#       or high advisory or when an audit cannot run; moderate / low ones only warn.
+# @note Nothing is changed or committed here - the fix is `./dev.sh deps-fix` on your computer
+#   (updates within the allowed versions, runs all tests) and a normal commit. Dependabot
+#   security updates (repository settings) may open a pull request for the same advisory too.
+# @note No `npm ci` / `composer install`: both audits read only the lock files (and the
+#   advisory databases of npm and Packagist).
+# @security Read-only token, no secrets; the actions are pinned to commit SHAs.
+# =============================================================================
+name: Dependencies
+
+on:
+  schedule:
+    # Monday 05:17 UTC (the morning in Prague) - the same day Dependabot opens its pull requests.
+    - cron: "17 5 * * 1"
+  push:
+    branches: [main]
+    paths: ["erp/package-lock.json", "api/composer.lock"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Production dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.5"
+          coverage: none
+          tools: composer:v2
+
+      - name: Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Audit (summary of the run)
+        run: bash deploy/dependencies.sh check
+
+      - name: Full reports
+        if: always()
+        run: |
+          mkdir -p dependency-audit
+          # Both exit with 1 when they find something - the JSON is the report.
+          (cd erp && npm audit --omit=dev --json > ../dependency-audit/npm-audit.json) || true
+          (cd api && composer audit --no-dev --locked --format=json --no-interaction > ../dependency-audit/composer-audit.json) || true
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-audit
+          path: dependency-audit/
+          retention-days: 14
+          if-no-files-found: ignore

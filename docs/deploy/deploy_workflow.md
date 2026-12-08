@@ -367,6 +367,28 @@ produkce se dostane s dalším vydáním. Nová verze PHP / Node.js / MariaDB (n
 je plánovaná změna – v Dockerfilu se přepíše celý odkaz (tag i digest, digest zjistí
 `docker buildx imagetools inspect php:8.6-fpm-trixie`) spolu s `dev/.env.example`.
 
+**CI každé změny** (`.github/workflows/ci.yml`, každý PR a push do `main`): unit testy (Karma +
+PHPUnit), `caddy validate` a job **Build images** – oba produkční image (`api`, `web` včetně
+produkčního `ng build`) se sestaví stejně jako při vydání, jen se nikam nenahrají. Rozbitý
+Dockerfile, nový digest od Dependabotu nebo chyba šablony tak shodí PR, ne vydání (tag by už byl
+spálený). Při vydání se job přeskočí – image staví `release.yml`.
+
+**Známé zranitelnosti závislostí** (`.github/workflows/dependencies.yml`): každé pondělí, po změně
+`erp/package-lock.json` / `api/composer.lock` na `main` a ručně (Actions → Dependencies → Run
+workflow) spustí `deploy/dependencies.sh check` – stejný výpis jako `./dev.sh deps-audit`. Kde je
+výsledek:
+
+| Kde | Co tam je |
+|---|---|
+| Actions → Dependencies → běh → **Summary** | tabulka npm / Composer: počty podle závažnosti, co opraví `./dev.sh deps-fix` a co je potřeba aktualizovat ručně |
+| anotace běhu | `error` (kritická / vysoká nebo audit neproběhl), `warning` (střední / nízká) |
+| artefakt `dependency-audit` (14 dní) | úplné JSON `npm audit` a `composer audit` s odkazy na advisories |
+| upozornění GitHubu (e-mail / aplikace) | běh je **červený** při kritické / vysoké zranitelnosti nebo když audit neproběhl – podle nastavení notifikací (Settings → Notifications → Actions) |
+
+Oprava: lokálně `./dev.sh deps-audit`, pak `./dev.sh deps-fix` (aktualizuje jen zranitelné balíčky
+v povolených verzích a pustí všechny testy), commit, push – workflow po změně lock souboru proběhne
+znovu. Nic se neopravuje ani necommituje samo.
+
 Lokálně po sloučení PR: `git pull`, pak `./dev.sh composer install` (změnil se `api/composer.lock`)
 a `./dev.sh npm ci` (změnil se `erp/package-lock.json`) a `./dev.sh test`.
 

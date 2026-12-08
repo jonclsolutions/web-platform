@@ -4,14 +4,21 @@
 # @project JS web-platform
 # @author JS
 # @created 2026
-# @description Unit tests of the whole platform (Angular / Karma + Laravel / PHPUnit through
-#   tests/unit_tests/run_all.sh) on every push to main and every pull request; also called by
-#   release.yml before the images of a release are built. The report is kept as an artifact.
+# @description Checks of every push to main and every pull request: unit tests of the whole
+#   platform (Angular / Karma + Laravel / PHPUnit through tests/unit_tests/run_all.sh), the
+#   production images built without a push (job build) and the Caddyfile; also called by
+#   release.yml before the images of a release are built. The test report is kept as an artifact.
 # @note The API tests run on SQLite in memory (api/phpunit.xml) - no database service. A
 #   throw-away APP_KEY is generated for the run (never a production key).
 # @note Job `caddyfile`: `caddy validate` of deploy/docker/Caddyfile in the same Caddy image as the
 #   proxy (the FROM of deploy/docker/web.Dockerfile, one source of the version) - a broken
 #   configuration fails here, not only in the smoke test of a release (which rolls it back).
+# @note Job `build` (audit C1 of the CI/CD): both production images built exactly as a release
+#   builds them (deploy/docker/api.Dockerfile, web.Dockerfile - the latter runs the production
+#   `ng build`, AOT and strict templates) but never pushed. A broken Dockerfile, a new base image
+#   digest of Dependabot or a template error fails the pull request, not the release (where the
+#   tag would already be taken - deploy/release.sh releases only a commit whose CI is green).
+#   Skipped when release.yml calls this workflow for a tag: its job `images` builds the same.
 # @security Read-only token; the actions are pinned to commit SHAs (the comment names the tag).
 # =============================================================================
 name: CI
@@ -43,6 +50,45 @@ jobs:
           docker run --rm -e SITE_DOMAIN=example.com -e ACME_EMAIL=ci@example.com \
             -v "$PWD/deploy/docker/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  build:
+    name: Build images
+    # A tag release builds and pushes the same images in release.yml (job images) right after.
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # The layer cache of release.yml is only read (scope api / web); a pull request never
+      # writes into it.
+      - name: API image (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/docker/api.Dockerfile
+          push: false
+          build-args: |
+            APP_VERSION=ci
+            VCS_REF=${{ github.sha }}
+          cache-from: type=gha,scope=api
+
+      - name: Web image with the production Angular build (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/docker/web.Dockerfile
+          push: false
+          build-args: |
+            APP_VERSION=ci
+            VCS_REF=${{ github.sha }}
+          cache-from: type=gha,scope=web
 
   unit-tests:
     name: Unit tests

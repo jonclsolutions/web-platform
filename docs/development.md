@@ -48,7 +48,7 @@ Nástroje projektu běží ve vývojovém kontejneru – na hostiteli není pot�
 ./dev.sh composer require x/y     # composer … in api/
 ./dev.sh npm install x            # npm … in erp/      (./dev.sh npx ng generate …)
 ./dev.sh test                     # all unit tests (erp + api) – tests/unit_tests/run_all.sh
-./dev.sh deps-audit               # known vulnerabilities of the production npm / Composer packages
+./dev.sh deps-audit               # known vulnerabilities of the production npm / Composer packages (also weekly in CI: dependencies.yml)
 ./dev.sh deps-fix                 # update only the vulnerable packages within the allowed versions + all tests (no commit)
 ./dev.sh shell                    # bash in the dev container   (./dev.sh shell api – in the running API)
 ./dev.sh rebuild                  # rebuild the image after changing PHP_VERSION / NODE_VERSION in .env

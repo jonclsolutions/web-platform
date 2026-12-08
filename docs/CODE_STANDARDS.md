@@ -555,7 +555,8 @@ Změny UI se navíc kontrolují v prohlížeči (screenshoty desktop a telefon).
 | Manuál: stránky, oprávnění rout, odkazy | `api/tests/Feature/Core/KnowledgeBaseTest.php` |
 | Formát changelogu | `ChangelogTest`, `php artisan changelog:check` |
 | Menu administrace: oprávnění, nápověda, cesty | `admin-navigation.config.spec.ts` |
-| Chyby TypeScriptu / šablon | `strict` + `strictTemplates`, produkční build |
+| Chyby TypeScriptu / šablon | `strict` + `strictTemplates`, produkční build (CI job `build` – oba produkční image při každém PR) |
+| Známé zranitelnosti produkčních závislostí (kritické / vysoké shodí běh) | `.github/workflows/dependencies.yml` (týdně + změna lock souboru), `./dev.sh deps-audit` |
 | Základy formátování (odsazení, nový řádek na konci, mezery na konci řádků) | `.editorconfig` v `api/` a `erp/` |
 
 ## Příloha B – známé odchylky

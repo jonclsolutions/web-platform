@@ -32,7 +32,7 @@ web-platform/
 │   ├── vps/provision.sh jeden běh z tvého počítače: nový server + .env + prostředí GitHubu + první vydání
 │   ├── release.sh       vydání: changelog → commit → tag → push (./dev.sh release <tag>)
 │   └── dependencies.sh  známé zranitelnosti produkčních balíčků (./dev.sh deps-audit / deps-fix)
-├── .github/workflows/   ci.yml (unit testy každého push / PR), release.yml (tag v* → image → VPS)
+├── .github/workflows/   ci.yml (unit testy + build image každého push / PR), release.yml (tag v* → image → VPS), dependencies.yml (zranitelnosti závislostí – týdně)
 ├── docs/                dokumentace (rozcestník docs/README.md), šablony DOCS, pomocné skripty
 ├── templates/app/       šablona + skript nové aplikace (návod docs/new-app.md)
 ├── tests/
