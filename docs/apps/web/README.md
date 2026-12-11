@@ -52,6 +52,11 @@ jiné aplikace – e-shop běží dál na `/shop`, jen na něj hlavička ani pat
   WebP lossless na serveru, PNG při zmenšení v prohlížeči) v šířkách 800 / 1600 / 2720 px (2720 =
   rámeček 1360 px na 2× displeji). Ztrátové WebP rozmazávalo drobný text snímků; fotky zůstávají
   ztrátové (mnohem menší soubory). Nahrávej snímek aspoň 2720 px široký.
+- **Reference** (`/references`, 2026-12): detail projektu v pořadí popis → **výsledek** (hned pod
+  popisem, akcentová linka) → klíčové funkce s obrázkem → jeden blok „Naše role“ a technologie jako
+  štítky (hodnoty vrstev stacku rozdělené čárkou, každá jednou, bez názvů vrstev). Oblast a rozsah se
+  už nezobrazují (opakují název a popis); klient a rok jsou v řádku seznamu, na telefonu nahoře v
+  detailu. Zrušené texty `projects.label_facts|category|scope|duration|client`.
 - **FAQ** (`/faq`, 2026-12): jeden sloupec 720 px uprostřed (bez levého panelu s kontakty – ty jsou
   ve footeru), pod hrdinou štítky kategorií, pod otázkami jen blok „Nenašli jste odpověď?“
   (`faq.sidebar_title`) s hlavním tlačítkem na Kontakt (`faq.sidebar_cta`). Podtitulek `faq.hero_sub`

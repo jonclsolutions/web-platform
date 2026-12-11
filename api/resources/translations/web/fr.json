@@ -78,13 +78,8 @@
         "cta_2_text": "Contactez-nous et parlons de votre projet.",
         "cta_2_btn": "Nous contacter",
         "label_features": "Fonctionnalités clés",
-        "label_facts": "À propos du projet",
-        "label_category": "Domaine",
-        "label_scope": "Étendue",
         "label_role": "Notre rôle",
-        "label_duration": "Réalisation",
-        "label_client": "Client",
-        "label_stack": "Stack technologique",
+        "label_stack": "Technologies",
         "label_result": "Résultat"
     },
     "footer": {

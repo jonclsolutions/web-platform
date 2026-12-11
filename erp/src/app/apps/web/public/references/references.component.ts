@@ -11,6 +11,8 @@
  *   (category, scope, role, result) empty in every language is not shown. Texts are plain text - their line
  *   breaks are kept (CSS `white-space: pre-line`), never HTML. A project with an image shows its
  *   key features in one column with the image next to them (under them on a narrow screen).
+ *   Detail since 2026-12: the result right after the description; category and scope are no
+ *   longer shown (they repeat the name and the description); role + technologies as chips.
  * @dependencies
  * - BasePublicComponent (translations, current language), WebContentService (the projects),
  *   PublicDataService (URL of the image).
@@ -42,6 +44,8 @@ export interface ReferenceView {
   description: string;
   features: string[];
   stack: { label: string; value: string }[];
+  /** Technologies as chips: the values of the stack split at commas, each once (labels not shown). */
+  stackChips: string[];
   /** URL of the image, null = none. */
   image: string | null;
   /** Expanded in the accordion. */
@@ -81,11 +85,28 @@ export class ReferencesComponent extends BasePublicComponent {
           description: localizedText(reference.description, lang),
           features: (reference.features ?? []).map(feature => localizedText(feature, lang)),
           stack: (reference.stack ?? []).map(layer => ({ label: localizedText(layer.label, lang), value: localizedText(layer.value, lang) })),
+          stackChips: ReferencesComponent.chips((reference.stack ?? []).map(layer => optionalText(layer.value, lang))),
           image: reference.image ? this.publicDataService.getStorageUrl(reference.image) : null,
           isActive: open.has(reference.id),
         }));
         this.cdr.markForCheck();
       });
+  }
+
+  /**
+   * @description Technologies of a project as chips.
+   * @param values Values of the stack layers (null = empty in every language).
+   * @returns Each technology once, in order ("Angular, TypeScript" → Angular, TypeScript).
+   */
+  static chips(values: (string | null)[]): string[] {
+    const out: string[] = [];
+    for (const value of values) {
+      for (const part of (value ?? '').split(',')) {
+        const chip = part.trim();
+        if (chip && !out.includes(chip)) out.push(chip);
+      }
+    }
+    return out;
   }
 
   toggleProject(project: ReferenceView): void {

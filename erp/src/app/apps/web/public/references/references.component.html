@@ -5,10 +5,11 @@
     @author: JS
     @created: 2025
     @description Public references page – accordion list of delivered projects.
-        Collapsed row: index, name, year, client. Expanded detail: description,
-        key features (one column with the image next to them when the project has
-        one), fact sheet (category, scope, role, year, client), technology stack
-        and result. Texts are plain text (line breaks kept), never HTML.
+        Collapsed row: index, name, year, client. Expanded detail (2026-12, outcome first):
+        description, the result, key features (one column with the image next to them when
+        the project has one), then one line with our role and the technologies as chips.
+        Client and year are in the row (on a phone repeated at the top of the detail).
+        Texts are plain text (line breaks kept), never HTML.
 -->
 @if (t) {
 <div class="ref-page content-page">
@@ -71,7 +72,20 @@
               <div class="ref-body-clip">
                 <div class="ref-body-inner">
 
+                  <!-- client · year: in the row on a wide screen, here on a phone -->
+                  @if (project.client || project.duration) {
+                    <p class="ref-mobile-meta">{{ project.client }}@if (project.client && project.duration) { · }{{ project.duration }}</p>
+                  }
+
                   <p class="ref-description">{{ project.description }}</p>
+
+                  <!-- The outcome right after the description - what a visitor looks for first -->
+                  @if (project.result) {
+                    <p class="ref-result">
+                      <span class="ref-result-label">{{ t.label_result }}</span>
+                      {{ project.result }}
+                    </p>
+                  }
 
                   <!-- Key features; with an image: one column + the image on the right -->
                   @if (project.features.length || project.image) {
@@ -94,67 +108,26 @@
                     </div>
                   }
 
-                  <div class="ref-details">
-
-                    <!-- Fact sheet -->
-                    <div class="ref-panel">
-                      <h3 class="ref-section-title">{{ t.label_facts }}</h3>
-                      <dl class="ref-dl">
-                        @if (project.category) {
-                          <div class="ref-dl-row">
-                            <dt>{{ t.label_category }}</dt>
-                            <dd>{{ project.category }}</dd>
-                          </div>
-                        }
-                        @if (project.size) {
-                          <div class="ref-dl-row">
-                            <dt>{{ t.label_scope }}</dt>
-                            <dd>{{ project.size }}</dd>
-                          </div>
-                        }
-                        @if (project.role) {
-                          <div class="ref-dl-row">
-                            <dt>{{ t.label_role }}</dt>
-                            <dd>{{ project.role }}</dd>
-                          </div>
-                        }
-                        @if (project.duration) {
-                          <div class="ref-dl-row">
-                            <dt>{{ t.label_duration }}</dt>
-                            <dd>{{ project.duration }}</dd>
-                          </div>
-                        }
-                        @if (project.client) {
-                          <div class="ref-dl-row">
-                            <dt>{{ t.label_client }}</dt>
-                            <dd>{{ project.client }}</dd>
-                          </div>
-                        }
-                      </dl>
-                    </div>
-
-                    <!-- Technology stack -->
-                    @if (project.stack.length) {
-                      <div class="ref-panel">
-                        <h3 class="ref-section-title">{{ t.label_stack }}</h3>
-                        <dl class="ref-dl">
-                          @for (layer of project.stack; track $index) {
-                            <div class="ref-dl-row">
-                              <dt>{{ layer.label }}</dt>
-                              <dd>{{ layer.value }}</dd>
-                            </div>
-                          }
-                        </dl>
-                      </div>
-                    }
-                  </div>
-
-                  <!-- Result -->
-                  @if (project.result) {
-                    <p class="ref-result">
-                      <span class="ref-result-label">{{ t.label_result }}</span>
-                      {{ project.result }}
-                    </p>
+                  <!-- One line: our role and the technologies (chips) -->
+                  @if (project.role || project.stackChips.length) {
+                    <dl class="ref-facts">
+                      @if (project.role) {
+                        <div class="ref-fact">
+                          <dt>{{ t.label_role }}</dt>
+                          <dd>{{ project.role }}</dd>
+                        </div>
+                      }
+                      @if (project.stackChips.length) {
+                        <div class="ref-fact">
+                          <dt>{{ t.label_stack }}</dt>
+                          <dd class="ref-chips">
+                            @for (chip of project.stackChips; track chip) {
+                              <span class="ref-chip">{{ chip }}</span>
+                            }
+                          </dd>
+                        </div>
+                      }
+                    </dl>
                   }
 
                 </div>

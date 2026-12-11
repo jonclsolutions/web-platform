@@ -78,13 +78,8 @@
         "cta_2_text": "Contact us and let's discuss your project.",
         "cta_2_btn": "Contact us",
         "label_features": "Key features",
-        "label_facts": "About the project",
-        "label_category": "Field",
-        "label_scope": "Scope",
         "label_role": "Our role",
-        "label_duration": "Delivery",
-        "label_client": "Client",
-        "label_stack": "Technology stack",
+        "label_stack": "Technologies",
         "label_result": "Result"
     },
     "footer": {

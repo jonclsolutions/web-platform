@@ -78,13 +78,8 @@
         "cta_2_text": "Skontaktuj się z nami, a omówimy Twój projekt.",
         "cta_2_btn": "Skontaktuj się z nami",
         "label_features": "Kluczowe funkcje",
-        "label_facts": "O projekcie",
-        "label_category": "Obszar",
-        "label_scope": "Zakres",
         "label_role": "Nasza rola",
-        "label_duration": "Realizacja",
-        "label_client": "Klient",
-        "label_stack": "Stos technologiczny",
+        "label_stack": "Technologie",
         "label_result": "Rezultat"
     },
     "footer": {

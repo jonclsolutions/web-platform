@@ -78,13 +78,8 @@
         "cta_2_text": "Kontaktujte nás a probereme váš projekt.",
         "cta_2_btn": "Kontaktovat nás",
         "label_features": "Klíčové funkce",
-        "label_facts": "O projektu",
-        "label_category": "Oblast",
-        "label_scope": "Rozsah",
         "label_role": "Naše role",
-        "label_duration": "Realizace",
-        "label_client": "Klient",
-        "label_stack": "Technologický stack",
+        "label_stack": "Technologie",
         "label_result": "Výsledek"
     },
     "footer": {

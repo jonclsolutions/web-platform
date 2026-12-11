@@ -78,13 +78,8 @@
         "cta_2_text": "Kontaktieren Sie uns und wir besprechen Ihr Projekt.",
         "cta_2_btn": "Kontakt aufnehmen",
         "label_features": "Hauptfunktionen",
-        "label_facts": "Über das Projekt",
-        "label_category": "Bereich",
-        "label_scope": "Umfang",
         "label_role": "Unsere Rolle",
-        "label_duration": "Umsetzung",
-        "label_client": "Kunde",
-        "label_stack": "Technologie-Stack",
+        "label_stack": "Technologien",
         "label_result": "Ergebnis"
     },
     "footer": {

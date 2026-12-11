@@ -21,14 +21,14 @@ import { PublicPageContext, createPublicPageContext } from '../../../../../testi
 describe('ReferencesComponent', () => {
   let ctx: PublicPageContext;
   let fixture: ComponentFixture<ReferencesComponent>;
-  const projects = { header_1: 'References', label_category: 'Category', label_features: 'Key features' };
+  const projects = { header_1: 'References', label_features: 'Key features', label_role: 'Our role', label_stack: 'Technologies', label_result: 'Result' };
   /** References of public/web/references. */
   const REFERENCES = [
     { id: 4, category: { cz: 'Webový vývoj', en: 'Web development' }, duration: '2025', client: 'A s.r.o.', image: 'references/4-abc.webp',
       name: { cz: 'Alfa', en: 'Alpha' }, size: { cz: 'Na míru' }, role: {}, description: { cz: 'Řádek 1\nŘádek <b>2</b>' }, result: {},
-      features: [{ cz: 'Košík', en: 'Cart' }, { cz: 'Sklad' }], stack: [{ label: { cz: 'Databáze' }, value: { cz: 'MariaDB' } }] },
+      features: [{ cz: 'Košík', en: 'Cart' }, { cz: 'Sklad' }], stack: [{ label: { cz: 'Frontend' }, value: { cz: 'Angular, TypeScript' } }, { label: { cz: 'Databáze' }, value: { cz: 'MariaDB, TypeScript' } }] },
     { id: 7, category: {}, duration: null, client: null, image: null,
-      name: { cz: 'Beta' }, size: {}, role: {}, description: { cz: 'Popis' }, result: { cz: 'Výsledek' }, features: [{ cz: 'F1' }], stack: [] },
+      name: { cz: 'Beta' }, size: {}, role: { cz: 'Vývoj' }, description: { cz: 'Popis' }, result: { cz: 'Výsledek' }, features: [{ cz: 'F1' }], stack: [] },
   ];
 
   beforeEach(() => {
@@ -44,16 +44,17 @@ describe('ReferencesComponent', () => {
    *   empty everywhere are null, the description is plain text, the image a storage URL.
    * @input Two references.
    * @output [Alfa, Beta] collapsed; category 'Webový vývoj' / null; size 'Na míru' / null; role
-   *   null; result null / 'Výsledek';
+   *   null / 'Vývoj'; result null / 'Výsledek'; technologies as chips, each once;
    *   image '/storage/references/4-abc.webp' / null; client rendered; description shown as text.
    */
   it('builds the project cards of the current language', () => {
     const list = fixture.componentInstance.projects;
     expect(ctx.publicData.get).toHaveBeenCalledWith('public/web/references');
     expect(list.map(p => [p.id, p.name, p.isActive])).toEqual([[4, 'Alfa', false], [7, 'Beta', false]]);
-    expect(list.map(p => [p.category, p.size, p.role, p.result])).toEqual([['Webový vývoj', 'Na míru', null, null], [null, null, null, 'Výsledek']]);
+    expect(list.map(p => [p.category, p.size, p.role, p.result])).toEqual([['Webový vývoj', 'Na míru', null, null], [null, null, 'Vývoj', 'Výsledek']]);
     expect(list.map(p => p.image)).toEqual(['/storage/references/4-abc.webp', null]);
-    expect(list[0].stack).toEqual([{ label: 'Databáze', value: 'MariaDB' }]);
+    expect(list[0].stack).toEqual([{ label: 'Frontend', value: 'Angular, TypeScript' }, { label: 'Databáze', value: 'MariaDB, TypeScript' }]);
+    expect(list.map(p => p.stackChips)).toEqual([['Angular', 'TypeScript', 'MariaDB'], []]);
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('A s.r.o.');
     const description = el.querySelector('.ref-description') as HTMLElement;
@@ -96,23 +97,31 @@ describe('ReferencesComponent', () => {
   });
 
   /**
-   * @description Toggling a card expands / collapses it; the category row is shown only when the
-   *   project has one.
-   * @input toggleProject twice; expand both cards.
-   * @output true → false; category row in Alfa ('Webový vývoj'), none in Beta.
+   * @description Toggling a card expands / collapses it. The detail (2026-12): the result right
+   *   after the description; no category / scope rows; role and technologies (chips) in one block.
+   * @input toggleProject twice; the two cards.
+   * @output true → false; Alfa: no result, chips Angular / TypeScript / MariaDB, no role row,
+   *   'Webový vývoj' and 'Na míru' not shown; Beta: result as the element after the description,
+   *   role row 'Vývoj', no chips.
    */
-  it('toggles cards and shows the category only when set', () => {
+  it('toggles cards and puts the result first, role and technologies last', () => {
     const component = fixture.componentInstance;
     const beta = component.projects[1];
     component.toggleProject(beta);
     expect(beta.isActive).toBeTrue();
     component.toggleProject(beta);
     expect(beta.isActive).toBeFalse();
+    fixture.detectChanges();
 
     const items = fixture.nativeElement.querySelectorAll('.ref-item') as NodeListOf<HTMLElement>;
-    const rows = (item: HTMLElement) => Array.from(item.querySelectorAll('dt')).map(dt => dt.textContent?.trim());
-    expect(rows(items[0])).toContain('Category');
-    expect(items[0].textContent).toContain('Webový vývoj');
-    expect(rows(items[1])).not.toContain('Category');
+    const terms = (item: HTMLElement) => Array.from(item.querySelectorAll('.ref-facts dt')).map(dt => dt.textContent?.trim());
+    expect(items[0].querySelector('.ref-result')).toBeNull();
+    expect(Array.from(items[0].querySelectorAll('.ref-chip')).map(c => c.textContent?.trim())).toEqual(['Angular', 'TypeScript', 'MariaDB']);
+    expect(terms(items[0])).toEqual(['Technologies']);
+    expect(items[0].textContent).not.toContain('Webový vývoj');
+    expect(items[0].textContent).not.toContain('Na míru');
+    expect(items[1].querySelector('.ref-description')!.nextElementSibling!.classList).toContain('ref-result');
+    expect(terms(items[1])).toEqual(['Our role']);
+    expect(items[1].querySelector('.ref-chip')).toBeNull();
   });
 });

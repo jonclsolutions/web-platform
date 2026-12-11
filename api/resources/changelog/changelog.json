@@ -4,6 +4,12 @@
             "type": "changed",
             "area": "web",
             "part": "public",
+            "text": "References: the detail of a project shows the result right under the description, then the key features, and ends with our role and the technologies as chips; the repeated field, scope, year and client rows are gone."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
             "text": "FAQ page: the questions are one centred column without the contact sidebar; under them one short block links the contact page, and the subtitle no longer repeats the contact."
         },
         {
