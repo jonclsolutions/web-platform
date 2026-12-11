@@ -2035,7 +2035,7 @@
     "TOO_MANY_LINKS": "Tomuto účtu odešlo příliš mnoho e-mailů. Zkuste to znovu za hodinu.",
     "EMAIL_IN_TRASH": "Účet s tímto e-mailem je v koši – obnovte ho, nebo ho tam trvale smažte.",
     "MEDIA_FILE_TYPE": "Soubor nelze nahrát: obrázek musí být JPG, PNG nebo WebP, video MP4 nebo WebM.",
-    "MEDIA_FILE_SIZE": "Soubor je příliš velký: obrázek nejvýš 10 MB, video 20 MB, náhled videa 5 MB.",
+    "MEDIA_FILE_SIZE": "Soubor je příliš velký: obrázek nejvýš 10 MB, video 100 MB, náhled videa 5 MB.",
     "MEDIA_UPLOAD_FAILED": "Soubor nedorazil celý (přerušené spojení nebo limit serveru). Zkuste ho nahrát znovu.",
     "MEDIA_IMAGE_UNREADABLE": "Obrázek nejde přečíst – soubor je poškozený nebo to není obrázek JPG, PNG či WebP.",
     "MEDIA_IMAGE_ANIMATED": "Animované obrázky nejdou nahrát – použijte statický obrázek, nebo video.",

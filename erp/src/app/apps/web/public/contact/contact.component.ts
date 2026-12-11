@@ -13,6 +13,8 @@
  *     server refuses is marked under the field (markServerFieldErrors);
  *   - a failed submit shows its reason above the button (no toast over the navigation) and a
  *     successful one clears it (VP-19).
+ *   Layout (design A, 2026-12): the form sits in one card - topic as chips (radio buttons), labels
+ *   inside the field boxes, attachments behind a link.
  * @dependencies CaptchaComponent, MultiFileUploadComponent, UploadRulesService, public-form-errors,
  *   phone-number
  */
@@ -55,6 +57,10 @@ submitError = signal<string | null>(null);
 /** Longest phone number (the rule of the server). */
 readonly phoneMaxLength = PHONE_MAX_LENGTH;
 selectedFiles: File[] = [];
+/** Topics of the enquiry, in the order of the chips (values of the API field `thema`). */
+readonly topics = ['new_project', 'support', 'careers', 'other'] as const;
+/** The attachment uploader is shown (opened by the "Add attachment" link; stays open). */
+attachmentsOpen = false;
 stats: { value: string; label: string }[] = [];
 
 /** Invisible bot protection (Turnstile + honeypot) - supplies the token on submit. */

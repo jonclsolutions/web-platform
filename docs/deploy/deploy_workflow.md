@@ -584,6 +584,7 @@ změna – digest zjistí `docker buildx imagetools inspect redis:<tag>` (řáde
 |---|---|---|---|
 | hlavičky požadavku | Caddyfile `read_header` | 10 s | nic běžného |
 | tělo požadavku | Caddyfile `read_body` | 5 min | nahrání 25 MB na lince pomalejší než ~0,7 Mbit/s |
+| velikost těla | Caddyfile `request_body` | 26 MB; **110 MB jen `POST /api/media/*`** (video 100 MB + náhled) | video 100 MB za 5 min potřebuje upload ≥ ~3 Mbit/s; **Cloudflare (proxy) Free/Pro pustí nejvýš 100 MB na požadavek** – větší video tam neprojde |
 | nečinné spojení | Caddyfile `idle` | 2 min | nic (prohlížeč otevře nové) |
 | tělo API do 256 KB | Caddyfile `request_buffers` | načte se celé před PHP | nic – větší požadavky jdou proudem jako dřív |
 | doba jednoho požadavku | php-fpm `request_terminate_timeout` | 300 s | synchronní operace delší než 5 min (patří do fronty) |

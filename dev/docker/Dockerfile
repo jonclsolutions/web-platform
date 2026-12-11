@@ -52,7 +52,7 @@ RUN apt-get update \
 COPY --from=php-ext /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions bcmath gd intl mysqli pdo_mysql zip pcntl exif \
  && (install-php-extensions pcov || echo "pcov not available for this PHP version - tests run without coverage") \
- && printf 'memory_limit=1G\nupload_max_filesize=20M\npost_max_size=25M\n' > "$PHP_INI_DIR/conf.d/zz-dev.ini"
+ && printf 'memory_limit=1G\nupload_max_filesize=100M\npost_max_size=110M\n' > "$PHP_INI_DIR/conf.d/zz-dev.ini"
 
 # Composer and Node.js (binaries of the official images - same Debian release).
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer

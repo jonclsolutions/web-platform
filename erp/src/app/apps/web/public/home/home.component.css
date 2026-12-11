@@ -1013,14 +1013,38 @@
   cursor: pointer;
 }
 
-button.sys-demo-play-btn_temp_new {
-  padding: 0;
-  cursor: pointer;
+/* Over the uploaded video: a dark, nearly opaque play button with the accent edge (the colour of the
+   main button on hover, no glow) and a light darkening of the poster around it - plainly a video. */
+.sys-demo-video-placeholder--ready {
+  background: radial-gradient(circle at center, rgba(8, 8, 20, 0.3) 0, transparent 45%);
 }
 
-.sys-demo-video_temp_new:hover .sys-demo-play-btn_temp_new {
-  background: rgba(166, 125, 255, 0.2);
+button.sys-demo-play-btn_temp_new {
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  cursor: pointer;
+  background: rgba(17, 17, 40, 0.88);
+  border: 1.5px solid rgba(166, 125, 255, 0.7);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+button.sys-demo-play-btn_temp_new svg {
+  width: 24px;
+  height: 24px;
+  margin-left: 3px;   /* the triangle looks centred */
+}
+
+.sys-demo-video_temp_new:hover button.sys-demo-play-btn_temp_new {
+  background: #6b2e91;
+  border-color: #a67dff;
   transform: scale(1.05);
+}
+
+button.sys-demo-play-btn_temp_new:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
 }
 
 .sys-demo-video-label_temp_new {
@@ -1033,6 +1057,159 @@ button.sys-demo-play-btn_temp_new {
   .sys-demo-play-btn_temp_new {
     width: 48px;
     height: 48px;
+  }
+
+  button.sys-demo-play-btn_temp_new {
+    width: 56px;
+    height: 56px;
+  }
+
+  button.sys-demo-play-btn_temp_new svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/*
+  @module: demo video - enlarge + lightbox
+  @description: The enlarge button in the top right corner of the playing video (on hover / keyboard
+    focus; always on touch screens), and the lightbox: the video at 80 % of the screen width (96 % on
+    phones), never taller than the screen, close cross above its top right corner.
+  @usage: .sys-demo-video_temp_new > .sys-demo-expand ; .main-content > .demo-lightbox > .demo-lightbox-box
+*/
+.sys-demo-expand {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(166, 125, 255, 0.45);
+  background: rgba(13, 13, 27, 0.72);
+  color: #e9e1ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+  backdrop-filter: blur(6px);
+}
+
+.sys-demo-video_temp_new:hover .sys-demo-expand,
+.sys-demo-expand:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.sys-demo-expand:hover {
+  background: rgba(124, 58, 237, 0.55);
+}
+
+.sys-demo-expand:focus-visible {
+  outline: 2px solid #b48cff;
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .sys-demo-expand {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.demo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;   /* above the public header (99999) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 6, 15, 0.86);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.demo-lightbox--open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.25s ease;
+}
+
+.demo-lightbox-box {
+  position: relative;
+  width: min(80vw, calc(80vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  transform: scale(0.96);
+  transition: transform 0.25s ease;
+}
+
+.demo-lightbox--open .demo-lightbox-box {
+  transform: none;
+}
+
+.demo-lightbox-box .sys-demo-video-el_temp_new {
+  border-radius: 16px;
+  background: #000;
+  object-fit: contain;
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(166, 125, 255, 0.3);
+}
+
+.demo-lightbox-close {
+  position: absolute;
+  top: -52px;
+  right: 0;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(166, 125, 255, 0.45);
+  background: rgba(22, 22, 47, 0.9);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.demo-lightbox-close:hover {
+  background: rgba(124, 58, 237, 0.6);
+  transform: scale(1.05);
+}
+
+.demo-lightbox-close:focus-visible {
+  outline: 2px solid #b48cff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .demo-lightbox {
+    padding: 8px;
+  }
+
+  .demo-lightbox-box {
+    width: min(96vw, calc(86vh * 16 / 9));
+  }
+
+  .demo-lightbox-box .sys-demo-video-el_temp_new {
+    border-radius: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-lightbox,
+  .demo-lightbox-box,
+  .sys-demo-expand {
+    transition: none;
   }
 }
 

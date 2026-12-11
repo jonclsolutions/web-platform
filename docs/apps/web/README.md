@@ -52,6 +52,20 @@ jiné aplikace – e-shop běží dál na `/shop`, jen na něj hlavička ani pat
   WebP lossless na serveru, PNG při zmenšení v prohlížeči) v šířkách 800 / 1600 / 2720 px (2720 =
   rámeček 1360 px na 2× displeji). Ztrátové WebP rozmazávalo drobný text snímků; fotky zůstávají
   ztrátové (mnohem menší soubory). Nahrávej snímek aspoň 2720 px široký.
+- **FAQ** (`/faq`, 2026-12): jeden sloupec 720 px uprostřed (bez levého panelu s kontakty – ty jsou
+  ve footeru), pod hrdinou štítky kategorií, pod otázkami jen blok „Nenašli jste odpověď?“
+  (`faq.sidebar_title`) s hlavním tlačítkem na Kontakt (`faq.sidebar_cta`). Podtitulek `faq.hero_sub`
+  kontakt neopakuje; texty `sidebar_text` a `section_label` zrušené.
+- **Kontaktní formulář** (`/contact`, varianta A z 2026-12): celý formulář je jedna karta s nadpisem
+  (`contact.card_title`), téma se vybírá štítky (radio, názvy témat `contact.options.*`), popisky jsou uvnitř polí, nahrávání příloh se otevře odkazem
+  „Přidat přílohu“ (`contact.attachment_add`; uploader zůstává v DOM, soubory se neztratí). Poděkování po odeslání je ve stejné kartě. Vzhled podle `design.md` (panel
+  `--surface`, okraj, radius 16 px, bez stínu a záře; štítky a tlačítko jako `.home-cta-btn`). Než
+  `translations:sync` doplní nové texty, nadpis a odkaz použijí `contact.form_title` / `labels.attachment`.
+- **Ukázkové video na homepage** (`home.demo_video`): při přehrávání má vpravo nahoře tlačítko
+  „Zvětšit“ (na hover, na dotykových zařízeních stále) – video se otevře v lightboxu na 80 % šířky
+  obrazovky (telefony 96 %, nikdy vyšší než obrazovka), vpravo nahoře křížek, zavírá i Esc a klik
+  vedle videa. Stejný `<video>` se přesune do lightboxu a zpět, takže hraje dál; stránka se mezitím
+  neposouvá. Texty `sys_features.demo_video_expand` / `demo_video_close` (5 jazyků).
 - **Veřejná znalostní báze – obsah o provozu platformy** (`WebKbSystemContent`, 2026-12):
   monitoring, aktualizace, kontroly zranitelností, zálohy, bezpečnostní monitoring, přístup,
   záznam změn, GDPR a server – 9 bloků se 4 podbloky, bez obrázků (obrázky nahrazených bloků

@@ -22,7 +22,7 @@ import { PublicPageContext, createPublicPageContext } from '../../../../../testi
 describe('FaqComponent', () => {
   let ctx: PublicPageContext;
   let fixture: ComponentFixture<FaqComponent>;
-  const faq = { header_1: 'FAQ', empty_state_text: 'No questions' };
+  const faq = { header_1: 'FAQ', empty_state_text: 'No questions', sidebar_title: 'Not found?', sidebar_cta: 'Write to us' };
   /** FAQ of public/web/faq. */
   const FAQ = [
     { id: 4, name: { cz: 'Obecné', en: 'General' }, items: [
@@ -46,7 +46,7 @@ describe('FaqComponent', () => {
    *   plain text (no HTML).
    * @input FAQ with three categories.
    * @output categories Obecné / Ceny / Prázdná (ids as strings); Q1?, Q2? rendered; all inactive;
-   *   the answer text with "<b>" as text; contact rendered.
+   *   the answer text with "<b>" as text.
    */
   it('shows the categories and the questions of the first one', () => {
     const component = fixture.componentInstance;
@@ -57,7 +57,6 @@ describe('FaqComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Q2?');
     expect(fixture.nativeElement.querySelector('.faq-answer-text').textContent).toBe('A1\n• bod <b>x</b>');
     expect(fixture.nativeElement.querySelector('.faq-answer-text b')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('info@x.cz');
   });
 
   /**
@@ -90,16 +89,19 @@ describe('FaqComponent', () => {
   });
 
   /**
-   * @description Open finding #64: both contact sidebars show the phone only when there is one.
-   * @input Settings with phone '1'; then settings without a phone.
-   * @output tel: links present; then none.
+   * @description No contact details on the page (they are in the footer, 2026-12): after the
+   *   questions one "not found?" block with the main button to the contact page.
+   * @input Site settings with an e-mail, a phone and an address.
+   * @output no e-mail / tel: link, no address, no sidebar; 'Not found?' heading; link /contact 'Write to us'.
    */
-  it('shows the phone rows only with a phone', () => {
-    const component = fixture.componentInstance as any;
-    expect(fixture.nativeElement.querySelectorAll('a[href^="tel:"]').length).toBeGreaterThan(0);
-    component.settings = { contact_email: 'info@x.cz', contact_phone: null };
-    component.cdr.markForCheck();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('a[href^="tel:"]').length).toBe(0);
+  it('ends with a link to the contact page instead of contact details', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(el.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(el.querySelector('address, .faq-sidebar')).toBeNull();
+    expect(el.querySelector('.faq-more-title')!.textContent!.trim()).toBe('Not found?');
+    const link = el.querySelector('.faq-more-btn') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toContain('/contact');
+    expect(link.textContent!.trim()).toBe('Write to us');
   });
 });

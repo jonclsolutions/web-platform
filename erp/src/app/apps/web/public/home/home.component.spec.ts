@@ -164,4 +164,73 @@ describe('HomeComponent', () => {
     expect(video.hasAttribute('controls')).toBeTrue();
     expect(el.querySelector('.sys-demo-video-placeholder_temp_new')).toBeNull();
   });
+
+  /**
+   * @description The playing demo video can be enlarged: the same <video> moves into the lightbox
+   *   (page scroll locked, focus on the close button) and back on Esc / the cross / a click beside it.
+   * @input uploaded video, play; enlarge; Esc; enlarge again; the cross; enlarge; a click on the
+   *   backdrop; enlarge and destroy the page.
+   * @output no enlarge button before play; open: the video in .demo-lightbox-box, the lightbox open
+   *   and not inert, <html> overflow hidden, the close button focused; closed: the video back in the
+   *   section, overflow restored, the focus on the enlarge button; destroy while open restores too.
+   */
+  it('enlarges the playing demo video into a lightbox and back', () => {
+    const ctx = createPublicPageContext({ translations: { home: { sys_features: { demo_video_label: 'Demo', demo_video_expand: 'Enlarge', demo_video_close: 'Close' } } } });
+    TestBed.configureTestingModule({ imports: [HomeComponent], providers: ctx.providers });
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    TestBed.inject(PublicMediaService).override('web', 'home.demo_video',
+      { type: 'video', path: 'media/web/demo.mp4', variants: [], poster_path: null, width: 1920, height: 1080 });
+    fixture.detectChanges();
+    TestBed.tick();
+    const el: HTMLElement = fixture.nativeElement;
+    const html = document.documentElement;
+    const section = el.querySelector('.sys-demo-video_temp_new') as HTMLElement;
+    const video = el.querySelector('video.sys-demo-video-el_temp_new') as HTMLVideoElement;
+    spyOn(video, 'play').and.returnValue(Promise.resolve());
+    expect(el.querySelector('.sys-demo-expand')).toBeNull();
+    (el.querySelector('.sys-demo-video-placeholder_temp_new') as HTMLElement).click();
+    fixture.detectChanges();
+
+    const lightbox = el.querySelector('.demo-lightbox') as HTMLElement;
+    const box = el.querySelector('.demo-lightbox-box') as HTMLElement;
+    const open = () => { (el.querySelector('.sys-demo-expand') as HTMLButtonElement).click(); fixture.detectChanges(); };
+    const expectClosed = () => {
+      expect(lightbox.classList).not.toContain('demo-lightbox--open');
+      expect(lightbox.hasAttribute('inert')).toBeTrue();
+      expect(video.parentElement).toBe(section);
+      expect(html.style.overflow).toBe('');
+    };
+    expectClosed();
+    expect(el.querySelector('.sys-demo-expand')?.getAttribute('aria-label')).toBe('Enlarge');
+
+    open();
+    expect(lightbox.classList).toContain('demo-lightbox--open');
+    expect(lightbox.hasAttribute('inert')).toBeFalse();
+    expect(video.parentElement).toBe(box);
+    expect(html.style.overflow).toBe('hidden');
+    expect(document.activeElement).toBe(el.querySelector('.demo-lightbox-close'));
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expectClosed();
+    expect(document.activeElement).toBe(el.querySelector('.sys-demo-expand'));
+
+    open();
+    (el.querySelector('.demo-lightbox-close') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expectClosed();
+
+    open();
+    video.click();                  // a click on the video itself keeps it open
+    fixture.detectChanges();
+    expect(video.parentElement).toBe(box);
+    lightbox.click();               // beside the video
+    fixture.detectChanges();
+    expectClosed();
+
+    open();
+    fixture.destroy();
+    expect(html.style.overflow).toBe('');
+  });
 });

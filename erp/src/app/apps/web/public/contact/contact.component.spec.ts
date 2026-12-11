@@ -57,7 +57,7 @@ describe('ContactComponent', () => {
    *   one is invalid); fields report invalid only after touch.
    * @input Translations above; subject default, then ''; email 'x' touched.
    * @output 3 stats; uploader texts mapped (missing → undefined); 'Send'; subject 'new_project' (valid,
-   *   select shows it), '' invalid; fieldInvalid true; '...' / {} without t.
+   *   its chip checked), '' invalid; fieldInvalid true; '...' / {} without t.
    */
   it('prepares the texts and validates fields', () => {
     expect(component.stats).toEqual([{ value: '50', label: 'Projects' }, { value: '5', label: 'Years' }, { value: '9', label: 'Solutions' }]);
@@ -65,7 +65,8 @@ describe('ContactComponent', () => {
     expect(component.btnText).toBe('Send');
     expect(component.contactForm.get('subject')!.value).toBe('new_project');
     expect(component.contactForm.get('subject')!.valid).toBeTrue();
-    expect((fixture.nativeElement.querySelector('#subject') as HTMLSelectElement).value).toBe('new_project');
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('.topic-input:checked') as HTMLInputElement).value).toBe('new_project');
     component.contactForm.get('subject')!.setValue('');
     expect(component.contactForm.get('subject')!.valid).toBeFalse();
     expect(component.fieldInvalid('email')).toBeFalse();
@@ -157,6 +158,47 @@ describe('ContactComponent', () => {
   it('renders no phone row without a phone', () => {
     expect(fixture.nativeElement.querySelector('a[href^="tel:"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('.info-address')).toBeNull();
+  });
+
+  /**
+   * @description The enquiry card (design A): the topics are chips (radio buttons) bound to the
+   *   subject, labelled by the topic names (contact.options); the
+   *   attachment uploader is hidden behind its link and kept in the page (its files are not lost).
+   * @input topic names; click on the 'support' chip; the link; files from the uploader.
+   * @output 4 chips in the order new_project, support, careers, other, with the topic names;
+   *   subject 'support'; without the new texts the title / link use form_title / labels.attachment;
+   *   uploader hidden, then shown and the link gone; selected files kept.
+   */
+  it('picks the topic with chips and opens the attachments behind a link', () => {
+    component.t = { ...component.t, options: { new_project: 'New project / enquiry', support: 'Support for an existing project', careers: 'Careers and collaboration' }, attachment_add: 'Add attachment' };
+    (component as any).cdr.markForCheck();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const inputs = [...el.querySelectorAll('.topic-input')] as HTMLInputElement[];
+    expect(inputs.map(i => i.value)).toEqual(['new_project', 'support', 'careers', 'other']);
+    const texts = [...el.querySelectorAll('.topic-text')].map(e => e.textContent!.trim());
+    expect(texts.slice(0, 3)).toEqual(['New project / enquiry', 'Support for an existing project', 'Careers and collaboration']);
+    inputs[1].click();
+    fixture.detectChanges();
+    expect(component.contactForm.get('subject')!.value).toBe('support');
+
+    // texts of this release missing (before translations:sync): the older ones are used
+    component.t = { ...component.t, card_title: undefined, form_title: 'Enquiry form', attachment_add: undefined, labels: { attachment: 'Attachment' } };
+    (component as any).cdr.markForCheck();
+    fixture.detectChanges();
+    expect(el.querySelector('.card-title')!.textContent!.trim()).toBe('Enquiry form');
+    expect(el.querySelector('.attach-toggle')!.textContent!.trim()).toBe('Attachment');
+
+    const box = el.querySelector('#contact-attachments') as HTMLElement;
+    expect(box.hidden).toBeTrue();
+    expect(el.querySelector('app-multi-file-upload')).not.toBeNull();
+    (el.querySelector('.attach-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(box.hidden).toBeFalse();
+    expect(el.querySelector('.attach-toggle')).toBeNull();
+    const file = new File(['x'], 'brief.pdf');
+    component.onFilesChanged([file]);
+    expect(component.selectedFiles).toEqual([file]);
   });
 
   /**

@@ -2034,7 +2034,7 @@
     "TOO_MANY_LINKS": "Too many e-mails were sent to this account. Try again in an hour.",
     "EMAIL_IN_TRASH": "An account with this e-mail is in the trash - restore it, or delete it there for good.",
     "MEDIA_FILE_TYPE": "The file cannot be uploaded: an image must be JPG, PNG or WebP, a video MP4 or WebM.",
-    "MEDIA_FILE_SIZE": "The file is too large: an image at most 10 MB, a video 20 MB, a video preview 5 MB.",
+    "MEDIA_FILE_SIZE": "The file is too large: an image at most 10 MB, a video 100 MB, a video preview 5 MB.",
     "MEDIA_UPLOAD_FAILED": "The file did not arrive completely (a broken connection or a server limit). Try uploading it again.",
     "MEDIA_IMAGE_UNREADABLE": "The image cannot be read – the file is damaged or it is not a JPG, PNG or WebP image.",
     "MEDIA_IMAGE_ANIMATED": "Animated images cannot be uploaded – use a still image or a video.",

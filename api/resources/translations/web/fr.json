@@ -22,15 +22,13 @@
         "question_6": "Modifiez-vous aussi des applications existantes ?",
         "answer_6": "Oui, nous n'avons pas toujours besoin de partir de zéro. Nous travaillons souvent sur la modification et l'amélioration d'applications ou de sites web existants. Il peut s'agir d'étendre des fonctionnalités, de moderniser un design dépassé, d'améliorer la vitesse et les performances, de renforcer la sécurité ou encore d'ajouter des intégrations avec d'autres systèmes. Si vous avez un projet qui fonctionne déjà mais qui doit passer au niveau supérieur, nous pouvons le reprendre, analyser son état et proposer la meilleure façon de l'améliorer.",
         "hero_eyebrow": "Tout ce que vous devez savoir",
-        "hero_sub": "Vous n'avez pas trouvé de réponse ? Écrivez-nous — nous répondons généralement sous 48 heures.",
+        "hero_sub": "Réponses aux questions les plus fréquentes sur le développement, les tarifs et la collaboration.",
         "sidebar_eyebrow": "Contact direct",
         "sidebar_title": "Vous n'avez pas trouvé de réponse ?",
-        "sidebar_text": "Nos spécialistes sont prêts à répondre à toutes vos questions.",
         "sidebar_cta": "Écrire un message",
         "stat_answers_label": "réponses",
         "stat_response_label": "délai de réponse max.",
         "stat_response_value": "48h",
-        "section_label": "Questions courantes",
         "cta_projects_prompt": "Vous voulez voir nos projets ?",
         "cta_projects_btn": "Références",
         "empty_state_text": "Nous n'avons pas encore de questions pour cette catégorie. Essayez une autre catégorie ou contactez-nous directement."
@@ -372,6 +370,8 @@
             "lead": "Nous construisons chaque système en mettant l'accent sur la sécurité, les performances et la durabilité à long terme. Voici ce que vous obtenez en standard.",
             "demo_video_label": "Démonstration de l'interface d'administration",
             "demo_video_placeholder": "Vidéo bientôt disponible",
+            "demo_video_expand": "Agrandir la vidéo",
+            "demo_video_close": "Fermer",
             "seo": {
                 "label": "Journalisation",
                 "desc": "Chaque action dans toutes les parties du système est enregistrée en vue d'un éventuel audit ou d'une analyse."
@@ -621,6 +621,8 @@
         "brand_headline": "Travaillons\nensemble.",
         "brand_sub": "Nous serons ravis d'écouter votre idée — du premier appel au lancement du produit.",
         "form_title": "Formulaire de demande",
+        "card_title": "Écrivez-nous",
+        "attachment_add": "Ajouter une pièce jointe",
         "labels": {
             "subject": "Sujet",
             "email": "E-mail",

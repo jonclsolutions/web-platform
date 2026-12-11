@@ -22,15 +22,13 @@
         "question_6": "Do you also modify existing applications?",
         "answer_6": "Yes, we don't always have to start from scratch. We often work on modifications and improvements of existing applications or websites. This may involve extending functionality, modernising an outdated look, increasing speed and performance, improving security or adding integrations with other systems. If you have a project that already works but needs to be taken to the next level, we can take it over, analyse its current state and propose the best way to improve it.",
         "hero_eyebrow": "Everything you need to know",
-        "hero_sub": "Didn't find an answer? Write to us — we usually reply within 48 hours.",
+        "hero_sub": "Answers to the most common questions about development, pricing and collaboration.",
         "sidebar_eyebrow": "Direct contact",
         "sidebar_title": "Didn't find an answer?",
-        "sidebar_text": "Our specialists are ready to answer any question.",
         "sidebar_cta": "Send a message",
         "stat_answers_label": "answers",
         "stat_response_label": "max. response time",
         "stat_response_value": "48h",
-        "section_label": "Common questions",
         "cta_projects_prompt": "Want to see our projects?",
         "cta_projects_btn": "References",
         "empty_state_text": "We don't have any questions for this category yet. Try another category or contact us directly."
@@ -372,6 +370,8 @@
             "lead": "We build every system with an emphasis on security, performance and long-term sustainability. Here's what you get as standard.",
             "demo_video_label": "Admin interface demo",
             "demo_video_placeholder": "Video coming soon",
+            "demo_video_expand": "Enlarge video",
+            "demo_video_close": "Close",
             "seo": {
                 "label": "Logging",
                 "desc": "Every action in every part of the system is recorded for possible audit or analysis."
@@ -621,6 +621,8 @@
         "brand_headline": "Let's\nwork together.",
         "brand_sub": "We'd love to hear your idea — from the first call to the product launch.",
         "form_title": "Enquiry form",
+        "card_title": "Write to us",
+        "attachment_add": "Add attachment",
         "labels": {
             "subject": "Topic",
             "email": "E-mail",

@@ -7,6 +7,8 @@
  * @description Public home page - pinned hero (admin screen landing flat; its own geometry on
  *   phones), about, system features, tech stack, FAQ and CTA in a content sheet that slides over
  *   the hero.
+ *   The demo video can be enlarged into a lightbox while it plays (80 % of the screen, more on
+ *   phones; the same <video> element moves there and back, so the playback goes on).
  * @dependencies BasePublicComponent, RouterLink, tech-stack.config, WebMotionService,
  *   RevealDirective, RevealTextDirective, ScrollEffectDirective, motion-presets
  */
@@ -112,6 +114,32 @@ export class HomeComponent extends BasePublicComponent {
   readonly demoVideoMedia = inject(PublicMediaService).slot('web', 'home.demo_video');
   /** The demo video was started (its controls are shown, the play button is gone). */
   demoPlaying = false;
+  /** The demo video is shown enlarged in the lightbox. */
+  demoExpanded = false;
+
+  @ViewChild('demoLightbox') private demoLightbox?: ElementRef<HTMLElement>;
+  @ViewChild('demoLightboxBox') private demoLightboxBox?: ElementRef<HTMLElement>;
+  @ViewChild('demoLightboxClose') private demoLightboxClose?: ElementRef<HTMLButtonElement>;
+  @ViewChild('demoExpandBtn') private demoExpandBtn?: ElementRef<HTMLButtonElement>;
+  /** Where the video sits in the page (put back there on close). */
+  private demoVideoHome: { video: HTMLVideoElement; parent: Node; next: Node | null } | null = null;
+  /** Overflow of <html> before the lightbox locked the page scroll. */
+  private demoScrollLock: string | null = null;
+  /** Keys while the lightbox is open: Esc closes, Tab stays inside. */
+  private readonly onDemoKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeDemoLightbox();
+      this.cdr.markForCheck();
+    } else if (event.key === 'Tab') {
+      const box = this.demoLightbox?.nativeElement;
+      const active = this.document.activeElement;
+      if (box && !(active && box.contains(active))) {
+        event.preventDefault();
+        this.demoLightboxClose?.nativeElement.focus();
+      }
+    }
+  };
 
   /**
    * @description Starts the uploaded demo video (with sound - the visitor clicked play) and shows
@@ -122,6 +150,66 @@ export class HomeComponent extends BasePublicComponent {
     if (!this.demoVideoMedia() || this.demoPlaying) return;
     this.demoPlaying = true;
     void video.play().catch(() => undefined);
+  }
+
+  /**
+   * @description Shows the playing demo video enlarged: moves the <video> into the lightbox (moved in
+   *   one step, the browser keeps it playing; play() again if it still paused), locks the page scroll,
+   *   listens for Esc / Tab and focuses the close button.
+   * @param video The video element of the section.
+   */
+  openDemoLightbox(video: HTMLVideoElement): void {
+    const box = this.demoLightboxBox?.nativeElement;
+    if (this.demoExpanded || !box || !video.parentNode) return;
+    const wasPlaying = !video.paused;
+    this.demoVideoHome = { video, parent: video.parentNode, next: video.nextSibling };
+    box.insertBefore(video, box.firstChild);
+    if (wasPlaying && video.paused) void video.play().catch(() => undefined);
+    this.demoExpanded = true;
+    const root = this.document.documentElement;
+    this.demoScrollLock = root.style.overflow;
+    root.style.overflow = 'hidden';
+    this.document.addEventListener('keydown', this.onDemoKeydown);
+    this.cdr.detectChanges();
+    this.demoLightboxClose?.nativeElement.focus({ preventScroll: true });
+  }
+
+  /**
+   * @description Closes the lightbox: the video goes back to its place in the section (still
+   *   playing), the page scrolls again and the focus returns to the enlarge button.
+   */
+  closeDemoLightbox(): void {
+    if (!this.demoExpanded) return;
+    this.releaseDemoLightbox();
+    this.cdr.detectChanges();
+    this.demoExpandBtn?.nativeElement.focus({ preventScroll: true });
+  }
+
+  /**
+   * @description A click on the backdrop (beside the video) closes the lightbox; clicks on the
+   *   video and its controls do not.
+   * @param event The click on the lightbox.
+   */
+  onDemoLightboxClick(event: MouseEvent): void {
+    if (event.target === this.demoLightbox?.nativeElement) this.closeDemoLightbox();
+  }
+
+  /** @description Puts the video back, unlocks the scroll and stops listening (close and page destroy). */
+  private releaseDemoLightbox(): void {
+    const home = this.demoVideoHome;
+    if (home) {
+      const wasPlaying = !home.video.paused;
+      const next = home.next && home.next.parentNode === home.parent ? home.next : null;
+      home.parent.insertBefore(home.video, next);
+      if (wasPlaying && home.video.paused) void home.video.play().catch(() => undefined);
+    }
+    this.demoVideoHome = null;
+    this.demoExpanded = false;
+    if (this.demoScrollLock !== null) {
+      this.document.documentElement.style.overflow = this.demoScrollLock;
+      this.demoScrollLock = null;
+    }
+    this.document.removeEventListener('keydown', this.onDemoKeydown);
   }
 
   /**
@@ -167,10 +255,11 @@ export class HomeComponent extends BasePublicComponent {
     }
   }
 
-  /** @description Stops the hero scene with the page. */
+  /** @description Stops the hero scene with the page (and closes an open video lightbox). */
   protected override onDestroy(): void {
     this.stopHeroScene?.();
     this.stopHeroScene = null;
+    if (this.demoExpanded) this.releaseDemoLightbox();
   }
 
   /**

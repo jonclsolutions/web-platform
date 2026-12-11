@@ -209,6 +209,18 @@
               [attr.controls]="demoPlaying ? '' : null"
               aria-label="{{ t?.sys_features?.demo_video_label }}">
             </video>
+            <!-- Enlarge: while the video plays (shown on hover, always on touch screens) - opens it in
+                 the lightbox below (openDemoLightbox moves this same element, the playback goes on). -->
+            @if (demoPlaying) {
+              <button type="button" class="sys-demo-expand" #demoExpandBtn
+                      (click)="openDemoLightbox(demoVideo)"
+                      [attr.aria-label]="t?.sys_features?.demo_video_expand" [attr.title]="t?.sys_features?.demo_video_expand">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+                </svg>
+              </button>
+            }
             @if (!demoPlaying) {
               <div class="sys-demo-video-placeholder_temp_new" [class.sys-demo-video-placeholder--ready]="!!demoVideoMedia()"
                    (click)="playDemo(demoVideo)">
@@ -423,6 +435,30 @@
             </div>
           </section>
         }
+      </div>
+
+      <!--
+        @component: demo video lightbox
+        @description: The demo video enlarged - 80 % of the screen width (96 % on phones, never taller
+          than the screen), the close cross at the top right, a dark blurred backdrop. The <video> of
+          the section is moved in here and back (HomeComponent.openDemoLightbox / closeDemoLightbox),
+          so it keeps playing. Closes with the cross, Esc or a click beside the video.
+        @note: Fixed to the viewport - no ancestor of .main-content has a transform; inert while closed
+          (nothing in it can be focused).
+      -->
+      <div class="demo-lightbox" [class.demo-lightbox--open]="demoExpanded"
+           role="dialog" aria-modal="true" [attr.aria-label]="t?.sys_features?.demo_video_label"
+           [attr.aria-hidden]="demoExpanded ? null : 'true'" [attr.inert]="demoExpanded ? null : ''"
+           (click)="onDemoLightboxClick($event)" #demoLightbox>
+        <div class="demo-lightbox-box" #demoLightboxBox>
+          <button type="button" class="demo-lightbox-close" #demoLightboxClose (click)="closeDemoLightbox()"
+                  [attr.aria-label]="t?.sys_features?.demo_video_close" [attr.title]="t?.sys_features?.demo_video_close">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                 stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+          </button>
+        </div>
       </div>
   </div>
 } @else {

@@ -17,7 +17,8 @@
 #   security events it needs itself.
 # @note Audit of the public part (2026-11) - the API must not be jammed from outside:
 #   - timeouts of the server: the headers of a request within 10 s, its body within 5 min (an
-#     upload of 25 MB on a slow line), an idle keep-alive connection closed after 2 min;
+#     upload of 25 MB on a slow line; a 100 MB video of a media slot needs ~3 Mbit/s upload),
+#     an idle keep-alive connection closed after 2 min;
 #   - /api bodies up to 256 KB (JSON, forms) are read whole BEFORE php-fpm gets them
 #     (request_buffers), so a slowly sent request does not hold one of its 10 workers; bigger
 #     uploads go on as a stream, limited by read_body and by request_terminate_timeout of php-fpm;
@@ -79,8 +80,23 @@ www.{$SITE_DOMAIN} {
 	encode zstd gzip
 	header -Server
 
-	# Request size: uploads up to 25 MB (php: post_max_size) + form fields.
-	request_body {
+	# Request size: uploads up to 25 MB + form fields; only the videos of the media slots
+	# (POST /api/media/*, signed-in admins, video 100 MB + poster 5 MB, php: post_max_size 110M)
+	# may send up to 110 MB. The two matchers exclude each other, so one limit applies.
+	@media_upload {
+		method POST
+		path /api/media/*
+	}
+	@other_request {
+		not {
+			method POST
+			path /api/media/*
+		}
+	}
+	request_body @media_upload {
+		max_size 110MB
+	}
+	request_body @other_request {
 		max_size 26MB
 	}
 

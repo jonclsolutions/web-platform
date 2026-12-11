@@ -4,7 +4,7 @@
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Styles of the faq component.
+    @description: Styles of the faq component (hero with category tabs, one column of questions, the "not found?" block).
 */
 
 :host {
@@ -91,139 +91,63 @@
   background: var(--accent-dark);
 }
 
-/* Mobile extra blocks – hidden on desktop, shown on mobile inside .faq-main */
-.faq-mobile-extras {
-  display: none;
-}
-
 /* ═══════════════════════════════════════════════════════════════
-   TWO-PANEL LAYOUT
+   ONE COLUMN (720 px, docs/apps/web/design.md 5.4)
    ═══════════════════════════════════════════════════════════════ */
 .faq-layout {
   position: relative;
   z-index: 1;
-  max-width: calc(var(--max-w) + var(--gutter) * 2);
+  max-width: calc(720px + var(--gutter) * 2);
   margin: 0 auto;
   padding: 0 var(--gutter) var(--section-y);
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 64px;
-  align-items: start;
 }
 
-/* ── Sidebar ─────────────────────────────────────────────────── */
-.faq-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  position: sticky;
-  top: 24px;
-}
-
-/* No background -> no inner padding, text sits on the content column edge */
-.sidebar-card {
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sidebar-card-title {
-  font-family: var(--ff-display);
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--white);
-  line-height: 1.3;
-}
-
-.sidebar-card-text {
-  font-size: 0.87rem;
-  line-height: 1.65;
-  color: var(--text-muted);
-}
-
-.sidebar-contact-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.sidebar-contact-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.87rem;
-  color: var(--text);
-  text-decoration: none;
-  transition: color var(--ease);
-}
-
-/* Address is not a link (nothing to click), so it gets its own modifier:
-   top alignment (multi-line text), no hover colour. */
-.sidebar-contact-item--static {
-  align-items: flex-start;
-  cursor: default;
-}
-
-.sidebar-contact-item--static:hover { color: var(--text); }
-
-.sidebar-contact-address {
-  font-style: normal;
-  line-height: 1.5;
-  white-space: pre-line;
-}
-
-.sidebar-contact-item:hover { color: var(--accent); }
-
-.sidebar-contact-icon {
-  width: 20px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-}
-
-.sidebar-contact-item--static .sidebar-contact-icon {
-  margin-top: 1px;
-}
-
-.sidebar-cta-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 12px 20px;
-  background: var(--accent-dark);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  color: var(--white);
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background var(--ease), transform 0.15s ease;
-}
-
-.sidebar-cta-btn:hover {
-  background: var(--accent-hover);
-  transform: translateY(-2px);
-}
-
-/* ── FAQ main column ─────────────────────────────────────────── */
 .faq-main {
   padding: 0;
   min-width: 0;
 }
 
-.faq-section-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 24px;
+/* "Not found?" under the questions: title + the main button of the web */
+.faq-more {
+  margin-top: var(--head-gap);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.faq-more-title {
+  margin: 0;
+  font-family: 'Poppins', var(--ff-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.faq-more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  background: var(--accent-dark);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--white);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--ease), transform 0.15s ease;
+}
+
+.faq-more-btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+}
+
+.faq-more-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 /* Empty state – category without questions */
@@ -299,29 +223,6 @@
 /* ═══════════════════════════════════════════════════════════════
    RESPONSIVE
    ═══════════════════════════════════════════════════════════════ */
-
-/* Below 1100px: hide sidebar, show extra blocks after the accordion */
-@media (max-width: 1100px) {
-  .faq-layout {
-    grid-template-columns: 1fr;
-    grid-template-areas: "main";
-  }
-
-  .sidebar-cta-btn {
-    width: 200px;
-  }
-
-  .faq-sidebar { display: none; }
-
-  .faq-main { grid-area: main; }
-
-  .faq-mobile-extras {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin-top: var(--head-gap);
-  }
-}
 
 @media (max-width: 860px) {
   .cta-row { flex-direction: column; }

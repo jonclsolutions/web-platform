@@ -22,15 +22,13 @@
         "question_6": "Czy modyfikujecie również gotowe aplikacje?",
         "answer_6": "Tak, nie zawsze musimy zaczynać od zera. Często pracujemy nad modyfikacjami i ulepszeniami istniejących aplikacji lub stron internetowych. Może chodzić o rozbudowę funkcjonalności, odświeżenie przestarzałego wyglądu, zwiększenie szybkości i wydajności, poprawę bezpieczeństwa czy dodanie integracji z innymi systemami. Jeśli masz projekt, który już działa, ale wymaga przeniesienia na wyższy poziom, możemy go przejąć, przeanalizować jego stan i zaproponować najlepszą drogę do jego ulepszenia.",
         "hero_eyebrow": "Wszystko, co musisz wiedzieć",
-        "hero_sub": "Nie znalazłeś odpowiedzi? Napisz do nas — zazwyczaj odpowiadamy w ciągu 48 godzin.",
+        "hero_sub": "Odpowiedzi na najczęstsze pytania o rozwój, ceny i współpracę.",
         "sidebar_eyebrow": "Kontakt bezpośredni",
         "sidebar_title": "Nie znalazłeś odpowiedzi?",
-        "sidebar_text": "Nasi specjaliści chętnie odpowiedzą na każde pytanie.",
         "sidebar_cta": "Napisz wiadomość",
         "stat_answers_label": "odpowiedzi",
         "stat_response_label": "maks. czas odpowiedzi",
         "stat_response_value": "48h",
-        "section_label": "Częste pytania",
         "cta_projects_prompt": "Chcesz zobaczyć nasze projekty?",
         "cta_projects_btn": "Referencje",
         "empty_state_text": "Dla tej kategorii nie mamy jeszcze żadnych pytań. Wybierz inną kategorię lub skontaktuj się z nami bezpośrednio."
@@ -372,6 +370,8 @@
             "lead": "Każdy system budujemy z naciskiem na bezpieczeństwo, wydajność i długoterminową trwałość. Oto, co otrzymujesz w standardzie.",
             "demo_video_label": "Prezentacja panelu administracyjnego",
             "demo_video_placeholder": "Wideo będzie wkrótce dostępne",
+            "demo_video_expand": "Powiększ wideo",
+            "demo_video_close": "Zamknij",
             "seo": {
                 "label": "Logowanie zdarzeń",
                 "desc": "Każda akcja we wszystkich częściach systemu jest rejestrowana na potrzeby ewentualnego audytu lub analizy."
@@ -621,6 +621,8 @@
         "brand_headline": "Współpracujmy\nrazem.",
         "brand_sub": "Chętnie wysłuchamy Twojego pomysłu — od pierwszej rozmowy po uruchomienie produktu.",
         "form_title": "Formularz zapytania",
+        "card_title": "Napisz do nas",
+        "attachment_add": "Dodaj załącznik",
         "labels": {
             "subject": "Temat",
             "email": "E-mail",

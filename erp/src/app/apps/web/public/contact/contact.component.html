@@ -65,78 +65,73 @@
 
 <main class="panel-right">
 
+<!--
+  @component: enquiry card
+  @description: The form in one card (design A of 2026-12): title, topic as chips (radio buttons),
+    fields with their labels inside the box, attachments behind a link (the uploader stays in the
+    page when hidden, so no file is lost), consent and the send button.
+    After sending, the thank-you text takes the place of the form in the same card.
+-->
+<div class="form-card" appReveal [revealDelay]="0.25">
 @if (!isSubmitted()) {
 
-<div class="form-wrapper" appReveal [revealDelay]="0.25">
+<!-- Texts of release 0495 fall back to the older ones until `translations:sync` adds them. -->
+@if (t.card_title || t.form_title) {
+<div class="card-head">
+<h2 class="card-title">{{ t.card_title || t.form_title }}</h2>
+</div>
+}
+
 <form [formGroup]="contactForm" (ngSubmit)="onSubmit()" novalidate class="form-body">
 
-<div class="field-group">
-<label class="field-label" for="subject">{{ t.labels?.subject }}</label>
-<div class="select-wrap">
-<select id="subject" formControlName="subject" class="field-input"
-        [class.is-error]="fieldInvalid('subject')">
-<option value="" disabled>{{ t.options?.placeholder }}</option>
-<option value="new_project">{{ t.options?.new_project }}</option>
-<option value="support">{{ t.options?.support }}</option>
-<option value="careers">{{ t.options?.careers }}</option>
-<option value="other">{{ t.options?.other }}</option>
-</select>
-<span class="select-arrow" aria-hidden="true">↓</span>
+<fieldset class="topic-field">
+<legend class="field-label">{{ t.labels?.subject }}</legend>
+<div class="topic-chips" role="radiogroup" [attr.aria-label]="t.labels?.subject">
+@for (topic of topics; track topic) {
+<label class="topic-chip">
+<input type="radio" class="topic-input" formControlName="subject" [value]="topic" [attr.value]="topic" name="subject">
+<span class="topic-text">{{ t.options?.[topic] }}</span>
+</label>
+}
 </div>
 @if (fieldInvalid('subject')) {
 <span class="field-error">{{ t.errors?.subject_required }}</span>
 }
-</div>
+</fieldset>
 
 <div class="field-row">
 <div class="field-group">
-<label class="field-label" for="email">
-                {{ t.labels?.email }} <span class="req">*</span>
-</label>
-<input
-id="email"
-type="email"
-formControlName="email"
-[placeholder]="t.placeholders?.email"
-class="field-input"
-[class.is-error]="fieldInvalid('email')"
-autocomplete="email">
+<div class="fbox" [class.is-error]="fieldInvalid('email')">
+<label class="fbox-label" for="email">{{ t.labels?.email }} <span class="req">*</span></label>
+<input id="email" type="email" formControlName="email" [placeholder]="t.placeholders?.email"
+       class="fbox-input" autocomplete="email" [attr.aria-invalid]="fieldInvalid('email')">
+</div>
 @if (fieldInvalid('email')) {
 <span class="field-error">{{ t.errors?.email_invalid }}</span>
-              }
+}
 </div>
 
 <div class="field-group">
-<label class="field-label" for="phone">{{ t.labels?.phone }}</label>
-<input
-id="phone"
-type="tel"
-formControlName="phone"
-[placeholder]="t.placeholders?.phone"
-[attr.maxlength]="phoneMaxLength"
-class="field-input"
-[class.is-error]="fieldInvalid('phone')"
-autocomplete="tel">
+<div class="fbox" [class.is-error]="fieldInvalid('phone')">
+<label class="fbox-label" for="phone">{{ t.labels?.phone }}</label>
+<input id="phone" type="tel" formControlName="phone" [placeholder]="t.placeholders?.phone"
+       [attr.maxlength]="phoneMaxLength" class="fbox-input" autocomplete="tel" [attr.aria-invalid]="fieldInvalid('phone')">
+</div>
 @if (fieldInvalid('phone')) {
 <span class="field-error">
 @if (contactForm.get('phone')?.hasError('pattern') || contactForm.get('phone')?.hasError('server')) { {{ t.errors?.phone_pattern }} }
 @else if (contactForm.get('phone')?.hasError('maxlength')) { {{ t.errors?.phone_max }} }
 </span>
-              }
+}
 </div>
 </div>
-          <div class="field-group">
-<label class="field-label" for="message">
-              {{ t.labels?.message }} <span class="req">*</span>
-</label>
-<textarea
-id="message"
-formControlName="message"
-rows="5"
-[placeholder]="t.placeholders?.message"
-class="field-input textarea"
-[class.is-error]="fieldInvalid('message')">
-</textarea>
+
+<div class="field-group">
+<div class="fbox fbox--area" [class.is-error]="fieldInvalid('message')">
+<label class="fbox-label" for="message">{{ t.labels?.message }} <span class="req">*</span></label>
+<textarea id="message" formControlName="message" rows="5" [placeholder]="t.placeholders?.message"
+          class="fbox-input fbox-textarea" [attr.aria-invalid]="fieldInvalid('message')"></textarea>
+</div>
 @if (fieldInvalid('message')) {
 <span class="field-error">
 @if (contactForm.get('message')?.hasError('required')) { {{ t.errors?.message_required }} }
@@ -144,10 +139,31 @@ class="field-input textarea"
 @else if (contactForm.get('message')?.hasError('maxlength')) { {{ t.errors?.message_maxlength }} }
 @else if (contactForm.get('message')?.hasError('server')) { {{ t.errors?.field_invalid }} }
 </span>
-            }
+}
 </div>
 
-<div class="field-group">
+<div class="extras-row">
+@if (!attachmentsOpen) {
+<button type="button" class="attach-toggle" (click)="attachmentsOpen = true" aria-controls="contact-attachments" [attr.aria-expanded]="attachmentsOpen">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+</svg>
+<span>{{ t.attachment_add || t.labels?.attachment }}</span>
+</button>
+}
+<label class="checkbox-label" [class.is-error]="fieldInvalid('gdpr')">
+<input type="checkbox" formControlName="gdpr" class="checkbox-input">
+<span class="checkbox-box" aria-hidden="true"></span>
+<span class="checkbox-text">
+{{ t.labels?.gdpr_consent }}
+<a routerLink="/privacy-policy" target="_blank" rel="noopener" class="gdpr-link">{{ t.labels?.gdpr_link }}</a>
+<span class="req"> *</span>
+</span>
+</label>
+</div>
+
+<!-- Hidden (not removed) until opened: the uploader keeps its files. -->
+<div class="field-group attachments" id="contact-attachments" [hidden]="!attachmentsOpen">
 <app-multi-file-upload
   [label]="t.labels?.attachment"
   [maxFiles]="attachmentRules?.max_files ?? 10"
@@ -158,17 +174,6 @@ class="field-input textarea"
   (filesChanged)="onFilesChanged($event)">
 </app-multi-file-upload>
 </div>
-          <div class="gdpr-row">
-<label class="checkbox-label" [class.is-error]="fieldInvalid('gdpr')">
-<input type="checkbox" formControlName="gdpr" class="checkbox-input">
-<span class="checkbox-box" aria-hidden="true"></span>
-<span class="checkbox-text">
-                {{ t.labels?.gdpr_consent }}
-<a routerLink="/privacy-policy" target="_blank" rel="noopener" class="gdpr-link">{{ t.labels?.gdpr_link }}</a>
-<span class="req"> *</span>
-</span>
-</label>
-</div>
 
 <app-captcha [loadErrorText]="t.errors?.captcha_load" />
 
@@ -177,33 +182,32 @@ class="field-input textarea"
 <p class="submit-error" role="alert">{{ submitError() }}</p>
 }
 
-<button
-type="submit"
-class="submit-btn"
-[class.submit-btn--loading]="isLoading()"
-[disabled]="contactForm.invalid || isLoading()">
+<button type="submit" class="submit-btn" [class.submit-btn--loading]="isLoading()" [disabled]="contactForm.invalid || isLoading()">
 @if (isLoading()) {
 <span class="spinner" aria-hidden="true"></span>
 <span>{{ t.buttons?.sending }}</span>
-            } @else {
+} @else {
 <span>{{ t.buttons?.send }}</span>
-
-            }
+<svg class="submit-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 12h14M13 6l6 6-6 6"/>
+</svg>
+}
 </button>
 
+
 </form>
-</div>
 
-    } @else {
+} @else {
 
-<div class="success-panel">
+<div class="success-panel" role="status">
 <div class="success-icon" aria-hidden="true">✓</div>
 <h2 class="success-title">{{ t.thank_you?.title }}</h2>
 <p class="success-text">{{ t.thank_you?.text }}</p>
 <a routerLink="/home" class="back-btn">{{ t.buttons?.go_home }}</a>
 </div>
 
-    }
+}
+</div>
 
 </main>
 

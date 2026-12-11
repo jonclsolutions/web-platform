@@ -4,8 +4,10 @@
  * @project JS web-platform
  * @author JS
  * @created 2025
- * @description FAQ page: category tabs and the questions of the chosen category (accordion),
- * a contact card. The categories and questions come from the database (admin: web/edit-website,
+ * @description FAQ page: category tabs and the questions of the chosen category (accordion) in
+ * one centred column, then a short "not found?" block linking the contact page (the contact
+ * details themselves are only in the footer - no sidebar since 2026-12).
+ * The categories and questions come from the database (admin: web/edit-website,
  * tab FAQ) in all languages; the static texts of the page from the `faq` translations.
  * @note A text missing in the current language shows 'Cannot load text' (WebContentService).
  * Answers are plain text - their line breaks are kept (CSS `white-space: pre-line`), never HTML.
@@ -40,7 +42,6 @@ import { RevealTextDirective } from '../motion/reveal-text.directive';
 export class FaqComponent extends BasePublicComponent {
 
   protected readonly translationKey = 'faq';
-  protected override readonly loadSiteSettings = true;
 
   /** Category shown (id of the tab); the first one when none / an unknown one is chosen. */
   activeCategory = '';

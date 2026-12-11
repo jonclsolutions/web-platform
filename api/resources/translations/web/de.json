@@ -22,15 +22,13 @@
         "question_6": "Passen Sie auch bestehende Anwendungen an?",
         "answer_6": "Ja, wir müssen nicht immer bei null anfangen. Oft arbeiten wir auch an Anpassungen und Verbesserungen bestehender Anwendungen oder Websites. Dabei kann es um die Erweiterung von Funktionen, die Modernisierung eines veralteten Designs, die Steigerung von Geschwindigkeit und Leistung, die Verbesserung der Sicherheit oder die Integration weiterer Systeme gehen. Wenn Sie ein Projekt haben, das bereits funktioniert, aber auf die nächste Stufe gebracht werden muss, können wir es übernehmen, seinen Zustand analysieren und den besten Weg zu seiner Verbesserung vorschlagen.",
         "hero_eyebrow": "Alles, was Sie wissen müssen",
-        "hero_sub": "Keine Antwort gefunden? Schreiben Sie uns — wir antworten in der Regel innerhalb von 48 Stunden.",
+        "hero_sub": "Antworten auf die häufigsten Fragen zu Entwicklung, Preisen und Zusammenarbeit.",
         "sidebar_eyebrow": "Direkter Kontakt",
         "sidebar_title": "Keine Antwort gefunden?",
-        "sidebar_text": "Unsere Spezialisten beantworten gerne jede Frage.",
         "sidebar_cta": "Nachricht schreiben",
         "stat_answers_label": "Antworten",
         "stat_response_label": "max. Reaktionszeit",
         "stat_response_value": "48h",
-        "section_label": "Häufige Fragen",
         "cta_projects_prompt": "Möchten Sie unsere Projekte sehen?",
         "cta_projects_btn": "Referenzen",
         "empty_state_text": "Für diese Kategorie haben wir noch keine Fragen. Versuchen Sie eine andere Kategorie oder kontaktieren Sie uns direkt."
@@ -372,6 +370,8 @@
             "lead": "Jedes System bauen wir mit Fokus auf Sicherheit, Leistung und langfristige Nachhaltigkeit. Das erhalten Sie standardmäßig.",
             "demo_video_label": "Demo der Administrationsoberfläche",
             "demo_video_placeholder": "Video in Kürze verfügbar",
+            "demo_video_expand": "Video vergrößern",
+            "demo_video_close": "Schließen",
             "seo": {
                 "label": "Protokollierung",
                 "desc": "Jede Aktion in allen Teilen des Systems wird für ein mögliches Audit oder eine Analyse aufgezeichnet."
@@ -621,6 +621,8 @@
         "brand_headline": "Lassen Sie uns\nzusammenarbeiten.",
         "brand_sub": "Wir hören uns gerne Ihre Idee an — vom ersten Gespräch bis zum Produktstart.",
         "form_title": "Anfrageformular",
+        "card_title": "Schreiben Sie uns",
+        "attachment_add": "Anhang hinzufügen",
         "labels": {
             "subject": "Thema",
             "email": "E-Mail",

@@ -34,10 +34,11 @@ final class MediaSlot
     public const IMAGE_MAX_KB = 10240;
 
     /**
-     * @description Largest video upload by default (KB) - 20 MB, the limit of the server
-     *   (deploy/docker/php/zz-app.ini upload_max_filesize 20M, post_max_size 25M with the poster).
+     * @description Largest video upload by default (KB) - 100 MB, the limit of the server
+     *   (deploy/docker/php/zz-app.ini upload_max_filesize 100M, post_max_size 110M with the poster;
+     *   Caddy lets 110 MB through only to POST /api/media/*, every other request stays at 26 MB).
      */
-    public const VIDEO_MAX_KB = 20480;
+    public const VIDEO_MAX_KB = 102400;
 
     /** @description Largest poster image of a video (KB) - with the video within post_max_size. */
     public const POSTER_MAX_KB = 5120;

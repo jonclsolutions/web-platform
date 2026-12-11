@@ -1,6 +1,36 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "FAQ page: the questions are one centred column without the contact sidebar; under them one short block links the contact page, and the subtitle no longer repeats the contact."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: the play button of the demo video is bigger and nearly opaque, so it is plain at once that the picture is a video."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Media of the public pages: a video can now be up to 100 MB (was 20 MB)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Contact page: the enquiry form is now one card - the topic is picked with chips instead of a list, the labels stay inside the fields, and attachments open from a link."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: the playing demo video can be enlarged - it opens over the page at 80 % of the screen (almost the full width on phones) and closes with the cross at the top right, Esc or a click beside it."
+        },
+        {
             "type": "fixed",
             "area": "web",
             "part": "public",

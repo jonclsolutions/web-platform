@@ -115,7 +115,7 @@
   stranu a 40 Mpx – ověřené před dekódováním (`MediaImage`, proti volné paměti PHP; u velkého
   obrázku se limit toho požadavku zvedne na 512 MB, `config('media.process_memory_mb')`), animované
   obrázky a SVG se odmítnou, fotky z telefonu se natočí, překódují na WebP bez metadat. Videa MP4 /
-  WebM do 20 MB: GPS, zařízení, název a časy nahrávání se přepíšou na místě (`MediaVideo`, bez
+  WebM do 100 MB: GPS, zařízení, název a časy nahrávání se přepíšou na místě (`MediaVideo`, bez
   ffmpeg); soubor, který nejde projít, se odmítne. Veřejný disk (`media/`), náhodné názvy; neúspěšné
   uložení smaže své soubory a `storage:prune-orphans` odstraní soubory bez řádku `core_media`.
   Odmítnutí jsou 422 s `error_code` (`MEDIA_*`), který přeloží administrace.

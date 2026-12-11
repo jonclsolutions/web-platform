@@ -22,15 +22,13 @@
         "question_6": "Upravujete i hotové aplikace?",
         "answer_6": "Ano, nemusíme vždy začínat úplně od začátku. Často pracujeme i na úpravách a vylepšeních existujících aplikací nebo webů. Může jít o rozšíření funkcionalit, modernizaci zastaralého vzhledu, zvýšení rychlosti a výkonu, zlepšení zabezpečení nebo třeba přidání integrací s dalšími systémy. Pokud máte projekt, který už funguje, ale potřebuje posunout na vyšší úroveň, dokážeme ho převzít, zanalyzovat jeho stav a navrhnout nejlepší cestu k jeho zlepšení.",
         "hero_eyebrow": "Vše, co potřebujete vědět",
-        "hero_sub": "Nenašli jste odpověď? Napište nám — obvykle odpovídáme do 48 hodin.",
+        "hero_sub": "Odpovědi na nejčastější dotazy k vývoji, cenám a spolupráci.",
         "sidebar_eyebrow": "Přímý kontakt",
         "sidebar_title": "Nenašli jste odpověď?",
-        "sidebar_text": "Naši specialisté jsou připraveni zodpovědět jakýkoli dotaz.",
         "sidebar_cta": "Napsat zprávu",
         "stat_answers_label": "odpovědí",
         "stat_response_label": "max. odezva",
         "stat_response_value": "48h",
-        "section_label": "Časté dotazy",
         "cta_projects_prompt": "Chcete vidět naše projekty?",
         "cta_projects_btn": "Reference",
         "empty_state_text": "Pro tuto kategorii zatím nemáme žádné otázky. Zkuste jinou kategorii, nebo se nám ozvěte přímo."
@@ -372,6 +370,8 @@
             "lead": "Každý systém stavíme s důrazem na bezpečnost, výkon a dlouhodobou udržitelnost. Tady je co dostanete jako standard.",
             "demo_video_label": "Ukázka administračního rozhraní",
             "demo_video_placeholder": "Video bude brzy k dispozici",
+            "demo_video_expand": "Zvětšit video",
+            "demo_video_close": "Zavřít",
             "seo": {
                 "label": "Logování",
                 "desc": "Každá akce ve všech částech systému je zaznamenána pro případný audit nebo analýzu."
@@ -621,6 +621,8 @@
         "brand_headline": "Pojďme\nspolupracovat.",
         "brand_sub": "Rádi si vyslechneme váš nápad — od prvního hovoru po spuštění produktu.",
         "form_title": "Poptávkový formulář",
+        "card_title": "Napište nám",
+        "attachment_add": "Přidat přílohu",
         "labels": {
             "subject": "Téma",
             "email": "E-mail",
