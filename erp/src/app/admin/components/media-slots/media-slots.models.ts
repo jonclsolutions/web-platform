@@ -31,6 +31,8 @@ export interface MediaSlotInfo {
   crop?: 'center' | 'top';
   /** Widest stored width (px) - a larger image is scaled down to it in the browser before the upload. */
   max_width?: number;
+  /** Stored lossless (screenshots): a scaled image is sent as PNG, never as a lossy WebP. */
+  lossless?: boolean;
   /** Stored medium, null = the default. */
   media: MediaPayload | null;
 }
@@ -155,6 +157,8 @@ export interface MediaImageBox {
   width: number;
   height: number;
   maxWidth: number;
+  /** Keep the image lossless (PNG) when it is scaled - the server stores it as lossless WebP. */
+  lossless?: boolean;
 }
 
 /**
@@ -174,7 +178,7 @@ export function mediaScaledSize(size: MediaImageSize, box: MediaImageBox): Media
 /**
  * @description Prepares a chosen image for the upload: a larger one is scaled down to the size the
  *   page needs (mediaScaledSize) and encoded as WebP in high quality (JPEG / PNG where the browser
- *   cannot encode WebP); one that fits is sent as it is. Large photos and wallpapers then upload in
+ *   cannot encode WebP; PNG for a lossless place - screenshots); one that fits is sent as it is. Large photos and wallpapers then upload in
  *   seconds and the server never has to decode tens of megapixels.
  * @param file Chosen image.
  * @param size Its size (readImageSize).
@@ -189,6 +193,13 @@ export async function prepareMediaImage(file: File, size: MediaImageSize, box: M
   const image = await loadImage(file);
   if (!image) return null;
   const canvas = drawScaled(image, target);
+  if (box.lossless) {
+    // a screenshot: lossless PNG (a lossy step here would blur its text before the server)
+    const blob = await canvasBlob(canvas, 'image/png', 1);
+    return blob && blob.size <= limit
+      ? new File([blob], `${file.name.replace(/\.[^.]+$/, '') || 'image'}.png`, { type: 'image/png' })
+      : null;
+  }
   const fallback = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
   for (const quality of PREPARE_QUALITIES) {
     let blob = await canvasBlob(canvas, 'image/webp', quality);

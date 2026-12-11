@@ -194,7 +194,8 @@ final class WebApp extends AppManifest
      *   the part of an image of another shape the page keeps (the hero: its top).
      */
     public const MEDIA_SLOTS = [
-        'home.hero' => ['type' => 'image', 'page' => 'home', 'width' => 1600, 'height' => 971, 'widths' => [800, 1600, 2400], 'crop' => 'top', 'default' => 'assets/images/home/dashboard_sc_desktop-1600.webp'],
+        // a screenshot of the administration: lossless (sharp text), 2720 = the 1360 px frame on a 2x screen
+        'home.hero' => ['type' => 'image', 'page' => 'home', 'width' => 1600, 'height' => 971, 'widths' => [800, 1600, 2720], 'crop' => 'top', 'lossless' => true, 'default' => 'assets/images/home/dashboard_sc_desktop-1600.webp'],
         // the frame of the story images is 3:4, at most 260 px wide (780 px = 3× for sharp phones)
         'home.story_1' => ['type' => 'image', 'page' => 'home', 'width' => 780, 'height' => 1040, 'widths' => [400, 780], 'default' => 'assets/images/home/graphs_1.png'],
         'home.story_2' => ['type' => 'image', 'page' => 'home', 'width' => 780, 'height' => 1040, 'widths' => [400, 780], 'default' => 'assets/images/home/stats_1.png'],

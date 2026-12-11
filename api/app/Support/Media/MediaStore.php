@@ -42,7 +42,7 @@ final class MediaStore
     /** @description Folder of the media on DISK (`media/{module}/…`). */
     public const FOLDER = 'media';
 
-    /** @description WebP quality of the stored images. */
+    /** @description WebP quality of the stored images (a lossless slot: IMG_WEBP_LOSSLESS). */
     private const QUALITY = 82;
 
     /**
@@ -83,7 +83,7 @@ final class MediaStore
                 if (isset($variants[$target])) {
                     continue;
                 }
-                [$binary] = self::webp($source, $target);
+                [$binary] = self::webp($source, $target, $slot->lossless);
                 $path = "{$base}-{$target}.webp";
                 Storage::disk(self::DISK)->put($path, $binary);
                 $variants[$target] = $path;
@@ -343,9 +343,10 @@ final class MediaStore
      * @description Scales an image to a width (aspect ratio kept) and encodes it as WebP.
      * @param \GdImage $source Decoded image.
      * @param int $width Target width (px, at most the width of the source).
+     * @param bool $lossless Lossless WebP (a slot for screenshots) instead of QUALITY.
      * @return array{0: string, 1: int} WebP binary and its height.
      */
-    private static function webp(\GdImage $source, int $width): array
+    private static function webp(\GdImage $source, int $width, bool $lossless = false): array
     {
         $sourceWidth = imagesx($source);
         $sourceHeight = imagesy($source);
@@ -358,7 +359,7 @@ final class MediaStore
         imagefill($target, 0, 0, imagecolorallocatealpha($target, 0, 0, 0, 127));
         imagecopyresampled($target, $source, 0, 0, 0, 0, $width, $height, $sourceWidth, $sourceHeight);
         ob_start();
-        imagewebp($target, null, self::QUALITY);
+        imagewebp($target, null, $lossless ? IMG_WEBP_LOSSLESS : self::QUALITY);
         $binary = (string) ob_get_clean();
         imagedestroy($target);
 

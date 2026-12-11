@@ -35,7 +35,7 @@ final class MediaGalleryApp extends AppManifest
         'home.hero' => ['type' => 'image', 'page' => 'home', 'width' => 1600, 'height' => 971, 'widths' => [800, 1600, 2400], 'crop' => 'top', 'default' => 'assets/images/home/hero.webp'],
         'home.story_1' => ['type' => 'image', 'page' => 'home', 'width' => 780, 'height' => 1040, 'widths' => [400, 780], 'default' => 'assets/images/home/story.png'],
         'home.demo_video' => ['type' => 'video', 'page' => 'home', 'width' => 1280, 'height' => 720, 'default' => null],
-        'services.main' => ['type' => 'image', 'page' => 'services', 'width' => 1600, 'height' => 700, 'widths' => [800, 1600], 'default' => 'assets/images/services/main.svg'],
+        'services.main' => ['type' => 'image', 'page' => 'services', 'width' => 1600, 'height' => 700, 'widths' => [800, 1600], 'lossless' => true, 'default' => 'assets/images/services/main.svg'],
     ];
 
     /**

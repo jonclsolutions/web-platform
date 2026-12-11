@@ -48,6 +48,10 @@ jiné aplikace – e-shop běží dál na `/shop`, jen na něj hlavička ani pat
 - Napojení na core (`WebApp`): údržba (`availability()`), retence, kalendář, upozornění, historie
   záznamů, uploady, texty po jazycích (`translationPermission()`, `languageDeleted()`,
   `contentMissing()`), média (`mediaSlots()`), stránky pro vložené prvky (`embedPages()`), sitemap.
+- **Snímek administrace na homepage** (`home.hero`) se ukládá **bezztrátově** (`'lossless' => true`:
+  WebP lossless na serveru, PNG při zmenšení v prohlížeči) v šířkách 800 / 1600 / 2720 px (2720 =
+  rámeček 1360 px na 2× displeji). Ztrátové WebP rozmazávalo drobný text snímků; fotky zůstávají
+  ztrátové (mnohem menší soubory). Nahrávej snímek aspoň 2720 px široký.
 - **Veřejná znalostní báze – obsah o provozu platformy** (`WebKbSystemContent`, 2026-12):
   monitoring, aktualizace, kontroly zranitelností, zálohy, bezpečnostní monitoring, přístup,
   záznam změn, GDPR a server – 9 bloků se 4 podbloky, bez obrázků (obrázky nahrazených bloků

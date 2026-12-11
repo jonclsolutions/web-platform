@@ -213,7 +213,12 @@ export class MediaSlotCardComponent {
       return null;
     }
     if (!(await this.shapeAccepted(size))) return null;
-    const box = { width: this.slot.width, height: this.slot.height, maxWidth: kind === 'poster' ? this.slot.width : (this.slot.max_width ?? this.slot.width) };
+    const box = {
+      width: this.slot.width,
+      height: this.slot.height,
+      maxWidth: kind === 'poster' ? this.slot.width : (this.slot.max_width ?? this.slot.width),
+      lossless: kind !== 'poster' && this.slot.lossless === true,
+    };
     const maxKb = kind === 'poster' ? MEDIA_POSTER_MAX_KB : this.slot.max_kb;
     this.busy = true;
     this.cd.markForCheck();

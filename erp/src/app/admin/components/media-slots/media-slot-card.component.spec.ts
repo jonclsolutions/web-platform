@@ -225,6 +225,23 @@ describe('MediaSlotCardComponent', () => {
   }, 20_000);
 
   /**
+   * @description A lossless slot (screenshots) scales a large image down as a PNG - never a lossy
+   *   WebP that would blur its text before the server stores it lossless.
+   * @input A slot 400×243, max_width 600, lossless: PNG 960×583.
+   * @output uploaded image/png 600×365, name *.png.
+   */
+  it('keeps a scaled image lossless for a lossless slot', async () => {
+    component.slot = slot({ width: 400, height: 243, max_width: 600, lossless: true });
+    ctx.dataHandler.uploadWithProgress.and.returnValue(of({ done: { media: stored } }) as any);
+    await choose(await png(960, 583), 'image');
+    const sent = (ctx.dataHandler.uploadWithProgress.calls.mostRecent().args[1] as FormData).get('file') as File;
+    expect(sent.type).toBe('image/png');
+    expect(sent.name).toMatch(/\.png$/);
+    const bitmap = await createImageBitmap(sent);
+    expect([bitmap.width, bitmap.height]).toEqual([600, 365]);
+  }, 20_000);
+
+  /**
    * @description A video slot: the poster of a stored video goes as "poster" (read as an image
    *   first); the preview plays the stored video with its poster in the 16:9 frame; the note says
    *   the metadata of a video is removed. Without a video and a default the state is "no video".

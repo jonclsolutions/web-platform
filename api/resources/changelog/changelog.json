@@ -1,5 +1,12 @@
 {
-    "unreleased": [],
+    "unreleased": [
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: the uploaded screenshot of the administration stays sharp - it is stored lossless and in a 2720 px width for high-density screens (upload it again)."
+        }
+    ],
     "releases": [
         {
             "version": "v2026.12.3",

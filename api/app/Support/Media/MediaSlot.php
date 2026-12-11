@@ -56,6 +56,9 @@ final class MediaSlot
      * @param string|null $default Default file of the page (frontend asset), null = nothing (a placeholder).
      * @param string $crop Which part of an image of another shape the page keeps: center | top
      *   (the CSS object-position of the page; the admin previews the same crop).
+     * @param bool $lossless Store the image as lossless WebP (declaration `'lossless' => true`) -
+     *   for screenshots of an interface, whose small text and thin lines a lossy encoding blurs;
+     *   photos stay lossy (much smaller files).
      */
     private function __construct(
         public readonly string $key,
@@ -67,6 +70,7 @@ final class MediaSlot
         public readonly int $maxKb,
         public readonly ?string $default,
         public readonly string $crop = 'center',
+        public readonly bool $lossless = false,
     ) {}
 
     /**
@@ -97,6 +101,7 @@ final class MediaSlot
             (int) ($definition['max_kb'] ?? ($type === self::VIDEO ? self::VIDEO_MAX_KB : self::IMAGE_MAX_KB)),
             isset($definition['default']) ? (string) $definition['default'] : null,
             ($definition['crop'] ?? 'center') === 'top' ? 'top' : 'center',
+            $type === self::IMAGE && ($definition['lossless'] ?? false) === true,
         );
     }
 
@@ -115,6 +120,8 @@ final class MediaSlot
             'max_kb' => $this->maxKb,
             'default' => $this->default,
             'crop' => $this->crop,
+            // the admin keeps a scaled image lossless too (PNG instead of a lossy WebP)
+            'lossless' => $this->lossless,
             // the widest stored width - the admin scales a larger image down to it before the upload
             'max_width' => $this->type === self::IMAGE ? (int) max($this->widths ?: [$this->width]) : $this->width,
         ];

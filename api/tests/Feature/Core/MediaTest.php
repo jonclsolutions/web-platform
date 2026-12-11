@@ -77,7 +77,7 @@ class MediaTest extends TestCase
         $index = $this->getJson('/api/media/gallery')->assertOk();
         $this->assertCount(4, $index->json('data.slots'));
         $this->assertSame(['key' => 'home.hero', 'type' => 'image', 'page' => 'home', 'width' => 1600, 'height' => 971, 'max_kb' => 10240,
-            'default' => 'assets/images/home/hero.webp', 'crop' => 'top', 'max_width' => 2400, 'media' => null], $index->json('data.slots.0'));
+            'default' => 'assets/images/home/hero.webp', 'crop' => 'top', 'lossless' => false, 'max_width' => 2400, 'media' => null], $index->json('data.slots.0'));
         $this->assertSame('center', $index->json('data.slots.1.crop'));
         $this->assertTrue($index->json('data.can_update'));
 
@@ -98,6 +98,28 @@ class MediaTest extends TestCase
         $this->assertSame($second['path'], $this->getJson('/api/public/media/gallery')->assertOk()->json('data')['home.hero']['path']);
         $this->assertSame(1, CoreMedia::count());
         $this->assertTrue(CoreLog::where('description', "Uploaded the image of the media slot 'home.hero'")->exists());
+    }
+
+    /**
+     * @description A slot declared `lossless` (screenshots) stores lossless WebP; an ordinary slot
+     *   a lossy one; the admin learns which (to keep a scaled image lossless too).
+     * @input services.main (lossless) and home.hero (lossy) - the same 1600×700 PNG.
+     * @output services.main: lossless true, files with the VP8L chunk; home.hero: no VP8L chunk.
+     */
+    public function test_a_lossless_slot_stores_lossless_webp(): void
+    {
+        $this->signIn($this->userWith([MediaGalleryApp::UPDATE]));
+        $slots = collect($this->getJson('/api/media/gallery')->assertOk()->json('data.slots'))->keyBy('key');
+        $this->assertTrue($slots['services.main']['lossless']);
+        $this->assertFalse($slots['home.hero']['lossless']);
+
+        $chunk = fn (string $path) => substr((string) Storage::disk('public')->get($path), 12, 4);
+        $lossless = $this->post('/api/media/gallery/services.main', ['file' => $this->png(1600, 700)])->assertOk()->json('data.media');
+        foreach ($lossless['variants'] as $variant) {
+            $this->assertSame('VP8L', $chunk($variant['path']), 'lossless WebP');
+        }
+        $lossy = $this->post('/api/media/gallery/home.hero', ['file' => $this->png(1600, 700)])->assertOk()->json('data.media');
+        $this->assertNotSame('VP8L', $chunk($lossy['path']));
     }
 
     /**
