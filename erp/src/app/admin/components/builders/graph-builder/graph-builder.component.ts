@@ -73,7 +73,8 @@ interface BucketDescriptor {
   date: Date;
 }
 
-/** Own (non-Chart.js) legend - "colored dot + text" - only for categoryTrend. */
+/** Own (non-Chart.js) legend - "colored dot + text" - for categoryTrend, and for the value
+ *  charts (distribution) on a phone. */
 interface LegendItem {
   label: string;
   color: string;
@@ -158,6 +159,60 @@ function tokenColor(name: string, fallback: string): string {
 const CHART_LIGHT_DEFAULTS = { color: '#666', borderColor: 'rgba(0,0,0,0.1)' };
 
 /**
+ * Phone layout of the report (same breakpoint as the admin's phone CSS): the value charts
+ * draw no labels and show them in a colour legend under the chart instead.
+ */
+const PHONE_LAYOUT_QUERY = '(max-width: 640px)';
+/** A chart narrower than this (px, a phone) gets shorter axis labels. */
+const NARROW_CHART_WIDTH = 520;
+/** Longest axis / point label in characters - on a narrow and on a wide chart. */
+const AXIS_LABEL_MAX_CHARS = { narrow: 14, wide: 24 } as const;
+/** The count suffix of a distribution label, e.g. " (252×)" - kept when a label is shortened. */
+const COUNT_SUFFIX = /\s\(\d+×\)$/;
+
+/**
+ * @description Shortens a long chart label to `maxChars` characters with "…", so a long
+ * value name ("WebRawRequestCommission (Public) (252×)") does not squeeze the chart itself.
+ * The count suffix " (N×)" always stays whole; the full label is still in the tooltip.
+ * @param label Label as drawn by the chart.
+ * @param maxChars Longest result, suffix included (the name keeps at least 4 characters).
+ * @returns The label itself when short enough, else the shortened one.
+ */
+export function shortenChartLabel(label: string, maxChars: number): string {
+  const text = String(label ?? '');
+  if (text.length <= maxChars) return text;
+  const suffix = text.match(COUNT_SUFFIX)?.[0] ?? '';
+  const name = text.slice(0, text.length - suffix.length);
+  const keep = Math.max(4, maxChars - suffix.length - 1);
+  return name.length <= keep ? text : `${name.slice(0, keep).trimEnd()}…${suffix}`;
+}
+
+/**
+ * @description Shortens a label so it fits `maxWidth` pixels in the given canvas font
+ * (the callout labels of pie/doughnut/polarArea, drawn by `OUTSIDE_SLICE_LABELS_PLUGIN`).
+ * @param ctx Canvas context with the label font already set.
+ * @param label Full label.
+ * @param maxWidth Room for the label in px.
+ * @returns The label, shortened with "…" (count suffix kept) when it does not fit.
+ */
+function fitChartLabel(ctx: CanvasRenderingContext2D, label: string, maxWidth: number): string {
+  if (ctx.measureText(label).width <= maxWidth) return label;
+  for (let chars = label.length - 1; chars > 5; chars--) {
+    const shortened = shortenChartLabel(label, chars);
+    if (ctx.measureText(shortened).width <= maxWidth) return shortened;
+  }
+  return shortenChartLabel(label, 5);
+}
+
+/**
+ * @description Longest axis label for a chart of this width (see `AXIS_LABEL_MAX_CHARS`).
+ * @param chartWidth Width of the chart in px.
+ */
+function axisLabelMaxChars(chartWidth: number): number {
+  return chartWidth < NARROW_CHART_WIDTH ? AXIS_LABEL_MAX_CHARS.narrow : AXIS_LABEL_MAX_CHARS.wide;
+}
+
+/**
  * @description Custom Chart.js plugin drawing "leader line" callout labels OUTSIDE
  * pie/doughnut/polarArea slices instead of a bottom legend. Registered LOCALLY per
  * chart instance via `plugins: [...]` in `buildChartConfig()` (never globally), so it
@@ -235,7 +290,10 @@ const OUTSIDE_SLICE_LABELS_PLUGIN = {
 
       ctx.fillStyle = tokenColor('--color-zinc-900', '#18181b');
       ctx.textAlign = p.isRight ? 'left' : 'right';
-      ctx.fillText(labels[p.index] ?? '', p.endX + (p.isRight ? 4 : -4), p.endY);
+      // a long label is shortened to the room up to the edge of the chart (it was cut off there)
+      const textX = p.endX + (p.isRight ? 4 : -4);
+      const room = (p.isRight ? chart.width - textX : textX) - 2;
+      ctx.fillText(fitChartLabel(ctx, labels[p.index] ?? '', room), textX, p.endY);
     });
 
     ctx.restore();
@@ -346,6 +404,18 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
   private readonly uiTheme = inject(UiThemeService);
   /** Charts drawn for the PDF: no animation (captured at once). */
   private drawingForPdf = false;
+  /**
+   * Phone layout (`PHONE_LAYOUT_QUERY`): the value charts show their labels in a colour legend
+   * under the chart, not in the chart (long names squeezed it). Desktop draws them in the chart.
+   */
+  isPhoneLayout = false;
+  private phoneQuery: MediaQueryList | null = null;
+  /** Turning the phone / resizing the window across the breakpoint draws the charts again. */
+  private readonly onPhoneLayoutChange = (event: MediaQueryListEvent): void => {
+    this.isPhoneLayout = event.matches;
+    this.cd.markForCheck();
+    void this.renderCharts();
+  };
 
   constructor(private dataHandler: DataHandler, private cd: ChangeDetectorRef) {
     // After switching the admin language, forces the OnPush component to re-evaluate
@@ -400,6 +470,12 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
    *   "Generate report".
    */
   ngOnInit(): void {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      this.phoneQuery = window.matchMedia(PHONE_LAYOUT_QUERY);
+      this.isPhoneLayout = this.phoneQuery.matches;
+      this.phoneQuery.addEventListener('change', this.onPhoneLayoutChange);
+    }
+
     if (!this.dateFieldLabel) {
       this.dateFieldLabel = this.t('default_date_field_label');
     }
@@ -412,6 +488,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
   }
 
   ngOnDestroy(): void {
+    this.phoneQuery?.removeEventListener('change', this.onPhoneLayoutChange);
     this.destroyCharts();
     this.destroy$.next();
     this.destroy$.complete();
@@ -975,13 +1052,19 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
   }
 
   /**
-   * @description Own HTML legend - ONLY for `categoryTrend` (multi-color line chart, where
-   * "leader lines" to every point of every line would not be readable). `distribution`
-   * (pie / doughnut / polarArea) draws the labels into the canvas instead, with
-   * `OUTSIDE_SLICE_LABELS_PLUGIN`.
+   * @description Own HTML legend:
+   * - `categoryTrend` always (multi-color line chart, where "leader lines" to every point of
+   *   every line would not be readable);
+   * - `distribution` on a phone only (`isPhoneLayout`): the colour and the FULL name of every
+   *   value under the chart - the chart itself then draws no labels. On a desktop the value
+   *   chart draws its labels itself (axis / radar points / `OUTSIDE_SLICE_LABELS_PLUGIN`).
    */
   legendItemsFor(descriptor: ChartSectionDescriptor): LegendItem[] | null {
     if (descriptor.kind === 'categoryTrend') return descriptor.section.legendItems;
+    if (descriptor.kind === 'distribution' && this.isPhoneLayout) {
+      const { labels, colors } = descriptor.section;
+      return labels.map((label, i) => ({ label, color: colors[i] }));
+    }
     return null;
   }
 
@@ -1050,9 +1133,13 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
           ? this.withAlpha(section.colors, 0.55)
           : section.colors;
 
-        const usesOutsideLabels = section.chartType === 'pie' || section.chartType === 'doughnut' || section.chartType === 'polarArea';
+        // on a phone the labels are in the legend under the chart (see legendItemsFor)
+        const phone = this.isPhoneLayout;
+        const usesOutsideLabels = !phone && (section.chartType === 'pie' || section.chartType === 'doughnut' || section.chartType === 'polarArea');
 
         const options = this.baseChartOptions(scaleKind, true);
+        if (phone && options.scales?.x) options.scales.x.ticks.display = false;
+        if (phone && options.scales?.r) options.scales.r.pointLabels.display = false;
         if (usesOutsideLabels) {
           options.plugins.outsideLabels = { enabled: true, labels: section.labels, colors: section.colors };
           options.layout = { padding: { top: 16, bottom: 16, left: 96, right: 96 } };
@@ -1172,7 +1259,15 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
 
     if (scaleKind === 'linear') {
       base.scales = {
-        x: { ticks: { autoSkip: true, maxRotation: 55, minRotation: 0, font: { size: 10 } } },
+        x: {
+          ticks: {
+            autoSkip: true, maxRotation: 55, minRotation: 0, font: { size: 10 },
+            // long value names are shortened - otherwise the slanted labels take the height of the chart
+            callback(this: any, value: number | string): string {
+              return shortenChartLabel(String(this.getLabelForValue(Number(value))), axisLabelMaxChars(this.chart.width));
+            },
+          },
+        },
         y: {
           beginAtZero: true,
           title: { display: true, text: metricTitle ?? this.t('axis_count') },
@@ -1184,7 +1279,14 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
         r: {
           beginAtZero: true,
           z: 1,
-          pointLabels: { font: { size: 10 }, color: tokenColor('--color-zinc-900', '#18181b') },
+          pointLabels: {
+            font: { size: 10 },
+            color: tokenColor('--color-zinc-900', '#18181b'),
+            // long value names around a radar are shortened too (they squeezed the radar)
+            callback(this: any, label: string): string {
+              return shortenChartLabel(label, axisLabelMaxChars(this.chart.width));
+            },
+          },
           ticks: {
             z: 1,
             precision: 0,

@@ -19,7 +19,7 @@ import { jsPDF } from 'jspdf';  // same module instance as the component's dynam
 import { SimpleChange } from '@angular/core';
 import { of, throwError } from 'rxjs';
 
-import { GraphBuilderComponent } from './graph-builder.component';
+import { GraphBuilderComponent, shortenChartLabel } from './graph-builder.component';
 import { ScrollLockService } from '../../../../core/services/scroll-lock.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 
@@ -680,4 +680,67 @@ describe('GraphBuilderComponent', () => {
     await generate();
     expect((component as any).reportFilename).toBe('report-poptavky-zadosti-graph-builder.filename_no_date_range');
   });
+
+  /**
+   * @description A long value name is shortened on the chart axes, the count stays whole.
+   * @input  'WebRawRequestCommission (Public) (252×)' at 14 and 24 characters; a short label.
+   * @output 'WebRaw… (252×)' / 'WebRawRequestCom… (252×)' (never longer than the limit);
+   *   'Open (2×)' unchanged; a label without a count gets '…' only.
+   */
+  it('shortens long chart labels and keeps the count', () => {
+    const long = 'WebRawRequestCommission (Public) (252×)';
+    expect(shortenChartLabel(long, 14)).toBe('WebRaw… (252×)');
+    expect(shortenChartLabel(long, 24)).toBe('WebRawRequestCom… (252×)');
+    expect(shortenChartLabel(long, 14).length).toBeLessThanOrEqual(14);
+    expect(shortenChartLabel('Open (2×)', 14)).toBe('Open (2×)');
+    expect(shortenChartLabel('Unauthorized maintenance toggle attempt', 14)).toBe('Unauthorized…');
+  });
+
+  /**
+   * @description The x axis of a bar chart draws the shortened label (the tooltip keeps the
+   *   full one).
+   * @input  x tick callback of a rendered chart, label 'WebRawRequestCommission (Public) (252×)',
+   *   chart width 360 px (phone) and 900 px (desktop).
+   * @output 14 / 24 character labels.
+   */
+  it('draws shortened x axis labels on a phone and a desktop', async () => {
+    setColumns();
+    await generate();
+    await renderAll();
+    const charts = (component as any).chartInstances as any[];
+    const callback = charts.find(c => c.config.options.scales?.x)!.config.options.scales.x.ticks.callback;
+    const scale = (width: number) => ({ chart: { width }, getLabelForValue: () => 'WebRawRequestCommission (Public) (252×)' });
+    expect(callback.call(scale(360), 0)).toBe('WebRaw… (252×)');
+    expect(callback.call(scale(900), 0)).toBe('WebRawRequestCom… (252×)');
+    component.ngOnDestroy();
+  });
+
+  /**
+   * @description On a phone the value charts draw no labels - a colour legend with the full
+   *   names is under the chart; on a desktop the chart draws them itself.
+   * @input  default report (status as a bar chart); a phone-sized window (matchMedia), then
+   *   isPhoneLayout false.
+   * @output phone: x ticks hidden, legend = every label with its colour; desktop: x ticks
+   *   drawn, no legend for the value chart.
+   */
+  it('moves the value labels into a legend on a phone', async () => {
+    // a phone-sized window (the component reads it in ngOnInit)
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true, addEventListener: () => {}, removeEventListener: () => {} } as any);
+    setColumns();
+    await generate();
+    await renderAll();
+    const charts = (component as any).chartInstances as any[];
+    const bar = charts.find(c => c.config.type === 'bar')!;
+    expect(bar.config.options.scales.x.ticks.display).toBeFalse();
+    const descriptor = (component as any).reportSections.find((d: any) => d.kind === 'distribution');
+    const legend = component.legendItemsFor(descriptor)!;
+    expect(legend.map(i => i.label)).toEqual(descriptor.section.labels);
+    expect(legend.map(i => i.color)).toEqual(descriptor.section.colors);
+
+    component.isPhoneLayout = false;
+    expect(component.legendItemsFor(descriptor)).toBeNull();
+    expect((component as any).buildChartConfig(descriptor).options.scales.x.ticks.display).toBeUndefined();
+    component.ngOnDestroy();
+  });
 });
+

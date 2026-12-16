@@ -94,20 +94,10 @@
   cursor: pointer;
 }
 
-/* Scrolling (and so a minimum column width instead of shrinking) only on small screens - on
-   desktop `.sec-chart` deliberately has NO overflow: by the CSS Overflow specification one
-   axis cannot be `visible` while the other is not - the browser would turn `overflow-y` into
-   `auto` as well, which would clip the hover tooltip (positioned ABOVE the column, outside the
-   chart box). So on wider screens the columns shrink (`min-width: 0`) instead of allowing a
-   scroll that breaks the tooltip. */
-@media (max-width: 1000px) {
-  .sec-chart {
-    overflow-x: auto;
-  }
-  .sec-chart-col {
-    min-width: 20px;
-  }
-}
+/* The chart never scrolls (2026-12, also on a phone): the columns shrink to fit the card
+   (`min-width: 0`). A scrolling box would also need `overflow-y` other than `visible` (CSS
+   Overflow), which made a vertical scrollbar and clipped the tooltip above the column. On a
+   phone fewer dates / numbers are shown instead (see the 640 px rules). */
 .sec-chart-tooltip {
   position: absolute;
   top: calc(100% + 28px);
@@ -120,14 +110,16 @@
   font-size: 0.72rem;
   line-height: 1.5;
   white-space: nowrap;
-  opacity: 0;
+  /* Hidden tooltips take no space (`display: none`, not only `opacity: 0`): an invisible
+     tooltip of a right-hand column stuck out past the card and made the whole admin page
+     scroll sideways on a phone (2026-12). */
+  display: none;
   pointer-events: none;
-  transition: opacity 0.12s ease;
   z-index: 20;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 .sec-chart-tooltip.sec-tooltip-visible {
-  opacity: 1;
+  display: block;
 }
 .sec-chart-tooltip.sec-tooltip-align-left {
   left: 0;
@@ -407,9 +399,11 @@
 @media (max-width: 640px) {
   /* 14 dates do not fit next to each other on a phone - every second one, counted from today. */
   .sec-chart--two-weeks .sec-chart-col:nth-last-child(2n) .sec-chart-label { visibility: hidden; }
-  /* 14 columns fit a phone without scrolling (30 days scroll, opened at today). */
-  .sec-chart { gap: 4px; }
-  .sec-chart-col { min-width: 18px; }
+  /* All columns fit the card: narrower gaps; with 30 days the columns are too narrow for the
+     numbers above them (the tooltip of a column under the pointer still shows them). */
+  .sec-chart { gap: 3px; padding: 4px 0 0; }
+  .sec-chart--month .sec-chart-count { visibility: hidden; }
+  .sec-chart-label { font-size: 0.58rem; }
   .sec-retention-body { flex-direction: column; align-items: stretch; }
   .sec-retention-actions { justify-content: stretch; }
   .sec-retention-actions .sec-btn { flex: 1; justify-content: center; }

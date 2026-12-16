@@ -35,9 +35,18 @@
     </figure>
   </section>
 
-  <!-- Figures: the number counts up for sighted visitors, screen readers get the whole text once -->
+  <!-- Figures (design B, 2026-12): a visible heading, large outlined numbers each under a short
+       accent rule, thin waves along the bottom edge. The number counts up for sighted visitors,
+       screen readers get the whole text once. -->
   <section class="about-stats" aria-labelledby="about-stats-heading">
-    <h2 id="about-stats-heading" class="about-sr-only">{{ t?.stats?.heading }}</h2>
+    <svg class="about-stats-waves" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      @for (wave of statWaves; track $index) {
+        <path [attr.d]="wave.d" [attr.stroke-opacity]="wave.opacity"></path>
+      }
+    </svg>
+    <header class="about-section-head">
+      <h2 id="about-stats-heading" class="about-section-title" [appRevealText]="t?.stats?.heading"></h2>
+    </header>
     <ul class="about-stats-list" appReveal="group">
       @for (key of statKeys; track key) {
         <li class="about-stat">

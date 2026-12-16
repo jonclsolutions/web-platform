@@ -52,6 +52,10 @@ jiné aplikace – e-shop běží dál na `/shop`, jen na něj hlavička ani pat
   WebP lossless na serveru, PNG při zmenšení v prohlížeči) v šířkách 800 / 1600 / 2720 px (2720 =
   rámeček 1360 px na 2× displeji). Ztrátové WebP rozmazávalo drobný text snímků; fotky zůstávají
   ztrátové (mnohem menší soubory). Nahrávej snímek aspoň 2720 px široký.
+- **O nás – čísla** (`/about-us`, varianta B 2026-12): viditelný nadpis `about_us.stats.heading`,
+  velká obrysová čísla (Poppins, `-webkit-text-stroke`, bez gradientu) na středu pod krátkou akcentovou linkou,
+  popisek pod nimi, tři sloupce i na telefonu; u spodního okraje tenké SVG vlny přes celou šířku
+  (dekorace `aria-hidden`, cesty počítá `AboutUsComponent.waves()`). Bez pásu s pozadím.
 - **Reference** (`/references`, 2026-12): detail projektu v pořadí popis → **výsledek** (hned pod
   popisem, akcentová linka) → klíčové funkce s obrázkem → jeden blok „Naše role“ a technologie jako
   štítky (hodnoty vrstev stacku rozdělené čárkou, každá jednou, bez názvů vrstev). Oblast a rozsah se

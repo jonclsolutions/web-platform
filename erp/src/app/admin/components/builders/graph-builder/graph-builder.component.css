@@ -169,7 +169,14 @@
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--color-zinc-900);
-  white-space: nowrap;
+  /* a long value name wraps inside the chip - it never makes the chip wider than the card
+     (phone), and the whole name stays readable (the phone legend replaces the labels in the chart) */
+  max-width: 100%;
+  min-width: 0;
+}
+.graph-legend-text {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 .graph-legend-dot {
   width: 9px;

@@ -215,7 +215,7 @@
                         @for (item of legendItems; track item.label) {
                           <span class="graph-legend-chip">
                             <span class="graph-legend-dot" [style.background]="item.color"></span>
-                            {{ item.label }}
+                            <span class="graph-legend-text">{{ item.label }}</span>
                           </span>
                         }
                       </div>

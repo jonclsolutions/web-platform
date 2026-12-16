@@ -39,7 +39,7 @@
  * - admin-date-format: who evaluated an event when, in the admin format of the language.
  */
 
-import { Component, ChangeDetectionStrategy, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, formatDate } from '@angular/common';
@@ -152,9 +152,6 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
   tooltipHorizontal: 'left' | 'center' | 'right' = 'center';
 
   private readonly MIN_SEGMENT_SHARE = 0.14;
-
-  /** The chart box - a longer period scrolls on a small screen and opens at today (the right). */
-  @ViewChild('chartScroll') private chartScroll?: ElementRef<HTMLElement>;
 
   // ── Retention settings (core_security_settings) ───────────────────────────
   settingsLoading = true;
@@ -711,18 +708,6 @@ export class SecurityEventsComponent extends BaseDataComponent<any> implements O
         this.chartSegments = this.chartDays.map(d => this.computeSegmentHeights(d));
         this.statsLoading = false;
         this.cd.markForCheck();
-        // After the columns are drawn: today (the last column) in view when the chart scrolls -
-        // its right edge to the right edge of the box (not the end of the scroll area, which the
-        // hidden tooltips of the last columns make wider).
-        setTimeout(() => {
-          const box = this.chartScroll?.nativeElement;
-          const last = box?.lastElementChild as HTMLElement | null | undefined;
-          if (!box || !last) return;
-          // The date under the column is wider than the column itself.
-          const label = last.querySelector('.sec-chart-label')?.getBoundingClientRect().right ?? 0;
-          const overflow = Math.max(last.getBoundingClientRect().right, label) - box.getBoundingClientRect().right;
-          if (overflow > 0) box.scrollLeft += overflow;
-        });
       },
       error: () => {
         this.chartDays = [];

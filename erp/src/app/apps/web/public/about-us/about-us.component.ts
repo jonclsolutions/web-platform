@@ -46,6 +46,8 @@ export class AboutUsComponent extends BasePublicComponent {
 
   /** Keys of the figures (`about_us.stats.s1` …). */
   readonly statKeys = ['s1', 's2', 's3'] as const;
+  /** Thin decorative waves along the bottom of the figures (SVG paths in a 1440 × 120 box, computed once). */
+  readonly statWaves = AboutUsComponent.waves(12);
 
   /** Default picture of the service rows (the same yellow placeholder, 4:3). */
   readonly serviceImage = 'assets/images/about/about-service.svg';
@@ -70,4 +72,24 @@ export class AboutUsComponent extends BasePublicComponent {
 
   // The other fields (t, socialLinks, settings) and methods (getIconUrl) come from BasePublicComponent.
 
+
+  /**
+   * @description Paths of the decorative waves under the figures: parallel, gently shifted sine
+   *   curves, fainter towards the outer ones.
+   * @param count Number of lines.
+   * @returns One `d` attribute and stroke opacity per line.
+   */
+  static waves(count: number): { d: string; opacity: number }[] {
+    const lines: { d: string; opacity: number }[] = [];
+    for (let i = 0; i < count; i++) {
+      let d = '';
+      for (let x = -20; x <= 1460; x += 20) {
+        const t = x / 1440;
+        const y = 40 + i * 6 + Math.sin(t * Math.PI * 2.2 + 1.2 + i * 0.09) * 26 * (0.6 + 0.4 * Math.sin(t * Math.PI)) + Math.sin(t * 9 + i * 0.3) * 4;
+        d += `${x === -20 ? 'M' : 'L'}${x} ${y.toFixed(1)} `;
+      }
+      lines.push({ d: d.trim(), opacity: +(0.06 + 0.22 * Math.sin(Math.PI * i / (count - 1))).toFixed(3) });
+    }
+    return lines;
+  }
 }

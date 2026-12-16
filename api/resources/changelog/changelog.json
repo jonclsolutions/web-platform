@@ -2,6 +2,36 @@
     "unreleased": [
         {
             "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Reports on a phone: the charts of values draw no labels any more - a colour legend with the full names (and counts) is under the chart instead. The desktop is unchanged."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Reports: long value names no longer squeeze the chart (phone and desktop, every chart type) - the labels are shortened with \"…\" (the count stays), the full name is in the tooltip; long names in the legend do not stick out of the card."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring: the whole page no longer scrolls sideways on a phone - the hidden tooltips of the chart columns stuck out past the card."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "Security monitoring: the chart of suspicious activity no longer scrolls on a phone - all days fit the card (with 30 days without the numbers above the columns; the tooltip of a column still shows them)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "About us: the figures have a new look - a visible heading, large outlined numbers each under a short accent line and thin waves along the bottom, instead of the coloured band."
+        },
+        {
+            "type": "changed",
             "area": "web",
             "part": "public",
             "text": "References: the detail of a project shows the result right under the description, then the key features, and ends with our role and the technologies as chips; the repeated field, scope, year and client rows are gone."

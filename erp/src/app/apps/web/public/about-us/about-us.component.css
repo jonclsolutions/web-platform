@@ -154,50 +154,76 @@
 /* ═══════════════════════════════════════════════════════════════
    FIGURES
    ═══════════════════════════════════════════════════════════════ */
+/* Figures (design B, 2026-12): heading, outlined numbers under a short accent rule, thin waves
+   along the bottom edge (decoration, full width). No band, no gradient text. */
 .about-stats {
   position: relative;
   z-index: 1;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  padding: 56px var(--gutter);
+  max-width: calc(var(--max-w) + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: 8px var(--gutter) 120px;
+}
+
+.about-stats-waves {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 100vw;
+  height: 120px;
+  transform: translateX(-50%);
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
 }
 
 .about-stats-list {
   list-style: none;
-  margin: 0 auto;
+  margin: 0;
   padding: 0;
-  max-width: var(--max-w);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 56px;
 }
 
 .about-stat {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  align-items: center;   /* centred under the centred heading */
   text-align: center;
-  padding: 8px 16px;
+  gap: 10px;
+  padding-top: 26px;
+  border-top: 1px solid var(--border);
 }
 
-.about-stat + .about-stat { border-left: 1px solid var(--border-mid); }
+.about-stat::before {   /* short accent rule over each figure, in its middle */
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -1px;
+  width: 64px;
+  height: 2px;
+  background: var(--accent);
+}
 
 .about-stat-num {
-  font-family: var(--ff-display);
-  font-size: clamp(2.8rem, 5.5vw, 4.2rem);
-  font-weight: 700;
+  font-family: 'Poppins', var(--ff-display);
+  font-size: clamp(3.2rem, 10vw, 8.5rem);
+  font-weight: 600;
   line-height: 1;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(135deg, var(--white) 20%, var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
   color: transparent;
+  -webkit-text-stroke: 1.5px rgba(230, 220, 255, 0.85);
 }
 
 .about-stat-label {
-  font-size: 0.9rem;
-  color: var(--text-muted);
+  font-size: 1.05rem;
+  color: var(--text);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -528,9 +554,12 @@
 
   .about-hero-title { font-size: 2rem; }
 
-  .about-stats { padding: 32px var(--gutter); }
-  .about-stat { padding: 8px 4px; }
-  .about-stat-label { font-size: 0.78rem; }
+  .about-stats { padding-bottom: 96px; }
+  .about-stats-list { gap: 16px; }
+  .about-stat { padding-top: 18px; gap: 6px; }
+  .about-stat::before { width: 36px; }
+  .about-stat-num { -webkit-text-stroke-width: 1.2px; }
+  .about-stat-label { font-size: 0.85rem; }
   .about-cards--4 { grid-template-columns: 1fr; }
 }
 

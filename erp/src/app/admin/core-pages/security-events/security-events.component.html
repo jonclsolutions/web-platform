@@ -174,7 +174,7 @@
         @if (chartMaxTotal <= 1 && chartDays.length > 0 && chartDays[0].total === 0) {
           <div class="sec-chart-empty">{{ t('chart_empty') }}</div>
         }
-        <div #chartScroll class="sec-chart" [class.sec-chart--two-weeks]="statsDays === 14">
+        <div class="sec-chart" [class.sec-chart--two-weeks]="statsDays === 14" [class.sec-chart--month]="statsDays > 14">
           @for (dayItem of chartDays; track dayItem.day; let i = $index) {
             <div class="sec-chart-col"
                  (mouseenter)="onChartColumnEnter($event, i)"
