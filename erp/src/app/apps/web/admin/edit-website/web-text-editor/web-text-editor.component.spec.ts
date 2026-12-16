@@ -21,8 +21,10 @@ import { WEB_EDITOR_PAGES, WebTextEditorComponent } from './web-text-editor.comp
 import { DEVICE_STORAGE_KEY, DRAFTS_DELAY_MS, VisualTextEditorViewComponent } from '../../../../../admin/components/translation-editor/visual-text-editor/visual-text-editor-view.component';
 import { TEXT_EDITOR_CHANNEL, TEXT_EDITOR_FRAME_NAME } from '../../../../../public/text-editor/text-editor-protocol';
 import { AdminTestContext, createAdminTestContext } from '../../../../../../testing/admin-test-helpers';
+import { switchCorePage, useAllCorePages } from '../../../../../../testing/core-pages';
 
 describe('WebTextEditorComponent', () => {
+  useAllCorePages();
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<WebTextEditorComponent>;
   let component: WebTextEditorComponent;
@@ -766,6 +768,20 @@ describe('WebTextEditorComponent', () => {
     fromPage({ type: 'ready' });
     fromPage(scan);
     expect(labels().length).toBe(2);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Without the core page Jazyky the bar of the editor has no languages.
+   * @input languages off; render.
+   * @output No .te-langs and no "Jazyky" button; the choice of the page stays.
+   */
+  it('has no languages without their core page', fakeAsync(() => {
+    switchCorePage('languages', false);
+    setup();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.te-langs, .te-langs-btn')).toBeNull();
+    expect(el.querySelector('.te-page-select')).not.toBeNull();
     discardPeriodicTasks();
   }));
 });

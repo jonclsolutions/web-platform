@@ -607,4 +607,28 @@ describe('PersonalInfoComponent', () => {
     expect([theme.theme('admin')(), component.isSavingTheme]).toEqual(['dark', false]);
     theme.setTheme('admin', 'light');
   });
+
+  /**
+   * @description With a single language the Preferences tab does not offer the language.
+   * @input Preferences tab with cz + en, then with only cz.
+   * @output The heading of the language shown, then not; the notifications stay.
+   */
+  it('does not offer a single language', () => {
+    (ctx.dataHandler as any).get.and.returnValue(of({ roles: [] }));
+    const headings = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.group-title')).map(h => h.textContent!.trim());
+    fixture.detectChanges();
+    component.activeTab = 'preferences';
+    fixture.detectChanges();
+    expect(headings()).toContain('personal-info.language_heading');
+
+    fixture.destroy();
+    ctx.i18n.availableLanguages = ctx.i18n.availableLanguages.slice(0, 1);
+    fixture = TestBed.createComponent(PersonalInfoComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.activeTab = 'preferences';
+    fixture.detectChanges();
+    expect(headings()).not.toContain('personal-info.language_heading');
+    expect(headings()).toContain('personal-info.notifications_heading');
+  });
 });

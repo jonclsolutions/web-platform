@@ -19,10 +19,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { AdminLocalizationService } from './admin-localization.service';
 import { APPS } from '../../apps/apps.registry';
 import { requiresApps } from '../../../testing/requires-apps';
+import { switchCorePage, useAllCorePages } from '../../../testing/core-pages';
 
 const KEY = 'jsw_admin_language';
 
 describe('AdminLocalizationService', () => {
+  useAllCorePages();
   let http: HttpTestingController;
 
   /** Creates the service (constructor already requests the stored language). */
@@ -163,5 +165,21 @@ describe('AdminLocalizationService', () => {
     expect(merged['other']).toBe('x');
     expect(core['data-handler'].codes).toEqual({ CORE: 'Core error' });
     expect(AdminLocalizationService.mergeSections(core, [null as any])).toEqual(core);
+  });
+
+  /**
+   * @description Without the core page Jazyky the administration is only in Czech - also in a browser
+   *   that remembers another language.
+   * @input languages off; localStorage 'en'.
+   * @output availableLanguages [cz]; cz.json requested; current language cz. On: cz and en.
+   */
+  it('is only in Czech without the page of the languages', () => {
+    switchCorePage('languages', false);
+    localStorage.setItem(KEY, 'en');
+    const service = create();
+    http.expectOne('assets/i18n/admin/cz/cz.json').flush({});
+    flushApps('cz');
+    expect(service.availableLanguages.map(lang => lang.code)).toEqual(['cz']);
+    expect(service.getCurrentLanguage()).toBe('cz');
   });
 });

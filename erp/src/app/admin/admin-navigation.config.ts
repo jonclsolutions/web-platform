@@ -13,11 +13,15 @@
  *   compares the pages with the route tables, so a renamed permission cannot silently show a page
  *   the router then refuses.
  * @note Order = order of the sidebar; the first page is the landing page of the module.
- * @dependencies apps.registry (manifests of the installed applications), AdminIconComponent (icon names).
+ * @note An optional page switched off in the repository (core-pages.ts) is left out by navOf() -
+ *   the menu, the search, the links and the manual take the pages from there.
+ * @dependencies apps.registry (manifests of the installed applications), AdminIconComponent (icon names),
+ *   core-pages.ts.
  */
 
 import { AdminIconName } from './components/admin-icon/admin-icon.component';
 import { APPS, appById } from '../apps/apps.registry';
+import { hasCorePage } from '../core/config/core-pages';
 
 /** Id of the core module of the admin. */
 export const CORE_MODULE = 'core';
@@ -63,7 +67,7 @@ export interface AdminNavGroup {
  */
 export const CORE_TAB_PERMISSION = 'view-core';
 
-/** Sidebar of the core, in order. */
+/** Sidebar of the core, in order - with every optional page (read it through navOf()). */
 export const CORE_NAV: AdminNavGroup[] = [
   {
     key: 'core-overview', labelKey: 'nav_group_overview',
@@ -114,10 +118,11 @@ export const ACCOUNT_PAGES: readonly AdminNavItem[] = [
 /**
  * @description Sidebar of a module.
  * @param module 'core' or an application id.
- * @returns The sections (empty for an unknown module).
+ * @returns The sections (empty for an unknown module); the core without its switched-off pages.
  */
 export function navOf(module: AdminModule): AdminNavGroup[] {
-  return module === CORE_MODULE ? CORE_NAV : (appById(module)?.nav ?? []);
+  if (module !== CORE_MODULE) return appById(module)?.nav ?? [];
+  return CORE_NAV.map(group => ({ ...group, items: group.items.filter(item => hasCorePage(item.path)) }));
 }
 
 /**

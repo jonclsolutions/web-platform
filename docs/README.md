@@ -18,7 +18,7 @@ jen krátký úvod s rychlým startem a odkazy sem.
 | [CODE_STANDARDS.md](CODE_STANDARDS.md) | **Závazné standardy kódu** – hlavičky, pojmenování, hranice modulů, sdílené části, API, frontend, bezpečnost a GDPR, testování, definition of done |
 | [setup.md](setup.md) | první nastavení: `init-workspace` (Linux, macOS, Windows), `dev/.env`, `api/.env`, databáze, lokální testovací přihlášení, nová aplikace z web-platform |
 | [development.md](development.md) | každodenní práce: `dev.sh`, logy, adresy služeb, nástroje v kontejneru, fronta a plánovač, řešení problémů |
-| [architecture.md](architecture.md) | struktura repozitáře, core a aplikace, pravidla mezi nimi, zapnutí podle instalace, aplikace jen pro sysadmina, odebrání aplikace |
+| [architecture.md](architecture.md) | struktura repozitáře, core a aplikace, pravidla mezi nimi, zapnutí podle instalace, volitelné stránky core, aplikace jen pro sysadmina, odebrání aplikace |
 | [security.md](security.md) | bezpečnost a GDPR: tajemství, osobní údaje a retence, relace přihlášení, oprávnění účtů, fotky, média, ochrana formulářů |
 | [code_documentation/](code_documentation/) | šablony DOCS (PHPDoc, JSDoc, CSS, HTML) pro komentáře v kódu |
 | [new-app.md](new-app.md) | šablona nové aplikace (`templates/app/new-app.sh`), pravidla aplikace, kontrola a odebrání |

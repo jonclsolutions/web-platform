@@ -281,4 +281,19 @@ describe('KnowledgeBaseComponent (intranet)', () => {
     expect(second.nativeElement.querySelectorAll('.kb-search-result').length).toBe(2);
     second.destroy();
   }));
+
+  /**
+   * @description A single language of the administration is no choice - no switcher in the manual.
+   * @input The component created again with only cz.
+   * @output No .kb-lang-switcher; the home link stays.
+   */
+  it('has no language switcher with a single language', () => {
+    expect(fixture.nativeElement.querySelector('.kb-lang-switcher')).not.toBeNull();
+    fixture.destroy();
+    ctx.i18n.availableLanguages = ctx.i18n.availableLanguages.slice(0, 1);
+    fixture = TestBed.createComponent(KnowledgeBaseComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.kb-lang-switcher')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.kb-home-link')).not.toBeNull();
+  });
 });

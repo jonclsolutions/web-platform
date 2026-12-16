@@ -26,6 +26,7 @@ import { BaseTranslationEditorComponent } from './base-translation-editor.compon
 import { AdminNotificationsService } from '../../../core/services/admin-notifications.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 import { APPS } from '../../../apps/apps.registry';
+import { useAllCorePages } from '../../../../testing/core-pages';
 
 /** Minimal concrete editor without a template. */
 @Component({ standalone: true, template: '', changeDetection: ChangeDetectionStrategy.OnPush })
@@ -48,6 +49,7 @@ async function readerDone(done: () => boolean): Promise<void> {
 }
 
 describe('BaseTranslationEditorComponent', () => {
+  useAllCorePages();
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<TestEditorComponent>;
   let component: TestEditorComponent;

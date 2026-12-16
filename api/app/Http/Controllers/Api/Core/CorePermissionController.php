@@ -18,6 +18,7 @@ namespace App\Http\Controllers\Api\Core;
 use App\Http\Controllers\Controller;
 use App\Models\Core\CorePermission;
 use App\Support\Apps\AppRegistry;
+use App\Support\CorePages;
 use Illuminate\Http\JsonResponse;
 
 class CorePermissionController extends Controller
@@ -39,6 +40,9 @@ class CorePermissionController extends Controller
             ->orderBy('module')
             ->orderBy('permission_key')
             ->get(['id', 'permission_key', 'description', 'module'])
+            // a switched-off core page has nothing to allow (config/core_pages.php)
+            ->filter(fn (CorePermission $permission) => CorePages::allowsPermission($permission->permission_key))
+            ->values()
             ->map(fn (CorePermission $permission) => [
                 'id'             => $permission->id,
                 'permission_key' => $permission->permission_key,

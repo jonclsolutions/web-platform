@@ -67,6 +67,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'public.form'  => \App\Http\Middleware\PublicFormGuard::class,
             // The 'sysadmin' role only - no permission grants it (Core → Stav systému, JS Servery).
             'sysadmin'     => \App\Http\Middleware\EnsureSysadmin::class,
+            // The endpoints of an optional core page (config/core_pages.php): 404 when switched off.
+            'core.page'    => \App\Http\Middleware\EnsureCorePage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

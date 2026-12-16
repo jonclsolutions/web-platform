@@ -8,11 +8,12 @@
  *   of the administration a page of the manual describes - the manual offers "Otevřít stránku v
  *   administraci". Collected from the admin routes by AdminRoutingModule (ADMIN_HELP_PAGES), so
  *   the manual never imports the routes itself (no import cycle).
- * @dependencies Angular Router (Routes).
+ * @dependencies Angular Router (Routes), core-pages.ts (a switched-off core page is left out).
  */
 
 import { InjectionToken } from '@angular/core';
 import type { Routes } from '@angular/router';
+import { CORE_PAGE_KEY, hasCorePage } from '../../../../core/config/core-pages';
 
 /** One admin page with its help topic. */
 export interface AdminHelpPage {
@@ -37,7 +38,8 @@ export const ADMIN_HELP_PAGES = new InjectionToken<readonly AdminHelpPage[]>('AD
  * @description Collects the admin pages with a help topic: the children of the module routes
  *   (`core`, every application) below the layout route of the admin.
  * @param routes ADMIN_ROUTES.
- * @returns Pages in route order; a path with a parameter (`:id`) or without a help topic is left out.
+ * @returns Pages in route order; a path with a parameter (`:id`), without a help topic or of a
+ *   switched-off core page is left out.
  */
 export function helpPagesOf(routes: Routes): AdminHelpPage[] {
   const pages: AdminHelpPage[] = [];
@@ -48,6 +50,7 @@ export function helpPagesOf(routes: Routes): AdminHelpPage[] {
     for (const page of moduleRoute.children) {
       const help = page.data?.['help'];
       const path = page.path ?? '';
+      if (!hasCorePage(String(page.data?.[CORE_PAGE_KEY] ?? ''))) continue;
       if (typeof help !== 'string' || !/^[a-z0-9-]+$/.test(path)) continue;
       if (!pages.some(entry => entry.help === help)) {
         const permission = page.data?.['permission'];

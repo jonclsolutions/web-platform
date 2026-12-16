@@ -80,12 +80,14 @@
 
     @if (activeTab === 'preferences') {
       <!-- Language of the administration: kept in this browser (also in the account panel of the
-           header); no hint under it - the choice explains itself. -->
+           header); no hint under it - the choice explains itself. Hidden with a single language. -->
+      @if (languageItems.length > 1) {
       <div class="info-group">
         <h3 class="group-title">{{ strings.language_heading }}</h3>
         <app-row-button-builder size="sm" [items]="languageItems" [active]="currentLanguageCode"
                                 [ariaLabel]="strings.language_heading" (selected)="selectLanguage($event)" />
       </div>
+      }
 
       <!-- Notifications: the pop-up notices of new records are a choice of this browser; the red
            numbers in the menu are always shown. -->

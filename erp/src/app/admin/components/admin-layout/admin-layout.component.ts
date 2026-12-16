@@ -51,6 +51,7 @@ import { ScrollLockService } from '../../../core/services/scroll-lock.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { ACCOUNT_PAGES, AdminModule, AdminNavGroup, AdminNavItem, CORE_MODULE, adminModules, navOf } from '../../admin-navigation.config';
 import { AdminModulesService } from '../../admin-modules.service';
+import { hasCorePage } from '../../../core/config/core-pages';
 import { AppManifest, appById } from '../../../apps/apps.registry';
 import { AdminIconComponent, AdminIconName } from '../admin-icon/admin-icon.component';
 import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
@@ -199,6 +200,10 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   // ── Language of the administration (the account panel; kept in this browser) ──────────────
   readonly languages: AdminLanguageMeta[] = this.i18n.availableLanguages;
+
+  /** Links to the optional core pages (core-pages.ts): the calendar, the page of all applications. */
+  readonly hasCalendar = hasCorePage('calendar');
+  readonly hasAppsPage = hasCorePage('apps');
 
   /** Code of the language the administration is shown in. */
   get currentLanguageCode(): string {

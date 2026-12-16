@@ -29,8 +29,10 @@ import shopCz from '../i18n/cz.json';
 import shopEn from '../i18n/en.json';
 import adminCz from '../../../../../assets/i18n/admin/cz/cz.json';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
+import { useAllCorePages } from '../../../../../testing/core-pages';
 
 describe('EditEshopComponent', () => {
+  useAllCorePages();
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<EditEshopComponent>;
   let component: EditEshopComponent;

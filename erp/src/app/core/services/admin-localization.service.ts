@@ -42,6 +42,7 @@ import { BehaviorSubject, forkJoin, Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { migrateLegacyKey } from '../../shared/utils/legacy-storage';
 import { APPS } from '../../apps/apps.registry';
+import { hasCorePage } from '../config/core-pages';
 
 const STORAGE_KEY = 'jsw_admin_language';
 /** Former key of the language choice - moved to STORAGE_KEY on the first read. */
@@ -90,7 +91,10 @@ export class AdminLocalizationService {
   private currentLanguageSource = new BehaviorSubject<string>(this.getStoredLanguage());
   public currentLanguage$ = this.currentLanguageSource.asObservable();
 
-  public readonly availableLanguages = ADMIN_AVAILABLE_LANGUAGES;
+  /** Languages of the administration to choose from; only Czech when the core has no page Jazyky (core-pages.ts). */
+  public readonly availableLanguages = hasCorePage('languages')
+    ? ADMIN_AVAILABLE_LANGUAGES
+    : ADMIN_AVAILABLE_LANGUAGES.filter(lang => lang.code === DEFAULT_LANGUAGE);
 /**
  * @description Maps the internal admin language code (`cz` / `en` / ...) to the BCP-47 locale
  * string expected by Angular `DatePipe` / `registerLocaleData` (`cs-CZ` / `en-US` / ...). A new
@@ -111,6 +115,8 @@ public getDateLocale(): string {
 
   private getStoredLanguage(): string {
     if (typeof localStorage === 'undefined') return DEFAULT_LANGUAGE;
+    // a choice kept from the time the installation had more languages
+    if (!hasCorePage('languages')) return DEFAULT_LANGUAGE;
     migrateLegacyKey(localStorage, STORAGE_KEY, LEGACY_STORAGE_KEY);
     return localStorage.getItem(STORAGE_KEY) || DEFAULT_LANGUAGE;
   }

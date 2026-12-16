@@ -20,8 +20,10 @@ import { KnowledgeBaseService } from '../../intranet/knowledge-base/knowledge-ba
 import { ADMIN_HELP_PAGES } from '../../intranet/knowledge-base/kb-links/admin-help-pages';
 import { KBSearchResult } from '../../../shared/interfaces/kb-content';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
+import { useAllCorePages } from '../../../../testing/core-pages';
 
 describe('AdminSearchComponent', () => {
+  useAllCorePages();
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<AdminSearchComponent>;
   let search: AdminSearchComponent;

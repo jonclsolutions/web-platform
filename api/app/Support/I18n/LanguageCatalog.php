@@ -23,13 +23,16 @@
  *   2026_11_30_000005 rewrites the file).
  * @note Every change runs under one lock and replaces the file at once (temporary file + rename),
  *   so two admins never lose each other's change and a reader never gets half a file.
- * @dependencies AppRegistry (registered translation modules), MissingTranslations::PRIMARY.
+ * @note The core page Jazyky switched off (config/core_pages.php `languages`): only the built-in
+ *   Czech exists for everybody who reads the catalog; the stored file keeps its other languages.
+ * @dependencies AppRegistry (registered translation modules), MissingTranslations::PRIMARY, CorePages.
  */
 
 namespace App\Support\I18n;
 
 use App\Support\Apps\AppManifest;
 use App\Support\Apps\AppRegistry;
+use App\Support\CorePages;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 
@@ -63,10 +66,26 @@ final class LanguageCatalog
     }
 
     /**
-     * @description The stored state (the former flat list converted), or the default one.
+     * @description The languages the installation has: the stored state, or only Czech when the core
+     *   page Jazyky is switched off (see the class note).
      * @return array{languages: array<int, array<string, mixed>>, modules: array<string, array<int, array{code: string, active: bool}>>}
      */
     public static function state(): array
+    {
+        $state = self::stored();
+        if (CorePages::enabled(CorePages::LANGUAGES)) {
+            return $state;
+        }
+        $onlyPrimary = fn (array $entries) => array_values(array_filter($entries, fn (array $entry) => $entry['code'] === MissingTranslations::PRIMARY));
+
+        return ['languages' => $onlyPrimary($state['languages']), 'modules' => array_map($onlyPrimary, $state['modules'])];
+    }
+
+    /**
+     * @description The stored state (the former flat list converted), or the default one.
+     * @return array{languages: array<int, array<string, mixed>>, modules: array<string, array<int, array{code: string, active: bool}>>}
+     */
+    private static function stored(): array
     {
         $path = self::path();
         $raw = File::exists($path) ? json_decode((string) File::get($path), true) : null;
@@ -298,7 +317,7 @@ final class LanguageCatalog
     public static function update(callable $change): array
     {
         return Cache::lock(self::LOCK, self::LOCK_SECONDS)->block(self::LOCK_SECONDS, function () use ($change) {
-            $state = self::normalize($change(self::state()));
+            $state = self::normalize($change(self::stored()));
             self::write($state);
 
             return $state;

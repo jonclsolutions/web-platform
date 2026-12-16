@@ -13,6 +13,7 @@
  * - AdminLayoutComponent: Main wrapper layout for the admin section.
  * - unsavedTextsGuard: pages with unsaved edits ask before they are left (company profile, roles,
  *   legal documents).
+ * - corePageGuard: the optional core pages exist only when the repository has them (core-pages.ts).
  */
 
 import { NgModule } from '@angular/core';
@@ -20,6 +21,8 @@ import { RouterModule, Routes } from '@angular/router';
 import { AdminLayoutComponent } from './components/admin-layout/admin-layout.component';
 import { ADMIN_ERROR_PAGE_KEY, AuthGuard } from '../core/auth/guards/auth.guard';
 import { sysadminGuard } from '../core/auth/guards/sysadmin.guard';
+import { corePageGuard } from '../core/auth/guards/core-page.guard';
+import { CORE_PAGE_KEY } from '../core/config/core-pages';
 import { appAccessGuard } from './app-access.guard';
 import { unsavedTextsGuard } from './components/translation-editor/unsaved-texts.guard';
 import { KnowledgeBaseComponent } from './intranet/knowledge-base/knowledge-base.component';
@@ -102,16 +105,16 @@ export const ADMIN_ROUTES: Routes = [
           // the own account through by `selfParam` (CheckPermission).
           { path: 'personal-info', component: PersonalInfoComponent, data: { help: 'personal-info' } },
           // Calendar: no page permission - the API returns only the items of the user's permissions.
-          { path: 'calendar', component: CalendarComponent, data: { help: 'calendar' } },
+          { path: 'calendar', component: CalendarComponent, canMatch: [corePageGuard], data: { help: 'calendar', [CORE_PAGE_KEY]: 'calendar' } },
           // Overview of the installed applications the user may open (no permission - the page
           // lists only the applications of the user's permissions).
-          { path: 'apps', component: AppsComponent, data: { help: 'apps' } },
+          { path: 'apps', component: AppsComponent, canMatch: [corePageGuard], data: { help: 'apps', [CORE_PAGE_KEY]: 'apps' } },
           // Release notes of the running installation - every administrator (no permission).
           { path: 'releases', component: ReleasesComponent, data: { help: 'releases' } },
           // unsavedTextsGuard: leaving the company profile with unsaved edits of a tab asks first
           { path: 'settings', component: SettingsComponent, canDeactivate: [unsavedTextsGuard], data: { help: 'settings', permission: 'core-legal-config-view' } },
           // the central languages - the applications choose from them (window "Jazyky" of their texts)
-          { path: 'languages', component: LanguagesComponent, data: { help: 'languages', permission: 'core-languages-view' } },
+          { path: 'languages', component: LanguagesComponent, canMatch: [corePageGuard], data: { help: 'languages', permission: 'core-languages-view', [CORE_PAGE_KEY]: 'languages' } },
           { path: 'external-links', component: ExternalLinksComponent, data: { help: 'external-links', permission: 'core-external-links-view' } },
           // Restricted to the 'sysadmin' role regardless of the permission system (see sysadminGuard);
           // leaving with unsaved changes of a role asks first (unsavedTextsGuard).

@@ -209,7 +209,7 @@ describe('FaqEditorComponent', () => {
    * @input hostLanguages cz + en; edit en + a cz name; host list without en; en created again;
    *   en back but inactive.
    * @output no GET languages/web; languages [cz, en]; then [cz], lang 'cz', no en texts, the cz
-   *   edit kept, not dirty once undone; en again: no texts (all 6 missing); then [cz, en] - en muted.
+   *   edit kept, not dirty once undone, no row of languages; en again: no texts (all 6 missing); then [cz, en] - en muted.
    */
   it('follows the languages of the host page', () => {
     (ctx.dataHandler as any).get.and.callFake((url: string) => of(url === 'languages/web' ? languages : rows()));
@@ -227,7 +227,8 @@ describe('FaqEditorComponent', () => {
     fixture.detectChanges();
     expect(component.languages.map(l => l.code)).toEqual(['cz']);
     expect(component.lang).toBe('cz');
-    expect(fixture.nativeElement.querySelectorAll('.ce-i18n-bar .rbb-btn').length).toBe(1);
+    // a single language is no choice - no row of languages
+    expect(fixture.nativeElement.querySelector('.ce-i18n-bar')).toBeNull();
     // The texts of the deleted language are gone (also from the saved state), other edits stay.
     expect(component.entries[0].name_i18n).toEqual({ cz: 'Obecné' });
     expect(component.entries[0].items[0].answer_i18n).toEqual({ cz: 'A1' });

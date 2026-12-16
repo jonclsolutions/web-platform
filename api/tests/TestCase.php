@@ -61,6 +61,9 @@ abstract class TestCase extends BaseTestCase
             );
         }
 
+        // Every optional core page is on, whatever the repository has (config/core_pages.php) - the same
+        // tests pass in the repository of a client; CorePagesTest switches them off.
+        config(['core_pages' => array_fill_keys(array_keys((array) config('core_pages')), true)]);
         TestSchema::create();
         self::ensureTranslations();
         // Instant updates are recorded, never sent (no realtime server in the tests): every signal

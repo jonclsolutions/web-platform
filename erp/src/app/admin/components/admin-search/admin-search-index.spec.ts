@@ -19,6 +19,7 @@ import { APPS, appById } from '../../../apps/apps.registry';
 import { buildSearchPages, searchPages, SearchPage } from './admin-search-index';
 import adminCz from '../../../../assets/i18n/admin/cz/cz.json';
 import adminEn from '../../../../assets/i18n/admin/en/en.json';
+import { useAllCorePages } from '../../../../testing/core-pages';
 
 /** The labels of `admin-layout` of a language (the core and every application). */
 function labels(...files: any[]): Record<string, string> {
@@ -32,8 +33,13 @@ function pagesIn(texts: Record<string, string>): SearchPage[] {
 }
 
 describe('admin search pages', () => {
-  const cz = pagesIn(labels(adminCz));
-  const en = pagesIn(labels(adminEn));
+  useAllCorePages();
+  let cz: SearchPage[];
+  let en: SearchPage[];
+  beforeEach(() => {
+    cz = pagesIn(labels(adminCz));
+    en = pagesIn(labels(adminEn));
+  });
   const first = (pages: SearchPage[], query: string) => searchPages(query, pages)[0]?.url;
   const top = (pages: SearchPage[], query: string, count: number) => searchPages(query, pages).slice(0, count).map(page => page.url);
   /** Whether the page of an address is installed (the core, or an installed application - any may be removed). */

@@ -84,6 +84,24 @@ Platforma je **core** se zapojenými **aplikacemi**:
   k vydání (`AppRegistry::apps()`); vytvoří se jen její tabulky (`AppRegistry::installed()`), takže
   zapnutí = proměnná + restart. Administrace se zapnuté aplikace dozví z relace (`apps`) a
   `/admin/<id>` jiné aplikace pošle zpět na začátek (`appAccessGuard`). Pro aplikace bez veřejné části.
+- **Volitelné stránky core:** Kalendář, Aplikace a Jazyky jde v repozitáři vypnout (menší web klienta
+  je nepotřebuje, ale má stejné core jako platforma, takže opravy jdou přenášet beze změny). Přepínače
+  jsou ve dvou souborech, které musí mít stejné hodnoty (hlídá `CorePagesTest`):
+
+  | Soubor | Co vypíná |
+  |---|---|
+  | `api/config/core_pages.php` | API stránky (404, middleware `core.page`), její oprávnění v editoru rolí a stránku manuálu |
+  | `erp/src/app/core/config/core-pages.ts` | položku menu, adresu (404 administrace), hledání a všechny odkazy na stránku |
+
+  - `calendar` – Core → Kalendář včetně osobních událostí,
+  - `apps` – Core → Aplikace; stav a přepínač údržby zůstávají na nástěnkách aplikací,
+  - `languages` – Core → Jazyky; `false` = vše jen česky: veřejné stránky nabízí jen češtinu
+    (`LanguageCatalog`), v Textech webu není okno „Jazyky“ ani řada jazyků a administrace nemá
+    přepínač jazyka. Soubor `languages.json` se nemění – po zapnutí se jazyky vrátí.
+
+  Veřejné adresy mají jazyk (`/cs/…`) i s jediným jazykem. Testy mají všechny stránky zapnuté
+  (`TestCase`, `useAllCorePages()` v `erp/src/testing/core-pages.ts`), takže stejná sada projde
+  i v repozitáři s vypnutými stránkami.
 - **Aplikace jen pro sysadmina:** `AppManifest::sysadminOnly()` (API) / `sysadminOnly: true`
   (manifest administrace) – její záložka, data, záznamy kalendáře, upozornění, poznámky k vydání
   a karta jsou jen pro roli sysadmin, žádné oprávnění je neotevře (`AppManifest::openTo()`,

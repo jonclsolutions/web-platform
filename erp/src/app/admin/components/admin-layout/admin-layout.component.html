@@ -89,7 +89,7 @@
                 <app-nav-badge class="nav-badge--end" [badge]="moduleBadge(app.id)" />
               </button>
             }
-            @if (availableApps.length) {
+            @if (availableApps.length && hasAppsPage) {
               <a class="apps-menu-all" role="menuitem" routerLink="/admin/core/apps" (click)="closeAppsMenu()">{{ strings.apps_switcher_all }}</a>
             }
           </div>
@@ -146,13 +146,16 @@
           {{ label(item.labelKey) }}
         </a>
       }
-      <a routerLink="/admin/core/calendar" (click)="closeAccountPanel()">
-        <app-admin-icon name="calendar" [size]="15" />
-        {{ strings.nav_calendar }}
-      </a>
+      @if (hasCalendar) {
+        <a routerLink="/admin/core/calendar" (click)="closeAccountPanel()">
+          <app-admin-icon name="calendar" [size]="15" />
+          {{ strings.nav_calendar }}
+        </a>
+      }
     </div>
 
-    <!-- Language of the administration (kept in this browser). -->
+    <!-- Language of the administration (kept in this browser) - only when there is a choice. -->
+    @if (languages.length > 1) {
     <div class="ap-lang-label">{{ strings.language_switcher_title }}</div>
     <div class="ap-lang">
       @for (lang of languages; track lang.code) {
@@ -163,6 +166,7 @@
         </button>
       }
     </div>
+    }
 
     <button type="button" class="ap-logout" (click)="closeAccountPanel(); logout()">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

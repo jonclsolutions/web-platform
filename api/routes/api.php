@@ -248,7 +248,8 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
             ->where('module', TranslationController::MODULE_PATTERN)
             ->middleware($translationPermission);
 
-    Route::prefix('languages')->middleware($translationPermission)
+    // core.page: nothing to choose when the repository is only in Czech (config/core_pages.php).
+    Route::prefix('languages')->middleware(['core.page:languages', $translationPermission])
         ->where(['module' => TranslationController::MODULE_PATTERN, 'code' => TranslationController::LANG_PATTERN])
         ->group(function () {
             Route::post('/{module}',     [TranslationController::class, 'saveLanguages']);
@@ -274,7 +275,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
 
         // Agenda of the admin calendar (core/calendar): no page permission - every source is
         // filtered by the user's permissions inside (CoreAgendaController).
-        Route::get('/agenda', [CoreAgendaController::class, 'index'])->middleware('throttle:60,1,core-agenda');
+        Route::get('/agenda', [CoreAgendaController::class, 'index'])->middleware(['core.page:calendar', 'throttle:60,1,core-agenda']);
         // Shared data of the module dashboards (metrics over time, matters that need attention):
         // no page permission - every metric / item is filtered by the user's permissions inside
         // (CoreDashboardController). A dashboard asks again every minute while it is visible.
@@ -291,10 +292,11 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         Route::get('/record-history/{type}/{id}', [CoreRecordHistoryController::class, 'index'])
             ->where(['type' => '[a-z][a-z0-9_]{1,59}', 'id' => '[0-9]{1,19}'])
             ->middleware('throttle:120,1,core-record-history');
-        // Own personal events of the calendar (scoped to the owner, no permission - own data).
-        Route::post('/calendar-events', [CoreCalendarEventController::class, 'store'])->middleware('throttle:60,1,core-calendar-events');
-        Route::put('/calendar-events/{id}', [CoreCalendarEventController::class, 'update'])->middleware('throttle:60,1,core-calendar-events');
-        Route::delete('/calendar-events/{id}', [CoreCalendarEventController::class, 'destroy'])->middleware('throttle:60,1,core-calendar-events');
+        // Own personal events of the calendar (scoped to the owner, no permission - own data);
+        // core.page: 404 when the repository has no calendar (config/core_pages.php).
+        Route::post('/calendar-events', [CoreCalendarEventController::class, 'store'])->middleware(['core.page:calendar', 'throttle:60,1,core-calendar-events']);
+        Route::put('/calendar-events/{id}', [CoreCalendarEventController::class, 'update'])->middleware(['core.page:calendar', 'throttle:60,1,core-calendar-events']);
+        Route::delete('/calendar-events/{id}', [CoreCalendarEventController::class, 'destroy'])->middleware(['core.page:calendar', 'throttle:60,1,core-calendar-events']);
 
         // Read only - every row of the log is written by the server itself (LogsActivity,
         // DatabaseLogHandler, LogDataExport); there is no write endpoint.
@@ -441,7 +443,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         // ── core/languages ───────────────────────────────────────────────
         // The central languages (LanguageCatalog): the applications only choose from them
         // (languages/{module}); a deleted language goes from every application and the core content.
-        Route::prefix('languages')->where(['code' => '[a-z]{2}'])->group(function () {
+        Route::prefix('languages')->middleware('core.page:languages')->where(['code' => '[a-z]{2}'])->group(function () {
             Route::get('/', [CoreLanguageController::class, 'index'])
                 ->middleware('permission:core-languages-view');
             Route::post('/', [CoreLanguageController::class, 'store'])

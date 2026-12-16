@@ -48,6 +48,7 @@ import { AdminModulesService } from '../../admin-modules.service';
 import { announceTexts } from '../../../shared/utils/texts-broadcast';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { APPS } from '../../../apps/apps.registry';
+import { hasCorePage } from '../../../core/config/core-pages';
 import type { FocusLangRequest } from './focus-lang';
 
 /** @description Translation section of the texts shared by every translation editor. */
@@ -510,9 +511,12 @@ export abstract class BaseTranslationEditorComponent
     ];
   }
 
+  /** Whether there are languages to manage (core-pages.ts); without them only the Czech texts are edited. */
+  readonly hasLanguages = hasCorePage('languages');
+
   /** @description Asks what the languages still lack (for their switch-on) - only with the edit permission. */
   loadCompleteness(): void {
-    if (!this.canUpdate) return;
+    if (!this.canUpdate || !this.hasLanguages) return;
     this.dataHandler.getQuietly<Record<string, Record<string, number>>>(`languages/${this.MODULE}/completeness`)
       .pipe(Core.takeUntil(this.destroy$))
       .subscribe({
@@ -583,7 +587,7 @@ export abstract class BaseTranslationEditorComponent
    */
   protected openTabOfUrl(params: { get(name: string): string | null }): void {
     // `?languages=open` (a link of the page of the central languages): the window "Jazyky" opens
-    if (params.get('languages') === 'open') this.languagesWindowRequested = true;
+    if (params.get('languages') === 'open' && this.hasLanguages) this.languagesWindowRequested = true;
     const tab = params.get('tab');
     if (!tab || !this.tabs.some(t => t.key === tab)) return;
     this.switchTab(tab);

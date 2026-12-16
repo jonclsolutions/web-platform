@@ -49,10 +49,12 @@
     <div class="ce-card-body">
       <p class="ce-intro">{{ strings.jobs_intro }}</p>
 
-      <div class="ce-i18n-bar">
-        <span class="ce-i18n-bar-label">{{ strings.language_label }}</span>
-        <app-row-button-builder size="sm" [items]="langItems" [active]="lang" [ariaLabel]="strings.language_label" (selected)="switchLang($event)" />
-      </div>
+      @if (languages.length > 1) {
+        <div class="ce-i18n-bar">
+          <span class="ce-i18n-bar-label">{{ strings.language_label }}</span>
+          <app-row-button-builder size="sm" [items]="langItems" [active]="lang" [ariaLabel]="strings.language_label" (selected)="switchLang($event)" />
+        </div>
+      }
 
       @if (missingWarning) {
         <div class="ce-warning" role="status">{{ missingWarning }}</div>

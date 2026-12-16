@@ -31,8 +31,10 @@ import { JobsEditorComponent } from './content-editors/jobs-editor/jobs-editor.c
 import { ReferencesEditorComponent } from './content-editors/references-editor/references-editor.component';
 import { KnowledgeBaseEditorComponent } from './content-editors/knowledge-base-editor/knowledge-base-editor.component';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
+import { switchCorePage, useAllCorePages } from '../../../../../testing/core-pages';
 
 describe('EditWebsiteComponent', () => {
+  useAllCorePages();
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<EditWebsiteComponent>;
   let component: EditWebsiteComponent;
@@ -901,6 +903,35 @@ describe('EditWebsiteComponent', () => {
     expect((ctx.dataHandler as any).get).toHaveBeenCalledWith('embeds/web');
     expect(el.querySelectorAll('.ep-page').length).toBe(1);
     expect((el.querySelector('.ew-root') as HTMLElement).style.display).toBe('none');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Without the core page Jazyky the texts are edited only in Czech: no window of the
+   *   languages (neither by its address) and no row of them; the completeness is not asked for.
+   * @input languages off; the page opened again with the only language cz; openTabOfUrl ?languages=open.
+   * @output No "Jazyky" button, no .ew-lang-tabs, languagesWindowRequested false; no GET of
+   *   languages/web/completeness; the texts and their statistics stay.
+   */
+  it('has nothing to choose without the page of the languages', fakeAsync(() => {
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    switchCorePage('languages', false);
+    setup();
+    flush();
+    fixture = TestBed.createComponent(EditWebsiteComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    flush();
+    (component as any).openTabOfUrl(new Map([['languages', 'open']]));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(component.hasLanguages).toBeFalse();
+    expect(component.languagesWindowRequested).toBeFalse();
+    expect(el.querySelector('.ew-langs-btn:not(.ew-editor-btn)')).toBeNull();
+    expect(el.querySelector('.ew-lang-tabs')).toBeNull();
+    expect(el.querySelector('.ew-stats-line')).not.toBeNull();
+    expect((ctx.dataHandler as any).getQuietly).not.toHaveBeenCalledWith('languages/web/completeness');
     discardPeriodicTasks();
   }));
 });

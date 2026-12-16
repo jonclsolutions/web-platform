@@ -35,7 +35,8 @@
         <span class="kb-home-label">{{ strings.home_label }}</span>
       </a>
 
-      <!-- Language switcher - the same languages as the admin header -->
+      <!-- Language switcher - the same languages as the admin header (only when there is a choice) -->
+      @if (languages.length > 1) {
       <div class="kb-lang-switcher">
         <button type="button" class="kb-lang-button" [title]="strings.language_switcher_title"
                 [attr.aria-expanded]="isLangMenuOpen" (click)="toggleLangMenu()">
@@ -58,6 +59,7 @@
           </div>
         }
       </div>
+      }
     </div>
   </header>
 

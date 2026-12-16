@@ -7,8 +7,8 @@
  * @description The shared sign-in layout (AuthShellComponent) for the sign-in pages of the
  *   administration (login, account activation, password reset): the tagline and the language
  *   switcher with the languages of the admin (AdminLocalizationService - the language chosen
- *   here is the language of the admin after the sign-in). The page projects the content of the
- *   card.
+ *   here is the language of the admin after the sign-in; no switcher with a single language). The
+ *   page projects the content of the card.
  * @usage `<app-admin-auth-shell> …content of the card… </app-admin-auth-shell>`
  * @dependencies AuthShellComponent, AuthLanguageSwitcherComponent, AdminLocalizationService
  *   (texts `login.hero.title`, `login.language.label`).
@@ -26,8 +26,10 @@ import { AuthLanguageSwitcherComponent } from '../../../shared/components/auth-l
   imports: [AuthShellComponent, AuthLanguageSwitcherComponent],
   template: `
     <app-auth-shell [tagline]="text('login.hero.title')">
-      <app-auth-language-switcher authLang [languages]="languages" [current]="currentLanguage"
-                                  [label]="text('login.language.label')" (selected)="selectLanguage($event)" />
+      @if (languages.length > 1) {
+        <app-auth-language-switcher authLang [languages]="languages" [current]="currentLanguage"
+                                    [label]="text('login.language.label')" (selected)="selectLanguage($event)" />
+      }
       <ng-content></ng-content>
     </app-auth-shell>
   `,

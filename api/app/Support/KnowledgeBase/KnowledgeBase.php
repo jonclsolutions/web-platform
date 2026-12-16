@@ -21,13 +21,14 @@
  * @note Editing the manual = editing the JSON files (git diff, review, deploy) - the content is
  *   part of the released product, not user data. A page missing in a language falls back to
  *   English, then Czech.
- * @dependencies App\Models\User (roles, effective permissions), AppRegistry
+ * @dependencies App\Models\User (roles, effective permissions), AppRegistry, CorePages
  */
 
 namespace App\Support\KnowledgeBase;
 
 use App\Models\User;
 use App\Support\Apps\AppRegistry;
+use App\Support\CorePages;
 use RuntimeException;
 
 class KnowledgeBase
@@ -433,10 +434,17 @@ class KnowledgeBase
         return null;
     }
 
-    /** @return array{pages: array<int, array<string, mixed>>} */
+    /**
+     * @description Pages of the manual without the ones of the switched-off core pages
+     *   (config/core_pages.php).
+     * @return array{pages: array<int, array<string, mixed>>}
+     */
     private function structure(): array
     {
-        return $this->read('structure') ?? throw new RuntimeException('knowledge-base/structure.json is missing.');
+        $structure = $this->read('structure') ?? throw new RuntimeException('knowledge-base/structure.json is missing.');
+        $structure['pages'] = array_values(array_filter($structure['pages'], fn (array $page) => CorePages::allowsManualPage($page['id'])));
+
+        return $structure;
     }
 
     /**

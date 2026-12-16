@@ -22,6 +22,8 @@ import { Observable } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 import { AuthService } from '../auth.service';
 import { PermissionService } from '../services/permission.service';
+import { CORE_PAGE_KEY, hasCorePage } from '../../config/core-pages';
+import { corePageGuard } from './core-page.guard';
 
 /**
  * Role that bypasses every permission check. Must match `CheckPermission::SYSADMIN_ROLE_NAME`
@@ -230,13 +232,15 @@ export class AuthGuard implements CanActivate, CanActivateChild {
    * @returns False for redirects, wildcard and parameterised paths (no concrete URL), the admin
    *   error pages (404 / 403 are no destination of their own), for routes
    *   with guards of their own (`canActivate` / `canMatch`, e.g. the sysadmin-only page, whose
-   *   outcome cannot be evaluated here) and for routes whose own permission the user lacks.
+   *   outcome cannot be evaluated here - except corePageGuard, whose switch is read directly), for
+   *   switched-off core pages and for routes whose own permission the user lacks.
    */
   private isCandidate(route: Route): boolean {
     const path = route.path;
     if (path === undefined || route.redirectTo !== undefined || path === '**' || path.includes(':')) return false;
     if (route.data?.[ADMIN_ERROR_PAGE_KEY]) return false;
-    if (route.canActivate?.length || route.canMatch?.length) return false;
+    if (!hasCorePage(String(route.data?.[CORE_PAGE_KEY] ?? ''))) return false;
+    if (route.canActivate?.length || route.canMatch?.some(guard => guard !== corePageGuard)) return false;
     return this.isAllowed(route.data?.[PERMISSION_DATA_KEY]);
   }
 

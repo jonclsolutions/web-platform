@@ -33,8 +33,9 @@
     <app-retention-settings />
   } @else {
 
-    @if (languages.length > 0) {
-      <!-- Languages: the count of missing sections - orange switched on, grey being prepared. -->
+    @if (languages.length > 1) {
+      <!-- Languages (only when there is a choice): the count of missing sections - orange switched
+           on, grey being prepared. -->
       <app-row-button-builder kind="tabs" size="sm" [phoneSelect]="true" [items]="langItems" [active]="activeLang"
                               [ariaLabel]="strings.lang_tabs_label" (selected)="switchLang($event)" />
     }

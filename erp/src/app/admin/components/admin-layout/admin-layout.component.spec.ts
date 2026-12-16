@@ -26,9 +26,11 @@ import { AdminTestContext, createAdminTestContext } from '../../../../testing/ad
 import { AdminModulesService } from '../../admin-modules.service';
 import { navOf } from '../../admin-navigation.config';
 import { requiresApps } from '../../../../testing/requires-apps';
+import { switchCorePage, useAllCorePages } from '../../../../testing/core-pages';
 import { AdminNotificationsService } from '../../../core/services/admin-notifications.service';
 
 describe('AdminLayoutComponent', () => {
+  useAllCorePages();
   let ctx: AdminTestContext;
   let fixture: ComponentFixture<AdminLayoutComponent>;
   let component: AdminLayoutComponent;
@@ -978,6 +980,37 @@ describe('AdminLayoutComponent', () => {
     (el.querySelector('.ap-logout') as HTMLButtonElement).click();
     expect(component.logout).toHaveBeenCalled();
     expect(component.isAccountPanelOpen).toBeFalse();
+    fixture.destroy();
+  });
+
+  /**
+   * @description Optional core pages switched off in the repository: the account panel has no calendar
+   *   and no languages (a single one is no choice), the switcher no page of all applications, the
+   *   sidebar none of the pages.
+   * @input calendar, apps and languages off; sysadmin with the only language cz; account panel; switcher.
+   * @output panel links only My account, no .ap-lang; no .apps-menu-all; no link of the three pages.
+   */
+  it('has no links of the switched-off core pages', () => {
+    fixture.destroy();
+    for (const page of ['calendar', 'apps', 'languages'] as const) switchCorePage(page, false);
+    ctx.i18n.availableLanguages = ctx.i18n.availableLanguages.slice(0, 1);
+    ctx.auth.session.role = 'sysadmin';
+    fixture = TestBed.createComponent(AdminLayoutComponent);
+    component = fixture.componentInstance;
+    component.currentModule = 'core';
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('.account-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('.account-panel .ap-links a')).map(a => a.getAttribute('href'))).toEqual(['/admin/core/personal-info']);
+    expect(el.querySelector('.ap-lang, .ap-lang-label')).toBeNull();
+    (el.querySelector('.account-panel-backdrop') as HTMLElement).click();
+    (el.querySelector('.apps-switcher-btn') as HTMLButtonElement | null)?.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.apps-menu-all')).toBeNull();
+    const links = Array.from(el.querySelectorAll('a')).map(a => a.getAttribute('href') ?? '');
+    expect(links.filter(href => /core\/(calendar|apps|languages)$/.test(href))).toEqual([]);
+    expect(links).toContain('/admin/core/logs');
     fixture.destroy();
   });
 });

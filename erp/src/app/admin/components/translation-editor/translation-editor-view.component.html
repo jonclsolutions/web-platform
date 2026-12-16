@@ -24,8 +24,9 @@
       <span class="ew-langs-btn-label">{{ e.t('editor_open_button') }}</span>
     </button>
   }
-  <!-- `compactActions`: everything about the languages (JSON per language included) in one window. -->
-  @if (compactActions) {
+  <!-- `compactActions`: everything about the languages (JSON per language included) in one window;
+       not in a repository without other languages (core-pages.ts) - neither the row of languages. -->
+  @if (compactActions && e.hasLanguages) {
     <button type="button" class="ew-langs-btn" (click)="openManage()"
             [attr.aria-label]="e.t('manage_languages_button')" [title]="e.t('manage_languages_button')">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -140,6 +141,7 @@
   }
 
   <div class="ew-lang-panel" [class.ew-lang-panel--compact]="compactActions">
+    @if (e.hasLanguages) {
     <div class="ew-lang-tabs">
       @for (lang of e.languages; track e.trackByCode($index, lang)) {
         <button
@@ -207,6 +209,7 @@
         </button>
       }
     </div>
+    }
 
     <!-- `compactActions`: the statistics of the whole language as one quiet line (the missing filter
          is the "Chybí" toggle of the search row). -->

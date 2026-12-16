@@ -32,7 +32,8 @@
  *   line) and their pages are in the side menu.
  * @dependencies DashboardContext, CoreLog, User, CoreSecurityEvent, CoreSecuritySetting, CookieConsent,
  *   LogDataExport, Like,
- *   AccountActivationToken, CoreSystemCheck, AppRegistry, CoreLogController, CoreAppStatusController.
+ *   AccountActivationToken, CoreSystemCheck, AppRegistry, CorePages, CoreLogController,
+ *   CoreAppStatusController.
  */
 
 namespace App\Services\Dashboard;
@@ -50,6 +51,7 @@ use App\Models\Legal\CookieConsent;
 use App\Models\User;
 use App\Support\Apps\AppManifest;
 use App\Support\Apps\AppRegistry;
+use App\Support\CorePages;
 use App\Support\Database\Like;
 use App\Support\SystemStatus\CheckResult;
 use Illuminate\Database\Eloquent\Builder;
@@ -128,8 +130,8 @@ final class CoreDashboardSource implements DashboardSource
             $items[] = $this->systemStatusStale($dashboard);
         }
         [$maintenance, $errors] = $this->apps($dashboard);
-        $items[] = $dashboard->attention('apps_errors', $errors, '/admin/core/apps', 'danger');
-        $items[] = $dashboard->attention('apps_maintenance', $maintenance, '/admin/core/apps', 'info');
+        $items[] = $dashboard->attention('apps_errors', count($errors), $this->appsLink($errors), 'danger');
+        $items[] = $dashboard->attention('apps_maintenance', count($maintenance), $this->appsLink($maintenance), 'info');
 
         return $items;
     }
@@ -200,25 +202,37 @@ final class CoreDashboardSource implements DashboardSource
     }
 
     /**
-     * @description Applications the user may open: how many are in maintenance and how many wrote
+     * @description Where an item about applications leads: the page Applications, or the (first)
+     *   application itself when the repository has no such page (config/core_pages.php) - its
+     *   dashboard shows the same state and the maintenance switch.
+     * @param array<int, string> $ids Ids of the applications of the item.
+     * @return string
+     */
+    private function appsLink(array $ids): string
+    {
+        return CorePages::enabled(CorePages::APPS) || $ids === [] ? '/admin/core/apps' : "/admin/{$ids[0]}";
+    }
+
+    /**
+     * @description Applications the user may open: which are in maintenance and which wrote
      *   an error into their log in the last hour (CoreAppStatusController::RECENT_ERROR_MINUTES).
      *   An application whose state cannot be read is skipped (the reason only to the server log).
      * @param DashboardContext $dashboard
-     * @return array{0: int, 1: int}
+     * @return array{0: array<int, string>, 1: array<int, string>} Ids of the applications.
      */
     private function apps(DashboardContext $dashboard): array
     {
-        $maintenance = 0;
-        $errors = 0;
+        $maintenance = [];
+        $errors = [];
         $since = now()->subMinutes(CoreAppStatusController::RECENT_ERROR_MINUTES);
         foreach (array_filter(AppRegistry::apps(), fn (AppManifest $app) => $app->openTo($dashboard->permissions())) as $app) {
             try {
                 if ($app->availability()?->active === false) {
-                    $maintenance++;
+                    $maintenance[] = $app->id();
                 }
                 $log = $app->logModel();
                 if ($log::query()->whereIn('event_type', AuditLog::ERROR_EVENTS)->where('created_at', '>=', $since)->exists()) {
-                    $errors++;
+                    $errors[] = $app->id();
                 }
             } catch (Throwable $e) {
                 Log::warning('Dashboard: application state not readable', ['app' => $app->id(), 'error' => $e->getMessage()]);

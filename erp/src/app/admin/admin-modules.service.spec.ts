@@ -17,8 +17,10 @@ import { AdminTestContext, createAdminTestContext } from '../../testing/admin-te
 import { navOf } from './admin-navigation.config';
 import { APPS, appById } from '../apps/apps.registry';
 import { requiresApps } from '../../testing/requires-apps';
+import { useAllCorePages } from '../../testing/core-pages';
 
 describe('AdminModulesService', () => {
+  useAllCorePages();
   let ctx: AdminTestContext;
   let service: AdminModulesService;
 

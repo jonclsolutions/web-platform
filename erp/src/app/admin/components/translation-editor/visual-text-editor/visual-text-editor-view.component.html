@@ -34,6 +34,7 @@
         </select>
       </label>
 
+      @if (e.hasLanguages) {
       <div class="te-langs" role="group" [attr.aria-label]="e.t('editor_languages_label')">
         @for (lang of e.languages; track lang.code) {
           <!-- A switched off language: dashed (visitors do not see it); the number of its missing
@@ -55,6 +56,7 @@
         }
       </div>
       <button type="button" class="te-btn te-btn--ghost te-langs-btn" (click)="openLanguages()">{{ e.t('manage_languages_button') }}</button>
+      }
 
       <!-- Preview: desktop / phone (the same page and texts, the mobile layout of the website). -->
       <div class="te-device" role="group" [attr.aria-label]="e.t('editor_device_label')">

@@ -23,6 +23,9 @@ import { sysadminGuard } from './sysadmin.guard';
 import { AuthService } from '../auth.service';
 import { PermissionService } from '../services/permission.service';
 import { AuthStub, PermissionStub, createAuthStub, createPermissionStub } from '../../../../testing/admin-test-helpers';
+import { switchCorePage, useAllCorePages } from '../../../../testing/core-pages';
+import { CORE_PAGE_KEY } from '../../config/core-pages';
+import { corePageGuard } from './core-page.guard';
 
 /** Dummy routed component. */
 @Component({ standalone: true, template: '' })
@@ -60,6 +63,7 @@ function expectForbidden(result: unknown, deniedUrl: string): void {
 }
 
 describe('AuthGuard', () => {
+  useAllCorePages();
   let guard: AuthGuard;
   let auth: AuthStub;
   let perms: PermissionStub;
@@ -213,5 +217,27 @@ describe('AuthGuard', () => {
     auth.session.role = 'admin';
     perms.granted = new Set(['welcome']);
     expectForbidden(run(), '/admin/core/users');
+  });
+
+  /**
+   * @description An optional core page (corePageGuard) stays a target of the silent redirect, only
+   *   not when the repository has it switched off; another canMatch guard is never a target.
+   * @input Refused entry page; siblings: other canMatch, calendar (optional, no permission), list.
+   * @output '/core/calendar'; with the calendar off '/core/list'.
+   */
+  it('redirects to an optional core page only when it is on', () => {
+    const route: Route = { path: 'core', children: [
+      { path: '', redirectTo: 'welcome-page', pathMatch: 'full' },
+      { path: 'welcome-page', component: PageComponent, data: { permission: 'welcome' } },
+      { path: 'other', component: PageComponent, canMatch: [() => true] },
+      { path: 'calendar', component: PageComponent, canMatch: [corePageGuard], data: { [CORE_PAGE_KEY]: 'calendar' } },
+      { path: 'list', component: PageComponent },
+    ] };
+    const core = snap(route, 'core', snap({ path: '', children: [route] } as Route, '', null));
+    const denied = () => guard.denyAccess(snap(route.children![1], 'welcome-page', core, { permission: 'welcome' }));
+    perms.granted = new Set();
+    expect(denied()).toEqual({ url: '/core/calendar' } as any);
+    switchCorePage('calendar', false);
+    expect(denied()).toEqual({ url: '/core/list' } as any);
   });
 });

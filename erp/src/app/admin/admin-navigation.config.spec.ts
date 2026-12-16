@@ -22,8 +22,10 @@ import { ADMIN_ROUTES } from './admin-routing.module';
 import { ACCOUNT_PAGES, CORE_MODULE, adminModules, navOf, pagesOf, tabPermissionOf } from './admin-navigation.config';
 import { APPS, hasApp } from '../apps/apps.registry';
 import { sysadminGuard } from '../core/auth/guards/sysadmin.guard';
+import { useAllCorePages } from '../../testing/core-pages';
 
 describe('admin navigation config', () => {
+  useAllCorePages();
   /** Children of the admin layout route. */
   const layoutChildren = (): Route[] => ADMIN_ROUTES.find(route => route.path === '')!.children!;
   /** Page routes (with a component) of one module of the route table. */

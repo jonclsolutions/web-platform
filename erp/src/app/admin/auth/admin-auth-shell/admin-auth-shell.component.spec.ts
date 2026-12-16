@@ -47,4 +47,21 @@ describe('AdminAuthShellComponent', () => {
     shell.selectLanguage('en');
     expect(i18n.setLanguage).toHaveBeenCalledWith('en');
   });
+
+  /**
+   * @description A single language of the admin is no choice - the switcher is not shown.
+   * @input The stub with only cz.
+   * @output No .lang-trigger; the tagline and the card stay.
+   */
+  it('has no switcher with a single language', () => {
+    const i18n = createI18nStub('cz');
+    i18n.availableLanguages = i18n.availableLanguages.slice(0, 1);
+    TestBed.configureTestingModule({ imports: [HostComponent], providers: [{ provide: AdminLocalizationService, useValue: i18n }] });
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.lang-trigger')).toBeNull();
+    expect(el.querySelector('.auth-hero-title')!.textContent).toBe('login.hero.title');
+    expect(el.querySelector('.auth-card > p.content')).not.toBeNull();
+  });
 });
