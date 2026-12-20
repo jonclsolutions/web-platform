@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280" width="320" height="280">
+<!-- Cooperation step 4: Podpis smlouvy - JS web-platform illustration (own drawing, 2026-12, style A). Decorative; loops stop with reduced motion. -->
+<style>
+@keyframes f{50%{transform:translateY(-6px)}}
+@keyframes f2{50%{transform:translateY(5px)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flow{to{stroke-dashoffset:-40}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes puff{50%{transform:scale(1.18);opacity:.6}}
+@keyframes tw{50%{opacity:.3;transform:scale(.7)}}
+.f{animation:f 4s ease-in-out infinite}
+.f2{animation:f2 5s ease-in-out infinite}
+.blink{animation:blink 1.1s steps(1) infinite}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 12s linear infinite}
+.flow{animation:flow 2s linear infinite}
+.pulse{animation:pulse 2.2s ease-in-out infinite}
+.puff{transform-box:fill-box;transform-origin:center;animation:puff 2.4s ease-in-out infinite}
+.tw{transform-box:fill-box;transform-origin:center;animation:tw 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect x="70" y="36" width="150" height="200" rx="12" fill="#1e2214" transform="translate(4 6)"/><rect x="70" y="36" width="150" height="200" rx="12" fill="#e8fbb8"/><rect x="86" y="54" width="90" height="10" rx="5" fill="#8fb52e"/><rect x="86" y="80" width="118" height="6" rx="3" fill="#3a4a14" opacity=".55"/><rect x="86" y="96" width="104" height="6" rx="3" fill="#3a4a14" opacity=".55"/><rect x="86" y="112" width="112" height="6" rx="3" fill="#3a4a14" opacity=".55"/><rect x="86" y="128" width="90" height="6" rx="3" fill="#3a4a14" opacity=".55"/><rect x="86" y="144" width="110" height="6" rx="3" fill="#3a4a14" opacity=".55"/><path d="M86 196h70" stroke="#3a4a14" stroke-width="2"/><path d="M90 190c10-16 18 4 26-8s14 6 24-4" fill="none" stroke="#8fb52e" stroke-width="3" stroke-linecap="round" stroke-dasharray="90" class="flow" style="animation-duration:4s"/><g class="f2"><circle cx="196" cy="196" r="22" fill="#c6f24e"/><circle cx="196" cy="196" r="15" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 4"/><path d="M189 196l5 5 9-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g><g class="f"><path d="M236 214l40-70 12 7-40 70-13 8z" fill="#8fb52e"/><path d="M276 144l12 7 5-9a5 5 0 0 0-2-7l-3-2a5 5 0 0 0-7 2z" fill="#c6f24e"/><path d="M235 229l13-8-12-7z" fill="#e8fbb8"/></g><g class="f2"><circle cx="34" cy="120" r="16" fill="#8fb52e"/><circle cx="54" cy="120" r="16" fill="#c6f24e" opacity=".85"/></g><path d="M270 55Q270 62 277 62Q270 62 270 69Q270 62 263 62Q270 62 270 55Z" fill="#c6f24e" class="tw" style="animation-delay:0s"/><path d="M40 65Q40 70 45 70Q40 70 40 75Q40 70 35 70Q40 70 40 65Z" fill="#e8fbb8" class="tw" style="animation-delay:1s"/>
+</svg>

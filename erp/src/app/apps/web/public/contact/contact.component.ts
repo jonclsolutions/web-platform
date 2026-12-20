@@ -32,13 +32,14 @@ import { switchMap } from 'rxjs';
 import * as Web from '../web-providers';
 import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
+import { ContactNetworkComponent, NetworkItem } from './contact-network/contact-network.component';
 
 @Component({
 selector: 'app-contact',
 standalone: true,
-imports: [RouterModule, ReactiveFormsModule, MultiFileUploadComponent, CaptchaComponent, RevealDirective, RevealTextDirective],
+imports: [RouterModule, ReactiveFormsModule, MultiFileUploadComponent, CaptchaComponent, RevealDirective, RevealTextDirective, ContactNetworkComponent],
 templateUrl: './contact.component.html',
-styleUrls: ['../shared-styles/form-fields.css', './contact.component.css'],
+styleUrls: ['../shared-styles/form-fields.css', './contact.component.css', './contact-network-frame.css'],
 changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactComponent extends BasePublicComponent {
@@ -54,6 +55,8 @@ isSubmitted = signal(false);
 isLoading   = signal(false);
 /** Reason of the last refused submit, shown above the button (null = none). */
 submitError = signal<string | null>(null);
+/** Last built ways to reach us and the key they were built from (same array while nothing changes). */
+private network: { key: string; items: NetworkItem[] } | null = null;
 /** Longest phone number (the rule of the server). */
 readonly phoneMaxLength = PHONE_MAX_LENGTH;
 selectedFiles: File[] = [];
@@ -212,6 +215,25 @@ this.cdr.markForCheck();
 private static readonly SERVER_FIELDS: Record<string, string> = {
   thema: 'subject', contact_email: 'email', contact_phone: 'phone', order_description: 'message', privacy_consent: 'gdpr',
 };
+
+/**
+ * @description The ways to reach us for the contact network: e-mail and phone from the site
+ *   settings (missing ones left out), then the form. The address is not shown here (it stays in
+ *   the footer). Rebuilt only when one of them changes.
+ * @returns The items, from top to bottom.
+ */
+networkItems(): NetworkItem[] {
+const s = this.settings ?? {};
+const form = this.t?.network?.form ?? '';
+const key = [s.contact_email, s.contact_phone, form].join('|');
+if (this.network?.key === key) return this.network.items;
+const items: NetworkItem[] = [];
+if (s.contact_email) items.push({ key: 'email', icon: 'mail', label: s.contact_email, href: `mailto:${s.contact_email}` });
+if (s.contact_phone) items.push({ key: 'phone', icon: 'phone', label: s.contact_phone, href: this.phoneHref });
+items.push({ key: 'form', icon: 'chat', label: form });
+this.network = { key, items };
+return items;
+  }
 
 fieldInvalid(name: string): boolean {
 const ctrl = this.contactForm.get(name);

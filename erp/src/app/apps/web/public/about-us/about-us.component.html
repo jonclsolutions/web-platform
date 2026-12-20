@@ -6,10 +6,10 @@
     @created: 2025
     @description: Template of the About us page: hero, who we are (text + picture of the media slot
       about.story), figures (count-up), what we do (3 rows text + picture of the media slots
-      about.service_1-3, alternating sides), who we work for (4 groups of clients),
-      milestones and the CTA row. Every text comes from the translation section `about_us`.
+      about.service_1-3, alternating sides), who we work for (4 groups of clients as a connected
+      bento, AudienceBentoComponent), milestones (growth curve, GrowthPathComponent) and the CTA row. Every text comes from the translation section `about_us`.
     @note: Motion follows the design guide: word-mask headings, reveals, line drawing (divider,
-      CTA divider, milestone line) and one scroll effect on the page (tilt of the pictures, as on /services).
+      CTA divider), the drawn journey of the bento and the growth curve, and one scroll effect on the page (tilt of the pictures, as on /services).
 -->
 
 @if (t) {
@@ -81,41 +81,21 @@
     </div>
   </section>
 
-  <!-- Who we work for: 4 groups of clients (translation key `approach`) -->
+  <!-- Who we work for: 4 groups of clients as a connected bento (translation key `approach`) -->
   <section class="about-approach" aria-labelledby="about-approach-heading">
     <header class="about-section-head">
       <h2 id="about-approach-heading" class="about-section-title" [appRevealText]="t?.approach?.heading"></h2>
       <p class="about-section-sub" appReveal>{{ t?.approach?.sub }}</p>
     </header>
-    <ol class="about-cards about-cards--4" appReveal="group">
-      @for (principle of principles; track principle.key) {
-        <li class="about-card about-card--principle">
-          <span class="about-card-index" aria-hidden="true">{{ principle.index }}</span>
-          <h3 class="about-card-title">{{ t?.approach?.[principle.key]?.title }}</h3>
-          <p class="about-card-text">{{ t?.approach?.[principle.key]?.text }}</p>
-        </li>
-      }
-    </ol>
+    <app-audience-bento [texts]="t?.approach"></app-audience-bento>
   </section>
 
-  <!-- Milestones: a line drawn across the track, dots on it -->
+  <!-- Milestones: a growth curve drawn through them, the labels under it -->
   <section class="milestones-section" aria-labelledby="about-milestones-heading">
     <div class="milestones-header">
       <h2 id="about-milestones-heading" class="about-section-title" [appRevealText]="t?.milestones?.heading"></h2>
     </div>
-    <div class="milestones-wrap">
-      <div class="milestones-rail" aria-hidden="true" appScrollEffect="draw-x"></div>
-      <ol class="milestones-track" appReveal="group">
-        @for (key of milestoneKeys; track key; let last = $last) {
-          <li class="milestone-item" [class.milestone-item--now]="last">
-            <div class="milestone-dot" aria-hidden="true"></div>
-            <div class="milestone-year">{{ t?.milestones?.[key]?.year }}</div>
-            <h3 class="milestone-title">{{ t?.milestones?.[key]?.title }}</h3>
-            <p class="milestone-text">{{ t?.milestones?.[key]?.text }}</p>
-          </li>
-        }
-      </ol>
-    </div>
+    <app-growth-path [texts]="t?.milestones"></app-growth-path>
   </section>
 
   <div class="about-divider" aria-hidden="true" appScrollEffect="draw-x"></div>

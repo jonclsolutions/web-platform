@@ -6,7 +6,7 @@
     @created: 2026
     @description: Look of the cookie consent banner and of its category settings on the public pages.
     @note Same palette as the other dark "signature" sections of the web (about-section,
-    sys-features) - dark background #111128, purple accent #a67dff. The bar is fixed,
+    sys-features) - dark background #141416, lime accent #c6f24e. The bar is fixed,
     regardless of whether a light or dark section is below it.
 */
 
@@ -26,8 +26,8 @@
   pointer-events: auto;
   width: 100%;
   max-width: 920px;
-  background: #111128;
-  border: 1px solid rgba(166, 125, 255, 0.22);
+  background: #141416;
+  border: 1px solid rgba(198, 242, 78, 0.22);
   border-radius: 16px;
   box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.35), 0 12px 40px rgba(0, 0, 0, 0.3);
   overflow: hidden;
@@ -41,7 +41,7 @@
 
 /* Link to the cookies policy at the end of the description (GDPR: the details one click away). */
 .cc-link {
-  color: #c9b3ff;
+  color: #dff89f;
   text-decoration: underline;
   text-underline-offset: 2px;
   white-space: nowrap;
@@ -67,13 +67,13 @@
   margin: 0 0 4px;
   font-size: 0.98rem;
   font-weight: 700;
-  color: #eeeef7;
+  color: #fafafa;
 }
 
 .cc-desc {
   margin: 0;
   font-size: 0.84rem;
-  color: #9a9aac;
+  color: #a3a3a4;
   line-height: 1.55;
 }
 
@@ -105,31 +105,31 @@
 
 .cc-btn--ghost {
   background: transparent;
-  color: #9a9aac;
+  color: #a3a3a4;
   border-color: rgba(255, 255, 255, 0.12);
 }
 .cc-btn--ghost:hover {
-  color: #eeeef7;
+  color: #fafafa;
   border-color: rgba(255, 255, 255, 0.25);
 }
 
 .cc-btn--outline {
   background: transparent;
-  color: #d0d0e0;
-  border-color: rgba(166, 125, 255, 0.4);
+  color: #d8d8d9;
+  border-color: rgba(198, 242, 78, 0.4);
 }
 .cc-btn--outline:hover {
-  border-color: #a67dff;
-  background: rgba(166, 125, 255, 0.08);
+  border-color: #c6f24e;
+  background: rgba(198, 242, 78, 0.08);
 }
 
 .cc-btn--accent {
-  background: #a67dff;
-  color: #0d0d1f;
-  border-color: #a67dff;
+  background: #c6f24e;
+  color: #161617;
+  border-color: #c6f24e;
 }
 .cc-btn--accent:hover {
-  background: #b794ff;
+  background: #d2f678;
   transform: translateY(-1px);
 }
 
@@ -155,7 +155,7 @@
 .cc-category {
   padding: 12px 14px;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(166, 125, 255, 0.12);
+  border: 1px solid rgba(198, 242, 78, 0.12);
   border-radius: 10px;
 }
 
@@ -169,13 +169,13 @@
 .cc-category-name {
   font-size: 0.86rem;
   font-weight: 600;
-  color: #d0d0e0;
+  color: #d8d8d9;
 }
 
 .cc-category-desc {
   margin: 6px 0 0;
   font-size: 0.78rem;
-  color: #7a7a8c;
+  color: #7c7c85;
   line-height: 1.5;
 }
 
@@ -212,12 +212,12 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #d0d0e0;
+  background: #d8d8d9;
   transition: transform 0.2s ease, background 0.2s ease;
 }
 
 .cc-switch input:checked + .cc-switch-track {
-  background: #a67dff;
+  background: #c6f24e;
 }
 
 .cc-switch input:checked + .cc-switch-track::after {

@@ -6,7 +6,7 @@
     @created: 2026
     @description: Public 404 page. Own palette on purpose (like the maintenance pages - the page is
         shared by every public application and must not depend on the theme of one): two looks the
-        public area chooses (`theme` of PublicArea) - `.not-found--dark` (dark violet, with the
+        public area chooses (`theme` of PublicArea) - `.not-found--dark` (dark graphite, with the
         illustration) and `.not-found--light`.
 */
 
@@ -19,12 +19,12 @@
     justify-content: center;
     align-items: center;
     box-sizing: border-box;
-    /* page grid of the public web: 60px cells, violet 0.03 */
-    background: radial-gradient(ellipse at center, rgba(166, 125, 255, 0.06) 15%, rgba(166, 125, 255, 0.02) 30%, rgba(13, 13, 27, 0) 50%),
-                linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    /* page grid of the public web: 60px cells, lime 0.03 */
+    background: radial-gradient(ellipse at center, rgba(198, 242, 78, 0.06) 15%, rgba(198, 242, 78, 0.02) 30%, rgba(11, 11, 12, 0) 50%),
+                linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
     background-size: auto, 60px 60px, 60px 60px;
-    background-color: #0d0d1b;
+    background-color: #0b0b0c;
     overflow: hidden;
 }
 
@@ -32,7 +32,7 @@
     content: "";
     position: absolute;
     top: 0; left: 0; width: 100%; height: 100%;
-    background: radial-gradient(ellipse at center, transparent 40%, rgba(13, 13, 27, 0.98) 80%);
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(11, 11, 12, 0.98) 80%);
     z-index: 1;
 }
 
@@ -50,26 +50,26 @@
     margin: 0 auto 1.5rem;
     display: flex;
     justify-content: center;
-    color: #a67dff; /* the strokes use currentColor - black on the dark page before 2026-10-27 */
+    color: #c6f24e; /* the strokes use currentColor - black on the dark page before 2026-10-27 */
 }
 
 .svg-placeholder svg {
     width: 100%;
     height: auto;
-    filter: drop-shadow(0 0 15px rgba(166, 125, 255, 0.4));
+    filter: drop-shadow(0 0 15px rgba(198, 242, 78, 0.4));
 }
 
 .header-0-2-t {
     font-family: 'Source Sans Pro', 'Segoe UI', sans-serif; /* = web --ff-display */
     font-size: 1.8rem;
-    color: #eeeef7;
+    color: #fafafa;
     margin: 10px 0;
     font-weight: 700;
 }
 
 .text-1 {
     font-family: 'Segoe UI', system-ui, sans-serif; /* = web --ff-body */
-    color: #a0a0b5;
+    color: #b0b0b8;
     font-size: 1.1rem;
     margin-bottom: 30px;
     line-height: 1.5;
@@ -97,10 +97,10 @@
     display: inline-flex;
     align-items: center;
     padding: 12px 24px;
-    border: 1px solid #a67dff;
+    border: 1px solid #c6f24e;
     border-radius: 999px;
-    background: #6b2e91;
-    color: var(--color-white);
+    background: #c6f24e;
+    color: var(--on-accent, #0b0b0c);
     font-family: 'Segoe UI', system-ui, sans-serif; /* = web --ff-body */
     font-size: 0.92rem;
     font-weight: 600;
@@ -109,12 +109,12 @@
 }
 
 .home-btn-404:hover {
-    background: #7d35ae; /* = web --accent-hover */
+    background: #d4f76a; /* = web --accent-hover */
     transform: translateY(-2px);
 }
 
 .home-btn-404:focus-visible {
-    outline: 2px solid #a67dff;
+    outline: 2px solid #c6f24e;
     outline-offset: 3px;
 }
 

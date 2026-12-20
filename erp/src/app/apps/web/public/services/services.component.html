@@ -30,122 +30,21 @@
   <img appMediaSlot="services.main" mediaModule="web" [src]="services_main" class="svc-devices-img" sizes="(max-width: 1240px) 100vw, 1200px" alt="">
 </div>
 
-<h2 class="svc-panel-title paddint-top-18-px" [appRevealText]="t.info_header_2"></h2>
-<div class="features-bento">
-
-  <!-- Row 1: cards on the left + image on the right -->
-  <div class="features-row">
-    <div class="features-col-cards" appReveal="group">
-      <div class="feature-card">
-        <h3 class="feature-card-title">{{ featureCards[0]?.title }}</h3>
-        <p class="feature-card-text">{{ featureCards[0]?.text }}</p>
-      </div>
-      <div class="feature-card">
-        <h3 class="feature-card-title">{{ featureCards[1]?.title }}</h3>
-        <p class="feature-card-text">{{ featureCards[1]?.text }}</p>
-      </div>
-    </div>
-    <div class="features-col-img" appScrollEffect="tilt" [scrollEffectDir]="1">
-      <img appMediaSlot="services.card_1" mediaModule="web" [src]="services_1" sizes="(max-width: 860px) 100vw, 460px" alt="">
-    </div>
-  </div>
-
-  <!-- Row 2: cards first in the DOM, CSS swaps them visually (image on the left) -->
-  <div class="features-row features-row--reverse">
-    <div class="features-col-cards" appReveal="group">
-      <div class="feature-card">
-        <h3 class="feature-card-title">{{ featureCards[2]?.title }}</h3>
-        <p class="feature-card-text">{{ featureCards[2]?.text }}</p>
-
-      </div>
-      <div class="feature-card">
-        <h3 class="feature-card-title">{{ featureCards[3]?.title }}</h3>
-        <p class="feature-card-text">{{ featureCards[3]?.text }}</p>
-      </div>
-    </div>
-    <div class="features-col-img" appScrollEffect="tilt" [scrollEffectDir]="-1">
-     <img appMediaSlot="services.card_2" mediaModule="web" [src]="services_2" sizes="(max-width: 860px) 100vw, 460px" alt="">
-    </div>
-  </div>
-
-  <!-- Row 3: cards on the left + image on the right -->
-  <div class="features-row">
-    <div class="features-col-cards" appReveal="group">
-      <div class="feature-card">
-        <h3 class="feature-card-title">{{ featureCards[4]?.title }}</h3>
-        <p class="feature-card-text">{{ featureCards[4]?.text }}</p>
-      </div>
-      <div class="feature-card">
-        <h3 class="feature-card-title">{{ featureCards[5]?.title }}</h3>
-        <p class="feature-card-text">{{ featureCards[5]?.text }}</p>
-      </div>
-    </div>
-    <div class="features-col-img" appScrollEffect="tilt" [scrollEffectDir]="1">
-    <img appMediaSlot="services.card_3" mediaModule="web" [src]="services_3" sizes="(max-width: 860px) 100vw, 460px" alt="">
-    </div>
-  </div>
-
-  <!-- Row 4: cards first in the DOM, CSS swaps them visually (image on the left) -->
-  <div class="features-row features-row--reverse">
-    <div class="features-col-cards" appReveal="group">
-      <div class="feature-card">
-        <h3 class="feature-card-title">{{ featureCards[6]?.title }}</h3>
-        <p class="feature-card-text">{{ featureCards[6]?.text }}</p>
-      </div>
-      <div class="feature-card">
-        <h3 class="feature-card-title">{{ featureCards[7]?.title }}</h3>
-        <p class="feature-card-text">{{ featureCards[7]?.text }}</p>
-      </div>
-    </div>
-    <div class="features-col-img" appScrollEffect="tilt" [scrollEffectDir]="-1">
-      <img appMediaSlot="services.card_4" mediaModule="web" [src]="services_4" sizes="(max-width: 860px) 100vw, 460px" alt="">
-    </div>
-  </div>
-
-</div>
+<!--
+  @component: cooperation + development steps
+  @description: Two scroll paths (ScrollStepsComponent) on one continuous line: first how we work
+    together with the client (chapter 01, 5 steps, t.colab.item_1-5, illustrations
+    services.cooperation_1-5) ending in the station "Development begins", then how software
+    development works (chapter 02, 8 steps, t.steps.*, services.step_1-8). The headings are
+    "station" pills on the line (design 2026-12, variant A). No step repeated.
+-->
+<app-scroll-steps [steps]="cooperationSteps" chapter="01" [heading]="t.colab?.colab_procces_header ?? ''"
+  [lead]="t.colab?.lead ?? ''" [next]="t.colab?.next_hint ?? ''"></app-scroll-steps>
+<app-scroll-steps [steps]="steps" chapter="02" [heading]="t.info_header_2 ?? ''" [lead]="t.steps?.lead ?? ''"
+  [connectTop]="true"></app-scroll-steps>
       </div>
 
     </div>
-  </section>
-
-  <section class="svc-workflow-section">
-    <div class="svc-section-header">
-      <h2 class="section-title" [appRevealText]="t.colab?.colab_procces_header"></h2>
-    </div>
-
-
-    <!-- One list for every width: 4 columns, 2 on a tablet, a vertical rail on a phone. The line
-         to the next step draws itself on scroll (draw-x across, draw-y on a phone), the steps
-         arrive one after another. -->
-    <ol class="wf-track" appReveal="group">
-      @for (step of workflowSteps; track $index; let i = $index; let last = $last) {
-        <li class="wf-step">
-          <span class="wf-node" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              @switch (i) {
-                @case (0) { <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/> }
-                @case (1) { <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/> }
-                @case (2) { <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/> }
-                @case (3) { <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/> }
-                @case (4) { <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/> }
-                @case (5) { <path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/> }
-                @case (6) { <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/> }
-                @default { <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/> }
-              }
-            </svg>
-          </span>
-          @if (!last) {
-            <span class="wf-line wf-line--x" aria-hidden="true" appScrollEffect="draw-x"></span>
-            <span class="wf-line wf-line--y" aria-hidden="true" appScrollEffect="draw-y"></span>
-          }
-          <span class="wf-num" aria-hidden="true">{{ workflowNumbers[i] }}</span>
-          <div class="wf-body">
-            <h3 class="wf-title">{{ step?.header }}</h3>
-            <p class="wf-text">{{ step?.text }}</p>
-          </div>
-        </li>
-      }
-    </ol>
   </section>
 
   <section class="svc-prices-section">

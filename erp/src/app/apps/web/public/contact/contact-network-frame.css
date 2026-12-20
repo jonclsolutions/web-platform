@@ -1,0 +1,21 @@
+/*
+    @file: contact-network-frame.css
+    @path: /src/app/apps/web/public/contact/contact-network-frame.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: What the contact network (ContactNetworkComponent) needs from the Contact page
+        around it: the left panel lets the branch of the form run across the divider.
+    @dependencies: contact.component.css (loaded before this file, the rules here win)
+*/
+
+/*
+  @module: network frame
+  @description: The left panel above the grid and not clipping - the branch of the form leaves it
+    and runs into the form card to its heading.
+  @usage: .panel-left
+*/
+.panel-left {
+  z-index: 1;
+  overflow: visible;
+}

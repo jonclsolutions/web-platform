@@ -101,69 +101,30 @@
         "header_1_text": "Tworzenie oprogramowania na zamówienie",
         "hero_sub": "Tworzymy aplikacje webowe, desktopowe i mobilne dokładnie według Twoich potrzeb.",
         "info_header": "Oprogramowanie dopasowane do Twojego biznesu",
-        "info_header_2": "jakie są etapy tworzenia oprogramowania",
+        "info_header_2": "Jak przebiega tworzenie oprogramowania",
         "show_projects_header": "Zobacz zrealizowane projekty.",
         "show_contact_header": "Lub skontaktuj się z nami",
         "projects_button_text": "Zrealizowane projekty",
         "contact_button_text": "Kontakt",
         "service_main_text": "Tworzymy oprogramowanie na zamówienie dla firm, które potrzebują czegoś więcej niż gotowego rozwiązania z półki. Aplikacje i systemy webowe, narzędzia desktopowe na Windows, macOS lub Linux, aplikacje mobilne na iOS i Androida — zawsze oparte na własnym kodzie, dopasowane do Twoich procesów i zaprojektowane tak, aby rosły razem z Twoją firmą.\n\nNie ma znaczenia, czy chodzi o wewnętrzny system firmowy, portal klienta, sklep internetowy czy złożony CRM. Każdy projekt zaczyna się od analizy Twoich rzeczywistych potrzeb, a nie od szablonu. Efektem jest rozwiązanie, które działa dokładnie tam, gdzie go potrzebujesz — w przeglądarce, na komputerze czy w kieszeni.",
-        "cards": {
-            "custom_title": "Rozwój na zamówienie",
-            "custom_text": "Nie pracujemy na szablonach. Każde rozwiązanie budujemy od podstaw, dokładnie według Twoich procesów — niezależnie od tego, czy jest to aplikacja webowa, narzędzie desktopowe czy aplikacja mobilna.",
-            "auth_title": "Logowanie i zarządzanie użytkownikami",
-            "auth_text": "Każdy system wieloużytkownikowy otrzymuje bezpieczne logowanie oraz zarządzanie rolami i uprawnieniami. Sam decydujesz, kto może co widzieć i edytować.",
-            "seo_title": "Optymalizacja SEO",
-            "seo_text": "Dostarczamy rozwiązania webowe technicznie zoptymalizowane pod wyszukiwarki — prawidłowa struktura, szybkość ładowania, meta tagi i sitemap. Podstawa ruchu organicznego.",
-            "hosting_title": "Wdrożenie i hosting",
-            "hosting_text": "Zajmujemy się wdrożeniem na serwer, konfiguracją certyfikatu SSL, pipeline'em CI\/CD i podstawowym monitoringiem. Uruchomienie to nie dodatkowa praca — to część projektu.",
-            "integrations_title": "Integracja z systemami zewnętrznymi",
-            "integrations_text": "Połączymy Twoje nowe oprogramowanie z tym, co już masz — ERP, księgowością, bramkami płatniczymi, e-mailingiem czy dowolnym API. Bez ręcznego przenoszenia danych.",
-            "security_title": "Bezpieczeństwo i RODO",
-            "security_text": "Szyfrowanie danych, ochrona przed typowymi atakami, prawidłowe przetwarzanie danych osobowych. O bezpieczeństwo dbamy od samego początku, a nie jako łatkę na końcu.",
-            "admin_title": "Administracja i zarządzanie treścią",
-            "admin_text": "Rozwiązania webowe i systemowe mają własny panel administracyjny. Teksty, produkty, zamówienia czy użytkowników zarządzasz samodzielnie, bez programisty.",
-            "support_title": "Wsparcie i utrzymanie",
-            "support_text": "Po uruchomieniu nie znikamy. Oferujemy bieżące wsparcie techniczne, aktualizacje bezpieczeństwa i monitoring. Jeśli coś się zepsuje, wiesz, do kogo się zwrócić.",
-            "custom_tags": [
-                "Web",
-                "Desktop",
-                "Mobile"
-            ],
-            "auth_tags": [
-                "Logowanie",
-                "Role",
-                "Uprawnienia"
-            ],
-            "seo_tags": [
-                "Meta tagi",
-                "Sitemap",
-                "Core Web Vitals"
-            ],
-            "hosting_tags": [
-                "Serwer",
-                "CI\/CD",
-                "SSL"
-            ],
-            "integrations_tags": [
-                "API",
-                "Bramka płatnicza",
-                "ERP"
-            ],
-            "security_tags": [
-                "HTTPS",
-                "Szyfrowanie",
-                "RODO"
-            ],
-            "admin_tags": [
-                "CMS",
-                "Dashboard",
-                "Zarządzanie treścią"
-            ],
-            "support_tags": [
-                "Utrzymanie",
-                "Aktualizacje",
-                "Monitoring"
-            ]
+        "steps": {
+            "lead": "Od pierwszej rozmowy po wsparcie po uruchomieniu – ten sam proces dla aplikacji webowych, desktopowych i mobilnych.",
+            "analysis_title": "Konsultacja i analiza",
+            "analysis_text": "Zaczynamy od rozmowy: jak dziś pracujesz, co cię spowalnia i co chcesz osiągnąć. Na tej podstawie spisujemy wymagania i doradzamy rozwiązanie, które ma sens – web, desktop, aplikacja mobilna lub ich połączenie.",
+            "design_title": "Projekt rozwiązania",
+            "design_text": "Projektujemy architekturę, model danych i wygląd ekranów. Z góry widzisz, jak system będzie działał, i otrzymujesz plan etapów z wyceną.",
+            "development_title": "Rozwój etapami",
+            "development_text": "Tworzymy w mniejszych częściach i na bieżąco je pokazujemy. Stan prac, kamienie milowe i komunikację śledzisz w portalu projektowym, a uwagi wprowadzamy od razu, nie dopiero na końcu projektu.",
+            "integration_title": "Połączenie z twoimi systemami",
+            "integration_text": "Łączymy nowe oprogramowanie z tym, czego już używasz – księgowość, ERP, bramki płatności, e-mailing lub inne API. Bez ręcznego przepisywania danych.",
+            "testing_title": "Testy i bezpieczeństwo",
+            "testing_text": "Każdą część sprawdzamy testami automatycznymi i przeglądem bezpieczeństwa. Z danymi osobowymi postępujemy zgodnie z RODO od pierwszego projektu.",
+            "launch_title": "Wdrożenie i uruchomienie",
+            "launch_text": "Wdrażamy rozwiązanie na serwer, do sklepów z aplikacjami lub u twoich użytkowników, przenosimy istniejące dane i pilnujemy uruchomienia.",
+            "handover_title": "Przekazanie i szkolenie",
+            "handover_text": "Otrzymujesz dokumentację i instrukcję obsługi. Szkolimy ciebie i twoich współpracowników, abyście sami mogli korzystać z systemu i nim zarządzać.",
+            "support_title": "Wsparcie i dalszy rozwój",
+            "support_text": "Po uruchomieniu nie znikamy. Pilnujemy działania, przygotowujemy aktualizacje i pomagamy z nowymi funkcjami, gdy twoja firma rośnie – zgłoszenia przekazujesz nam w portalu projektowym."
         },
         "pricing": {
             "eyebrow": "Co obejmuje projekt",
@@ -260,7 +221,7 @@
                 },
                 {
                     "key": "store_publish",
-                    "label": "Publikacja w App Store \/ Google Play",
+                    "label": "Publikacja w App Store / Google Play",
                     "values": {
                         "web-presentation": false,
                         "web-app": false,
@@ -324,6 +285,7 @@
         },
         "colab": {
             "colab_procces_header": "Przebieg współpracy",
+            "lead": "Od pierwszego kontaktu po dostęp do portalu projektowego.",
             "item_1": {
                 "header": "Pierwszy kontakt",
                 "text": "Piszesz do nas lub dzwonisz. Poznajemy Twoją ogólną wizję projektu i ustalamy dalsze kroki."
@@ -344,18 +306,7 @@
                 "header": "Dostęp do portalu projektowego",
                 "text": "Otrzymujesz dostęp do swojej sekcji projektu, w której na bieżąco śledzisz stan prac, kamienie milowe i komunikację z zespołem."
             },
-            "item_6": {
-                "header": "Realizacja i ukończenie",
-                "text": "Realizujemy projekt krok po kroku. Regularnie informujemy Cię o postępach, dzięki czemu zawsze wiesz, co się dzieje."
-            },
-            "item_7": {
-                "header": "Przekazanie i szkolenie",
-                "text": "Przekazujemy gotowe rozwiązanie wraz z dokumentacją techniczną i instrukcją obsługi. Przeprowadzimy Cię przez obsługę, abyś od pierwszego dnia był samodzielny."
-            },
-            "item_8": {
-                "header": "Wsparcie i utrzymanie",
-                "text": "Po uruchomieniu nadal jesteśmy do Twojej dyspozycji. Zajmujemy się poprawkami, aktualizacjami bezpieczeństwa i dalszym rozwojem — aby Twój system działał niezawodnie także za rok."
-            }
+            "next_hint": "Zaczyna się tworzenie"
         }
     },
     "home": {
@@ -496,19 +447,29 @@
             "sub": "Najlepiej dogadujemy się z ludźmi i firmami, które szukają partnera, a nie tylko dostawcy.",
             "a1": {
                 "title": "Osoby prywatne",
-                "text": "Masz pomysł albo potrzebujesz własnej strony lub aplikacji? Przeprowadzimy Cię przez cały proces zrozumiale i bez technicznego żargonu."
+                "text": "Masz pomysł albo potrzebujesz własnej strony lub aplikacji? Przeprowadzimy Cię przez cały proces zrozumiale i bez technicznego żargonu.",
+                "chip_1": "Pomysł",
+                "chip_2": "Strona / aplikacja"
             },
             "a2": {
                 "title": "Małe firmy",
-                "text": "Pomożemy zautomatyzować rutynę i przenieść firmę do sieci tak, by systemem dało się łatwo zarządzać nawet bez działu IT."
+                "text": "Pomożemy zautomatyzować rutynę i przenieść firmę do sieci tak, by systemem dało się łatwo zarządzać nawet bez działu IT.",
+                "chip_1": "Rutyna",
+                "chip_2": "Automatyzacja",
+                "chip_3": "Online"
             },
             "a3": {
                 "title": "Średnie firmy",
-                "text": "Projektujemy systemy łączące działy, dane i narzędzia oraz wspieramy Twój zespół tam, gdzie brakuje mocy."
+                "text": "Projektujemy systemy łączące działy, dane i narzędzia oraz wspieramy Twój zespół tam, gdzie brakuje mocy.",
+                "chip_1": "Działy",
+                "chip_2": "Dane",
+                "chip_3": "Narzędzia"
             },
             "a4": {
                 "title": "Firmy z istniejącym systemem",
-                "text": "Przejmiemy istniejące rozwiązanie, sprawdzimy jego stan i krok po kroku je ulepszymy – bez zaczynania od zera."
+                "text": "Przejmiemy istniejące rozwiązanie, sprawdzimy jego stan i krok po kroku je ulepszymy – bez zaczynania od zera.",
+                "chip_1": "Audyt",
+                "chip_2": "Ulepszenie"
             }
         },
         "milestones": {
@@ -570,7 +531,7 @@
         "form_email_invalid_error": "Podaj prawidłowy adres e-mail.",
         "form_phone_label": "Telefon",
         "form_phone_placeholder": "+420 123 456 789",
-        "form_message_label": "Wiadomość \/ list motywacyjny",
+        "form_message_label": "Wiadomość / list motywacyjny",
         "form_message_placeholder": "Co zainteresowało Cię w tym stanowisku?",
         "form_cv_label": "CV",
         "form_cv_placeholder": "Kliknij lub przeciągnij plik",
@@ -599,7 +560,7 @@
     },
     "contact": {
         "attachment_uploader": {
-            "limits_hint": "(maks. {max} plików, {maxMb} MB\/plik, {totalMb} MB łącznie)",
+            "limits_hint": "(maks. {max} plików, {maxMb} MB/plik, {totalMb} MB łącznie)",
             "existing_section_title": "Już przesłane załączniki ({count})",
             "remove_existing_title": "Usuń załącznik",
             "dropzone_label": "↑ Wybierz pliki lub przeciągnij je tutaj",
@@ -607,12 +568,15 @@
             "error_max_files": "Możesz przesłać maksymalnie {max} plików.",
             "error_file_too_large": "Plik \"{filename}\" przekracza limit {maxMb} MB.",
             "error_total_size_exceeded": "Łączny rozmiar załączników nie może przekraczać {maxMb} MB.",
-            "total_label": "Łącznie: {count} \/ {max} plików",
+            "total_label": "Łącznie: {count} / {max} plików",
             "total_new_suffix": "({size} nowych)",
             "error_file_type": "Nie można przesłać pliku \"{filename}\" – typ {ext} jest niedozwolony.",
             "allowed_types_hint": "Dozwolone typy: {types}"
         },
-        "side_label": "KONTAKT",
+        "network": {
+            "hub": "Nasz zespół",
+            "form": "Napisz do nas"
+        },
         "brand_headline": "Współpracujmy\nrazem.",
         "brand_sub": "Chętnie wysłuchamy Twojego pomysłu — od pierwszej rozmowy po uruchomienie produktu.",
         "form_title": "Formularz zapytania",
@@ -629,9 +593,9 @@
         },
         "options": {
             "placeholder": "Wybierz temat…",
-            "new_project": "Nowy projekt \/ zapytanie",
+            "new_project": "Nowy projekt / zapytanie",
             "support": "Wsparcie istniejącego projektu",
-            "careers": "Współpraca \/ kariera",
+            "careers": "Współpraca / kariera",
             "other": "Inne pytanie"
         },
         "placeholders": {

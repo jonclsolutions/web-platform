@@ -46,14 +46,14 @@
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: var(--mfu-accent, #a67dff);
+  color: var(--mfu-accent, #c6f24e);
 }
 
 .mfu-hint {
   font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
-  color: var(--mfu-text-dim, #555566);
+  color: var(--mfu-text-dim, #55555c);
   font-size: 0.72rem;
   margin-left: 4px;
 }
@@ -74,18 +74,18 @@
   width: 100%;
   min-height: 80px;
   padding: 20px;
-  border: 1px dashed var(--mfu-border-mid, rgba(166, 125, 255, 0.22));
+  border: 1px dashed var(--mfu-border-mid, rgba(198, 242, 78, 0.22));
   border-radius: var(--mfu-radius, 12px);
-  background: var(--mfu-surface-2, #18183a);
+  background: var(--mfu-surface-2, #1d1d20);
   margin-top: 6px;
   transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .mfu-dropzone:hover,
 .mfu-dropzone.dragging {
-  border-color: var(--mfu-accent, #a67dff);
-  background: var(--mfu-accent-dim, rgba(166, 125, 255, 0.07));
-  box-shadow: 0 0 0 3px var(--mfu-accent-ring, rgba(166, 125, 255, 0.08));
+  border-color: var(--mfu-accent, #c6f24e);
+  background: var(--mfu-accent-dim, rgba(198, 242, 78, 0.07));
+  box-shadow: 0 0 0 3px var(--mfu-accent-ring, rgba(198, 242, 78, 0.08));
 }
 
 .mfu-input {
@@ -102,7 +102,7 @@
 
 .mfu-dropzone-label {
   cursor: pointer;
-  color: var(--mfu-text-muted, #888899);
+  color: var(--mfu-text-muted, #8b8b94);
   font-size: 0.88rem;
   display: flex;
   align-items: center;
@@ -113,7 +113,7 @@
 }
 
 .mfu-dropzone:hover .mfu-dropzone-label {
-  color: var(--mfu-text, #e0e0f0);
+  color: var(--mfu-text, #e4e4e7);
 }
 
 /* ── Chyba ───────────────────────────────────────────────────────────── */
@@ -143,8 +143,8 @@
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  background: var(--mfu-surface-2, #18183a);
-  border: 1px solid var(--mfu-border-mid, rgba(166, 125, 255, 0.22));
+  background: var(--mfu-surface-2, #1d1d20);
+  border: 1px solid var(--mfu-border-mid, rgba(198, 242, 78, 0.22));
   border-radius: var(--mfu-radius, 12px);
   font-size: 0.85rem;
 }
@@ -155,12 +155,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--mfu-text, #e0e0f0);
+  color: var(--mfu-text, #e4e4e7);
   font-weight: 500;
 }
 
 .mfu-file-size {
-  color: var(--mfu-text-dim, #555566);
+  color: var(--mfu-text-dim, #55555c);
   font-size: 0.76rem;
   white-space: nowrap;
   flex-shrink: 0;
@@ -170,7 +170,7 @@
   border: none;
   background: none;
   cursor: pointer;
-  color: var(--mfu-text-dim, #555566);
+  color: var(--mfu-text-dim, #55555c);
   font-size: 0.9rem;
   line-height: 1;
   padding: 4px;
@@ -189,7 +189,7 @@
 
 .mfu-total {
   font-size: 0.76rem;
-  color: var(--mfu-text-dim, #555566);
+  color: var(--mfu-text-dim, #55555c);
   text-align: right;
   margin-top: 2px;
 }

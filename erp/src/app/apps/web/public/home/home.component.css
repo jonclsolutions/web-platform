@@ -29,7 +29,7 @@
     content: '';
     position: fixed;
     inset: 0;
-    background-image: linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
     background-size: 60px 60px;
     pointer-events: none;
     z-index: 0;
@@ -40,7 +40,7 @@
    ═══════════════════════════════════════════════════ */
 /*
   @module: hero
-  @description: Centred headline, lead, CTAs and stats over a planet horizon with a violet rim
+  @description: Centred headline, lead, CTAs and stats over a planet horizon with a lime rim
     light, and the admin screenshot in a browser frame. Static layout with reduced motion: the
     frame sits under the text. `.hero--pinned` (motion allowed, phones included) turns the
     section into a 200vh pinned stage; HomeComponent.renderHero() then moves the frame from tilted
@@ -59,10 +59,10 @@
     position: relative;
     overflow: hidden;
     padding: var(--hero-top) var(--gutter) 0;
-    background-color: #0d0d1b;
+    background-color: #0b0b0c;
     background-image:
-        linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+        linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
     background-size: 60px 60px;
 }
 
@@ -79,7 +79,7 @@
     perspective-origin: 50% 28%;
 }
 
-/* Planet horizon with a violet rim light */
+/* Planet horizon with a lime rim light */
 .hero-planet {
     position: absolute;
     left: 50%;
@@ -88,12 +88,12 @@
     height: 3200px;
     margin-left: -1600px;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 0%, #1a1036 0%, #0a0a16 18%, #06060e 40%);
+    background: radial-gradient(circle at 50% 0%, #1c230a 0%, #101011 18%, #0a0a0b 40%);
     transform: translateY(-300px);
     box-shadow:
-        0 0 0 1px rgba(200, 175, 255, 0.4),
-        0 -10px 40px rgba(166, 125, 255, 0.22),
-        0 -60px 160px rgba(107, 46, 145, 0.25);
+        0 0 0 1px rgba(212, 247, 106, 0.4),
+        0 -10px 40px rgba(198, 242, 78, 0.22),
+        0 -60px 160px rgba(84, 105, 30, 0.25);
     pointer-events: none;
 }
 
@@ -104,7 +104,7 @@
     width: 1500px;
     height: 760px;
     margin-left: -750px;
-    background: radial-gradient(ellipse 50% 46% at 50% 62%, rgba(166, 125, 255, 0.26) 0%, rgba(107, 46, 145, 0.14) 40%, transparent 72%);
+    background: radial-gradient(ellipse 50% 46% at 50% 62%, rgba(198, 242, 78, 0.26) 0%, rgba(84, 105, 30, 0.14) 40%, transparent 72%);
     filter: blur(30px);
     pointer-events: none;
     animation: heroBeamPulse 7s ease-in-out infinite;
@@ -145,7 +145,7 @@
 .hero-heading .rv-word {
     padding-bottom: 0.3em;
     margin-bottom: -0.3em;
-    background: linear-gradient(180deg, #ffffff 0, #e6dcff 0.648em, #b89aff 1.296em);
+    background: linear-gradient(180deg, #ffffff 0, #f0fcd2 0.648em, #d5f680 1.296em);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -153,7 +153,7 @@
 
 .hero-lead {
     font-size: 1.22rem;
-    color: #a0a0b5;
+    color: #b4b4b5;
     line-height: 1.65;
     max-width: 620px;
     margin: 0 auto 38px;
@@ -189,13 +189,13 @@
 
 .hero-stat-label {
     font-size: 0.8rem;
-    color: #9090a5;
+    color: #909091;
 }
 
 .hero-stat-divider {
     width: 1px;
     height: 30px;
-    background: rgba(166, 125, 255, 0.25);
+    background: rgba(198, 242, 78, 0.25);
 }
 
 /* Lead, CTAs and stats follow the headline (its words take ~0.85 s) */
@@ -259,8 +259,8 @@
 .hero-device-frame {
     border-radius: 22px;
     padding: 10px;
-    background: linear-gradient(180deg, #1d1d3e, #111128);
-    border: 1px solid rgba(166, 125, 255, 0.35);
+    background: linear-gradient(180deg, #252e0d, #141416);
+    border: 1px solid rgba(198, 242, 78, 0.35);
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 60px 140px rgba(0, 0, 0, 0.7);
 }
 
@@ -276,11 +276,11 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: rgba(166, 125, 255, 0.35);
+    background: rgba(198, 242, 78, 0.35);
 }
 
 .hero-device-bar i:first-child {
-    background: #a67dff;
+    background: #c6f24e;
 }
 
 .hero-device-url {
@@ -292,12 +292,46 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     border-radius: 999px;
-    background: rgba(166, 125, 255, 0.08);
-    border: 1px solid rgba(166, 125, 255, 0.15);
+    background: rgba(198, 242, 78, 0.08);
+    border: 1px solid rgba(198, 242, 78, 0.15);
     font: 600 11px/18px 'Inter', sans-serif;
-    color: #8585a0;
+    color: #909091;
     text-align: center;
     letter-spacing: 0.02em;
+}
+
+/* Dock of the landed hero tiles (right side of the bar). The chips appear (opacity) while the
+   tiles arrive - HomeComponent.renderHero; without the pinned scene they are simply there. */
+.hero-device-dock {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.hero-dock-chip {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border-mid);
+    color: var(--accent);
+}
+
+.hero-dock-chip--fill {
+    background: var(--accent-dark);
+    border-color: var(--accent);
+    color: var(--on-accent, #0b0b0c);
+}
+
+.hero-dock-chip svg {
+    width: 13px;
+    height: 13px;
+}
+
+.hero--pinned .hero-dock-chip {
+    opacity: 0;
 }
 
 .hero-device-screen {
@@ -346,7 +380,7 @@
     width: 26px;
     height: 42px;
     margin-left: -13px;
-    border: 1.5px solid rgba(166, 125, 255, 0.45);
+    border: 1.5px solid rgba(198, 242, 78, 0.45);
     border-radius: 999px;
 }
 
@@ -359,7 +393,7 @@
     height: 8px;
     margin-left: -2px;
     border-radius: 2px;
-    background: #a67dff;
+    background: #c6f24e;
     animation: heroHintDot 1.8s var(--ease-in-out) infinite;
 }
 
@@ -436,6 +470,102 @@
     .hero-cta-row > * { justify-content: center; }
 }
 
+/*
+  @module: hero-tiles
+  @description: Icon tiles around the headline (design 2026-12, hero-tiles.config.ts). Three layers,
+    each with its own transform, so nothing fights: .hero-tile – the scroll flight to the screen bar
+    (HomeComponent.renderHero, inline transform / opacity); .hero-tile-lean – mouse parallax (inline
+    transform, CSS transition); .hero-tile-face – the look, the entrance (scale) and the slow float
+    (translate) as CSS animations, the resting tilt (rotate). Only transform / opacity move.
+  @usage: .hero-stage > .hero-tiles > .hero-tile > .hero-tile-lean > .hero-tile-face > svg
+  @note: Decorative (aria-hidden, no pointer events). Wide screens with the pinned hero only – the
+    phone / tablet hero has no room beside the text, the static hero (reduced motion) shows only
+    the chips in the screen bar.
+*/
+.hero-tiles {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.hero-tile {
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+}
+
+.hero-tile-lean {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s var(--ease-out);
+}
+
+.hero-tile-face {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 28%;
+    background: var(--surface);
+    border: 1px solid var(--border-mid);
+    color: var(--accent);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+    rotate: var(--turn);
+    animation:
+        heroTileIn 0.9s var(--ease-out) both,
+        heroTileFloat 6s ease-in-out infinite;
+    animation-delay: calc(0.5s + var(--i) * 0.07s), calc(var(--i) * -0.8s);
+}
+
+.hero-tile-face--fill {
+    background: var(--accent-dark);
+    border-color: var(--accent);
+    color: var(--on-accent, #0b0b0c);
+}
+
+.hero-tile-face--soft {
+    background: var(--surface-2);
+}
+
+.hero-tile-face svg {
+    width: 44%;
+    height: 44%;
+}
+
+@keyframes heroTileIn {
+    from { opacity: 0; scale: 0.3; }
+}
+
+@keyframes heroTileFloat {
+    50% { translate: 0 -7px; }
+}
+
+/* The bottom of the scene fades into the page colour while the screen rises (opacity from
+   HomeComponent.renderHero) - the horizon fades out at the same time. */
+.hero-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    height: 240px;
+    background: linear-gradient(to bottom, rgba(11, 11, 12, 0), var(--bg) 85%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* The static hero (reduced motion) is taller - the screen sits under the text, where the lower
+   tiles would cover it; only the chips in the screen bar stay. */
+.hero:not(.hero--pinned) .hero-tiles { display: none; }
+
+@media (max-width: 905px) {
+    .hero-tiles,
+    .hero-device-dock { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .hero-in,
     .hero-device-in {
@@ -444,6 +574,8 @@
         animation: none;
     }
     .hero-beam { animation: none; }
+    .hero-tile-face { animation: none; }
+    .hero-tile-lean { transition: none; }
 }
 
 /*
@@ -460,9 +592,9 @@
     z-index: 5;
     margin-top: -48px;
     padding-top: 40px;
-    background: #0d0d1b;
+    background: #0b0b0c;
     border-radius: 56px 56px 0 0;
-    border-top: 1px solid rgba(166, 125, 255, 0.22);
+    border-top: 1px solid rgba(198, 242, 78, 0.22);
     /* clip (not only the sides): the about glow reaches above its section and must end exactly at
        the rounded top edge of the sheet - on every width (0345: on desktop it was cut 40 px lower,
        at the top of the section, into a hard band) */
@@ -481,8 +613,8 @@
     height: 100vh;
     margin-bottom: -100vh;
     background-image:
-        linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+        linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
     background-size: 60px 60px;
     pointer-events: none;
 }
@@ -493,7 +625,7 @@
 
 /*
   @module: section separator
-  @description: 1px violet line between sections, drawn from the centre while it scrolls in
+  @description: 1px lime line between sections, drawn from the centre while it scrolls in
     (appScrollEffect="draw-x").
   @usage: .gradient-seep-wrp > .gradient-line-separator
 */
@@ -507,7 +639,7 @@
 
 .gradient-line-separator {
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(166, 125, 255, 0.35), transparent);
+    background: linear-gradient(90deg, transparent, rgba(198, 242, 78, 0.35), transparent);
 }
 
 /* ═══════════════════════════════════════════════════
@@ -541,13 +673,13 @@
 .home-cta-divider {
     width: 1px;
     height: 120px;
-    background: rgba(166, 125, 255, 0.22);
+    background: rgba(198, 242, 78, 0.22);
     flex-shrink: 0;
 }
 
 .home-cta-text {
     font-size: 0.95rem;
-    color: #888899;
+    color: #909091;
     line-height: 1.6;
     max-width: 240px;
 }
@@ -557,9 +689,9 @@
     align-items: center;
     gap: 8px;
     padding: 12px 24px;
-    border: 1px solid rgba(166, 125, 255, 0.22);
+    border: 1px solid rgba(198, 242, 78, 0.22);
     border-radius: 999px;
-    color: #e0e0f0;
+    color: #e4e4e7;
     font-size: 0.92rem;
     font-weight: 600;
     text-decoration: none;
@@ -567,19 +699,19 @@
 }
 
 .home-cta-btn:hover {
-    background: rgba(166, 125, 255, 0.07);
-    border-color: #a67dff;
+    background: rgba(198, 242, 78, 0.07);
+    border-color: #c6f24e;
     transform: translateY(-2px);
 }
 
 .home-cta-btn--accent {
-    background: #6b2e91;
-    border-color: #a67dff;
-    color: var(--color-white);
+    background: #c6f24e;
+    border-color: #c6f24e;
+    color: var(--on-accent, #0b0b0c);
 }
 
 .home-cta-btn--accent:hover {
-    background: #7d35ae;
+    background: #d4f76a;
 }
 
 @media (max-width: 860px) {
@@ -597,9 +729,8 @@
   max-width: calc(var(--max-w) + var(--gutter) * 2);
   margin: 0 auto;
   padding: calc(var(--section-y) / 2) var(--gutter);
-  /* Only the sides are clipped: the glow (top: -140px) reaches above the section up to the rounded
-     edge of the sheet, which clips it (.sheet overflow: clip) - a cut at the top of the section
-     made a hard horizontal band 40 px under the edge (0345, desktop). */
+  /* Only the sides are clipped (the tilted pictures must not widen the page). The soft light of
+     this section was removed (2026-12, palette B): no glow outside the hero (design.md). */
   overflow-x: clip;
   overflow-y: visible;
 }
@@ -609,22 +740,9 @@
   content: "";
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(166,125,255,0.14) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(198,242,78,0.14) 1px, transparent 1px);
   background-size: 26px 26px;
   mask-image: radial-gradient(ellipse 700px 400px at 50% 0%, black, transparent 70%);
-  pointer-events: none;
-  z-index: -1;
-}
-
-.about-glow {
-  position: absolute;
-  top: -140px;
-  left: 50%;
-  width: 640px;
-  height: 320px;
-  transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgba(166,125,255,0.22), transparent);
-  filter: blur(10px);
   pointer-events: none;
   z-index: -1;
 }
@@ -632,12 +750,12 @@
 .about-heading {
   font-size: 2.8rem;
   text-align: center;
-  color: #eeeef7;
+  color: #fafafa;
 }
 
 .about-lead {
   font-size: 1.05rem;
-  color: #888899;
+  color: #909091;
   text-align: center;
   max-width: 560px;
   margin: 0 auto 60px;
@@ -733,14 +851,14 @@
   max-width: 260px;
   aspect-ratio: 3 / 4;
   border-radius: 18px;
-  background: linear-gradient(160deg, #16162f 0%, #111128 100%);
-  border: 1px solid rgba(166, 125, 255, 0.22);
+  background: linear-gradient(160deg, #141416 0%, #141416 100%);
+  border: 1px solid rgba(198, 242, 78, 0.22);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: #7a7a8c;
+  color: #808081;
   overflow: hidden;
 }
 
@@ -758,7 +876,7 @@
   transform: rotateY(-12deg) rotateX(5deg) rotate(-2deg);
   box-shadow:
     18px 22px 40px -18px rgba(0, 0, 0, 0.55),
-    -8px 0 26px -14px rgba(166, 125, 255, 0.28);
+    -8px 0 26px -14px rgba(198, 242, 78, 0.28);
 }
 
 /* Photo on the left (media is the first child) - tilt mirrored, "looks" right */
@@ -766,7 +884,7 @@
   transform: rotateY(12deg) rotateX(5deg) rotate(2deg);
   box-shadow:
     -18px 22px 40px -18px rgba(0, 0, 0, 0.55),
-    8px 0 26px -14px rgba(166, 125, 255, 0.28);
+    8px 0 26px -14px rgba(198, 242, 78, 0.28);
 }
 
 /* ── Responsive ─────────────────────────────────────────────── */
@@ -818,13 +936,13 @@
 .select-us-title_temp_new {
   font-size: 2rem;
   text-align: center;
-  color: #eeeef7;
+  color: #fafafa;
   margin: 0;
 }
 
 .select-us-lead_temp_new {
   font-size: 1rem;
-  color: #7a7a8c;
+  color: #808081;
   text-align: center;
   margin: var(--title-gap) auto var(--head-gap);
   max-width: 480px;
@@ -873,7 +991,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  border: 1px solid rgba(166, 125, 255, 0.1);
+  border: 1px solid rgba(198, 242, 78, 0.1);
   border-radius: 16px;
   pointer-events: none;
 }
@@ -888,9 +1006,9 @@
   align-items: flex-start;
   gap: 16px;
   padding: 22px 24px;
-  background: #0d0d1b;
-  border-bottom: 1px solid rgba(166, 125, 255, 0.07);
-  border-right: 1px solid rgba(166, 125, 255, 0.07);
+  background: #0b0b0c;
+  border-bottom: 1px solid rgba(198, 242, 78, 0.07);
+  border-right: 1px solid rgba(198, 242, 78, 0.07);
   transition: background 0.2s ease;
   position: relative;
 }
@@ -910,7 +1028,7 @@
   position: absolute;
   left: 0; top: 0; bottom: 0;
   width: 2px;
-  background: #a67dff;
+  background: #c6f24e;
   opacity: 0;
 }
 
@@ -925,7 +1043,7 @@
 .sys-feature-label_temp_new {
   font-size: 0.92rem;
   font-weight: 700;
-  color: #d0d0e0;
+  color: #d8d8d9;
   line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
@@ -949,7 +1067,7 @@
   }
 
   .sys-feature-item_temp_new:nth-last-child(-n+2) {
-    border-bottom: 1px solid rgba(166, 125, 255, 0.07);
+    border-bottom: 1px solid rgba(198, 242, 78, 0.07);
   }
 
   .sys-feature-item_temp_new:last-child {
@@ -969,8 +1087,8 @@
   aspect-ratio: 16 / 9;
   border-radius: 16px;
   overflow: hidden;
-  background: linear-gradient(160deg, #16162f 0%, #111128 100%);
-  border: 1px solid rgba(166, 125, 255, 0.18);
+  background: linear-gradient(160deg, #141416 0%, #141416 100%);
+  border: 1px solid rgba(198, 242, 78, 0.18);
   z-index: 1;
 }
 
@@ -993,16 +1111,16 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #7a7a8c;
+  color: #808081;
 }
 
 .sys-demo-play-btn_temp_new {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(166, 125, 255, 0.12);
-  border: 1px solid rgba(166, 125, 255, 0.35);
-  color: #a67dff;
+  background: rgba(198, 242, 78, 0.12);
+  border: 1px solid rgba(198, 242, 78, 0.35);
+  color: #c6f24e;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1016,7 +1134,7 @@
 /* Over the uploaded video: a dark, nearly opaque play button with the accent edge (the colour of the
    main button on hover, no glow) and a light darkening of the poster around it - plainly a video. */
 .sys-demo-video-placeholder--ready {
-  background: radial-gradient(circle at center, rgba(8, 8, 20, 0.3) 0, transparent 45%);
+  background: radial-gradient(circle at center, rgba(8, 8, 9, 0.3) 0, transparent 45%);
 }
 
 button.sys-demo-play-btn_temp_new {
@@ -1024,8 +1142,8 @@ button.sys-demo-play-btn_temp_new {
   height: 68px;
   padding: 0;
   cursor: pointer;
-  background: rgba(17, 17, 40, 0.88);
-  border: 1.5px solid rgba(166, 125, 255, 0.7);
+  background: rgba(20, 20, 22, 0.88);
+  border: 1.5px solid rgba(198, 242, 78, 0.7);
   color: #fff;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
@@ -1037,9 +1155,10 @@ button.sys-demo-play-btn_temp_new svg {
 }
 
 .sys-demo-video_temp_new:hover button.sys-demo-play-btn_temp_new {
-  background: #6b2e91;
-  border-color: #a67dff;
+  background: #c6f24e;
+  border-color: #c6f24e;
   transform: scale(1.05);
+  color: var(--on-accent, #0b0b0c);
 }
 
 button.sys-demo-play-btn_temp_new:focus-visible {
@@ -1086,9 +1205,9 @@ button.sys-demo-play-btn_temp_new:focus-visible {
   height: 40px;
   padding: 0;
   border-radius: 12px;
-  border: 1px solid rgba(166, 125, 255, 0.45);
-  background: rgba(13, 13, 27, 0.72);
-  color: #e9e1ff;
+  border: 1px solid rgba(198, 242, 78, 0.45);
+  background: rgba(11, 11, 12, 0.72);
+  color: #f0f0f1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1106,11 +1225,11 @@ button.sys-demo-play-btn_temp_new:focus-visible {
 }
 
 .sys-demo-expand:hover {
-  background: rgba(124, 58, 237, 0.55);
+  background: rgba(161, 217, 20, 0.55);
 }
 
 .sys-demo-expand:focus-visible {
-  outline: 2px solid #b48cff;
+  outline: 2px solid #d4f76a;
   outline-offset: 2px;
 }
 
@@ -1129,7 +1248,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(6, 6, 15, 0.86);
+  background: rgba(8, 8, 9, 0.86);
   backdrop-filter: blur(8px);
   opacity: 0;
   visibility: hidden;
@@ -1160,7 +1279,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
   border-radius: 16px;
   background: #000;
   object-fit: contain;
-  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(166, 125, 255, 0.3);
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(198, 242, 78, 0.3);
 }
 
 .demo-lightbox-close {
@@ -1171,8 +1290,8 @@ button.sys-demo-play-btn_temp_new:focus-visible {
   height: 42px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(166, 125, 255, 0.45);
-  background: rgba(22, 22, 47, 0.9);
+  border: 1px solid rgba(198, 242, 78, 0.45);
+  background: rgba(20, 20, 22, 0.9);
   color: #fff;
   display: flex;
   align-items: center;
@@ -1182,12 +1301,12 @@ button.sys-demo-play-btn_temp_new:focus-visible {
 }
 
 .demo-lightbox-close:hover {
-  background: rgba(124, 58, 237, 0.6);
+  background: rgba(161, 217, 20, 0.6);
   transform: scale(1.05);
 }
 
 .demo-lightbox-close:focus-visible {
-  outline: 2px solid #b48cff;
+  outline: 2px solid #d4f76a;
   outline-offset: 2px;
 }
 
@@ -1251,6 +1370,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
     Tunable via custom properties: --tech-card-w, --tech-card-h, --tech-card-space,
     --tech-marquee-duration.
 */
+
 .tech-stack-section {
   --tech-card-w: 260px;
   --tech-card-h: 150px;
@@ -1275,13 +1395,13 @@ button.sys-demo-play-btn_temp_new:focus-visible {
 
 .tech-stack-heading {
   font-size: 2rem;
-  color: #eeeef7;
+  color: #fafafa;
   margin: 0;
 }
 
 .tech-stack-lead {
   font-size: 1rem;
-  color: #7a7a8c;
+  color: #808081;
   max-width: 520px;
   margin: var(--title-gap) auto 0;
   line-height: 1.6;
@@ -1348,8 +1468,8 @@ button.sys-demo-play-btn_temp_new:focus-visible {
   padding: 24px;
   box-sizing: border-box;
   border-radius: 18px;
-  border: 1px solid rgba(166, 125, 255, 0.14);
-  background: rgba(17, 17, 40, 0.55);
+  border: 1px solid rgba(198, 242, 78, 0.14);
+  background: rgba(20, 20, 22, 0.55);
 }
 
 /* Real logo - uniformly muted */
@@ -1369,14 +1489,14 @@ button.sys-demo-play-btn_temp_new:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  color: rgba(166, 125, 255, 0.55);
+  color: rgba(198, 242, 78, 0.55);
 }
 
 .tech-stack-placeholder-name {
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: #9090a5;
+  color: #909091;
 }
 
 @media (max-width: 905px) {
@@ -1431,10 +1551,9 @@ button.sys-demo-play-btn_temp_new:focus-visible {
 }
 
 .home-faq-heading {
-    font-size: 1.9rem;
-    font-weight: 700;
-    color: #e0e0e0;
-    text-shadow: 0 0 15px rgba(158, 158, 158, 0.2);
+    font-size: var(--fs-h2);
+    font-weight: 600;
+    color: var(--heading);
     margin: 0;
 }
 
@@ -1447,8 +1566,8 @@ button.sys-demo-play-btn_temp_new:focus-visible {
 
 .home-faq-item {
     position: relative;
-    background: #111128;
-    border: 1px solid rgba(166, 125, 255, 0.1);
+    background: #141416;
+    border: 1px solid rgba(198, 242, 78, 0.1);
     border-radius: 12px;
     overflow: hidden;
     transition: border-color 0.3s ease, background 0.3s ease;
@@ -1465,7 +1584,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
 }
 
 .home-faq-checkbox:checked ~ .home-faq-trigger {
-    background: rgba(166, 125, 255, 0.07);
+    background: rgba(198, 242, 78, 0.07);
 }
 
 .home-faq-checkbox:checked ~ .home-faq-body {
@@ -1477,7 +1596,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
 }
 
 .home-faq-checkbox:focus-visible ~ .home-faq-trigger {
-    outline: 2px solid #a67dff;
+    outline: 2px solid #c6f24e;
     outline-offset: -2px;
 }
 
@@ -1488,9 +1607,9 @@ button.sys-demo-play-btn_temp_new:focus-visible {
     width: 100%;
     min-height: 24px;
     padding: 16px 18px;
-    background-color: #111128;
+    background-color: #141416;
     cursor: pointer;
-    color: #e0e0f0;
+    color: #e4e4e7;
     font-family: inherit;
     user-select: none;
     transition: background 0.3s ease;
@@ -1505,7 +1624,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: #a67dff;
+    color: #c6f24e;
     opacity: 0.7;
     min-width: 22px;
 }
@@ -1515,12 +1634,12 @@ button.sys-demo-play-btn_temp_new:focus-visible {
     font-size: 0.95rem;
     font-weight: 600;
     line-height: 1.4;
-    color: #e0e0f0;
+    color: #e4e4e7;
 }
 
 .home-faq-chevron {
     flex-shrink: 0;
-    color: #a67dff;
+    color: #c6f24e;
     display: flex;
     align-items: center;
     transition: transform 0.3s ease;
@@ -1533,7 +1652,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
     display: grid;
     grid-template-rows: 0fr;
     transition: grid-template-rows 0.38s ease;
-    background-color: #111128;
+    background-color: #141416;
 }
 
 .home-faq-answer-text {
@@ -1543,7 +1662,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
     padding: 0 18px 0 54px;
     font-size: 0.91rem;
     line-height: 1.75;
-    color: #888899;
+    color: #909091;
     transition: padding 0.38s ease;
 }
 
@@ -1555,7 +1674,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: #a67dff;
+    color: #c6f24e;
     font-size: 0.9rem;
     font-weight: 600;
     text-decoration: none;
@@ -1577,7 +1696,7 @@ button.sys-demo-play-btn_temp_new:focus-visible {
 }
 
 @media (hover: hover) {
-    .home-faq-trigger:hover { background: #161631; }
+    .home-faq-trigger:hover { background: #141416; }
 }
 
 @media (prefers-reduced-motion: reduce) {

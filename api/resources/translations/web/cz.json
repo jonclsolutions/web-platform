@@ -101,69 +101,30 @@
         "header_1_text": "Vývoj softwaru na míru",
         "hero_sub": "Tvoříme webové, desktopové a mobilní aplikace přesně podle vašich potřeb.",
         "info_header": "Software, který odpovídá vašemu byznysu",
-        "info_header_2": "jaké jsou kroky ve vývoji softwaru",
+        "info_header_2": "Jak probíhá vývoj softwaru",
         "show_projects_header": "Nahlédněte do dokončených projektů.",
         "show_contact_header": "Nebo nás kontaktujte",
         "projects_button_text": "Realizované projekty",
         "contact_button_text": "Kontakt",
         "service_main_text": "Vyvíjíme software na míru pro firmy, které potřebují víc než hotové řešení z police. Webové aplikace a systémy, desktopové nástroje pro Windows, macOS nebo Linux, mobilní aplikace pro iOS a Android — vždy postavené na vlastním kódu, přizpůsobené vašim procesům a navržené tak, aby rostly s vaším podnikáním.\n\nNezáleží na tom, zda jde o interní firemní systém, zákaznický portál, e-shop nebo komplexní CRM. Každý projekt začíná analýzou vašich skutečných potřeb, ne šablonou. Výsledek je řešení, které funguje přesně tam, kde ho potřebujete — ať už v prohlížeči, na desktopu nebo v kapse.",
-        "cards": {
-            "custom_title": "Vývoj na míru",
-            "custom_text": "Nepracujeme se šablonami. Každé řešení stavíme od základů přesně podle vašich procesů — ať jde o webovou aplikaci, desktopový nástroj nebo mobilní app.",
-            "auth_title": "Přihlašování a správa uživatelů",
-            "auth_text": "Každý systém s více uživateli dostane zabezpečené přihlašování, správu rolí a oprávnění. Kdo smí co vidět a upravovat si nastavíte sami.",
-            "seo_title": "SEO optimalizace",
-            "seo_text": "Webová řešení dodáváme technicky optimalizovaná pro vyhledávače — správná struktura, rychlost načítání, meta tagy a sitemap. Základ pro organický provoz.",
-            "hosting_title": "Nasazení a hosting",
-            "hosting_text": "Postaráme se o nasazení na server, nastavení SSL certifikátu, CI\/CD pipeline a základní monitoring. Spuštění není práce navíc — je součástí projektu.",
-            "integrations_title": "Napojení na externí systémy",
-            "integrations_text": "Propojíme váš nový software s tím, co už máte — ERP, účetnictví, platební brány, e-mailing nebo libovolné API. Žádné ruční přenášení dat.",
-            "security_title": "Bezpečnost a GDPR",
-            "security_text": "Šifrování dat, ochrana před běžnými útoky, správné zacházení s osobními údaji. Bezpečnost řešíme od začátku, ne jako záplatu na konci.",
-            "admin_title": "Administrace a správa obsahu",
-            "admin_text": "Webová a systémová řešení mají vlastní administrační rozhraní. Texty, produkty, objednávky nebo uživatele si spravujete sami, bez programátora.",
-            "support_title": "Podpora a údržba",
-            "support_text": "Po spuštění nezmizneme. Nabízíme průběžnou technickou podporu, bezpečnostní aktualizace a monitoring. Pokud se cokoliv pokazí, víte na koho se obrátit.",
-            "custom_tags": [
-                "Web",
-                "Desktop",
-                "Mobil"
-            ],
-            "auth_tags": [
-                "Přihlášení",
-                "Role",
-                "Oprávnění"
-            ],
-            "seo_tags": [
-                "Meta tagy",
-                "Sitemap",
-                "Core Web Vitals"
-            ],
-            "hosting_tags": [
-                "Server",
-                "CI\/CD",
-                "SSL"
-            ],
-            "integrations_tags": [
-                "API",
-                "Platební brána",
-                "ERP"
-            ],
-            "security_tags": [
-                "HTTPS",
-                "Šifrování",
-                "GDPR"
-            ],
-            "admin_tags": [
-                "CMS",
-                "Dashboard",
-                "Správa obsahu"
-            ],
-            "support_tags": [
-                "Údržba",
-                "Aktualizace",
-                "Monitoring"
-            ]
+        "steps": {
+            "lead": "Od prvního rozhovoru po podporu po spuštění – stejný postup u webové, desktopové i mobilní aplikace.",
+            "analysis_title": "Konzultace a analýza",
+            "analysis_text": "Začínáme rozhovorem: jak dnes pracujete, co vás brzdí a čeho chcete dosáhnout. Z toho sepíšeme požadavky a doporučíme, jaké řešení dává smysl – web, desktop, mobilní aplikace nebo jejich kombinace.",
+            "design_title": "Návrh řešení",
+            "design_text": "Navrhneme architekturu, datový model a podobu obrazovek. Předem uvidíte, jak bude systém fungovat, a dostanete plán etap s odhadem.",
+            "development_title": "Vývoj po etapách",
+            "development_text": "Vyvíjíme po menších celcích a průběžně vám je ukazujeme. Stav, milníky i komunikaci sledujete v projektovém portálu a připomínky zapracujeme hned, ne až na konci projektu.",
+            "integration_title": "Napojení na vaše systémy",
+            "integration_text": "Propojíme nový software s tím, co už používáte – účetnictví, ERP, platební brány, e-mailing nebo jiná API. Data se nepřepisují ručně.",
+            "testing_title": "Testování a bezpečnost",
+            "testing_text": "Každou část ověřujeme automatickými testy a kontrolou bezpečnosti. S osobními údaji zacházíme podle GDPR od prvního návrhu.",
+            "launch_title": "Nasazení a spuštění",
+            "launch_text": "Řešení nasadíme na server, do obchodu s aplikacemi nebo k vašim uživatelům, převedeme stávající data a spuštění pohlídáme.",
+            "handover_title": "Předání a zaškolení",
+            "handover_text": "Dostanete dokumentaci a návod k obsluze. Vás i vaše kolegy zaškolíme, aby systém zvládli používat i spravovat sami.",
+            "support_title": "Podpora a další rozvoj",
+            "support_text": "Po spuštění nezmizíme. Hlídáme provoz, chystáme aktualizace a pomáháme s dalšími funkcemi, jak vaše firma roste – požadavky nám zadáte v projektovém portálu."
         },
         "pricing": {
             "eyebrow": "Co projekt zahrnuje",
@@ -260,7 +221,7 @@
                 },
                 {
                     "key": "store_publish",
-                    "label": "Publikace do App Store \/ Google Play",
+                    "label": "Publikace do App Store / Google Play",
                     "values": {
                         "web-presentation": false,
                         "web-app": false,
@@ -324,6 +285,7 @@
         },
         "colab": {
             "colab_procces_header": "Průběh spolupráce",
+            "lead": "Od prvního kontaktu po přístup do projektového portálu.",
             "item_1": {
                 "header": "První kontakt",
                 "text": "Napíšete nám nebo zavoláte. Zjistíme základní představu o projektu a domluvíme další postup."
@@ -344,18 +306,7 @@
                 "header": "Přístup do projektového portálu",
                 "text": "Získáte přístup do vaší projektové sekce, kde průběžně sledujete stav vývoje, milníky a komunikaci s týmem."
             },
-            "item_6": {
-                "header": "Vývoj a dokončení",
-                "text": "Realizujeme projekt krok po kroku. O průběhu vás pravidelně informujeme a vy máte vždy přehled, co se děje."
-            },
-            "item_7": {
-                "header": "Předání a školení",
-                "text": "Předáme hotové řešení včetně technické dokumentace a uživatelského manuálu. Provedeme vás ovládáním, abyste byli od prvního dne samostatní."
-            },
-            "item_8": {
-                "header": "Podpora a údržba",
-                "text": "Po spuštění jsme stále k dispozici. Řešíme opravy, bezpečnostní aktualizace a další rozvoj — takže váš systém funguje spolehlivě i za rok."
-            }
+            "next_hint": "Začíná vývoj"
         }
     },
     "home": {
@@ -496,19 +447,29 @@
             "sub": "Nejlépe si rozumíme s lidmi a firmami, které hledají partnera, ne jen dodavatele.",
             "a1": {
                 "title": "Jednotlivci",
-                "text": "Máte nápad nebo potřebujete vlastní web či aplikaci? Provedeme vás celým procesem srozumitelně a bez technického žargonu."
+                "text": "Máte nápad nebo potřebujete vlastní web či aplikaci? Provedeme vás celým procesem srozumitelně a bez technického žargonu.",
+                "chip_1": "Nápad",
+                "chip_2": "Web / aplikace"
             },
             "a2": {
                 "title": "Malé firmy",
-                "text": "Pomůžeme zautomatizovat rutinu a dostat firmu online tak, aby se systém dal snadno spravovat i bez IT oddělení."
+                "text": "Pomůžeme zautomatizovat rutinu a dostat firmu online tak, aby se systém dal snadno spravovat i bez IT oddělení.",
+                "chip_1": "Rutina",
+                "chip_2": "Automatizace",
+                "chip_3": "Online"
             },
             "a3": {
                 "title": "Střední firmy",
-                "text": "Navrhneme systémy, které propojí oddělení, data i nástroje, a doplníme váš tým tam, kde nestačí kapacita."
+                "text": "Navrhneme systémy, které propojí oddělení, data i nástroje, a doplníme váš tým tam, kde nestačí kapacita.",
+                "chip_1": "Oddělení",
+                "chip_2": "Data",
+                "chip_3": "Nástroje"
             },
             "a4": {
                 "title": "Firmy s hotovým systémem",
-                "text": "Převezmeme existující řešení, zjistíme, jak na tom je, a postupně ho zlepšíme – bez nutnosti začínat od nuly."
+                "text": "Převezmeme existující řešení, zjistíme, jak na tom je, a postupně ho zlepšíme – bez nutnosti začínat od nuly.",
+                "chip_1": "Audit",
+                "chip_2": "Zlepšení"
             }
         },
         "milestones": {
@@ -570,7 +531,7 @@
         "form_email_invalid_error": "Zadejte platnou e-mailovou adresu.",
         "form_phone_label": "Telefon",
         "form_phone_placeholder": "+420 123 456 789",
-        "form_message_label": "Zpráva \/ průvodní dopis",
+        "form_message_label": "Zpráva / průvodní dopis",
         "form_message_placeholder": "Co vás na pozici zaujalo?",
         "form_cv_label": "Životopis",
         "form_cv_placeholder": "Klikněte nebo přetáhněte soubor",
@@ -599,7 +560,7 @@
     },
     "contact": {
         "attachment_uploader": {
-            "limits_hint": "(max. {max} souborů, {maxMb} MB\/soubor, {totalMb} MB celkem)",
+            "limits_hint": "(max. {max} souborů, {maxMb} MB/soubor, {totalMb} MB celkem)",
             "existing_section_title": "Již nahrané přílohy ({count})",
             "remove_existing_title": "Odebrat přílohu",
             "dropzone_label": "↑ Vyberte soubory nebo je přetáhněte sem",
@@ -607,12 +568,15 @@
             "error_max_files": "Můžete nahrát maximálně {max} souborů.",
             "error_file_too_large": "Soubor \"{filename}\" přesahuje limit {maxMb} MB.",
             "error_total_size_exceeded": "Celková velikost příloh nesmí přesáhnout {maxMb} MB.",
-            "total_label": "Celkem: {count} \/ {max} souborů",
+            "total_label": "Celkem: {count} / {max} souborů",
             "total_new_suffix": "({size} nových)",
             "error_file_type": "Soubor \"{filename}\" nelze nahrát – typ {ext} není povolen.",
             "allowed_types_hint": "Povolené typy: {types}"
         },
-        "side_label": "KONTAKT",
+        "network": {
+            "hub": "Náš tým",
+            "form": "Napsat zprávu"
+        },
         "brand_headline": "Pojďme\nspolupracovat.",
         "brand_sub": "Rádi si vyslechneme váš nápad — od prvního hovoru po spuštění produktu.",
         "form_title": "Poptávkový formulář",
@@ -629,9 +593,9 @@
         },
         "options": {
             "placeholder": "Vyberte téma…",
-            "new_project": "Nový projekt \/ poptávka",
+            "new_project": "Nový projekt / poptávka",
             "support": "Podpora stávajícího projektu",
-            "careers": "Spolupráce \/ kariéra",
+            "careers": "Spolupráce / kariéra",
             "other": "Jiný dotaz"
         },
         "placeholders": {

@@ -1,0 +1,189 @@
+/*
+    @file: contact-network.component.css
+    @path: /src/app/apps/web/public/contact/contact-network/contact-network.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The contact network of the Contact page - the company chip, the chips of the
+        ways to reach us and the dashed branches between them.
+    @dependencies: none (colours as on the Contact page)
+*/
+
+/*
+  @module: net
+  @description: Contact network (design 2026-12, C): the company chip on the left, the chips on
+    the right joined to it by dashed branches; the branch of the form runs on into the form card
+    to its heading, a dot rides it. The branches draw themselves once (mask stroke 0.6 s, the
+    form branch 0.5 s later, 0.9 s long).
+  @usage: .net > svg.net-lines + span.net-dot + span.net-hub + ul.net-list > li.net-item > .net-chip
+  @note: Only stroke-dashoffset, offset-distance (motion path, composited like transform) and
+    opacity move (CSS transitions, none with reduced motion).
+    Without .net--live (no motion / before the script) the branches are drawn. Narrow (≤ 768 px):
+    the chips under the company chip, the branches as a tree on the left.
+*/
+
+:host {
+  --net-accent: #c6f24e;
+  --net-accent-dark: #c6f24e;
+  --net-chip: #1d1d20;
+  --net-border: rgba(198, 242, 78, 0.25);
+  --net-text: #fafafa;
+  display: block;
+}
+
+.net {
+  position: relative;
+  display: grid;
+  /* columns as wide as their content (not squeezed into the network box): the chips are limited
+     only by --net-chip-max, the room up to the form card */
+  grid-template-columns: max-content max-content;
+  justify-content: start;
+  align-items: center;
+  column-gap: 64px;
+}
+
+.net-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.net-branch {
+  fill: none;
+  stroke: var(--net-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  stroke-opacity: 0.7;
+}
+
+/* Solid stroke in the mask: its dash offset draws the dashed branch */
+.net-reveal {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.net-reveal--form { transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.5s; }
+
+/* Hidden start without a transition (a new length must not animate), the drawing runs with .net--on */
+.net--live:not(.net--on) .net-reveal {
+  stroke-dashoffset: var(--len, 0);
+  transition: none;
+}
+
+/* The dot rides the branch of the form (offset-path set by the component), the same timing */
+.net-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--net-accent);
+  pointer-events: none;
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+  transition: offset-distance 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.5s;
+}
+
+.net--live:not(.net--on) .net-dot {
+  offset-distance: 0%;
+  opacity: 0;
+  transition: none;
+}
+
+.net-hub,
+.net-chip {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--net-border);
+  background: var(--net-chip);
+  color: var(--net-text);
+  font: 600 0.9rem/1.3 var(--ff-text, 'Source Sans Pro', sans-serif);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.net-hub {
+  background: var(--net-accent-dark);
+  border-color: var(--net-accent);
+  color: var(--on-accent, #0b0b0c);
+}
+
+.net-chip app-web-icon { color: var(--net-accent); }
+
+a.net-chip:hover { border-color: var(--net-accent); }
+
+a.net-chip:focus-visible {
+  outline: 2px solid var(--net-accent);
+  outline-offset: 3px;
+}
+
+.net-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+/* Narrow (≤ 768 px), or a wide window with less than 160 px left for the chips beside the company
+   chip (.net--stack, set by the component): the chips under the company chip; a long value wraps
+   inside its chip (the e-mail anywhere, the name between words). */
+@media (max-width: 768px) {
+  .net {
+    grid-template-columns: 1fr;
+    row-gap: 18px;
+  }
+  .net-hub { justify-self: start; }
+  .net-list { padding-left: 48px; gap: 14px; }
+  .net-hub,
+  .net-chip { max-width: 100%; box-sizing: border-box; }
+  .net-hub { white-space: normal; overflow-wrap: break-word; }
+  a.net-chip[href^="mailto:"] { white-space: normal; overflow-wrap: anywhere; }
+  .net-list,
+  .net-item { min-width: 0; max-width: 100%; }
+}
+
+.net--stack {
+  grid-template-columns: 1fr;
+  row-gap: 18px;
+}
+.net--stack .net-hub { justify-self: start; }
+.net--stack .net-list { padding-left: 48px; gap: 14px; }
+.net--stack .net-hub,
+.net--stack .net-chip { max-width: 100%; box-sizing: border-box; }
+.net--stack .net-hub { white-space: normal; overflow-wrap: break-word; }
+.net--stack a.net-chip[href^="mailto:"] { white-space: normal; overflow-wrap: anywhere; }
+.net--stack .net-list,
+.net--stack .net-item { min-width: 0; max-width: 100%; }
+.net-hub app-web-icon,
+.net-chip app-web-icon { flex: none; }
+
+/* Beside the company chip: a chip is at most as wide as the room up to the form card
+   (--net-chip-max, set by the component); a long e-mail wraps inside it (anywhere, no spaces). */
+.net-chip {
+  max-width: var(--net-chip-max, none);
+  box-sizing: border-box;
+}
+a.net-chip[href^="mailto:"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .net-reveal,
+  .net-dot { transition: none; }
+}

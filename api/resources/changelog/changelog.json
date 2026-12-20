@@ -2,6 +2,150 @@
     "unreleased": [
         {
             "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Contact: the left panel content moves left into the empty side of the page (up to 120 px) and the panel is 40 px wider, so a longer e-mail fits on one line; the chips stay inside the panel."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Contact: a long e-mail no longer runs out of the left panel - it wraps inside its chip beside the company chip; only with less than 160 px of room the chips go under the company chip."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Header menu: the chosen item no longer flashes white before turning dark on the lime pill (after a click or a reload)."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: the tilted pictures no longer jerk slightly when they come to rest or when scrolling back - their layer stays once the tilt has started."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: the soft light of the section under the hero removed (no glow outside the hero). About us: the lime contact button has dark text, also on hover."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: the soft light of the section under the hero sits behind the device picture; centred on the page it hung in the gap and was cut off by the panel edge."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Public web, booking and client portal pages, cookie bar, 404 and maintenance page: new colour scheme graphite + lime (dark text on lime buttons). Only colours changed; layout and content stay the same."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "About us: more room in \"Who we work for\" - 40 px between the cards, larger inner spacing; the journey between cards side by side runs through the gap between the columns."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the step illustrations have no horizontal floor line under them any more."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: on windows 1920 px and wider the waves behind the devices picture reach both edges of the window again (they ended at the edges of the content)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Contact: the ways to reach us as a contact network instead of the vertical label - the company in the middle, dashed branches to the e-mail, phone and the form; the branch of the form runs on into the form card up to its heading."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "About us: \"Who we work for\" is a connected bento - one dashed journey through the chips of all cards draws itself on scroll; \"Our journey\" is a growth curve drawn through the milestones, labels under it."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the footer is no longer see-through and its grid no longer doubled - the page's background grid was painted over the footer."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the step illustrations have no dark floor shadow any more, so the steps line keeps the same colour below every picture."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the steps line is continuous again - it runs behind the illustrations instead of being cut around them; the heading, steps and station appear in the order the line reaches them and only the path being drawn shows its dot."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the headings of the cooperation and development steps are stations on the line (chapter 01 / 02 with a short lead); the cooperation ends in the station \"Development begins\" and the line runs on without a break."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the step illustrations no longer sit on a dark box - the page grid shows through them and the line stops at their edge."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: \"How we work together\" now comes first - 5 steps from the first contact to the project portal, with illustrations on a line drawn while you scroll; a hint leads on to the development steps below, so nothing is repeated."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "admin",
+            "text": "Texts of the website → Media: 5 new illustrations of the cooperation steps on the Services page."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: \"How software development works\" describes the general process in 8 steps (analysis, design, development, integration, testing, launch, handover, support) - each with its own illustration on a line that draws itself while you scroll; on a phone the steps follow a straight line."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Public website: one type scale on every page, taken from the home page - headings in Poppins, page titles of one size, larger texts of cards (no more 13 px)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "admin",
+            "text": "Texts of the website → Media: the 4 images of the service cards are replaced by the 8 illustrations of the development steps; an image uploaded to the old cards is no longer shown."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: icon tiles float around the headline, lean after the mouse and, while you scroll, land as small icons in the bar of the admin screen; the planet horizon fades out under the flat screen (no violet wedges beside it)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the steps of software development have new illustrations in the colours of the website (gently animated) instead of the app screenshots; they can still be replaced in the visual editor."
+        },
+        {
+            "type": "changed",
             "area": "core",
             "part": "admin",
             "text": "Reports on a phone: the charts of values draw no labels any more - a colour legend with the full names (and counts) is under the chart instead. The desktop is unchanged."

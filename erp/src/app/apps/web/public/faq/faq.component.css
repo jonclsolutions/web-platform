@@ -8,10 +8,10 @@
 */
 
 :host {
-  --accent-grid:  rgba(166, 125, 255, 0.03);
-  --accent-hover: #7d35ae;
+  --accent-grid:  rgba(198, 242, 78, 0.03);
+  --accent-hover: #d4f76a;
   --white:        var(--color-white);
-  --text-dim:     #555566;
+  --text-dim:     #55555c;
   --max-w:        1200px;
 
   /* ── Unified spacing (same values on every public page) ── */
@@ -35,20 +35,22 @@
 }
 
 .faq-hero-title {
-  font-family: var(--ff-display);
-  font-size: clamp(2.4rem, 5vw, 4rem);
-  font-weight: 700;
-  color: var(--white);
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-weight: 600;
+  color: var(--heading, #fafafa);
   line-height: 1.15;
   max-width: 720px;
   margin-bottom: 16px;
+  font-size: var(--fs-h1-page, clamp(2.3rem, 4.6vw, 3.6rem));
 }
 
 .faq-hero-sub {
-  font-size: 1rem;
-  color: var(--text-muted);
+  font-size: var(--fs-page-lead, 1.15rem);
+  color: var(--text-hero-lead, #b4b4b5);
   margin-bottom: 40px;
   max-width: 520px;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
+  line-height: 1.65;
 }
 
 /* Category tags */
@@ -81,13 +83,13 @@
 
 /* Active category */
 .faq-tag--active {
-  color: var(--white, var(--color-white));
+  color: var(--on-accent, #0b0b0c);
   background: var(--accent-dark);
   border-color: var(--accent);
 }
 
 .faq-tag--active:hover {
-  color: var(--white, var(--color-white));
+  color: var(--on-accent, #0b0b0c);
   background: var(--accent-dark);
 }
 
@@ -133,7 +135,7 @@
   background: var(--accent-dark);
   border: 1px solid var(--accent);
   border-radius: 999px;
-  color: var(--white);
+  color: var(--on-accent, #0b0b0c);
   font-size: 0.92rem;
   font-weight: 600;
   text-decoration: none;
@@ -172,7 +174,7 @@
   gap: 14px;
   width: 100%;
   padding: 16px 18px;
-  background-color: #111128;
+  background-color: #141416;
   border: none;
   cursor: pointer;
   text-align: left;
@@ -206,7 +208,7 @@
   max-height: 0;
   overflow: hidden;
   transition: max-height 0.38s ease, padding 0.38s ease;
-  background-color: #111128;
+  background-color: #141416;
 }
 
 .faq-item--open .faq-body { max-height: 500px; cursor: pointer; }
@@ -250,6 +252,6 @@
 
 /* Hover only on devices with a mouse */
 @media (hover: hover) {
-  .faq-trigger:hover { background: #161631; }
+  .faq-trigger:hover { background: #141416; }
 }
 

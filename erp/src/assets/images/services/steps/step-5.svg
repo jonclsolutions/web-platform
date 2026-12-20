@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280" width="320" height="280">
+<!-- Step 5: Testování a bezpečnost - JS web-platform illustration (own drawing, 2026-12, style A). Decorative; loops stop with reduced motion. -->
+<style>
+@keyframes f{50%{transform:translateY(-6px)}}
+@keyframes f2{50%{transform:translateY(5px)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flow{to{stroke-dashoffset:-40}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes puff{50%{transform:scale(1.18);opacity:.6}}
+@keyframes tw{50%{opacity:.3;transform:scale(.7)}}
+.f{animation:f 4s ease-in-out infinite}
+.f2{animation:f2 5s ease-in-out infinite}
+.blink{animation:blink 1.1s steps(1) infinite}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 12s linear infinite}
+.flow{animation:flow 2s linear infinite}
+.pulse{animation:pulse 2.2s ease-in-out infinite}
+.puff{transform-box:fill-box;transform-origin:center;animation:puff 2.4s ease-in-out infinite}
+.tw{transform-box:fill-box;transform-origin:center;animation:tw 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect x="30" y="66" width="150" height="170" rx="14" fill="#1e2214"/><rect x="30" y="60" width="150" height="170" rx="14" fill="#1d1d20"/><rect x="38" y="86" width="134" height="136" rx="8" fill="#141416"/><circle cx="46" cy="73" r="3.5" fill="#c6f24e"/><circle cx="57" cy="73" r="3.5" fill="#3a4a14"/><circle cx="68" cy="73" r="3.5" fill="#3a4a14"/><circle cx="52" cy="102" r="7" fill="#8fb52e"/><path d="M48.5 102l2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="66" y="99" width="86" height="6" rx="3" fill="#3a4a14"/><circle cx="52" cy="126" r="7" fill="#8fb52e"/><path d="M48.5 126l2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="66" y="123" width="70" height="6" rx="3" fill="#3a4a14"/><circle cx="52" cy="150" r="7" fill="#8fb52e"/><path d="M48.5 150l2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="66" y="147" width="92" height="6" rx="3" fill="#3a4a14"/><circle cx="52" cy="174" r="7" fill="#2a2f1a"/><circle cx="52" cy="174" r="3" fill="#c6f24e" class="pulse"/><rect x="66" y="171" width="60" height="6" rx="3" fill="#3a4a14"/><circle cx="52" cy="198" r="7" fill="#8fb52e"/><path d="M48.5 198l2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="66" y="195" width="80" height="6" rx="3" fill="#3a4a14"/><g class="f"><path d="M220 70l62 24v40c0 40-28 64-62 74-34-10-62-34-62-74V94z" fill="#1d1d20"/><path d="M220 84l48 18v32c0 31-21 50-48 58-27-8-48-27-48-58v-32z" fill="#8fb52e"/><path d="M220 84l48 18v32c0 4-.4 8-1.1 11.6L220 132z" fill="#a8d23c" opacity=".5"/><path d="M199 140l15 15 28-30" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(262 206)"><ellipse cx="0" cy="0" rx="13" ry="16" fill="#3a4a14"/><circle cx="0" cy="-17" r="7" fill="#3a4a14"/><path d="M-13-4h-8M13-4h8M-12 7h-8M12 7h8" stroke="#3a4a14" stroke-width="3" stroke-linecap="round"/><path d="M-20-26L20 22" stroke="#c6f24e" stroke-width="4" stroke-linecap="round"/></g><path d="M296 51Q296 58 303 58Q296 58 296 65Q296 58 289 58Q296 58 296 51Z" fill="#c6f24e" class="tw" style="animation-delay:0s"/><path d="M186 41Q186 46 191 46Q186 46 186 51Q186 46 181 46Q186 46 186 41Z" fill="#e8fbb8" class="tw" style="animation-delay:1.1s"/>
+</svg>

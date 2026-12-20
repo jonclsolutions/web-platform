@@ -29,10 +29,10 @@
   gap: 8px;
   height: 34px;
   padding: 0 12px 0 8px;
-  background-color: var(--fls-bg, rgba(13, 13, 27, 0.5));
-  border: 1px solid var(--fls-border, rgba(166, 125, 255, 0.22));
+  background-color: var(--fls-bg, rgba(11, 11, 12, 0.5));
+  border: 1px solid var(--fls-border, rgba(198, 242, 78, 0.22));
   border-radius: var(--fls-radius, 999px);
-  color: var(--fls-color, #a0a0b5);
+  color: var(--fls-color, #b0b0b8);
   font: 600 0.8rem/1 'Inter', sans-serif;
   cursor: pointer;
   white-space: nowrap;
@@ -41,19 +41,19 @@
 
 .fls-trigger:hover,
 .fls--open .fls-trigger {
-  border-color: var(--fls-border-hover, #a67dff);
-  background-color: var(--fls-bg-hover, rgba(107, 46, 145, 0.7));
+  border-color: var(--fls-border-hover, #c6f24e);
+  background-color: var(--fls-bg-hover, rgba(84, 105, 30, 0.7));
   color: var(--fls-color-hover, #ffffff);
 }
 
 .fls-trigger:focus-visible {
-  outline: 2px solid var(--fls-focus, #a67dff);
+  outline: 2px solid var(--fls-focus, #c6f24e);
   outline-offset: 2px;
 }
 
 /* Inside the menu the focus ring stays within the row (does not touch its neighbours) */
 .fls-option:focus-visible {
-  outline: 1.5px solid var(--fls-focus, #a67dff);
+  outline: 1.5px solid var(--fls-focus, #c6f24e);
   outline-offset: -1.5px;
 }
 
@@ -63,7 +63,7 @@
   height: 18px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1.5px solid var(--fls-flag-border, rgba(166, 125, 255, 0.4));
+  border: 1.5px solid var(--fls-flag-border, rgba(198, 242, 78, 0.4));
   flex-shrink: 0;
 }
 
@@ -95,8 +95,8 @@
   padding: 5px;
   list-style: none;
   text-align: left; /* footers centre their bottom bar on phones */
-  background-color: var(--fls-menu-bg, rgba(13, 13, 27, 0.98));
-  border: 1px solid var(--fls-menu-border, rgba(166, 125, 255, 0.25));
+  background-color: var(--fls-menu-bg, rgba(11, 11, 12, 0.98));
+  border: 1px solid var(--fls-menu-border, rgba(198, 242, 78, 0.25));
   border-radius: var(--fls-menu-radius, 12px);
   box-shadow: var(--fls-menu-shadow, 0 -8px 32px rgba(0, 0, 0, 0.5));
   animation: flsMenuUp 0.2s cubic-bezier(0.25, 0.8, 0.25, 1) both;
@@ -113,7 +113,7 @@
   gap: 8px;
   padding: 8px 10px;
   border-radius: var(--fls-option-radius, 8px);
-  color: var(--fls-option-color, #8585a0);
+  color: var(--fls-option-color, #8b8b94);
   font: 600 0.82rem/1.2 'Inter', sans-serif;
   white-space: nowrap;
   cursor: pointer;
@@ -122,13 +122,13 @@
 
 .fls-option:hover,
 .fls-option:focus-visible {
-  background-color: var(--fls-option-bg-hover, rgba(166, 125, 255, 0.12));
-  color: var(--fls-option-color-active, #e8e8f0);
+  background-color: var(--fls-option-bg-hover, rgba(198, 242, 78, 0.12));
+  color: var(--fls-option-color-active, #fafafa);
 }
 
 .fls-option--active {
-  background-color: var(--fls-option-bg-active, rgba(166, 125, 255, 0.25));
-  color: var(--fls-option-color-active, #e8e8f0);
+  background-color: var(--fls-option-bg-active, rgba(198, 242, 78, 0.25));
+  color: var(--fls-option-color-active, #fafafa);
 }
 
 .fls-option-label {
@@ -136,7 +136,7 @@
 }
 
 .fls-option-check {
-  color: var(--fls-check, #a67dff);
+  color: var(--fls-check, #c6f24e);
   flex-shrink: 0;
 }
 

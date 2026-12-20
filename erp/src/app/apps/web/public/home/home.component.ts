@@ -7,9 +7,11 @@
  * @description Public home page - pinned hero (admin screen landing flat; its own geometry on
  *   phones), about, system features, tech stack, FAQ and CTA in a content sheet that slides over
  *   the hero.
+ *   Icon tiles float around the headline and land in the bar of the admin screen while the hero
+ *   scrolls; the horizon fades out under the flat screen (design 2026-12, hero-tiles.config.ts).
  *   The demo video can be enlarged into a lightbox while it plays (80 % of the screen, more on
  *   phones; the same <video> element moves there and back, so the playback goes on).
- * @dependencies BasePublicComponent, RouterLink, tech-stack.config, WebMotionService,
+ * @dependencies BasePublicComponent, RouterLink, tech-stack.config, hero-tiles.config, WebMotionService,
  *   RevealDirective, RevealTextDirective, ScrollEffectDirective, motion-presets
  */
 import {
@@ -17,12 +19,15 @@ import {
   ChangeDetectionStrategy,
   DOCUMENT,
   ElementRef,
+  QueryList,
   ViewChild,
+  ViewChildren,
   inject
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { TECH_STACK_ROW_TOP, TECH_STACK_ROW_BOTTOM, TechStackItem, buildMarqueeLoop } from './tech-stack.config';
+import { HERO_TILES, HeroTile } from './hero-tiles.config';
 import { WebMotionService } from '../motion/web-motion.service';
 import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
@@ -70,6 +75,27 @@ interface CompactHeroGeometry {
   stageH: number;
   sheetPull: number;
 }
+/** Wide screens: flat screen's top edge when the pin ends (share of the viewport height). */
+const WIDE_END = 0.1;
+/** Hero tiles: the first tile leaves at this pin progress, each next one a bit later. */
+const TILE_LEAVE = 0.06;
+const TILE_LEAVE_STEP = 0.035;
+/** Hero tiles: the first tile lands at this pin progress (the screen is flat at 0.8). */
+const TILE_LAND = 0.62;
+const TILE_LAND_STEP = 0.025;
+
+/**
+ * @description Flight of one hero tile, measured with the layout (never per frame): from its
+ *   resting centre to its chip in the bar of the flat screen (both px in the stage).
+ */
+interface TileFlight {
+  restX: number;
+  restY: number;
+  chipX: number;
+  chipY: number;
+  scale: number;
+}
+
 /** Viewport where the feature tiles stack in one column (home.component.css). */
 const ONE_COLUMN_QUERY = '(max-width: 640px)';
 
@@ -220,6 +246,9 @@ export class HomeComponent extends BasePublicComponent {
   readonly techStackTopLoop: TechStackItem[] = buildMarqueeLoop(TECH_STACK_ROW_TOP);
   readonly techStackBottomLoop: TechStackItem[] = buildMarqueeLoop(TECH_STACK_ROW_BOTTOM);
 
+  /** Icon tiles of the hero (static config, desktop only). */
+  readonly heroTiles: readonly HeroTile[] = HERO_TILES;
+
   /** Whether the hero is pinned (motion allowed, any screen width); decided once per page view. */
   readonly heroPinned = !this.motion.isReduced();
   /** Columns of the feature tiles for their cascade (2, or 1 on phones). */
@@ -232,6 +261,18 @@ export class HomeComponent extends BasePublicComponent {
   @ViewChild('heroBeam') private heroBeam?: ElementRef<HTMLElement>;
   @ViewChild('heroHint') private heroHint?: ElementRef<HTMLElement>;
   @ViewChild('sheet') private sheet?: ElementRef<HTMLElement>;
+  @ViewChild('heroFade') private heroFade?: ElementRef<HTMLElement>;
+  @ViewChildren('heroTile') private heroTileEls?: QueryList<ElementRef<HTMLElement>>;
+  @ViewChildren('heroDockChip') private heroDockChips?: QueryList<ElementRef<HTMLElement>>;
+
+  /** Measured flights of the hero tiles (empty on phones / before measuring). */
+  private tileFlights: TileFlight[] = [];
+  /** How much each tile still leans after the mouse (1 at rest, 0 once it has landed). */
+  private tileLeanFactors: number[] = HERO_TILES.map(() => 1);
+  /** Next animation frame of the mouse parallax (one per frame at most). */
+  private leanFrame = 0;
+  /** Last mouse position for the parallax (-1..1 from the centre of the window). */
+  private leanTarget = { x: 0, y: 0 };
 
   /** Cleanup of the hero scene (set once the hero exists). */
   private stopHeroScene: (() => void) | null = null;
@@ -277,6 +318,7 @@ export class HomeComponent extends BasePublicComponent {
       this.compactHero = !!compactQuery?.matches;
       this.compactGeometry = this.compactHero ? this.measureCompactHero(section, view.innerHeight) : null;
       this.wideGeometry = this.compactHero ? null : this.measureWideHero(section, view.innerHeight);
+      this.tileFlights = this.compactHero ? [] : this.measureTileFlights(section, view.innerHeight);
       // Phones: the sheet follows the flat screen closely; wide screens keep the CSS overlap.
       const sheet = this.sheet?.nativeElement;
       if (sheet) {
@@ -284,10 +326,15 @@ export class HomeComponent extends BasePublicComponent {
       }
       this.renderHero(this.heroProgress);
     };
+    const onPointer = (event: PointerEvent) => this.leanTiles(event, view);
     this.motion.outside(() => {
       remeasure();
       view.addEventListener('resize', remeasure, { passive: true });
       compactQuery?.addEventListener?.('change', remeasure);
+      // Mouse parallax of the tiles - only with a real mouse (no touch screens).
+      if (view.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+        view.addEventListener('pointermove', onPointer, { passive: true });
+      }
       // Web fonts change the height of the hero text once they arrive.
       this.document.fonts?.ready.then(() => this.stopHeroScene && remeasure());
     });
@@ -299,6 +346,9 @@ export class HomeComponent extends BasePublicComponent {
       }
       view.removeEventListener('resize', remeasure);
       compactQuery?.removeEventListener?.('change', remeasure);
+      view.removeEventListener('pointermove', onPointer);
+      if (this.leanFrame) view.cancelAnimationFrame(this.leanFrame);
+      this.leanFrame = 0;
     };
   }
 
@@ -344,11 +394,109 @@ export class HomeComponent extends BasePublicComponent {
   }
 
   /**
+   * @description Measures where every hero tile flies: from its resting centre (layout offsets,
+   *   transforms ignored) to its chip in the bar of the flat screen. The screen is put into its
+   *   final pose for the reading (top edge at 10 % of the viewport, flat, scale 1) and back.
+   * @param section The pinned hero section (its first child is the sticky stage).
+   * @param vh Viewport height (the stage height when pinned).
+   * @returns One flight per tile (same order as heroTiles), empty when something is missing.
+   */
+  private measureTileFlights(section: HTMLElement, vh: number): TileFlight[] {
+    const stage = section.firstElementChild as HTMLElement | null;
+    const device = this.heroDevice?.nativeElement;
+    const tiles = this.heroTileEls?.toArray() ?? [];
+    const chips = this.heroDockChips?.toArray() ?? [];
+    if (!stage || !device || !tiles.length || tiles.length !== chips.length) return [];
+    const saved = device.style.transform;
+    device.style.transform = `translateY(${(vh * WIDE_END).toFixed(1)}px)`;
+    const stageBox = stage.getBoundingClientRect();
+    const flights = tiles.map((ref, i) => {
+      const tile = ref.nativeElement;
+      const chip = chips[i].nativeElement.getBoundingClientRect();
+      return {
+        restX: tile.offsetLeft + tile.offsetWidth / 2,
+        restY: tile.offsetTop + tile.offsetHeight / 2,
+        chipX: chip.left + chip.width / 2 - stageBox.left,
+        chipY: chip.top + chip.height / 2 - stageBox.top,
+        scale: tile.offsetWidth ? chip.width / tile.offsetWidth : 1
+      };
+    });
+    device.style.transform = saved;
+    return flights;
+  }
+
+  /**
+   * @description Mouse parallax of the hero tiles (like the Krása sample): each moves up to its
+   *   `depth` (px) towards the mouse, measured from the centre of the window; at most one write per
+   *   animation frame. The CSS transition of .hero-tile-lean (0.6 s) smooths it.
+   * @param event Pointer move on the window.
+   * @param view The window.
+   */
+  private leanTiles(event: PointerEvent, view: Window): void {
+    if (event.pointerType !== 'mouse' || this.compactHero || this.motion.isReduced()) return;
+    this.leanTarget = { x: (event.clientX / view.innerWidth) * 2 - 1, y: (event.clientY / view.innerHeight) * 2 - 1 };
+    if (this.leanFrame) return;
+    this.leanFrame = view.requestAnimationFrame(() => {
+      this.leanFrame = 0;
+      this.applyLean();
+    });
+  }
+
+  /**
+   * @description Writes the mouse lean of every tile: its depth × the mouse position × how much it
+   *   still leans (1 at rest, fading to 0 while it flies to the screen bar – so it lands exactly).
+   */
+  private applyLean(): void {
+    this.heroTileEls?.forEach((ref, i) => {
+      const lean = ref.nativeElement.firstElementChild as HTMLElement | null;
+      const amount = (this.heroTiles[i]?.depth ?? 0) * (this.tileLeanFactors[i] ?? 1);
+      if (lean) lean.style.transform = `translate(${(this.leanTarget.x * amount).toFixed(1)}px, ${(this.leanTarget.y * amount).toFixed(1)}px)`;
+    });
+  }
+
+  /**
+   * @description Tiles in one frame of the wide hero: each flies (easeInOut, one after another) from
+   *   its resting place to its chip in the bar; the chip follows the rising screen (its translate and
+   *   scale around the top centre), so the tile meets it. The tile fades out on the last stretch
+   *   while the chip fades in. The mouse lean fades out with the flight of each tile.
+   * @param p Smoothed progress of the pinned section.
+   * @param deviceY Top edge of the screen in this frame (px in the stage).
+   * @param deviceScale Scale of the screen in this frame.
+   * @param vh Viewport height.
+   */
+  private renderTiles(p: number, deviceY: number, deviceScale: number, vh: number): void {
+    const tiles = this.heroTileEls?.toArray() ?? [];
+    const chips = this.heroDockChips?.toArray() ?? [];
+    const flights = this.tileFlights;
+    if (!flights.length) return;
+    const centreX = (this.document.defaultView?.innerWidth ?? 0) / 2;
+    const finalY = vh * WIDE_END;
+    tiles.forEach((ref, i) => {
+      const f = flights[i];
+      if (!f) return;
+      const k = easeInOut(band(p, TILE_LEAVE + i * TILE_LEAVE_STEP, TILE_LAND + i * TILE_LAND_STEP));
+      const targetX = centreX + (f.chipX - centreX) * deviceScale;
+      const targetY = deviceY + (f.chipY - finalY) * deviceScale;
+      const tile = ref.nativeElement;
+      const turn = this.heroTiles[i]?.turn ?? 0;
+      tile.style.transform =
+        `translate(${((targetX - f.restX) * k).toFixed(1)}px, ${((targetY - f.restY) * k).toFixed(1)}px) rotate(${(-turn * k).toFixed(2)}deg) scale(${lerp(1, f.scale, k).toFixed(4)})`;
+      tile.style.opacity = (1 - band(k, 0.88, 1)).toFixed(3);
+      const chip = chips[i]?.nativeElement;
+      if (chip) chip.style.opacity = band(k, 0.8, 1).toFixed(3);
+      this.tileLeanFactors[i] = 1 - k;
+    });
+    if (this.leanTarget.x || this.leanTarget.y) this.applyLean();
+  }
+
+  /**
    * @description One frame of the hero for pin progress p (0–1):
    *   0.00–0.80 the screen rises from 68 % (lower when the text needs it, see measureWideHero) to
    *   10 % of the viewport height, turns from 30° to flat
    *   and grows from 0.8 to 1 (easeInOut); the text leaves upwards in the first 55 % of the move;
    *   0.80–1.00 short hold – the flat screen stays readable before the sheet slides over it.
+   *   The icon tiles fly to the screen bar one after another (renderTiles) and the horizon fades out
+   *   into the page colour (planet opacity, .hero-fade).
    *   Phones: the same timing with the measured geometry – from the bottom edge (just under the
    *   stats) to the upper part of the screen below the header, 28° → flat, 0.92 → 1; the horizon
    *   starts right above the screen.
@@ -376,11 +524,14 @@ export class HomeComponent extends BasePublicComponent {
     if (hint) {
       hint.style.opacity = (1 - band(p, 0, 0.04)).toFixed(3);
     }
+    const deviceY = lerp(this.wideGeometry?.startY ?? vh * WIDE_START, vh * WIDE_END, e);
+    const deviceScale = lerp(0.8, 1, e);
     const device = this.heroDevice?.nativeElement;
     if (device) {
       device.style.transform =
-        `translateY(${lerp(this.wideGeometry?.startY ?? vh * WIDE_START, vh * 0.1, e).toFixed(1)}px) rotateX(${(30 * (1 - e)).toFixed(2)}deg) scale(${lerp(0.8, 1, e).toFixed(4)})`;
+        `translateY(${deviceY.toFixed(1)}px) rotateX(${(30 * (1 - e)).toFixed(2)}deg) scale(${deviceScale.toFixed(4)})`;
     }
+    this.renderTiles(p, deviceY, deviceScale, vh);
     const glare = this.heroGlare?.nativeElement;
     if (glare) {
       glare.style.transform = `translateX(${lerp(-60, 90, e).toFixed(1)}%)`;
@@ -392,6 +543,12 @@ export class HomeComponent extends BasePublicComponent {
       const wide = this.wideGeometry;
       const rim = wide ? wide.horizonY - wide.stageH : -WIDE_HORIZON;
       planet.style.transform = `translateY(${(rim - 160 * e).toFixed(1)}px)`;
+      // The horizon fades out while the screen rises - no coloured wedges beside the flat screen.
+      planet.style.opacity = (1 - band(e, 0.35, 0.85)).toFixed(3);
+    }
+    const fade = this.heroFade?.nativeElement;
+    if (fade) {
+      fade.style.opacity = band(e, 0.35, 0.85).toFixed(3);
     }
     const beam = this.heroBeam?.nativeElement;
     if (beam) {
@@ -428,6 +585,11 @@ export class HomeComponent extends BasePublicComponent {
     if (planet) {
       // The planet hangs from the stage bottom (top: 100 %): move its rim to the horizon line.
       planet.style.transform = `translateY(${(geometry.horizonY - geometry.stageH - 120 * e).toFixed(1)}px)`;
+      planet.style.opacity = (1 - band(e, 0.35, 0.85)).toFixed(3);
+    }
+    const fade = this.heroFade?.nativeElement;
+    if (fade) {
+      fade.style.opacity = band(e, 0.35, 0.85).toFixed(3);
     }
     const beam = this.heroBeam?.nativeElement;
     if (beam) {

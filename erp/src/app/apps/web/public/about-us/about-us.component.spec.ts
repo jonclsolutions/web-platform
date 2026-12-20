@@ -30,7 +30,8 @@ const ABOUT_US = {
   },
   approach: {
     heading: 'How we work', sub: 'Principles',
-    a1: { title: 'Clear', text: 't1' }, a2: { title: 'Secure', text: 't2' }, a3: { title: 'Lasting', text: 't3' }, a4: { title: 'Care', text: 't4' },
+    a1: { title: 'Clear', text: 't1', chip_1: 'Idea', chip_2: 'Web' }, a2: { title: 'Secure', text: 't2', chip_1: 'Routine' },
+    a3: { title: 'Lasting', text: 't3' }, a4: { title: 'Care', text: 't4', chip_1: 'Audit', chip_2: 'Better' },
   },
   milestones: {
     heading: 'Journey',
@@ -54,7 +55,8 @@ describe('AboutUsComponent', () => {
    * @description Nothing before the texts; then every section with its texts in order.
    * @input No translations; then the complete about_us section.
    * @output Empty page; hero, story, 3 figures, 3 service rows (picture left / right / left, no link to /services), 4 numbered
-   *   client groups, 4 milestones (the last one "now"), CTA links to /references and /contact.
+   *   client groups in the bento (with their chips), 4 milestones on the growth curve (the last one
+   *   "now"), CTA links to /references and /contact.
    */
   it('renders every section of the page from the texts', () => {
     const { ctx, fixture, root } = create();
@@ -73,11 +75,12 @@ describe('AboutUsComponent', () => {
     expect(titles('.about-service-desc')).toEqual(['Build text', 'Audit text', 'Optimise text']);
     const rows = Array.from(root.querySelectorAll('.about-service-row'));
     expect(rows.map(row => row.classList.contains('about-service-row--reverse'))).toEqual([true, false, true]);
-    expect(titles('.about-card-index')).toEqual(['01', '02', '03', '04']);
-    expect(titles('.about-cards--4 .about-card-title')).toEqual(['Clear', 'Secure', 'Lasting', 'Care']);
-    expect(titles('.milestone-year')).toEqual(['2022', '2023', '2025', 'Today']);
-    expect(root.querySelectorAll('.milestone-item--now').length).toBe(1);
-    expect(root.querySelector('.milestone-item--now .milestone-title')?.textContent).toContain('Own systems');
+    expect(titles('.bento-index')).toEqual(['01', '02', '03', '04']);
+    expect(titles('.bento-title')).toEqual(['Clear', 'Secure', 'Lasting', 'Care']);
+    expect(titles('.bento-chip')).toEqual(['Idea', 'Web', 'Routine', 'Audit', 'Better']);
+    expect(titles('.growth-year')).toEqual(['2022', '2023', '2025', 'Today']);
+    expect(root.querySelectorAll('.growth-item--now').length).toBe(1);
+    expect(root.querySelector('.growth-item--now .growth-title')?.textContent).toContain('Own systems');
 
     const links = Array.from(root.querySelectorAll('a')).map(a => a.getAttribute('href') ?? '');
     expect(links.some(href => href.endsWith('/services'))).toBeFalse();

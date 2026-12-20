@@ -8,7 +8,7 @@
 */
 
 :host {
-  --bg: #0a0a18; /* local value – public web theme.css: #0d0d1b */
+  --bg: #080809; /* local value – public web theme.css: #0b0b0c */
   --radius: 10px; /* local value – public web theme.css: 12px */
   --radius-lg: 16px; /* local value – public web theme.css: 18px */
   --ease: 0.22s ease; /* local value – public web theme.css: 0.25s ease */
@@ -32,8 +32,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(166, 125, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166, 125, 255, 0.025) 1px, transparent 1px);
+    linear-gradient(rgba(198, 242, 78, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.025) 1px, transparent 1px);
   background-size: 60px 60px;
   pointer-events: none;
   z-index: 0;
@@ -46,7 +46,7 @@
   inset: 0;
   background: radial-gradient(
     ellipse 80% 60% at 50% 100%,
-    rgba(107, 46, 145, 0.07) 0%,
+    rgba(84, 105, 30, 0.07) 0%,
     transparent 70%
   );
   pointer-events: none;

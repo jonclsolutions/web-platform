@@ -101,69 +101,30 @@
         "header_1_text": "Custom software development",
         "hero_sub": "We create web, desktop and mobile applications tailored exactly to your needs.",
         "info_header": "Software that fits your business",
-        "info_header_2": "what are the steps in software development",
+        "info_header_2": "How software development works",
         "show_projects_header": "Take a look at our completed projects.",
         "show_contact_header": "Or contact us",
         "projects_button_text": "Completed projects",
         "contact_button_text": "Contact",
         "service_main_text": "We develop custom software for companies that need more than an off-the-shelf solution. Web applications and systems, desktop tools for Windows, macOS or Linux, mobile apps for iOS and Android — always built on our own code, adapted to your processes and designed to grow with your business.\n\nIt doesn't matter whether it's an internal company system, a customer portal, an e-shop or a complex CRM. Every project starts with an analysis of your real needs, not a template. The result is a solution that works exactly where you need it — whether in the browser, on the desktop or in your pocket.",
-        "cards": {
-            "custom_title": "Custom development",
-            "custom_text": "We don't work with templates. We build every solution from the ground up exactly according to your processes — whether it's a web application, a desktop tool or a mobile app.",
-            "auth_title": "Login and user management",
-            "auth_text": "Every multi-user system gets secure login and management of roles and permissions. You decide who can see and edit what.",
-            "seo_title": "SEO optimisation",
-            "seo_text": "We deliver web solutions technically optimised for search engines — proper structure, loading speed, meta tags and sitemap. The foundation for organic traffic.",
-            "hosting_title": "Deployment and hosting",
-            "hosting_text": "We take care of server deployment, SSL certificate setup, a CI\/CD pipeline and basic monitoring. Launch isn't extra work — it's part of the project.",
-            "integrations_title": "Integration with external systems",
-            "integrations_text": "We connect your new software with what you already have — ERP, accounting, payment gateways, e-mailing or any API. No manual data transfers.",
-            "security_title": "Security and GDPR",
-            "security_text": "Data encryption, protection against common attacks, proper handling of personal data. We address security from the start, not as a patch at the end.",
-            "admin_title": "Administration and content management",
-            "admin_text": "Web and system solutions come with their own administration interface. You manage texts, products, orders or users yourself, without a programmer.",
-            "support_title": "Support and maintenance",
-            "support_text": "We don't disappear after launch. We offer ongoing technical support, security updates and monitoring. If anything goes wrong, you know who to turn to.",
-            "custom_tags": [
-                "Web",
-                "Desktop",
-                "Mobile"
-            ],
-            "auth_tags": [
-                "Login",
-                "Roles",
-                "Permissions"
-            ],
-            "seo_tags": [
-                "Meta tags",
-                "Sitemap",
-                "Core Web Vitals"
-            ],
-            "hosting_tags": [
-                "Server",
-                "CI\/CD",
-                "SSL"
-            ],
-            "integrations_tags": [
-                "API",
-                "Payment gateway",
-                "ERP"
-            ],
-            "security_tags": [
-                "HTTPS",
-                "Encryption",
-                "GDPR"
-            ],
-            "admin_tags": [
-                "CMS",
-                "Dashboard",
-                "Content management"
-            ],
-            "support_tags": [
-                "Maintenance",
-                "Updates",
-                "Monitoring"
-            ]
+        "steps": {
+            "lead": "From the first conversation to support after launch – the same process for web, desktop and mobile applications.",
+            "analysis_title": "Consultation and analysis",
+            "analysis_text": "We start with a conversation: how you work today, what slows you down and what you want to achieve. From that we write down the requirements and recommend the solution that makes sense – web, desktop, mobile app or a combination.",
+            "design_title": "Solution design",
+            "design_text": "We design the architecture, the data model and the screens. You see in advance how the system will work and get a plan of stages with an estimate.",
+            "development_title": "Development in stages",
+            "development_text": "We build in smaller parts and show them to you along the way. You follow the status, milestones and communication in the project portal, and your feedback goes in right away, not at the end of the project.",
+            "integration_title": "Connection to your systems",
+            "integration_text": "We connect the new software with what you already use – accounting, ERP, payment gateways, e-mailing or other APIs. No retyping of data by hand.",
+            "testing_title": "Testing and security",
+            "testing_text": "Every part is checked by automated tests and a security review. Personal data is handled according to the GDPR from the first design.",
+            "launch_title": "Deployment and launch",
+            "launch_text": "We deploy the solution to the server, to the app stores or to your users, move the existing data over and watch over the launch.",
+            "handover_title": "Handover and training",
+            "handover_text": "You get documentation and a user guide. We train you and your colleagues so you can use and manage the system yourselves.",
+            "support_title": "Support and further development",
+            "support_text": "We do not disappear after the launch. We keep an eye on operation, prepare updates and help with new features as your company grows – you send us your requests in the project portal."
         },
         "pricing": {
             "eyebrow": "What a project includes",
@@ -260,7 +221,7 @@
                 },
                 {
                     "key": "store_publish",
-                    "label": "Publishing to App Store \/ Google Play",
+                    "label": "Publishing to App Store / Google Play",
                     "values": {
                         "web-presentation": false,
                         "web-app": false,
@@ -324,6 +285,7 @@
         },
         "colab": {
             "colab_procces_header": "How we work together",
+            "lead": "From the first contact to the access to the project portal.",
             "item_1": {
                 "header": "First contact",
                 "text": "You write to us or call. We find out your basic idea of the project and agree on the next steps."
@@ -344,18 +306,7 @@
                 "header": "Access to the project portal",
                 "text": "You get access to your project section, where you can continuously follow the development status, milestones and communication with the team."
             },
-            "item_6": {
-                "header": "Development and completion",
-                "text": "We deliver the project step by step. We keep you regularly informed about progress, so you always know what's happening."
-            },
-            "item_7": {
-                "header": "Handover and training",
-                "text": "We hand over the finished solution including technical documentation and a user manual. We walk you through how to use it so you are self-sufficient from day one."
-            },
-            "item_8": {
-                "header": "Support and maintenance",
-                "text": "After launch, we are still here for you. We handle fixes, security updates and further development — so your system runs reliably even a year from now."
-            }
+            "next_hint": "Development begins"
         }
     },
     "home": {
@@ -496,19 +447,29 @@
             "sub": "We get along best with people and companies looking for a partner, not just a supplier.",
             "a1": {
                 "title": "Individuals",
-                "text": "Have an idea or need your own website or app? We guide you through the whole process clearly and without technical jargon."
+                "text": "Have an idea or need your own website or app? We guide you through the whole process clearly and without technical jargon.",
+                "chip_1": "Idea",
+                "chip_2": "Web / app"
             },
             "a2": {
                 "title": "Small businesses",
-                "text": "We help automate routine work and bring your business online so the system is easy to manage even without an IT department."
+                "text": "We help automate routine work and bring your business online so the system is easy to manage even without an IT department.",
+                "chip_1": "Routine",
+                "chip_2": "Automation",
+                "chip_3": "Online"
             },
             "a3": {
                 "title": "Medium-sized businesses",
-                "text": "We design systems that connect departments, data and tools, and support your team wherever capacity runs short."
+                "text": "We design systems that connect departments, data and tools, and support your team wherever capacity runs short.",
+                "chip_1": "Departments",
+                "chip_2": "Data",
+                "chip_3": "Tools"
             },
             "a4": {
                 "title": "Companies with an existing system",
-                "text": "We take over an existing solution, find out where it stands and improve it step by step – without starting from scratch."
+                "text": "We take over an existing solution, find out where it stands and improve it step by step – without starting from scratch.",
+                "chip_1": "Audit",
+                "chip_2": "Improvement"
             }
         },
         "milestones": {
@@ -570,7 +531,7 @@
         "form_email_invalid_error": "Please enter a valid e-mail address.",
         "form_phone_label": "Phone",
         "form_phone_placeholder": "+420 123 456 789",
-        "form_message_label": "Message \/ cover letter",
+        "form_message_label": "Message / cover letter",
         "form_message_placeholder": "What caught your interest about this position?",
         "form_cv_label": "CV",
         "form_cv_placeholder": "Click or drag a file here",
@@ -599,7 +560,7 @@
     },
     "contact": {
         "attachment_uploader": {
-            "limits_hint": "(max. {max} files, {maxMb} MB\/file, {totalMb} MB in total)",
+            "limits_hint": "(max. {max} files, {maxMb} MB/file, {totalMb} MB in total)",
             "existing_section_title": "Already uploaded attachments ({count})",
             "remove_existing_title": "Remove attachment",
             "dropzone_label": "↑ Select files or drag them here",
@@ -607,12 +568,15 @@
             "error_max_files": "You can upload a maximum of {max} files.",
             "error_file_too_large": "File \"{filename}\" exceeds the {maxMb} MB limit.",
             "error_total_size_exceeded": "The total size of attachments must not exceed {maxMb} MB.",
-            "total_label": "Total: {count} \/ {max} files",
+            "total_label": "Total: {count} / {max} files",
             "total_new_suffix": "({size} new)",
             "error_file_type": "File \"{filename}\" cannot be uploaded – type {ext} is not allowed.",
             "allowed_types_hint": "Allowed types: {types}"
         },
-        "side_label": "CONTACT",
+        "network": {
+            "hub": "Our team",
+            "form": "Write to us"
+        },
         "brand_headline": "Let's\nwork together.",
         "brand_sub": "We'd love to hear your idea — from the first call to the product launch.",
         "form_title": "Enquiry form",
@@ -629,9 +593,9 @@
         },
         "options": {
             "placeholder": "Select a topic…",
-            "new_project": "New project \/ enquiry",
+            "new_project": "New project / enquiry",
             "support": "Support for an existing project",
-            "careers": "Collaboration \/ careers",
+            "careers": "Collaboration / careers",
             "other": "Other question"
         },
         "placeholders": {

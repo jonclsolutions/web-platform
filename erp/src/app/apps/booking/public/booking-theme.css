@@ -9,7 +9,7 @@
         and the building blocks every page of the reservations shares: page column, cards, headings,
         buttons, fields, notices and the spinner.
     @usage: first file of `styleUrls` of every public booking component; classes `bk-*`.
-    @note: Small text uses at least #888899 (contrast 5.5 : 1 on the background, WCAG AA); every
+    @note: Small text uses at least #8b8b94 (contrast 5.5 : 1 on the background, WCAG AA); every
         control has a visible focus ring.
 */
 
@@ -20,19 +20,19 @@
 */
 :host {
   display: block;
-  --bg: #0d0d1b;
-  --surface: #111128;
-  --surface-2: #18183a;
-  --border: rgba(166, 125, 255, 0.1);
-  --border-mid: rgba(166, 125, 255, 0.22);
-  --accent: #a67dff;
-  --accent-dark: #6b2e91;
-  --accent-hover: #74329e; /* a gentle shift of --accent-dark (hover of the buttons) */
-  --accent-dim: rgba(166, 125, 255, 0.07);
-  --accent-soft: rgba(166, 125, 255, 0.16);
-  --heading: #eeeef7;
-  --text: #e0e0f0;
-  --text-muted: #888899;
+  --bg: #0b0b0c;
+  --surface: #141416;
+  --surface-2: #1d1d20;
+  --border: rgba(198, 242, 78, 0.1);
+  --border-mid: rgba(198, 242, 78, 0.22);
+  --accent: #c6f24e;
+  --accent-dark: #c6f24e;
+  --accent-hover: #5d7522; /* a gentle shift of --accent-dark (hover of the buttons) */
+  --accent-dim: rgba(198, 242, 78, 0.07);
+  --accent-soft: rgba(198, 242, 78, 0.16);
+  --heading: #fafafa;
+  --text: #e4e4e7;
+  --text-muted: #8b8b94;
   --error: #f08080;
   --error-dim: rgba(240, 128, 128, 0.08);
   --error-border: rgba(240, 128, 128, 0.25);
@@ -87,12 +87,12 @@
 
 /*
     @module: Buttons
-    @description: Pill buttons - primary (violet), ghost (outline) and the link button.
+    @description: Pill buttons - primary (lime), ghost (outline) and the link button.
     @usage: button.bk-btn(.bk-btn--ghost|.bk-btn--block); button.bk-link
 */
 .bk-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 22px;
-  border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-dark); color: #fff;
+  border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-dark); color: var(--on-accent, #0b0b0c);
   font-family: inherit; font-size: 0.94rem; font-weight: 600; text-decoration: none; cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease;
 }

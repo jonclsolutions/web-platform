@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280" width="320" height="280">
+<!-- Step 4: Napojení na vaše systémy - JS web-platform illustration (own drawing, 2026-12, style A). Decorative; loops stop with reduced motion. -->
+<style>
+@keyframes f{50%{transform:translateY(-6px)}}
+@keyframes f2{50%{transform:translateY(5px)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flow{to{stroke-dashoffset:-40}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes puff{50%{transform:scale(1.18);opacity:.6}}
+@keyframes tw{50%{opacity:.3;transform:scale(.7)}}
+.f{animation:f 4s ease-in-out infinite}
+.f2{animation:f2 5s ease-in-out infinite}
+.blink{animation:blink 1.1s steps(1) infinite}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 12s linear infinite}
+.flow{animation:flow 2s linear infinite}
+.pulse{animation:pulse 2.2s ease-in-out infinite}
+.puff{transform-box:fill-box;transform-origin:center;animation:puff 2.4s ease-in-out infinite}
+.tw{transform-box:fill-box;transform-origin:center;animation:tw 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<path d="M78 110l44 22v52l-44 22-44-22v-52z" fill="#3a4a14"/><path d="M78 110l44 22-44 22-44-22z" fill="#c6f24e"/><path d="M78 154v52l-44-22v-52z" fill="#8fb52e"/><ellipse cx="248" cy="118" rx="40" ry="13" fill="#c6f24e"/><path d="M208 118v78c0 7 18 13 40 13s40-6 40-13v-78c0 7-18 13-40 13s-40-6-40-13z" fill="#8fb52e"/><path d="M208 144c0 7 18 13 40 13s40-6 40-13M208 170c0 7 18 13 40 13s40-6 40-13" fill="none" stroke="#a8d23c" stroke-width="3"/><path d="M122 170C150 170 140 214 160 214S176 170 208 170" fill="none" stroke="#3a4a14" stroke-width="7" stroke-linecap="round"/><path d="M122 170C150 170 140 214 160 214S176 170 208 170" fill="none" stroke="#e8fbb8" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round" class="flow"/><g class="f"><path d="M142 66h18a9 9 0 1 1 16 0h18v18a9 9 0 1 0 0 16v18h-18a9 9 0 1 1-16 0h-18v-18a9 9 0 1 0 0-16z" fill="#e8fbb8"/></g><path d="M290 55Q290 62 297 62Q290 62 290 69Q290 62 283 62Q290 62 290 55Z" fill="#c6f24e" class="tw" style="animation-delay:0s"/><path d="M36 71Q36 76 41 76Q36 76 36 81Q36 76 31 76Q36 76 36 71Z" fill="#e8fbb8" class="tw" style="animation-delay:0.7s"/><circle cx="160" cy="236" r="4" fill="#c6f24e" class="pulse"/>
+</svg>

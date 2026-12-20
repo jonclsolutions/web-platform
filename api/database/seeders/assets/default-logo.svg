@@ -2,7 +2,7 @@
   <title>Logo</title>
   <!-- Neutral placeholder logo of a new installation (BaseDataSeeder). Replace it in the admin:
        Company details → Logo. Visible on the dark web and the light e-shop. -->
-  <circle cx="100" cy="100" r="96" fill="#6d4fc2"/>
-  <circle cx="100" cy="100" r="96" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="6"/>
-  <text x="100" y="117" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="50" font-weight="700" letter-spacing="2" fill="#ffffff">LOGO</text>
+  <circle cx="100" cy="100" r="96" fill="#c6f24e"/>
+  <circle cx="100" cy="100" r="96" fill="none" stroke="#0b0b0c" stroke-opacity="0.25" stroke-width="6"/>
+  <text x="100" y="117" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="50" font-weight="700" letter-spacing="2" fill="#0b0b0c">LOGO</text>
 </svg>

@@ -101,69 +101,30 @@
         "header_1_text": "Développement de logiciels sur mesure",
         "hero_sub": "Nous créons des applications web, desktop et mobiles parfaitement adaptées à vos besoins.",
         "info_header": "Un logiciel adapté à votre activité",
-        "info_header_2": "quelles sont les étapes du développement logiciel",
+        "info_header_2": "Comment se déroule le développement logiciel",
         "show_projects_header": "Découvrez nos projets réalisés.",
         "show_contact_header": "Ou contactez-nous",
         "projects_button_text": "Projets réalisés",
         "contact_button_text": "Contact",
         "service_main_text": "Nous développons des logiciels sur mesure pour les entreprises qui ont besoin de plus qu'une solution toute faite. Applications et systèmes web, outils desktop pour Windows, macOS ou Linux, applications mobiles pour iOS et Android — toujours construits sur notre propre code, adaptés à vos processus et conçus pour évoluer avec votre activité.\n\nQu'il s'agisse d'un système interne d'entreprise, d'un portail client, d'une boutique en ligne ou d'un CRM complexe, peu importe. Chaque projet commence par une analyse de vos besoins réels, pas par un modèle. Le résultat est une solution qui fonctionne exactement là où vous en avez besoin — dans le navigateur, sur l'ordinateur ou dans votre poche.",
-        "cards": {
-            "custom_title": "Développement sur mesure",
-            "custom_text": "Nous ne travaillons pas avec des modèles. Nous construisons chaque solution de A à Z, exactement selon vos processus — qu'il s'agisse d'une application web, d'un outil desktop ou d'une app mobile.",
-            "auth_title": "Connexion et gestion des utilisateurs",
-            "auth_text": "Chaque système multi-utilisateurs bénéficie d'une connexion sécurisée et d'une gestion des rôles et des autorisations. Vous décidez vous-même qui peut voir et modifier quoi.",
-            "seo_title": "Optimisation SEO",
-            "seo_text": "Nous livrons des solutions web techniquement optimisées pour les moteurs de recherche — structure correcte, vitesse de chargement, balises meta et sitemap. La base du trafic organique.",
-            "hosting_title": "Déploiement et hébergement",
-            "hosting_text": "Nous nous occupons du déploiement sur le serveur, de la configuration du certificat SSL, d'un pipeline CI\/CD et d'un monitoring de base. Le lancement n'est pas un travail supplémentaire — il fait partie du projet.",
-            "integrations_title": "Connexion à des systèmes externes",
-            "integrations_text": "Nous connectons votre nouveau logiciel à ce que vous avez déjà — ERP, comptabilité, passerelles de paiement, e-mailing ou n'importe quelle API. Plus aucun transfert manuel de données.",
-            "security_title": "Sécurité et RGPD",
-            "security_text": "Chiffrement des données, protection contre les attaques courantes, traitement correct des données personnelles. Nous traitons la sécurité dès le départ, pas comme un correctif à la fin.",
-            "admin_title": "Administration et gestion de contenu",
-            "admin_text": "Les solutions web et systèmes disposent de leur propre interface d'administration. Vous gérez vous-même les textes, produits, commandes ou utilisateurs, sans programmeur.",
-            "support_title": "Support et maintenance",
-            "support_text": "Nous ne disparaissons pas après le lancement. Nous proposons un support technique continu, des mises à jour de sécurité et un monitoring. Si quelque chose ne va pas, vous savez à qui vous adresser.",
-            "custom_tags": [
-                "Web",
-                "Desktop",
-                "Mobile"
-            ],
-            "auth_tags": [
-                "Connexion",
-                "Rôles",
-                "Autorisations"
-            ],
-            "seo_tags": [
-                "Balises meta",
-                "Sitemap",
-                "Core Web Vitals"
-            ],
-            "hosting_tags": [
-                "Serveur",
-                "CI\/CD",
-                "SSL"
-            ],
-            "integrations_tags": [
-                "API",
-                "Passerelle de paiement",
-                "ERP"
-            ],
-            "security_tags": [
-                "HTTPS",
-                "Chiffrement",
-                "RGPD"
-            ],
-            "admin_tags": [
-                "CMS",
-                "Tableau de bord",
-                "Gestion de contenu"
-            ],
-            "support_tags": [
-                "Maintenance",
-                "Mises à jour",
-                "Monitoring"
-            ]
+        "steps": {
+            "lead": "De la première conversation au support après le lancement – la même démarche pour les applications web, desktop et mobiles.",
+            "analysis_title": "Conseil et analyse",
+            "analysis_text": "Nous commençons par une conversation : votre façon de travailler aujourd’hui, ce qui vous freine et ce que vous voulez atteindre. Nous en tirons les exigences et recommandons la solution pertinente – web, desktop, application mobile ou une combinaison.",
+            "design_title": "Conception de la solution",
+            "design_text": "Nous concevons l’architecture, le modèle de données et les écrans. Vous voyez à l’avance comment le système fonctionnera et recevez un plan des étapes avec une estimation.",
+            "development_title": "Développement par étapes",
+            "development_text": "Nous développons par petites parties et vous les montrons au fur et à mesure. Vous suivez l’état, les jalons et la communication dans le portail projet, et vos remarques sont intégrées tout de suite, pas à la fin du projet.",
+            "integration_title": "Connexion à vos systèmes",
+            "integration_text": "Nous relions le nouveau logiciel à ce que vous utilisez déjà – comptabilité, ERP, passerelles de paiement, e-mailing ou autres API. Plus aucune saisie manuelle des données.",
+            "testing_title": "Tests et sécurité",
+            "testing_text": "Chaque partie est vérifiée par des tests automatisés et un contrôle de sécurité. Les données personnelles sont traitées selon le RGPD dès la première conception.",
+            "launch_title": "Déploiement et lancement",
+            "launch_text": "Nous déployons la solution sur le serveur, dans les magasins d’applications ou chez vos utilisateurs, reprenons les données existantes et accompagnons le lancement.",
+            "handover_title": "Transmission et formation",
+            "handover_text": "Vous recevez une documentation et un guide d’utilisation. Nous vous formons, vous et vos collègues, pour que vous puissiez utiliser et gérer le système vous-mêmes.",
+            "support_title": "Support et évolution",
+            "support_text": "Nous ne disparaissons pas après le lancement. Nous surveillons le fonctionnement, préparons les mises à jour et aidons avec de nouvelles fonctions à mesure que votre entreprise grandit – vous nous transmettez vos demandes dans le portail projet."
         },
         "pricing": {
             "eyebrow": "Ce que comprend un projet",
@@ -260,7 +221,7 @@
                 },
                 {
                     "key": "store_publish",
-                    "label": "Publication sur l'App Store \/ Google Play",
+                    "label": "Publication sur l'App Store / Google Play",
                     "values": {
                         "web-presentation": false,
                         "web-app": false,
@@ -324,6 +285,7 @@
         },
         "colab": {
             "colab_procces_header": "Déroulement de la collaboration",
+            "lead": "Du premier contact à l’accès au portail projet.",
             "item_1": {
                 "header": "Premier contact",
                 "text": "Vous nous écrivez ou nous appelez. Nous recueillons votre idée générale du projet et convenons de la suite."
@@ -344,18 +306,7 @@
                 "header": "Accès au portail projet",
                 "text": "Vous obtenez l'accès à votre espace projet, où vous suivez en continu l'état du développement, les jalons et la communication avec l'équipe."
             },
-            "item_6": {
-                "header": "Développement et finalisation",
-                "text": "Nous réalisons le projet étape par étape. Nous vous informons régulièrement de l'avancement, pour que vous sachiez toujours où en sont les choses."
-            },
-            "item_7": {
-                "header": "Livraison et formation",
-                "text": "Nous livrons la solution finalisée avec la documentation technique et le manuel utilisateur. Nous vous guidons dans son utilisation pour que vous soyez autonome dès le premier jour."
-            },
-            "item_8": {
-                "header": "Support et maintenance",
-                "text": "Après le lancement, nous restons disponibles. Nous assurons les corrections, les mises à jour de sécurité et les évolutions — pour que votre système fonctionne de manière fiable, même dans un an."
-            }
+            "next_hint": "Le développement commence"
         }
     },
     "home": {
@@ -496,19 +447,29 @@
             "sub": "Nous nous entendons le mieux avec les personnes et les entreprises qui cherchent un partenaire, pas seulement un prestataire.",
             "a1": {
                 "title": "Particuliers",
-                "text": "Vous avez une idée ou besoin de votre propre site ou application ? Nous vous accompagnons tout au long du projet, clairement et sans jargon technique."
+                "text": "Vous avez une idée ou besoin de votre propre site ou application ? Nous vous accompagnons tout au long du projet, clairement et sans jargon technique.",
+                "chip_1": "Idée",
+                "chip_2": "Site / appli"
             },
             "a2": {
                 "title": "Petites entreprises",
-                "text": "Nous aidons à automatiser les tâches répétitives et à mettre votre entreprise en ligne, avec un système simple à gérer même sans service informatique."
+                "text": "Nous aidons à automatiser les tâches répétitives et à mettre votre entreprise en ligne, avec un système simple à gérer même sans service informatique.",
+                "chip_1": "Routine",
+                "chip_2": "Automatisation",
+                "chip_3": "En ligne"
             },
             "a3": {
                 "title": "Moyennes entreprises",
-                "text": "Nous concevons des systèmes qui relient services, données et outils, et nous renforçons votre équipe là où la capacité manque."
+                "text": "Nous concevons des systèmes qui relient services, données et outils, et nous renforçons votre équipe là où la capacité manque.",
+                "chip_1": "Services",
+                "chip_2": "Données",
+                "chip_3": "Outils"
             },
             "a4": {
                 "title": "Entreprises avec un système existant",
-                "text": "Nous reprenons une solution existante, évaluons son état et l'améliorons pas à pas – sans repartir de zéro."
+                "text": "Nous reprenons une solution existante, évaluons son état et l'améliorons pas à pas – sans repartir de zéro.",
+                "chip_1": "Audit",
+                "chip_2": "Amélioration"
             }
         },
         "milestones": {
@@ -570,7 +531,7 @@
         "form_email_invalid_error": "Veuillez saisir une adresse e-mail valide.",
         "form_phone_label": "Téléphone",
         "form_phone_placeholder": "+420 123 456 789",
-        "form_message_label": "Message \/ lettre de motivation",
+        "form_message_label": "Message / lettre de motivation",
         "form_message_placeholder": "Qu'est-ce qui vous a attiré dans ce poste ?",
         "form_cv_label": "CV",
         "form_cv_placeholder": "Cliquez ou faites glisser un fichier",
@@ -599,7 +560,7 @@
     },
     "contact": {
         "attachment_uploader": {
-            "limits_hint": "(max. {max} fichiers, {maxMb} Mo\/fichier, {totalMb} Mo au total)",
+            "limits_hint": "(max. {max} fichiers, {maxMb} Mo/fichier, {totalMb} Mo au total)",
             "existing_section_title": "Pièces jointes déjà téléversées ({count})",
             "remove_existing_title": "Supprimer la pièce jointe",
             "dropzone_label": "↑ Sélectionnez des fichiers ou faites-les glisser ici",
@@ -607,12 +568,15 @@
             "error_max_files": "Vous pouvez téléverser au maximum {max} fichiers.",
             "error_file_too_large": "Le fichier \"{filename}\" dépasse la limite de {maxMb} Mo.",
             "error_total_size_exceeded": "La taille totale des pièces jointes ne doit pas dépasser {maxMb} Mo.",
-            "total_label": "Total : {count} \/ {max} fichiers",
+            "total_label": "Total : {count} / {max} fichiers",
             "total_new_suffix": "({size} nouveaux)",
             "error_file_type": "Le fichier \"{filename}\" ne peut pas être téléversé – le type {ext} n'est pas autorisé.",
             "allowed_types_hint": "Types autorisés : {types}"
         },
-        "side_label": "CONTACT",
+        "network": {
+            "hub": "Notre équipe",
+            "form": "Nous écrire"
+        },
         "brand_headline": "Travaillons\nensemble.",
         "brand_sub": "Nous serons ravis d'écouter votre idée — du premier appel au lancement du produit.",
         "form_title": "Formulaire de demande",
@@ -629,9 +593,9 @@
         },
         "options": {
             "placeholder": "Choisissez un sujet…",
-            "new_project": "Nouveau projet \/ demande de devis",
+            "new_project": "Nouveau projet / demande de devis",
             "support": "Support d'un projet existant",
-            "careers": "Collaboration \/ carrières",
+            "careers": "Collaboration / carrières",
             "other": "Autre question"
         },
         "placeholders": {

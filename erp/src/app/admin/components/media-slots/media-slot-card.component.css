@@ -34,7 +34,7 @@
   height: var(--ms-preview-height); /* one height for every card: the rows of the grid stay aligned */
   padding: 10px;
   box-sizing: border-box;
-  background: #0d0d1b; /* the dark background of the website the media are shown on */
+  background: #0b0b0c; /* the dark background of the website the media are shown on */
   border-bottom: 1px solid var(--color-zinc-100);
 }
 
@@ -64,7 +64,7 @@
   padding: 16px;
   text-align: center;
   font-size: 0.8rem;
-  color: #a1a1b5; /* readable on the dark preview background */
+  color: #ababac; /* readable on the dark preview background */
 }
 
 .ms-state {

@@ -36,8 +36,8 @@
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
   background-size: 60px 60px;
   pointer-events: none;
   z-index: 0;
@@ -133,7 +133,7 @@
 .job-desc-body {
   font-size: 0.96rem;
   line-height: 1.8;
-  color: #b0b0c8;
+  color: #b4b4b5;
 }
 
 /* One block of the description (plain text of the admin): line breaks kept, an empty line between
@@ -172,7 +172,7 @@
   transition: color var(--ease);
 }
 
-.job-contact-link:hover { color: #c3a1ff; text-decoration: underline; }
+.job-contact-link:hover { color: #d7f788; text-decoration: underline; }
 
 .job-contact-sep { color: var(--border-mid); }
 
@@ -233,7 +233,7 @@
   background: var(--surface);
 }
 
-.field-input::placeholder { color: rgba(136, 136, 153, 0.5); }
+.field-input::placeholder { color: rgba(144, 144, 145, 0.5); }
 .field-input.is-error { border-color: var(--clr-error); }
 .field-input.textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
 
@@ -319,7 +319,7 @@
 .checkbox-input:checked + .checkbox-box::after {
   content: '✓';
   font-size: 0.65rem;
-  color: var(--color-white);
+  color: var(--on-accent, #0b0b0c);
   line-height: 1;
 }
 
@@ -338,7 +338,7 @@
   background: var(--accent);
   border: none;
   border-radius: var(--radius);
-  color: #0d0d1b;
+  color: #0b0b0c;
   font-size: 0.95rem;
   font-weight: 700;
   font-family: var(--ff-display);
@@ -358,8 +358,8 @@
 .spinner {
   width: 15px;
   height: 15px;
-  border: 2px solid rgba(13, 13, 27, 0.3);
-  border-top-color: #0d0d1b;
+  border: 2px solid rgba(11, 11, 12, 0.3);
+  border-top-color: #0b0b0c;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
   flex-shrink: 0;

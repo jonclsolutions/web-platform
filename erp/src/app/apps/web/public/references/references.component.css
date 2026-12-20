@@ -8,9 +8,9 @@
 */
 
 :host {
-  --text-dim:    #555566;
-  --cat-web:     #a67dff;
-  --cat-desktop: #7da8ff;
+  --text-dim:    #55555c;
+  --cat-web:     #c6f24e;
+  --cat-desktop: #c9f45d;
   --cat-mobile:  #5dcaa5;
   --cat-ai:      #f08080;
   --max-w:       1200px;
@@ -27,28 +27,30 @@
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
   background-size: 60px 60px;
   pointer-events: none;
   z-index: 0;
 }
 
 .ref-hero-title {
-  font-family: var(--ff-display);
-  font-size: clamp(2.4rem, 5vw, 4rem);
-  font-weight: 700;
-  color: var(--color-white);
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-weight: 600;
+  color: var(--heading, #fafafa);
   line-height: 1.15;
   max-width: 720px;
   margin-bottom: 16px;
+  font-size: var(--fs-h1-page, clamp(2.3rem, 4.6vw, 3.6rem));
 }
 
 .ref-hero-sub {
-  font-size: 1rem;
-  color: var(--text-muted);
+  font-size: var(--fs-page-lead, 1.15rem);
+  color: var(--text-hero-lead, #b4b4b5);
   margin-bottom: 0;
   max-width: 520px;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
+  line-height: 1.65;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -215,11 +217,12 @@
 }
 
 .ref-description {
-  font-size: 0.91rem;
-  line-height: 1.75;
-  color: var(--text-muted);
+  font-size: var(--fs-card-text, 0.95rem);
+  line-height: 1.6;
+  color: var(--text-lead, #909091);
   max-width: 760px;
   white-space: pre-line;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 /* Section title (Key features) - quiet, normal case */

@@ -1,0 +1,45 @@
+<!--
+    @file: contact-network.component.html
+    @path: /src/app/apps/web/public/contact/contact-network/contact-network.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The contact network - the branches (decorative, aria-hidden: dashed paths drawn
+        through a mask, the branch of the form), the dot riding it, the company chip and the list of the
+        ways to reach us (e-mail / phone links, the form chip as a plain label).
+        ContactNetworkComponent measures and draws the branches.
+-->
+<div class="net" #wrap>
+  <svg class="net-lines" aria-hidden="true" focusable="false">
+    <defs>
+      <mask [attr.id]="maskId" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000">
+        @for (item of items; track item.key) {
+          <path class="net-reveal" #reveal></path>
+        }
+        <path class="net-reveal net-reveal--form" #formReveal></path>
+      </mask>
+    </defs>
+    <g [attr.mask]="'url(#' + maskId + ')'">
+      @for (item of items; track item.key) {
+        <path class="net-branch" #branch></path>
+      }
+      <path class="net-branch net-branch--form" #formBranch></path>
+    </g>
+  </svg>
+  <span class="net-dot" aria-hidden="true" #dot></span>
+  <span class="net-hub" #hubChip><app-web-icon name="layers" [size]="16"></app-web-icon>{{ hub }}</span>
+  <ul class="net-list">
+    @for (item of items; track item.key) {
+      <li class="net-item">
+        @switch (item.key) {
+          @case ('form') {
+            <span class="net-chip net-chip--form" #chip><app-web-icon [name]="item.icon" [size]="16"></app-web-icon>{{ item.label }}</span>
+          }
+          @default {
+            <a class="net-chip" [href]="item.href" #chip><app-web-icon [name]="item.icon" [size]="16"></app-web-icon>{{ item.label }}</a>
+          }
+        }
+      </li>
+    }
+  </ul>
+</div>

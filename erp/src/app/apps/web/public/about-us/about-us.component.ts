@@ -20,6 +20,8 @@ import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ScrollEffectDirective } from '../motion/scroll-effect.directive';
 import { CountUpDirective } from '../motion/count-up.directive';
+import { AudienceBentoComponent } from './audience-bento/audience-bento.component';
+import { GrowthPathComponent } from './growth-path/growth-path.component';
 
 /** @description A service row: translation key and its media slot. */
 interface ServiceRow {
@@ -30,7 +32,7 @@ interface ServiceRow {
 @Component({
   selector: 'app-about-us',
   standalone: true,
-  imports: [RouterModule, MediaSlotDirective, RevealDirective, RevealTextDirective, ScrollEffectDirective, CountUpDirective],
+  imports: [RouterModule, MediaSlotDirective, RevealDirective, RevealTextDirective, ScrollEffectDirective, CountUpDirective, AudienceBentoComponent, GrowthPathComponent],
   templateUrl: './about-us.component.html',
   styleUrls: ['../shared-styles/theme.css', '../shared-styles/cta.css', '../../../../shared/styles/base.css', '../shared-styles/content-page.css', './about-us.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -59,16 +61,8 @@ export class AboutUsComponent extends BasePublicComponent {
     { key: 'c3', slot: 'about.service_3' },
   ];
 
-  /** Groups of clients we work for (`about_us.approach.a1` …, the key kept from the first version) with their displayed numbers. */
-  readonly principles = [
-    { key: 'a1', index: '01' },
-    { key: 'a2', index: '02' },
-    { key: 'a3', index: '03' },
-    { key: 'a4', index: '04' },
-  ] as const;
-
-  /** Keys of the milestones (`about_us.milestones.m1` …); the last one is "today". */
-  readonly milestoneKeys = ['m1', 'm2', 'm3', 'm4'] as const;
+  // The client groups (AudienceBentoComponent) and the milestones (GrowthPathComponent) know
+  // their own keys (`about_us.approach.a1` …, `about_us.milestones.m1` …).
 
   // The other fields (t, socialLinks, settings) and methods (getIconUrl) come from BasePublicComponent.
 

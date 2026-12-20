@@ -1,0 +1,157 @@
+/*
+    @file: contact-steps.component.css
+    @path: /src/app/apps/web/public/contact/contact-steps/contact-steps.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The next steps of the Contact page - chips on a dashed line.
+    @dependencies: none (colours as on the Contact page)
+*/
+
+/*
+  @module: next
+  @description: Steps of the cooperation as chips on a dashed vertical line (design 2026-12, A).
+    The drawn part (accent) and the dot move with the form (transform only, CSS transition);
+    the current step is filled, done steps are lit with a tick, the step the form leads to lights
+    up when the form is complete.
+  @usage: section.next > span.next-heading + div.next-body > span.next-track (.next-drawn +
+    .next-dot) + ol.next-list > li.next-step.next-step--{done|now|ready|next|later} >
+    span.next-chip + tag / num
+  @note: The line runs behind the chips (they sit above it). No glow, no coloured shadow.
+*/
+
+:host {
+  --nx-accent: #c6f24e;
+  --nx-accent-dark: #c6f24e;
+  --nx-chip: #1d1d20;
+  --nx-border: rgba(198, 242, 78, 0.25);
+  --nx-text: #b4b4b5;
+  --nx-heading: #fafafa;
+  --nx-muted: #909091;
+  display: block;
+}
+
+.next-heading {
+  display: block;
+  margin-bottom: 16px;
+  font: 700 0.72rem/1 var(--ff-text, 'Source Sans Pro', sans-serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--nx-accent);
+}
+
+.next-body { position: relative; }
+
+.next-list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Track (dashed, faint) through the centre of the chip icons; drawn part and dot on it */
+.next-track {
+  position: absolute;
+  left: 21px;
+  width: 2px;
+  background: repeating-linear-gradient(180deg, var(--nx-border) 0 6px, transparent 6px 12px);
+  pointer-events: none;
+}
+
+.next-drawn {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(180deg, var(--nx-accent) 0 6px, transparent 6px 12px);
+  transform: scaleY(0);
+  transform-origin: top center;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.next-dot {
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--nx-accent);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.next-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Above the line: it runs behind the chips */
+.next-chip {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: var(--nx-chip);
+  border: 1px solid var(--nx-border);
+  color: var(--nx-text);
+  font: 600 0.88rem/1.2 var(--ff-text, 'Source Sans Pro', sans-serif);
+}
+
+.next-chip app-web-icon { color: var(--nx-accent); }
+
+/* Filled layer of the current step: only its opacity changes */
+.next-chip::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--nx-accent-dark);
+  border: 1px solid var(--nx-accent);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.next-step--now .next-chip::before { opacity: 1; }
+/* The form is complete: the step it leads to is half filled */
+.next-step--ready .next-chip::before { opacity: 0.45; }
+.next-step--now .next-chip,
+.next-step--now .next-chip app-web-icon { color: var(--on-accent, #0b0b0c); }
+
+.next-step--done .next-chip,
+.next-step--ready .next-chip,
+.next-step--next .next-chip { color: var(--nx-heading); border-color: var(--nx-accent); }
+
+.next-num {
+  font: 700 0.72rem/1 var(--ff-text, 'Source Sans Pro', sans-serif);
+  letter-spacing: 0.1em;
+  color: var(--nx-muted);
+}
+
+.next-step--done .next-num { color: var(--nx-accent); }
+
+.next-tag {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px dashed rgba(198, 242, 78, 0.5);
+  color: var(--nx-accent);
+  font: 600 0.75rem/1 var(--ff-text, 'Source Sans Pro', sans-serif);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .next-list { gap: 16px; }
+  .next-chip { padding: 8px 11px; font-size: 0.85rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next-drawn,
+  .next-dot,
+  .next-chip::before { transition: none; }
+}

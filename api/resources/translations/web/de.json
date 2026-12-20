@@ -101,69 +101,30 @@
         "header_1_text": "Individuelle Softwareentwicklung",
         "hero_sub": "Wir entwickeln Web-, Desktop- und Mobile-Anwendungen genau nach Ihren Bedürfnissen.",
         "info_header": "Software, die zu Ihrem Geschäft passt",
-        "info_header_2": "welche Schritte die Softwareentwicklung umfasst",
+        "info_header_2": "So läuft die Softwareentwicklung ab",
         "show_projects_header": "Werfen Sie einen Blick auf abgeschlossene Projekte.",
         "show_contact_header": "Oder kontaktieren Sie uns",
         "projects_button_text": "Realisierte Projekte",
         "contact_button_text": "Kontakt",
         "service_main_text": "Wir entwickeln individuelle Software für Unternehmen, die mehr brauchen als eine Lösung von der Stange. Webanwendungen und -systeme, Desktop-Tools für Windows, macOS oder Linux, mobile Apps für iOS und Android — immer auf eigenem Code aufgebaut, an Ihre Prozesse angepasst und so konzipiert, dass sie mit Ihrem Unternehmen wachsen.\n\nEgal, ob es sich um ein internes Unternehmenssystem, ein Kundenportal, einen Onlineshop oder ein komplexes CRM handelt. Jedes Projekt beginnt mit einer Analyse Ihrer tatsächlichen Bedürfnisse, nicht mit einer Vorlage. Das Ergebnis ist eine Lösung, die genau dort funktioniert, wo Sie sie brauchen — im Browser, auf dem Desktop oder in der Hosentasche.",
-        "cards": {
-            "custom_title": "Individuelle Entwicklung",
-            "custom_text": "Wir arbeiten nicht mit Vorlagen. Jede Lösung bauen wir von Grund auf genau nach Ihren Prozessen — ob Webanwendung, Desktop-Tool oder mobile App.",
-            "auth_title": "Anmeldung und Benutzerverwaltung",
-            "auth_text": "Jedes Mehrbenutzersystem erhält eine sichere Anmeldung sowie eine Verwaltung von Rollen und Berechtigungen. Wer was sehen und bearbeiten darf, legen Sie selbst fest.",
-            "seo_title": "SEO-Optimierung",
-            "seo_text": "Weblösungen liefern wir technisch für Suchmaschinen optimiert — mit korrekter Struktur, schnellen Ladezeiten, Meta-Tags und Sitemap. Die Grundlage für organischen Traffic.",
-            "hosting_title": "Deployment und Hosting",
-            "hosting_text": "Wir kümmern uns um das Deployment auf den Server, die Einrichtung des SSL-Zertifikats, eine CI\/CD-Pipeline und ein grundlegendes Monitoring. Der Start ist keine Zusatzarbeit — er ist Teil des Projekts.",
-            "integrations_title": "Anbindung an externe Systeme",
-            "integrations_text": "Wir verbinden Ihre neue Software mit dem, was Sie bereits haben — ERP, Buchhaltung, Zahlungsgateways, E-Mailing oder jede beliebige API. Keine manuelle Datenübertragung.",
-            "security_title": "Sicherheit und DSGVO",
-            "security_text": "Datenverschlüsselung, Schutz vor gängigen Angriffen, korrekter Umgang mit personenbezogenen Daten. Sicherheit berücksichtigen wir von Anfang an, nicht als Flicken am Ende.",
-            "admin_title": "Administration und Inhaltsverwaltung",
-            "admin_text": "Web- und Systemlösungen verfügen über eine eigene Administrationsoberfläche. Texte, Produkte, Bestellungen oder Benutzer verwalten Sie selbst — ohne Programmierer.",
-            "support_title": "Support und Wartung",
-            "support_text": "Nach dem Start verschwinden wir nicht. Wir bieten laufenden technischen Support, Sicherheitsupdates und Monitoring. Wenn etwas schiefgeht, wissen Sie, an wen Sie sich wenden können.",
-            "custom_tags": [
-                "Web",
-                "Desktop",
-                "Mobil"
-            ],
-            "auth_tags": [
-                "Anmeldung",
-                "Rollen",
-                "Berechtigungen"
-            ],
-            "seo_tags": [
-                "Meta-Tags",
-                "Sitemap",
-                "Core Web Vitals"
-            ],
-            "hosting_tags": [
-                "Server",
-                "CI\/CD",
-                "SSL"
-            ],
-            "integrations_tags": [
-                "API",
-                "Zahlungsgateway",
-                "ERP"
-            ],
-            "security_tags": [
-                "HTTPS",
-                "Verschlüsselung",
-                "DSGVO"
-            ],
-            "admin_tags": [
-                "CMS",
-                "Dashboard",
-                "Inhaltsverwaltung"
-            ],
-            "support_tags": [
-                "Wartung",
-                "Updates",
-                "Monitoring"
-            ]
+        "steps": {
+            "lead": "Vom ersten Gespräch bis zur Betreuung nach dem Start – derselbe Ablauf für Web-, Desktop- und mobile Anwendungen.",
+            "analysis_title": "Beratung und Analyse",
+            "analysis_text": "Wir beginnen mit einem Gespräch: wie Sie heute arbeiten, was Sie bremst und was Sie erreichen möchten. Daraus halten wir die Anforderungen fest und empfehlen die passende Lösung – Web, Desktop, mobile App oder eine Kombination.",
+            "design_title": "Entwurf der Lösung",
+            "design_text": "Wir entwerfen Architektur, Datenmodell und Bildschirme. Sie sehen im Voraus, wie das System funktionieren wird, und erhalten einen Etappenplan mit Schätzung.",
+            "development_title": "Entwicklung in Etappen",
+            "development_text": "Wir entwickeln in kleineren Teilen und zeigen sie Ihnen laufend. Stand, Meilensteine und Kommunikation verfolgen Sie im Projektportal, und Ihre Anmerkungen setzen wir sofort um, nicht erst am Ende des Projekts.",
+            "integration_title": "Anbindung an Ihre Systeme",
+            "integration_text": "Wir verbinden die neue Software mit dem, was Sie bereits nutzen – Buchhaltung, ERP, Zahlungsanbieter, E-Mailing oder andere APIs. Kein manuelles Abtippen von Daten.",
+            "testing_title": "Tests und Sicherheit",
+            "testing_text": "Jeder Teil wird durch automatisierte Tests und eine Sicherheitsprüfung kontrolliert. Personenbezogene Daten behandeln wir vom ersten Entwurf an nach der DSGVO.",
+            "launch_title": "Bereitstellung und Start",
+            "launch_text": "Wir stellen die Lösung auf dem Server, in den App-Stores oder bei Ihren Nutzern bereit, übernehmen die vorhandenen Daten und begleiten den Start.",
+            "handover_title": "Übergabe und Schulung",
+            "handover_text": "Sie erhalten eine Dokumentation und eine Bedienungsanleitung. Wir schulen Sie und Ihre Kollegen, damit Sie das System selbst nutzen und verwalten können.",
+            "support_title": "Betreuung und Weiterentwicklung",
+            "support_text": "Nach dem Start verschwinden wir nicht. Wir überwachen den Betrieb, bereiten Updates vor und helfen mit neuen Funktionen, wenn Ihr Unternehmen wächst – Ihre Anfragen stellen Sie im Projektportal."
         },
         "pricing": {
             "eyebrow": "Was ein Projekt umfasst",
@@ -260,7 +221,7 @@
                 },
                 {
                     "key": "store_publish",
-                    "label": "Veröffentlichung im App Store \/ Google Play",
+                    "label": "Veröffentlichung im App Store / Google Play",
                     "values": {
                         "web-presentation": false,
                         "web-app": false,
@@ -324,6 +285,7 @@
         },
         "colab": {
             "colab_procces_header": "Ablauf der Zusammenarbeit",
+            "lead": "Vom ersten Kontakt bis zum Zugang zum Projektportal.",
             "item_1": {
                 "header": "Erstkontakt",
                 "text": "Sie schreiben uns oder rufen an. Wir erfassen Ihre grundlegende Projektidee und vereinbaren das weitere Vorgehen."
@@ -344,18 +306,7 @@
                 "header": "Zugang zum Projektportal",
                 "text": "Sie erhalten Zugang zu Ihrem Projektbereich, in dem Sie den Entwicklungsstand, Meilensteine und die Kommunikation mit dem Team laufend verfolgen."
             },
-            "item_6": {
-                "header": "Entwicklung und Fertigstellung",
-                "text": "Wir setzen das Projekt Schritt für Schritt um. Wir informieren Sie regelmäßig über den Fortschritt, sodass Sie immer wissen, was passiert."
-            },
-            "item_7": {
-                "header": "Übergabe und Schulung",
-                "text": "Wir übergeben die fertige Lösung samt technischer Dokumentation und Benutzerhandbuch. Wir führen Sie durch die Bedienung, damit Sie vom ersten Tag an selbstständig arbeiten können."
-            },
-            "item_8": {
-                "header": "Support und Wartung",
-                "text": "Auch nach dem Start sind wir für Sie da. Wir kümmern uns um Fehlerbehebungen, Sicherheitsupdates und die Weiterentwicklung — damit Ihr System auch in einem Jahr noch zuverlässig läuft."
-            }
+            "next_hint": "Die Entwicklung beginnt"
         }
     },
     "home": {
@@ -496,19 +447,29 @@
             "sub": "Am besten verstehen wir uns mit Menschen und Unternehmen, die einen Partner suchen, nicht nur einen Lieferanten.",
             "a1": {
                 "title": "Privatpersonen",
-                "text": "Sie haben eine Idee oder brauchen eine eigene Website oder App? Wir begleiten Sie verständlich und ohne Fachjargon durch den ganzen Prozess."
+                "text": "Sie haben eine Idee oder brauchen eine eigene Website oder App? Wir begleiten Sie verständlich und ohne Fachjargon durch den ganzen Prozess.",
+                "chip_1": "Idee",
+                "chip_2": "Web / App"
             },
             "a2": {
                 "title": "Kleine Unternehmen",
-                "text": "Wir helfen, Routinearbeit zu automatisieren und Ihr Unternehmen online zu bringen – so, dass sich das System auch ohne IT-Abteilung leicht verwalten lässt."
+                "text": "Wir helfen, Routinearbeit zu automatisieren und Ihr Unternehmen online zu bringen – so, dass sich das System auch ohne IT-Abteilung leicht verwalten lässt.",
+                "chip_1": "Routine",
+                "chip_2": "Automatisierung",
+                "chip_3": "Online"
             },
             "a3": {
                 "title": "Mittlere Unternehmen",
-                "text": "Wir entwerfen Systeme, die Abteilungen, Daten und Werkzeuge verbinden, und unterstützen Ihr Team dort, wo die Kapazität nicht reicht."
+                "text": "Wir entwerfen Systeme, die Abteilungen, Daten und Werkzeuge verbinden, und unterstützen Ihr Team dort, wo die Kapazität nicht reicht.",
+                "chip_1": "Abteilungen",
+                "chip_2": "Daten",
+                "chip_3": "Tools"
             },
             "a4": {
                 "title": "Unternehmen mit bestehendem System",
-                "text": "Wir übernehmen eine bestehende Lösung, prüfen ihren Zustand und verbessern sie Schritt für Schritt – ohne bei null anzufangen."
+                "text": "Wir übernehmen eine bestehende Lösung, prüfen ihren Zustand und verbessern sie Schritt für Schritt – ohne bei null anzufangen.",
+                "chip_1": "Audit",
+                "chip_2": "Verbesserung"
             }
         },
         "milestones": {
@@ -570,7 +531,7 @@
         "form_email_invalid_error": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
         "form_phone_label": "Telefon",
         "form_phone_placeholder": "+420 123 456 789",
-        "form_message_label": "Nachricht \/ Anschreiben",
+        "form_message_label": "Nachricht / Anschreiben",
         "form_message_placeholder": "Was hat Sie an der Stelle angesprochen?",
         "form_cv_label": "Lebenslauf",
         "form_cv_placeholder": "Klicken oder Datei hierher ziehen",
@@ -599,7 +560,7 @@
     },
     "contact": {
         "attachment_uploader": {
-            "limits_hint": "(max. {max} Dateien, {maxMb} MB\/Datei, {totalMb} MB insgesamt)",
+            "limits_hint": "(max. {max} Dateien, {maxMb} MB/Datei, {totalMb} MB insgesamt)",
             "existing_section_title": "Bereits hochgeladene Anhänge ({count})",
             "remove_existing_title": "Anhang entfernen",
             "dropzone_label": "↑ Dateien auswählen oder hierher ziehen",
@@ -607,12 +568,15 @@
             "error_max_files": "Sie können maximal {max} Dateien hochladen.",
             "error_file_too_large": "Die Datei \"{filename}\" überschreitet das Limit von {maxMb} MB.",
             "error_total_size_exceeded": "Die Gesamtgröße der Anhänge darf {maxMb} MB nicht überschreiten.",
-            "total_label": "Gesamt: {count} \/ {max} Dateien",
+            "total_label": "Gesamt: {count} / {max} Dateien",
             "total_new_suffix": "({size} neu)",
             "error_file_type": "Die Datei \"{filename}\" kann nicht hochgeladen werden – der Typ {ext} ist nicht erlaubt.",
             "allowed_types_hint": "Erlaubte Typen: {types}"
         },
-        "side_label": "KONTAKT",
+        "network": {
+            "hub": "Unser Team",
+            "form": "Nachricht schreiben"
+        },
         "brand_headline": "Lassen Sie uns\nzusammenarbeiten.",
         "brand_sub": "Wir hören uns gerne Ihre Idee an — vom ersten Gespräch bis zum Produktstart.",
         "form_title": "Anfrageformular",
@@ -629,9 +593,9 @@
         },
         "options": {
             "placeholder": "Thema auswählen…",
-            "new_project": "Neues Projekt \/ Anfrage",
+            "new_project": "Neues Projekt / Anfrage",
             "support": "Support für ein bestehendes Projekt",
-            "careers": "Zusammenarbeit \/ Karriere",
+            "careers": "Zusammenarbeit / Karriere",
             "other": "Sonstige Frage"
         },
         "placeholders": {

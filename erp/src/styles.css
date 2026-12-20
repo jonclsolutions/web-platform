@@ -30,15 +30,15 @@ html {
         height: 4px;
     }
     &::-webkit-scrollbar-track {
-        background: rgba(17, 17, 31, 0.2);
+        background: rgba(24, 24, 25, 0.2);
     }
     &::-webkit-scrollbar-thumb {
-        background: linear-gradient(135deg, rgba(138, 43, 226, 0.4), rgba(0, 191, 255, 0.4));
+        background: linear-gradient(135deg, rgba(139, 184, 25, 0.4), rgba(0, 191, 255, 0.4));
         border-radius: 10px;
-        border: 1px solid rgba(17, 17, 31, 0.2);
+        border: 1px solid rgba(24, 24, 25, 0.2);
     }
     &::-webkit-scrollbar-thumb:hover {
-        background: linear-gradient(135deg, rgba(153, 50, 204, 0.6), rgba(30, 144, 255, 0.6));
+        background: linear-gradient(135deg, rgba(122, 156, 38, 0.6), rgba(30, 144, 255, 0.6));
     }
     &::-webkit-scrollbar-button {
         display: none;
@@ -65,7 +65,7 @@ body {
        (above) takes room: the body was wider than the page and a phone zoomed the page out (the
        administration stayed ~5px wider than the display). A block is as wide as the page anyway. */
     overflow-x: hidden;
-    background-color: #0d0d1b;
+    background-color: #0b0b0c;
     cursor: crosshair;
 
     &::-webkit-scrollbar {
@@ -73,15 +73,15 @@ body {
         height: 4px;
     }
     &::-webkit-scrollbar-track {
-        background: rgba(17, 17, 31, 0.2);
+        background: rgba(24, 24, 25, 0.2);
     }
     &::-webkit-scrollbar-thumb {
-        background: linear-gradient(135deg, rgba(138, 43, 226, 0.4), rgba(0, 191, 255, 0.4));
+        background: linear-gradient(135deg, rgba(139, 184, 25, 0.4), rgba(0, 191, 255, 0.4));
         border-radius: 10px;
-        border: 1px solid rgba(17, 17, 31, 0.2);
+        border: 1px solid rgba(24, 24, 25, 0.2);
     }
     &::-webkit-scrollbar-thumb:hover {
-        background: linear-gradient(135deg, rgba(153, 50, 204, 0.6), rgba(30, 144, 255, 0.6));
+        background: linear-gradient(135deg, rgba(122, 156, 38, 0.6), rgba(30, 144, 255, 0.6));
     }
     &::-webkit-scrollbar-button {
         display: none;

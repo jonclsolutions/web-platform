@@ -14,6 +14,7 @@
  * - createPublicPageContext (post spy); AlertDialogService spied only to prove it is not used.
  */
 
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 
@@ -108,6 +109,29 @@ describe('ContactComponent', () => {
   });
 
   /**
+   * @description How to reach us as a contact network: the company name from the settings (the
+   *   translated fallback without it), the e-mail, then the form chip (a missing phone left out,
+   *   the address never shown here); no vertical side label.
+   * @input Settings {} then e-mail + address + company name; network texts.
+   * @output hub 'Our team' then 'ACME'; chips [e-mail, 'Write'] with a mailto: link; same items
+   *   array while nothing changes; no .side-label.
+   */
+  it('shows the contact network', () => {
+    ctx.setTranslations({ contact: { ...contact, network: { hub: 'Our team', form: 'Write' } }, home });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.net-hub')!.textContent?.trim()).toBe('Our team');
+    expect(el.querySelector('.side-label')).toBeNull();
+    component.settings = { contact_email: 'hi@acme.cz', address: 'Street 1', company_name: 'ACME' };
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(el.querySelector('.net-hub')!.textContent?.trim()).toBe('ACME');
+    expect(Array.from(el.querySelectorAll('.net-chip')).map(c => c.textContent?.trim())).toEqual(['hi@acme.cz', 'Write']);
+    expect(el.querySelector('a.net-chip')!.getAttribute('href')).toBe('mailto:hi@acme.cz');
+    expect(component.networkItems()).toBe(component.networkItems());
+  });
+
+  /**
    * @description Without a phone it is not sent; while sending a second submit is ignored and
    *   the button says "sending"; errors are shown translated above the button - never the English
    *   API message, no dialog over the navigation, no window.alert (findings #45 / #53, VP-19);
@@ -151,13 +175,13 @@ describe('ContactComponent', () => {
 
   /**
    * @description Open finding #64: without a phone (none set or switched off in the admin) the
-   *   contact list has no phone row.
-   * @input Settings {} (no phone, no address).
-   * @output No tel: link, no address element.
+   *   contact network has no phone chip.
+   * @input Settings {} (no phone).
+   * @output No tel: link, no address in the network.
    */
   it('renders no phone row without a phone', () => {
     expect(fixture.nativeElement.querySelector('a[href^="tel:"]')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.info-address')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.net address')).toBeNull();
   });
 
   /**

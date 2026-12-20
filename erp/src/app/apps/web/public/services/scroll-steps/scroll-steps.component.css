@@ -1,0 +1,276 @@
+/*
+    @file: scroll-steps.component.css
+    @path: /src/app/apps/web/public/services/scroll-steps/scroll-steps.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Layout and motion states of the steps on a scroll path (Services page).
+    @dependencies: apps/web/public/shared-styles/theme.css (tokens)
+*/
+
+/*
+  @module: steps-path
+  @description: Steps on a scroll path (design 2026-12, V1): each step a small illustration and
+    its text, on alternating sides; a line runs through the illustrations. While the page scrolls
+    the line draws itself down (a dot on its tip) and the heading, every step and the station
+    appear once the tip reaches them (ScrollStepsComponent.render). The line runs behind the
+    illustrations (seen through their empty parts); only the texts on it get a gap (mask). Phones: one column, the illustrations on the left, the line
+    straight down through them.
+  @usage: .steps-path > svg.steps-line + header.steps-head + ol.steps-list > li.step(.step--right) >
+    .step-ill + .step-body, then p.steps-station; .steps-path--connected: the line comes from the
+    previous path right above (no gap between them).
+  @note: Without motion (reduced motion, no IntersectionObserver, before the script runs) the line
+    is drawn and all steps are visible - .steps-path--live hides them until they are reached. Only
+    transform / opacity / stroke-dashoffset change. The illustrations are media slots
+    (services.step_1-8, services.cooperation_1-5), so an upload replaces them in the same box.
+*/
+
+:host {
+  display: block;
+}
+
+.steps-path {
+  position: relative;
+  max-width: 1040px;
+  margin: var(--section-y, 80px) auto 0;
+}
+
+/* The next path continues the line: no gap between them, the space is inside the paths */
+.steps-path--leads-on { padding-bottom: 56px; }
+
+.steps-path--connected {
+  margin-top: 0;
+  padding-top: 56px;
+}
+
+/* Heading = a station on the line (design 2026-12, variant A) */
+.steps-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 64px;
+  text-align: center;
+}
+
+.steps-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px 10px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-mid);
+}
+
+.steps-chip-num {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-dark);
+  color: var(--on-accent, #0b0b0c);
+  font: 700 0.8rem/1 'Inter', sans-serif;
+}
+
+.steps-chip-title {
+  margin: 0;
+  font-family: var(--ff-heading);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--heading);
+}
+
+.steps-head-lead {
+  max-width: 560px;
+  margin: 14px 0 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-lead);
+}
+
+/* Station at the end of the path: leads on to the next one */
+.steps-station {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 56px 0 0;
+}
+
+.steps-station span {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px dashed rgba(198, 242, 78, 0.45);
+  color: var(--accent);
+  font: 600 0.9rem/1.2 'Inter', sans-serif;
+}
+
+.steps-station span::after {
+  content: ' ↓';
+}
+
+.steps-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.steps-line-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 2;
+}
+
+.steps-line-draw {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.steps-line-dot {
+  fill: var(--accent);
+}
+
+.steps-path:not(.steps-path--live) .steps-line-dot { display: none; }
+
+.steps-list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 56px;
+}
+
+.step-ill {
+  justify-self: end;
+  width: 220px;
+  aspect-ratio: 320 / 280;
+  border-radius: 24px;
+  transition: transform 0.7s var(--ease-out), opacity 0.5s var(--ease-out);
+}
+
+.step-ill img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* An image uploaded in the admin fills the same box (cropped) */
+.step-ill img[data-jsw-media-stored] {
+  object-fit: cover;
+  border-radius: 24px;
+}
+
+.step-body {
+  max-width: 420px;
+  transition: transform 0.6s var(--ease-out) 0.1s, opacity 0.5s var(--ease-out) 0.1s;
+}
+
+.step--right .step-ill {
+  order: 2;
+  justify-self: start;
+}
+
+.step--right .step-body {
+  justify-self: end;
+  text-align: right;
+}
+
+.step-num {
+  display: block;
+  margin-bottom: 8px;
+  font: 700 0.7rem/1 'Inter', sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.step-title {
+  margin: 0 0 8px;
+  font-family: var(--ff-heading);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--heading);
+}
+
+.step-text {
+  margin: 0;
+  font-family: var(--ff-text);
+  font-size: var(--fs-text);
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+
+/* Before the tip of the line reaches the heading / the station (scale keeps the centre, the
+   line is measured through it) */
+.steps-head,
+.steps-station {
+  transition: transform 0.6s var(--ease-out), opacity 0.5s var(--ease-out);
+}
+
+.steps-path--live .steps-head:not(.steps-head--on),
+.steps-path--live .steps-station:not(.steps-station--on) {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+/* Before the tip of the line reaches a step */
+.steps-path--live .step:not(.step--on) .step-ill {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.steps-path--live .step:not(.step--on) .step-body {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+@media (max-width: 860px) {
+  .steps-list { gap: 40px; }
+  .steps-head { margin-bottom: 44px; }
+  .steps-chip-title { font-size: 1.2rem; }
+  .steps-chip { padding-right: 18px; }
+  .step,
+  .step--right {
+    grid-template-columns: 112px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .step-ill,
+  .step--right .step-ill {
+    order: 0;
+    justify-self: start;
+    width: 112px;
+    border-radius: 16px;
+  }
+  .step--right .step-body {
+    justify-self: start;
+    text-align: left;
+  }
+  .step-title { font-size: 1.15rem; }
+  .step-text { font-size: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-ill,
+  .step-body,
+  .steps-head,
+  .steps-station { transition: none; }
+}

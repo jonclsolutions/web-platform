@@ -1,0 +1,35 @@
+<!--
+    @file: contact-steps.component.html
+    @path: /src/app/apps/web/public/contact/contact-steps/contact-steps.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: "What happens next" - a small heading, the dashed line (decorative, aria-hidden)
+        and the ordered list of the steps as chips with their number or a tag ("You are here",
+        "Next step"). ContactStepsComponent moves the line with the form.
+-->
+<section class="next" [attr.aria-label]="texts?.heading">
+  <span class="next-heading" aria-hidden="true">{{ texts?.heading }}</span>
+  <div class="next-body" #list>
+  <span class="next-track" aria-hidden="true" #track>
+    <span class="next-drawn" #drawn></span>
+    <span class="next-dot" #dot></span>
+  </span>
+  <ol class="next-list">
+    @for (step of steps; track step.key; let i = $index) {
+      <li [class]="'next-step next-step--' + state(i)"
+          [attr.aria-current]="state(i) === 'now' || state(i) === 'next' ? 'step' : null">
+        <span class="next-chip" #chip>
+          <app-web-icon [name]="step.icon" [size]="16"></app-web-icon>{{ texts?.[step.key] }}
+        </span>
+        @switch (state(i)) {
+          @case ('now') { <span class="next-tag">{{ texts?.here }}</span> }
+          @case ('next') { <span class="next-tag">{{ texts?.upcoming }}</span> }
+          @case ('done') { <span class="next-num" aria-hidden="true">✓</span> }
+          @default { <span class="next-num" aria-hidden="true">0{{ i + 1 }}</span> }
+        }
+      </li>
+    }
+  </ol>
+  </div>
+</section>

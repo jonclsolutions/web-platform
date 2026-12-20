@@ -1,0 +1,40 @@
+<!--
+    @file: audience-bento.component.html
+    @path: /src/app/apps/web/public/about-us/audience-bento/audience-bento.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: "Who we work for" as a connected bento - the journey line (decorative,
+        aria-hidden), then the ordered list of the client groups: title, number, text
+        and a short scheme of chips. AudienceBentoComponent draws the line.
+-->
+<div class="bento" #wrap>
+  <svg class="bento-line" aria-hidden="true" focusable="false">
+    <defs>
+      <mask [attr.id]="maskId" maskUnits="userSpaceOnUse">
+        <path class="bento-reveal" #reveal></path>
+      </mask>
+    </defs>
+    <path class="bento-track" #track></path>
+    <path class="bento-draw" [attr.mask]="'url(#' + maskId + ')'" #line></path>
+    <circle class="bento-dot" r="6" #dot></circle>
+  </svg>
+  <ol class="bento-grid">
+    @for (group of groups; track group.key) {
+      <li class="bento-card" [class.bento-card--wide]="group.wide" #card>
+        <div class="bento-top">
+          <h3 class="bento-title">{{ texts?.[group.key]?.title }}</h3>
+          <span class="bento-index" aria-hidden="true">{{ group.index }}</span>
+        </div>
+        <p class="bento-text">{{ texts?.[group.key]?.text }}</p>
+        <ul class="bento-chips">
+          @for (icon of group.chips; track $index; let i = $index) {
+            @if (chipLabel(group, i); as label) {
+              <li class="bento-chip"><app-web-icon [name]="icon" [size]="16"></app-web-icon>{{ label }}</li>
+            }
+          }
+        </ul>
+      </li>
+    }
+  </ol>
+</div>

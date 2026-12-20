@@ -8,7 +8,8 @@
  *   repeated to a minimum length and doubled for a seamless loop; the page renders its texts and
  *   every tech card (logo or placeholder); the hero headline split into
  *   words and the static hero for reduced motion; the pinned hero scene on any screen width; the
- *   decorative layers of the pinned hero let clicks through to the hero CTAs; the images / the
+ *   decorative layers of the pinned hero let clicks through to the hero CTAs; the icon tiles fly to
+ *   the screen bar and the horizon fades out; the images / the
  *   demo video of the media slots (the default without an upload, the uploaded video played on a click).
  * @dependencies
  * - createPublicPageContext, FakeWebMotion (motion test double), PublicMediaService (override).
@@ -18,6 +19,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { HomeComponent } from './home.component';
 import { TECH_STACK_ROW_BOTTOM, TECH_STACK_ROW_TOP, buildMarqueeLoop } from './tech-stack.config';
+import { HERO_TILES } from './hero-tiles.config';
 import { createPublicPageContext } from '../../../../../testing/public-test-helpers';
 import { WebMotionService } from '../motion/web-motion.service';
 import { FakeWebMotion } from '../motion/motion.testing';
@@ -102,6 +104,89 @@ describe('HomeComponent', () => {
     motion.scrollTo(1);
     expect(tilt()).toBe(0);
     expect(Number(content.style.opacity)).toBe(0);
+  });
+
+  /**
+   * @description Icon tiles of the hero (design 2026-12): one tile and one dock chip in the screen
+   *   bar per config entry, all decorative; while the scene runs the horizon fades out and the
+   *   bottom fade comes in; a tile flies to its chip and fades out while the chip appears.
+   * @input motion allowed; scene progress 0, then 1; renderTiles with a measured flight
+   *   (rest 100/100 → chip 500/60, scale 0.4) at progress 0 and 1, screen flat at 10 % of the window.
+   * @output 8 tiles + 8 chips under aria-hidden; planet opacity 1 → 0, fade 0 → 1; first tile:
+   *   no move at 0, translate(400px, -40px) scale 0.4 and opacity 0 at 1, its chip opacity 1.
+   */
+  it('renders the hero tiles and flies them to the screen bar', async () => {
+    const motion = new FakeWebMotion();
+    const ctx = createPublicPageContext({ translations: { home: { hero: { heading: 'We build products' } } } });
+    TestBed.configureTestingModule({ imports: [HomeComponent], providers: [...ctx.providers, { provide: WebMotionService, useValue: motion }] });
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    await Promise.resolve();
+    const root = fixture.nativeElement as HTMLElement;
+    const tiles = root.querySelectorAll<HTMLElement>('.hero-tiles .hero-tile');
+    const chips = root.querySelectorAll<HTMLElement>('.hero-device-dock .hero-dock-chip');
+    expect(tiles.length).toBe(HERO_TILES.length);
+    expect(chips.length).toBe(HERO_TILES.length);
+    expect(root.querySelector('.hero-tiles')!.getAttribute('aria-hidden')).toBe('true');
+
+    const planet = root.querySelector('.hero-planet') as HTMLElement;
+    const fade = root.querySelector('.hero-fade') as HTMLElement;
+    motion.scrollTo(0);
+    expect(Number(planet.style.opacity)).toBe(1);
+    expect(Number(fade.style.opacity)).toBe(0);
+    motion.scrollTo(1);
+    expect(Number(planet.style.opacity)).toBe(0);
+    expect(Number(fade.style.opacity)).toBe(1);
+
+    // the flight itself (measured on wide screens; the test window is narrow, so set it here)
+    const page = fixture.componentInstance as unknown as {
+      tileFlights: unknown[]; renderTiles(p: number, y: number, s: number, vh: number): void;
+    };
+    const vh = 900;
+    const cx = window.innerWidth / 2;
+    page.tileFlights = HERO_TILES.map(() => ({ restX: 100, restY: 100, chipX: 500, chipY: 60, scale: 0.4 }));
+    page.renderTiles(0, vh * 0.68, 0.8, vh);
+    expect(tiles[0].style.transform).toContain('translate(0px, 0px)');
+    expect(Number(chips[0].style.opacity)).toBe(0);
+    page.renderTiles(1, vh * 0.1, 1, vh);
+    expect(tiles[0].style.transform).toContain(`translate(${Math.round(cx + (500 - cx) - 100)}px, -40px)`);
+    expect(tiles[0].style.transform).toContain('scale(0.4)');
+    expect(Number(tiles[0].style.opacity)).toBe(0);
+    expect(Number(chips[0].style.opacity)).toBe(1);
+  });
+
+  /**
+   * @description Mouse parallax of the hero tiles (like the Krása sample): a tile moves up to its
+   *   depth towards the mouse; a touch pointer does nothing; once the tile has landed it no longer
+   *   leans.
+   * @input motion allowed; pointer 'mouse' at the top-left corner of the window, then 'touch'
+   *   at the bottom-right; renderTiles at progress 0, then 1 (flights set).
+   * @output first tile: translate(-depth px, -depth px) at rest; unchanged after the touch;
+   *   translate(0px, 0px) after landing.
+   */
+  it('leans the hero tiles after the mouse until they land', async () => {
+    const motion = new FakeWebMotion();
+    const ctx = createPublicPageContext({ translations: { home: { hero: { heading: 'We build products' } } } });
+    TestBed.configureTestingModule({ imports: [HomeComponent], providers: [...ctx.providers, { provide: WebMotionService, useValue: motion }] });
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    await Promise.resolve();
+    const page = fixture.componentInstance as unknown as {
+      compactHero: boolean; tileFlights: unknown[];
+      leanTiles(e: PointerEvent, v: Window): void; applyLean(): void; renderTiles(p: number, y: number, s: number, vh: number): void;
+    };
+    page.compactHero = false;
+    const lean = (fixture.nativeElement as HTMLElement).querySelector('.hero-tile-lean') as HTMLElement;
+    const depth = HERO_TILES[0].depth;
+    page.leanTiles({ pointerType: 'mouse', clientX: 0, clientY: 0 } as PointerEvent, window);
+    page.applyLean();
+    expect(lean.style.transform).toBe(`translate(${-depth}px, ${-depth}px)`);
+    page.leanTiles({ pointerType: 'touch', clientX: window.innerWidth, clientY: window.innerHeight } as PointerEvent, window);
+    page.applyLean();
+    expect(lean.style.transform).toBe(`translate(${-depth}px, ${-depth}px)`);
+    page.tileFlights = HERO_TILES.map(() => ({ restX: 100, restY: 100, chipX: 500, chipY: 60, scale: 0.4 }));
+    page.renderTiles(1, 90, 1, 900);
+    expect(lean.style.transform).toBe('translate(0px, 0px)');
   });
 
   /**

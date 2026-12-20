@@ -17,7 +17,7 @@
 **Zdroj pravdy:** homepage (`apps/web/public/home`) a tokeny v `shared-styles/theme.css`.
 Hodnoty níže jsou přečtené z vykreslené stránky (vypočtené styly v Chrome), ne odhadnuté.
 
-**Zásady v jedné větě:** tmavé fialové pozadí s jemnou mřížkou, jedna akcentní barva,
+**Zásady v jedné větě:** tmavé grafitové pozadí s jemnou mřížkou, jedna akcentní barva,
 obsah ve sloupci 1200 px, nadpisy Poppins / text Source Sans Pro, málo záře, málo hoverů,
 pohyb jen přes `transform` a `opacity` a vždy s variantou pro omezený pohyb.
 
@@ -63,7 +63,7 @@ Nic neroztahujte na celou šířku 1920 px kromě: pozadí, pásu technologií (
 | Mezi řádky pásu technologií | 24 px | `--tech-card-space` |
 
 Mezi hlavními sekcemi je **oddělovač** (`.gradient-seep-wrp > .gradient-line-separator`):
-1 px čára, gradient do průhledna na obou koncích, `rgba(166,125,255,0.35)` uprostřed,
+1 px čára, gradient do průhledna na obou koncích, `rgba(198,242,78,0.35)` uprostřed,
 s okrajem 24 px nahoře a dole. Při scrollu se vykreslí od středu.
 
 ### 1.4 Skladba stránky
@@ -116,14 +116,14 @@ s okrajem 24 px nahoře a dole. Při scrollu se vykreslí od středu.
 
 | Vrstva | Hodnota |
 |---|---|
-| Barva stránky | `#0d0d1b` (`--bg`) |
-| Mřížka | čtverce **60 px**, čáry 1 px `rgba(166,125,255,0.03)`, **stojí na místě** (obsah jede přes ni) – stejná jako `.main-content::before` v repozitáři |
-| Tečkovaný vzor (volitelně pod nadpisem sekce) | tečky 1 px, rozestup 26 px, `rgba(166,125,255,0.14)`, vybledlé do elipsy 700 × 400 px |
-| Footer | `#0a0a18` + vlastní mřížka 0.025 (beze změny) |
+| Barva stránky | `#0b0b0c` (`--bg`) |
+| Mřížka | čtverce **60 px**, čáry 1 px `rgba(198,242,78,0.03)`, **stojí na místě** (obsah jede přes ni) – stejná jako `.main-content::before` v repozitáři |
+| Tečkovaný vzor (volitelně pod nadpisem sekce) | tečky 1 px, rozestup 26 px, `rgba(198,242,78,0.14)`, vybledlé do elipsy 700 × 400 px |
+| Footer | `#080809` + vlastní mřížka 0.025 (beze změny) |
 
 - Mřížka se nesmí „hýbat“ ani blednout k okrajům (bez masky, bez animace).
 - Na homepage je obsah v panelu se zaoblením **56 px nahoře** a horním okrajem
-  `1px rgba(166,125,255,0.22)`, který najede přes hero. Na ostatních stránkách panel ani
+  `1px rgba(198,242,78,0.22)`, který najede přes hero. Na ostatních stránkách panel ani
   připnutý hero nepoužívejte (viz kap. 7.4).
 
 ---
@@ -136,36 +136,37 @@ nepatří** – použijte token, nebo token přidejte do theme (pravidla v CSS g
 ### 3.1 Tokeny
 | Token | Hodnota | Použití |
 |---|---|---|
-| `--bg` | `#0d0d1b` | pozadí stránky, pozadí dlaždic v mřížce |
-| `--surface` | `#111128` | karty (FAQ), panely |
-| `--surface-2` | `#18183a` | zvýrazněný povrch (hover FAQ ≈ `#161631`) |
-| `--accent` | `#a67dff` | aktivní položka menu, čísla a šipky ve FAQ, odkazy, nadpisy sloupců ve footeru, focus |
-| `--accent-dark` | `#6b2e91` | pozadí hlavního tlačítka (hover `#7d35ae`) |
-| `--accent-dim` | `rgba(166,125,255,0.07)` | jemné podbarvení (hover tlačítka, otevřená otázka) |
-| `--border` | `rgba(166,125,255,0.10)` | okraje karet a panelů |
-| `--border-mid` | `rgba(166,125,255,0.22)` | okraje tlačítek, výraznější linky |
-| vnitřní dělicí linky | `rgba(166,125,255,0.07)` | mezi dlaždicemi v mřížce |
+| `--bg` | `#0b0b0c` | pozadí stránky, pozadí dlaždic v mřížce |
+| `--surface` | `#141416` | karty (FAQ), panely |
+| `--surface-2` | `#1d1d20` | zvýrazněný povrch (hover FAQ ≈ `#141416`) |
+| `--accent` | `#c6f24e` | aktivní položka menu, čísla a šipky ve FAQ, odkazy, nadpisy sloupců ve footeru, focus |
+| `--accent-dark` | `#c6f24e` | pozadí hlavního tlačítka (hover `#d4f76a`) |
+| `--on-accent` | `#0b0b0c` | text a ikony na limetkové ploše (tlačítka, aktuální chip) – kontrast 15,2 : 1; **bílý text na limetce nepoužívat** (1,2 : 1) |
+| `--accent-dim` | `rgba(198,242,78,0.07)` | jemné podbarvení (hover tlačítka, otevřená otázka) |
+| `--border` | `rgba(198,242,78,0.10)` | okraje karet a panelů |
+| `--border-mid` | `rgba(198,242,78,0.22)` | okraje tlačítek, výraznější linky |
+| vnitřní dělicí linky | `rgba(198,242,78,0.07)` | mezi dlaždicemi v mřížce |
 
 ### 3.2 Barvy textu (hierarchie)
-| Úroveň | Barva | Kontrast na `#0d0d1b` |
+| Úroveň | Barva | Kontrast na `#0b0b0c` |
 |---|---|---|
-| Nadpisy | `#eeeef7` | 16,7 : 1 |
-| Hlavní text | `#e0e0f0` | 14,8 : 1 |
-| Delší odstavce | `#b4b4c8` | 9,5 : 1 |
-| Lead v heru | `#a0a0b5` | 7,5 : 1 |
-| Vedlejší text, lead sekce | `#888899` | 5,5 : 1 |
-| Lead pod nadpisem sekce | `#7a7a8c` | 4,6 : 1 (na `#111128` jen 4,4 – **nepoužívat na kartách**) |
-| Popisky dlaždic, malý text | `#888899` (`--text-lead`) | 5,5 : 1 |
+| Nadpisy | `#fafafa` | 18,8 : 1 |
+| Hlavní text | `#e4e4e7` | 15,5 : 1 |
+| Delší odstavce | `#b0b0b8` | 9,1 : 1 |
+| Lead v heru | `#b0b0b8` | 9,1 : 1 |
+| Vedlejší text, lead sekce | `#8b8b94` | 5,8 : 1 |
+| Lead pod nadpisem sekce | `#7c7c85` | 4,8 : 1 (na `#141416` jen 4,4 – **nepoužívat na kartách**) |
+| Popisky dlaždic, malý text | `#8b8b94` (`--text-lead`) | 5,8 : 1 (na `#141416` 5,4 : 1) |
 
-> **Pro nové stránky:** malý text (pod 18 px) nejméně `#888899` (token `--text-lead`). Popisky
+> **Pro nové stránky:** malý text (pod 18 px) nejméně `#8b8b94` (token `--text-lead`). Popisky
 > dlaždic na homepage už ho používají.
 
 ### 3.3 Akcent a záře – střídmě
-- Akcent `#a67dff` je **jediná výrazná barva**. Žádné další barevné odstíny (modrá, zelená …)
+- Akcent `#c6f24e` je **jediná výrazná barva**. Žádné další barevné odstíny (modrá, fialová …)
   mimo stavové barvy formulářů.
 - **Záře (glow) nejvýše jedna na stránku** a jen v hero/úvodu. Na homepage je to horizont
   planety. Karty, tlačítka, oddělovače, videa a CTA **bez záře a bez barevných stínů**.
-- Gradientový text jen v hlavním nadpisu hera (bílá → `#e6dcff` → `#b89aff`), jinde ne.
+- Gradientový text jen v hlavním nadpisu hera (bílá → `#f0fcd2` → `#d5f680`), jinde ne.
 
 ---
 
@@ -183,21 +184,27 @@ Písma jsou **self-hosted** (@fontsource, `src/fonts.css`), nic z Google Fonts (
 | Role | Velikost | Řez | Řádkování | Barva |
 |---|---|---|---|---|
 | H1 – hero homepage | **4.4rem** (70 px), `letter-spacing: -0.02em` | 600 | 1.08 | gradient |
-| H2 – velký nadpis sekce | 2.8rem (45 px) | 600 | normal | `#eeeef7` |
-| **H2 – nadpis sekce (výchozí)** | **2rem** (32 px) | 600 | normal | `#eeeef7` |
-| H3 – podnadpis v řádku text + obrázek | 1.7rem (27 px) | 600 | normal | `#eeeef7` |
-| Lead v heru | 1.22rem (19,5 px) | 400 | 1.65 | `#a0a0b5` |
-| Odstavec (delší text) | 1.05rem (16,8 px) | 400 | 1.65 | `#b4b4c8` |
-| Lead sekce | 1rem | 400 | 1.6 | `#7a7a8c` |
-| Text karty / FAQ otázka | 0.95rem | 600 | 1.4 | `#e0e0f0` |
-| Odpověď FAQ | 0.91rem | 400 | 1.75 | `#888899` |
-| Popisek dlaždice | 0.92rem | 700 | 1.3 | `#d0d0e0` |
-| Tlačítko | 0.92rem | 600 | – | `#e0e0f0` / bílá |
-| Malý text, meta | 0.8rem | 400 | 1.5 | ≥ `#888899` |
-| Štítek / číslo (FAQ 01) | 0.7rem, `letter-spacing: 0.08em` | 700 | – | `#a67dff` |
+| H1 – nadpis obsahové stránky | velikost stránky (~4rem, kontakt 3rem) | 600 | – | `--heading` |
+| **H2 – nadpis sekce (výchozí)** | **2rem** (32 px) | 600 | normal | `#fafafa` |
+| H3 – podnadpis v řádku text + obrázek | 1.7rem (27 px) | 600 | normal | `#fafafa` |
+| H3 – nadpis karty / kroku | 1.15rem (kroky na Službách 1.35rem) | 600 | 1.3 | `#fafafa` |
+| Lead v heru | 1.22rem (19,5 px) | 400 | 1.65 | `#b0b0b8` |
+| Lead pod H1 obsahové stránky | 1.15rem | 400 | 1.65 | `#b0b0b8` |
+| Odstavec (delší text) | 1.05rem (16,8 px) | 400 | 1.65 | `#b0b0b8` |
+| Lead sekce | 1rem | 400 | 1.6 | `#7c7c85` |
+| Text karty / FAQ otázka | 0.95rem | 600 | 1.4 | `#e4e4e7` |
+| Popis v kartě (pod H3 karty) | 0.95rem | 400 | 1.6 | `#8b8b94` |
+| Odpověď FAQ | 0.91rem | 400 | 1.75 | `#8b8b94` |
+| Popisek dlaždice | 0.92rem | 700 | 1.3 | `#d8d8d9` |
+| Tlačítko | 0.92rem | 600 | – | `#e4e4e7` / bílá |
+| Malý text, meta | 0.8rem | 400 | 1.5 | ≥ `#8b8b94` |
+| Štítek / číslo (FAQ 01) | 0.7rem, `letter-spacing: 0.08em` | 700 | – | `#c6f24e` |
 
-> Výjimka z historie: nadpis FAQ na homepage má 1.9rem / 700 / `#e0e0e0` se stínem.
-> Na nových stránkách používejte výchozí H2 (2rem / 600 / `#eeeef7`).
+> **Jedna škála pro všechny stránky (2026-12):** tokeny v `shared-styles/theme.css` –
+> `--ff-heading` (Poppins), `--ff-text` (Source Sans Pro), `--fs-h2`, `--fs-h3`, `--fs-h3-card`,
+> `--fs-page-lead`, `--fs-text`, `--fs-card-text`, `--text-hero-lead`. Nadpisy obsahových stránek,
+> sekcí i karet jsou v Poppins 600, ne v Source Sans tučně; nic menšího než 0.95rem pro popis v kartě.
+> Velký nadpis sekce 2.8rem se už nepoužívá – všechny H2 mají 2rem.
 
 Odstavce delší než dva řádky: `text-align: justify` jen v řádcích text + obrázek, jinak vlevo.
 Dlouhé řádky max. ~75 znaků (proto úzký sloupec 720 px pro čistý text).
@@ -218,14 +225,14 @@ Dlouhé řádky max. ~75 znaků (proto úzký sloupec 720 px pro čistý text).
 
 ### 5.2 Tlačítka (`.home-cta-btn`)
 - Pill, `padding: 12px 24px`, okraj `1px var(--border-mid)`, text 0.92rem / 600.
-- **Hlavní** (`--accent`): pozadí `#6b2e91`, okraj `#a67dff`, bílý text; hover `#7d35ae`.
-- **Vedlejší**: průhledné; hover pozadí `--accent-dim`, okraj `#a67dff`, posun −2 px.
+- **Hlavní** (`--accent`): pozadí `#c6f24e`, okraj `#c6f24e`, bílý text; hover `#d4f76a`.
+- **Vedlejší**: průhledné; hover pozadí `--accent-dim`, okraj `#c6f24e`, posun −2 px.
 - V jednom bloku nejvýš **jedno hlavní** tlačítko. Dvojice = hlavní vlevo, vedlejší vpravo,
   mezera 16 px.
 
 ### 5.3 Karty a panely
-- Pozadí `--surface` (`#111128`) nebo `--bg`, okraj `1px var(--border)`, bez stínu.
-- Mřížka dlaždic: 2 sloupce, vnitřní linky `rgba(166,125,255,0.07)`, vnější rámeček
+- Pozadí `--surface` (`#141416`) nebo `--bg`, okraj `1px var(--border)`, bez stínu.
+- Mřížka dlaždic: 2 sloupce, vnitřní linky `rgba(198,242,78,0.07)`, vnější rámeček
   `--border`, radius 16 px, padding dlaždice `22px 24px`.
 - Ilustrační obrázek v sekci: poměr 3 : 4, max. 260 px, lehký náklon (`rotateY ∓12°`,
   `rotateX 5°`, `rotate ∓2°`) podle strany, neutrální stín.
@@ -242,7 +249,7 @@ Dlouhé řádky max. ~75 znaků (proto úzký sloupec 720 px pro čistý text).
 ### 5.5 Hover – jen tam, kde se dá kliknout
 Povolené hover efekty (a žádné jiné):
 - tlačítka `.home-cta-btn` (viz 5.2),
-- otázka FAQ (pozadí `#161631`),
+- otázka FAQ (pozadí `#141416`),
 - odkaz „Zobrazit všechny otázky“ (mezera šipky 8 → 12 px),
 - tlačítko přehrání videa (zvětšení 1.05),
 - odkazy v headeru a footeru (beze změny).
@@ -256,6 +263,16 @@ Dekorace, karty bez odkazu, loga a obrázky **na myš nereagují**. Přechody 0,
 - Snímky aplikace (screenshoty) vždy v **rámečku** (náhled prohlížeče nebo karta), nikdy
   volně na pozadí. WebP, max. ~1600 px šířky, `decoding="async"`, rozměry v atributech.
 - Dekorativní obrázky `alt=""` + `aria-hidden="true"`.
+- **Ilustrace (2026-12, styl A):** vlastní ploché SVG kresby – předměty na „poličce“ (linka
+  `--border-mid`, stín elipsou), jen paleta webu (`--surface`, `--surface-2`, `#2a2f1a`, `#3a4a14`,
+  `--accent-dark`, `--accent`, `#e8fbb8`), bez lidí a bez textu. Jemné smyčky uvnitř SVG (kurzor,
+  vznášení, otáčení, běh dat), při omezeném pohybu stojí. Dnes: 5 kroků spolupráce a 8 kroků vývoje na Službách
+  (`assets/images/services/cooperation/step-1–5.svg`, `…/steps/step-1–8.svg`, 320 : 280, výchozí
+  obrázky media slotů `services.cooperation_1–5` a `services.step_1–8` – admin je může nahradit). Každá ilustrace má druhý tón pro hloubku, stín
+  na podlaze a drobné detaily.
+- **Dlaždice s ikonami v heru homepage** (`home/hero-tiles.config.ts`): vlastní 24px ikony
+  (`stroke-width` 1.8) v dlaždicích `--surface` / `--surface-2` / `--accent-dark`, zaoblení 28 %,
+  jen neutrální tmavý stín. Jen na širokých obrazovkách.
 
 ---
 
@@ -297,8 +314,13 @@ rozložení, routy, formuláře a texty ostatních stránek zůstávají).
 | **Dlaždice po řádcích** (`appScrollEffect="cascade"`) | levé zleva, pravé zprava, posun 300 px, náklon ∓2,2°, řádek o 0,16 později, okno 0,42; **jeden sloupec (telefon):** každá dlaždice podle své pozice (`start 1` → `start 0.78`), strany se střídají, posun 120 px, rámeček hned | mřížka 2 sloupce (kap. 5.3) |
 | **Přiblížení** (`appScrollEffect="zoom"`) | `scale 0.78 → 1` | jedna velká ukázka (video) |
 | **Řady proti sobě** (`appScrollEffect="slide"`) | ±320 px → 0 | pás technologií / log |
-| **Kresba čáry** (`appScrollEffect="draw-x" / "draw-y"`) | `scaleX 0 → 1` od středu | oddělovače sekcí, svislý dělič CTA; s `transform-origin: left` čára časové osy (O nás) |
+| **Kresba čáry** (`appScrollEffect="draw-x" / "draw-y"`) | `scaleX 0 → 1` od středu | oddělovače sekcí, svislý dělič CTA |
 | **Napočítání čísla** (`[appCountUp]`) | číslo v textu běží 0 → hodnota, 1,4 s `EASE_OUT`, při 60 % viditelnosti, jednou; zbytek textu („10+“, „3 roky“) zůstává; v DOM je nejdřív konečný text, omezený pohyb a text bez čísla se nepočítají | čísla firmy (O nás); prvek `aria-hidden` + celý text pro čtečky |
+| **Cesta kroků** (Služby, `ScrollStepsComponent`) | čára přes středy ilustrací (S-křivky; telefon rovně), kreslí se podle scrollu (`stroke-dashoffset`, rozsah `start 0.62` → `end 0.62`), tečka na jejím konci; krok se ukáže jednou, když k němu čára dojde (ilustrace `scale 0.5 → 1`, text `y 18 → 0`); bez pohybu je čára celá a kroky vidět | Služby: průběh spolupráce (5 kroků) a pod ním vývoj (8 kroků) – jedna sdílená komponenta `services/scroll-steps`; nadpis kapitoly je „stanice“ na čáře (pill s číslem 01 / 02 + podtitul), první cesta končí stanicí „Začíná vývoj ↓“ a čára plynule pokračuje do druhé (varianta A); čára vede za ilustracemi (prosvítá jejich prázdnými místy), mezeru má jen kolem textů na ní; nadpis, kroky i stanice se objevují v pořadí, jak k nim dojede špička, tečka je jen na právě kreslené cestě |
+| **Propojené bento** (O nás – Pro koho pracujeme, `AudienceBentoComponent`) | 3 sloupce, karty úzká / široká / široká / úzká, mezi kartami 40 px, vnitřní okraj 36 px; v každé nadpis, číslo, text a krátké schéma z čipů (bez ikonové dlaždice); jedna čárkovaná cesta vede za čipy všech karet (mezi řadami mezerou, zaoblené rohy 14 px), kreslí se podle scrollu (maska, rozsah `start 0.75` → `end 0.6`), tečka na špičce; karta se rozsvítí, když k ní cesta dojde (krytí 0,5 → 1, bez horní linky), prošlé čipy svítí a aktuální je vyplněný; **pod 1000 px** jeden sloupec a čára svisle vlevo od karet (čipy jen svítí, žádný aktuální); bez pohybu vše svítí a čára je celá | jen O nás |
+| **Růstová křivka** (O nás – Naše cesta, `GrowthPathComponent`) | křivka stoupá zleva přes milníky (body nad středy sloupců popisků), kreslí se podle scrollu (`stroke-dashoffset`, rozsah `start 0.85` → `end 0.55`), tečka na špičce; z bodů vedou tečkované svislice k popiskům pod grafem; bod se vyplní (`scale 0.3 → 1`) a popisek rozsvítí (krytí 0,4 → 1, `y 10 → 0`), když k nim křivka dojde; „Dnes“ je nejvýš, plný, s tichým prstencem (žádná záře); **telefon:** graf 200 px, popisky pod sebou, bez svislic | jen O nás |
+| **Kontaktní síť** (Kontakt, `ContactNetworkComponent`) | čip firmy (název z nastavení webu, jinak „Náš tým“) vlevo, vpravo čipy e-mail, telefon a „Napsat zprávu“ bez šipky a bez akce – jen popisek, kam vede, ukazuje větev (adresa se tu neuvádí, je v patičce), mezi nimi čárkované větve; při zobrazení se větve jednou nakreslí (maska `stroke-dashoffset` 0,6 s), větev formuláře o 0,5 s později (0,9 s) pokračuje přes předěl do karty formuláře, nahoru podél jejího levého okraje až k nadpisu „Napište nám“, jede po ní tečka (`offset-path`); rámeček karty se nemění; **dlouhý e-mail:** zůstává vedle čipu firmy a zalomí se uvnitř svého čipu (čip sahá nejvýš 16 px před předěl panelu a 24 px před kartu formuláře; levý panel je 460 px a jeho obsah zasahuje do volného okraje stránky až o 120 px – `--panel-shift`); teprve když by na čipy zbylo méně než 160 px, rozložení jako na telefonu (`.net--stack`); **telefon (≤ 768 px):** čipy pod čipem firmy, větve jako strom vlevo, bez větve přes předěl; bez pohybu nakresleno hned; kroky spolupráce se tu záměrně neukazují (nenásledují hned po odeslání) | jen Kontakt |
+| **Dlaždice v heru** (homepage, `renderTiles`) | klid: vstup `scale 0.3 → 1` postupně (0,07 s), vznášení ±7 px / 6 s, posun za myší až o `depth` px (jen myš; s odletem dlaždice plynule slábne); scroll: dlaždice postupně (p 0,06–0,8) letí do lišty náhledu, zmenší se na čip, narovnají a na konci se prolnou s čipem | jen hero homepage |
 
 ### 7.3 Pevná pravidla
 1. **Animovat jen `transform` a `opacity`.** Ne `width/height/top/left/margin`, ne
@@ -306,7 +328,8 @@ rozložení, routy, formuláře a texty ostatních stránek zůstávají).
 2. **Pohyb vázaný na scroll vždy přes pružinu** (`springValue`, `SCROLL_SMOOTH`), nikdy
    přímo – jinak skáče s kolečkem myši.
 3. **`will-change` jen během pohybu** (`WebMotionService.promote()`), v klidu `auto`. Trvale jen
-   na náhledu v heru a na marquee.
+   na náhledu v heru, na marquee a na naklápěných obrázcích (`appScrollEffect="tilt"`) od začátku
+   náklonu – jejich odebrání vrstvy v klidu obrázek přerastrovalo a o zlomek pixelu „cuklo“.
 4. Nepsat každý snímek CSS proměnné na rodiče sekcí (přepočítává to styly celého podstromu).
    Styly se zapisují přímo na animovaný prvek.
 5. Odkrytí se spouští **jednou** (žádné opakování při scrollu zpět), kromě scrubovaných scén.
@@ -322,7 +345,8 @@ rozložení, routy, formuláře a texty ostatních stránek zůstávají).
 
 ### 7.4 Kolik pohybu na stránku
 - **Jeden hlavní moment na stránku.** Na homepage je to připnutý hero, kde se náhled
-  aplikace narovná. **Připnutou scénu (pin) má jen homepage.**
+  aplikace narovná, dlaždice s ikonami do něj přistanou a horizont planety se ztratí do barvy
+  stránky (bez barevných klínů vedle náhledu). **Připnutou scénu (pin) má jen homepage.**
 - Obsahové stránky (O nás, služby, reference, kariéra, FAQ, znalostní báze, kontakt): maska slov
   u nadpisu stránky (`load`) a nadpisů sekcí, vynoření, skupiny postupně, kresba oddělovačů.
   Volitelně jeden scrollovaný efekt na stránku (dlaždice po řádcích, natočený obrázek, přiblížení).
@@ -342,7 +366,7 @@ rozložení, routy, formuláře a texty ostatních stránek zůstávají).
     `change`): běžící scény hned skočí do konečné pózy, čekající odkrytí se jen rozsvítí.
 - **WCAG 2.2.2:** cokoli se samo pohybuje déle než 5 s (marquee, karusel) by mělo mít tlačítko
   pozastavit / spustit. Pás technologií ho na přání vlastníka nemá – zastaví ho jen omezený pohyb.
-- Focus: `outline: 2px solid #a67dff`, `outline-offset: 2px` (u karet `-2px`).
+- Focus: `outline: 2px solid #c6f24e`, `outline-offset: 2px` (u karet `-2px`).
 - Kontrast textu min. 4,5 : 1 (kap. 3.2). Dekorace `aria-hidden="true"`.
 - Text v DOM zůstává celý i po rozdělení na slova (čtečky ho čtou normálně).
 
@@ -369,10 +393,10 @@ rozložení, routy, formuláře a texty ostatních stránek zůstávají).
 ## 11. Kontrolní seznam pro novou stránku
 - [ ] Obsah v `--max-w` 1200 px (text 720 px), okraje `--gutter`.
 - [ ] Sekce: 48 px nahoře / dole, hlavička centrovaná, 48 px pod hlavičkou, oddělovač mezi sekcemi.
-- [ ] Pozadí `#0d0d1b` + fixní mřížka 60 px / 0.03.
+- [ ] Pozadí `#0b0b0c` + fixní mřížka 60 px / 0.03.
 - [ ] Jen tokeny z `theme.css`, žádný nový hex v komponentě.
 - [ ] Nadpisy Poppins (H2 2rem / 600), text Source Sans Pro, velikosti podle tabulky 4.1.
-- [ ] Malý text ≥ `#888899`.
+- [ ] Malý text ≥ `#8b8b94`.
 - [ ] Žádná záře mimo úvod stránky, žádné barevné stíny.
 - [ ] Hover jen na klikatelných prvcích ze seznamu 5.5.
 - [ ] Dekorace nad obsahem mají `pointer-events: none` – všechna tlačítka a odkazy jdou kliknout.

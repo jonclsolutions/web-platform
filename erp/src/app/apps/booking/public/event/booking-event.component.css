@@ -47,7 +47,7 @@
 .be-step-num {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px;
   border-radius: 50%; background: linear-gradient(135deg, var(--accent-dark), var(--accent)); color: #fff;
-  font-size: 0.9rem; font-weight: 700; box-shadow: 0 6px 18px -6px rgba(166, 125, 255, 0.6);
+  font-size: 0.9rem; font-weight: 700; box-shadow: 0 6px 18px -6px rgba(198, 242, 78, 0.6);
 }
 .be-notice { margin-bottom: 16px; }
 .be-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 240px)); gap: 14px; margin-bottom: 20px; }
@@ -66,7 +66,7 @@
 /*
     @module: Calendar
     @description: Panel with the month heading and the arrows, names of the days, weeks of day
-        buttons - free days violet with a dot, the chosen one filled, the others muted.
+        buttons - free days lime with a dot, the chosen one filled, the others muted.
     @usage: .be-calendar > .be-month + .be-weekdays + .be-week > button.be-day(--free|--selected)
 */
 .be-calendar { padding: 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
@@ -94,7 +94,7 @@
 .be-day--blank { display: block; }
 .be-day--free { opacity: 1; color: var(--heading); background: var(--accent-soft); border-color: var(--border-mid); cursor: pointer; font-weight: 600; }
 .be-day--free:hover { border-color: var(--accent); }
-.be-day--selected { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+.be-day--selected { background: var(--accent-dark); border-color: var(--accent); color: var(--on-accent, #0b0b0c); }
 .be-day:focus-visible, .be-nav:focus-visible, .be-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /*
@@ -118,7 +118,7 @@
 .be-slot--full { background: transparent; border-style: dashed; border-color: var(--border); color: var(--text-muted); cursor: not-allowed; }
 .be-slot--full .be-slot-time { text-decoration: line-through; font-weight: 400; }
 .be-slot--full .be-slot-note {
-  padding: 1px 8px; border-radius: 999px; background: rgba(136, 136, 153, 0.12); color: var(--text-muted);
+  padding: 1px 8px; border-radius: 999px; background: rgba(144, 144, 145, 0.12); color: var(--text-muted);
   text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.68rem; font-weight: 600;
 }
 .be-empty {

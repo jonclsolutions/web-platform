@@ -4,9 +4,11 @@
  * @project JS web-platform
  * @author JS
  * @created 2025
- * @description Services page of the public web.
+ * @description Services page of the public web. "How we work together" (5 steps) and below it
+ *   "How software development works" (8 steps) are scroll paths - a line that draws itself through
+ *   the step illustrations while the page scrolls (design 2026-12, V1, ScrollStepsComponent).
  * @dependencies BasePublicComponent, CommonModule, RouterModule, RevealDirective,
- *   RevealTextDirective, ScrollEffectDirective (public web motion)
+ *   RevealTextDirective, ScrollEffectDirective (public web motion), MediaSlotDirective, ScrollStepsComponent
  */
 
 import { Component, ChangeDetectionStrategy } from '@angular/core';
@@ -17,6 +19,13 @@ import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ScrollEffectDirective } from '../motion/scroll-effect.directive';
 import { MediaSlotDirective } from '../../../../public/media/media-slot.directive';
+import { ScrollStep, ScrollStepsComponent } from './scroll-steps/scroll-steps.component';
+
+/** Keys of the development steps (texts `services.steps.<key>_title` / `_text`), in order. */
+export const STEP_KEYS = ['analysis', 'design', 'development', 'integration', 'testing', 'launch', 'handover', 'support'] as const;
+
+/** Number of cooperation steps (texts `services.colab.item_<n>.header` / `.text`). */
+export const COOPERATION_COUNT = 5;
 
 export interface PricingPackage {
   id: string;
@@ -44,7 +53,7 @@ export interface PricingMatrix {
 @Component({
   selector: 'app-main-content',
   standalone: true,
-  imports: [CommonModule, RouterModule, RevealDirective, RevealTextDirective, ScrollEffectDirective, MediaSlotDirective],
+  imports: [CommonModule, RouterModule, RevealDirective, RevealTextDirective, ScrollEffectDirective, MediaSlotDirective, ScrollStepsComponent],
   templateUrl: './services.component.html',
   styleUrls: ['../shared-styles/theme.css', '../shared-styles/animations.css', '../shared-styles/cta.css', '../shared-styles/faq-list.css', '../shared-styles/content-page.css', './services.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,79 +62,43 @@ export class ServicesComponent extends BasePublicComponent {
 
   protected readonly translationKey = 'services';
 
+
   activeTooltipKey: string | null = null;
 
-featureCards: Array<{key: string; iconPath: string; title: string; text: string; tags?: string[]}> = [];
 smoke: string = 'assets/images/backgrounds/smoke-cropped.svg';
 
 services_main: string = "assets/images/services/services-main.svg";
-services_1: string = "assets/images/services/services-card1.svg";
-services_2: string = "assets/images/services/services-card2.svg";
-services_3: string = "assets/images/services/services-card3.svg";
-services_4: string = "assets/images/services/services-card4.svg";
+
+  /** The 8 steps of "How software development works" (texts t.steps.*), built with the texts. */
+  steps: ScrollStep[] = [];
+  /** The cooperation steps (texts t.colab.item_1-5), above the development steps. */
+  cooperationSteps: ScrollStep[] = [];
 
 /**
- * @description Builds the feature cards from the `services.cards` translations.
+ * @description Builds both step paths from the translations: the cooperation (`services.colab`)
+ *   and the development steps (`services.steps`), each with its media slot and default illustration.
  */
 protected override onTranslationsLoaded(): void {
-  this.featureCards = [
-    {
-      key: 'custom',
-      iconPath: '<path d="M16 18 22 12 16 6"/><path d="M8 6 2 12 8 18"/>',
-      title: this.t?.cards?.custom_title ?? '',
-      text: this.t?.cards?.custom_text ?? '',
-      tags: this.t?.cards?.custom_tags ?? [],
-    },
-    {
-      key: 'auth',
-      iconPath: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-      title: this.t?.cards?.auth_title ?? '',
-      text: this.t?.cards?.auth_text ?? '',
-      tags: this.t?.cards?.auth_tags ?? [],
-    },
-    {
-      key: 'seo',
-      iconPath: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
-      title: this.t?.cards?.seo_title ?? '',
-      text: this.t?.cards?.seo_text ?? '',
-      tags: this.t?.cards?.seo_tags ?? [],
-    },
-    {
-      key: 'hosting',
-      iconPath: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
-      title: this.t?.cards?.hosting_title ?? '',
-      text: this.t?.cards?.hosting_text ?? '',
-      tags: this.t?.cards?.hosting_tags ?? [],
-    },
-    {
-      key: 'integrations',
-      iconPath: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-      title: this.t?.cards?.integrations_title ?? '',
-      text: this.t?.cards?.integrations_text ?? '',
-      tags: this.t?.cards?.integrations_tags ?? [],
-    },
-    {
-      key: 'security',
-      iconPath: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-      title: this.t?.cards?.security_title ?? '',
-      text: this.t?.cards?.security_text ?? '',
-      tags: this.t?.cards?.security_tags ?? [],
-    },
-    {
-      key: 'admin',
-      iconPath: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
-      title: this.t?.cards?.admin_title ?? '',
-      text: this.t?.cards?.admin_text ?? '',
-      tags: this.t?.cards?.admin_tags ?? [],
-    },
-    {
-      key: 'support',
-      iconPath: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2z"/>',
-      title: this.t?.cards?.support_title ?? '',
-      text: this.t?.cards?.support_text ?? '',
-      tags: this.t?.cards?.support_tags ?? [],
-    },
-  ];
+  const texts = this.t?.steps ?? {};
+  this.steps = STEP_KEYS.map((key, i) => ({
+    key,
+    number: String(i + 1).padStart(2, '0'),
+    slot: `services.step_${i + 1}`,
+    image: `assets/images/services/steps/step-${i + 1}.svg`,
+    title: texts[`${key}_title`] ?? '',
+    text: texts[`${key}_text`] ?? '',
+  }));
+  this.cooperationSteps = Array.from({ length: COOPERATION_COUNT }, (_v, i) => {
+    const item = this.t?.colab?.[`item_${i + 1}`];
+    return {
+      key: `cooperation_${i + 1}`,
+      number: String(i + 1).padStart(2, '0'),
+      slot: `services.cooperation_${i + 1}`,
+      image: `assets/images/services/cooperation/step-${i + 1}.svg`,
+      title: item?.header ?? '',
+      text: item?.text ?? '',
+    };
+  });
 }
 
   get pricingPackages(): PricingPackage[] {
@@ -146,19 +119,4 @@ protected override onTranslationsLoaded(): void {
     this.activeTooltipKey = this.activeTooltipKey === key ? null : key;
     this.cdr.markForCheck();
   }
-
-  readonly workflowNumbers = ['01', '02', '03', '04', '05', '06', '07', '08'];
-
-get workflowSteps() {
-  return [
-    this.t?.colab?.item_1,
-    this.t?.colab?.item_2,
-    this.t?.colab?.item_3,
-    this.t?.colab?.item_4,
-    this.t?.colab?.item_5,
-    this.t?.colab?.item_6,
-    this.t?.colab?.item_7,
-    this.t?.colab?.item_8,
-  ];
-}
 }

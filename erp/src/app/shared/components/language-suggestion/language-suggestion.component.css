@@ -27,11 +27,11 @@
   max-width: min(560px, calc(100vw - 32px));
   margin: 0;
   padding: 10px 10px 10px 16px;
-  background: #111128;
-  border: 1px solid rgba(166, 125, 255, 0.22);
+  background: #141416;
+  border: 1px solid rgba(198, 242, 78, 0.22);
   border-radius: 14px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
-  color: #e0e0f0;
+  color: #e4e4e7;
   transform: translateX(-50%);
   animation: lsbIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -42,7 +42,7 @@
 }
 
 .lsb-icon {
-  color: #a67dff;
+  color: #c6f24e;
   flex-shrink: 0;
 }
 
@@ -54,10 +54,10 @@
 .lsb-action {
   flex-shrink: 0;
   padding: 7px 14px;
-  border: 1px solid #a67dff;
+  border: 1px solid #c6f24e;
   border-radius: 999px;
-  background: #6b2e91;
-  color: #ffffff;
+  background: #c6f24e;
+  color: var(--on-accent, #0b0b0c);
   font: 600 0.82rem/1 'Inter', sans-serif;
   white-space: nowrap;
   cursor: pointer;
@@ -65,7 +65,7 @@
 }
 
 .lsb-action:hover {
-  background: #7d35ae;
+  background: #d4f76a;
 }
 
 .lsb-close {
@@ -79,19 +79,19 @@
   border: none;
   border-radius: 999px;
   background: transparent;
-  color: #888899;
+  color: #8b8b94;
   cursor: pointer;
   transition: color 0.2s ease, background-color 0.2s ease;
 }
 
 .lsb-close:hover {
-  color: #e0e0f0;
-  background: rgba(166, 125, 255, 0.1);
+  color: #e4e4e7;
+  background: rgba(198, 242, 78, 0.1);
 }
 
 .lsb-action:focus-visible,
 .lsb-close:focus-visible {
-  outline: 2px solid #a67dff;
+  outline: 2px solid #c6f24e;
   outline-offset: 2px;
 }
 

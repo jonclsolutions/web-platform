@@ -82,7 +82,10 @@ export class ScrollEffectDirective implements AfterViewInit, OnDestroy {
             `translateX(${(k * dir * 120).toFixed(1)}px) rotateY(${(-dir * k * 38).toFixed(2)}deg) ` +
             `rotateX(${(k * 10).toFixed(2)}deg) scale(${(0.82 + 0.18 * (1 - k)).toFixed(4)})`;
           host.style.opacity = (0.2 + 0.8 * (1 - k)).toFixed(3);
-          this.motion.promote(host, k > 0 && k < 1);
+          // The layer stays once the tilt has started (k < 1), also at rest: dropping it at the end
+          // re-rasterised the picture at its sub-pixel position and it jerked by a fraction of a
+          // pixel (and again when scrolling back). Off-screen below the start it is released.
+          this.motion.promote(host, k < 1);
         });
         break;
       case 'slide':

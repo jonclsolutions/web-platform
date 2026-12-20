@@ -4,28 +4,30 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Public website look (dark, violet): colour, font, spacing and motion tokens of the public web pages.
+    @description: Public website look (graphite, lime accent): colour, font, spacing and motion tokens of the public web pages.
     @dependencies: none
 */
 
 /*
     @module: public web theme tokens
-    @description: Public website look (dark, violet): colour, font, spacing and motion tokens of the public web pages.
+    @description: Public website look (graphite, lime accent): colour, font, spacing and motion tokens of the public web pages.
     @usage: :host (included first in styleUrls)
     @note: Only tokens that every member defines live here. A member with a different value keeps its own declaration (marked "local value") after this file, so the result is unchanged.
 */
 
 :host {
-  --bg: #0d0d1b;
-  --surface: #111128;
-  --surface-2: #18183a;
-  --border: rgba(166, 125, 255, 0.1);
-  --border-mid: rgba(166, 125, 255, 0.22);
-  --accent: #a67dff;
-  --accent-dark: #6b2e91;
-  --accent-dim: rgba(166, 125, 255, 0.07);
-  --text: #e0e0f0;
-  --text-muted: #888899;
+  --bg: #0b0b0c;
+  --surface: #141416;
+  --surface-2: #1d1d20;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-mid: rgba(255, 255, 255, 0.18);
+  --accent: #c6f24e;
+  --accent-dark: #c6f24e;
+  --accent-dim: rgba(198, 242, 78, 0.07);
+  /* text and icons on a lime fill (buttons, current chip): dark, contrast 15 : 1 */
+  --on-accent: #0b0b0c;
+  --text: #e4e4e7;
+  --text-muted: #909091;
   --ff-display: 'Source Sans Pro', 'Segoe UI', sans-serif;
   --ff-body: 'Segoe UI', system-ui, sans-serif;
   --radius: 12px;
@@ -39,8 +41,10 @@
     @description: Content column, vertical rhythm, text colours of the hierarchy and motion curves
         of the design rules (docs/apps/web/design.md, chapters 1, 3, 7).
     @usage: :host – var(--max-w), var(--section-y), var(--head-gap), var(--title-gap),
-        var(--heading), var(--text-soft), var(--text-lead), var(--ease-out), var(--ease-in-out)
-    @note: --text-lead (#888899) is the lightest grey allowed for small text (contrast 5.5 : 1
+        var(--heading), var(--text-soft), var(--text-lead), var(--ease-out), var(--ease-in-out);
+        type scale: var(--ff-heading), var(--ff-text), var(--fs-h2), var(--fs-h3), var(--fs-h3-card),
+        var(--fs-page-lead), var(--fs-text), var(--fs-card-text), var(--text-hero-lead), var(--fs-h1-page)
+    @note: --text-lead (#909091) is the lightest grey allowed for small text (contrast ≥5.4 : 1
         on --bg, WCAG AA). Pages that define the same names keep their local values after this file.
 */
 :host {
@@ -48,9 +52,29 @@
   --section-y: 96px;
   --head-gap: 48px;
   --title-gap: 16px;
-  --heading: #eeeef7;
-  --text-soft: #b4b4c8;
-  --text-lead: #888899;
+  --heading: #fafafa;
+  --text-soft: #b4b4b5;
+  --text-lead: #909091;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Type scale of the home page (2026-12) - every public page uses it (design.md, chapter 4.1) */
+  --ff-heading: 'Poppins', sans-serif;
+  --ff-text: 'Source Sans Pro', sans-serif;
+  --fs-h2: 2rem;
+  --fs-h3: 1.7rem;
+  --fs-h3-card: 1.15rem;
+  --fs-page-lead: 1.15rem;
+  --fs-text: 1.05rem;
+  --fs-card-text: 0.95rem;
+  --text-hero-lead: #b4b4b5;
+  --fs-h1-page: clamp(2.3rem, 4.6vw, 3.6rem);
+}
+
+/* Phones: the same scale, one step smaller (long Czech headings stay on 2–3 lines) */
+@media (max-width: 600px) {
+  :host {
+    --fs-h2: 1.6rem;
+    --fs-h3: 1.4rem;
+    --fs-page-lead: 1.05rem;
+  }
 }

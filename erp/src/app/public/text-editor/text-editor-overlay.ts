@@ -99,11 +99,11 @@ const HOVER_CLASS = 'jsw-text-editor-hover';
 const LAYER_CSS = `
 :host { all: initial; }
 .b { position: absolute; box-sizing: border-box; border: 1.5px dashed rgba(239, 68, 68, 0.9); border-radius: 4px; pointer-events: none; }
-.b.c { border-color: rgba(59, 130, 246, 0.9); }
+.b.c { border-color: rgba(171, 232, 16, 0.9); }
 .b.h { border-style: solid; }
 .b.s { border: 2.5px solid #ef4444; background: rgba(239, 68, 68, 0.12); }
 .l { position: absolute; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; border-radius: 4px; background: #ef4444; color: #fff; font: 600 11px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; pointer-events: none; }
-.l.c { background: #3b82f6; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.l.c { background: #abe810; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
 .b.m { border-color: #f97316; background: rgba(249, 115, 22, 0.2); }
 .b.m.s { border: 2.5px solid #f97316; background: rgba(249, 115, 22, 0.3); }
 .l.m { background: #ea580c; }

@@ -21,16 +21,16 @@
   --hero-top:   180px;  /* navbar height + air above page title */
 
   /* ── Colours: dark look (default) ── */
-  --legal-heading: #eeeef7;
-  --legal-text:    #a0a0b0;
-  --legal-body:    #8a8a9c;
-  --legal-strong:  #b0b0c0;
-  --legal-em:      #9090a8;
-  --legal-link:    #a67dff;
-  --legal-link-hover: #c09fff;
-  --legal-muted:   #888899;  /* contrast 5.5 : 1 (WCAG AA) */
-  --legal-line:    rgba(166, 125, 255, 0.2);
-  --legal-grid:    rgba(166, 125, 255, 0.03);
+  --legal-heading: #fafafa;
+  --legal-text:    #a8a8a9;
+  --legal-body:    #8b8b94;
+  --legal-strong:  #b8b8b9;
+  --legal-em:      #9c9c9d;
+  --legal-link:    #c6f24e;
+  --legal-link-hover: #d7f786;
+  --legal-muted:   #8b8b94;  /* contrast 5.5 : 1 (WCAG AA) */
+  --legal-line:    rgba(198, 242, 78, 0.2);
+  --legal-grid:    rgba(198, 242, 78, 0.03);
 }
 
 /*

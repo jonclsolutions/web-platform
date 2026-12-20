@@ -1,0 +1,166 @@
+/*
+    @file: growth-path.component.css
+    @path: /src/app/apps/web/public/about-us/growth-path/growth-path.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Layout and motion states of the growth curve ("Our journey", About page).
+    @dependencies: apps/web/public/shared-styles/theme.css (tokens)
+*/
+
+/*
+  @module: growth
+  @description: Growth curve of the milestones (design 2026-12, C): the chart (300 px, phone
+    200 px) with a curve rising through the points, drawn while the page scrolls
+    (GrowthPathComponent) with a dot on its tip; dotted drop lines from the points to the labels
+    in 4 columns under the chart. A point fills and its label lights up when the tip reaches it;
+    "Today" is the highest point, filled, with a quiet ring.
+  @usage: .growth > .growth-chart > svg.growth-svg (path.growth-base, path.growth-drop ×4,
+    path.growth-track, path.growth-line, g.growth-point ×4, circle.growth-dot) + ol.growth-list >
+    li.growth-item (.growth-year + h3.growth-title + p.growth-text)
+  @note: Without motion (reduced motion, before the script runs) everything is lit and the curve
+    drawn - only .growth--live dims what is not reached yet. Only transform / opacity /
+    stroke-dashoffset change. Phone: the labels stack, the drop lines are hidden.
+*/
+
+:host {
+  display: block;
+}
+
+.growth-chart {
+  position: relative;
+  height: 300px;
+}
+
+.growth-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.growth-base {
+  fill: none;
+  stroke: var(--border-mid);
+}
+
+.growth-drop {
+  fill: none;
+  stroke: var(--border-mid);
+  stroke-dasharray: 3 5;
+}
+
+.growth-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 2;
+}
+
+.growth-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.growth-point-ring {
+  fill: var(--bg);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+/* The filled centre: scales in when the tip reaches the point */
+.growth-point-core {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.5s var(--ease-out), opacity 0.4s var(--ease-out);
+}
+
+.growth-point-halo {
+  fill: none;
+  stroke: var(--border-mid);
+  stroke-width: 1;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+.growth--live .growth-point:not(.growth-point--on) .growth-point-core {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.growth--live .growth-point:not(.growth-point--on) .growth-point-halo { opacity: 0; }
+
+.growth--live .growth-point:not(.growth-point--on) .growth-point-ring { opacity: 0.5; }
+
+.growth-dot { fill: var(--accent); }
+
+.growth:not(.growth--live) .growth-dot { display: none; }
+
+.growth-list {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  text-align: center;
+}
+
+.growth-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.5s var(--ease-out), transform 0.6s var(--ease-out);
+}
+
+.growth--live .growth-item:not(.growth-item--on) {
+  opacity: 0.4;
+  transform: translateY(10px);
+}
+
+.growth-year {
+  font: 700 0.78rem/1 var(--ff-text);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.growth-title {
+  margin: 0;
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h3-card);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--heading);
+}
+
+.growth-text {
+  max-width: 240px;
+  margin: 0;
+  font-family: var(--ff-text);
+  font-size: var(--fs-card-text);
+  line-height: 1.6;
+  color: var(--text-lead);
+}
+
+@media (max-width: 860px) {
+  .growth-chart { height: 200px; }
+  .growth-drop { display: none; }
+  .growth-list {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    text-align: left;
+  }
+  .growth-item { align-items: flex-start; }
+  .growth-text { max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .growth-point-core,
+  .growth-point-halo,
+  .growth-item { transition: none; }
+}

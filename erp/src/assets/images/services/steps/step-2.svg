@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280" width="320" height="280">
+<!-- Step 2: Návrh řešení - JS web-platform illustration (own drawing, 2026-12, style A). Decorative; loops stop with reduced motion. -->
+<style>
+@keyframes f{50%{transform:translateY(-6px)}}
+@keyframes f2{50%{transform:translateY(5px)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flow{to{stroke-dashoffset:-40}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes puff{50%{transform:scale(1.18);opacity:.6}}
+@keyframes tw{50%{opacity:.3;transform:scale(.7)}}
+.f{animation:f 4s ease-in-out infinite}
+.f2{animation:f2 5s ease-in-out infinite}
+.blink{animation:blink 1.1s steps(1) infinite}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 12s linear infinite}
+.flow{animation:flow 2s linear infinite}
+.pulse{animation:pulse 2.2s ease-in-out infinite}
+.puff{transform-box:fill-box;transform-origin:center;animation:puff 2.4s ease-in-out infinite}
+.tw{transform-box:fill-box;transform-origin:center;animation:tw 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<path d="M110 236l22-60M210 236l-22-60M160 236v-50" stroke="#3a4a14" stroke-width="7" stroke-linecap="round"/><rect x="62" y="50" width="196" height="146" rx="14" fill="#1e2214"/><rect x="62" y="44" width="196" height="146" rx="14" fill="#1d1d20"/><rect x="70" y="70" width="180" height="112" rx="8" fill="#141416"/><circle cx="78" cy="57" r="3.5" fill="#c6f24e"/><circle cx="89" cy="57" r="3.5" fill="#3a4a14"/><circle cx="100" cy="57" r="3.5" fill="#3a4a14"/><rect x="78" y="80" width="70" height="44" rx="6" fill="#8fb52e"/><path d="M86 116l16-18 12 12 8-8 18 14z" fill="#a8d23c"/><circle cx="134" cy="92" r="5" fill="#e8fbb8"/><rect x="158" y="82" width="84" height="8" rx="4" fill="#c6f24e"/><rect x="158" y="98" width="70" height="6" rx="3" fill="#3a4a14"/><rect x="158" y="110" width="76" height="6" rx="3" fill="#3a4a14"/><rect x="78" y="134" width="50" height="38" rx="6" fill="#2a2f1a"/><rect x="136" y="134" width="50" height="38" rx="6" fill="#2a2f1a"/><rect x="194" y="134" width="50" height="38" rx="6" fill="#2a2f1a"/><rect x="158" y="124" width="46" height="4" rx="2" fill="#c6f24e" opacity=".6"/><g class="f"><path d="M244 222l46-58 12 10-46 58-16 6z" fill="#c6f24e"/><path d="M290 164l12 10 6-8a6 6 0 0 0-1-8l-3-3a6 6 0 0 0-8 1z" fill="#8fb52e"/><path d="M240 238l16-6-12-10z" fill="#e8fbb8"/></g><circle cx="34" cy="96" r="11" fill="#c6f24e" class="f2" style="animation-delay:0.0s"/><circle cx="34" cy="126" r="11" fill="#8fb52e" class="f2" style="animation-delay:0.4s"/><circle cx="34" cy="156" r="11" fill="#e8fbb8" class="f2" style="animation-delay:0.8s"/><path d="M276 47Q276 54 283 54Q276 54 276 61Q276 54 269 54Q276 54 276 47Z" fill="#c6f24e" class="tw" style="animation-delay:0s"/><path d="M46 209Q46 214 51 214Q46 214 46 219Q46 214 41 214Q46 214 46 209Z" fill="#e8fbb8" class="tw" style="animation-delay:0.8s"/>
+</svg>

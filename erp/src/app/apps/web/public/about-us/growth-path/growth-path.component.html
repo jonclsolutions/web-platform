@@ -1,0 +1,41 @@
+<!--
+    @file: growth-path.component.html
+    @path: /src/app/apps/web/public/about-us/growth-path/growth-path.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: "Our journey" as a growth curve - the chart (decorative, aria-hidden: base line,
+        curve, drop lines, points, dot) and the ordered list of the milestones (year, title, text)
+        under it. GrowthPathComponent draws the curve.
+-->
+<div class="growth" #wrap>
+  <div class="growth-chart" #chart>
+    <svg class="growth-svg" aria-hidden="true" focusable="false">
+      <path class="growth-base" #base></path>
+      @for (key of keys; track key) {
+        <path class="growth-drop" #drop></path>
+      }
+      <path class="growth-track" #track></path>
+      <path class="growth-line" #line></path>
+      @for (key of keys; track key; let last = $last) {
+        <g class="growth-point" [class.growth-point--now]="last" #point>
+          @if (last) {
+            <circle class="growth-point-halo" r="20"></circle>
+          }
+          <circle class="growth-point-ring" [attr.r]="last ? 13 : 9"></circle>
+          <circle class="growth-point-core" [attr.r]="last ? 13 : 5"></circle>
+        </g>
+      }
+      <circle class="growth-dot" r="6" #dot></circle>
+    </svg>
+  </div>
+  <ol class="growth-list">
+    @for (key of keys; track key; let last = $last) {
+      <li class="growth-item" [class.growth-item--now]="last" #item>
+        <span class="growth-year">{{ texts?.[key]?.year }}</span>
+        <h3 class="growth-title">{{ texts?.[key]?.title }}</h3>
+        <p class="growth-text">{{ texts?.[key]?.text }}</p>
+      </li>
+    }
+  </ol>
+</div>

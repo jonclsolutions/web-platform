@@ -4,16 +4,19 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of ServicesComponent: feature cards built from the translations, the pricing
- *   matrix (packages, features, cell types), tooltips and the workflow steps (one list with lines); the images of the
- *   media slots (default kept, an uploaded image shown).
+ * @description Unit tests of ServicesComponent: the cooperation and the development steps built
+ *   from the translations (cooperation first, hint between them), the pricing matrix (packages,
+ *   features, cell types), tooltips; the images of the media slots (default kept, an uploaded image
+ *   shown). The scroll scene itself: scroll-steps.component.spec.ts.
  * @dependencies
- * - createPublicPageContext, PublicMediaService (override).
+ * - createPublicPageContext, PublicMediaService (override), FakeWebMotion (motion test double).
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ServicesComponent } from './services.component';
+import { STEP_KEYS, ServicesComponent } from './services.component';
+import { WebMotionService } from '../motion/web-motion.service';
+import { FakeWebMotion } from '../motion/motion.testing';
 import { PublicPageContext, createPublicPageContext } from '../../../../../testing/public-test-helpers';
 import { PublicMediaService } from '../../../../public/media/public-media.service';
 import { environment } from '../../../../../environments/environment';
@@ -22,58 +25,74 @@ describe('ServicesComponent', () => {
   let ctx: PublicPageContext;
   let fixture: ComponentFixture<ServicesComponent>;
   const services = {
-    cards: { custom_title: 'Custom', custom_text: 'Built for you', support_title: 'Support' },
+    steps: { lead: 'From the first talk', analysis_title: 'Analysis', analysis_text: 'We talk first', support_title: 'Support' },
     pricing: {
       note: 'Prices without VAT',
       packages: [{ id: 'basic', name: 'Basic' }, { id: 'pro', name: 'Pro', highlight: true, description: 'Most used' }],
       features: [{ key: 'seo', label: 'SEO', tooltip: 'Search engines', values: { basic: false, pro: true } }, { key: 'pages', label: 'Pages', values: { basic: '5', pro: null } }]
     },
-    colab: { item_1: 'Call', item_2: 'Offer' }
+    info_header_2: 'Development',
+    colab: { colab_procces_header: 'Together', item_1: { header: 'Call', text: 'We talk' }, item_2: { header: 'Offer' }, next_hint: 'Development follows' }
   };
+
+  let motion: FakeWebMotion;
 
   beforeEach(() => {
     ctx = createPublicPageContext({ translations: { services } });
-    TestBed.configureTestingModule({ imports: [ServicesComponent], providers: ctx.providers });
+    motion = new FakeWebMotion();
+    TestBed.configureTestingModule({ imports: [ServicesComponent], providers: [...ctx.providers, { provide: WebMotionService, useValue: motion }] });
     fixture = TestBed.createComponent(ServicesComponent);
     fixture.detectChanges();
   });
 
   /**
-   * @description Eight cards in a fixed order with translated title / text ('' when missing);
-   *   pricing and workflow rendered.
+   * @description Eight development steps in a fixed order with translated title / text ('' when
+   *   missing), number, media slot and default illustration; the lead; pricing and workflow rendered.
    * @input Translations above.
-   * @output keys custom … support; 'Custom' / 'Built for you'; missing texts ''; 'Most used', 'Call' rendered.
+   * @output keys analysis … support; '01' 'Analysis' / 'We talk first', slot services.step_1,
+   *   assets/images/services/steps/step-1.svg; missing texts ''; 13 li.step (5 cooperation + 8);
+   *   lead, 'Most used' rendered.
    */
-  it('builds the feature cards and renders pricing', () => {
+  it('builds the development steps and renders pricing', () => {
     const page = fixture.componentInstance;
-    expect(page.featureCards.map(c => c.key)).toEqual(['custom', 'auth', 'seo', 'hosting', 'integrations', 'security', 'admin', 'support']);
-    expect([page.featureCards[0].title, page.featureCards[0].text]).toEqual(['Custom', 'Built for you']);
-    expect([page.featureCards[1].title, page.featureCards[1].text]).toEqual(['', '']);
+    expect(page.steps.map(st => st.key)).toEqual([...STEP_KEYS]);
+    expect(page.steps[0]).toEqual({ key: 'analysis', number: '01', slot: 'services.step_1', image: 'assets/images/services/steps/step-1.svg', title: 'Analysis', text: 'We talk first' });
+    expect([page.steps[1].title, page.steps[1].text]).toEqual(['', '']);
+    expect(page.steps[7].number).toBe('08');
+    expect(fixture.nativeElement.querySelectorAll('li.step').length).toBe(13);
+    expect(fixture.nativeElement.textContent).toContain('From the first talk');
     expect(page.pricingPackages.length).toBe(2);
     expect(page.pricingFeatures.length).toBe(2);
-    expect(page.workflowSteps.slice(0, 3)).toEqual(['Call', 'Offer', undefined]);
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Most used');
     expect(text).toContain('Prices without VAT');
   });
 
   /**
-   * @description The cooperation steps are one list for every width: 8 steps with an icon, the
-   *   number 01-08 and a line to the next step (none after the last one).
-   * @input Translations above (item_1 'Call', item_2 'Offer', the rest missing).
-   * @output 8 li.wf-step with an svg; numbers 01 … 08; 7 horizontal and 7 vertical lines; no
-   *   former desktop / mobile copy.
+   * @description The cooperation (chapter 01, 5 steps from t.colab, station to the development)
+   *   comes before the development steps (chapter 02, connected to it); the former 8-step
+   *   cooperation list is gone.
+   * @input Translations above (item_1 'Call' / 'We talk', item_2 header only, next_hint).
+   * @output cooperationSteps 01-05 with slots services.cooperation_1-5 and their illustrations;
+   *   2 app-scroll-steps (5 and 8 li.step), the cooperation first; chips 01 / 02; the station
+   *   'Development follows' only at the end of path 1; path 2 connected; no .wf-track.
    */
-  it('renders the cooperation steps once with lines between them', () => {
+  it('renders the cooperation before the development steps', () => {
+    const page = fixture.componentInstance;
+    expect(page.cooperationSteps.map(st => st.number)).toEqual(['01', '02', '03', '04', '05']);
+    expect(page.cooperationSteps[0]).toEqual({ key: 'cooperation_1', number: '01', slot: 'services.cooperation_1', image: 'assets/images/services/cooperation/step-1.svg', title: 'Call', text: 'We talk' });
+    expect([page.cooperationSteps[1].title, page.cooperationSteps[1].text]).toEqual(['Offer', '']);
     const root = fixture.nativeElement as HTMLElement;
-    const steps = root.querySelectorAll('ol.wf-track > li.wf-step');
-    expect(steps.length).toBe(8);
-    expect(root.querySelectorAll('.wf-node svg').length).toBe(8);
-    expect(Array.from(root.querySelectorAll('.wf-num')).map(n => n.textContent)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08']);
-    expect(root.querySelectorAll('.wf-line--x').length).toBe(7);
-    expect(root.querySelectorAll('.wf-line--y').length).toBe(7);
-    expect(steps[7].querySelector('.wf-line')).toBeNull();
-    expect(root.querySelector('.wf-desktop, .wf-mobile')).toBeNull();
+    const paths = root.querySelectorAll('app-scroll-steps');
+    expect(paths.length).toBe(2);
+    expect(paths[0].querySelectorAll('li.step').length).toBe(5);
+    expect(paths[1].querySelectorAll('li.step').length).toBe(8);
+    // headings as stations on the line: chapter 01 / 02; the station that leads on ends path 1
+    expect(Array.from(paths).map(pth => pth.querySelector('.steps-chip-num')?.textContent)).toEqual(['01', '02']);
+    expect(paths[0].querySelector('.steps-station')!.textContent).toContain('Development follows');
+    expect(paths[1].querySelector('.steps-station')).toBeNull();
+    expect(paths[1].querySelector('.steps-path')!.classList).toContain('steps-path--connected');
+    expect(root.querySelector('.wf-track')).toBeNull();
   });
 
   /**
@@ -98,22 +117,26 @@ describe('ServicesComponent', () => {
   });
 
   /**
-   * @description The main image and the 4 card images are media slots of the 'web' module: the
-   *   default files stay without an upload, an uploaded card image replaces its src.
-   * @input render; override services.card_2.
-   * @output 5 marked slots; card 2 src from the storage; card 1 keeps its default asset.
+   * @description The main image, the 5 cooperation and the 8 step illustrations are media slots of
+   *   the 'web' module: the default files stay without an upload, an uploaded image replaces its src.
+   * @input render; override services.step_2.
+   * @output 14 marked slots (main, cooperation_1-5, step_1-8); step 2 src from the storage; step 1
+   *   keeps its default asset.
    */
-  it('marks the images as media slots and shows an uploaded one', () => {
+  it('marks the images as media slots and shows an uploaded one', async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     const slots = () => Array.from(el.querySelectorAll('[data-jsw-media]')) as HTMLImageElement[];
     expect(slots().map(e => e.getAttribute('data-jsw-media')))
-      .toEqual(['web:services.main', 'web:services.card_1', 'web:services.card_2', 'web:services.card_3', 'web:services.card_4']);
-    const card1 = slots()[1].getAttribute('src');
+      .toEqual(['web:services.main', ...[1, 2, 3, 4, 5].map(n => `web:services.cooperation_${n}`), ...STEP_KEYS.map((_k, i) => `web:services.step_${i + 1}`)]);
+    const step1 = slots()[6].getAttribute('src');
+    expect(step1).toBe('assets/images/services/steps/step-1.svg');
 
-    TestBed.inject(PublicMediaService).override('web', 'services.card_2',
-      { type: 'image', path: 'media/web/card-2.webp', variants: [{ width: 600, path: 'media/web/card-2.webp' }], poster_path: null, width: 600, height: 540 });
+    TestBed.inject(PublicMediaService).override('web', 'services.step_2',
+      { type: 'image', path: 'media/web/step-2.webp', variants: [{ width: 640, path: 'media/web/step-2.webp' }], poster_path: null, width: 640, height: 560 });
     fixture.detectChanges();
-    expect(slots()[2].getAttribute('src')).toBe(`${environment.public_storage_url}/media/web/card-2.webp`);
-    expect(slots()[1].getAttribute('src')).toBe(card1);
+    expect(slots()[7].getAttribute('src')).toBe(`${environment.public_storage_url}/media/web/step-2.webp`);
+    expect(slots()[6].getAttribute('src')).toBe(step1);
   });
 });

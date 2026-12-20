@@ -25,13 +25,13 @@
     @note: Same values as the order form tokens; the class on the host beats the admin theme tokens.
 */
 :host(.pp-lang--dark) {
-  --surface: #111128;
-  --surface-2: #18183a;
-  --border: rgba(166, 125, 255, 0.22);
-  --border-mid: rgba(166, 125, 255, 0.4);
-  --accent: #a67dff;
-  --text: #e0e0f0;
-  --text-muted: #888899;
+  --surface: #141416;
+  --surface-2: #1d1d20;
+  --border: rgba(198, 242, 78, 0.22);
+  --border-mid: rgba(198, 242, 78, 0.4);
+  --accent: #c6f24e;
+  --text: #e4e4e7;
+  --text-muted: #8b8b94;
 }
 .pp-lang-switcher { position: relative; }
 .pp-lang-btn {

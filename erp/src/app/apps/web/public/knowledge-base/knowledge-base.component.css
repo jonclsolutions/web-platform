@@ -33,7 +33,7 @@
     content: '';
     position: fixed;
     inset: 0;
-    background-image: linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
     background-size: 60px 60px;
     pointer-events: none;
     z-index: 0;
@@ -46,22 +46,23 @@
 }
 
 .kb-hero-heading {
-    font-family: 'Source Sans Pro', 'Segoe UI', sans-serif;
-    font-size: clamp(2.4rem, 5vw, 4rem);
-    font-weight: 700;
-    color: var(--color-white);
+    font-family: var(--ff-heading, 'Poppins', sans-serif);
+    font-weight: 600;
+    color: var(--heading, #fafafa);
     line-height: 1.15;
     max-width: 720px;
     margin: 0 auto var(--title-gap);
+    font-size: var(--fs-h1-page, clamp(2.3rem, 4.6vw, 3.6rem));
 }
 
 .kb-hero-lead {
     white-space: pre-line; /* plain text from the admin - its line breaks are kept */
-    font-size: 1.02rem;
-    color: #a0a0b5;
+    font-size: var(--fs-page-lead, 1.15rem);
+    color: var(--text-hero-lead, #b4b4b5);
     line-height: 1.65;
     max-width: 620px;
     margin: 0 auto;
+    font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 /* ── Two-column layout: side list + content ──
@@ -92,7 +93,7 @@
 .kb-sidebar-link {
     font-size: 0.86rem;
     font-weight: 600;
-    color: #8a8a9c;
+    color: #909091;
     text-decoration: none;
     padding: 9px 14px;
     border-radius: 8px;
@@ -101,14 +102,14 @@
 }
 
 .kb-sidebar-link:hover {
-    color: #e0e0f0;
-    background: rgba(166, 125, 255, 0.06);
+    color: #e4e4e7;
+    background: rgba(198, 242, 78, 0.06);
 }
 
 .kb-sidebar-link.active {
-    color: #e0e0f0;
-    background: rgba(166, 125, 255, 0.1);
-    border-left-color: #a67dff;
+    color: #e4e4e7;
+    background: rgba(198, 242, 78, 0.1);
+    border-left-color: #c6f24e;
     font-weight: 700;
 }
 
@@ -123,30 +124,30 @@
     justify-content: center;
     gap: 10px;
     padding: 0 0 var(--head-gap);
-    border-bottom: 1px solid rgba(166, 125, 255, 0.14);
+    border-bottom: 1px solid rgba(198, 242, 78, 0.14);
     margin-bottom: 0;
 }
 
 .kb-toc-item {
     font-size: 0.82rem;
     font-weight: 600;
-    color: #a0a0b5;
+    color: #b4b4b5;
     text-decoration: none;
     padding: 7px 14px;
-    border: 1px solid rgba(166, 125, 255, 0.18);
+    border: 1px solid rgba(198, 242, 78, 0.18);
     border-radius: 999px;
     transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
 .kb-toc-item:hover {
-    color: #e0e0f0;
-    border-color: #a67dff;
+    color: #e4e4e7;
+    border-color: #c6f24e;
 }
 
 /* ── Individual sections ───────────────────────────── */
 .kb-section {
     padding: var(--head-gap) 0;
-    border-bottom: 1px solid rgba(166, 125, 255, 0.08);
+    border-bottom: 1px solid rgba(198, 242, 78, 0.08);
     scroll-margin-top: 90px;
 }
 
@@ -174,17 +175,19 @@
 }
 
 .kb-section-header {
-    font-size: 1.45rem;
-    font-weight: 700;
-    color: #e0e0e0;
+    font-size: var(--fs-h2, 2rem);
+    font-weight: 600;
+    color: var(--heading, #fafafa);
     margin: 0;
+    font-family: var(--ff-heading, 'Poppins', sans-serif);
+    line-height: 1.25;
 }
 
 .kb-section-lead {
     white-space: pre-line; /* plain text from the admin - its line breaks are kept */
-    font-size: 0.96rem;
-    color: #8a8a9c;
-    line-height: 1.7;
+    font-size: 1rem;
+    color: #909091;
+    line-height: 1.6;
     max-width: 720px;
     margin: 0 0 28px;
 }
@@ -197,16 +200,17 @@
 .kb-point-title {
     font-size: 0.92rem;
     font-weight: 700;
-    color: #c8b8ff;
+    color: #e1f9a5;
     margin-bottom: 8px;
 }
 
 .kb-point-text {
     white-space: pre-line; /* plain text from the admin - its line breaks are kept */
-    font-size: 0.87rem;
-    line-height: 1.65;
-    color: #8a8a9c;
+    font-size: var(--fs-card-text, 0.95rem);
+    line-height: 1.6;
+    color: var(--text-lead, #909091);
     margin: 0;
+    font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 /* ── Image at the end of a block (optional, uploaded in the admin) ── */
@@ -219,7 +223,7 @@
     max-width: 100%;
     height: auto;
     border-radius: 12px;
-    border: 1px solid rgba(166, 125, 255, 0.12);
+    border: 1px solid rgba(198, 242, 78, 0.12);
 }
 
 /* ── Closing CTA ──────────────────────────────────── */
@@ -236,7 +240,7 @@
 
 .kb-cta-text {
     font-size: 0.98rem;
-    color: #a0a0b5;
+    color: #b4b4b5;
     line-height: 1.6;
     margin: 0 0 22px;
 }
@@ -246,10 +250,10 @@
     align-items: center;
     gap: 8px;
     padding: 12px 26px;
-    background: #6b2e91;
-    border: 1px solid #a67dff;
+    background: #c6f24e;
+    border: 1px solid #c6f24e;
     border-radius: 999px;
-    color: var(--color-white);
+    color: var(--on-accent, #0b0b0c);
     font-size: 0.92rem;
     font-weight: 600;
     text-decoration: none;
@@ -257,7 +261,7 @@
 }
 
 .kb-cta-btn:hover {
-    background: #7d35ae;
+    background: #d4f76a;
     transform: translateY(-2px);
 }
 

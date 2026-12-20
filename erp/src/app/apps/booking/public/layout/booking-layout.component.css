@@ -18,8 +18,8 @@
   min-height: 100vh; display: flex; flex-direction: column;
   background-color: var(--bg);
   background-image:
-    linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
   background-size: 60px 60px;
 }
 .bk-main { flex: 1 0 auto; }
@@ -31,7 +31,7 @@
 */
 .bk-header {
   position: fixed; inset: 0 0 auto 0; z-index: 40; height: 72px;
-  background: rgba(13, 13, 27, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  background: rgba(11, 11, 12, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
 .bk-header-inner {
@@ -53,24 +53,24 @@
 /*
     @module: Footer
     @description: The footer of the public website (its look is repeated here - an application never
-        includes the files of another one): grid background with a violet glow at the bottom, the
+        includes the files of another one): grid background with a lime glow at the bottom, the
         large logo, three columns (operator, links of the reservations, contact) and the bottom bar.
     @usage: footer.bf > .bf-logo + .bf-top > .bf-inner > .bf-col; .bf-bottom
 */
 .bf {
-  position: relative; overflow: hidden; background: #0a0a18; color: var(--text);
+  position: relative; overflow: hidden; background: #080809; color: var(--text);
   border-top: 1px solid var(--border-mid);
 }
 .bf-grid-bg {
   position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background-image:
-    linear-gradient(rgba(166, 125, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166, 125, 255, 0.025) 1px, transparent 1px);
+    linear-gradient(rgba(198, 242, 78, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.025) 1px, transparent 1px);
   background-size: 60px 60px;
 }
 .bf::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(107, 46, 145, 0.07) 0%, transparent 70%);
+  background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(84, 105, 30, 0.07) 0%, transparent 70%);
 }
 .bf-inner { position: relative; z-index: 1; max-width: 1248px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
 .bf-logo { padding-top: 72px; }

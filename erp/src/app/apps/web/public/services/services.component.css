@@ -18,35 +18,38 @@
   --title-gap:    16px;   /* heading -> subtitle */
 }
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; position: relative;
-    z-index: 99;}
+/* No z-index here: it made the whole page one layer above the footer, so the fixed grid below
+   (.svc-page::before) was painted over the footer (see-through footer, doubled grid) */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; position: relative; }
 
 .svc-page::before {
   content: '';
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
   background-size: 60px 60px;
   pointer-events: none;
   z-index: 0;
 }
 
 .svc-hero-title {
-  font-family: var(--ff-display);
-  font-size: clamp(2.4rem, 5vw, 4rem);
-  font-weight: 700;
-  color: var(--color-white);
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-weight: 600;
+  color: var(--heading, #fafafa);
   line-height: 1.15;
   max-width: 720px;
   margin-bottom: 16px;
+  font-size: var(--fs-h1-page, clamp(2.3rem, 4.6vw, 3.6rem));
 }
 
 .svc-hero-sub {
-  font-size: 1rem;
-  color: var(--text-muted);
+  font-size: var(--fs-page-lead, 1.15rem);
+  color: var(--text-hero-lead, #b4b4b5);
   margin-bottom: 0;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
+  line-height: 1.65;
 }
 
 .svc-content-section {
@@ -78,20 +81,21 @@
 }
 
 .svc-panel-title {
-  font-family: var(--ff-display);
-  font-size: 1.9rem;
-  font-weight: 700;
-  color: var(--color-white);
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-size: var(--fs-h2, 2rem);
+  font-weight: 600;
+  color: var(--heading, #fafafa);
   line-height: 1.25;
 }
 
 .svc-body-text {
-  font-size: 0.97rem;
-  line-height: 1.8;
-  color: #b0b0c8;
+  font-size: var(--fs-text, 1.05rem);
+  line-height: 1.65;
+  color: var(--text-soft, #b4b4b5);
   margin-bottom: var(--head-gap);
   /* plain text of the translation: new lines and empty lines between paragraphs are kept */
   white-space: pre-line;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 .svc-section-header {
@@ -100,111 +104,11 @@
 }
 
 .section-title {
-  font-family: var(--ff-display);
-  font-size: clamp(1.8rem, 3.5vw, 2.8rem);
-  font-weight: 700;
-  color: var(--color-white);
-}
-
-.svc-workflow-section {
-  position: relative;
-  z-index: 1;
-  padding: var(--section-y) var(--gutter);
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-
-/* ── Průběh spolupráce: one list, a line to the next step drawn on scroll ──
-   Desktop 4 columns (the line runs from the node to the next node, not past the end of a row),
-   tablet 2 columns, phone a vertical rail. Only transform / opacity move; no hover (the steps
-   are not clickable). */
-.wf-track {
-  --node: 48px;
-  max-width: var(--max-w);
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  row-gap: 72px;
-}
-
-.wf-step {
-  position: relative;
-  padding-right: 32px;
-}
-
-.wf-node {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: var(--node);
-  height: var(--node);
-  border-radius: 50%;
-  color: var(--color-white);
-  background: radial-gradient(circle at 32% 28%, #8d52c4, var(--accent-dark) 70%);
-  border: 1px solid var(--accent);
-  box-shadow: 0 0 0 6px var(--surface), 0 12px 30px -12px rgba(166, 125, 255, 0.9);
-}
-
-/* Line from this node to the next one (the next column starts with its node) */
-.wf-line {
-  position: absolute;
-  pointer-events: none;
-}
-
-.wf-line--x {
-  top: calc(var(--node) / 2 - 1px);
-  left: var(--node);
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--accent), rgba(166, 125, 255, 0.12));
-  transform-origin: left center;
-}
-
-.wf-line--y { display: none; }
-
-/* The end of a row has no line (the next step starts the next row) */
-.wf-step:nth-child(4n) .wf-line--x { display: none; }
-
-/* Big outlined number behind the text */
-.wf-num {
-  position: absolute;
-  top: calc(var(--node) + 6px);
-  right: 32px;
-  font-family: var(--ff-display);
-  font-size: 4.2rem;
-  font-weight: 800;
-  line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(166, 125, 255, 0.26);
-  pointer-events: none;
-  user-select: none;
-}
-
-.wf-body {
-  position: relative;
-  z-index: 1;
-  margin-top: 28px;
-}
-
-.wf-title {
-  font-family: var(--ff-display);
-  font-size: 1.1rem;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--color-white);
-  margin-bottom: 10px;
-  max-width: 80%;
-}
-
-.wf-text {
-  font-size: 0.88rem;
-  line-height: 1.7;
-  color: var(--text-muted);
-  max-width: 280px;
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-size: var(--fs-h2, 2rem);
+  font-weight: 600;
+  color: var(--heading, #fafafa);
+  line-height: 1.25;
 }
 
 .section-subtitle {
@@ -212,7 +116,7 @@
   margin: var(--title-gap) auto 0;
   text-align: center;
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.6;
 }
 
@@ -259,13 +163,6 @@
   padding: 0 var(--gutter) var(--section-y);
 }
 
-.svc-consultation-section .section-title {
-  font-family: var(--ff-display);
-  font-size: clamp(1.8rem, 3.5vw, 2.8rem);
-  font-weight: 700;
-  color: var(--color-white);
-}
-
 .consultation-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -276,8 +173,8 @@
 }
 
 .consultation-card {
-  background: rgba(13, 13, 27, 0.35);
-  outline: 1px solid rgba(166, 125, 255, 0.16);
+  background: rgba(11, 11, 12, 0.35);
+  outline: 1px solid rgba(198, 242, 78, 0.16);
   border-radius: 12px;
   padding: 18px 20px;
   display: flex;
@@ -290,8 +187,8 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background-color: rgba(166, 125, 255, 0.1);
-  color: #a67dff;
+  background-color: rgba(198, 242, 78, 0.1);
+  color: #c6f24e;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -301,18 +198,21 @@
 .consultation-icon svg { width: 15px; height: 15px; }
 
 .consultation-card-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #e8e8f0;
+  font-size: var(--fs-h3-card, 1.15rem);
+  font-weight: 600;
+  color: var(--heading, #fafafa);
   margin: 0;
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  line-height: 1.3;
 }
 
 .consultation-card-text {
-  color: #8585a0;
-  font-size: 0.82rem;
-  line-height: 1.45;
+  color: var(--text-lead, #909091);
+  font-size: var(--fs-card-text, 0.95rem);
+  line-height: 1.6;
   margin: 0 0 6px 0;
   flex-grow: 1;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 .consultation-card .cta-btn {
@@ -423,7 +323,7 @@ tbody tr:last-child .pm-feature-col { border-bottom: none; }
 }
 
 .pm-pkg-col--highlight {
-  background: linear-gradient(135deg, var(--accent-dark), #3d1466);
+  background: linear-gradient(135deg, var(--accent-dark), #34440d);
   color: var(--color-white);
 }
 
@@ -466,7 +366,7 @@ tbody tr:last-child .pm-feature-col { border-bottom: none; }
 
 tbody tr:last-child .pm-value-col { border-bottom: none; }
 
-.pm-value-col--highlight { background: rgba(124, 58, 237, 0.04); }
+.pm-value-col--highlight { background: rgba(161, 217, 20, 0.04); }
 
 .pm-check { color: var(--success, var(--color-emerald-600)); }
 .pm-dash  { color: var(--text-dim, var(--color-zinc-300)); font-size: 1rem; }
@@ -505,10 +405,10 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
 .cta-btn--accent {
   background: var(--accent-dark);
   border-color: var(--accent);
-  color: var(--color-white);
+  color: var(--on-accent, #0b0b0c);
 }
 
-.cta-btn--accent:hover { background: #7d35ae; }
+.cta-btn--accent:hover { background: #d4f76a; }
 
 /* Divider – cta-block top padding completes the section spacing */
 .svc-divider {
@@ -530,57 +430,7 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* ══════════════════════════════════════════════════════════════
-   BENTO FEATURES LAYOUT
-   ══════════════════════════════════════════════════════════════ */
-.features-bento {
-  display: flex;
-  flex-direction: column;
-  gap: var(--head-gap);
-  margin-top: var(--head-gap);
-}
-
-/* One row: 2 cards + 1 image (or the other way round).
-   Wider gap because the cards no longer have side padding. */
-.features-row {
-  display: grid;
-  grid-template-columns: 1fr 0.65fr;
-  gap: var(--head-gap);
-  align-items: stretch;
-  perspective: 1300px; /* depth for the image turning in (appScrollEffect="tilt") */
-}
-
-/* Column with two cards */
-.features-col-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* Feature card – no background -> vertical padding only, text on the column edge */
-.feature-card {
-  padding: 22px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-  transition: border-color var(--ease), background var(--ease);
-}
-
-.feature-card-title {
-  font-family: var(--ff-display);
-  font-size: 0.97rem;
-  font-weight: 700;
-  color: var(--color-white);
-  line-height: 1.3;
-}
-
-.feature-card-text {
-  font-size: 0.84rem;
-  line-height: 1.6;
-  color: var(--text-muted);
-  flex: 1;
-}
+/* (the steps section - V1 "path" - is at the end of the file) */
 
 /* ── Smoke ──────────────────────────────────────────────────── */
 .smoke-bg {
@@ -644,8 +494,11 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
   .smoke-bg_hero { width: 260vw; }
 }
 
+/* Wider screens: the smoke still reaches both edges of the window. The hero smoke is absolute
+   in the devices wrapper - a % would be of the picture, not of the window, so it uses vw. */
 @media (min-width: 1920px) {
-  .smoke-bg, .smoke-bg_hero { width: 102%; }
+  .smoke-bg { width: 102%; }
+  .smoke-bg_hero { width: 102vw; }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -661,16 +514,6 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
   .cta-row { flex-direction: column; }
   .cta-divider { width: 120px; height: 1px; }
   .cta-block { padding: 32px 28px; }
-
-  /* Bento on tablet – stack into one column */
-  .features-row,
-  .features-row--reverse {
-    grid-template-columns: 1fr;
-  }
-
-  .features-row--reverse .features-col-img { order: 0; }
-
-  .feature-img-placeholder { min-height: 180px; }
 }
 
 @media (max-width: 700px) {
@@ -696,129 +539,6 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
   .svc-img-placeholder { aspect-ratio: 4 / 3; }
 }
 
-@media (max-width: 1100px) {
-  /* Tablet: 2 columns, the line only from the left to the right step of a row */
-  .wf-track { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 56px; }
-  .wf-step:nth-child(4n) .wf-line--x { display: block; }
-  .wf-step:nth-child(2n) .wf-line--x { display: none; }
-  .wf-text { max-width: 360px; }
-}
-
-@media (max-width: 600px) {
-  /* Phone: a vertical rail - node on the left, the line down to the next node */
-  .wf-track { --node: 42px; grid-template-columns: 1fr; row-gap: 0; max-width: 520px; }
-  .wf-step {
-    display: grid;
-    grid-template-columns: var(--node) 1fr;
-    column-gap: 20px;
-    padding: 0 0 36px;
-  }
-  .wf-step:last-child { padding-bottom: 0; }
-  .wf-step .wf-line--x,
-  .wf-step:nth-child(4n) .wf-line--x { display: none; }
-  .wf-line--y {
-    display: block;
-    top: calc(var(--node) + 8px);
-    bottom: 8px;
-    left: calc(var(--node) / 2 - 1px);
-    width: 2px;
-    background: linear-gradient(180deg, var(--accent), rgba(166, 125, 255, 0.12));
-    transform-origin: center top;
-  }
-  .wf-num { top: -4px; right: 0; font-size: 2.8rem; }
-  .wf-body { margin-top: 8px; }
-  .wf-title { max-width: 75%; }
-}
-
-
 @media (hover: hover) {
-  .faq-trigger:hover { background: #161631; }
-}
-/* Desktop – reverse rows: image visually left, cards right */
-.features-row--reverse {
-  grid-template-columns: 0.65fr 1fr;
-}
-
-.features-row--reverse .features-col-img {
-  order: -1;
-}
-
-.features-row--reverse .features-col-cards {
-  order: 1;
-}
-
-/* Mobile – always: card, card, image */
-@media (max-width: 860px) {
-  .features-bento {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .features-row,
-  .features-row--reverse {
-    display: contents;
-  }
-
-  .features-col-cards {
-    display: contents;
-  }
-
-  .features-col-img {
-    display: block;
-  }
-
-  /* Reset order – DOM order decides */
-  .features-row--reverse .features-col-img { order: 0; }
-  .features-row--reverse .features-col-cards { order: 0; }
-
-  .feature-img-placeholder {
-    min-height: 225px;
-  }
-}
-
-.features-col-img {
-  display: flex;
-  align-items: stretch;
-  perspective: 1200px;
-}
-
-/*
- * An image uploaded in the admin (media slot): exactly the box of the default illustration
- * (column width, 600:540), cropped to it - a photo of any size or shape never widens the column
- * (min-width 0: its pixel width does not count for the grid).
- */
-.features-col-img img[data-jsw-media-stored] {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  aspect-ratio: 600 / 540;
-  object-fit: cover;
-}
-
-/* On mobile – unify the tilt to one direction */
-@media (max-width: 860px) {
-  .features-row .features-col-img .feature-img-placeholder,
-  .features-row--reverse .features-col-img .feature-img-placeholder {
-    transform: rotateY(-6deg) rotateX(3deg) rotate(-1deg);
-    box-shadow:
-      12px 18px 32px -14px rgba(0, 0, 0, 0.5),
-      -4px 0 20px -10px rgba(166, 125, 255, 0.2);
-    min-height: 180px;
-  }
-
-  .features-row .features-col-img:hover .feature-img-placeholder,
-  .features-row--reverse .features-col-img:hover .feature-img-placeholder {
-    transform: rotateY(-3deg) rotateX(1.5deg) rotate(-0.5deg) translateY(-3px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .feature-img-placeholder,
-  .features-row .features-col-img .feature-img-placeholder,
-  .features-row--reverse .features-col-img .feature-img-placeholder {
-    transform: none;
-    transition: border-color var(--ease);
-  }
+  .faq-trigger:hover { background: #141416; }
 }

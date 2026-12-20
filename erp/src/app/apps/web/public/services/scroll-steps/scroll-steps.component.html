@@ -1,0 +1,57 @@
+<!--
+    @file: scroll-steps.component.html
+    @path: /src/app/apps/web/public/services/scroll-steps/scroll-steps.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Steps on a scroll path - the heading as a "station" pill on the line (chapter
+        number, title, lead), the line (decorative, aria-hidden), the ordered list of steps
+        (illustration = media slot, number, title, text) and an optional station at the end that
+        leads on to the next path. ScrollStepsComponent draws the line.
+-->
+<div class="steps-path" [class.steps-path--connected]="connectTop" [class.steps-path--leads-on]="!!next" #path>
+  <svg class="steps-line" aria-hidden="true" focusable="false">
+    <!-- The line stops at the illustrations (transparent, the page grid shows through them) -->
+    <defs>
+      <mask [attr.id]="maskId" maskUnits="userSpaceOnUse">
+        <rect fill="#fff" x="-20" y="-20" #maskArea></rect>
+        <g fill="#000" #maskHoles></g>
+      </mask>
+    </defs>
+    <g [attr.mask]="'url(#' + maskId + ')'">
+      <path class="steps-line-track" #track></path>
+      <path class="steps-line-draw" #line></path>
+      <circle class="steps-line-dot" r="6" #dot></circle>
+    </g>
+  </svg>
+  @if (heading) {
+    <header class="steps-head" #head>
+      <div class="steps-chip" #chip>
+        @if (chapter) {
+          <span class="steps-chip-num" aria-hidden="true">{{ chapter }}</span>
+        }
+        <h2 class="steps-chip-title">{{ heading }}</h2>
+      </div>
+      @if (lead) {
+        <p class="steps-head-lead">{{ lead }}</p>
+      }
+    </header>
+  }
+  <ol class="steps-list">
+    @for (step of steps; track step.key; let i = $index) {
+      <li class="step" [class.step--right]="i % 2 === 1" #item>
+        <div class="step-ill" #ill>
+          <img [appMediaSlot]="step.slot" mediaModule="web" [src]="step.image" width="320" height="280" alt="" loading="lazy" decoding="async">
+        </div>
+        <div class="step-body">
+          <span class="step-num" aria-hidden="true">{{ step.number }}</span>
+          <h3 class="step-title">{{ step.title }}</h3>
+          <p class="step-text">{{ step.text }}</p>
+        </div>
+      </li>
+    }
+  </ol>
+  @if (next) {
+    <p class="steps-station" #station><span>{{ next }}</span></p>
+  }
+</div>

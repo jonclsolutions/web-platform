@@ -21,28 +21,29 @@
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
   background-size: 60px 60px;
   pointer-events: none;
   z-index: 0;
 }
 
 .jobs-hero-title {
-  font-family: var(--ff-display);
-  font-size: clamp(2.2rem, 5vw, 3.8rem);
-  font-weight: 700;
-  color: var(--color-white);
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-weight: 600;
+  color: var(--heading, #fafafa);
   line-height: 1.15;
   max-width: 640px;
   margin-bottom: 16px;
+  font-size: var(--fs-h1-page, clamp(2.3rem, 4.6vw, 3.6rem));
 }
 
 .jobs-hero-sub {
-  font-size: 1rem;
-  color: var(--text-muted);
+  font-size: var(--fs-page-lead, 1.15rem);
+  color: var(--text-hero-lead, #b4b4b5);
   max-width: 480px;
-  line-height: 1.7;
+  line-height: 1.65;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 /* ── Job list ────────────────────────────────────────────────── */

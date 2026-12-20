@@ -5,7 +5,7 @@
     @author: JS
     @created: 2026
     @description: The one look of the maintenance pages - the dark page of the public website,
-        violet shapes in the top-left and bottom-right corners, logo at the top, notice in the middle, contacts in the bottom
+        lime shapes in the top-left and bottom-right corners, logo at the top, notice in the middle, contacts in the bottom
         right. Change the look of every maintenance page here.
     @dependencies: ../../styles/base.css
 */
@@ -13,26 +13,26 @@
 /*
     @module: Tokens
     @description: Colours and fonts of the maintenance page - the palette of the public website
-        (apps/web/public/shared-styles/theme.css): dark background, violet accent; --mnt-brand is
+        (apps/web/public/shared-styles/theme.css): dark background, lime accent; --mnt-brand is
         the colour of the brand wordmark in the footer of the website (assets/images/logos/logo_big.svg),
         used by the logo and the corner shapes.
     @usage: :host
 */
 :host {
-  --mnt-bg: #0d0d1b;
-  --mnt-grid: rgba(166, 125, 255, 0.03);
-  --mnt-brand: #241a4a;
+  --mnt-bg: #0b0b0c;
+  --mnt-grid: rgba(198, 242, 78, 0.03);
+  --mnt-brand: #28330f;
   --mnt-shape: var(--mnt-brand);
   /* Text: no pure white on the dark page - soft light heading, muted body (as the hero of the website). */
-  --mnt-heading: #dcdcea;
-  --mnt-text: #a0a0b5;
-  --mnt-text-muted: #6f6f88;
-  --mnt-shape-text: #c4c4d6;
-  --mnt-accent: #a67dff;
-  --mnt-accent-dark: #6b2e91;
-  --mnt-accent-hover: #7d35ae;
-  --mnt-surface: #111128;
-  --mnt-border: rgba(166, 125, 255, 0.22);
+  --mnt-heading: #e3e3e4;
+  --mnt-text: #b0b0b8;
+  --mnt-text-muted: #7c7c7d;
+  --mnt-shape-text: #cdcdce;
+  --mnt-accent: #c6f24e;
+  --mnt-accent-dark: #c6f24e;
+  --mnt-accent-hover: #d4f76a;
+  --mnt-surface: #141416;
+  --mnt-border: rgba(198, 242, 78, 0.22);
   --mnt-ff: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   display: block;
 }
@@ -84,7 +84,7 @@
 
 /*
     @module: Language switcher
-    @description: Top-left corner, on the violet shape.
+    @description: Top-left corner, on the lime shape.
     @usage: .mnt-lang > app-auth-language-switcher
 */
 .mnt-lang { position: fixed; top: 14px; left: 16px; z-index: 2; }
@@ -146,7 +146,7 @@
   background: var(--mnt-accent-dark);
   border: 1px solid var(--mnt-accent);
   border-radius: 999px;
-  color: #f0eefa;
+  color: var(--on-accent, #0b0b0c);
   font: 600 0.85rem var(--mnt-ff);
   text-decoration: none;
   cursor: pointer;
@@ -157,7 +157,7 @@
 
 /*
     @module: Contacts
-    @description: Bottom-right corner on the violet shape: e-mail, phone, social icons.
+    @description: Bottom-right corner on the lime shape: e-mail, phone, social icons.
     @usage: .mnt-contacts > a.mnt-contact, .mnt-social > a.mnt-social-link
 */
 .mnt-contacts {

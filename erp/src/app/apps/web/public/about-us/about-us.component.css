@@ -5,15 +5,16 @@
     @author: JS
     @created: 2025
     @description: Styles of the About us page: hero, who we are (text + picture), figures, service
-      rows (text + picture, alternating), cards of the client groups, milestones and the CTA row.
+      rows (text + picture, alternating), the frames of the client groups and milestones (their
+      content: AudienceBentoComponent, GrowthPathComponent) and the CTA row.
     @note: Animations move only transform / opacity (design guide); hover lifts use transform and
       a glow layer that fades in. The pulse of "today" stops with reduced motion.
 */
 
 :host {
-  --accent-hover: #7d35ae;
-  --accent-grid:  rgba(166, 125, 255, 0.03);
-  --text-body:    #b0b0c8;
+  --accent-hover: #d4f76a;
+  --accent-grid:  rgba(198, 242, 78, 0.03);
+  --text-body:    #b4b4b5;
   --white:        var(--color-white);
   --max-w:        1200px;
   --placeholder:  #f2c94c;   /* the yellow of the picture placeholder (frame behind the image) */
@@ -55,21 +56,22 @@
    HERO
    ═══════════════════════════════════════════════════════════════ */
 .about-hero-title {
-  font-family: var(--ff-display);
-  font-size: clamp(2.4rem, 5vw, 4rem);
-  font-weight: 700;
-  color: var(--white);
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-weight: 600;
+  color: var(--heading, #fafafa);
   line-height: 1.15;
   max-width: 720px;
   margin-bottom: 16px;
+  font-size: var(--fs-h1-page, clamp(2.3rem, 4.6vw, 3.6rem));
 }
 
 .about-hero-sub {
-  font-size: 1.05rem;
+  font-size: var(--fs-page-lead, 1.15rem);
   line-height: 1.65;
-  color: var(--text-muted);
+  color: var(--text-hero-lead, #b4b4b5);
   margin-bottom: 0;
   max-width: 640px;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -92,11 +94,11 @@
 }
 
 .about-section-title {
-  font-family: var(--ff-display);
-  font-size: clamp(1.6rem, 3vw, 2.4rem);
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--white);
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-size: var(--fs-h2, 2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--heading, #fafafa);
 }
 
 .about-section-title--left { text-align: left; }
@@ -110,10 +112,10 @@
 }
 
 .about-paragraph {
-  font-family: var(--ff-display);
-  font-size: 1rem;
-  line-height: 1.8;
-  color: var(--text-body);
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
+  font-size: var(--fs-text, 1.05rem);
+  line-height: 1.65;
+  color: var(--text-soft, #b4b4b5);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -141,7 +143,7 @@
   overflow: hidden;
   background: var(--placeholder);
   border: 1px solid var(--border-mid);
-  box-shadow: 0 30px 80px -30px rgba(166, 125, 255, 0.45);
+  box-shadow: 0 30px 80px -30px rgba(198, 242, 78, 0.45);
 }
 
 .about-story-media img {
@@ -218,7 +220,7 @@
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: transparent;
-  -webkit-text-stroke: 1.5px rgba(230, 220, 255, 0.85);
+  -webkit-text-stroke: 1.5px rgba(236, 250, 200, 0.85);
 }
 
 .about-stat-label {
@@ -254,18 +256,19 @@
 }
 
 .about-service-title {
-  font-family: var(--ff-display);
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-size: var(--fs-h3-card, 1.15rem);
+  font-weight: 600;
   line-height: 1.3;
-  color: var(--white);
+  color: var(--heading, #fafafa);
 }
 
 .about-service-desc {
-  font-size: 0.95rem;
-  line-height: 1.7;
-  color: var(--text-muted);
+  font-size: var(--fs-card-text, 0.95rem);
+  line-height: 1.6;
+  color: var(--text-lead, #909091);
   max-width: 560px;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 .about-service-media {
@@ -273,7 +276,7 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--placeholder);
-  box-shadow: 0 24px 60px -28px rgba(166, 125, 255, 0.4);
+  box-shadow: 0 24px 60px -28px rgba(198, 242, 78, 0.4);
 }
 
 .about-service-media img {
@@ -316,17 +319,18 @@
 }
 
 .about-card-title {
-  font-family: var(--ff-display);
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-size: var(--fs-h3-card, 1.15rem);
+  font-weight: 600;
   line-height: 1.3;
-  color: var(--white);
+  color: var(--heading, #fafafa);
 }
 
 .about-card-text {
-  font-size: 0.9rem;
-  line-height: 1.65;
-  color: var(--text-muted);
+  font-size: var(--fs-card-text, 0.95rem);
+  line-height: 1.6;
+  color: var(--text-lead, #909091);
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 
@@ -351,7 +355,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(to right, var(--accent-dark), var(--accent) 70%, rgba(166, 125, 255, 0.15));
+  background: linear-gradient(to right, var(--accent-dark), var(--accent) 70%, rgba(198, 242, 78, 0.15));
   transform-origin: left center;
 }
 
@@ -378,7 +382,7 @@
   border-radius: 50%;
   background: var(--accent-dark);
   border: 2px solid var(--accent);
-  box-shadow: 0 0 10px -2px rgba(166, 125, 255, 0.7);
+  box-shadow: 0 0 10px -2px rgba(198, 242, 78, 0.7);
 }
 
 /* "Today": a ring that pulses a few times (transform + opacity) */
@@ -408,17 +412,18 @@
 }
 
 .milestone-title {
-  font-family: var(--ff-display);
-  font-size: 1.02rem;
-  font-weight: 700;
-  color: var(--white);
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
+  font-size: var(--fs-h3-card, 1.15rem);
+  font-weight: 600;
+  color: var(--heading, #fafafa);
   line-height: 1.3;
 }
 
 .milestone-text {
-  font-size: 0.85rem;
-  line-height: 1.65;
-  color: var(--text-muted);
+  font-size: var(--fs-card-text, 0.95rem);
+  line-height: 1.6;
+  color: var(--text-lead, #909091);
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -467,10 +472,10 @@
 .cta-btn--accent {
   background: var(--accent-dark);
   border-color: var(--accent);
-  color: var(--white);
+  color: var(--on-accent, #0b0b0c);
 }
 
-.cta-btn--accent:hover { background: var(--accent-hover); }
+.cta-btn--accent:hover { background: #d4f76a; color: var(--on-accent, #0b0b0c); }
 
 /* Divider – cta-block top padding completes the section spacing */
 .about-divider {
@@ -521,7 +526,7 @@
     right: auto;
     width: 1px;
     height: auto;
-    background: linear-gradient(to bottom, var(--accent-dark), var(--accent) 70%, rgba(166, 125, 255, 0.15));
+    background: linear-gradient(to bottom, var(--accent-dark), var(--accent) 70%, rgba(198, 242, 78, 0.15));
   }
 
   .milestones-track {

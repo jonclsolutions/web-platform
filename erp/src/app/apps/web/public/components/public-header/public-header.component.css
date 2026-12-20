@@ -8,11 +8,11 @@
 */
 
 header {
-  background-color: rgba(13, 13, 27, 0.5);
-  outline: 1px solid rgba(166, 125, 255, 0.22);
+  background-color: rgba(11, 11, 12, 0.5);
+  outline: 1px solid rgba(198, 242, 78, 0.22);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #e8e8f0;
+  color: #fafafa;
   padding: 6px 0;
   box-sizing: border-box;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
@@ -88,7 +88,7 @@ nav ul li {
 }
 
 nav ul li a {
-  color: #8585a0;
+  color: #909091;
   text-decoration: none;
   font-size: 0.95rem;
   font-weight: 600;
@@ -112,7 +112,7 @@ nav ul li a {
 }
 
 nav ul li a:hover {
-  color: #a67dff;
+  color: #c6f24e;
   transform: translateY(-2px);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
 }
@@ -126,21 +126,23 @@ nav ul li a.is-clicked-animating {
   transform: translateY(0px);
 }
 
+/* Target link while the lime indicator slides under it: already the dark text of the active link
+   (it fades in with the indicator, 0.3 s colour transition) - white here flashed white, then black. */
 nav ul li a.highlight-text {
-  color: #e8e8f0;
+  color: var(--on-accent, #0b0b0c);
   font-weight: 700;
 }
 
 nav ul li a.active {
-  color: #e8e8f0;
+  color: var(--on-accent, #0b0b0c);
   font-weight: 700;
-  background-color: #a67dff;
-  box-shadow: 0 4px 20px rgba(166, 125, 255, 0.6);
+  background-color: #c6f24e;
+  box-shadow: 0 4px 20px rgba(198, 242, 78, 0.6);
   transform: translateY(0px);
 }
 
 header.scrolled nav ul li a.active {
-  box-shadow: 0 2px 10px rgba(166, 125, 255, 0.4);
+  box-shadow: 0 2px 10px rgba(198, 242, 78, 0.4);
   transform: translateY(0px);
 }
 
@@ -149,9 +151,9 @@ header.scrolled nav ul li a.active {
   top: 50%;
   transform: translateY(-50%);
   left: 0;
-  background-color: #a67dff;
+  background-color: #c6f24e;
   border-radius: 999px;
-  box-shadow: 0 4px 20px rgba(166, 125, 255, 0.6);
+  box-shadow: 0 4px 20px rgba(198, 242, 78, 0.6);
   z-index: 1;
   transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1),
               height 0.4s ease-in-out,
@@ -160,7 +162,7 @@ header.scrolled nav ul li a.active {
 }
 
 header.scrolled .active-indicator {
-  box-shadow: 0 2px 10px rgba(166, 125, 255, 0.4);
+  box-shadow: 0 2px 10px rgba(198, 242, 78, 0.4);
 }
 
 /* ── Logo ──────────────────────────────────────────────────── */
@@ -172,8 +174,8 @@ header.scrolled .active-indicator {
   width: 56px;
   border-radius: 50%;
   z-index: 99999;
-  background-color: rgba(13, 13, 27, 0.5);
-  outline: 1px solid rgba(166, 125, 255, 0.22);
+  background-color: rgba(11, 11, 12, 0.5);
+  outline: 1px solid rgba(198, 242, 78, 0.22);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   display: flex;
@@ -193,9 +195,9 @@ header.scrolled .active-indicator {
   border-radius: 50%;
   background: linear-gradient(
     90deg,
-    rgba(166, 125, 255, 0.08) 25%,
-    rgba(166, 125, 255, 0.2) 37%,
-    rgba(166, 125, 255, 0.08) 63%
+    rgba(198, 242, 78, 0.08) 25%,
+    rgba(198, 242, 78, 0.2) 37%,
+    rgba(198, 242, 78, 0.08) 63%
   );
   background-size: 400% 100%;
   animation: shimmer 1.4s ease infinite;
@@ -229,7 +231,7 @@ header.scrolled .active-indicator {
 }
 
 .header-side-links .nav-link {
-  color: #8585a0;
+  color: #909091;
   text-decoration: none;
   font-size: 0.78em;
   font-weight: 600;
@@ -237,8 +239,8 @@ header.scrolled .active-indicator {
   border-radius: 999px;
   transition: all 0.3s ease;
   white-space: nowrap;
-  background-color: rgba(13, 13, 27, 0.5);
-  outline: 1px solid rgba(166, 125, 255, 0.22);
+  background-color: rgba(11, 11, 12, 0.5);
+  outline: 1px solid rgba(198, 242, 78, 0.22);
   backdrop-filter: blur(8px);
   height: 32px;
   display: flex;
@@ -246,8 +248,8 @@ header.scrolled .active-indicator {
 }
 
 .header-side-links .nav-link:hover {
-  outline: 1px solid #a67dff;
-  background-color: rgba(107, 46, 145, 0.7);
+  outline: 1px solid #c6f24e;
+  background-color: rgba(84, 105, 30, 0.7);
   color: white;
 }
 
@@ -269,8 +271,8 @@ header.scrolled .active-indicator {
   width: 50px;
   border-bottom-right-radius: 12px;
   z-index: 99999;
-  background-color: rgba(13, 13, 27, 0.5);
-  outline: 3px solid #1a1a2e;
+  background-color: rgba(11, 11, 12, 0.5);
+  outline: 3px solid #1d1d20;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   display: flex;
@@ -291,10 +293,10 @@ header.scrolled .active-indicator {
 .hamburger {
   height: 50px;
   width: 50px;
-  background-color: rgba(13, 13, 27, 0.5);
+  background-color: rgba(11, 11, 12, 0.5);
   z-index: 99999;
   border-bottom-left-radius: 12px;
-  outline: 3px solid #1a1a2e;
+  outline: 3px solid #1d1d20;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -309,7 +311,7 @@ header.scrolled .active-indicator {
 .hamburger-line {
   width: 22px;
   height: 2.5px;
-  background-color: #8585a0;
+  background-color: #909091;
   transition: all 0.3s ease;
 }
 
@@ -342,8 +344,8 @@ html.no-scroll { overflow: hidden !important; }
   right: 0;
   bottom: 0;
   width: min(340px, 92vw);
-  background: #0a0a18;
-  border-left: 1px solid rgba(166, 125, 255, 0.22);
+  background: #080809;
+  border-left: 1px solid rgba(198, 242, 78, 0.22);
   z-index: 999;
   flex-direction: column;
   overflow-y: auto;
@@ -370,30 +372,30 @@ html.no-scroll { overflow: hidden !important; }
   padding: 16px 20px;
   font-size: 0.97rem;
   font-weight: 600;
-  color: #c8c8e0;
+  color: #e4e4e7;
   text-decoration: none;
-  border-bottom: 1px solid rgba(166, 125, 255, 0.07);
+  border-bottom: 1px solid rgba(198, 242, 78, 0.07);
   transition: color 0.18s ease, background 0.18s ease, padding-left 0.18s ease;
 }
 
 .m-drawer-link:first-child {
-  border-top: 1px solid rgba(166, 125, 255, 0.07);
+  border-top: 1px solid rgba(198, 242, 78, 0.07);
 }
 
 .m-drawer-link:hover {
-  color: #a67dff;
-  background: rgba(166, 125, 255, 0.04);
+  color: #c6f24e;
+  background: rgba(198, 242, 78, 0.04);
   padding-left: 26px;
 }
 
 .m-drawer-link svg {
-  color: rgba(166, 125, 255, 0.25);
+  color: rgba(198, 242, 78, 0.25);
   flex-shrink: 0;
   transition: color 0.18s ease, transform 0.18s ease;
 }
 
 .m-drawer-link:hover svg {
-  color: #a67dff;
+  color: #c6f24e;
   transform: translateX(3px);
 }
 
@@ -403,7 +405,7 @@ html.no-scroll { overflow: hidden !important; }
   flex-direction: column;
   gap: 8px;
   padding: 16px 20px;
-  border-top: 1px solid rgba(166, 125, 255, 0.1);
+  border-top: 1px solid rgba(198, 242, 78, 0.1);
   flex-shrink: 0;
 }
 
@@ -414,19 +416,19 @@ html.no-scroll { overflow: hidden !important; }
   padding: 11px 0px;
   font-size: 0.84rem;
   font-weight: 500;
-  color: #888899;
+  color: #909091;
   text-decoration: none;
   transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
 }
 
 .m-drawer-contact-item:hover {
-  border-color: rgba(166, 125, 255, 0.35);
-  color: #a67dff;
-  background: rgba(166, 125, 255, 0.07);
+  border-color: rgba(198, 242, 78, 0.35);
+  color: #c6f24e;
+  background: rgba(198, 242, 78, 0.07);
 }
 
 .m-drawer-contact-item svg {
-  color: #a67dff;
+  color: #c6f24e;
   flex-shrink: 0;
   opacity: 0.8;
 }
@@ -454,5 +456,5 @@ html.no-scroll { overflow: hidden !important; }
 }
 
 a{
-  color: #C8C8E0;
+  color: #e4e4e7;
 }

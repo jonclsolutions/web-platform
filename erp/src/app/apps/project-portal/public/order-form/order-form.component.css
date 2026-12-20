@@ -12,26 +12,26 @@
 
 /*
     @module: Order form tokens
-    @description: Colours of the public website look (dark, violet) for the order form – the same
+    @description: Colours of the public website look (graphite, lime accent) for the order form – the same
         values as apps/web/public/shared-styles/theme.css; an application never includes the files
         of another application, so the values are repeated here.
     @usage: :host – inherited by the card, the language switcher (dark variant) and the file upload
-    @note: Small text uses at least #888899 (contrast 5.5 : 1 on the background, WCAG AA).
+    @note: Small text uses at least #8b8b94 (contrast 5.5 : 1 on the background, WCAG AA).
 */
 :host {
   display: block;
-  --bg: #0d0d1b;
-  --surface: #111128;
-  --surface-2: #18183a;
-  --border: rgba(166, 125, 255, 0.1);
-  --border-mid: rgba(166, 125, 255, 0.22);
-  --accent: #a67dff;
-  --accent-dark: #6b2e91;
-  --accent-dim: rgba(166, 125, 255, 0.07);
-  --heading: #eeeef7;
-  --text: #e0e0f0;
-  --text-muted: #888899;
-  --text-dim: #888899;
+  --bg: #0b0b0c;
+  --surface: #141416;
+  --surface-2: #1d1d20;
+  --border: rgba(198, 242, 78, 0.1);
+  --border-mid: rgba(198, 242, 78, 0.22);
+  --accent: #c6f24e;
+  --accent-dark: #c6f24e;
+  --accent-dim: rgba(198, 242, 78, 0.07);
+  --heading: #fafafa;
+  --text: #e4e4e7;
+  --text-muted: #8b8b94;
+  --text-dim: #8b8b94;
   --error: #f08080;
   --error-dim: rgba(240, 128, 128, 0.08);
   --error-border: rgba(240, 128, 128, 0.25);
@@ -50,8 +50,8 @@
   min-height: 100vh; color: var(--text); font-family: var(--ff);
   background-color: var(--bg);
   background-image:
-    linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
   background-size: 60px 60px;
 }
 .of-lang { position: fixed; top: 14px; right: 16px; z-index: 30; }
@@ -94,7 +94,7 @@
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 .of-input:focus { outline: none; border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-dim); }
-.of-input::placeholder { color: rgba(136, 136, 153, 0.6); }
+.of-input::placeholder { color: rgba(144, 144, 145, 0.6); }
 .of-input--error { border-color: var(--error); }
 .of-textarea { resize: vertical; line-height: 1.5; }
 .of-error { color: var(--error); font-size: 0.78rem; }
@@ -111,9 +111,9 @@
 }
 .of-submit {
   width: 100%; padding: 12px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-dark);
-  color: var(--color-white); font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: background 0.2s ease;
+  color: var(--on-accent, #0b0b0c); font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: background 0.2s ease;
 }
-.of-submit:hover:not(:disabled) { background: #7d35ae; }
+.of-submit:hover:not(:disabled) { background: #d4f76a; }
 .of-submit:disabled { opacity: 0.5; cursor: not-allowed; }
 .of-hint { margin: 0; font-size: 0.76rem; color: var(--text-dim); text-align: center; }
 

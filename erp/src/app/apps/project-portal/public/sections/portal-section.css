@@ -48,7 +48,7 @@
 .pp-btn-primary-small {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
   padding: 8px 16px; border-radius: 999px; border: none; background: var(--accent);
-  color: var(--color-white); font-size: 0.8rem; font-weight: 600; font-family: inherit; cursor: pointer; transition: background var(--ease);
+  color: var(--on-accent, #0b0b0c); font-size: 0.8rem; font-weight: 600; font-family: inherit; cursor: pointer; transition: background var(--ease);
 }
 .pp-btn-primary-small:hover:not(:disabled) { background: var(--color-zinc-700); }
 .pp-btn-primary-small:disabled { opacity: 0.5; cursor: not-allowed; }

@@ -5,7 +5,7 @@
  * @author JS
  * @created 2026
  * @description The one look of every maintenance page (public web, e-shop, project portal):
- *   the dark page of the public website with two violet shapes (top left, bottom right), the
+ *   the dark page of the public website with two lime shapes (top left, bottom right), the
  *   language switcher in the top
  *   left corner, the logo at the top, the notice in the middle (heading, text, optional note and
  *   one action - a link back or "try again"), the contacts and social links in the bottom right

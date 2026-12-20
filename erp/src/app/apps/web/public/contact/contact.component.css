@@ -8,16 +8,16 @@
 */
 
 :host {
-  --clr-bg:          #0d0d1b;
-  --clr-surface:     #11112a;
-  --clr-surface-2:   #181832;
-  --clr-border:      rgba(166, 125, 255, 0.12);
-  --clr-border-mid:  rgba(166, 125, 255, 0.25);
-  --clr-accent:      #a67dff;
-  --clr-accent-dark: #6b2e91;
-  --clr-accent-dim:  rgba(166, 125, 255, 0.08);
-  --clr-text:        #e8e8f0;
-  --clr-muted:       #8585a0;
+  --clr-bg:          #0b0b0c;
+  --clr-surface:     #1e1e1f;
+  --clr-surface-2:   #1d1d20;
+  --clr-border:      rgba(198, 242, 78, 0.12);
+  --clr-border-mid:  rgba(198, 242, 78, 0.25);
+  --clr-accent:      #c6f24e;
+  --clr-accent-dark: #c6f24e;
+  --clr-accent-dim:  rgba(198, 242, 78, 0.08);
+  --clr-text:        #fafafa;
+  --clr-muted:       #909091;
   --clr-error:       #f08080;
   --clr-success:     #5dcaa5;
   --ff-display:      'Source Sans Pro', 'Segoe UI', sans-serif;
@@ -33,9 +33,11 @@
   --hero-bottom:  48px;   /* hero -> first content */
 
   /* ── Contact split layout ── */
-  --panel-w:      420px;  /* left panel content width */
+  --panel-w:      460px;  /* left panel content width */
+  /* the left panel content reaches into the empty side of the page (up to 120 px), so the
+     contact network has room for a longer e-mail; 0 when the window has no side room */
+  --panel-shift:  clamp(0px, (100vw - var(--max-w)) / 2 - var(--gutter), 120px);
   --panel-pad:    48px;   /* space between panel text and the divider / form */
-  --side-label-gap: 56px; /* free space between the vertical label and the panel text */
 }
 
 /* ── Page grid ───────────────────────────────────────────────────
@@ -58,8 +60,8 @@
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(166, 125, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166, 125, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
   background-size: 60px 60px;
   pointer-events: none;
   z-index: 0;
@@ -78,29 +80,6 @@
   overflow: hidden;
 }
 
-/* Large vertical label – typographic signature. Anchored to the LEFT edge of the panel
-   content (right: 100% of .panel-left-content) with a free gap, so it always sits left of the
-   text and never covers it, whatever the length of the word (KONTAKT / OBJEDNÁVKA). The
-   glyph size follows the free space left of the content column (column width = font-size with
-   line-height 1), min. 4rem, max. 7rem; where not even 4rem fits, the label is hidden. */
-.side-label {
-  position: absolute;
-  top: 50%;
-  right: calc(100% + var(--side-label-gap));
-  transform: translateY(-50%);
-  writing-mode: vertical-rl;
-  font-family: var(--ff-display);
-  font-size: clamp(4rem, calc((100vw - var(--max-w)) / 2 - var(--side-label-gap) - 32px), 7rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.3em;
-  color: rgba(166, 125, 255, 0.045);
-  pointer-events: none;
-  user-select: none;
-  white-space: nowrap;
-  z-index: 0;
-}
-
 /* Right-aligned inside the panel -> left edge = content column edge */
 .panel-left-content {
   position: relative;
@@ -108,7 +87,7 @@
   display: flex;
   flex-direction: column;
   gap: 48px;
-  width: var(--panel-w);
+  width: calc(var(--panel-w) + var(--panel-shift));
   max-width: 100%;
   margin-left: auto;
   padding: var(--hero-top) var(--panel-pad) var(--section-y) 0;
@@ -116,46 +95,50 @@
 }
 
 .brand-headline {
-  font-family: var(--ff-display);
+  font-family: var(--ff-heading, 'Poppins', sans-serif);
   font-size: 3rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.15;
   margin: 0 0 18px;
-  color: var(--color-white);
+  color: var(--heading, #fafafa);
 }
 
 .brand-sub {
-  font-size: 0.97rem;
-  line-height: 1.75;
-  color: var(--clr-muted);
+  font-size: var(--fs-page-lead, 1.15rem);
+  line-height: 1.65;
+  color: var(--text-hero-lead, #b4b4b5);
   margin: 0;
   max-width: 320px;
+  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
 }
 
-/* Info list */
+/* Contacts as chips (design 2026-12, the same chips as the next steps) */
 .info-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .info-item {
-  display: flex;
+  display: inline-flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: var(--clr-surface-2);
+  border: 1px solid var(--clr-border-mid);
 }
 
 .info-icon {
   flex-shrink: 0;
-  width: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--clr-accent);
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .info-link,
@@ -228,7 +211,7 @@
   font-family: 'Poppins', var(--ff-display);
   font-size: 1.7rem;
   font-weight: 600;
-  color: #eeeef7;
+  color: #fafafa;
 }
 
 .form-body {
@@ -291,7 +274,7 @@
   border-radius: 999px;
   border: 1px solid var(--clr-border-mid);
   background: transparent;
-  color: #e0e0f0;
+  color: #e4e4e7;
   font-family: var(--ff-display);
   font-size: 0.92rem;
   font-weight: 600;
@@ -303,7 +286,7 @@
 .topic-input:checked + .topic-text {
   background: var(--clr-accent-dark);
   border-color: var(--clr-accent);
-  color: #fff;
+  color: var(--on-accent, #0b0b0c);
 }
 
 .topic-input:focus-visible + .topic-text { outline: 2px solid var(--clr-accent); outline-offset: 2px; }
@@ -331,7 +314,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #888899;
+  color: #909091;
   cursor: text;
 }
 
@@ -349,7 +332,7 @@
   -webkit-appearance: none;
 }
 
-.fbox-input::placeholder { color: rgba(136, 136, 153, 0.55); font-size: 0.88rem; }
+.fbox-input::placeholder { color: rgba(144, 144, 145, 0.55); font-size: 0.88rem; }
 
 .fbox--area { padding-top: 26px; }
 
@@ -467,7 +450,7 @@
   border: 1px solid var(--clr-accent);
   border-radius: 999px;
   background: var(--clr-accent-dark);
-  color: #fff;
+  color: var(--on-accent, #0b0b0c);
   font-family: var(--ff-display);
   font-size: 1rem;
   font-weight: 600;
@@ -475,7 +458,7 @@
   transition: background var(--transition), transform 0.15s ease;
 }
 
-.submit-btn:hover:not(:disabled) { background: #7d35ae; transform: translateY(-2px); }
+.submit-btn:hover:not(:disabled) { background: #d4f76a; transform: translateY(-2px); }
 .submit-btn:hover:not(:disabled) .submit-arrow { transform: translateX(3px); }
 .submit-arrow { transition: transform var(--transition); }
 .submit-btn:focus-visible { outline: 2px solid var(--clr-accent); outline-offset: 3px; }
@@ -563,11 +546,6 @@
 /* ══════════════════════════════════════════════
    RESPONSIVE
    ══════════════════════════════════════════════ */
-/* Not even the 4rem label fits beside the content column: (100vw - 1200px) / 2 < 4rem + gap + 32px */
-@media (max-width: 1503px) {
-  .side-label { display: none; }
-}
-
 @media (max-width: 1024px) {
   :host {
     --panel-w:   360px;
@@ -593,8 +571,6 @@
     border-right: none;
     border-bottom: 1px solid var(--clr-border);
   }
-
-  .side-label { display: none; }
 
   .panel-left-content {
     width: 100%;

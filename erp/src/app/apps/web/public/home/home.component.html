@@ -18,6 +18,9 @@
         @description: Pinned hero (desktop): centred headline revealed word by word, lead, CTAs and
           stats over a planet horizon; while the page scrolls, the admin screenshot rises in a
           browser frame from tilted to flat and the text leaves upwards (HomeComponent.renderHero).
+          Icon tiles (hero-tiles.config.ts) float around the headline, lean after the mouse and land
+          as small icons in the screen bar; the horizon fades out so the flat screen ends in the page
+          colour (design 2026-12). Tiles only on wide screens.
           Phones and reduced motion: a static hero, the screen below the text.
         @usage: Texts: t.hero.*. Screenshot: assets/images/home/dashboard_sc_desktop-1600|2400.webp.
         @note: The browser frame is decorative (aria-hidden, empty alt) – the text carries the same
@@ -27,6 +30,24 @@
         <div class="hero-stage">
           <div class="hero-beam" aria-hidden="true" #heroBeam></div>
           <div class="hero-planet" aria-hidden="true" #heroPlanet></div>
+          <!-- Bottom of the scene fades into the page colour while the screen rises (no horizon
+               wedges beside the flat screen, design 2026-12) -->
+          <div class="hero-fade" aria-hidden="true" #heroFade></div>
+
+          <!-- Icon tiles (hero-tiles.config.ts): float, lean after the mouse, land in the screen bar -->
+          <div class="hero-tiles" aria-hidden="true">
+            @for (tile of heroTiles; track tile.key; let i = $index) {
+              <span class="hero-tile" #heroTile
+                [style.left.%]="tile.x" [style.top.%]="tile.y"
+                [style.--size]="tile.size + 'px'" [style.--turn]="tile.turn + 'deg'" [style.--i]="i">
+                <span class="hero-tile-lean" [attr.data-depth]="tile.depth">
+                  <span class="hero-tile-face" [class.hero-tile-face--fill]="tile.tone === 'fill'" [class.hero-tile-face--soft]="tile.tone === 'soft'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path [attr.d]="tile.icon"></path></svg>
+                  </span>
+                </span>
+              </span>
+            }
+          </div>
 
           <div class="hero-content" #heroContent>
             <!-- gradient text: the words slide without GPU layers (Chromium on Windows lost them, see RevealTextDirective) -->
@@ -58,7 +79,17 @@
           <div class="hero-device-in" aria-hidden="true">
             <div class="hero-device" #heroDevice>
               <div class="hero-device-frame">
-                <div class="hero-device-bar"><i></i><i></i><i></i><span class="hero-device-url">{{ heroDeviceUrl }}</span></div>
+                <div class="hero-device-bar">
+                  <i></i><i></i><i></i><span class="hero-device-url">{{ heroDeviceUrl }}</span>
+                  <!-- Where the hero tiles land (modules of the system) -->
+                  <span class="hero-device-dock">
+                    @for (tile of heroTiles; track tile.key) {
+                      <span class="hero-dock-chip" #heroDockChip [class.hero-dock-chip--fill]="tile.tone === 'fill'">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path [attr.d]="tile.icon"></path></svg>
+                      </span>
+                    }
+                  </span>
+                </div>
                 <div class="hero-device-screen">
                   <img
                     appMediaSlot="home.hero" mediaModule="web"
@@ -90,8 +121,6 @@
 
         <!-- About Section -->
         <section class="about-section">
-          <div class="about-glow" aria-hidden="true"></div>
-
           <div class="about-story-row">
             <div class="about-story-text">
               <h3 class="about-heading about-story-heading" [appRevealText]="t?.about?.story_heading"></h3>
