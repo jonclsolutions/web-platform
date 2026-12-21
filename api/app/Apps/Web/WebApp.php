@@ -200,6 +200,8 @@ final class WebApp extends AppManifest
         'home.story_1' => ['type' => 'image', 'page' => 'home', 'width' => 780, 'height' => 1040, 'widths' => [400, 780], 'default' => 'assets/images/home/graphs_1.png'],
         'home.story_2' => ['type' => 'image', 'page' => 'home', 'width' => 780, 'height' => 1040, 'widths' => [400, 780], 'default' => 'assets/images/home/stats_1.png'],
         'home.demo_video' => ['type' => 'video', 'page' => 'home', 'width' => 1280, 'height' => 720, 'default' => null],
+        // the admin screenshot of the Services hero (over the code card; by default the dark Shop overview)
+        'services.hero' => ['type' => 'image', 'page' => 'services', 'width' => 1600, 'height' => 971, 'widths' => [800, 1600], 'crop' => 'top', 'lossless' => true, 'default' => 'assets/images/services/services-hero-shop-1600.webp'],
         'services.main' => ['type' => 'image', 'page' => 'services', 'width' => 1600, 'height' => 700, 'widths' => [800, 1600], 'default' => 'assets/images/services/services-main.svg'],
         // the illustrations of the 5 cooperation steps and of the 8 development steps (320:280, shown 220 px wide; 640 = 2x / 3x on phones)
         'services.cooperation_1' => ['type' => 'image', 'page' => 'services', 'width' => 640, 'height' => 560, 'widths' => [320, 640], 'default' => 'assets/images/services/cooperation/step-1.svg'],
@@ -218,9 +220,9 @@ final class WebApp extends AppManifest
         // About us: the picture beside "Kdo jsme" (4:3) - a plain yellow placeholder until a photo is uploaded
         'about.story' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-story.svg'],
         // About us: one picture beside each of the 3 services of "Co děláme" (4:3, yellow placeholder)
-        'about.service_1' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-service.svg'],
-        'about.service_2' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-service.svg'],
-        'about.service_3' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-service.svg'],
+        'about.service_1' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-service-1.svg'],
+        'about.service_2' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-service-2.svg'],
+        'about.service_3' => ['type' => 'image', 'page' => 'about', 'width' => 1200, 'height' => 900, 'widths' => [600, 1200], 'default' => 'assets/images/about/about-service-3.svg'],
     ];
 
     /** @description See AppManifest::mediaSlots(). */

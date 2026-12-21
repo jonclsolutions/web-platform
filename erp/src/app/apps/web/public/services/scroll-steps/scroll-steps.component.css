@@ -29,6 +29,11 @@
   display: block;
 }
 
+/* Phones: the section space of the page (theme.css sets the desktop 96px on this host) */
+@media (max-width: 600px) {
+  :host { --section-y: 64px; }
+}
+
 .steps-path {
   position: relative;
   max-width: 1040px;

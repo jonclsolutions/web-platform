@@ -223,8 +223,8 @@ describe('SettingsComponent', () => {
     /**
      * @description Saving the company tab sends the stored values of the other tabs - the unsaved
      *   brand edit stays only in the form (and its tab stays dirty); no reload, one mark, no dialog.
-     * @input  name 'New', Czech tagline 'Typed' (brand); saveTab('company')
-     * @output PUT body company_name 'New', brand_tagline_i18n cz 'Tag' (stored); afterwards company
+     * @input  name 'New', company name ' Joncl ', Czech tagline 'Typed' (brand); saveTab('company')
+     * @output PUT body company_name 'New', brand_name 'Joncl' (trimmed), brand_tagline_i18n cz 'Tag' (stored); afterwards company
      *   clean, brand dirty, tagline still 'Typed'; GET legal/config not repeated; savedTab 'company';
      *   no success alert; no copyright / footer text in the body
      */
@@ -232,11 +232,12 @@ describe('SettingsComponent', () => {
       init();
       (ctx.dataHandler as any).get.calls.reset();
       component.settings.company_name = 'New';
+      component.settings.brand_name = ' Joncl ';
       component.settings.brand_tagline_i18n['cz'] = 'Typed';
       component.saveTab('company');
       const [url, body] = put().calls.mostRecent().args;
       expect(url).toBe('legal/config/settings');
-      expect(body).toEqual(jasmine.objectContaining({ company_name: 'New', brand_tagline_i18n: { cz: 'Tag', en: '' }, google_analytics_id: null }));
+      expect(body).toEqual(jasmine.objectContaining({ company_name: 'New', brand_name: 'Joncl', brand_tagline_i18n: { cz: 'Tag', en: '' }, google_analytics_id: null }));
       expect([body.footer_text, body.footer_text_i18n, body.copyright_text_i18n]).toEqual([undefined, undefined, undefined]);
       expect([component.tabDirty('company'), component.tabDirty('brand')]).toEqual([false, true]);
       expect(component.settings.brand_tagline_i18n['cz']).toBe('Typed');

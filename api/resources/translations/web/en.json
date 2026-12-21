@@ -100,6 +100,76 @@
     "services": {
         "header_1_text": "Custom software development",
         "hero_sub": "We create web, desktop and mobile applications tailored exactly to your needs.",
+        "hero_cta": "Request a quote",
+        "hero_more": "How we work",
+        "devices": {
+            "label": "Devices",
+            "mobile": "Mobile",
+            "tablet": "Tablet",
+            "desktop": "Desktop"
+        },
+        "offer": {
+            "header": "What we build for you",
+            "lead": "Websites, web systems, desktop and mobile applications – and an audit of what you already have.",
+            "hub": "Our services",
+            "more": "What the project includes",
+            "tags": {
+                "web-presentation": ["Company website", "Landing page", "Portfolio"],
+                "web-app": ["E-shop", "Portal", "CRM", "Internal system"],
+                "desktop": ["Windows", "macOS", "Linux"],
+                "mobile": ["iOS", "Android", "Cross-platform"],
+                "audit": ["Risks", "Weak points", "Steps to improve"]
+            }
+        },
+        "more": {
+            "proof": {
+                "header": "Examples of our work",
+                "lead": "Selected completed projects – find more under References.",
+                "all": "All references",
+                "quotes": []
+            },
+            "prices": {
+                "header": "Indicative price and timeline",
+                "lead": "We always set the exact price after a consultation, based on the scope.",
+                "from": "from",
+                "time": "usually",
+                "pay_title": "How payments work",
+                "pay_steps": []
+            },
+            "care": {
+                "header": "Monitoring and maintenance",
+                "name": "Application monitoring and maintenance",
+                "text": "When your application is connected to our JS Servers monitoring, we watch its status around the clock and learn about a problem right away.",
+                "points": [
+                    "After every status check the application sends a secured report to our monitoring",
+                    "When the application is silent for 30 minutes or a check fails, we get an alert",
+                    "Status overview for the last 7 days",
+                    "Maintenance and updates of the application",
+                    "Technical data only – we never connect to your server"
+                ],
+                "button": "Arrange monitoring"
+            },
+            "faq": {
+                "header": "Questions about working together",
+                "items": []
+            },
+            "team": {
+                "header": "Who you work with and on what",
+                "text": "Who we are and how we work is on the About us page. We build on proven technologies with long-term support.",
+                "button": "About us",
+                "tech_label": "Technologies",
+                "layers": {
+                    "ui": "Interfaces",
+                    "backend": "Backend and API",
+                    "data": "Data",
+                    "ops": "Operations and platforms",
+                    "monitoring": "Monitoring"
+                },
+                "count_tech": "technologies",
+                "count_layers": "layers",
+                "own": "own solution"
+            }
+        },
         "info_header": "Software that fits your business",
         "info_header_2": "How software development works",
         "show_projects_header": "Take a look at our completed projects.",
@@ -314,6 +384,8 @@
         "sys_features": {
             "header": "What our systems include",
             "lead": "We build every system with an emphasis on security, performance and long-term sustainability. Here's what you get as standard.",
+            "hub": "Your system",
+            "hub_note": "All included as standard",
             "demo_video_label": "Admin interface demo",
             "demo_video_placeholder": "Video coming soon",
             "demo_video_expand": "Enlarge video",

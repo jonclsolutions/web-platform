@@ -428,6 +428,7 @@ final class TestSchema
         Schema::create('legal_site_settings', function (Blueprint $t) {
             $t->increments('id');
             $t->string('company_name');
+            $t->string('brand_name')->nullable();
             $t->string('ico', 20)->nullable();
             $t->string('dic', 20)->nullable();
             $t->string('google_analytics_id', 20)->nullable();

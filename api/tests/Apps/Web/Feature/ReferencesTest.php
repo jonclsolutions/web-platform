@@ -64,6 +64,7 @@ class ReferencesTest extends TestCase
         $category->up();
         // The author of a record (issue #82) - the real migration after the recreated tables.
         (require app_path('Apps/Web/Database/Migrations/2026_12_03_000001_add_authorship_to_web_records.php'))->up();
+        (require app_path('Apps/Web/Database/Migrations/2026_12_21_000000_web_references_featured.php'))->up();
     }
 
     /**
@@ -275,8 +276,34 @@ class ReferencesTest extends TestCase
         $response = $this->getJson('/api/public/web/references')->assertOk();
         $row = $response->json('data.0');
         $this->assertCount(1, $response->json('data'));
-        $this->assertSame(['id', 'category', 'duration', 'client', 'image', 'name', 'size', 'role', 'description', 'result', 'features', 'stack'], array_keys($row));
+        $this->assertSame(['id', 'category', 'duration', 'client', 'featured', 'image', 'name', 'size', 'role', 'description', 'result', 'features', 'stack'], array_keys($row));
         $this->assertStringContainsString('"size":{}', $response->getContent());
+    }
+
+    /**
+     * @description Highlighting: a saved reference keeps its flag, the public list sends it, at
+     *   most 3 highlighted ones (a 4th is a 422 and nothing changes), an older client without
+     *   the field saves false.
+     * @input PUT 3 highlighted + 1 not; GET public; PUT 4 highlighted; PUT without is_featured.
+     * @output admin is_featured [true, true, true, false]; public featured the same; 422
+     *   'references' with the flags unchanged; then all false.
+     */
+    public function test_highlights_at_most_three_references(): void
+    {
+        $this->signIn($this->userWith(['web-edit-website-update']));
+        $rows = array_map(fn (int $i) => $this->reference(['name_i18n' => ['cz' => "P{$i}"], 'is_featured' => $i < 3]), range(0, 3));
+        $saved = $this->putJson('/api/web/references', ['references' => $rows])->assertOk()->json('data');
+        $this->assertSame([true, true, true, false], array_column($saved, 'is_featured'));
+        $this->assertSame([true, true, true, false], array_column($this->getJson('/api/public/web/references')->json('data'), 'featured'));
+
+        $all = array_map(fn (array $row) => array_merge($row, ['is_featured' => true]), $this->asPayload($saved));
+        $this->putJson('/api/web/references', ['references' => $all])
+            ->assertStatus(422)->assertJsonValidationErrors(['references']);
+        $this->assertSame(3, WebReference::where('is_featured', true)->count());
+
+        $old = array_map(function (array $row) { unset($row['is_featured']); return $row; }, $this->asPayload($saved));
+        $this->putJson('/api/web/references', ['references' => $old])->assertOk();
+        $this->assertSame(0, WebReference::where('is_featured', true)->count());
     }
 
     /**

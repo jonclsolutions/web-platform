@@ -6,8 +6,8 @@
  * @created 2026
  * @description Unit tests of ReferencesComponent: project cards from public/web/references in the
  *   current language (missing text placeholder, optional fields hidden, plain text), the image
- *   layout (one column of key features + image) and expanding a card (kept over a language
- *   switch).
+ *   layout (one column of key features + image), expanding a card (kept over a language
+ *   switch) and opening a project from the address (?project=<id>).
  * @dependencies
  * - createPublicPageContext (translations, language, PublicDataService stub).
  */
@@ -16,6 +16,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { ReferencesComponent } from './references.component';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { PublicPageContext, createPublicPageContext } from '../../../../../testing/public-test-helpers';
 
 describe('ReferencesComponent', () => {
@@ -123,5 +124,33 @@ describe('ReferencesComponent', () => {
     expect(items[1].querySelector('.ref-description')!.nextElementSibling!.classList).toContain('ref-result');
     expect(terms(items[1])).toEqual(['Our role']);
     expect(items[1].querySelector('.ref-chip')).toBeNull();
+  });
+
+  /**
+   * @description `?project=<id>` (a card of the Services page) opens that project, scrolls to it and
+   *   focuses its button; an invalid value opens nothing.
+   * @input query project=7; then project=abc.
+   * @output Beta open, Alfa closed, focus on ref-trigger-7, scrollIntoView called; then none open.
+   */
+  it('opens the project of the address', async () => {
+    const open = async (project: string) => {
+      TestBed.resetTestingModule();
+      const route = { snapshot: { data: {}, parent: null, paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({ project }) } };
+      TestBed.configureTestingModule({ imports: [ReferencesComponent], providers: [...ctx.providers, { provide: ActivatedRoute, useValue: route }] });
+      const page = TestBed.createComponent(ReferencesComponent);
+      document.body.appendChild(page.nativeElement);
+      page.detectChanges();
+      await new Promise(resolve => setTimeout(resolve));
+      return page;
+    };
+    const scroll = spyOn(HTMLElement.prototype, 'scrollIntoView');
+    const page = await open('7');
+    expect(page.componentInstance.projects.map(p => p.isActive)).toEqual([false, true]);
+    expect(scroll).toHaveBeenCalled();
+    expect(document.activeElement?.id).toBe('ref-trigger-7');
+    page.nativeElement.remove();
+    const wrong = await open('abc');
+    expect(wrong.componentInstance.projects.some(p => p.isActive)).toBeFalse();
+    wrong.nativeElement.remove();
   });
 });

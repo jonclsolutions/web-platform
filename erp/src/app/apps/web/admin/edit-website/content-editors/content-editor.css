@@ -310,6 +310,13 @@
   border-color: var(--color-zinc-200);
 }
 
+/* highlighted on the Services page (reference) - neutral dark, next to the shown / hidden badge */
+.ce-status--featured {
+  color: var(--color-zinc-700);
+  background: var(--color-zinc-50);
+  border-color: var(--color-zinc-300);
+}
+
 .ce-entry-actions {
   display: flex;
   align-items: center;

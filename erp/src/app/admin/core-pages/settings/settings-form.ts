@@ -24,7 +24,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = ['company', 'brand', 'socia
 
 /** Value fields of SiteSetting a tab edits (the logo of the brand tab is a file - checked apart). */
 export const TAB_FIELDS: Readonly<Record<SettingsTab, readonly (keyof SiteSetting)[]>> = {
-  company: ['company_name', 'ico', 'dic', 'contact_email', 'contact_phone', 'address'],
+  company: ['company_name', 'brand_name', 'ico', 'dic', 'contact_email', 'contact_phone', 'address'],
   brand: ['brand_tagline_i18n'],
   social: ['google_analytics_id'],
 };

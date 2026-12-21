@@ -20,7 +20,7 @@
                   text in .footer-brand-name, so the image is hidden from assistive technology.
     @usage: <img [src]="logo_big"> – `logo_big` is a string property of PublicFooterComponent
             holding the URL of the SVG logo (e.g. 'assets/images/logo_big.svg').
-    @note: width/height attributes match the SVG intrinsic ratio (796 × 200) so the browser
+    @note: width/height attributes match the SVG intrinsic ratio (776 × 200) so the browser
            reserves space before the file loads (no layout shift / CLS). Loaded lazily because
            the footer is always below the fold.
   -->
@@ -31,7 +31,7 @@
         class="footer-logo-img"
         alt=""
         aria-hidden="true"
-        width="796"
+        width="776"
         height="200"
         loading="lazy"
         decoding="async"

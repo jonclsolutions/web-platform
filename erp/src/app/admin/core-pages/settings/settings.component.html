@@ -113,15 +113,32 @@
                 <div class="ws-field">
                   <label class="ws-label" for="settings-company-name">{{ strings.field_company_name }}</label>
                   <input id="settings-company-name" class="ws-input" type="text" [(ngModel)]="settings.company_name"
-                         name="company_name" autocomplete="organization" required
+                         name="company_name" autocomplete="organization" required maxlength="255"
+                         aria-describedby="settings-names-note"
                          [placeholder]="strings.field_company_name_placeholder">
                 </div>
+
+                <div class="ws-field">
+                  <label class="ws-label" for="settings-brand-name">{{ strings.field_brand_name }}</label>
+                  <input id="settings-brand-name" class="ws-input" type="text" [(ngModel)]="settings.brand_name"
+                         name="brand_name" maxlength="255" aria-describedby="settings-names-note"
+                         [placeholder]="strings.field_brand_name_placeholder">
+                </div>
+
+                <p class="ws-fields-note ws-field-full ws-names-note" id="settings-names-note">{{ strings.names_note }}</p>
 
                 <div class="ws-field">
                   <label class="ws-label" for="settings-contact-email">{{ strings.field_email }}</label>
                   <input id="settings-contact-email" class="ws-input" type="email" [(ngModel)]="settings.contact_email"
                          name="contact_email" autocomplete="email" inputmode="email" required
                          [placeholder]="strings.field_email_placeholder">
+                </div>
+
+                <div class="ws-field" [class.ws-field--off]="!isFieldOn('contact_phone')">
+                  <ng-container *ngTemplateOutlet="toggleLabel; context: { field: 'contact_phone', label: strings.field_phone }"></ng-container>
+                  <input class="ws-input" type="tel" [(ngModel)]="settings.contact_phone" name="contact_phone"
+                         aria-labelledby="settings-label-contact_phone" autocomplete="tel"
+                         [disabled]="!isFieldOn('contact_phone')" [placeholder]="strings.field_phone_placeholder">
                 </div>
 
                 <div class="ws-field" [class.ws-field--off]="!isFieldOn('ico')">
@@ -136,13 +153,6 @@
                   <input class="ws-input" type="text" [(ngModel)]="settings.dic" name="dic"
                          aria-labelledby="settings-label-dic"
                          [disabled]="!isFieldOn('dic')" [placeholder]="strings.field_dic_placeholder">
-                </div>
-
-                <div class="ws-field" [class.ws-field--off]="!isFieldOn('contact_phone')">
-                  <ng-container *ngTemplateOutlet="toggleLabel; context: { field: 'contact_phone', label: strings.field_phone }"></ng-container>
-                  <input class="ws-input" type="tel" [(ngModel)]="settings.contact_phone" name="contact_phone"
-                         aria-labelledby="settings-label-contact_phone" autocomplete="tel"
-                         [disabled]="!isFieldOn('contact_phone')" [placeholder]="strings.field_phone_placeholder">
                 </div>
 
                 <div class="ws-field ws-field-full" [class.ws-field--off]="!isFieldOn('address')">

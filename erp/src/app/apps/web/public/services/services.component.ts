@@ -20,12 +20,20 @@ import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ScrollEffectDirective } from '../motion/scroll-effect.directive';
 import { MediaSlotDirective } from '../../../../public/media/media-slot.directive';
 import { ScrollStep, ScrollStepsComponent } from './scroll-steps/scroll-steps.component';
+import { ServicesMapComponent, ServiceItem } from './services-map/services-map.component';
+import { ServicesMoreComponent } from './services-more/services-more.component';
+import { WebIconName } from '../components/web-icon/web-icon.component';
 
 /** Keys of the development steps (texts `services.steps.<key>_title` / `_text`), in order. */
 export const STEP_KEYS = ['analysis', 'design', 'development', 'integration', 'testing', 'launch', 'handover', 'support'] as const;
 
 /** Number of cooperation steps (texts `services.colab.item_<n>.header` / `.text`). */
 export const COOPERATION_COUNT = 5;
+
+/** Icon of each project type in the service tree (scope table package ids). */
+const OFFER_ICONS: Record<string, WebIconName> = {
+  'web-presentation': 'globe', 'web-app': 'layout', desktop: 'monitor', mobile: 'smartphone',
+};
 
 export interface PricingPackage {
   id: string;
@@ -53,7 +61,7 @@ export interface PricingMatrix {
 @Component({
   selector: 'app-main-content',
   standalone: true,
-  imports: [CommonModule, RouterModule, RevealDirective, RevealTextDirective, ScrollEffectDirective, MediaSlotDirective, ScrollStepsComponent],
+  imports: [CommonModule, RouterModule, RevealDirective, RevealTextDirective, ScrollEffectDirective, MediaSlotDirective, ScrollStepsComponent, ServicesMapComponent, ServicesMoreComponent],
   templateUrl: './services.component.html',
   styleUrls: ['../shared-styles/theme.css', '../shared-styles/animations.css', '../shared-styles/cta.css', '../shared-styles/faq-list.css', '../shared-styles/content-page.css', './services.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,10 +77,15 @@ smoke: string = 'assets/images/backgrounds/smoke-cropped.svg';
 
 services_main: string = "assets/images/services/services-main.svg";
 
+  /** Default admin screenshot of the hero (media slot services.hero can replace it). */
+  readonly hero_shot = 'assets/images/services/services-hero-shop-1600.webp';
+
   /** The 8 steps of "How software development works" (texts t.steps.*), built with the texts. */
   steps: ScrollStep[] = [];
   /** The cooperation steps (texts t.colab.item_1-5), above the development steps. */
   cooperationSteps: ScrollStep[] = [];
+  /** The services of the tree under the devices (built with the texts). */
+  offerItems: ServiceItem[] = [];
 
 /**
  * @description Builds both step paths from the translations: the cooperation (`services.colab`)
@@ -88,6 +101,7 @@ protected override onTranslationsLoaded(): void {
     title: texts[`${key}_title`] ?? '',
     text: texts[`${key}_text`] ?? '',
   }));
+  this.offerItems = this.buildOffer();
   this.cooperationSteps = Array.from({ length: COOPERATION_COUNT }, (_v, i) => {
     const item = this.t?.colab?.[`item_${i + 1}`];
     return {
@@ -100,6 +114,44 @@ protected override onTranslationsLoaded(): void {
     };
   });
 }
+
+  /**
+   * @description The services of the tree: the 4 project types of the scope table (name,
+   *   description; "includes" = its rows that the type has - "label (value)" where it depends) and
+   *   the system audit (texts of the consultation card, its button); the tags of each from
+   *   t.offer.tags[key] (what it is / platforms, taken from its description).
+   * @returns The services in the order of the chips ([] while the texts are missing).
+   */
+  private buildOffer(): ServiceItem[] {
+    const features = this.pricingFeatures;
+    const tags = (key: string): string[] => {
+      const list = this.t?.offer?.tags?.[key];
+      return Array.isArray(list) ? list.filter((tag: unknown): tag is string => typeof tag === 'string' && !!tag) : [];
+    };
+    const includes = (id: string) => features.flatMap(row => {
+      const value = row.values?.[id];
+      if (value === true) return [row.label];
+      return typeof value === 'string' && value ? [`${row.label} (${value})`] : [];
+    });
+    const items: ServiceItem[] = this.pricingPackages
+      .filter(pkg => OFFER_ICONS[pkg.id])
+      .map(pkg => ({
+        key: pkg.id,
+        icon: OFFER_ICONS[pkg.id],
+        name: pkg.name,
+        description: pkg.description ?? '',
+        includes: includes(pkg.id),
+        tags: tags(pkg.id),
+      }));
+    const audit = this.t?.consultation;
+    if (audit?.audit_header) {
+      items.push({
+        key: 'audit', icon: 'search', name: audit.audit_header, description: audit.audit_text ?? '',
+        includes: [], tags: tags('audit'), cta: { label: audit.audit_button ?? '', type: 'audit' },
+      });
+    }
+    return items;
+  }
 
   get pricingPackages(): PricingPackage[] {
     return this.t?.pricing?.packages ?? [];
@@ -118,5 +170,18 @@ protected override onTranslationsLoaded(): void {
   toggleTooltip(key: string): void {
     this.activeTooltipKey = this.activeTooltipKey === key ? null : key;
     this.cdr.markForCheck();
+  }
+
+  /**
+   * @description "How we work" in the hero: scrolls to the cooperation steps (smooth, or at once
+   *   when the visitor asks for less motion) without a router navigation.
+   * @param event The click (its default jump is prevented).
+   */
+  scrollToCooperation(event: Event): void {
+    event.preventDefault();
+    const target = typeof document === 'undefined' ? null : document.getElementById('svc-cooperation');
+    if (!target) return;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }
 }

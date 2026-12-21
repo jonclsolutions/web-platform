@@ -109,7 +109,8 @@ describe('AboutUsComponent', () => {
     expect(img.getAttribute(MEDIA_SLOT_ATTRIBUTE)).toBe('web:about.story');
     const services = Array.from(root.querySelectorAll('.about-service-media img'));
     expect(services.map(el => el.getAttribute(MEDIA_SLOT_ATTRIBUTE))).toEqual(['web:about.service_1', 'web:about.service_2', 'web:about.service_3']);
-    expect(services.every(el => el.getAttribute('src') === 'assets/images/about/about-service.svg' && el.getAttribute('alt') === '')).toBeTrue();
+    expect(services.map(el => el.getAttribute('src'))).toEqual([1, 2, 3].map(n => `assets/images/about/about-service-${n}.svg`));
+    expect(services.every(el => el.getAttribute('alt') === '')).toBeTrue();
 
     const nums = Array.from(root.querySelectorAll('.about-stat-num'));
     expect(nums.map(n => n.textContent)).toEqual(['4', '3', '6']);

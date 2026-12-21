@@ -100,6 +100,76 @@
     "services": {
         "header_1_text": "Tworzenie oprogramowania na zamówienie",
         "hero_sub": "Tworzymy aplikacje webowe, desktopowe i mobilne dokładnie według Twoich potrzeb.",
+        "hero_cta": "Niezobowiązujące zapytanie",
+        "hero_more": "Jak pracujemy",
+        "devices": {
+            "label": "Urządzenia",
+            "mobile": "Telefon",
+            "tablet": "Tablet",
+            "desktop": "Komputer"
+        },
+        "offer": {
+            "header": "Co dla Ciebie tworzymy",
+            "lead": "Strony, systemy webowe, aplikacje desktopowe i mobilne – oraz audyt tego, co już masz.",
+            "hub": "Nasze usługi",
+            "more": "Co obejmuje projekt",
+            "tags": {
+                "web-presentation": ["Strona firmowa", "Landing page", "Portfolio"],
+                "web-app": ["Sklep internetowy", "Portal", "CRM", "System wewnętrzny"],
+                "desktop": ["Windows", "macOS", "Linux"],
+                "mobile": ["iOS", "Android", "Wieloplatformowa"],
+                "audit": ["Ryzyka", "Słabe punkty", "Kroki usprawnień"]
+            }
+        },
+        "more": {
+            "proof": {
+                "header": "Przykłady naszej pracy",
+                "lead": "Wybrane zrealizowane projekty – więcej znajdziesz w sekcji Realizacje.",
+                "all": "Wszystkie realizacje",
+                "quotes": []
+            },
+            "prices": {
+                "header": "Orientacyjna cena i czas realizacji",
+                "lead": "Dokładną cenę zawsze ustalamy po konsultacji, w zależności od zakresu.",
+                "from": "od",
+                "time": "zwykle",
+                "pay_title": "Jak wygląda płatność",
+                "pay_steps": []
+            },
+            "care": {
+                "header": "Monitoring i utrzymanie",
+                "name": "Monitoring i utrzymanie aplikacji",
+                "text": "Gdy Twoja aplikacja jest podłączona do naszego monitoringu JS Servers, pilnujemy jej stanu przez całą dobę i od razu dowiadujemy się o problemie.",
+                "points": [
+                    "Po każdej kontroli stanu aplikacja wysyła zabezpieczony raport do naszego monitoringu",
+                    "Gdy aplikacja nie odezwie się przez 30 minut lub kontrola się nie powiedzie, dostajemy powiadomienie",
+                    "Przegląd stanu z ostatnich 7 dni",
+                    "Utrzymanie i aktualizacje aplikacji",
+                    "Tylko dane techniczne – nie łączymy się z Twoim serwerem"
+                ],
+                "button": "Umów monitoring"
+            },
+            "faq": {
+                "header": "Częste pytania o współpracę",
+                "items": []
+            },
+            "team": {
+                "header": "Z kim i na czym pracujesz",
+                "text": "Kim jesteśmy i jak pracujemy, znajdziesz na stronie O nas. Budujemy na sprawdzonych technologiach z długoterminowym wsparciem.",
+                "button": "O nas",
+                "tech_label": "Technologie",
+                "layers": {
+                    "ui": "Interfejsy",
+                    "backend": "Backend i API",
+                    "data": "Dane",
+                    "ops": "Utrzymanie i platformy",
+                    "monitoring": "Monitoring"
+                },
+                "count_tech": "technologii",
+                "count_layers": "warstw",
+                "own": "własne rozwiązanie"
+            }
+        },
         "info_header": "Oprogramowanie dopasowane do Twojego biznesu",
         "info_header_2": "Jak przebiega tworzenie oprogramowania",
         "show_projects_header": "Zobacz zrealizowane projekty.",
@@ -314,6 +384,8 @@
         "sys_features": {
             "header": "Co zawierają nasze systemy",
             "lead": "Każdy system budujemy z naciskiem na bezpieczeństwo, wydajność i długoterminową trwałość. Oto, co otrzymujesz w standardzie.",
+            "hub": "Twój system",
+            "hub_note": "Wszystko w standardzie",
             "demo_video_label": "Prezentacja panelu administracyjnego",
             "demo_video_placeholder": "Wideo będzie wkrótce dostępne",
             "demo_video_expand": "Powiększ wideo",

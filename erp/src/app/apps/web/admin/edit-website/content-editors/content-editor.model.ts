@@ -96,6 +96,8 @@ export interface ReferenceDraft {
   duration: string;
   client: string;
   is_active: boolean;
+  /** Highlighted on the Services page ("Examples of our work"; at most MAX_FEATURED). */
+  is_featured: boolean;
   name_i18n: I18nText;
   size_i18n: I18nText;
   role_i18n: I18nText;

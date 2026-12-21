@@ -1,6 +1,144 @@
 {
     "unreleased": [
         {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "Home: the turned pictures next to the story texts have no lime glow any more (only a dark shadow)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "About us: Why we started shows a silhouette of a team instead of the yellow placeholder (to be replaced by a real photo in the admin) and has no lime glow."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "About us: the pictures of What we do have no lime glow and no light edge at the corners any more."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "About us: What we do has its own illustrations (web systems, audit, optimisation) in the style of the Services steps instead of the yellow placeholders; they can still be replaced in the admin."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "About us: the pictures of What we do are joined by a thin circuit line with pads; it draws itself once and a short lime pulse runs along it now and then (no motion when reduced motion is on)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the devices picture shows the same app on a phone, a tablet and a desktop side by side, joined by a dashed line, with translated labels under them."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the screenshots of the administration were taken again with demo data up to today, so the charts end growing."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the hero shows the e-shop overview of the administration (the project portal is already on the home page)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: in the devices picture the small text of the screens is shown as clean blocks (headings, numbers and charts stay), so it no longer looks pixelated."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the pictures of the devices and of the hero show real screens of the dark administration (overviews with demo data) instead of the light welcome page."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: new hero - title with a quote request and a link to how we work, next to it a code card that writes itself and an admin screenshot (replaceable in the admin as an image of the page)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Footer: the big JONCL SOLUTIONS logo is a little lighter."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: a project card in Examples of our work opens that project directly on the References page."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: monitoring, consultation and the technologies now share the page width and edges of the scope table; the consultation cards look like the other cards."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the technologies are a full-width band with big logos in the background, counted figures and a new Monitoring layer with our own JS Servers."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the team block is one card with the technologies sorted by layer (interfaces, backend and API, data, operations and platforms) and clearly visible logos in the accent colour."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "admin",
+            "text": "References: new checkbox Highlight on the Services page - at most 3 highlighted references are shown in Examples of our work on /services."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services: the same space between all sections (also on phones), only highlighted references in Examples of our work, no small headings above the new blocks, a smartphone icon for mobile apps."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Services: examples of our work (latest projects), application monitoring and maintenance (JS Servers), team and technologies and the closing call to action; prices, quotes and questions appear once their texts are filled in."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Services: under the devices a service tree - Our services branches into web presentation, web app, desktop and mobile app and system audit; the chosen chip opens its detail (web app at first) with what the project includes."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page, What our systems contain: a system map - the chip Your system in the middle joined to the 8 feature cards by dashed branches that draw themselves row by row; on narrow screens a tree under the chip."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Big logo (footers, sign-in and maintenance pages): both N are as wide as the other letters, so JONCL stands exactly over SOLUT on one grid."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Company profile: two names - the registered name (footers, legal documents, billing details) and the company name customers know (e-mail heading and subject, Contact page, tab title, search engines); empty = the registered name."
+        },
+        {
             "type": "changed",
             "area": "web",
             "part": "public",

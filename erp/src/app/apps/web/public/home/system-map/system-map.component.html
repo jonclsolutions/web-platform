@@ -1,0 +1,44 @@
+<!--
+    @file: system-map.component.html
+    @path: /src/app/apps/web/public/home/system-map/system-map.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The system map - the branches (decorative, aria-hidden: dashed paths drawn through
+        a mask, a dot at the end of each), the lime chip "Your system" and the list of the 8 standard
+        features (icon, label, description). SystemMapComponent measures and draws the branches.
+-->
+<div class="map" #wrap>
+  <svg class="map-lines" aria-hidden="true" focusable="false">
+    <defs>
+      <mask [attr.id]="maskId" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000">
+        @for (feature of features; track feature.key) {
+          <path class="map-reveal" #reveal></path>
+        }
+      </mask>
+    </defs>
+    <g [attr.mask]="'url(#' + maskId + ')'">
+      @for (feature of features; track feature.key) {
+        <path class="map-branch" #branch></path>
+      }
+    </g>
+    @for (feature of features; track feature.key) {
+      <circle class="map-end" r="3.5" #end></circle>
+    }
+  </svg>
+
+  <div class="map-hub">
+    <span class="map-hub-chip" #hubChip><app-web-icon name="layout" [size]="16"></app-web-icon>{{ plain('hub') }}</span>
+    <span class="map-hub-note">{{ plain('hub_note') }}</span>
+  </div>
+
+  <ul class="map-list">
+    @for (feature of features; track feature.key) {
+      <li class="map-card" [class.map-card--right]="feature.side === 'right'" #card>
+        <span class="map-card-icon"><app-web-icon [name]="feature.icon" [size]="18"></app-web-icon></span>
+        <h3 class="map-card-label">{{ text(feature.key, 'label') }}</h3>
+        <p class="map-card-desc">{{ text(feature.key, 'desc') }}</p>
+      </li>
+    }
+  </ul>
+</div>

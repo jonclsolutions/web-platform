@@ -13,6 +13,7 @@
  *   key features in one column with the image next to them (under them on a narrow screen).
  *   Detail since 2026-12: the result right after the description; category and scope are no
  *   longer shown (they repeat the name and the description); role + technologies as chips.
+ *   `?project=<id>` (cards of the Services page) opens that project and scrolls to it once.
  * @dependencies
  * - BasePublicComponent (translations, current language), WebContentService (the projects),
  *   PublicDataService (URL of the image).
@@ -23,7 +24,7 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { combineLatest } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { RouterModule } from '../web-providers';
+import { RouterModule, ActivatedRoute } from '../web-providers';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { WebContentService, localizedText, optionalText } from '../web-content.service';
 import { RevealDirective } from '../motion/reveal.directive';
@@ -66,6 +67,9 @@ export class ReferencesComponent extends BasePublicComponent {
   projects: ReferenceView[] = [];
 
   private readonly webContent = inject(WebContentService);
+  /** Project to open from the address (`?project=<id>`, a card on the Services page); null = none,
+   *  used once, the first time the projects are loaded. */
+  private openFromUrl: number | null = ReferencesComponent.projectId(inject(ActivatedRoute, { optional: true })?.snapshot?.queryParamMap?.get('project'));
 
   /** @description Loads the projects and follows the current language (expanded ones stay expanded). */
   protected override onInit(): void {
@@ -87,9 +91,10 @@ export class ReferencesComponent extends BasePublicComponent {
           stack: (reference.stack ?? []).map(layer => ({ label: localizedText(layer.label, lang), value: localizedText(layer.value, lang) })),
           stackChips: ReferencesComponent.chips((reference.stack ?? []).map(layer => optionalText(layer.value, lang))),
           image: reference.image ? this.publicDataService.getStorageUrl(reference.image) : null,
-          isActive: open.has(reference.id),
+          isActive: open.has(reference.id) || reference.id === this.openFromUrl,
         }));
         this.cdr.markForCheck();
+        this.revealFromUrl();
       });
   }
 
@@ -107,6 +112,33 @@ export class ReferencesComponent extends BasePublicComponent {
       }
     }
     return out;
+  }
+
+  /**
+   * @description Id of the project of the address.
+   * @param value The `project` query parameter.
+   * @returns A positive whole number, otherwise null (anything else is ignored).
+   */
+  static projectId(value: string | null | undefined): number | null {
+    return value && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : null;
+  }
+
+  /**
+   * @description After the first load with `?project=<id>`: scrolls to the opened project (after
+   *   its render) and moves the focus to its button, so a keyboard user continues there; then
+   *   forgets the id (a language switch does not scroll again). An unknown id does nothing.
+   */
+  private revealFromUrl(): void {
+    const id = this.openFromUrl;
+    if (id === null || !this.projects.some(project => project.id === id)) return;
+    this.openFromUrl = null;
+    setTimeout(() => {
+      const trigger = typeof document === 'undefined' ? null : document.getElementById('ref-trigger-' + id);
+      if (!trigger) return;
+      const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      trigger.closest('.ref-item')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      trigger.focus({ preventScroll: true });
+    });
   }
 
   toggleProject(project: ReferenceView): void {

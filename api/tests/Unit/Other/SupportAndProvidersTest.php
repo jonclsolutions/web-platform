@@ -30,18 +30,29 @@ use Tests\TestCase;
 class SupportAndProvidersTest extends TestCase
 {
     /**
-     * @description Without settings the footer uses the app name; with settings the company
-     *   name, e-mail and phone.
-     * @input No legal_site_settings row (APP_NAME 'RPSW'); then a row of Acme.
-     * @output {RPSW, null, null}; {Acme s.r.o., info@acme.cz, +420 123}.
+     * @description Without settings the e-mails use the app name; with settings the heading uses
+     *   the company name customers know (or the registered name when it is empty), the footer the
+     *   registered name, plus e-mail and phone.
+     * @input No legal_site_settings row (APP_NAME 'RPSW'); then a row of Acme without and with a
+     *   company name 'Acme'.
+     * @output {RPSW, RPSW, null, null}; {Acme s.r.o., Acme s.r.o., info@acme.cz, +420 123};
+     *   companyName 'Acme', legalName 'Acme s.r.o.'.
      */
     public function test_company_contact_info(): void
     {
         config(['app.name' => 'RPSW']);
-        $this->assertSame(['companyName' => 'RPSW', 'contactEmail' => null, 'contactPhone' => null], CompanyContactInfo::get());
+        $this->assertSame(['companyName' => 'RPSW', 'legalName' => 'RPSW', 'contactEmail' => null, 'contactPhone' => null], CompanyContactInfo::get());
 
-        SiteSetting::create(['company_name' => 'Acme s.r.o.', 'ico' => '1', 'brand_tagline' => 't', 'contact_email' => 'info@acme.cz', 'contact_phone' => '+420 123', 'address' => 'Praha']);
-        $this->assertSame(['companyName' => 'Acme s.r.o.', 'contactEmail' => 'info@acme.cz', 'contactPhone' => '+420 123'], CompanyContactInfo::get());
+        $row = SiteSetting::create(['company_name' => 'Acme s.r.o.', 'ico' => '1', 'brand_tagline' => 't', 'contact_email' => 'info@acme.cz', 'contact_phone' => '+420 123', 'address' => 'Praha']);
+        $this->assertSame(['companyName' => 'Acme s.r.o.', 'legalName' => 'Acme s.r.o.', 'contactEmail' => 'info@acme.cz', 'contactPhone' => '+420 123'], CompanyContactInfo::get());
+
+        $row->update(['brand_name' => 'Acme']);
+        $info = CompanyContactInfo::get();
+        $this->assertSame('Acme', $info['companyName']);
+        $this->assertSame('Acme s.r.o.', $info['legalName']);
+
+        $row->update(['brand_name' => '   ']);
+        $this->assertSame('Acme s.r.o.', CompanyContactInfo::get()['companyName']);
     }
 
     /**

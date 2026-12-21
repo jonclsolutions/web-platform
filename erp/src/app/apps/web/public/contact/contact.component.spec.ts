@@ -112,9 +112,10 @@ describe('ContactComponent', () => {
    * @description How to reach us as a contact network: the company name from the settings (the
    *   translated fallback without it), the e-mail, then the form chip (a missing phone left out,
    *   the address never shown here); no vertical side label.
-   * @input Settings {} then e-mail + address + company name; network texts.
-   * @output hub 'Our team' then 'ACME'; chips [e-mail, 'Write'] with a mailto: link; same items
-   *   array while nothing changes; no .side-label.
+   * @input Settings {} then e-mail + address + registered name; then a company name; network texts.
+   * @output hub 'Our team', then 'ACME' (registered name), then 'Acme' (the company name customers
+   *   know wins); chips [e-mail, 'Write'] with a mailto: link; same items array while nothing
+   *   changes; no .side-label.
    */
   it('shows the contact network', () => {
     ctx.setTranslations({ contact: { ...contact, network: { hub: 'Our team', form: 'Write' } }, home });
@@ -129,6 +130,10 @@ describe('ContactComponent', () => {
     expect(Array.from(el.querySelectorAll('.net-chip')).map(c => c.textContent?.trim())).toEqual(['hi@acme.cz', 'Write']);
     expect(el.querySelector('a.net-chip')!.getAttribute('href')).toBe('mailto:hi@acme.cz');
     expect(component.networkItems()).toBe(component.networkItems());
+    component.settings = { ...component.settings, brand_name: 'Acme' };
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(el.querySelector('.net-hub')!.textContent?.trim()).toBe('Acme');
   });
 
   /**

@@ -56,6 +56,8 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
   readonly imageAccept = REFERENCE_IMAGE_TYPES.join(',');
 
   /** Same limits as the API (WebReferenceController). */
+  /** Highlighted references at most (the API refuses more - WebReferenceController::MAX_FEATURED). */
+  readonly MAX_FEATURED = 3;
   readonly MAX_DURATION = 50;
   readonly MAX_CLIENT = 150;
   readonly MAX_NAME = 150;
@@ -86,6 +88,7 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
         duration: typeof row?.duration === 'string' ? row.duration : '',
         client: typeof row?.client === 'string' ? row.client : '',
         is_active: row?.is_active !== false,
+        is_featured: row?.is_featured === true,
         category_i18n: this.i18nOf(row?.category_i18n),
         name_i18n: this.i18nOf(row?.name_i18n),
         size_i18n: this.i18nOf(row?.size_i18n),
@@ -99,6 +102,21 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
     });
   }
 
+  /** Number of highlighted references (the checkbox of the others locks at MAX_FEATURED). */
+  get featuredCount(): number {
+    return this.entries.filter(reference => reference.is_featured).length;
+  }
+
+  /**
+   * @description Whether the highlight checkbox of a reference is locked: no right to edit, or
+   *   MAX_FEATURED others are highlighted already (its own tick can always be removed).
+   * @param reference The reference.
+   * @returns True = disabled.
+   */
+  featuredLocked(reference: ReferenceDraft): boolean {
+    return !this.canUpdate || (!reference.is_featured && this.featuredCount >= this.MAX_FEATURED);
+  }
+
   protected toPayload(entries: ReferenceDraft[]): unknown[] {
     return entries.map(reference => ({
       id: reference.id,
@@ -106,6 +124,7 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
       duration: reference.duration,
       client: reference.client,
       is_active: reference.is_active,
+      is_featured: reference.is_featured,
       name_i18n: reference.name_i18n,
       size_i18n: reference.size_i18n,
       role_i18n: reference.role_i18n,
@@ -152,7 +171,7 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
   /** @description Adds an empty reference at the end (expanded, hidden on the website until shown). */
   addReference(): void {
     this.entries.push({
-      key: this.newKey(), id: null, duration: '', client: '', is_active: false,
+      key: this.newKey(), id: null, duration: '', client: '', is_active: false, is_featured: false,
       category_i18n: this.emptyText(), name_i18n: this.emptyText(), size_i18n: this.emptyText(), role_i18n: this.emptyText(),
       description_i18n: this.emptyText(), result_i18n: this.emptyText(),
       features: [this.featureOf({})], stack: [], open: true,

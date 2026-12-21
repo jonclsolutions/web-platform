@@ -12,7 +12,8 @@
  * references are read and saved at once - references / features / stack rows missing in the
  * request are deleted, the order of the request is the order on the website; the image is
  * uploaded / removed on its own (a saved reference only) - see storeImage(). Public: the shown
- * references only.
+ * references only. A reference can be highlighted (is_featured, at most MAX_FEATURED): the
+ * Services page shows the highlighted ones in "Examples of our work".
  * @note Texts are plain text (I18nText) - the website shows them as text, never as HTML.
  * @note Image: JPG / PNG / WebP, at most 5 MB and 8000 px per side (protection against huge
  * "decompression bomb" images); stored re-encoded by WebReferenceImage (WebP, metadata dropped).
@@ -34,6 +35,7 @@ use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class WebReferenceController extends Controller
@@ -44,6 +46,8 @@ class WebReferenceController extends Controller
     private const MAX_REFERENCES = 50;
     private const MAX_FEATURES = 30;
     private const MAX_STACK = 20;
+    /** @description Highlighted references (shown on the Services page) at most. */
+    public const MAX_FEATURED = 3;
 
     /** @description Maximum characters (per language for the texts). */
     private const MAX_DURATION = 50;
@@ -59,7 +63,7 @@ class WebReferenceController extends Controller
 
     /**
      * @description All references for the admin (also the hidden ones).
-     * @return JsonResponse { data: [{ id, category_i18n, duration, client, is_active, image, name_i18n,
+     * @return JsonResponse { data: [{ id, category_i18n, duration, client, is_active, is_featured, image, name_i18n,
      *   size_i18n, role_i18n, description_i18n, result_i18n, features: [{ id, text_i18n }],
      *   stack: [{ id, label_i18n, value_i18n }] }] }
      */
@@ -72,10 +76,11 @@ class WebReferenceController extends Controller
      * @description Saves all references: updates the sent ones (by id), creates the new ones (no
      *   id) and deletes the ones that were not sent (with their image); the same for the features
      *   and the stack rows of every reference. The image is not part of the save.
-     * @param Request $request { references: [{ id?, category_i18n, duration, client, is_active,
+     * @param Request $request { references: [{ id?, category_i18n, duration, client, is_active, is_featured?,
      *   name_i18n, size_i18n, role_i18n, description_i18n, result_i18n, features: [{ id?,
      *   text_i18n }], stack: [{ id?, label_i18n, value_i18n }] }] }
-     * @return JsonResponse The fresh references (as index()); 422 when an id does not exist any more.
+     * @return JsonResponse The fresh references (as index()); 422 when an id does not exist any more
+     *   or more than MAX_FEATURED are highlighted.
      */
     public function update(Request $request): JsonResponse
     {
@@ -86,6 +91,8 @@ class WebReferenceController extends Controller
                 'references.*.duration'   => ['nullable', 'string', 'max:' . self::MAX_DURATION],
                 'references.*.client'     => ['nullable', 'string', 'max:' . self::MAX_CLIENT],
                 'references.*.is_active'  => ['required', 'boolean'],
+                // highlighted on the Services page (an older client without it keeps false)
+                'references.*.is_featured' => ['sometimes', 'boolean'],
                 'references.*.features'      => ['present', 'array', 'max:' . self::MAX_FEATURES],
                 'references.*.features.*.id' => ['nullable', 'integer'],
                 'references.*.stack'         => ['present', 'array', 'max:' . self::MAX_STACK],
@@ -103,6 +110,12 @@ class WebReferenceController extends Controller
         ));
 
         $references = array_values($request->input('references', []));
+        $featured = count(array_filter($references, fn (array $reference) => (bool) ($reference['is_featured'] ?? false)));
+        if ($featured > self::MAX_FEATURED) {
+            throw ValidationException::withMessages([
+                'references' => ['At most ' . self::MAX_FEATURED . ' references can be highlighted.'],
+            ]);
+        }
         $referenceIds = array_values(array_filter(array_column($references, 'id'), fn ($id) => $id !== null));
         $featureIds = $this->childIds($references, 'features');
         $stackIds = $this->childIds($references, 'stack');
@@ -136,6 +149,7 @@ class WebReferenceController extends Controller
                     'duration'         => $this->plain($data['duration'] ?? null, self::MAX_DURATION),
                     'client'           => $this->plain($data['client'] ?? null, self::MAX_CLIENT),
                     'is_active'        => (bool) $data['is_active'],
+                    'is_featured'      => (bool) ($data['is_featured'] ?? false),
                     'name_i18n'        => $text($data, 'name_i18n', self::MAX_NAME),
                     'size_i18n'        => $text($data, 'size_i18n', self::MAX_META),
                     'role_i18n'        => $text($data, 'role_i18n', self::MAX_META),
@@ -223,7 +237,7 @@ class WebReferenceController extends Controller
     /**
      * @description The shown references for the public website (texts per language, empty
      *   languages left out).
-     * @return JsonResponse { data: [{ id, category, duration, client, image, name, size, role,
+     * @return JsonResponse { data: [{ id, category, duration, client, featured, image, name, size, role,
      *   description, result, features: [text], stack: [{ label, value }] }] }
      */
     public function publicIndex(): JsonResponse
@@ -233,6 +247,7 @@ class WebReferenceController extends Controller
             'category'    => $reference['category_i18n'],
             'duration'    => $reference['duration'],
             'client'      => $reference['client'],
+            'featured'    => $reference['is_featured'],
             'image'       => $reference['image'],
             'name'        => $reference['name_i18n'],
             'size'        => $reference['size_i18n'],
@@ -265,6 +280,7 @@ class WebReferenceController extends Controller
                 'duration'         => $reference->duration,
                 'client'           => $reference->client,
                 'is_active'        => (bool) $reference->is_active,
+                'is_featured'      => (bool) $reference->is_featured,
                 'image'            => $reference->image_path,
                 'name_i18n'        => (object) ($reference->name_i18n ?? []),
                 'size_i18n'        => (object) ($reference->size_i18n ?? []),

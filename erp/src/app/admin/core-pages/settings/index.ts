@@ -20,7 +20,10 @@ type I18nMap = Record<string, string>;
 
 export interface SiteSetting {
   id?: number;
+  /** Registered name from the commercial register (footers, legal documents, billing details). */
   company_name: string;
+  /** Name customers know (e-mail headings, Contact page, tab title, SEO); empty = the registered name. */
+  brand_name?: string | null;
   brand_tagline: string;
   brand_tagline_i18n: I18nMap;
   ico: string | null;

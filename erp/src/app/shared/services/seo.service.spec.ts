@@ -73,7 +73,8 @@ describe('SeoService', () => {
    *   NavigationEnd '/about#team'.
    * @output canonical + og:url origin/home, og:locale cs_CZ, no description; description 'Software',
    *   author / og:title 'Acme', og:image origin/storage/logo.png, JSON-LD Organization with
-   *   email / telephone / address; 'Software EN' + en_US; de: no description (never the Czech
+   *   email / telephone / address (no legalName while both names are the same); with a company
+   *   name 'Acme' beside 'Acme s.r.o.': name 'Acme', legalName 'Acme s.r.o.'; 'Software EN' + en_US; de: no description (never the Czech
    *   tagline); canonical origin/about.
    */
   it('builds the head tags from the site settings, language and page', () => {
@@ -97,6 +98,16 @@ describe('SeoService', () => {
       '@context': 'https://schema.org', '@type': 'Organization', name: 'Acme', url: `${origin}/`,
       logo: `${origin}/storage/logo.png`, description: 'Software', email: 'info@acme.cz', telephone: '+420 1', address: 'Praha',
     });
+
+    // the company name customers know: og / author / JSON-LD name, the registered one as legalName
+    settings$.next({ settings: {
+      company_name: 'Acme s.r.o.', brand_name: 'Acme', brand_tagline: 'Software', brand_tagline_i18n: { cz: 'Software', en: 'Software EN' },
+      logo_path: 'logo.png', contact_email: 'info@acme.cz', contact_phone: '+420 1', address: 'Praha',
+    } });
+    expect(content('property="og:site_name"')).toBe('Acme');
+    expect(content('name="author"')).toBe('Acme');
+    expect(jsonLd().name).toBe('Acme');
+    expect(jsonLd().legalName).toBe('Acme s.r.o.');
 
     lang$.next('en');
     expect(content('name="description"')).toBe('Software EN');

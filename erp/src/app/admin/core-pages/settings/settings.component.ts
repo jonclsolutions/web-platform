@@ -93,7 +93,7 @@ type SaveResult =
 /** @returns Empty company details (before the first load). */
 function emptySettings(): SiteSetting {
   return {
-    company_name: '', ico: '', dic: '',
+    company_name: '', brand_name: '', ico: '', dic: '',
     google_analytics_id: null,
     contact_email: '', contact_phone: '',
     address: '',
@@ -676,6 +676,7 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
     if (logo) {
       const fd = new FormData();
       fd.append('company_name', body.company_name ?? '');
+      fd.append('brand_name', body.brand_name ?? '');
       fd.append('brand_tagline_i18n', JSON.stringify(body.brand_tagline_i18n ?? {}));
       fd.append('ico', body.ico ?? '');
       fd.append('dic', body.dic ?? '');
@@ -690,6 +691,7 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
     }
     return this.dataHandler.put<SiteSetting>('legal/config/settings', {
       company_name: body.company_name,
+      brand_name: body.brand_name?.trim() || null,
       brand_tagline_i18n: body.brand_tagline_i18n ?? {},
       ico: body.ico,
       dic: body.dic,

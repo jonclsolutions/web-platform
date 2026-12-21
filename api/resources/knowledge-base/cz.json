@@ -1608,7 +1608,7 @@
             {
               "type": "note",
               "highlight": "Údaje firmy v textu",
-              "content": "Zástupné údaje v hranatých závorkách (píší se anglicky, stejně jako ve výchozích vzorech) – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] a [Effective date] – se při vydání doplní z [profilu společnosti](/admin/core/settings) (název, sídlo, IČO, DIČ, e-mail, telefon, adresa webu, den platnosti). Když v profilu některý údaj chybí, panel to ukáže s odkazem na profil a verzi nejde vydat. Zápis v obchodním rejstříku ([Commercial register entry]) a poskytovatele hostingu ([Hosting provider]) napište přímo do textu."
+              "content": "Zástupné údaje v hranatých závorkách (píší se anglicky, stejně jako ve výchozích vzorech) – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] a [Effective date] – se při vydání doplní z [profilu společnosti](/admin/core/settings) (obchodní název, sídlo, IČO, DIČ, e-mail, telefon, adresa webu, den platnosti). Když v profilu některý údaj chybí, panel to ukáže s odkazem na profil a verzi nejde vydat. Zápis v obchodním rejstříku ([Commercial register entry]) a poskytovatele hostingu ([Hosting provider]) napište přímo do textu."
             },
             {
               "type": "alert",
@@ -2094,7 +2094,7 @@
             },
             {
               "type": "text",
-              "content": "Název administrace v záložce prohlížeče se needituje: je to „Administrace | název firmy“ v jazyce administrace (název firmy je ten z údajů o firmě). Názvy stránek webu a e-shopu se nastavují v jejich aplikacích (Upravit web, Upravit e-shop)."
+              "content": "Název administrace v záložce prohlížeče se needituje: je to „Administrace | název firmy“ v jazyce administrace (název firmy je název společnosti z údajů o firmě, a když není vyplněný, obchodní název). Názvy stránek webu a e-shopu se nastavují v jejich aplikacích (Upravit web, Upravit e-shop)."
             },
             {
               "type": "alert",
@@ -2129,8 +2129,12 @@
               "type": "grid",
               "cards": [
                 {
-                  "title": "Název firmy *",
-                  "text": "Povinný. Zobrazuje se na webu, v e-shopu a v e-mailech."
+                  "title": "Obchodní název *",
+                  "text": "Povinný. Název z obchodního rejstříku (například „RegioPartner s.r.o.“) - patička webu, e-shopu, rezervací a e-mailů, právní dokumenty ([Company name]) a fakturační údaje v projektovém portálu."
+                },
+                {
+                  "title": "Název společnosti",
+                  "text": "Nepovinný. Název, pod kterým vás znají zákazníci (například „JonclSolutions“) - záhlaví a předmět e-mailů, čip firmy na stránce Kontakt, název v záložce prohlížeče a údaje pro vyhledávače. Nevyplněný = všude se použije obchodní název."
                 },
                 {
                   "title": "Kontaktní e-mail *",
@@ -4464,7 +4468,7 @@
                 "Kdo si e-maily zapne během probíhající chyby, dostane e-mail o ní hned při další kontrole (a později i to, že je vyřešená). Kdo si je během chyby vypne, e-mail o vyřešení už nedostane.",
                 "Když stojí plánovač, kontroly i e-mail spustí záložně worker fronty (nejpozději za 35 minut). Po výpadku celého serveru dá plánovači 5 minut na rozběhnutí, takže nepošle falešný poplach. Když stojí worker, zjistí to plánovač.",
                 "E-maily se posílají hned, ne přes frontu - aby varování o zastavené frontě nezůstalo viset právě v ní. Na poštovní server se čeká nejvýš 15 sekund (MAIL_TIMEOUT), takže kontrola nikdy nevisí.",
-                "Předmět obsahuje název firmy a doménu instalace - při správě více instalací hned víte, která hlásí problém."
+                "Předmět obsahuje název společnosti (jinak obchodní název) a doménu instalace - při správě více instalací hned víte, která hlásí problém."
               ]
             }
           ]

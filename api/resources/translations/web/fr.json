@@ -100,6 +100,76 @@
     "services": {
         "header_1_text": "Développement de logiciels sur mesure",
         "hero_sub": "Nous créons des applications web, desktop et mobiles parfaitement adaptées à vos besoins.",
+        "hero_cta": "Demande sans engagement",
+        "hero_more": "Notre méthode",
+        "devices": {
+            "label": "Appareils",
+            "mobile": "Mobile",
+            "tablet": "Tablette",
+            "desktop": "Ordinateur"
+        },
+        "offer": {
+            "header": "Ce que nous développons pour vous",
+            "lead": "Sites web, systèmes web, applications de bureau et mobiles – et un audit de ce que vous avez déjà.",
+            "hub": "Nos services",
+            "more": "Ce que comprend le projet",
+            "tags": {
+                "web-presentation": ["Site d'entreprise", "Landing page", "Portfolio"],
+                "web-app": ["Boutique en ligne", "Portail", "CRM", "Système interne"],
+                "desktop": ["Windows", "macOS", "Linux"],
+                "mobile": ["iOS", "Android", "Multiplateforme"],
+                "audit": ["Risques", "Points faibles", "Étapes d’amélioration"]
+            }
+        },
+        "more": {
+            "proof": {
+                "header": "Exemples de notre travail",
+                "lead": "Une sélection de projets réalisés – retrouvez-en d’autres dans Références.",
+                "all": "Toutes les références",
+                "quotes": []
+            },
+            "prices": {
+                "header": "Prix indicatif et durée de réalisation",
+                "lead": "Nous fixons toujours le prix exact après une consultation, selon le périmètre.",
+                "from": "à partir de",
+                "time": "en général",
+                "pay_title": "Comment se passent les paiements",
+                "pay_steps": []
+            },
+            "care": {
+                "header": "Supervision et maintenance",
+                "name": "Supervision et maintenance de l’application",
+                "text": "Lorsque votre application est reliée à notre supervision JS Servers, nous surveillons son état en continu et sommes informés d’un problème immédiatement.",
+                "points": [
+                    "Après chaque contrôle d’état, l’application envoie un rapport sécurisé à notre supervision",
+                    "Si l’application reste silencieuse 30 minutes ou si un contrôle échoue, nous recevons une alerte",
+                    "Aperçu de l’état des 7 derniers jours",
+                    "Maintenance et mises à jour de l’application",
+                    "Uniquement des données techniques – nous ne nous connectons jamais à votre serveur"
+                ],
+                "button": "Organiser la supervision"
+            },
+            "faq": {
+                "header": "Questions fréquentes sur la collaboration",
+                "items": []
+            },
+            "team": {
+                "header": "Avec qui et sur quoi vous travaillez",
+                "text": "Qui nous sommes et comment nous travaillons : voir la page À propos. Nous construisons sur des technologies éprouvées avec un support à long terme.",
+                "button": "À propos",
+                "tech_label": "Technologies",
+                "layers": {
+                    "ui": "Interfaces",
+                    "backend": "Backend et API",
+                    "data": "Données",
+                    "ops": "Exploitation et plateformes",
+                    "monitoring": "Supervision"
+                },
+                "count_tech": "technologies",
+                "count_layers": "couches",
+                "own": "solution maison"
+            }
+        },
         "info_header": "Un logiciel adapté à votre activité",
         "info_header_2": "Comment se déroule le développement logiciel",
         "show_projects_header": "Découvrez nos projets réalisés.",
@@ -314,6 +384,8 @@
         "sys_features": {
             "header": "Ce que contiennent nos systèmes",
             "lead": "Nous construisons chaque système en mettant l'accent sur la sécurité, les performances et la durabilité à long terme. Voici ce que vous obtenez en standard.",
+            "hub": "Votre système",
+            "hub_note": "Tout inclus en standard",
             "demo_video_label": "Démonstration de l'interface d'administration",
             "demo_video_placeholder": "Vidéo bientôt disponible",
             "demo_video_expand": "Agrandir la vidéo",

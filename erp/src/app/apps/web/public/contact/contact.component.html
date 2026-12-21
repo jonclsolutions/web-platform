@@ -22,7 +22,7 @@
 @if (settings) {
 <!-- How to reach us (design 2026-12, C): the company in the middle, branches to the e-mail, phone
      and the form; the branch of the form runs on into the form card to its heading -->
-<app-contact-network appReveal [revealDelay]="0.35" [hub]="settings.company_name || t.network?.hub" [items]="networkItems()"
+<app-contact-network appReveal [revealDelay]="0.35" [hub]="companyName() || t.network?.hub" [items]="networkItems()"
   [target]="formCard"
   [bound]="panelLeft"></app-contact-network>
 

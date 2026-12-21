@@ -328,6 +328,9 @@
   line-height: 1.5;
   color: var(--color-zinc-500);
 }
+/* Note under the two names (registered name / company name): one row of the grid, closer to them */
+.ws-names-note { margin: -6px 0 2px; }
+
 .ws-label--toggle {
   gap: 7px;
   cursor: pointer;

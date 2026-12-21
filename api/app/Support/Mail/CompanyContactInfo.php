@@ -23,18 +23,20 @@ class CompanyContactInfo
 {
     /**
      * @description Returns an array for `Content::with()` of a Mailable - the keys become
-     * variables of the Blade view (`$companyName`, `$contactEmail`, `$contactPhone`). A missing
-     * `SiteSetting` row never breaks sending: `companyName` falls back to `config('app.name')` and
-     * the contacts are `null` (the footer then leaves the contact line out, see
-     * `emails/partials/footer.blade.php`).
-     * @return array{companyName: string, contactEmail: string|null, contactPhone: string|null}
+     * variables of the Blade view (`$companyName`, `$legalName`, `$contactEmail`, `$contactPhone`).
+     * `companyName` = the name customers know (heading, subject; SiteSetting::displayName()),
+     * `legalName` = the registered name (footer). A missing `SiteSetting` row never breaks
+     * sending: both fall back to `config('app.name')` and the contacts are `null` (the footer then
+     * leaves the contact line out, see `emails/partials/footer.blade.php`).
+     * @return array{companyName: string, legalName: string, contactEmail: string|null, contactPhone: string|null}
      */
     public static function get(): array
     {
         $settings = SiteSetting::first();
 
         return [
-            'companyName'  => $settings->company_name ?? config('app.name'),
+            'companyName'  => ($settings?->displayName() ?: null) ?? config('app.name'),
+            'legalName'    => $settings->company_name ?? config('app.name'),
             'contactEmail' => $settings->contact_email ?? null,
             // A phone switched off in the admin is not shown in the e-mails either.
             'contactPhone' => $settings?->isFieldHidden('contact_phone') ? null : ($settings->contact_phone ?? null),

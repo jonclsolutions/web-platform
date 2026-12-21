@@ -1,0 +1,285 @@
+/*
+    @file: services-map.component.css
+    @path: /src/app/apps/web/public/services/services-map/services-map.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The service tree of the Services page - the hub chip, the service chips with a
+        small chevron (clickable), the dashed branches and the detail panel.
+    @dependencies: shared-styles/theme.css (tokens)
+*/
+
+/*
+  @module: smap
+  @description: Service tree (design 2026-12, A3): the hub "Our services" branches into 5 chips
+    in one row; a branch leads from the chosen chip down into the detail panel. Drawn once when it
+    shows (as the system map and the contact network): the branches from the hub 0.5 s each,
+    0.08 s apart; each chip appears as its branch arrives; then the branch to the panel and the
+    panel. Switching a service: the branch to the panel draws again (0.4 s) and the new detail
+    fades in (0.35 s).
+  @usage: .smap > svg.smap-lines + .smap-hub + .smap-list > button.smap-chip(.smap-chip--on,
+    --audit) + .smap-panel > .smap-detail
+  @note: Only stroke-dashoffset, opacity and transform move. Without .smap--live (no motion,
+    before the script) everything is drawn. Below 1024 px: the chips in a column under the hub (a
+    tree on the left), the panel right under the chosen chip (CSS order), no branch into it.
+    No glow, no coloured shadow (design.md).
+*/
+
+:host { display: block; }
+
+.smap {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.smap-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.smap-branch {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 6;
+  stroke-opacity: 0.45;
+}
+.smap-branch--link { stroke-opacity: 0.9; }
+
+/* solid stroke in the mask: its dash offset draws the dashed branch */
+.smap-reveal {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.5s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--i, 0) * 0.08s);
+}
+.smap-reveal--link { transition-duration: 0.4s; transition-delay: calc(var(--i, 0) * 0.08s + 0.3s); }
+
+/* hidden start without a transition (a new length must not animate) */
+.smap--live:not(.smap--on) .smap-reveal,
+.smap--switch .smap-reveal--link {
+  stroke-dashoffset: var(--len, 0);
+  transition: none;
+}
+
+.smap-end {
+  fill: var(--accent);
+  transition: opacity 0.25s ease calc(var(--i, 5) * 0.08s + 0.6s);
+}
+.smap--live:not(.smap--on) .smap-end,
+.smap--switch .smap-end,
+.smap--nolink .smap-end,
+.smap--nolink .smap-branch--link { opacity: 0; transition: none; }
+
+/* ── hub ── */
+.smap-hub {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 64px;
+}
+.smap-hub-chip {
+  display: inline-flex;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 0.9rem/1.2 var(--ff-heading);
+  white-space: nowrap;
+}
+
+/* ── chips + panel ── */
+.smap-list {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 14px;
+  row-gap: 40px;
+}
+
+.smap-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface);
+  color: var(--heading);
+  font: 600 0.9rem/1.25 var(--ff-heading);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease,
+    opacity 0.35s ease calc(var(--i, 0) * 0.08s + 0.3s), transform 0.35s ease calc(var(--i, 0) * 0.08s + 0.3s);
+}
+.smap-chip app-web-icon { color: var(--accent); flex: none; }
+.smap-chip--audit { border-style: dashed; }
+.smap-chip-name { flex: 1; min-width: 0; }
+
+.smap-chip-go {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1px solid var(--border-mid);
+  border-radius: 50%;
+  color: var(--text-soft, #b0b0b8);
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.smap-chip:hover,
+.smap-chip:focus-visible { border-color: rgba(198, 242, 78, 0.45); background-color: var(--surface-2); }
+.smap-chip:hover .smap-chip-go,
+.smap-chip:focus-visible .smap-chip-go { border-color: var(--accent); color: var(--accent); transform: translateY(1px); }
+.smap-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* chosen: lime chip, dark circle with a lime chevron pointing into the panel */
+.smap-chip.smap-chip--on {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.smap-chip--on app-web-icon { color: var(--on-accent); }
+.smap-chip.smap-chip--on .smap-chip-go {
+  background-color: var(--on-accent);
+  border-color: var(--on-accent);
+  color: var(--accent);
+  transform: none;
+}
+
+.smap--live:not(.smap--on) .smap-chip { opacity: 0; transform: translateY(6px); transition: none; }
+
+.smap-panel {
+  grid-column: 1 / -1;
+  padding: 32px 34px;
+  border: 1px solid rgba(198, 242, 78, 0.4);
+  border-radius: 18px;
+  background: var(--surface);
+  transition: opacity 0.4s ease 0.75s, transform 0.4s ease 0.75s;
+}
+.smap--live:not(.smap--on) .smap-panel { opacity: 0; transform: translateY(8px); transition: none; }
+
+.smap-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 34px;
+  animation: smap-in 0.35s ease both;
+}
+@keyframes smap-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.smap-detail-title {
+  margin: 0 0 10px;
+  font: 600 1.6rem/1.25 var(--ff-heading);
+  color: var(--heading);
+}
+.smap-detail-text {
+  margin: 0;
+  font: 400 1rem/1.65 var(--ff-text);
+  color: var(--text-lead);
+}
+
+.smap-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.smap-tags li {
+  padding: 7px 11px;
+  border: 1px solid var(--border-mid);
+  border-radius: 999px;
+  font: 600 0.8rem/1 var(--ff-text);
+  color: var(--text);
+}
+
+.smap-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 0.9rem/1.2 var(--ff-text);
+  cursor: pointer;
+}
+.smap-more svg { transition: transform 0.2s ease; }
+.smap-more:hover svg { transform: translateX(3px); }
+.smap-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.smap-includes {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.smap-includes li {
+  display: flex;
+  gap: 10px;
+  font: 400 0.92rem/1.45 var(--ff-text);
+  color: var(--text);
+}
+.smap-includes svg { flex: none; margin-top: 2px; color: var(--accent); }
+
+.smap-detail-side { align-self: center; }
+.smap-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 20px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 0.92rem/1 var(--ff-heading);
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+.smap-cta:hover { background: var(--accent-hover, #d4f76a); }
+.smap-cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ── one column: the chips under the hub as a tree, the panel under the chosen chip ── */
+@media (max-width: 1023.98px) {
+  .smap { align-items: stretch; }
+  .smap-hub { margin-bottom: 14px; }
+  .smap-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-left: 48px;
+  }
+  /* the panel right under the chosen chip: chips 0, 2, 4 …, the panel 2 × index + 1 (--o, set
+     by the template) */
+  .smap-chip,
+  .smap-panel { order: var(--o, 0); }
+  .smap-panel { padding: 22px; transition-delay: 0.5s; }
+  .smap-detail { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .smap-detail-title { font-size: 1.3rem; }
+}
+
+@media (max-width: 480px) {
+  .smap-list { padding-left: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smap-reveal, .smap-end, .smap-chip, .smap-panel { transition: none; }
+  .smap-detail { animation: none; }
+}

@@ -1,0 +1,211 @@
+/**
+ * @file services-more.component.spec.ts
+ * @path src/app/apps/web/public/services/services-more/services-more.component.spec.ts
+ * @project JS web-platform
+ * @author JS
+ * @created 2026
+ * @description Unit tests of ServicesMoreComponent: proof (only the references highlighted in the
+ *   admin, at most 3, + filled quotes), prices and FAQ shown only with their texts, the monitoring offer
+ *   (points, price only when filled, contact link), team band (About us, counted figures, technologies by layer incl. our own JS Servers, a layer
+ *   only with its label).
+ * @dependencies WebContentService, PublicDataService, LocalizationService (doubles), provideRouter
+ */
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
+import { ServicesMoreComponent, ServicesMoreBlock } from './services-more.component';
+import { WebContentService } from '../../web-content.service';
+import { PublicDataService } from '../../../../../shared/services/public-data.service';
+import { LocalizationService } from '../../../../../shared/services/localization.service';
+import { WebMotionService } from '../../motion/web-motion.service';
+import { FakeWebMotion } from '../../motion/motion.testing';
+
+/** Texts of the Services page with the added blocks. */
+const TEXTS = {
+  pricing: { packages: [{ id: 'web-app', name: 'Web app' }, { id: 'mobile', name: 'Mobile' }] },
+  more: {
+    proof: { header: 'Our work', all: 'All', quotes: [{ text: 'Great', author: 'Jan, Firma' }, { text: '', author: 'X' }] },
+    prices: { header: 'Prices', from: 'from', time: 'usually' },
+    care: { header: 'Care', name: 'Monitoring', text: 'We watch', points: ['Report', '', 'Alerts'], button: 'Arrange' },
+    faq: { header: 'FAQ', items: [] },
+    team: { header: 'Team', text: 'About', button: 'About us', layers: { ui: 'Interfaces', backend: 'Backend', data: 'Data' } },
+  },
+};
+
+describe('ServicesMoreComponent', () => {
+  /** Fixture of the last render (for change detection after a click). */
+  let last: { detectChanges(): void };
+  /** References of the API: P2 is not highlighted, P1, P3, P4, P5 are (one more than the limit). */
+  let references: object[] = [];
+  const reference = (id: number, featured: boolean) =>
+    ({ id, name: { cz: `P${id}` }, description: { cz: 'Desc' }, category: { cz: 'Web' }, image: id === 1 ? 'a.jpg' : null, featured });
+
+  beforeEach(() => {
+    references = [1, 2, 3, 4, 5].map(id => reference(id, id !== 2));
+  });
+
+  /**
+   * @description Creates a block with the texts.
+   * @param block The block.
+   * @param texts The texts (defaults TEXTS).
+   * @returns The rendered element.
+   */
+  function render(block: ServicesMoreBlock, texts: unknown = TEXTS): HTMLElement {
+    const motion = new FakeWebMotion();
+    motion.reduced = true;
+    TestBed.configureTestingModule({
+      imports: [ServicesMoreComponent],
+      providers: [
+        provideRouter([]),
+        { provide: WebMotionService, useValue: motion },
+        { provide: WebContentService, useValue: { references: () => of(references) } },
+        { provide: PublicDataService, useValue: { getStorageUrl: (path: string) => `/storage/${path}` } },
+        { provide: LocalizationService, useValue: { currentLanguage$: new BehaviorSubject('cz') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ServicesMoreComponent);
+    fixture.componentRef.setInput('block', block);
+    fixture.componentRef.setInput('texts', texts);
+    fixture.detectChanges();
+    last = fixture;
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  /**
+   * @description Proof: only highlighted references, at most 3 (image when there is one), linking
+   *   to References, the "all" link, only quotes with a text and an author.
+   * @input 5 references (P2 not highlighted), quotes [filled, empty].
+   * @output 3 cards P1, P3, P4, link /references?project=1 (opens the project), one img /storage/a.jpg, category chip; 1 figure 'Great' / 'Jan, Firma'.
+   */
+  it('shows the highlighted projects and the filled quotes', () => {
+    const el = render('proof');
+    const cards = Array.from(el.querySelectorAll('a.more-project'));
+    expect(cards.map(c => c.querySelector('.more-card-title')!.textContent?.trim())).toEqual(['P1', 'P3', 'P4']);
+    expect(cards[0].getAttribute('href')).toBe('/references?project=1');
+    expect(el.querySelectorAll('.more-project img').length).toBe(1);
+    expect(el.querySelector('.more-project img')!.getAttribute('src')).toBe('/storage/a.jpg');
+    expect(el.querySelector('.more-chip')!.textContent?.trim()).toBe('Web');
+    const quotes = el.querySelectorAll('figure.more-quote');
+    expect(quotes.length).toBe(1);
+    expect(quotes[0].querySelector('figcaption')!.textContent?.trim()).toBe('Jan, Firma');
+  });
+
+  /**
+   * @description Without a highlighted reference there are no project cards; with no filled
+   *   quote either the whole block is hidden.
+   * @input references without featured; quotes [filled] / quotes [].
+   * @output no card but the quote; then no section.
+   */
+  it('shows no projects when none is highlighted', () => {
+    references = [1, 2].map(id => reference(id, false));
+    const el = render('proof');
+    expect(el.querySelectorAll('a.more-project').length).toBe(0);
+    expect(el.querySelectorAll('figure.more-quote').length).toBe(1);
+    TestBed.resetTestingModule();
+    const empty = JSON.parse(JSON.stringify(TEXTS));
+    empty.more.proof.quotes = [];
+    expect(render('proof', empty).querySelector('section')).toBeNull();
+  });
+
+  /**
+   * @description Prices and questions appear only with their texts (nothing invented).
+   * @input TEXTS (no price items, no questions); then items for web-app + payment steps + 1
+   *   answered question (+ 1 without an answer).
+   * @output no section; then 1 price card 'from 10' / 'usually 4 weeks', 2 payment steps; 1
+   *   question, opened by its button (aria-expanded, answer shown).
+   */
+  it('shows prices and questions only when filled', () => {
+    expect(render('prices').querySelector('section')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(render('faq').querySelector('section')).toBeNull();
+    TestBed.resetTestingModule();
+    const filled = JSON.parse(JSON.stringify(TEXTS));
+    filled.more.prices.items = { 'web-app': { from: '10', weeks: '4 weeks' } };
+    filled.more.prices.pay_steps = ['Deposit', 'Handover'];
+    filled.more.faq.items = [{ q: 'Who owns the code?', a: 'You do.' }, { q: 'Empty?', a: '' }];
+    const prices = render('prices', filled);
+    expect(prices.querySelectorAll('.more-price').length).toBe(1);
+    expect(prices.querySelector('.more-price-value')!.textContent?.trim()).toBe('from 10');
+    expect(prices.querySelector('.more-price-time')!.textContent?.trim()).toBe('usually 4 weeks');
+    expect(prices.querySelectorAll('.more-pay-steps li').length).toBe(2);
+    TestBed.resetTestingModule();
+    const faq = render('faq', filled);
+    const buttons = faq.querySelectorAll<HTMLButtonElement>('.more-faq-q button');
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].getAttribute('aria-expanded')).toBe('false');
+    buttons[0].click();
+    last.detectChanges();
+    expect(buttons[0].getAttribute('aria-expanded')).toBe('true');
+    expect(faq.querySelector<HTMLElement>('.more-faq-a')!.hidden).toBeFalse();
+    expect(faq.querySelector('.more-faq-a p')!.textContent?.trim()).toBe('You do.');
+  });
+
+  /**
+   * @description Monitoring: name, filled points only, no price until it is filled, contact link
+   *   with the support topic.
+   * @input TEXTS (points with an empty one, no price).
+   * @output h3 'Monitoring'; 2 points; no .more-care-price; link /contact?type=support.
+   */
+  it('renders the monitoring offer', () => {
+    const el = render('care');
+    expect(el.querySelector('.more-care-name')!.textContent?.trim()).toBe('Monitoring');
+    expect(el.querySelectorAll('.more-care-points li').length).toBe(2);
+    expect(el.querySelector('.more-care-price')).toBeNull();
+    expect(el.querySelector('a.more-btn')!.getAttribute('href')).toBe('/contact?type=support');
+  });
+
+  /**
+   * @description Team: About us link and the technologies by layer; a layer without its label
+   *   (ops here) is left out, every technology shows its logo.
+   * @input TEXTS (labels ui, backend, data).
+   * @output link /about-us; 3 rows Interfaces / Backend / Data; Angular + Flutter in the first;
+   *   7 technologies, each with its logo as a mask (--logo url); no Docker.
+   */
+  it('renders the team and the technologies by layer', () => {
+    const el = render('team');
+    expect(el.querySelector('a.more-btn')!.getAttribute('href')).toBe('/about-us');
+    const rows = Array.from(el.querySelectorAll('.more-layer'));
+    expect(rows.map(row => row.querySelector('dt')!.textContent?.trim())).toEqual(['Interfaces', 'Backend', 'Data']);
+    expect(Array.from(rows[0].querySelectorAll('li')).map(li => li.textContent?.trim())).toEqual(['Angular', 'Flutter']);
+    const tech = Array.from(el.querySelectorAll('.more-tech li'));
+    expect(tech.length).toBe(7);
+    expect(tech.every(li => (li.querySelector('.more-tech-logo') as HTMLElement | null)?.style.getPropertyValue('--logo').startsWith('url('))).toBeTrue();
+    expect(el.textContent).not.toContain('Docker');
+  });
+
+  /**
+   * @description Monitoring layer: our own JS Servers with the "own solution" tag; the figures
+   *   are counted (technologies without our products, shown layers) and shown only with their
+   *   labels; big background logos are decoration.
+   * @input TEXTS + labels ops, monitoring, own, count_tech, count_layers.
+   * @output JS Servers chip with the tag 'own'; figures 12 / 5; 4 background logos (aria-hidden).
+   */
+  it('shows our own JS Servers and the counted figures', () => {
+    expect(render('team').querySelector('.more-band-stats')).toBeNull();
+    TestBed.resetTestingModule();
+    const texts = JSON.parse(JSON.stringify(TEXTS));
+    Object.assign(texts.more.team, { own: 'own', count_tech: 'technologies', count_layers: 'layers' });
+    Object.assign(texts.more.team.layers, { ops: 'Ops', monitoring: 'Monitoring' });
+    const el = render('team', texts);
+    const own = el.querySelector('.more-tech-own')!;
+    expect(own.textContent).toContain('JS Servers');
+    expect(own.querySelector('.more-own-tag')!.textContent?.trim()).toBe('own');
+    expect(Array.from(el.querySelectorAll('.more-band-stats strong')).map(n => n.textContent?.trim())).toEqual(['12', '5']);
+    expect(el.querySelectorAll('.more-band-marks .more-band-mark').length).toBe(4);
+    expect(el.querySelector('.more-band-marks')!.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  /**
+   * @description A wordmark logo (iOS) is not shown next to the same name.
+   * @input TEXTS + label ops.
+   * @output the iOS chip has no logo, the Docker chip has one.
+   */
+  it('shows no wordmark logo next to its name', () => {
+    const texts = JSON.parse(JSON.stringify(TEXTS));
+    texts.more.team.layers.ops = 'Ops';
+    const chips = Array.from(render('team', texts).querySelectorAll('.more-tech li'));
+    const chip = (name: string) => chips.find(li => li.textContent?.trim() === name)!;
+    expect(chip('iOS').querySelector('.more-tech-logo')).toBeNull();
+    expect(chip('Docker').querySelector('.more-tech-logo')).not.toBeNull();
+  });
+});

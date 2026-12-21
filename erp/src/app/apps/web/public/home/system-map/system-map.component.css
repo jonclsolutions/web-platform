@@ -1,0 +1,212 @@
+/*
+    @file: system-map.component.css
+    @path: /src/app/apps/web/public/home/system-map/system-map.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The system map of the home page ("What our systems contain") - the lime chip
+        in the middle, the 8 feature cards on both sides and the dashed branches between them.
+    @dependencies: shared-styles/theme.css (tokens)
+*/
+
+/*
+  @module: map
+  @description: System map (design 2026-12, A): 3 columns - 4 cards, the chip "Your system", 4
+    cards. Every card is joined to the chip by a dashed branch (as the contact network). The
+    branches draw themselves once from the chip outwards, row by row (0.12 s apart, both sides
+    together, 0.6 s each); a card and the dot at its branch end light up when the branch arrives.
+  @usage: .map > svg.map-lines + .map-hub (.map-hub-chip + .map-hub-note) + ul.map-list >
+    li.map-card(.map-card--right) > .map-card-icon + h3.map-card-label + p.map-card-desc
+  @note: Only stroke-dashoffset, opacity and border-color move (CSS transitions, --i = order of
+    the branch, set by the component). Without .map--live (no motion, before the script) all is
+    drawn and lit. Below 1024 px one column: the chip on top, the branches as a tree on the left.
+    No glow, no coloured shadow (design.md).
+*/
+
+:host {
+  display: block;
+}
+
+.map {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: center;
+}
+
+.map-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.map-branch {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 6;
+  stroke-opacity: 0.75;
+}
+
+/* Solid stroke in the mask: its dash offset draws the dashed branch */
+.map-reveal {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--i, 0) * 0.12s);
+}
+
+/* Hidden start without a transition (a new length must not animate), the drawing runs with .map--on */
+.map--live:not(.map--on) .map-reveal {
+  stroke-dashoffset: var(--len, 0);
+  transition: none;
+}
+
+.map-end {
+  fill: var(--accent);
+  transition: opacity 0.3s ease calc(var(--i, 0) * 0.12s + 0.5s);
+}
+
+.map--live:not(.map--on) .map-end {
+  opacity: 0;
+  transition: none;
+}
+
+/* ── chip in the middle ── */
+.map-hub {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+
+.map-hub-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 0.95rem/1.2 var(--ff-heading);
+  white-space: nowrap;
+}
+
+.map-hub-note {
+  font: 400 0.85rem/1.3 var(--ff-text);
+  color: var(--text-lead);
+  text-align: center;
+}
+
+/* ── cards ── */
+.map-list {
+  display: contents;
+  list-style: none;
+}
+
+.map-card {
+  grid-column: 1;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 6px;
+  margin: 9px 0;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: border-color 0.4s ease calc(var(--i, 0) * 0.12s + 0.45s),
+    opacity 0.4s ease calc(var(--i, 0) * 0.12s + 0.45s);
+}
+
+.map-card--right { grid-column: 3; }
+
+/* lit: a lime border (reached by its branch) */
+.map--on .map-card,
+.map:not(.map--live) .map-card { border-color: rgba(198, 242, 78, 0.35); }
+
+.map--live:not(.map--on) .map-card {
+  opacity: 0.55;
+  transition: none;
+}
+
+.map-card-icon {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(198, 242, 78, 0.35);
+  border-radius: 9px;
+  color: var(--accent);
+}
+
+.map-card-label {
+  margin: 0;
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h3-card);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--heading);
+}
+
+.map-card-desc {
+  margin: 0;
+  font-family: var(--ff-text);
+  font-size: var(--fs-card-text);
+  line-height: 1.6;
+  color: var(--text-lead);
+}
+
+/* ── one column: the chip on top, the cards under it, a tree on the left ── */
+@media (max-width: 1023.98px) {
+  .map {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+  }
+  .map-hub {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    /* the note beside the chip: the tree starts under the chip */
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .map-hub-note { text-align: left; }
+  .map-card,
+  .map-card--right {
+    grid-column: 1;
+    grid-row: auto;
+    margin: 7px 0 7px 48px;
+  }
+}
+
+@media (max-width: 480px) {
+  .map-card,
+  .map-card--right {
+    margin-left: 40px;
+    padding: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-reveal,
+  .map-end,
+  .map-card { transition: none; }
+}

@@ -74,6 +74,8 @@ class SiteConfigurationController extends Controller
 
         $validated = $request->validate([
             'company_name'         => 'required|string|max:255',
+            // the name customers know (optional - empty = the registered name is used)
+            'brand_name'           => 'nullable|string|max:255',
             'ico'                  => $rule('ico', 'required|string|max:20'),
             'dic'                  => $rule('dic', 'required|string|max:20'),
             'google_analytics_id'  => $rule('google_analytics_id', 'required|string|max:20|regex:/^G-[A-Z0-9]{6,10}$/'),

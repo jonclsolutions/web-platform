@@ -66,6 +66,8 @@
     </header>
     <!-- One row per service, the picture alternates sides (1st and 3rd on the left, like the feature rows of /services) -->
     <div class="about-services-rows">
+      <!-- the circuit joining the pictures (variant B, decoration; hidden in one column) -->
+      <app-service-circuit media=".about-service-media"></app-service-circuit>
       @for (service of services; track service.key; let even = $even) {
         <div class="about-service-row" [class.about-service-row--reverse]="even">
           <div class="about-service-text" appReveal="group">
@@ -73,7 +75,7 @@
             <p class="about-service-desc">{{ t?.services?.[service.key]?.text }}</p>
           </div>
           <div class="about-service-media" appScrollEffect="tilt" [scrollEffectDir]="even ? -1 : 1">
-            <img [appMediaSlot]="service.slot" mediaModule="web" [src]="serviceImage" width="1200" height="900"
+            <img [appMediaSlot]="service.slot" mediaModule="web" [src]="service.image" width="1200" height="900"
                  sizes="(max-width: 860px) 100vw, 480px" alt="" decoding="async" loading="lazy">
           </div>
         </div>

@@ -1,0 +1,215 @@
+<!--
+    @file: services-more.component.html
+    @path: /src/app/apps/web/public/services/services-more/services-more.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The added blocks of the Services page - one per `block`: proof (highlighted projects +
+        quotes), prices (orientation + payments), care (monitoring and maintenance), faq (questions
+        with answers) and team (About us + technologies). A block or an item without its texts is
+        not rendered (ServicesMoreComponent).
+-->
+@switch (block) {
+
+  @case ('proof') {
+    @if (projects.length || quotes.length) {
+      <section class="more" [attr.aria-labelledby]="'more-proof'">
+        <div class="more-head">
+          <h2 class="more-title" id="more-proof" [appRevealText]="m['proof']?.header"></h2>
+          <p class="more-lead" appReveal>{{ m['proof']?.lead }}</p>
+        </div>
+        @if (projects.length) {
+          <div class="more-grid more-grid--3 more-grid--count" [style.--count]="projects.length" appReveal="group">
+            @for (project of projects; track project.name) {
+              <a class="more-card more-project" routerLink="/references" [queryParams]="{ project: project.id }">
+                <span class="more-project-img">
+                  @if (project.image) {
+                    <img [src]="project.image" alt="" loading="lazy" decoding="async">
+                  }
+                </span>
+                <span class="more-project-body">
+                  <span class="more-card-title">{{ project.name }}</span>
+                  <span class="more-card-text more-clamp">{{ project.description }}</span>
+                  @if (project.category) {
+                    <span class="more-chip">{{ project.category }}</span>
+                  }
+                </span>
+              </a>
+            }
+          </div>
+          <div class="more-actions">
+            <a class="more-link" routerLink="/references">{{ m['proof']?.all }}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+        }
+        @if (quotes.length) {
+          <div class="more-grid more-grid--3 more-quotes" appReveal="group">
+            @for (quote of quotes; track quote.text) {
+              <figure class="more-card more-quote">
+                <blockquote>„{{ quote.text }}“</blockquote>
+                <figcaption>{{ quote.author }}</figcaption>
+              </figure>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+
+  @case ('prices') {
+    @if (prices.length) {
+      <section class="more" aria-labelledby="more-prices">
+        <div class="more-head">
+          <h2 class="more-title" id="more-prices" [appRevealText]="m['prices']?.header"></h2>
+          <p class="more-lead" appReveal>{{ m['prices']?.lead }}</p>
+        </div>
+        <div class="more-grid more-grid--4" appReveal="group">
+          @for (price of prices; track price.name) {
+            <div class="more-card more-price">
+              <h3 class="more-card-title">{{ price.name }}</h3>
+              @if (price.from) {
+                <p class="more-price-value">{{ m['prices']?.from }} {{ price.from }}</p>
+              }
+              @if (price.weeks) {
+                <p class="more-price-time">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  {{ m['prices']?.time }} {{ price.weeks }}
+                </p>
+              }
+            </div>
+          }
+        </div>
+        @if (paySteps.length) {
+          <div class="more-card more-pay" appReveal>
+            <p class="more-pay-title">{{ m['prices']?.pay_title }}</p>
+            <ol class="more-pay-steps">
+              @for (step of paySteps; track step; let i = $index) {
+                <li [style.--i]="i">{{ step }}</li>
+              }
+            </ol>
+          </div>
+        }
+      </section>
+    }
+  }
+
+  @case ('care') {
+    <section class="more" aria-labelledby="more-care">
+      <div class="more-head">
+        <h2 class="more-title" id="more-care" [appRevealText]="m['care']?.header"></h2>
+      </div>
+      <div class="more-card more-care" appReveal>
+        <div class="more-care-main">
+          <h3 class="more-care-name">{{ m['care']?.name }}</h3>
+          <p class="more-card-text">{{ m['care']?.text }}</p>
+          @if (m['care']?.price) {
+            <p class="more-care-price">{{ m['care']?.price }}</p>
+          }
+          <a class="more-btn" routerLink="/contact" [queryParams]="{ type: 'support' }">{{ m['care']?.button }}
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+        <ul class="more-care-points">
+          @for (point of carePoints; track point) {
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              {{ point }}
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+  }
+
+  @case ('faq') {
+    @if (questions.length) {
+      <section class="more" aria-labelledby="more-faq">
+        <div class="more-head">
+          <h2 class="more-title" id="more-faq" [appRevealText]="m['faq']?.header"></h2>
+        </div>
+        <div class="more-faq" appReveal="group">
+          @for (item of questions; track item.q; let i = $index) {
+            <div class="more-card more-faq-item" [class.more-faq-item--open]="item.open">
+              <h3 class="more-faq-q">
+                <button type="button" [id]="'more-faq-q-' + i" [attr.aria-expanded]="item.open"
+                        [attr.aria-controls]="'more-faq-a-' + i" (click)="toggle(item)">
+                  <span>{{ item.q }}</span>
+                  <span class="more-faq-plus" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                         stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  </span>
+                </button>
+              </h3>
+              <div class="more-faq-a" role="region" [id]="'more-faq-a-' + i" [attr.aria-labelledby]="'more-faq-q-' + i"
+                   [hidden]="!item.open">
+                <p>{{ item.a }}</p>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+
+  @case ('team') {
+    <!-- full-width band (variant B): big logos in the background, on the left the heading, text,
+         counted figures and About us, on the right the stack by layer incl. our own JS Servers -->
+    <section class="more more--band" aria-labelledby="more-team">
+      <div class="more-band-marks" aria-hidden="true">
+        @for (logo of watermarks; track logo; let i = $index) {
+          <span class="more-band-mark more-band-mark--{{ i + 1 }}" [style.--logo]="'url(' + logo + ')'"></span>
+        }
+      </div>
+      <div class="more-band-inner">
+        <div class="more-band-intro" appReveal>
+          <h2 class="more-title more-band-title" id="more-team" [appRevealText]="m['team']?.header"></h2>
+          <p class="more-band-text">{{ m['team']?.text }}</p>
+          @if (m['team']?.count_tech && m['team']?.count_layers) {
+            <p class="more-band-stats">
+              <span><strong>{{ techCount() }}</strong> {{ m['team']?.count_tech }}</span>
+              <span><strong>{{ shownLayers().length }}</strong> {{ m['team']?.count_layers }}</span>
+            </p>
+          }
+          <a class="more-btn more-btn--ghost" routerLink="/about-us">{{ m['team']?.button }}
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+        <dl class="more-layers" appReveal [attr.aria-label]="m['team']?.tech_label">
+          @for (layer of shownLayers(); track layer.key) {
+            <div class="more-layer">
+              <dt>{{ m['team']?.layers?.[layer.key] }}</dt>
+              <dd>
+                <ul class="more-tech">
+                  @for (item of layer.items; track item.name) {
+                    @if (item.own) {
+                      <li class="more-tech-own">
+                        <app-web-icon name="monitor" [size]="18"></app-web-icon>
+                        {{ item.name }}
+                        @if (m['team']?.own) {
+                          <span class="more-own-tag">{{ m['team']?.own }}</span>
+                        }
+                      </li>
+                    } @else {
+                      <li>
+                        @if (item.mark) {
+                          <span class="more-tech-logo" aria-hidden="true" [style.--logo]="'url(' + item.logo + ')'"></span>
+                        }
+                        {{ item.name }}
+                      </li>
+                    }
+                  }
+                </ul>
+              </dd>
+            </div>
+          }
+        </dl>
+      </div>
+    </section>
+  }
+}

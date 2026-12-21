@@ -874,17 +874,14 @@
 /* Photo on the right (text is the first child) - tilt "looks" left, towards the text */
 .about-story-row > .about-story-text:first-child ~ .about-story-media .about-story-photo-placeholder {
   transform: rotateY(-12deg) rotateX(5deg) rotate(-2deg);
-  box-shadow:
-    18px 22px 40px -18px rgba(0, 0, 0, 0.55),
-    -8px 0 26px -14px rgba(198, 242, 78, 0.28);
+  /* only a dark shadow - no lime glow (design: no glow outside the hero) */
+  box-shadow: 18px 22px 40px -18px rgba(0, 0, 0, 0.55);
 }
 
 /* Photo on the left (media is the first child) - tilt mirrored, "looks" right */
 .about-story-row > .about-story-media:first-child .about-story-photo-placeholder {
   transform: rotateY(12deg) rotateX(5deg) rotate(2deg);
-  box-shadow:
-    -18px 22px 40px -18px rgba(0, 0, 0, 0.55),
-    8px 0 26px -14px rgba(198, 242, 78, 0.28);
+  box-shadow: -18px 22px 40px -18px rgba(0, 0, 0, 0.55);
 }
 
 /* ── Responsive ─────────────────────────────────────────────── */
@@ -969,115 +966,14 @@
 }
 
 /*
-  @module: feature tiles
-  @description: 2 × 4 grid of tiles with inner separators. While it scrolls in, the tiles arrive
-    row by row from both sides (appScrollEffect="cascade"); the outer border is a separate layer
-    that fades in once the last row has landed, so a tile outside the box never shows a cut border.
-  @usage: .sys-features-list_temp_new > .sys-features-frame + .sys-feature-item_temp_new × 8
-  @note: The tiles travel outside the box, so the list does not clip and the corner tiles carry
-    the corner radius. The frame is the first child – the item selectors count with it.
+  @module: system map
+  @description: "What our systems contain" = SystemMapComponent (home/system-map): the chip
+    "Your system" joined to the 8 feature cards by dashed branches (design 2026-12, A).
+  @usage: app-system-map.sys-map
 */
-.sys-features-list_temp_new {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0;
-  max-width: var(--max-w);
-  margin: 0 auto 40px;
-  border-radius: 16px;
-}
-
-.sys-features-frame {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border: 1px solid rgba(198, 242, 78, 0.1);
-  border-radius: 16px;
-  pointer-events: none;
-}
-
-.sys-feature-item_temp_new:nth-child(2) { border-top-left-radius: 16px; }
-.sys-feature-item_temp_new:nth-child(3) { border-top-right-radius: 16px; }
-.sys-feature-item_temp_new:nth-last-child(2) { border-bottom-left-radius: 16px; }
-.sys-feature-item_temp_new:last-child { border-bottom-right-radius: 16px; }
-
-.sys-feature-item_temp_new {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 22px 24px;
-  background: #0b0b0c;
-  border-bottom: 1px solid rgba(198, 242, 78, 0.07);
-  border-right: 1px solid rgba(198, 242, 78, 0.07);
-  transition: background 0.2s ease;
-  position: relative;
-}
-
-/* Right column (children 3, 5, 7, 9 – the frame is child 1) - no right border */
-.sys-feature-item_temp_new:nth-child(2n + 3) {
-  border-right: none;
-}
-
-/* Last two rows - no bottom border */
-.sys-feature-item_temp_new:nth-last-child(-n+2) {
-  border-bottom: none;
-}
-
-.sys-feature-item_temp_new::before {
-  content: '';
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 2px;
-  background: #c6f24e;
-  opacity: 0;
-}
-
-.sys-feature-body_temp_new {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.sys-feature-label_temp_new {
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #d8d8d9;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sys-feature-desc_temp_new {
-  font-size: 0.8rem;
-  color: var(--text-lead);
-  line-height: 1.5;
-  margin: 0;
-}
-
-@media (max-width: 640px) {
-  .sys-features-list_temp_new {
-    grid-template-columns: 1fr;
-  }
-
-  .sys-feature-item_temp_new {
-    border-right: none;
-  }
-
-  .sys-feature-item_temp_new:nth-last-child(-n+2) {
-    border-bottom: 1px solid rgba(198, 242, 78, 0.07);
-  }
-
-  .sys-feature-item_temp_new:last-child {
-    border-bottom: none;
-  }
-
-  .sys-feature-item_temp_new:nth-child(2) { border-top-right-radius: 16px; }
-  .sys-feature-item_temp_new:nth-child(3) { border-top-right-radius: 0; }
-  .sys-feature-item_temp_new:nth-last-child(2) { border-bottom-left-radius: 0; }
-  .sys-feature-item_temp_new:last-child { border-bottom-left-radius: 16px; }
+.sys-map {
+  max-width: var(--max-w, 1200px);
+  margin: 48px auto 16px;
 }
 
 .sys-demo-video_temp_new {

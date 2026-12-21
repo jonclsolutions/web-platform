@@ -25,7 +25,7 @@ describe('ReferencesEditorComponent', () => {
 
   const languages = [{ code: 'cz', name: 'Čeština', active: true }, { code: 'en', name: 'English', active: true }];
   const rows = () => [
-    { id: 1, category_i18n: { cz: 'Webový vývoj', en: 'Web development' }, duration: '2025', client: 'First Prague', is_active: true, image: 'references/1-abc.webp',
+    { id: 1, category_i18n: { cz: 'Webový vývoj', en: 'Web development' }, duration: '2025', client: 'First Prague', is_active: true, is_featured: true, image: 'references/1-abc.webp',
       name_i18n: { cz: 'E-shop', en: 'E-shop' }, size_i18n: { cz: 'Na míru' }, role_i18n: {},
       description_i18n: { cz: 'Popis', en: 'Description' }, result_i18n: {},
       features: [{ id: 10, text_i18n: { cz: 'Košík', en: 'Cart' } }, { id: 11, text_i18n: { cz: 'Sklad' } }],
@@ -184,6 +184,28 @@ describe('ReferencesEditorComponent', () => {
     expect((el.querySelector('.ce-entry-body input.ce-input') as HTMLInputElement).readOnly).toBeTrue();
     component.onImageSelected(component.entries[0], fileEvent(new File(['x'], 'a.png', { type: 'image/png' })));
     expect((ctx.dataHandler as any).upload).not.toHaveBeenCalled();
+  });
+
+  /**
+   * @description Highlight: loaded from the API (missing = false), sent with the save; at most 3 -
+   *   the checkbox of the others locks (and its hint says why), the own tick stays removable.
+   * @input rows (1st highlighted, 2nd without the field); 2 new highlighted references; save.
+   * @output is_featured [true, false]; featuredCount 3; a 4th locked, the highlighted ones not; the
+   *   badge on the highlighted card; body.references[*].is_featured sent.
+   */
+  it('highlights at most three references', () => {
+    expect(component.entries.map(r => r.is_featured)).toEqual([true, false]);
+    expect(fixture.nativeElement.querySelectorAll('.ce-status--featured').length).toBe(1);
+    component.addReference();
+    component.addReference();
+    component.entries[2].is_featured = true;
+    component.entries[3].is_featured = true;
+    expect(component.featuredCount).toBe(3);
+    expect(component.featuredLocked(component.entries[1])).toBeTrue();
+    expect(component.featuredLocked(component.entries[0])).toBeFalse();
+    component.entries[0].is_featured = false;
+    expect(component.featuredLocked(component.entries[1])).toBeFalse();
+    expect((component as any).toPayload(component.entries).map((r: any) => r.is_featured)).toEqual([false, false, true, true]);
   });
 
   /**

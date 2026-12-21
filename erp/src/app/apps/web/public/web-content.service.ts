@@ -59,6 +59,8 @@ export interface PublicReference {
   category: I18nText;
   duration: string | null;
   client: string | null;
+  /** Highlighted - shown in "Examples of our work" on the Services page (at most 3). */
+  featured?: boolean;
   /** Image on the public storage (`references/….webp`), null = none. */
   image: string | null;
   name: I18nText;

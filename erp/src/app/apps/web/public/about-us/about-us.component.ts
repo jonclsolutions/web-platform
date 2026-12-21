@@ -9,7 +9,8 @@
  *   data: the texts come from the translation section `about_us` (editable in the admin), the
  *   lists below only fix the order of their keys.
  * @dependencies BasePublicComponent, RouterModule, MediaSlotDirective, RevealDirective,
- *   RevealTextDirective, ScrollEffectDirective, CountUpDirective (public web motion)
+ *   RevealTextDirective, ScrollEffectDirective, CountUpDirective (public web motion),
+ *   AudienceBentoComponent, GrowthPathComponent, ServiceCircuitComponent (the circuit of "What we do")
  */
 
 import { Component, ChangeDetectionStrategy } from '@angular/core';
@@ -21,18 +22,21 @@ import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ScrollEffectDirective } from '../motion/scroll-effect.directive';
 import { CountUpDirective } from '../motion/count-up.directive';
 import { AudienceBentoComponent } from './audience-bento/audience-bento.component';
+import { ServiceCircuitComponent } from './service-circuit/service-circuit.component';
 import { GrowthPathComponent } from './growth-path/growth-path.component';
 
 /** @description A service row: translation key and its media slot. */
 interface ServiceRow {
   key: 'c1' | 'c2' | 'c3';
   slot: 'about.service_1' | 'about.service_2' | 'about.service_3';
+  /** Default picture of the slot (an illustration in the style of the Services steps, 4:3). */
+  image: string;
 }
 
 @Component({
   selector: 'app-about-us',
   standalone: true,
-  imports: [RouterModule, MediaSlotDirective, RevealDirective, RevealTextDirective, ScrollEffectDirective, CountUpDirective, AudienceBentoComponent, GrowthPathComponent],
+  imports: [RouterModule, MediaSlotDirective, RevealDirective, RevealTextDirective, ScrollEffectDirective, CountUpDirective, AudienceBentoComponent, GrowthPathComponent, ServiceCircuitComponent],
   templateUrl: './about-us.component.html',
   styleUrls: ['../shared-styles/theme.css', '../shared-styles/cta.css', '../../../../shared/styles/base.css', '../shared-styles/content-page.css', './about-us.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -43,7 +47,7 @@ export class AboutUsComponent extends BasePublicComponent {
   protected readonly translationKey = 'about_us';
   protected override readonly loadSiteSettings = true;
 
-  /** Default picture of the media slot `about.story` (a plain yellow placeholder, 4:3). */
+  /** Default picture of the media slot `about.story` (a silhouette of a team until there is a real photo, 4:3). */
   readonly storyImage = 'assets/images/about/about-story.svg';
 
   /** Keys of the figures (`about_us.stats.s1` …). */
@@ -51,14 +55,11 @@ export class AboutUsComponent extends BasePublicComponent {
   /** Thin decorative waves along the bottom of the figures (SVG paths in a 1440 × 120 box, computed once). */
   readonly statWaves = AboutUsComponent.waves(12);
 
-  /** Default picture of the service rows (the same yellow placeholder, 4:3). */
-  readonly serviceImage = 'assets/images/about/about-service.svg';
-
   /** Service rows (`about_us.services.c1` …) with their media slots; the 1st and 3rd row have the picture on the left. */
   readonly services: readonly ServiceRow[] = [
-    { key: 'c1', slot: 'about.service_1' },
-    { key: 'c2', slot: 'about.service_2' },
-    { key: 'c3', slot: 'about.service_3' },
+    { key: 'c1', slot: 'about.service_1', image: 'assets/images/about/about-service-1.svg' },
+    { key: 'c2', slot: 'about.service_2', image: 'assets/images/about/about-service-2.svg' },
+    { key: 'c3', slot: 'about.service_3', image: 'assets/images/about/about-service-3.svg' },
   ];
 
   // The client groups (AudienceBentoComponent) and the milestones (GrowthPathComponent) know

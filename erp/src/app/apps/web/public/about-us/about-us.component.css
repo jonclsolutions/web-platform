@@ -141,9 +141,10 @@
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: var(--placeholder);
+  /* dark under the picture (no yellow edge in the rounded corners), no lime glow (design: no
+     glow outside the hero) */
+  background: #141416;
   border: 1px solid var(--border-mid);
-  box-shadow: 0 30px 80px -30px rgba(198, 242, 78, 0.45);
 }
 
 .about-story-media img {
@@ -233,6 +234,8 @@
    no frame, text on the column edge; a bit more compact)
    ═══════════════════════════════════════════════════════════════ */
 .about-services-rows {
+  /* the circuit (app-service-circuit) measures the pictures relative to the rows */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 32px;
@@ -275,8 +278,9 @@
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: var(--placeholder);
-  box-shadow: 0 24px 60px -28px rgba(198, 242, 78, 0.4);
+  /* the illustrations have their own dark background: no yellow placeholder under them (it showed
+     as a light edge at the rounded corners) and no lime glow (design: no glow outside the hero) */
+  background: #141416;
 }
 
 .about-service-media img {

@@ -75,6 +75,9 @@
                 <span class="ce-entry-meta">{{ ref.duration }}@if (ref.duration && ref.client) { · }{{ ref.client }}</span>
               }
               <span class="ce-status" [class.ce-status--off]="!ref.is_active">{{ ref.is_active ? strings.refs_status_shown : strings.refs_status_hidden }}</span>
+              @if (ref.is_featured) {
+                <span class="ce-status ce-status--featured">{{ strings.refs_status_featured }}</span>
+              }
               @if (missingIn(ref); as count) {
                 <span class="ce-missing-count" [title]="strings.missing_badge_title">{{ count }}</span>
               }
@@ -112,8 +115,16 @@
                   <input type="checkbox" [(ngModel)]="ref.is_active" (ngModelChange)="changed()" [disabled]="!canUpdate" [name]="'ref_active_' + ref.key">
                   {{ strings.refs_active }}
                 </label>
+                <label class="ce-check">
+                  <input type="checkbox" [(ngModel)]="ref.is_featured" (ngModelChange)="changed()" [disabled]="featuredLocked(ref)"
+                         [name]="'ref_featured_' + ref.key" [attr.aria-describedby]="'ref_featured_hint_' + ref.key">
+                  {{ strings.refs_featured }}
+                </label>
               </div>
               <span class="ce-field-hint">{{ strings.refs_neutral_hint }}</span>
+              <span class="ce-field-hint" [id]="'ref_featured_hint_' + ref.key">
+                {{ featuredLocked(ref) && canUpdate ? strings.refs_featured_full : strings.refs_featured_hint }}
+              </span>
 
               <h4 class="ce-group-title">{{ strings.refs_project_heading }}</h4>
               <div class="ce-subentry">

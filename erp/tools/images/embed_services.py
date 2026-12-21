@@ -29,11 +29,7 @@ HERE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().pare
 
 # SVG file -> { clipPath id of the green screen : screenshot file }
 MAPPING = {
-    "services-main.svg": {
-        "gsMon": "localhost_4200_admin_web_welcome-page_desktop.png",  # monitor  (672 x 394)
-        "gsLap": "localhost_4200_admin_web_welcome-page_tablet.png",   # notebook (446 x 268)
-        "gsPh":  "localhost_4200_admin_web_welcome-page_mobile.png",   # telefon  (168 x 358)
-    },
+    # (the devices picture services-main.svg is built by build_services_devices.py since 2026-12)
     "services-card1.svg": {
         "gsC1": "localhost_4200_admin_core_edit-roles.png",            # role     (424 x 286)
     },

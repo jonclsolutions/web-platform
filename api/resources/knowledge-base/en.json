@@ -1608,7 +1608,7 @@
             {
               "type": "note",
               "highlight": "Company details in the text",
-              "content": "Placeholders in square brackets – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] and [Effective date] – are filled in from the [company profile](/admin/core/settings) when publishing. When the profile lacks a detail, the panel says so with a link to the profile and the version cannot be published. Write the commercial register entry ([Commercial register entry]) and the hosting provider ([Hosting provider]) straight into the text."
+              "content": "Placeholders in square brackets – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] and [Effective date] – are filled in from the [company profile](/admin/core/settings) when publishing ([Company name] = the registered name). When the profile lacks a detail, the panel says so with a link to the profile and the version cannot be published. Write the commercial register entry ([Commercial register entry]) and the hosting provider ([Hosting provider]) straight into the text."
             },
             {
               "type": "alert",
@@ -2094,7 +2094,7 @@
             },
             {
               "type": "text",
-              "content": "The name of the administration in the browser tab is not edited: it is 'Administration | company name' in the language of the administration (the company name of the company details). Page titles of the website and the e-shop are set in their applications (Edit website, Edit e-shop)."
+              "content": "The name of the administration in the browser tab is not edited: it is 'Administration | company name' in the language of the administration (the company name of the company details, or the registered name when it is empty). Page titles of the website and the e-shop are set in their applications (Edit website, Edit e-shop)."
             },
             {
               "type": "alert",
@@ -2129,8 +2129,12 @@
               "type": "grid",
               "cards": [
                 {
-                  "title": "Company name *",
-                  "text": "Required. Shown on the website, in the e-shop and in e-mails."
+                  "title": "Registered name *",
+                  "text": "Required. The name from the commercial register (for example 'RegioPartner s.r.o.') - the footer of the website, the e-shop, the bookings and the e-mails, the legal documents ([Company name]) and the billing details in the project portal."
+                },
+                {
+                  "title": "Company name",
+                  "text": "Optional. The name your customers know (for example 'JonclSolutions') - the heading and subject of the e-mails, the company chip on the Contact page, the browser tab title and the details for search engines. Left empty = the registered name is used everywhere."
                 },
                 {
                   "title": "Contact e-mail *",
@@ -4464,7 +4468,7 @@
                 "Who switches the e-mails on during an ongoing failure gets its e-mail with the next check (and later that it is resolved). Who switches them off during a failure gets no resolved e-mail.",
                 "When the scheduler stops, the queue worker runs the checks and the e-mail as a backup (within 35 minutes at the latest). After an outage of the whole server it gives the scheduler 5 minutes to start, so it sends no false alarm. When the worker stops, the scheduler finds out.",
                 "The e-mails are sent at once, not through the queue - so an alert about a stopped queue does not wait in it. The mail server is given 15 seconds at most (MAIL_TIMEOUT), so a check never hangs.",
-                "The subject holds the company name and the domain of the installation - with several installations you see at once which one reports."
+                "The subject holds the company name (else the registered name) and the domain of the installation - with several installations you see at once which one reports."
               ]
             }
           ]

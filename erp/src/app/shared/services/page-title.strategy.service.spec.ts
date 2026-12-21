@@ -150,6 +150,12 @@ describe('PageTitleStrategy', () => {
     expect(title.getTitle()).toBe('Administration | Firma');
     adminTexts$.next({ shared: {} });
     expect(title.getTitle()).toBe('Cannot load text | Firma');
+    // the company name customers know wins over the registered name
+    siteSettings$.next({ settings: { company_name: 'Firma s.r.o.', brand_name: 'Firma' } });
+    expect(title.getTitle()).toBe('Cannot load text | Firma');
+    siteSettings$.next({ settings: { company_name: 'Firma s.r.o.', brand_name: '' } });
+    expect(title.getTitle()).toBe('Cannot load text | Firma s.r.o.');
+    siteSettings$.next({ settings: { company_name: 'Firma ' } });
     go('web.home');
     expect(title.getTitle()).toBe('Start');
   });

@@ -29,6 +29,7 @@ import { Meta } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
 import { combineLatest, filter, map, of, startWith } from 'rxjs';
 import { companyText } from '../utils/company-text';
+import { companyDisplayName } from '../utils/company-name';
 
 import { PublicDataService } from './public-data.service';
 import { LangMeta, LocalizationService } from './localization.service';
@@ -97,7 +98,9 @@ export class SeoService {
 
     if (!settings) return;
 
-    const name: string = settings.company_name ?? '';
+    // the name customers know (else the registered name); the registered one is legalName below
+    const name: string = companyDisplayName(settings);
+    const legalName: string = typeof settings.company_name === 'string' ? settings.company_name.trim() : '';
     const description = this.tagline(settings, lang);
     const logo = settings.logo_path ? origin + this.publicDataService.getStorageUrl(settings.logo_path) : '';
 
@@ -112,6 +115,7 @@ export class SeoService {
       '@context': 'https://schema.org',
       '@type': 'Organization',
       name,
+      ...(legalName && legalName !== name && { legalName }),
       url: origin + '/',
       ...(logo && { logo }),
       ...(description && { description }),

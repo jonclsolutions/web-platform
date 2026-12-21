@@ -31,7 +31,11 @@ describe('ServicesComponent', () => {
       packages: [{ id: 'basic', name: 'Basic' }, { id: 'pro', name: 'Pro', highlight: true, description: 'Most used' }],
       features: [{ key: 'seo', label: 'SEO', tooltip: 'Search engines', values: { basic: false, pro: true } }, { key: 'pages', label: 'Pages', values: { basic: '5', pro: null } }]
     },
+    offer: { header: 'What we build', lead: 'Sites and apps', hub: 'Our services', more: 'What it includes', tags: { desktop: ['Windows', 'macOS', 'Linux'], audit: ['Risks', ''] } },
+    consultation: { audit_header: 'Audit', audit_text: 'We go through it', audit_button: 'Ask' },
     info_header_2: 'Development',
+    hero_cta: 'Request a quote', hero_more: 'How we work',
+    devices: { label: 'Devices', mobile: 'Mobile', tablet: 'Tablet', desktop: 'Desktop' },
     colab: { colab_procces_header: 'Together', item_1: { header: 'Call', text: 'We talk' }, item_2: { header: 'Offer' }, next_hint: 'Development follows' }
   };
 
@@ -66,6 +70,38 @@ describe('ServicesComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Most used');
     expect(text).toContain('Prices without VAT');
+  });
+
+  /**
+   * @description The service tree under the devices: the scope table types that have an icon
+   *   (web-presentation, web-app, desktop, mobile) with "includes" from the table rows ("label
+   *   (value)" where it depends) and tags (t.offer.tags), then the audit with its button; before the steps.
+   * @input pricing with web-app + desktop (+ an unknown type), rows code / offline; consultation.
+   * @output offerItems web-app, desktop, audit; includes ['Code'] / ['Code', 'Offline (by project)'];
+   *   tags from t.offer.tags (desktop Windows / macOS / Linux, web-app none, audit 'Risks' - empty
+   *   dropped); audit cta {Ask, audit}; heading rendered; the
+   *   tree comes before the first app-scroll-steps.
+   */
+  it('builds the service tree from the scope table and the audit', () => {
+    const page = fixture.componentInstance;
+    page.t = { ...page.t, pricing: {
+      packages: [{ id: 'web-app', name: 'Web app', description: 'Portal' }, { id: 'odd', name: 'Odd' }, { id: 'desktop', name: 'Desktop' }],
+      features: [{ key: 'code', label: 'Code', values: { 'web-app': true, desktop: true } }, { key: 'offline', label: 'Offline', values: { 'web-app': false, desktop: 'by project' } }],
+    } };
+    (page as unknown as { onTranslationsLoaded(): void }).onTranslationsLoaded();
+    expect(page.offerItems.map(item => item.key)).toEqual(['web-app', 'desktop', 'audit']);
+    expect(page.offerItems[0].includes).toEqual(['Code']);
+    expect(page.offerItems[1].includes).toEqual(['Code', 'Offline (by project)']);
+    expect(page.offerItems[1].tags).toEqual(['Windows', 'macOS', 'Linux']);
+    expect(page.offerItems[0].tags).toEqual([]);
+    expect(page.offerItems[2].tags).toEqual(['Risks']);
+    expect(page.offerItems[2].cta).toEqual({ label: 'Ask', type: 'audit' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#svc-offer-title')).not.toBeNull();
+    const tree = el.querySelector('app-services-map')!;
+    const steps = el.querySelector('app-scroll-steps')!;
+    expect(tree.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   /**
@@ -120,7 +156,7 @@ describe('ServicesComponent', () => {
    * @description The main image, the 5 cooperation and the 8 step illustrations are media slots of
    *   the 'web' module: the default files stay without an upload, an uploaded image replaces its src.
    * @input render; override services.step_2.
-   * @output 14 marked slots (main, cooperation_1-5, step_1-8); step 2 src from the storage; step 1
+   * @output 15 marked slots (hero, main, cooperation_1-5, step_1-8); step 2 src from the storage; step 1
    *   keeps its default asset.
    */
   it('marks the images as media slots and shows an uploaded one', async () => {
@@ -129,14 +165,49 @@ describe('ServicesComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const slots = () => Array.from(el.querySelectorAll('[data-jsw-media]')) as HTMLImageElement[];
     expect(slots().map(e => e.getAttribute('data-jsw-media')))
-      .toEqual(['web:services.main', ...[1, 2, 3, 4, 5].map(n => `web:services.cooperation_${n}`), ...STEP_KEYS.map((_k, i) => `web:services.step_${i + 1}`)]);
-    const step1 = slots()[6].getAttribute('src');
+      .toEqual(['web:services.hero', 'web:services.main', ...[1, 2, 3, 4, 5].map(n => `web:services.cooperation_${n}`), ...STEP_KEYS.map((_k, i) => `web:services.step_${i + 1}`)]);
+    const step1 = slots()[7].getAttribute('src');
     expect(step1).toBe('assets/images/services/steps/step-1.svg');
 
     TestBed.inject(PublicMediaService).override('web', 'services.step_2',
       { type: 'image', path: 'media/web/step-2.webp', variants: [{ width: 640, path: 'media/web/step-2.webp' }], poster_path: null, width: 640, height: 560 });
     fixture.detectChanges();
-    expect(slots()[7].getAttribute('src')).toBe(`${environment.public_storage_url}/media/web/step-2.webp`);
-    expect(slots()[6].getAttribute('src')).toBe(step1);
+    expect(slots()[8].getAttribute('src')).toBe(`${environment.public_storage_url}/media/web/step-2.webp`);
+    expect(slots()[7].getAttribute('src')).toBe(step1);
+  });
+
+  /**
+   * @description Hero (variant C): the quote request leads to the contact, "how we work" scrolls to
+   *   the cooperation steps without a navigation; the code card is decoration (aria-hidden).
+   * @input render; click on the second action.
+   * @output link /contact; scrollIntoView on #svc-cooperation, default prevented; picture aria-hidden.
+   */
+  it('links the hero actions to the contact and the cooperation steps', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const actions = el.querySelectorAll('.svc-hero-actions a');
+    expect(actions.length).toBe(2);
+    expect(actions[0].getAttribute('href')).toContain('/contact');
+    const target = el.querySelector('#svc-cooperation') as HTMLElement;
+    document.body.appendChild(el);
+    const scroll = spyOn(target, 'scrollIntoView');
+    const click = new MouseEvent('click', { cancelable: true });
+    actions[1].dispatchEvent(click);
+    expect(click.defaultPrevented).toBeTrue();
+    expect(scroll).toHaveBeenCalled();
+    expect(el.querySelector('.svc-hero-pic')!.getAttribute('aria-hidden')).toBe('true');
+    el.remove();
+  });
+
+  /**
+   * @description The labels of the devices picture are translated text after the image (not in the
+   *   picture), so CSS can hide them for a picture uploaded in the admin.
+   * @input render with t.devices.
+   * @output 3 labels Mobile / Tablet / Desktop, right after img.svc-devices-img.
+   */
+  it('labels the three devices under the picture', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const labels = el.querySelector('.svc-devices-labels')!;
+    expect(Array.from(labels.querySelectorAll('li')).map(li => li.textContent?.trim())).toEqual(['Mobile', 'Tablet', 'Desktop']);
+    expect(labels.previousElementSibling!.classList).toContain('svc-devices-img');
   });
 });

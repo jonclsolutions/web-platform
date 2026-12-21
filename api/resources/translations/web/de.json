@@ -100,6 +100,76 @@
     "services": {
         "header_1_text": "Individuelle Softwareentwicklung",
         "hero_sub": "Wir entwickeln Web-, Desktop- und Mobile-Anwendungen genau nach Ihren Bedürfnissen.",
+        "hero_cta": "Unverbindliche Anfrage",
+        "hero_more": "So arbeiten wir",
+        "devices": {
+            "label": "Geräte",
+            "mobile": "Handy",
+            "tablet": "Tablet",
+            "desktop": "Desktop"
+        },
+        "offer": {
+            "header": "Was wir für Sie entwickeln",
+            "lead": "Websites, Websysteme, Desktop- und Mobile-Apps – und ein Audit dessen, was Sie bereits haben.",
+            "hub": "Unsere Leistungen",
+            "more": "Was das Projekt umfasst",
+            "tags": {
+                "web-presentation": ["Unternehmenswebsite", "Landingpage", "Portfolio"],
+                "web-app": ["Onlineshop", "Portal", "CRM", "Internes System"],
+                "desktop": ["Windows", "macOS", "Linux"],
+                "mobile": ["iOS", "Android", "Plattformübergreifend"],
+                "audit": ["Risiken", "Schwachstellen", "Verbesserungsschritte"]
+            }
+        },
+        "more": {
+            "proof": {
+                "header": "Beispiele unserer Arbeit",
+                "lead": "Ausgewählte abgeschlossene Projekte – weitere finden Sie unter Referenzen.",
+                "all": "Alle Referenzen",
+                "quotes": []
+            },
+            "prices": {
+                "header": "Richtpreis und Projektdauer",
+                "lead": "Den genauen Preis legen wir immer nach einer Beratung anhand des Umfangs fest.",
+                "from": "ab",
+                "time": "in der Regel",
+                "pay_title": "So wird bezahlt",
+                "pay_steps": []
+            },
+            "care": {
+                "header": "Monitoring und Wartung",
+                "name": "Monitoring und Wartung der Anwendung",
+                "text": "Wenn Ihre Anwendung an unser Monitoring JS Servers angebunden ist, überwachen wir ihren Zustand rund um die Uhr und erfahren sofort von einem Problem.",
+                "points": [
+                    "Nach jeder Statusprüfung sendet die Anwendung einen gesicherten Bericht an unser Monitoring",
+                    "Meldet sich die Anwendung 30 Minuten nicht oder schlägt eine Prüfung fehl, erhalten wir eine Warnung",
+                    "Statusübersicht der letzten 7 Tage",
+                    "Wartung und Updates der Anwendung",
+                    "Nur technische Daten – wir verbinden uns nie mit Ihrem Server"
+                ],
+                "button": "Monitoring vereinbaren"
+            },
+            "faq": {
+                "header": "Häufige Fragen zur Zusammenarbeit",
+                "items": []
+            },
+            "team": {
+                "header": "Mit wem und womit Sie arbeiten",
+                "text": "Wer wir sind und wie wir arbeiten, steht auf der Seite Über uns. Wir setzen auf bewährte Technologien mit langfristigem Support.",
+                "button": "Über uns",
+                "tech_label": "Technologien",
+                "layers": {
+                    "ui": "Oberflächen",
+                    "backend": "Backend und API",
+                    "data": "Daten",
+                    "ops": "Betrieb und Plattformen",
+                    "monitoring": "Monitoring"
+                },
+                "count_tech": "Technologien",
+                "count_layers": "Ebenen",
+                "own": "eigene Lösung"
+            }
+        },
         "info_header": "Software, die zu Ihrem Geschäft passt",
         "info_header_2": "So läuft die Softwareentwicklung ab",
         "show_projects_header": "Werfen Sie einen Blick auf abgeschlossene Projekte.",
@@ -314,6 +384,8 @@
         "sys_features": {
             "header": "Was unsere Systeme beinhalten",
             "lead": "Jedes System bauen wir mit Fokus auf Sicherheit, Leistung und langfristige Nachhaltigkeit. Das erhalten Sie standardmäßig.",
+            "hub": "Ihr System",
+            "hub_note": "Alles im Standard",
             "demo_video_label": "Demo der Administrationsoberfläche",
             "demo_video_placeholder": "Video in Kürze verfügbar",
             "demo_video_expand": "Video vergrößern",

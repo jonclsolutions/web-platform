@@ -1,0 +1,390 @@
+/*
+    @file: services-more.component.css
+    @path: /src/app/apps/web/public/services/services-more/services-more.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The added blocks of the Services page - proof, prices, monitoring and
+        maintenance, questions, team and technologies - in the cards of the site.
+    @dependencies: shared-styles/theme.css (tokens), shared-styles/animations.css (reveal)
+*/
+
+/*
+  @module: more
+  @description: Every block: heading + lead, centred (as the other sections of the page), then cards
+    (surface, border, radius 16). Lime only as an accent; the chosen / main card has a lime
+    border. Cards come in with appReveal="group" (as the consultation cards of the page).
+  @usage: section.more > .more-head (.more-title + .more-lead) + .more-grid(--3 | --4) > .more-card …
+  @note: No glow, no coloured shadow (design.md). Hover moves only border-color / transform.
+*/
+
+:host { display: block; }
+
+.more {
+  /* content 1200px wide like the other sections of the page (max-width includes the gutters) */
+  max-width: calc(var(--max-w, 1200px) + var(--gutter, 24px) * 2);
+  margin: 0 auto;
+  /* the rhythm of the Services page: only the bottom space between sections (--section-y,
+     --gutter and --head-gap come from the page) */
+  padding: 0 var(--gutter, 24px) var(--section-y, 96px);
+  box-sizing: border-box;
+}
+
+.more-head {
+  text-align: center;
+  margin-bottom: var(--head-gap, 48px);
+}
+.more-title {
+  margin: 0;
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h2, 2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--heading);
+}
+.more-lead {
+  max-width: 640px;
+  margin: var(--title-gap, 16px) auto 0;
+  font: 400 1rem/1.6 var(--ff-text);
+  color: var(--text-lead);
+}
+.more-lead:empty { display: none; }
+
+.more-grid { display: grid; gap: 16px; }
+.more-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.more-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* fewer than 3 highlighted projects: the cards keep the width of a third and stay centred */
+@media (min-width: 1024px) {
+  .more-grid--count {
+    grid-template-columns: repeat(var(--count, 3), calc((100% - 32px) / 3));
+    justify-content: center;
+  }
+}
+
+.more-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-sizing: border-box;
+}
+.more-card-title {
+  margin: 0;
+  font: 600 1.05rem/1.3 var(--ff-heading);
+  color: var(--heading);
+}
+.more-card-text {
+  margin: 0;
+  font: 400 0.95rem/1.6 var(--ff-text);
+  color: var(--text-lead);
+}
+.more-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.more-chip {
+  align-self: flex-start;
+  padding: 6px 11px;
+  border: 1px solid var(--border-mid);
+  border-radius: 999px;
+  font: 600 0.78rem/1 var(--ff-text);
+  color: var(--text);
+}
+
+/* ── proof ── */
+.more-project {
+  padding: 0;
+  overflow: hidden;
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.more-project:hover,
+.more-project:focus-visible { border-color: rgba(198, 242, 78, 0.45); transform: translateY(-2px); }
+.more-project:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.more-project-img {
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.more-project-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.more-project-body { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 20px; }
+
+.more-actions { display: flex; justify-content: center; margin-top: 22px; }
+.more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font: 600 0.92rem/1.2 var(--ff-text);
+  text-decoration: none;
+}
+.more-link svg { transition: transform 0.2s ease; }
+.more-link:hover svg { transform: translateX(3px); }
+
+.more-quotes { margin-top: 16px; }
+.more-quote { margin: 0; }
+.more-quote blockquote { margin: 0; font: 400 1rem/1.6 var(--ff-text); color: var(--text); }
+.more-quote figcaption { font: 600 0.85rem/1.3 var(--ff-text); color: var(--text-lead); }
+
+/* ── prices ── */
+.more-price-value { margin: 2px 0 0; font: 700 1.5rem/1.2 var(--ff-heading); color: var(--heading); }
+.more-price-time { display: flex; align-items: center; gap: 8px; margin: 0; font: 400 0.92rem/1.4 var(--ff-text); color: var(--text); }
+.more-price-time svg { color: var(--accent); flex: none; }
+
+.more-pay { margin-top: 16px; }
+.more-pay-title { margin: 0 0 18px; font: 600 0.95rem/1.3 var(--ff-text); color: var(--text); }
+.more-pay-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pay;
+}
+.more-pay-steps li {
+  position: relative;
+  padding-top: 24px;
+  text-align: center;
+  font: 400 0.88rem/1.4 var(--ff-text);
+  color: var(--text);
+}
+/* dot + the dashed line to the next step */
+.more-pay-steps li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.more-pay-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 12px);
+  right: calc(-50% + 12px);
+  border-top: 1.5px dashed rgba(198, 242, 78, 0.45);
+}
+
+/* ── monitoring and maintenance ── */
+.more-care {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 36px;
+  padding: 32px 34px;
+  border-color: rgba(198, 242, 78, 0.4);
+}
+.more-care-main { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.more-care-name { margin: 0; font: 600 1.5rem/1.25 var(--ff-heading); color: var(--heading); }
+.more-care-price { margin: 4px 0 0; font: 700 1.35rem/1.2 var(--ff-heading); color: var(--heading); }
+.more-care-points {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.more-care-points li { display: flex; gap: 10px; font: 400 0.95rem/1.5 var(--ff-text); color: var(--text); }
+.more-care-points svg { flex: none; margin-top: 3px; color: var(--accent); }
+
+.more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px 20px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 0.9rem/1 var(--ff-heading);
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.more-btn:hover { background: #d4f76a; border-color: #d4f76a; }
+.more-btn--ghost { background: transparent; border-color: var(--border-mid); color: var(--heading); margin-top: 0; }
+.more-btn--ghost:hover { background: transparent; border-color: var(--accent); }
+.more-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ── questions ── */
+.more-faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.more-faq-item { padding: 0; gap: 0; transition: border-color 0.2s ease; }
+.more-faq-item--open { border-color: rgba(198, 242, 78, 0.4); }
+.more-faq-q { margin: 0; }
+.more-faq-q button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 20px;
+  border: 0;
+  background: none;
+  color: var(--heading);
+  font: 600 0.98rem/1.35 var(--ff-heading);
+  text-align: left;
+  cursor: pointer;
+}
+.more-faq-q button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 16px; }
+.more-faq-plus {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 1px solid var(--border-mid);
+  border-radius: 50%;
+  color: var(--text-soft);
+  transition: transform 0.25s ease, border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+.more-faq-q button:hover .more-faq-plus { border-color: var(--accent); color: var(--accent); }
+.more-faq-item--open .more-faq-plus,
+.more-faq-item--open .more-faq-q button:hover .more-faq-plus { transform: rotate(45deg); background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.more-faq-a { padding: 0 20px 18px; animation: more-in 0.3s ease both; }
+.more-faq-a p { margin: 0; font: 400 0.95rem/1.6 var(--ff-text); color: var(--text-lead); }
+@keyframes more-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ── team and technologies: a full-width band (variant B) ──
+   The band spans the window (the page column is the inner box), big logos of the stack lie in
+   its background (5 %, turned, cut by the band edges); on the left the heading, the text, the
+   counted figures and About us, on the right the stack by layer (rows like the scope table). */
+.more--band {
+  position: relative;
+  max-width: none;
+  margin: 0 0 var(--section-y, 96px);
+  padding: calc(var(--section-y, 96px) * 0.75) var(--gutter, 24px);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.more-band-marks { position: absolute; inset: 0; pointer-events: none; }
+/* each logo: the 40 x 36 file as a mask, the box shows only the mark (24 x 24 at x 8) */
+.more-band-mark {
+  --s: 240px;
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  background: var(--heading);
+  opacity: 0.05;
+  -webkit-mask: var(--logo) no-repeat calc(var(--s) * -8 / 24) 0 / calc(var(--s) * 40 / 24) calc(var(--s) * 36 / 24);
+  mask: var(--logo) no-repeat calc(var(--s) * -8 / 24) 0 / calc(var(--s) * 40 / 24) calc(var(--s) * 36 / 24);
+}
+.more-band-mark--1 { --s: 300px; left: -70px; top: -40px; transform: rotate(-12deg); }
+.more-band-mark--2 { --s: 240px; right: -50px; top: -30px; transform: rotate(10deg); }
+.more-band-mark--3 { --s: 260px; right: 18%; bottom: -110px; transform: rotate(-6deg); }
+.more-band-mark--4 { --s: 200px; left: 24%; bottom: -90px; transform: rotate(8deg); }
+.more-band-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 48px;
+  align-items: center;
+  max-width: var(--max-w, 1200px);
+  margin: 0 auto;
+}
+.more-band-intro { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.more-band-title { text-align: left; }
+.more-band-text { margin: 0; font: 400 var(--fs-text, 1.05rem)/1.6 var(--ff-text); color: var(--text-lead); }
+.more-band-stats { display: flex; gap: 28px; margin: 0; font: 400 0.9rem/1.3 var(--ff-text); color: var(--text-lead); }
+.more-band-stats span { display: flex; flex-direction: column; gap: 2px; }
+.more-band-stats strong { font: 600 2rem/1 var(--ff-heading); color: var(--accent); }
+.more-layers { margin: 0; }
+.more-layer {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.more-layer:last-child { border-bottom: 1px solid var(--border); }
+.more-layer dt { font: 400 0.9rem/1.4 var(--ff-text); color: var(--text-lead); }
+.more-layer dd { margin: 0; }
+.more-tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.more-tech li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 7px 12px 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  font: 600 0.82rem/1 var(--ff-heading);
+  color: var(--heading);
+}
+/* our own product: lime outline, monitor icon, small "own solution" tag */
+.more-tech li.more-tech-own { border-color: rgba(198, 242, 78, 0.4); color: var(--heading); }
+.more-tech-own app-web-icon { color: var(--accent); display: inline-flex; }
+.more-own-tag {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font: 600 0.68rem/1 var(--ff-text);
+  letter-spacing: 0.02em;
+}
+/* the logo in the accent colour: the file is a mask (its own fill is grey). The files carry a caption
+   under the mark (40 x 36, mark 24 x 24 at x 8): the 20px box shows only the mark */
+.more-tech-logo {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: var(--accent);
+  -webkit-mask: var(--logo) no-repeat calc(-20px * 8 / 24) 0 / calc(20px * 40 / 24) calc(20px * 36 / 24);
+  mask: var(--logo) no-repeat calc(-20px * 8 / 24) 0 / calc(20px * 40 / 24) calc(20px * 36 / 24);
+}
+
+/* Phones: the rhythm of the page (theme.css sets the desktop values on this host, so the page's
+   phone values do not reach the blocks without this) */
+@media (max-width: 600px) {
+  :host {
+    --gutter: 16px;
+    --section-y: 64px;
+    --head-gap: 32px;
+    --title-gap: 12px;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .more-band-inner { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .more-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .more-grid--3 { grid-template-columns: minmax(0, 1fr); }
+  .more-care { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 24px; }
+  .more-faq { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .more-grid--4 { grid-template-columns: minmax(0, 1fr); }
+  .more-layer { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .more-band-mark--3, .more-band-mark--4 { display: none; }
+  .more-pay-steps { grid-auto-flow: row; gap: 18px; }
+  .more-pay-steps li { padding: 0 0 0 26px; text-align: left; }
+  .more-pay-steps li::before { left: 0; top: 3px; margin-left: 0; }
+  .more-pay-steps li:not(:last-child)::after { left: 5px; right: auto; top: 18px; bottom: -16px; border-top: 0; border-left: 1.5px dashed rgba(198, 242, 78, 0.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more-faq-a { animation: none; }
+  .more-project, .more-faq-plus, .more-link svg { transition: none; }
+}

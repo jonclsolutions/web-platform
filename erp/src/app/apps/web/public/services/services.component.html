@@ -9,9 +9,47 @@
 @if (t) {
 <div class="svc-page content-page">
 
-  <section class="svc-hero content-page-hero">
-    <h1 class="svc-hero-title" [appRevealText]="t.header_1_text" revealTextMode="load"></h1>
-    <p class="svc-hero-sub" appReveal [revealDelay]="0.35">{{ t.hero_sub }}</p>
+  <!--
+    @component: services hero (variant C, 2026-12)
+    @description: On the left the title, the lead and two actions (quote request -> contact, how we
+      work -> the cooperation steps); on the right a code card that writes itself once (decoration,
+      not translated - it is code) under a screenshot of the admin (media slot services.hero).
+      Under 1024 px the picture goes under the text.
+  -->
+  <section class="svc-hero content-page-hero svc-hero--split">
+    <div class="svc-hero-text">
+      <h1 class="svc-hero-title" [appRevealText]="t.header_1_text" revealTextMode="load"></h1>
+      <p class="svc-hero-sub" appReveal [revealDelay]="0.35">{{ t.hero_sub }}</p>
+      <div class="svc-hero-actions" appReveal [revealDelay]="0.5">
+        @if (t.hero_cta) {
+          <a class="cta-btn cta-btn--accent svc-hero-btn" routerLink="/contact">{{ t.hero_cta }}
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        }
+        @if (t.hero_more) {
+          <a class="cta-btn svc-hero-btn" href="#svc-cooperation" (click)="scrollToCooperation($event)">{{ t.hero_more }}</a>
+        }
+      </div>
+    </div>
+    <div class="svc-hero-pic" appReveal [revealDelay]="0.25" aria-hidden="true">
+      <div class="svc-code">
+        <div class="svc-code-bar"><i></i><i></i><i></i><span>OrderController.php</span></div>
+        <pre class="svc-code-body"><code><span class="svc-code-line" style="--l: 0"><b>public function</b> <em>index</em>(Request $request)</span>
+<span class="svc-code-line" style="--l: 1">&#123;</span>
+<span class="svc-code-line" style="--l: 2">    $orders = Order::<em>query</em>()</span>
+<span class="svc-code-line" style="--l: 3">        -&gt;<em>forUser</em>($request-&gt;user())</span>
+<span class="svc-code-line" style="--l: 4">        -&gt;<em>latest</em>()</span>
+<span class="svc-code-line" style="--l: 5">        -&gt;<em>paginate</em>(20);</span>
+<span class="svc-code-line" style="--l: 6"> </span>
+<span class="svc-code-line" style="--l: 7">    <b>return</b> OrderResource::<em>collection</em>($orders);<span class="svc-code-caret"></span></span>
+<span class="svc-code-line" style="--l: 8">&#125;</span></code></pre>
+      </div>
+      <div class="svc-hero-shot">
+        <img appMediaSlot="services.hero" mediaModule="web" [src]="hero_shot" sizes="(max-width: 1023px) 90vw, 560px"
+             alt="" width="1600" height="971" decoding="async">
+      </div>
+    </div>
   </section>
 
   <section class="svc-content-section">
@@ -28,7 +66,32 @@
   <img [src]="smoke" class="smoke-bg_hero" alt="" aria-hidden="true"
        decoding="async" draggable="false">
   <img appMediaSlot="services.main" mediaModule="web" [src]="services_main" class="svc-devices-img" sizes="(max-width: 1240px) 100vw, 1200px" alt="">
+  <!-- labels under the three devices of the default picture (translated text, not in the image);
+       hidden when the admin replaced the picture (its devices may sit elsewhere) -->
+  @if (t.devices?.mobile) {
+    <ul class="svc-devices-labels" [attr.aria-label]="t.devices?.label">
+      <li style="--x: 16.25%">{{ t.devices.mobile }}</li>
+      <li style="--x: 38.75%">{{ t.devices.tablet }}</li>
+      <li style="--x: 72.5%">{{ t.devices.desktop }}</li>
+    </ul>
+  }
 </div>
+
+<!--
+  @component: what we build (service tree)
+  @description: Under the devices: the hub "Our services" branches into the 5 services (the 4
+    project types of the scope table + the system audit); the chosen one (web application at
+    first) opens its detail. Texts: t.offer (heading, lead, hub, link), names / descriptions /
+    includes from t.pricing, the audit from t.consultation (offerItems).
+-->
+<section class="svc-offer" aria-labelledby="svc-offer-title">
+  <div class="svc-section-header">
+    <h2 class="section-title" id="svc-offer-title" [appRevealText]="t.offer?.header"></h2>
+    <p class="section-subtitle" appReveal>{{ t.offer?.lead }}</p>
+  </div>
+  <app-services-map [hub]="t.offer?.hub ?? ''" [items]="offerItems" [more]="t.offer?.more ?? ''"
+    [scope]="pricingSection"></app-services-map>
+</section>
 
 <!--
   @component: cooperation + development steps
@@ -38,7 +101,7 @@
     development works (chapter 02, 8 steps, t.steps.*, services.step_1-8). The headings are
     "station" pills on the line (design 2026-12, variant A). No step repeated.
 -->
-<app-scroll-steps [steps]="cooperationSteps" chapter="01" [heading]="t.colab?.colab_procces_header ?? ''"
+<app-scroll-steps id="svc-cooperation" [steps]="cooperationSteps" chapter="01" [heading]="t.colab?.colab_procces_header ?? ''"
   [lead]="t.colab?.lead ?? ''" [next]="t.colab?.next_hint ?? ''"></app-scroll-steps>
 <app-scroll-steps [steps]="steps" chapter="02" [heading]="t.info_header_2 ?? ''" [lead]="t.steps?.lead ?? ''"
   [connectTop]="true"></app-scroll-steps>
@@ -47,7 +110,12 @@
     </div>
   </section>
 
-  <section class="svc-prices-section">
+  <!-- added blocks (ServicesMoreComponent): proof and price orientation before the scope table;
+       a block without its texts is not shown -->
+  <app-services-more block="proof" [texts]="t"></app-services-more>
+  <app-services-more block="prices" [texts]="t"></app-services-more>
+
+  <section class="svc-prices-section" #pricingSection>
     <div class="svc-section-header">
       <h2 class="section-title" [appRevealText]="t.pricing?.header"></h2>
       <p class="section-subtitle" appReveal>{{ t.pricing?.subheader }}</p>
@@ -123,6 +191,10 @@
   </section>
 <img [src]="smoke" class="smoke-bg" alt="" aria-hidden="true">
 
+  <!-- monitoring and maintenance (one offer: JS Servers), questions about the cooperation -->
+  <app-services-more block="care" [texts]="t"></app-services-more>
+  <app-services-more block="faq" [texts]="t"></app-services-more>
+
   <section class="svc-consultation-section">
     <div class="svc-section-header">
       <h2 class="section-title" [appRevealText]="t.consultation?.header"></h2>
@@ -157,7 +229,8 @@
       </div>
     </div>
   </section>
-<!--
+  <!-- team + technologies, then the closing call to action (projects / contact) -->
+  <app-services-more block="team" [texts]="t"></app-services-more>
 
   <div class="svc-divider" aria-hidden="true"></div>
   <section class="svc-cta-section">
@@ -176,7 +249,7 @@
         </a>
       </div>
     </div>
-  </section> -->
+  </section>
 
 </div>
 }

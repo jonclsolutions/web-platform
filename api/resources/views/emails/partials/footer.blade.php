@@ -4,8 +4,10 @@
     @project JS web-platform
     @author JS
     @created 2026
-    @description Shared footer of EVERY transactional e-mail - company name + contact e-mail /
-    phone. The variables ($companyName, $contactEmail, $contactPhone) come from
+    @description Shared footer of EVERY transactional e-mail - the registered name ($legalName,
+    from the commercial register) + contact e-mail / phone; the heading of the e-mail shows the
+    name customers know ($companyName). The variables ($legalName, $companyName, $contactEmail,
+    $contactPhone) come from
     App\Support\Mail\CompanyContactInfo::get() through Content::with() of the Mailable; @include
     shares the variables of the parent view.
     @note A missing $contactEmail / $contactPhone does not break the footer - the contact line is
@@ -15,7 +17,7 @@
     <tr>
         <td style="padding-top:20px;border-top:1px solid #e4e4e7;text-align:center;">
             <p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#3f3f46;">
-                {{ $companyName ?? config('app.name') }}
+                {{ $legalName ?? $companyName ?? config('app.name') }}
             </p>
             @if (!empty($contactEmail) || !empty($contactPhone))
                 <p style="margin:0;font-size:12px;color:#71717a;">

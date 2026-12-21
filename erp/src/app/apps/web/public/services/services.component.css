@@ -52,6 +52,102 @@
   line-height: 1.65;
 }
 
+/*
+  @module: svc-hero--split
+  @description: Hero of the Services page (variant C): text + actions on the left, on the right a
+    code card that writes itself once, line by line (caret blinks 3x then stays), under a screenshot of
+    the admin with a lime edge. No glow. Under 1024 px one column, the picture under the text.
+  @usage: section.svc-hero.content-page-hero.svc-hero--split > .svc-hero-text + .svc-hero-pic
+*/
+.svc-hero--split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 56px;
+  align-items: center;
+  max-width: calc(var(--max-w) + var(--gutter) * 2);
+  margin: 0 auto;
+  text-align: left;
+  padding-bottom: var(--section-y);
+}
+.svc-hero-text { display: flex; flex-direction: column; align-items: flex-start; }
+.svc-hero--split .svc-hero-title { text-align: left; }
+.svc-hero--split .svc-hero-sub { max-width: 480px; }
+.svc-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.svc-hero-btn { padding: 12px 24px; }
+.svc-hero-pic { position: relative; height: 420px; }
+.svc-code {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 78%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.svc-code-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font: 500 0.75rem/1.2 var(--ff-text);
+}
+.svc-code-bar i { width: 9px; height: 9px; border-radius: 50%; background: #2c2c30; }
+.svc-code-bar span { margin-left: 8px; }
+.svc-code-body {
+  margin: 0;
+  padding: 16px 18px 22px;
+  font: 400 0.82rem/1.7 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  color: var(--text-soft);
+  white-space: pre;
+  overflow: hidden;
+}
+/* the global text font would win on code / b / em: keep the monospace on every element of the card */
+.svc-code-body, .svc-code-body * { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace; }
+.svc-code-body b { font-weight: 400; color: var(--accent); }
+.svc-code-body em { font-style: normal; color: var(--heading); }
+/* the code writes itself once: each line uncovers from the left after the previous one */
+.svc-code-line { display: inline-block; animation: svc-type 0.45s steps(24, end) both; animation-delay: calc(0.6s + var(--l) * 0.22s); }
+.svc-code-caret {
+  display: inline-block;
+  width: 8px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.18em;
+  background: var(--accent);
+  animation: svc-caret 1s steps(1, end) 3 both;
+  animation-delay: 2.6s;
+}
+@keyframes svc-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes svc-caret { 50% { opacity: 0; } }
+.svc-hero-shot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 66%;
+  border: 1px solid rgba(198, 242, 78, 0.45);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.svc-hero-shot img { display: block; width: 100%; height: auto; aspect-ratio: 1600 / 971; object-fit: cover; object-position: top; }
+
+@media (max-width: 1023.98px) {
+  .svc-hero--split { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .svc-hero-pic { height: auto; aspect-ratio: 16 / 11; }
+}
+@media (max-width: 600px) {
+  .svc-hero-pic { aspect-ratio: 4 / 3.4; }
+  .svc-code-body { font-size: 0.66rem; padding: 12px 12px 16px; }
+  .svc-code { width: 92%; }
+  .svc-hero-shot { width: 72%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svc-code-line, .svc-code-caret { animation: none; }
+}
+
 .svc-content-section {
   position: relative;
   z-index: 1;
@@ -125,7 +221,9 @@
   z-index: 1;
   max-width: calc(var(--max-w) + var(--gutter) * 2);
   margin: 0 auto;
-  padding: var(--section-y) var(--gutter);
+  /* one rhythm on the page: a section has only its bottom space (--section-y); the block above
+     ends with its own, so a top padding here made a double gap */
+  padding: 0 var(--gutter) var(--section-y);
 }
 
 /* Header already provides --head-gap below it -> no extra top margin */
@@ -166,20 +264,21 @@
 .consultation-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  /* the full page column (1200px) like the scope table, the monitoring card and the stack band */
   gap: 16px;
-  max-width: 760px;
-  margin: 0 auto;
   padding-bottom: 0;
 }
 
 .consultation-card {
-  background: rgba(11, 11, 12, 0.35);
-  outline: 1px solid rgba(198, 242, 78, 0.16);
-  border-radius: 12px;
-  padding: 18px 20px;
+  /* the same card as the other blocks of the page (monitoring, examples) */
+  background: var(--surface);
+  outline: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 32px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 8px;
   transition: outline-color 0.3s ease;
 }
 
@@ -217,7 +316,7 @@
 
 .consultation-card .cta-btn {
   font-size: 0.85rem;
-  padding: 8px 14px;
+  padding: 9px 18px;
 }
 .pm-feature-col {
   position: sticky;
@@ -442,8 +541,12 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
   transform: translateX(-50%);
   pointer-events: none;
   opacity: 0.5;
+  /* in the flow but with zero height of its own: pulled 500px up behind the table, and the bottom
+     margin returns exactly that minus the picture height (1920px wide, viewBox 1230 x 140.11),
+     so the next section keeps the same --section-y space as the others */
+  aspect-ratio: 1230 / 140.1117;
   margin-top: -500px;
-  margin-bottom: 250px;
+  margin-bottom: calc(500px - 1920px * 140.1117 / 1230);
   z-index: 0;
 }
 
@@ -469,6 +572,40 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
 .svc-devices-img[data-jsw-media-stored] {
   aspect-ratio: 1600 / 700;
   object-fit: cover;
+}
+
+/* Labels under the phone / tablet / desktop of the default picture (x = centre of the device in
+   the 1600 x 700 picture, y under the devices); not for a picture uploaded in the admin */
+.svc-devices-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.svc-devices-labels li {
+  position: absolute;
+  left: var(--x);
+  top: 93%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 0.85rem/1 var(--ff-heading);
+  white-space: nowrap;
+}
+.svc-devices-labels li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.svc-devices-img[data-jsw-media-stored] ~ .svc-devices-labels { display: none; }
+@media (max-width: 600px) {
+  .svc-devices-labels li { padding: 5px 9px; gap: 6px; font-size: 0.7rem; }
+  .svc-devices-labels li::before { width: 5px; height: 5px; }
 }
 
 /* Decorative smoke – always centered on the devices image */
@@ -541,4 +678,21 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
 
 @media (hover: hover) {
   .faq-trigger:hover { background: #141416; }
+}
+
+/*
+  @module: svc-offer
+  @description: "What we build for you" - heading + the service tree (ServicesMapComponent)
+    between the devices picture and the cooperation steps.
+  @usage: section.svc-offer > .svc-section-header + app-services-map
+*/
+.svc-offer {
+  position: relative;
+  z-index: 1;
+  max-width: var(--max-w, 1200px);
+  /* the same space as between the other sections: after the devices picture and (the steps'
+     own margin-top) before the cooperation steps */
+  margin: var(--section-y) auto 0;
+  padding: 0 var(--gutter);
+  box-sizing: border-box;
 }

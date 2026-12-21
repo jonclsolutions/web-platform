@@ -32,6 +32,7 @@ use App\Models\Concerns\HasAuthorship;
  * @property array<string, string> $result_i18n      Result per language code (optional, plain text).
  * @property string|null           $image_path       Image on the public disk (WebReferenceImage).
  * @property bool                  $is_active        Shown on the public website.
+ * @property bool                  $is_featured      Highlighted - in "Examples of our work" on the Services page (at most 3).
  * @property int                   $sort_order       Position in the list.
  */
 class WebReference extends Model
@@ -42,7 +43,7 @@ class WebReference extends Model
     protected $table = 'web_references';
 
     /** @var array<int, string> The attributes that are mass assignable (image_path only by WebReferenceImage). */
-    protected $fillable = ['category_i18n', 'duration', 'client', 'name_i18n', 'size_i18n', 'role_i18n', 'description_i18n', 'result_i18n', 'is_active', 'sort_order'];
+    protected $fillable = ['category_i18n', 'duration', 'client', 'name_i18n', 'size_i18n', 'role_i18n', 'description_i18n', 'result_i18n', 'is_active', 'is_featured', 'sort_order'];
 
     /** @var array<string, string> The attributes that should be cast to native types. */
     protected $casts = [
@@ -53,6 +54,7 @@ class WebReference extends Model
         'description_i18n' => 'array',
         'result_i18n' => 'array',
         'is_active' => 'boolean',
+        'is_featured' => 'boolean',
         'sort_order' => 'integer',
     ];
 

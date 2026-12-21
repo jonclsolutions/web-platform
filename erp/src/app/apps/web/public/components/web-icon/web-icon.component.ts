@@ -6,14 +6,17 @@
  * @created 2026
  * @description Small stroke icons of the public web (own drawings, 24 × 24, design 2026-12):
  *   the chips of the "Who we work for" cards (About us), the next steps and the contact chips
- *   (Contact). Decorative only (aria-hidden).
+ *   (Contact), the cards of the system map (Home) and the chips of the service tree (Services).
+ *   Decorative only
+ *   (aria-hidden).
  * @dependencies none
  */
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 /** Names of the icons. */
 export type WebIconName = 'person' | 'team' | 'refresh' | 'globe' | 'layers' | 'box'
-  | 'chat' | 'doc' | 'calendar' | 'pen' | 'key' | 'mail' | 'phone';
+  | 'chat' | 'doc' | 'calendar' | 'pen' | 'key' | 'mail' | 'phone'
+  | 'shield' | 'list' | 'layout' | 'plug' | 'devices' | 'lifebuoy' | 'monitor' | 'search' | 'smartphone';
 
 /** Path data of every icon (circles and rectangles written as paths, stroke only). */
 const ICONS: Record<WebIconName, readonly string[]> = {
@@ -41,6 +44,19 @@ const ICONS: Record<WebIconName, readonly string[]> = {
   key: ['M5 15a4 4 0 1 0 8 0a4 4 0 1 0 -8 0', 'M12 12l8-8M17 7l2.5 2.5M15 9l2 2'],
   mail: ['M3 6h18v12H3z', 'M3 6.5l9 6.5 9-6.5'],
   phone: ['M5 4h3.5l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7L16 14l4 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z'],
+  shield: ['M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5c-4.3-1.3-7.5-4.9-7.5-9.5V6z', 'M8.8 12l2.2 2.2 4.2-4.4'],
+  list: ['M4 6h2M4 12h2M4 18h2', 'M9 6h11M9 12h11M9 18h7'],
+  layout: ['M3.5 4.5h17v15h-17z', 'M3.5 9h17M9 9v10.5'],
+  plug: ['M9 3v5M15 3v5', 'M6.5 8h11v3a5.5 5.5 0 0 1 -11 0z', 'M12 16.5V21'],
+  devices: ['M3 5h13v10H3z', 'M7 19h5M9.5 15v4', 'M17.5 9h3.5v11h-3.5z'],
+  monitor: ['M3 4.5h18v12H3z', 'M8.5 20.5h7M12 16.5v4'],
+  smartphone: ['M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5z', 'M10.5 18.5h3'],
+  search: ['M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M16.2 16.2L21 21', 'M8.5 11l1.8 1.8 3.4-3.6'],
+  lifebuoy: [
+    'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
+    'M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0',
+    'M5.6 5.6l3.4 3.4M15 15l3.4 3.4M18.4 5.6L15 9M9 15l-3.4 3.4',
+  ],
 };
 
 /**

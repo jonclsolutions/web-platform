@@ -47,6 +47,7 @@ import { catchError } from 'rxjs/operators';
 import { PublicDataService } from './public-data.service';
 import { LocalizationService } from './localization.service';
 import { AdminLocalizationService } from '../../core/services/admin-localization.service';
+import { companyDisplayName } from '../utils/company-name';
 
 /** Prefix of the title keys of the administration (area `admin` of the title map). */
 const ADMIN_KEY_PREFIX = 'admin.';
@@ -184,8 +185,8 @@ export class PageTitleStrategy extends TitleStrategy {
         this.apply();
       });
       this.injector.get(PublicDataService).siteSettingsValue$.subscribe(config => {
-        const name = config?.settings?.company_name;
-        this.companyName = typeof name === 'string' ? name.trim() : '';
+        // the name customers know, else the registered name (company-name.ts)
+        this.companyName = companyDisplayName(config?.settings);
         this.apply();
       });
     }

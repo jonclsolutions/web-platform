@@ -100,6 +100,76 @@
     "services": {
         "header_1_text": "Vývoj softwaru na míru",
         "hero_sub": "Tvoříme webové, desktopové a mobilní aplikace přesně podle vašich potřeb.",
+        "hero_cta": "Nezávazná poptávka",
+        "hero_more": "Jak pracujeme",
+        "devices": {
+            "label": "Zařízení",
+            "mobile": "Mobil",
+            "tablet": "Tablet",
+            "desktop": "Desktop"
+        },
+        "offer": {
+            "header": "Co pro vás vyvíjíme",
+            "lead": "Weby, webové systémy, desktopové a mobilní aplikace – a audit toho, co už máte.",
+            "hub": "Naše služby",
+            "more": "Co projekt zahrnuje",
+            "tags": {
+                "web-presentation": ["Firemní web", "Landing page", "Portfolio"],
+                "web-app": ["E-shop", "Portál", "CRM", "Interní systém"],
+                "desktop": ["Windows", "macOS", "Linux"],
+                "mobile": ["iOS", "Android", "Cross-platform"],
+                "audit": ["Rizika", "Slabá místa", "Kroky ke zlepšení"]
+            }
+        },
+        "more": {
+            "proof": {
+                "header": "Ukázky naší práce",
+                "lead": "Vybrané realizované projekty – další najdete v sekci Realizace.",
+                "all": "Všechny realizace",
+                "quotes": []
+            },
+            "prices": {
+                "header": "Orientační cena a doba realizace",
+                "lead": "Konkrétní cenu vždy určíme po konzultaci podle rozsahu.",
+                "from": "od",
+                "time": "obvykle",
+                "pay_title": "Jak se platí",
+                "pay_steps": []
+            },
+            "care": {
+                "header": "Monitoring a údržba",
+                "name": "Monitoring a údržba aplikace",
+                "text": "Když je vaše aplikace připojená k našemu monitoringu JS Servery, hlídáme její stav nepřetržitě a o problému se dozvíme hned.",
+                "points": [
+                    "Po každé kontrole stavu pošle aplikace zabezpečené hlášení do našeho monitoringu",
+                    "Když se aplikace 30 minut neozve nebo některá kontrola selže, dostaneme upozornění",
+                    "Přehled stavu za posledních 7 dní",
+                    "Údržba a aktualizace aplikace",
+                    "Jen technická data – k vašemu serveru se nepřipojujeme"
+                ],
+                "button": "Domluvit monitoring"
+            },
+            "faq": {
+                "header": "Časté otázky ke spolupráci",
+                "items": []
+            },
+            "team": {
+                "header": "S kým a na čem pracujete",
+                "text": "Kdo jsme a jak pracujeme, najdete na stránce O nás. Stavíme na ověřených technologiích s dlouhodobou podporou.",
+                "button": "O nás",
+                "tech_label": "Technologie",
+                "layers": {
+                    "ui": "Rozhraní",
+                    "backend": "Backend a API",
+                    "data": "Data",
+                    "ops": "Provoz a platformy",
+                    "monitoring": "Monitoring"
+                },
+                "count_tech": "technologií",
+                "count_layers": "vrstev",
+                "own": "vlastní řešení"
+            }
+        },
         "info_header": "Software, který odpovídá vašemu byznysu",
         "info_header_2": "Jak probíhá vývoj softwaru",
         "show_projects_header": "Nahlédněte do dokončených projektů.",
@@ -314,6 +384,8 @@
         "sys_features": {
             "header": "Co obsahují naše systémy",
             "lead": "Každý systém stavíme s důrazem na bezpečnost, výkon a dlouhodobou udržitelnost. Tady je co dostanete jako standard.",
+            "hub": "Váš systém",
+            "hub_note": "Vše v základu",
             "demo_video_label": "Ukázka administračního rozhraní",
             "demo_video_placeholder": "Video bude brzy k dispozici",
             "demo_video_expand": "Zvětšit video",

@@ -1,0 +1,60 @@
+/*
+    @file: service-circuit.component.css
+    @path: /src/app/apps/web/public/about-us/service-circuit/service-circuit.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The circuit joining the service pictures of About us (variant B): grey line,
+        square lime-edged pads, a short lime pulse running along each segment every few seconds.
+        Drawing once it shows (.circuit--live -> .circuit--on); no pulse and no drawing without motion.
+*/
+
+/*
+  @module: circuit
+  @usage: :host (absolute over the rows, no pointer events) > svg.circuit > path.circuit-line +
+          path.circuit-pulse + rect.circuit-pad
+*/
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.circuit { position: absolute; left: 0; top: 0; overflow: visible; }
+.circuit-line { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1.5; }
+.circuit-pulse {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 40px calc(var(--len) * 1px + 40px);
+  stroke-dashoffset: 40px;
+  opacity: 0;
+}
+.circuit-pad { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+
+/* drawing once it shows: the line from its start, then the pads */
+:host(.circuit--live) .circuit-line { stroke-dasharray: calc(var(--len) * 1px); stroke-dashoffset: calc(var(--len) * 1px); }
+:host(.circuit--live) .circuit-pad { opacity: 0; }
+:host(.circuit--live.circuit--on) .circuit-line {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.9s var(--ease-in-out) calc(var(--i) * 0.25s);
+}
+:host(.circuit--live.circuit--on) .circuit-pad { opacity: 1; transition: opacity 0.3s ease calc(var(--i) * 0.25s + 0.15s); }
+/* the pulse: runs along the segment in 1.6 s, then waits (6 s in all), segments one after another */
+:host(.circuit--live.circuit--on) .circuit-pulse {
+  animation: circuit-pulse 6s linear infinite;
+  animation-delay: calc(1.4s + var(--i) * 1.2s);
+}
+@keyframes circuit-pulse {
+  0% { stroke-dashoffset: 40px; opacity: 1; }
+  27% { stroke-dashoffset: calc(var(--len) * -1px); opacity: 1; }
+  28%, 100% { stroke-dashoffset: calc(var(--len) * -1px); opacity: 0; }
+}
+
+@media (max-width: 860px) {
+  :host { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .circuit-pulse { animation: none !important; }
+}

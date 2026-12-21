@@ -17,7 +17,10 @@ use Illuminate\Database\Eloquent\Model;
  * @note Only what belongs to the company as a whole (2026-11): the copyright line and the footer
  *   text are texts of the applications (`footer.copyright_text` of Texty webu / Texty e-shopu).
  *
- * @property string $company_name The registered business name.
+ * @property string $company_name The registered name (from the commercial register) - footers,
+ *   legal documents, billing details.
+ * @property string|null $brand_name The company name customers know (e.g. a brand); empty = the
+ *   registered name is used (displayName()) - e-mail headings, Contact page, tab title, SEO.
  * @property string $ico The company identification number.
  * @property string $dic The tax identification number.
  * @property string|null $google_analytics_id GA4 Measurement ID (format "G-XXXXXXXXXX").
@@ -62,6 +65,7 @@ class SiteSetting extends Model
      */
     protected $fillable = [
         'company_name',
+        'brand_name',
         'ico',
         'dic',
         'google_analytics_id',
@@ -81,6 +85,18 @@ class SiteSetting extends Model
         'brand_tagline_i18n'  => 'array',
         'hidden_fields'       => 'array',
     ];
+
+    /**
+     * @description The name to show to customers: the company name (`brand_name`), or the
+     *   registered name when it is empty.
+     * @return string The name (may be '' only when the registered name is empty too).
+     */
+    public function displayName(): string
+    {
+        $brand = trim((string) ($this->brand_name ?? ''));
+
+        return $brand !== '' ? $brand : (string) ($this->company_name ?? '');
+    }
 
     /**
      * @description Whether a field of HIDEABLE_FIELDS is switched off.

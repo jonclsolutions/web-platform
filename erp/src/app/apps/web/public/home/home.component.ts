@@ -32,6 +32,7 @@ import { WebMotionService } from '../motion/web-motion.service';
 import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ScrollEffectDirective } from '../motion/scroll-effect.directive';
+import { SystemMapComponent } from './system-map/system-map.component';
 import { MediaSlotDirective } from '../../../../public/media/media-slot.directive';
 import { PublicMediaService } from '../../../../public/media/public-media.service';
 import { band, easeInOut, lerp } from '../motion/motion-presets';
@@ -96,9 +97,6 @@ interface TileFlight {
   scale: number;
 }
 
-/** Viewport where the feature tiles stack in one column (home.component.css). */
-const ONE_COLUMN_QUERY = '(max-width: 640px)';
-
 /**
  * @description Public landing page of the website.
  * @usage Route `''` / `home` of the web public area (web-public.routes.ts).
@@ -112,7 +110,7 @@ const ONE_COLUMN_QUERY = '(max-width: 640px)';
   templateUrl: './home.component.html',
   styleUrls: ['../shared-styles/theme.css', './home.component.css'],
   standalone: true,
-  imports: [RouterLink, RevealDirective, RevealTextDirective, ScrollEffectDirective, MediaSlotDirective],
+  imports: [RouterLink, RevealDirective, RevealTextDirective, ScrollEffectDirective, MediaSlotDirective, SystemMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HomeComponent extends BasePublicComponent {
@@ -251,8 +249,6 @@ export class HomeComponent extends BasePublicComponent {
 
   /** Whether the hero is pinned (motion allowed, any screen width); decided once per page view. */
   readonly heroPinned = !this.motion.isReduced();
-  /** Columns of the feature tiles for their cascade (2, or 1 on phones). */
-  readonly featureColumns = this.matches(ONE_COLUMN_QUERY) ? 1 : 2;
 
   @ViewChild('heroContent') private heroContent?: ElementRef<HTMLElement>;
   @ViewChild('heroDevice') private heroDevice?: ElementRef<HTMLElement>;
@@ -595,14 +591,5 @@ export class HomeComponent extends BasePublicComponent {
     if (beam) {
       beam.style.transform = `translateY(${(-100 * e).toFixed(1)}px)`;
     }
-  }
-
-  /**
-   * @description Media query check that also works outside a browser (tests: false).
-   * @param query CSS media query.
-   * @returns Whether it matches now.
-   */
-  private matches(query: string): boolean {
-    return !!this.document.defaultView?.matchMedia?.(query).matches;
   }
 }

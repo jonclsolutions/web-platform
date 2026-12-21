@@ -72,11 +72,13 @@
                 shared .footer-inner width (max 1200px) and scales down proportionally on
                 smaller screens, so no breakpoint-specific sizing is needed.
   @usage: .footer-logo > .footer-inner > img.footer-logo-img
-  @note: --footer-logo-opacity tunes how prominent the logo is without editing the SVG file.
-         1 = original SVG colour; lower values give a subtler watermark effect.
+  @note: --footer-logo-opacity and --footer-logo-brightness tune how prominent the logo is without
+         editing the SVG file (shared with login, maintenance and booking). Brightness 1.5 turns
+         the SVG fill #28330f into about #3c4c16 - a little lighter in the footer only.
 */
 .footer-logo {
   --footer-logo-opacity: 1;
+  --footer-logo-brightness: 1.5;
   padding-top: 72px;
 }
 
@@ -85,6 +87,7 @@
   width: 100%;
   height: auto;
   opacity: var(--footer-logo-opacity);
+  filter: brightness(var(--footer-logo-brightness));
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;

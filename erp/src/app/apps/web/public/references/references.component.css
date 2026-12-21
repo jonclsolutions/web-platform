@@ -107,6 +107,8 @@
 }
 
 .ref-item {
+  /* opened from the address (?project=<id>): room for the fixed header above it */
+  scroll-margin-top: 120px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);

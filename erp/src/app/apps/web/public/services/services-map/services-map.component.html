@@ -1,0 +1,99 @@
+<!--
+    @file: services-map.component.html
+    @path: /src/app/apps/web/public/services/services-map/services-map.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The service tree - the branches (decorative, aria-hidden: dashed paths drawn
+        through a mask), the hub chip, a button per service (aria-expanded, aria-controls) and the
+        panel with the detail of the chosen service (a region named by its chip).
+        ServicesMapComponent measures the branches and switches the detail.
+-->
+<div class="smap" #wrap>
+  <svg class="smap-lines" aria-hidden="true" focusable="false">
+    <defs>
+      <mask [attr.id]="uid + '-mask'" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000">
+        @for (item of items; track item.key) {
+          <path class="smap-reveal" #reveal></path>
+        }
+        <path class="smap-reveal smap-reveal--link" #linkReveal></path>
+      </mask>
+    </defs>
+    <g [attr.mask]="'url(#' + uid + '-mask)'">
+      @for (item of items; track item.key) {
+        <path class="smap-branch" #branch></path>
+      }
+      <path class="smap-branch smap-branch--link" #link></path>
+    </g>
+    <circle class="smap-end" r="3.5" #linkEnd></circle>
+  </svg>
+
+  <div class="smap-hub"><span class="smap-hub-chip" #hubChip>{{ hub }}</span></div>
+
+  <div class="smap-list">
+    @for (item of items; track item.key; let i = $index) {
+      <button type="button" class="smap-chip" #chip
+              [class.smap-chip--on]="item.key === current?.key"
+              [class.smap-chip--audit]="item.key === 'audit'"
+              [id]="uid + '-chip-' + item.key"
+              [attr.aria-expanded]="item.key === current?.key"
+              [attr.aria-controls]="uid + '-panel'"
+              [style.--o]="i * 2"
+              [style.--i]="i"
+              (click)="choose(item.key)">
+        <app-web-icon [name]="item.icon" [size]="16"></app-web-icon>
+        <span class="smap-chip-name">{{ item.name }}</span>
+        <span class="smap-chip-go" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+               stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </span>
+      </button>
+    }
+
+    <div class="smap-panel" #panel role="region" [id]="uid + '-panel'"
+         [attr.aria-labelledby]="uid + '-chip-' + (current?.key ?? '')"
+         [style.--o]="activeIndex * 2 + 1">
+      @for (item of current ? [current] : []; track item.key) {
+        <div class="smap-detail">
+          <div class="smap-detail-main">
+            <h3 class="smap-detail-title">{{ item.name }}</h3>
+            <p class="smap-detail-text">{{ item.description }}</p>
+            @if (item.tags.length) {
+              <ul class="smap-tags">
+                @for (tag of item.tags; track tag) {
+                  <li>{{ tag }}</li>
+                }
+              </ul>
+            }
+            @if (more && !item.cta && scope) {
+              <button type="button" class="smap-more" (click)="showScope()">
+                {{ more }}
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            }
+          </div>
+          <div class="smap-detail-side">
+            @if (item.cta) {
+              <a class="smap-cta" routerLink="/contact" [queryParams]="{ type: item.cta.type }">
+                {{ item.cta.label }}
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            } @else {
+              <ul class="smap-includes">
+                @for (line of item.includes; track line) {
+                  <li>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    {{ line }}
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

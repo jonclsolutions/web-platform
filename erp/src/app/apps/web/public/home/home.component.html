@@ -157,7 +157,7 @@
         </div>
 
         <!-- ═══════════════════════════════════════════════════
-             WHAT OUR SYSTEMS CONTAIN – tiles arrive row by row from both sides (cascade).
+             WHAT OUR SYSTEMS CONTAIN – system map: the chip "Your system" joined to the 8 features.
              ═══════════════════════════════════════════════════ -->
         <section class="sys-features-section_temp_new">
           <div class="select-us-header-wrp_temp_new">
@@ -165,65 +165,7 @@
             <p class="select-us-lead_temp_new" appReveal>{{ t?.sys_features?.lead }}</p>
           </div>
 
-          <div class="sys-features-list_temp_new" appScrollEffect="cascade" [scrollEffectColumns]="featureColumns">
-            <div class="sys-features-frame" data-cascade-frame aria-hidden="true"></div>
-
-            <div class="sys-feature-item_temp_new">
-              <div class="sys-feature-body_temp_new">
-                <span class="sys-feature-label_temp_new">{{ t?.sys_features?.seo?.label }}</span>
-                <span class="sys-feature-desc_temp_new">{{ t?.sys_features?.seo?.desc }}</span>
-              </div>
-            </div>
-
-            <div class="sys-feature-item_temp_new">
-              <div class="sys-feature-body_temp_new">
-                <span class="sys-feature-label_temp_new">{{ t?.sys_features?.auth?.label }}</span>
-                <span class="sys-feature-desc_temp_new">{{ t?.sys_features?.auth?.desc }}</span>
-              </div>
-            </div>
-
-            <div class="sys-feature-item_temp_new">
-              <div class="sys-feature-body_temp_new">
-                <span class="sys-feature-label_temp_new">{{ t?.sys_features?.middleware?.label }}</span>
-                <span class="sys-feature-desc_temp_new">{{ t?.sys_features?.middleware?.desc }}</span>
-              </div>
-            </div>
-
-            <div class="sys-feature-item_temp_new">
-              <div class="sys-feature-body_temp_new">
-                <span class="sys-feature-label_temp_new">{{ t?.sys_features?.attack_protection?.label }}</span>
-                <span class="sys-feature-desc_temp_new">{{ t?.sys_features?.attack_protection?.desc }}</span>
-              </div>
-            </div>
-
-            <div class="sys-feature-item_temp_new">
-              <div class="sys-feature-body_temp_new">
-                <span class="sys-feature-label_temp_new">{{ t?.sys_features?.documentation?.label }}</span>
-                <span class="sys-feature-desc_temp_new">{{ t?.sys_features?.documentation?.desc }}</span>
-              </div>
-            </div>
-
-            <div class="sys-feature-item_temp_new">
-              <div class="sys-feature-body_temp_new">
-                <span class="sys-feature-label_temp_new">{{ t?.sys_features?.integrations?.label }}</span>
-                <span class="sys-feature-desc_temp_new">{{ t?.sys_features?.integrations?.desc }}</span>
-              </div>
-            </div>
-
-            <div class="sys-feature-item_temp_new">
-              <div class="sys-feature-body_temp_new">
-                <span class="sys-feature-label_temp_new">{{ t?.sys_features?.responsive?.label }}</span>
-                <span class="sys-feature-desc_temp_new">{{ t?.sys_features?.responsive?.desc }}</span>
-              </div>
-            </div>
-
-            <div class="sys-feature-item_temp_new">
-              <div class="sys-feature-body_temp_new">
-                <span class="sys-feature-label_temp_new">{{ t?.sys_features?.support?.label }}</span>
-                <span class="sys-feature-desc_temp_new">{{ t?.sys_features?.support?.desc }}</span>
-              </div>
-            </div>
-          </div>
+          <app-system-map class="sys-map" [texts]="t?.sys_features"></app-system-map>
 
           <div class="sys-demo-video_temp_new" appScrollEffect="zoom">
             <!-- The video uploaded in the admin (media slot home.demo_video): its poster with the play

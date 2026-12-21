@@ -33,6 +33,7 @@ import * as Web from '../web-providers';
 import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ContactNetworkComponent, NetworkItem } from './contact-network/contact-network.component';
+import { companyDisplayName } from '../../../../shared/utils/company-name';
 
 @Component({
 selector: 'app-contact',
@@ -215,6 +216,16 @@ this.cdr.markForCheck();
 private static readonly SERVER_FIELDS: Record<string, string> = {
   thema: 'subject', contact_email: 'email', contact_phone: 'phone', order_description: 'message', privacy_consent: 'gdpr',
 };
+
+/**
+ * @description Name in the company chip of the contact network: the name customers know, else
+ *   the registered name (company-name.ts); '' before the settings load (the page then shows
+ *   its own text).
+ * @returns The name.
+ */
+companyName(): string {
+return companyDisplayName(this.settings);
+}
 
 /**
  * @description The ways to reach us for the contact network: e-mail and phone from the site

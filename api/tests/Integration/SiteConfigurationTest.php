@@ -210,6 +210,34 @@ class SiteConfigurationTest extends TestCase
     }
 
     /**
+     * @description Two names: the registered name (required) and the company name customers know
+     *   (optional). The company name is stored, sent to the public pages and can be emptied; an
+     *   older client that does not send it keeps the stored one; longer than 255 is a 422.
+     * @input PUT with brand_name 'Acme'; public GET; PUT without brand_name; PUT brand_name '';
+     *   PUT 256 characters; PUT without company_name.
+     * @output data.brand_name 'Acme', public settings.brand_name 'Acme' + company_name 'Acme s.r.o.';
+     *   kept 'Acme'; null; 422 brand_name; 422 company_name.
+     */
+    public function test_company_name_beside_the_registered_name(): void
+    {
+        $this->signIn($this->userWith(self::ALL));
+
+        $this->putJson('/api/legal/config/settings', $this->company(['brand_name' => 'Acme']))->assertOk()
+            ->assertJsonPath('data.brand_name', 'Acme')->assertJsonPath('data.company_name', 'Acme s.r.o.');
+        $this->getJson('/api/public/legal/config')->assertJsonPath('data.settings.brand_name', 'Acme')
+            ->assertJsonPath('data.settings.company_name', 'Acme s.r.o.');
+
+        $this->putJson('/api/legal/config/settings', $this->company())->assertOk()->assertJsonPath('data.brand_name', 'Acme');
+        $this->putJson('/api/legal/config/settings', $this->company(['brand_name' => '']))->assertOk()->assertJsonPath('data.brand_name', null);
+        $this->assertSame('Acme s.r.o.', SiteSetting::first()->displayName());
+
+        $this->putJson('/api/legal/config/settings', $this->company(['brand_name' => str_repeat('a', 256)]))
+            ->assertStatus(422)->assertJsonValidationErrors(['brand_name']);
+        $this->putJson('/api/legal/config/settings', $this->company(['company_name' => '']))
+            ->assertStatus(422)->assertJsonValidationErrors(['company_name']);
+    }
+
+    /**
      * @description The company details hold nothing of a single application: a copyright line or
      *   a footer text sent by an older client is ignored and cannot be switched off any more.
      * @input PUT with copyright_text(_i18n) / footer_text(_i18n); hidden_fields ['footer_text'].
