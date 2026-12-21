@@ -20,8 +20,8 @@
         </div>
         @if (projects.length) {
           <div class="more-grid more-grid--3 more-grid--count" [style.--count]="projects.length" appReveal="group">
-            @for (project of projects; track project.name) {
-              <a class="more-card more-project" routerLink="/references" [queryParams]="{ project: project.id }">
+            @for (project of projects; track project.slug) {
+              <a class="more-card more-project" [routerLink]="['/references', project.slug]">
                 <span class="more-project-img">
                   @if (project.image) {
                     <img [src]="project.image" alt="" loading="lazy" decoding="async">

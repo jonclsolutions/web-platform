@@ -41,6 +41,9 @@ export const REFERENCE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 /** @description Largest accepted image (WebReferenceController: max 5120 kB). */
 export const REFERENCE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
+/** @description Allowed URL of a case study - same rule as the API (WebReferenceController::SLUG_PATTERN). */
+export const REFERENCE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 @Component({
   selector: 'app-references-editor',
   standalone: true,
@@ -65,6 +68,8 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
   readonly MAX_META = 200;
   readonly MAX_DESCRIPTION = 3000;
   readonly MAX_RESULT = 1000;
+  readonly MAX_STORY = 3000;
+  readonly MAX_SLUG = 120;
   readonly MAX_FEATURE = 300;
   readonly MAX_STACK_LABEL = 80;
   readonly MAX_STACK_VALUE = 300;
@@ -85,6 +90,7 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
       return {
         key: this.newKey(),
         id,
+        slug: typeof row?.slug === 'string' ? row.slug : '',
         duration: typeof row?.duration === 'string' ? row.duration : '',
         client: typeof row?.client === 'string' ? row.client : '',
         is_active: row?.is_active !== false,
@@ -94,12 +100,49 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
         size_i18n: this.i18nOf(row?.size_i18n),
         role_i18n: this.i18nOf(row?.role_i18n),
         description_i18n: this.i18nOf(row?.description_i18n),
+        challenge_i18n: this.i18nOf(row?.challenge_i18n),
+        solution_i18n: this.i18nOf(row?.solution_i18n),
         result_i18n: this.i18nOf(row?.result_i18n),
         features: (Array.isArray(row?.features) ? row.features : []).map((feature: any) => this.featureOf(feature)),
         stack: (Array.isArray(row?.stack) ? row.stack : []).map((layer: any) => this.stackOf(layer)),
         open: false,
       };
     });
+  }
+
+  /** @description Every filled URL valid and unique (an empty one is made by the server). */
+  protected override validate(): string {
+    const slugs = this.entries.map(reference => reference.slug.trim()).filter(slug => slug !== '');
+    if (slugs.some(slug => !REFERENCE_SLUG_PATTERN.test(slug))) return this.strings.refs_slug_invalid;
+    if (new Set(slugs).size !== slugs.length) return this.strings.refs_slug_duplicate;
+    return '';
+  }
+
+  /**
+   * @description Problem of the URL of a reference (invalid or used by another one); '' = fine.
+   * @param reference The reference.
+   */
+  slugProblem(reference: ReferenceDraft): string {
+    const slug = reference.slug.trim();
+    if (!slug) return '';
+    if (!REFERENCE_SLUG_PATTERN.test(slug)) return this.strings.refs_slug_invalid;
+    if (this.entries.some(other => other !== reference && other.slug.trim() === slug)) return this.strings.refs_slug_duplicate;
+    return '';
+  }
+
+  /**
+   * @description Makes the URL of a reference without one from its name (when leaving the name).
+   * @param reference The reference.
+   */
+  suggestSlug(reference: ReferenceDraft): void {
+    if (reference.slug.trim()) return;
+    const name = reference.name_i18n[this.lang] || Object.values(reference.name_i18n).find(n => n.trim()) || '';
+    const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, this.MAX_SLUG).replace(/-+$/, '');
+    if (slug) {
+      reference.slug = slug;
+      this.changed();
+    }
   }
 
   /** Number of highlighted references (the checkbox of the others locks at MAX_FEATURED). */
@@ -120,6 +163,7 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
   protected toPayload(entries: ReferenceDraft[]): unknown[] {
     return entries.map(reference => ({
       id: reference.id,
+      slug: reference.slug.trim() || null,
       category_i18n: reference.category_i18n,
       duration: reference.duration,
       client: reference.client,
@@ -129,6 +173,8 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
       size_i18n: reference.size_i18n,
       role_i18n: reference.role_i18n,
       description_i18n: reference.description_i18n,
+      challenge_i18n: reference.challenge_i18n,
+      solution_i18n: reference.solution_i18n,
       result_i18n: reference.result_i18n,
       features: reference.features.map(feature => ({ id: feature.id, text_i18n: feature.text_i18n })),
       stack: reference.stack.map(layer => ({ id: layer.id, label_i18n: layer.label_i18n, value_i18n: layer.value_i18n })),
@@ -147,6 +193,8 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
       { text: reference.size_i18n, optional: true },
       { text: reference.role_i18n, optional: true },
       { text: reference.description_i18n },
+      { text: reference.challenge_i18n, optional: true },
+      { text: reference.solution_i18n, optional: true },
       { text: reference.result_i18n, optional: true },
       ...reference.features.map(feature => ({ text: feature.text_i18n })),
       ...reference.stack.flatMap(layer => [{ text: layer.label_i18n }, { text: layer.value_i18n }]),
@@ -171,9 +219,9 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
   /** @description Adds an empty reference at the end (expanded, hidden on the website until shown). */
   addReference(): void {
     this.entries.push({
-      key: this.newKey(), id: null, duration: '', client: '', is_active: false, is_featured: false,
+      key: this.newKey(), id: null, slug: '', duration: '', client: '', is_active: false, is_featured: false,
       category_i18n: this.emptyText(), name_i18n: this.emptyText(), size_i18n: this.emptyText(), role_i18n: this.emptyText(),
-      description_i18n: this.emptyText(), result_i18n: this.emptyText(),
+      description_i18n: this.emptyText(), challenge_i18n: this.emptyText(), solution_i18n: this.emptyText(), result_i18n: this.emptyText(),
       features: [this.featureOf({})], stack: [], open: true,
     });
     this.changed();

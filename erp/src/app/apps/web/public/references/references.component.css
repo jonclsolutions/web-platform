@@ -4,7 +4,9 @@
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description: Styles of the references component.
+    @description: Styles of the references list (variant B, 2026-12: big alternating rows linking to
+        the case studies). The result, the chips and the index are shared with the case study
+        page (reference-shared.css).
 */
 
 :host {
@@ -62,343 +64,84 @@
   max-width: calc(var(--max-w) + var(--gutter) * 2);
   margin: 0 auto;
   padding: 0 var(--gutter) var(--section-y);
-  grid-template-columns: 280px 1fr;
-  gap: 32px;
-  align-items: start;
-}
-
-/* ── Main table ──────────────────────────────────────────────── */
-.ref-main {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* Table header */
-.ref-table-header {
-  display: grid;
-  grid-template-columns: 1fr 180px 180px;
-  gap: 12px;
-  padding: 12px 52px 12px 52px;
-  background: var(--surface-2);
-  border: 1px solid var(--border-mid);
-  border-radius: var(--radius);
-  margin-bottom: 4px;
-}
-
-.ref-table-header span {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.ref-col-duration,
-.ref-col-client {
-  text-align: left;
-}
-
-/* Items */
-.ref-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.ref-item {
-  /* opened from the address (?project=<id>): room for the fixed header above it */
-  scroll-margin-top: 120px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  transition: border-color var(--ease);
-}
-
-.ref-item--open {
-  border-color: var(--border-mid);
-  background: var(--accent-dim);
-}
-
-/* h2 wrapper of the trigger – purely semantic, no visual impact */
-.ref-item-heading {
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-}
-
-.ref-trigger {
-  display: grid;
-  grid-template-columns: 32px 1fr 180px 180px 24px;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 16px 18px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  text-align: left;
-  color: var(--text);
-  font-family: inherit;
-  transition: background var(--ease);
-}
-
-.ref-trigger:hover { background: rgba(255, 255, 255, 0.025); }
-
-.ref-trigger:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  border-radius: var(--radius);
-}
-
-/* Index number */
-.ref-index {
-  font-family: var(--ff-display);
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--accent);
-  opacity: 0.6;
-  letter-spacing: 0.08em;
-}
-
-.ref-trigger-title {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.ref-trigger-title-text {
-  font-size: 0.97rem;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ref-meta {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ref-chevron {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-  transition: transform var(--ease);
-}
-
-.ref-item--open .ref-chevron { transform: rotate(180deg); }
-
-/* ── Accordion body (grid-rows animation, no fixed max-height) ─ */
-.ref-body {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.38s ease;
-}
-
-.ref-item--open .ref-body { grid-template-rows: 1fr; }
-
-.ref-body-clip {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.ref-body-inner {
-  padding: 20px 18px 24px 62px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-
-.ref-description {
-  font-size: var(--fs-card-text, 0.95rem);
-  line-height: 1.6;
-  color: var(--text-lead, #909091);
-  max-width: 760px;
-  white-space: pre-line;
-  font-family: var(--ff-text, 'Source Sans Pro', sans-serif);
-}
-
-/* Section title (Key features) - quiet, normal case */
-.ref-section-title {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--heading);
-  margin-bottom: 12px;
-}
-
-/* Client · year at the top of the detail - only on a phone (the row columns are hidden there) */
-.ref-mobile-meta {
-  display: none;
-  font-size: 0.8rem;
-  color: var(--text-lead);
-}
-
-/* Key features – two-column list with neutral dash marker */
-.ref-features {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 24px;
-}
-
-.ref-features li {
-  position: relative;
-  padding-left: 16px;
-  font-size: 0.87rem;
-  line-height: 1.55;
-  color: var(--text);
-}
-
-.ref-features li::before {
-  content: '–';
-  position: absolute;
-  left: 0;
-  color: var(--text-muted);
-}
-
-/* Key features + image: with an image the features take one column on the left, the image the
-   right one (stacked under each other on a narrow screen, see RESPONSIVE). */
-.ref-showcase--image {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-
-.ref-showcase--image .ref-features { grid-template-columns: 1fr; }
-
-.ref-image {
-  margin: 0;
-  overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.015);
-}
-
-.ref-image img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 420px;
-  object-fit: cover;
-}
-
-/* Image alone (no key features): not wider than one column. */
-.ref-showcase--image > .ref-image:only-child { grid-column: 1; }
-
-/* Role + technologies: label / value rows without a panel */
-.ref-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-}
-
-.ref-fact {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 12px;
-  align-items: baseline;
-}
-
-.ref-fact dt {
-  font-size: 0.8rem;
-  color: var(--text-lead);
-}
-
-.ref-fact dd {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--text);
-  line-height: 1.5;
-}
-
-.ref-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ref-chip {
-  padding: 3px 10px;
-  border: 1px solid var(--border-mid);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  color: var(--text-soft);
-}
-
-/* Result - the outcome, right after the description: accent rule, a little larger text */
-.ref-result {
-  margin: 0;
-  padding: 2px 0 2px 16px;
-  border-left: 2px solid var(--accent);
-  font-size: 0.98rem;
-  line-height: 1.65;
-  color: var(--text);
-  max-width: 760px;
-  white-space: pre-line;
-}
-
-.ref-result-label {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--accent);
-  margin-bottom: 4px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ref-body,
-  .ref-chevron { transition: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   RESPONSIVE
+   ROWS (one per project, the picture alternating sides like "What we do" on About us)
    ═══════════════════════════════════════════════════════════════ */
-@media (max-width: 1100px) {
-  .ref-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .sidebar-archive-card {
-    display: none;
-  }
-
-  .sidebar-card { flex: 1; min-width: 220px; }
-  .sidebar-archive-card { min-width: 200px; }
+.ref-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
+.ref-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: center;
+  perspective: 1300px; /* depth of the picture turning in (appScrollEffect="tilt") */
+}
+.ref-row--reverse .ref-row-media { order: 2; }
+
+.ref-row-media {
+  text-decoration: none;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 18px);
+  background: var(--surface);
+}
+.ref-row-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ref-row-media:hover img { transform: scale(1.02); }
+.ref-row-media img { transition: transform 0.6s var(--ease-out, ease); }
+
+/* without a picture: the initial of the project on the grid of the page */
+.ref-row-initial {
+  font: 600 clamp(4rem, 9vw, 7rem)/1 var(--ff-heading);
+  color: var(--accent);
+  opacity: 0.85;
+}
+
+.ref-row-text { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.ref-row-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.ref-row-title { margin: 0; font: 600 var(--fs-h3, 1.7rem)/1.25 var(--ff-heading); color: var(--heading); }
+.ref-row-title a { color: inherit; text-decoration: none; }
+.ref-row-title a:hover { color: var(--accent); }
+.ref-row-title a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.ref-row-client { margin: -6px 0 0; font: 400 0.9rem/1.4 var(--ff-text); color: var(--text-lead); }
+.ref-row-desc {
+  margin: 0;
+  font: 400 var(--fs-text, 1.05rem)/1.65 var(--ff-text);
+  color: var(--text-lead);
+  /* a short description - the whole text is on the case study */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ref-row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font: 600 0.92rem/1 var(--ff-heading);
+  color: var(--accent);
+  text-decoration: none;
+}
+.ref-row-link svg { transition: transform var(--ease); }
+.ref-row-link:hover svg { transform: translateX(3px); }
+.ref-row-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+
 @media (max-width: 860px) {
-  .ref-table-header { display: none; }
-
-  .ref-trigger {
-    grid-template-columns: 28px 1fr 24px;
-    gap: 10px;
-  }
-
-  .ref-meta { display: none; }
-
-  .ref-body-inner { padding-left: 18px; }
-
-  .ref-features,
-  .ref-showcase--image { grid-template-columns: 1fr; }
-
-  .ref-mobile-meta { display: block; }
-
-  .cta-row { flex-direction: column; }
-  .cta-divider { width: 120px; height: 1px; }
-  .cta-block { padding: 32px 28px; }
+  .ref-rows { gap: 56px; }
+  .ref-row { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .ref-row--reverse .ref-row-media { order: 0; }
 }
 
 @media (max-width: 600px) {
@@ -409,25 +152,9 @@
     --hero-top:    120px;
     --hero-bottom: 40px;
   }
-
   .ref-hero-title { font-size: 2rem; }
-
-  .ref-stat-sep {
-    width: 60px;
-    height: 1px;
-  }
-
-  .ref-body-inner { padding: 18px 16px 20px; }
 }
 
-@media (max-width: 400px) {
-  /* Label above value on very narrow screens */
-  .ref-fact {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-}
-
-@media (hover: hover) {
-  .ref-trigger:hover { background: rgba(255, 255, 255, 0.02); }
+@media (prefers-reduced-motion: reduce) {
+  .ref-row-media img, .ref-row-link svg { transition: none; }
 }

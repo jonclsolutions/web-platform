@@ -68,8 +68,8 @@ export type ServicesMoreBlock = 'proof' | 'prices' | 'care' | 'faq' | 'team';
 
 /** One project card of the proof block. */
 interface ProjectCard {
-  /** Id of the reference (the card opens it on the References page: ?project=<id>). */
-  id: number;
+  /** URL part of the case study of the reference (the card opens /references/{slug}). */
+  slug: string;
   name: string;
   category: string | null;
   description: string;
@@ -161,7 +161,7 @@ export class ServicesMoreComponent implements OnInit {
           .filter(reference => reference?.featured === true)
           .slice(0, PROJECTS_SHOWN)
           .map(reference => ({
-          id: reference.id,
+          slug: reference.slug ?? '',
           name: localizedText(reference.name, lang),
           category: optionalText(reference.category, lang),
           description: localizedText(reference.description, lang),

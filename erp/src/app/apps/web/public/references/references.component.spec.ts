@@ -4,153 +4,106 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of ReferencesComponent: project cards from public/web/references in the
- *   current language (missing text placeholder, optional fields hidden, plain text), the image
- *   layout (one column of key features + image), expanding a card (kept over a language
- *   switch) and opening a project from the address (?project=<id>).
+ * @description Unit tests of ReferencesComponent (variant B, 2026-12): the projects of
+ *   public/web/references in the current language as alternating rows linking to their case
+ *   studies (optional fields hidden, plain text, a picture or the initial) and an old link
+ *   ?project=<id> leading to the case study.
  * @dependencies
  * - createPublicPageContext (translations, language, PublicDataService stub).
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 
 import { ReferencesComponent } from './references.component';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { PublicPageContext, createPublicPageContext } from '../../../../../testing/public-test-helpers';
+import { REFERENCES } from './references.testing';
 
 describe('ReferencesComponent', () => {
   let ctx: PublicPageContext;
   let fixture: ComponentFixture<ReferencesComponent>;
-  const projects = { header_1: 'References', label_features: 'Key features', label_role: 'Our role', label_stack: 'Technologies', label_result: 'Result' };
-  /** References of public/web/references. */
-  const REFERENCES = [
-    { id: 4, category: { cz: 'Webový vývoj', en: 'Web development' }, duration: '2025', client: 'A s.r.o.', image: 'references/4-abc.webp',
-      name: { cz: 'Alfa', en: 'Alpha' }, size: { cz: 'Na míru' }, role: {}, description: { cz: 'Řádek 1\nŘádek <b>2</b>' }, result: {},
-      features: [{ cz: 'Košík', en: 'Cart' }, { cz: 'Sklad' }], stack: [{ label: { cz: 'Frontend' }, value: { cz: 'Angular, TypeScript' } }, { label: { cz: 'Databáze' }, value: { cz: 'MariaDB, TypeScript' } }] },
-    { id: 7, category: {}, duration: null, client: null, image: null,
-      name: { cz: 'Beta' }, size: {}, role: { cz: 'Vývoj' }, description: { cz: 'Popis' }, result: { cz: 'Výsledek' }, features: [{ cz: 'F1' }], stack: [] },
-  ];
+  const projects = { header_1: 'References', label_result: 'Result', read_case: 'Read the case study' };
 
-  beforeEach(() => {
+  /**
+   * @description Creates the page (optionally with an own route).
+   * @param route ActivatedRoute stub or null.
+   */
+  function create(route: object | null = null): void {
     ctx = createPublicPageContext({ translations: { projects } });
     ctx.publicData.get.and.callFake((endpoint: string) => of(endpoint === 'public/web/references' ? REFERENCES : {}));
-    TestBed.configureTestingModule({ imports: [ReferencesComponent], providers: ctx.providers });
+    TestBed.configureTestingModule({ imports: [ReferencesComponent], providers: [...ctx.providers, ...(route ? [{ provide: ActivatedRoute, useValue: route }] : [])] });
     fixture = TestBed.createComponent(ReferencesComponent);
     fixture.detectChanges();
-  });
+  }
 
   /**
    * @description Projects in the order of the API and the current language (cz): optional fields
-   *   empty everywhere are null, the description is plain text, the image a storage URL.
+   *   empty everywhere are null, the description is plain text, the image a storage URL; every row
+   *   links to /references/{slug}; the rows alternate sides; without a picture the initial.
    * @input Two references.
-   * @output [Alfa, Beta] collapsed; category 'Webový vývoj' / null; size 'Na míru' / null; role
-   *   null / 'Vývoj'; result null / 'Výsledek'; technologies as chips, each once;
-   *   image '/storage/references/4-abc.webp' / null; client rendered; description shown as text.
+   * @output [alfa Alfa, beta Beta]; category / result / challenge; image URL / null; chips; links
+   *   /references/alfa x3; row 2 reversed with the initial 'B'; description as text; Beta result.
    */
-  it('builds the project cards of the current language', () => {
+  it('shows the projects as rows linking to their case studies', () => {
+    create();
     const list = fixture.componentInstance.projects;
     expect(ctx.publicData.get).toHaveBeenCalledWith('public/web/references');
-    expect(list.map(p => [p.id, p.name, p.isActive])).toEqual([[4, 'Alfa', false], [7, 'Beta', false]]);
-    expect(list.map(p => [p.category, p.size, p.role, p.result])).toEqual([['Webový vývoj', 'Na míru', null, null], [null, null, 'Vývoj', 'Výsledek']]);
+    expect(list.map(p => [p.slug, p.name])).toEqual([['alfa', 'Alfa'], ['beta', 'Beta']]);
+    expect(list.map(p => [p.category, p.role, p.result, p.challenge])).toEqual([['Webový vývoj', null, null, 'Výzva A'], [null, 'Vývoj', 'Výsledek', null]]);
     expect(list.map(p => p.image)).toEqual(['/storage/references/4-abc.webp', null]);
-    expect(list[0].stack).toEqual([{ label: 'Frontend', value: 'Angular, TypeScript' }, { label: 'Databáze', value: 'MariaDB, TypeScript' }]);
     expect(list.map(p => p.stackChips)).toEqual([['Angular', 'TypeScript', 'MariaDB'], []]);
+
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.textContent).toContain('A s.r.o.');
-    const description = el.querySelector('.ref-description') as HTMLElement;
+    const rows = Array.from(el.querySelectorAll('.ref-row')) as HTMLElement[];
+    expect(rows.length).toBe(2);
+    expect(Array.from(rows[0].querySelectorAll('a')).map(a => a.getAttribute('href'))).toEqual(['/references/alfa', '/references/alfa', '/references/alfa']);
+    expect(rows[0].querySelector('.ref-row-media img')!.getAttribute('src')).toBe('/storage/references/4-abc.webp');
+    expect(rows[1].classList).toContain('ref-row--reverse');
+    expect(rows[1].querySelector('.ref-row-initial')!.textContent).toBe('B');
+    const description = rows[0].querySelector('.ref-row-desc') as HTMLElement;
     expect(description.textContent).toBe('Řádek 1\nŘádek <b>2</b>');
     expect(description.querySelector('b')).toBeNull();
+    expect(rows[0].textContent).toContain('A s.r.o.');
+    expect(rows[1].querySelector('.ref-result')!.textContent).toContain('Výsledek');
+    expect(rows[0].querySelector('.ref-row-link')!.getAttribute('aria-label')).toBe('Read the case study: Alfa');
   });
 
   /**
-   * @description A project with an image shows its key features in one column next to the image;
-   *   one without keeps the two-column list.
-   * @input Alfa (image), Beta (no image).
-   * @output Alfa: .ref-showcase--image with the image (alt = name, lazy); Beta: no image layout.
+   * @description Another language: its texts, 'Cannot load text' where missing.
+   * @input Switch to en.
+   * @output names [Alpha, Cannot load text]; category 'Web development'; features [Cart, Cannot load text].
    */
-  it('shows the image next to the key features', () => {
-    const items = fixture.nativeElement.querySelectorAll('.ref-item') as NodeListOf<HTMLElement>;
-    const image = items[0].querySelector('.ref-showcase--image .ref-image img') as HTMLImageElement;
-    expect(image.getAttribute('src')).toBe('/storage/references/4-abc.webp');
-    expect(image.alt).toBe('Alfa');
-    expect(image.getAttribute('loading')).toBe('lazy');
-    expect(items[1].querySelector('.ref-showcase--image')).toBeNull();
-    expect(items[1].querySelectorAll('.ref-features li').length).toBe(1);
-  });
-
-  /**
-   * @description Another language: its texts, 'Cannot load text' where missing; an expanded card
-   *   stays expanded.
-   * @input Expand Alfa; switch to en.
-   * @output names [Alpha, Cannot load text]; category 'Web development'; features [Cart, Cannot
-   *   load text]; Alfa still open.
-   */
-  it('follows the language and keeps the expanded cards', () => {
+  it('follows the language', () => {
+    create();
     const component = fixture.componentInstance;
-    component.toggleProject(component.projects[0]);
     ctx.localization.currentLanguage$.next('en');
     fixture.detectChanges();
     expect(component.projects.map(p => p.name)).toEqual(['Alpha', 'Cannot load text']);
     expect(component.projects[0].category).toBe('Web development');
     expect(component.projects[0].features).toEqual(['Cart', 'Cannot load text']);
-    expect(component.projects.map(p => p.isActive)).toEqual([true, false]);
   });
 
   /**
-   * @description Toggling a card expands / collapses it. The detail (2026-12): the result right
-   *   after the description; no category / scope rows; role and technologies (chips) in one block.
-   * @input toggleProject twice; the two cards.
-   * @output true → false; Alfa: no result, chips Angular / TypeScript / MariaDB, no role row,
-   *   'Webový vývoj' and 'Na míru' not shown; Beta: result as the element after the description,
-   *   role row 'Vývoj', no chips.
+   * @description An old link ?project=<id> goes to the case study of the project (address
+   *   replaced); an invalid or unknown one stays on the list.
+   * @input project=7; project=abc; project=99.
+   * @output navigate(['/references', 'beta'], { replaceUrl: true }); then no navigation.
    */
-  it('toggles cards and puts the result first, role and technologies last', () => {
-    const component = fixture.componentInstance;
-    const beta = component.projects[1];
-    component.toggleProject(beta);
-    expect(beta.isActive).toBeTrue();
-    component.toggleProject(beta);
-    expect(beta.isActive).toBeFalse();
-    fixture.detectChanges();
-
-    const items = fixture.nativeElement.querySelectorAll('.ref-item') as NodeListOf<HTMLElement>;
-    const terms = (item: HTMLElement) => Array.from(item.querySelectorAll('.ref-facts dt')).map(dt => dt.textContent?.trim());
-    expect(items[0].querySelector('.ref-result')).toBeNull();
-    expect(Array.from(items[0].querySelectorAll('.ref-chip')).map(c => c.textContent?.trim())).toEqual(['Angular', 'TypeScript', 'MariaDB']);
-    expect(terms(items[0])).toEqual(['Technologies']);
-    expect(items[0].textContent).not.toContain('Webový vývoj');
-    expect(items[0].textContent).not.toContain('Na míru');
-    expect(items[1].querySelector('.ref-description')!.nextElementSibling!.classList).toContain('ref-result');
-    expect(terms(items[1])).toEqual(['Our role']);
-    expect(items[1].querySelector('.ref-chip')).toBeNull();
-  });
-
-  /**
-   * @description `?project=<id>` (a card of the Services page) opens that project, scrolls to it and
-   *   focuses its button; an invalid value opens nothing.
-   * @input query project=7; then project=abc.
-   * @output Beta open, Alfa closed, focus on ref-trigger-7, scrollIntoView called; then none open.
-   */
-  it('opens the project of the address', async () => {
-    const open = async (project: string) => {
+  it('leads an old link to the case study', () => {
+    const route = (project: string) => ({ snapshot: { data: {}, parent: null, paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({ project }) } });
+    for (const [value, expected] of [['7', ['/references', 'beta']], ['abc', null], ['99', null]] as const) {
       TestBed.resetTestingModule();
-      const route = { snapshot: { data: {}, parent: null, paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({ project }) } };
-      TestBed.configureTestingModule({ imports: [ReferencesComponent], providers: [...ctx.providers, { provide: ActivatedRoute, useValue: route }] });
-      const page = TestBed.createComponent(ReferencesComponent);
-      document.body.appendChild(page.nativeElement);
-      page.detectChanges();
-      await new Promise(resolve => setTimeout(resolve));
-      return page;
-    };
-    const scroll = spyOn(HTMLElement.prototype, 'scrollIntoView');
-    const page = await open('7');
-    expect(page.componentInstance.projects.map(p => p.isActive)).toEqual([false, true]);
-    expect(scroll).toHaveBeenCalled();
-    expect(document.activeElement?.id).toBe('ref-trigger-7');
-    page.nativeElement.remove();
-    const wrong = await open('abc');
-    expect(wrong.componentInstance.projects.some(p => p.isActive)).toBeFalse();
-    wrong.nativeElement.remove();
+      ctx = createPublicPageContext({ translations: { projects } });
+      ctx.publicData.get.and.callFake((endpoint: string) => of(endpoint === 'public/web/references' ? REFERENCES : {}));
+      TestBed.configureTestingModule({ imports: [ReferencesComponent], providers: [...ctx.providers, { provide: ActivatedRoute, useValue: route(value) }] });
+      const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      TestBed.createComponent(ReferencesComponent).detectChanges();
+      if (expected) {
+        expect(navigate).toHaveBeenCalledWith([...expected], { replaceUrl: true });
+      } else {
+        expect(navigate).not.toHaveBeenCalled();
+      }
+    }
   });
 });

@@ -1,6 +1,24 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "References: the case study page has no previous / next project buttons."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "References: every project has its own case study page (/references/<url>) with the challenge, the solution, the result, the key features and a card of the facts; the list shows big alternating rows linking to it."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "admin",
+            "text": "References: new fields URL of the case study (made from the name when empty), The challenge and The solution."
+        },
+        {
             "type": "fixed",
             "area": "web",
             "part": "public",

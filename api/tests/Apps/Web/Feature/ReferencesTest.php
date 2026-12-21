@@ -65,6 +65,7 @@ class ReferencesTest extends TestCase
         // The author of a record (issue #82) - the real migration after the recreated tables.
         (require app_path('Apps/Web/Database/Migrations/2026_12_03_000001_add_authorship_to_web_records.php'))->up();
         (require app_path('Apps/Web/Database/Migrations/2026_12_21_000000_web_references_featured.php'))->up();
+        (require app_path('Apps/Web/Database/Migrations/2026_12_21_100000_web_references_case_study.php'))->up();
     }
 
     /**
@@ -276,7 +277,7 @@ class ReferencesTest extends TestCase
         $response = $this->getJson('/api/public/web/references')->assertOk();
         $row = $response->json('data.0');
         $this->assertCount(1, $response->json('data'));
-        $this->assertSame(['id', 'category', 'duration', 'client', 'featured', 'image', 'name', 'size', 'role', 'description', 'result', 'features', 'stack'], array_keys($row));
+        $this->assertSame(['id', 'slug', 'category', 'duration', 'client', 'featured', 'image', 'name', 'size', 'role', 'description', 'challenge', 'solution', 'result', 'features', 'stack'], array_keys($row));
         $this->assertStringContainsString('"size":{}', $response->getContent());
     }
 
@@ -304,6 +305,50 @@ class ReferencesTest extends TestCase
         $old = array_map(function (array $row) { unset($row['is_featured']); return $row; }, $this->asPayload($saved));
         $this->putJson('/api/web/references', ['references' => $old])->assertOk();
         $this->assertSame(0, WebReference::where('is_featured', true)->count());
+    }
+
+    /**
+     * @description Case study (design 2026-12, variant B): the migration gave the former projects a
+     *   URL from their name; an empty URL is made from the name (unique, "-2" for a twin), a sent
+     *   one is kept, an invalid or doubled one refused; two references may swap their URLs in one
+     *   save; the challenge and the solution are saved per language and are public; the sitemap
+     *   lists the case studies of the shown references.
+     * @input Fresh database; PUT [Nový web, Nový web, {slug: vlastni-url, challenge, solution}];
+     *   PUT 'Bad URL'; PUT the same URL twice; PUT with the URLs swapped; GET sitemap.xml.
+     * @output slugs of the migration 'e-shop-se-zdravymi-produkty'…; ['novy-web', 'novy-web-2',
+     *   'vlastni-url']; challenge / solution {cz}; 422 slug x2; swapped; sitemap /references/novy-web.
+     */
+    public function test_case_study_urls_and_texts(): void
+    {
+        $this->assertSame(['e-shop-se-zdravymi-produkty', 'skolni-webove-stranky'], WebReference::orderBy('sort_order')->pluck('slug')->all());
+
+        $this->signIn($this->userWith(['web-edit-website-update']));
+        $rows = [
+            $this->reference(['name_i18n' => ['cz' => 'Nový web']]),
+            $this->reference(['name_i18n' => ['cz' => 'Nový web']]),
+            $this->reference(['slug' => 'vlastni-url', 'challenge_i18n' => ['cz' => "Výzva\nřádek"], 'solution_i18n' => ['cz' => 'Řešení', 'en' => 'Solution']]),
+        ];
+        $saved = $this->putJson('/api/web/references', ['references' => $rows])->assertOk()->json('data');
+        $this->assertSame(['novy-web', 'novy-web-2', 'vlastni-url'], array_column($saved, 'slug'));
+        $this->assertSame(['cz' => 'Řešení', 'en' => 'Solution'], $saved[2]['solution_i18n']);
+        $public = $this->getJson('/api/public/web/references')->json('data');
+        $this->assertSame('vlastni-url', $public[2]['slug']);
+        $this->assertSame(['cz' => 'Řešení', 'en' => 'Solution'], $public[2]['solution']);
+        $this->assertArrayHasKey('cz', $public[2]['challenge']);
+
+        $payload = $this->asPayload($saved);
+        $bad = $payload;
+        $bad[0]['slug'] = 'Bad URL';
+        $this->putJson('/api/web/references', ['references' => $bad])->assertStatus(422)->assertJsonValidationErrors(['references.0.slug']);
+        $twice = $payload;
+        $twice[1]['slug'] = 'novy-web';
+        $this->putJson('/api/web/references', ['references' => $twice])->assertStatus(422)->assertJsonValidationErrors(['references.1.slug']);
+
+        $swap = $payload;
+        [$swap[0]['slug'], $swap[2]['slug']] = [$payload[2]['slug'], $payload[0]['slug']];
+        $this->assertSame(['vlastni-url', 'novy-web-2', 'novy-web'], array_column($this->putJson('/api/web/references', ['references' => $swap])->assertOk()->json('data'), 'slug'));
+
+        $this->assertStringContainsString('/references/novy-web</loc>', $this->get('/sitemap.xml')->assertOk()->getContent());
     }
 
     /**

@@ -62,6 +62,13 @@ return [
     ],
     [
         'area' => 'web',
+        'page_key' => 'reference-detail',
+        'route_path' => '/references/:slug',
+        'title_i18n' => ['cz' => 'Případová studie | Company name', 'en' => 'Case study | Company name'],
+        'sort_order' => 65,
+    ],
+    [
+        'area' => 'web',
         'page_key' => 'jobs',
         'route_path' => '/jobs',
         'title_i18n' => ['cz' => 'Kariéra | Company name', 'en' => 'Careers | Company name'],

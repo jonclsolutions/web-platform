@@ -91,6 +91,8 @@ export interface ReferenceStackDraft {
 export interface ReferenceDraft {
   key: number;
   id: number | null;
+  /** URL of the case study (/references/{slug}); empty = the server makes it from the name. */
+  slug: string;
   /** Category per language (free text, e.g. "Audit"; optional). */
   category_i18n: I18nText;
   duration: string;
@@ -102,6 +104,9 @@ export interface ReferenceDraft {
   size_i18n: I18nText;
   role_i18n: I18nText;
   description_i18n: I18nText;
+  /** The challenge and the solution of the case study per language (optional). */
+  challenge_i18n: I18nText;
+  solution_i18n: I18nText;
   result_i18n: I18nText;
   features: ReferenceFeatureDraft[];
   stack: ReferenceStackDraft[];

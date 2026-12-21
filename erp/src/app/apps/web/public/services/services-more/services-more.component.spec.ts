@@ -38,7 +38,7 @@ describe('ServicesMoreComponent', () => {
   /** References of the API: P2 is not highlighted, P1, P3, P4, P5 are (one more than the limit). */
   let references: object[] = [];
   const reference = (id: number, featured: boolean) =>
-    ({ id, name: { cz: `P${id}` }, description: { cz: 'Desc' }, category: { cz: 'Web' }, image: id === 1 ? 'a.jpg' : null, featured });
+    ({ id, slug: `p${id}`, name: { cz: `P${id}` }, description: { cz: 'Desc' }, category: { cz: 'Web' }, image: id === 1 ? 'a.jpg' : null, featured });
 
   beforeEach(() => {
     references = [1, 2, 3, 4, 5].map(id => reference(id, id !== 2));
@@ -75,13 +75,13 @@ describe('ServicesMoreComponent', () => {
    * @description Proof: only highlighted references, at most 3 (image when there is one), linking
    *   to References, the "all" link, only quotes with a text and an author.
    * @input 5 references (P2 not highlighted), quotes [filled, empty].
-   * @output 3 cards P1, P3, P4, link /references?project=1 (opens the project), one img /storage/a.jpg, category chip; 1 figure 'Great' / 'Jan, Firma'.
+   * @output 3 cards P1, P3, P4, link /references/p1 (the case study), one img /storage/a.jpg, category chip; 1 figure 'Great' / 'Jan, Firma'.
    */
   it('shows the highlighted projects and the filled quotes', () => {
     const el = render('proof');
     const cards = Array.from(el.querySelectorAll('a.more-project'));
     expect(cards.map(c => c.querySelector('.more-card-title')!.textContent?.trim())).toEqual(['P1', 'P3', 'P4']);
-    expect(cards[0].getAttribute('href')).toBe('/references?project=1');
+    expect(cards[0].getAttribute('href')).toBe('/references/p1');
     expect(el.querySelectorAll('.more-project img').length).toBe(1);
     expect(el.querySelector('.more-project img')!.getAttribute('src')).toBe('/storage/a.jpg');
     expect(el.querySelector('.more-chip')!.textContent?.trim()).toBe('Web');

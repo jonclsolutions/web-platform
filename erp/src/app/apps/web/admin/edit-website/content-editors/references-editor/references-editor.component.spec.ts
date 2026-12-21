@@ -209,6 +209,36 @@ describe('ReferencesEditorComponent', () => {
   });
 
   /**
+   * @description Case study (2026-12): the URL is optional (empty = the server makes it), made from
+   *   the name when it is left empty, checked (format, twice); the challenge and the solution are
+   *   sent per language.
+   * @input a new reference named 'Nový Šop!'; blur; then an invalid URL; then the URL of another one.
+   * @output slug 'novy-sop'; payload slug / challenge_i18n / solution_i18n; validate() invalid,
+   *   then duplicate; an empty URL sent as null and valid.
+   */
+  it('edits the URL and the story of the case study', () => {
+    component.addReference();
+    const added = component.entries[component.entries.length - 1];
+    added.name_i18n['cz'] = 'Nový Šop!';
+    component.suggestSlug(added);
+    expect(added.slug).toBe('novy-sop');
+    added.challenge_i18n['cz'] = 'Výzva';
+    const payload = (component as any).toPayload(component.entries);
+    expect(payload[payload.length - 1].slug).toBe('novy-sop');
+    expect(payload[payload.length - 1].challenge_i18n.cz).toBe('Výzva');
+    expect('solution_i18n' in payload[payload.length - 1]).toBeTrue();
+    added.slug = 'Bad URL';
+    expect((component as any).validate()).toBe(component.strings.refs_slug_invalid);
+    component.entries[0].slug = 'stejna';
+    added.slug = 'stejna';
+    expect((component as any).validate()).toBe(component.strings.refs_slug_duplicate);
+    expect(component.slugProblem(added)).toBe(component.strings.refs_slug_duplicate);
+    added.slug = '';
+    expect(component.slugProblem(added)).toBe('');
+    expect((component as any).toPayload(component.entries)[component.entries.length - 1].slug).toBeNull();
+  });
+
+  /**
    * @description The category is free text per language (optional): typed in the edited
    *   language, counted as missing only when filled in another one.
    * @input Expand the second reference, type 'Audit' as its cz category.

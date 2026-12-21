@@ -1,0 +1,52 @@
+/*
+    @file: reference-shared.css
+    @path: /src/app/apps/web/public/references/reference-shared.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Pieces shared by the references list and the case study page: the index number,
+        the chips (category, year, technologies) and the result (accent rule, a little larger text).
+*/
+
+/* Index number of a project */
+.ref-index {
+  font-family: var(--ff-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+.ref-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ref-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+
+/* Result - the outcome: accent rule, a little larger text */
+.ref-result {
+  margin: 0;
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid var(--accent);
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--text);
+  max-width: 760px;
+  white-space: pre-line;
+}
+
+.ref-result-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 4px;
+}

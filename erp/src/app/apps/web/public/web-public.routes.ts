@@ -58,6 +58,7 @@ export const WEB_PUBLIC_ROUTES: Routes = [
       legalPageRoute('web', 'tos'),
       legalPageRoute('web', 'gdpr'),
       { path: 'references', title: 'web.references', loadComponent: () => import('./references/references.component').then(m => m.ReferencesComponent) },
+      { path: 'references/:slug', title: 'web.reference-detail', loadComponent: () => import('./references/reference-detail/reference-detail.component').then(m => m.ReferenceDetailComponent) },
       { path: 'faq', title: 'web.faq', loadComponent: () => import('./faq/faq.component').then(m => m.FaqComponent) },
       { path: 'knowledge-base', title: 'web.knowledge-base', loadComponent: () => import('./knowledge-base/knowledge-base.component').then(m => m.KnowledgeBaseComponent) },
       legalPageRoute('web', 'cookies'),

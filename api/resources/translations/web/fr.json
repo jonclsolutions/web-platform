@@ -80,7 +80,15 @@
         "label_features": "Fonctionnalités clés",
         "label_role": "Notre rôle",
         "label_stack": "Technologies",
-        "label_result": "Résultat"
+        "label_result": "Résultat",
+        "read_case": "Lire l'étude de cas",
+        "back_to_list": "Toutes les réalisations",
+        "label_challenge": "Le défi",
+        "label_solution": "La solution",
+        "label_client": "Client",
+        "label_year": "Année",
+        "not_found_heading": "Projet introuvable",
+        "not_found_text": "Le lien est peut-être ancien ou le projet n'est plus publié. Découvrez nos autres réalisations."
     },
     "footer": {
         "group_offer": "Offre",

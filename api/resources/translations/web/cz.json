@@ -80,7 +80,15 @@
         "label_features": "Klíčové funkce",
         "label_role": "Naše role",
         "label_stack": "Technologie",
-        "label_result": "Výsledek"
+        "label_result": "Výsledek",
+        "read_case": "Přečíst případovou studii",
+        "back_to_list": "Všechny realizace",
+        "label_challenge": "Výzva",
+        "label_solution": "Řešení",
+        "label_client": "Klient",
+        "label_year": "Rok",
+        "not_found_heading": "Projekt jsme nenašli",
+        "not_found_text": "Odkaz je možná starý nebo projekt už není zveřejněný. Podívejte se na ostatní realizace."
     },
     "footer": {
         "group_offer": "Nabídka",

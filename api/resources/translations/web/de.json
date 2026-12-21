@@ -80,7 +80,15 @@
         "label_features": "Hauptfunktionen",
         "label_role": "Unsere Rolle",
         "label_stack": "Technologien",
-        "label_result": "Ergebnis"
+        "label_result": "Ergebnis",
+        "read_case": "Fallstudie lesen",
+        "back_to_list": "Alle Projekte",
+        "label_challenge": "Die Herausforderung",
+        "label_solution": "Die Lösung",
+        "label_client": "Kunde",
+        "label_year": "Jahr",
+        "not_found_heading": "Projekt nicht gefunden",
+        "not_found_text": "Der Link ist vielleicht veraltet oder das Projekt ist nicht mehr veröffentlicht. Sehen Sie sich unsere anderen Projekte an."
     },
     "footer": {
         "group_offer": "Angebot",

@@ -80,7 +80,15 @@
         "label_features": "Key features",
         "label_role": "Our role",
         "label_stack": "Technologies",
-        "label_result": "Result"
+        "label_result": "Result",
+        "read_case": "Read the case study",
+        "back_to_list": "All projects",
+        "label_challenge": "The challenge",
+        "label_solution": "The solution",
+        "label_client": "Client",
+        "label_year": "Year",
+        "not_found_heading": "Project not found",
+        "not_found_text": "The link may be old or the project is no longer published. Have a look at our other projects."
     },
     "footer": {
         "group_offer": "Offer",

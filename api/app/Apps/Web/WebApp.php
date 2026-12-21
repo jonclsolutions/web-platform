@@ -23,6 +23,7 @@ use App\Apps\Web\Services\WebContentMissing;
 use App\Apps\Web\Services\WebNotificationSource;
 use App\Apps\Web\Services\WebRetentionSource;
 use App\Apps\Web\Models\WebJob;
+use App\Apps\Web\Models\WebReference;
 use App\Apps\Web\Models\WebJobApplication;
 use App\Apps\Web\Models\WebLog;
 use App\Apps\Web\Models\WebRawRequestCommission;
@@ -311,7 +312,7 @@ final class WebApp extends AppManifest
 
     /**
      * @description See AppManifest::sitemapPaths() - the pages of the website (routes of
-     *   erp/src/app/apps/web/public/web-public.routes.ts) and every position shown on it.
+     *   erp/src/app/apps/web/public/web-public.routes.ts), every position and every case study shown on it.
      * @return array<int, string>
      */
     public function sitemapPaths(): array
@@ -322,7 +323,12 @@ final class WebApp extends AppManifest
             ->filter(fn ($slug) => is_string($slug) && $slug !== '')
             ->map(fn (string $slug) => '/jobs/' . rawurlencode($slug));
 
-        return array_values(array_merge($pages, $jobs->all()));
+        // the case study of every shown reference
+        $references = WebReference::query()->where('is_active', true)->orderBy('sort_order')->pluck('slug')
+            ->filter(fn ($slug) => is_string($slug) && $slug !== '')
+            ->map(fn (string $slug) => '/references/' . rawurlencode($slug));
+
+        return array_values(array_merge($pages, $jobs->all(), $references->all()));
     }
 
     /** @description See AppManifest::availability() - the switch of the public web (web/settings). */

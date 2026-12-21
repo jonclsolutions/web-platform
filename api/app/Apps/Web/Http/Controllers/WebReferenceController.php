@@ -13,7 +13,9 @@
  * request are deleted, the order of the request is the order on the website; the image is
  * uploaded / removed on its own (a saved reference only) - see storeImage(). Public: the shown
  * references only. A reference can be highlighted (is_featured, at most MAX_FEATURED): the
- * Services page shows the highlighted ones in "Examples of our work".
+ * Services page shows the highlighted ones in "Examples of our work". Every reference has its
+ * case study page /references/{slug}: the slug is unique (lower-case letters, digits, hyphens) -
+ * an empty one is made from the name - and the case study adds "The challenge" and "The solution".
  * @note Texts are plain text (I18nText) - the website shows them as text, never as HTML.
  * @note Image: JPG / PNG / WebP, at most 5 MB and 8000 px per side (protection against huge
  * "decompression bomb" images); stored re-encoded by WebReferenceImage (WebP, metadata dropped).
@@ -35,6 +37,7 @@ use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -48,6 +51,9 @@ class WebReferenceController extends Controller
     private const MAX_STACK = 20;
     /** @description Highlighted references (shown on the Services page) at most. */
     public const MAX_FEATURED = 3;
+    /** @description Allowed URL of a case study (the same rule as the URL of a job). */
+    public const SLUG_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+    private const MAX_SLUG = 120;
 
     /** @description Maximum characters (per language for the texts). */
     private const MAX_DURATION = 50;
@@ -57,14 +63,15 @@ class WebReferenceController extends Controller
     private const MAX_META = 200;
     private const MAX_DESCRIPTION = 3000;
     private const MAX_RESULT = 1000;
+    private const MAX_STORY = 3000;
     private const MAX_FEATURE = 300;
     private const MAX_STACK_LABEL = 80;
     private const MAX_STACK_VALUE = 300;
 
     /**
      * @description All references for the admin (also the hidden ones).
-     * @return JsonResponse { data: [{ id, category_i18n, duration, client, is_active, is_featured, image, name_i18n,
-     *   size_i18n, role_i18n, description_i18n, result_i18n, features: [{ id, text_i18n }],
+     * @return JsonResponse { data: [{ id, slug, category_i18n, duration, client, is_active, is_featured, image, name_i18n,
+     *   size_i18n, role_i18n, description_i18n, challenge_i18n, solution_i18n, result_i18n, features: [{ id, text_i18n }],
      *   stack: [{ id, label_i18n, value_i18n }] }] }
      */
     public function index(): JsonResponse
@@ -76,11 +83,11 @@ class WebReferenceController extends Controller
      * @description Saves all references: updates the sent ones (by id), creates the new ones (no
      *   id) and deletes the ones that were not sent (with their image); the same for the features
      *   and the stack rows of every reference. The image is not part of the save.
-     * @param Request $request { references: [{ id?, category_i18n, duration, client, is_active, is_featured?,
-     *   name_i18n, size_i18n, role_i18n, description_i18n, result_i18n, features: [{ id?,
+     * @param Request $request { references: [{ id?, slug?, category_i18n, duration, client, is_active, is_featured?,
+     *   name_i18n, size_i18n, role_i18n, description_i18n, challenge_i18n?, solution_i18n?, result_i18n, features: [{ id?,
      *   text_i18n }], stack: [{ id?, label_i18n, value_i18n }] }] }
      * @return JsonResponse The fresh references (as index()); 422 when an id does not exist any more
-     *   or more than MAX_FEATURED are highlighted.
+     *   or more than MAX_FEATURED are highlighted or a URL is used twice.
      */
     public function update(Request $request): JsonResponse
     {
@@ -88,6 +95,8 @@ class WebReferenceController extends Controller
             [
                 'references'              => ['present', 'array', 'max:' . self::MAX_REFERENCES],
                 'references.*.id'         => ['nullable', 'integer', 'distinct'],
+                // URL of the case study; empty = made from the name
+                'references.*.slug'       => ['nullable', 'string', 'max:' . self::MAX_SLUG, 'regex:' . self::SLUG_PATTERN],
                 'references.*.duration'   => ['nullable', 'string', 'max:' . self::MAX_DURATION],
                 'references.*.client'     => ['nullable', 'string', 'max:' . self::MAX_CLIENT],
                 'references.*.is_active'  => ['required', 'boolean'],
@@ -104,12 +113,30 @@ class WebReferenceController extends Controller
             I18nText::rules('references.*.role_i18n', self::MAX_META),
             I18nText::rules('references.*.description_i18n', self::MAX_DESCRIPTION),
             I18nText::rules('references.*.result_i18n', self::MAX_RESULT),
+            // the case study texts are optional in the request (a client of an older version)
+            ['references.*.challenge_i18n' => ['sometimes', 'array', 'max:' . I18nText::MAX_LANGUAGES], 'references.*.challenge_i18n.*' => ['nullable', 'string', 'max:' . self::MAX_STORY]],
+            ['references.*.solution_i18n' => ['sometimes', 'array', 'max:' . I18nText::MAX_LANGUAGES], 'references.*.solution_i18n.*' => ['nullable', 'string', 'max:' . self::MAX_STORY]],
             I18nText::rules('references.*.features.*.text_i18n', self::MAX_FEATURE),
             I18nText::rules('references.*.stack.*.label_i18n', self::MAX_STACK_LABEL),
             I18nText::rules('references.*.stack.*.value_i18n', self::MAX_STACK_VALUE),
-        ));
+        ), [
+            'references.*.slug.regex'    => 'The URL may contain lower-case letters, digits and hyphens only.',
+        ]);
 
-        $references = array_values($request->input('references', []));
+        $sent = array_values($request->input('references', []));
+        // a URL used twice in the save (empty ones are made later and are always unique;
+        // `distinct` would take two empty URLs for the same one)
+        $seen = [];
+        foreach ($sent as $index => $reference) {
+            $slug = $reference['slug'] ?? null;
+            if (is_string($slug) && $slug !== '') {
+                if (isset($seen[$slug])) {
+                    throw ValidationException::withMessages(["references.{$index}.slug" => ['Every reference needs its own URL.']]);
+                }
+                $seen[$slug] = true;
+            }
+        }
+        $references = $this->withSlugs($sent);
         $featured = count(array_filter($references, fn (array $reference) => (bool) ($reference['is_featured'] ?? false)));
         if ($featured > self::MAX_FEATURED) {
             throw ValidationException::withMessages([
@@ -142,9 +169,15 @@ class WebReferenceController extends Controller
             WebReferenceStack::whereNotIn('id', $stackIds)->delete();
             WebReference::whereNotIn('id', $referenceIds)->delete();
 
+            // Two references may swap their URLs in one save: free the URLs first (unique index).
+            foreach ($referenceIds as $id) {
+                WebReference::whereKey($id)->update(['slug' => 'tmp-' . $id . '-' . Str::lower(Str::random(12))]);
+            }
+
             foreach ($references as $index => $data) {
                 $reference = WebReference::findOrNew($data['id'] ?? null);
                 $reference->fill([
+                    'slug'             => $data['slug'],
                     'category_i18n'    => $text($data, 'category_i18n', self::MAX_CATEGORY),
                     'duration'         => $this->plain($data['duration'] ?? null, self::MAX_DURATION),
                     'client'           => $this->plain($data['client'] ?? null, self::MAX_CLIENT),
@@ -155,6 +188,8 @@ class WebReferenceController extends Controller
                     'role_i18n'        => $text($data, 'role_i18n', self::MAX_META),
                     'description_i18n' => $text($data, 'description_i18n', self::MAX_DESCRIPTION, true),
                     'result_i18n'      => $text($data, 'result_i18n', self::MAX_RESULT, true),
+                    'challenge_i18n'   => $text($data, 'challenge_i18n', self::MAX_STORY, true),
+                    'solution_i18n'    => $text($data, 'solution_i18n', self::MAX_STORY, true),
                     'sort_order'       => $index,
                 ])->save();
 
@@ -237,13 +272,14 @@ class WebReferenceController extends Controller
     /**
      * @description The shown references for the public website (texts per language, empty
      *   languages left out).
-     * @return JsonResponse { data: [{ id, category, duration, client, featured, image, name, size, role,
-     *   description, result, features: [text], stack: [{ label, value }] }] }
+     * @return JsonResponse { data: [{ id, slug, category, duration, client, featured, image, name, size, role,
+     *   description, challenge, solution, result, features: [text], stack: [{ label, value }] }] }
      */
     public function publicIndex(): JsonResponse
     {
         $references = array_map(fn (array $reference) => [
             'id'          => $reference['id'],
+            'slug'        => $reference['slug'],
             'category'    => $reference['category_i18n'],
             'duration'    => $reference['duration'],
             'client'      => $reference['client'],
@@ -253,6 +289,8 @@ class WebReferenceController extends Controller
             'size'        => $reference['size_i18n'],
             'role'        => $reference['role_i18n'],
             'description' => $reference['description_i18n'],
+            'challenge'   => $reference['challenge_i18n'],
+            'solution'    => $reference['solution_i18n'],
             'result'      => $reference['result_i18n'],
             'features'    => array_column($reference['features'], 'text_i18n'),
             'stack'       => array_map(fn (array $layer) => [
@@ -276,6 +314,7 @@ class WebReferenceController extends Controller
             ->orderBy('sort_order')->orderBy('id')->get()
             ->map(fn (WebReference $reference) => [
                 'id'               => $reference->id,
+                'slug'             => $reference->slug,
                 'category_i18n'    => (object) ($reference->category_i18n ?? []),
                 'duration'         => $reference->duration,
                 'client'           => $reference->client,
@@ -287,6 +326,8 @@ class WebReferenceController extends Controller
                 'role_i18n'        => (object) ($reference->role_i18n ?? []),
                 'description_i18n' => (object) ($reference->description_i18n ?? []),
                 'result_i18n'      => (object) ($reference->result_i18n ?? []),
+                'challenge_i18n'   => (object) ($reference->challenge_i18n ?? []),
+                'solution_i18n'    => (object) ($reference->solution_i18n ?? []),
                 'features'         => $reference->features->map(fn (WebReferenceFeature $feature) => [
                     'id'        => $feature->id,
                     'text_i18n' => (object) ($feature->text_i18n ?? []),
@@ -297,6 +338,32 @@ class WebReferenceController extends Controller
                     'value_i18n' => (object) ($layer->value_i18n ?? []),
                 ])->all(),
             ])->all();
+    }
+
+    /**
+     * @description Fills an empty URL from the name (Czech first, else the first language) and keeps
+     *   every URL of the save unique (an added "-2", "-3"…); the sent URLs are validated already.
+     * @param array $references Sent references.
+     * @return array The references, each with its `slug`.
+     */
+    private function withSlugs(array $references): array
+    {
+        $used = array_values(array_filter(array_map(fn (array $reference) => $reference['slug'] ?? null, $references)));
+        foreach ($references as $index => $reference) {
+            if (!empty($reference['slug'])) {
+                continue;
+            }
+            $names = is_array($reference['name_i18n'] ?? null) ? $reference['name_i18n'] : [];
+            $base = Str::limit(Str::slug((string) ($names['cz'] ?? reset($names) ?: '')), 100, '') ?: 'projekt';
+            $slug = $base;
+            for ($n = 2; in_array($slug, $used, true); $n++) {
+                $slug = $base . '-' . $n;
+            }
+            $used[] = $slug;
+            $references[$index]['slug'] = $slug;
+        }
+
+        return $references;
     }
 
     /**

@@ -1,0 +1,118 @@
+<!--
+    @file: reference-detail.component.html
+    @path: /src/app/apps/web/public/references/reference-detail/reference-detail.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description Case study of a reference: back link, header (index, category, year, name, client,
+        description), big picture, the story (challenge, solution, result, key features) next to a
+        card of the facts (client, year, role, technologies), call to action. Every optional part only when it has a text. Plain text, never HTML.
+-->
+@if (t) {
+<div class="case-page content-page">
+  @if (project; as p) {
+    <article class="case" [attr.aria-labelledby]="'case-title'">
+      <a class="case-back" routerLink="/references">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        {{ t.back_to_list }}
+      </a>
+
+      <header class="case-head">
+        <p class="case-tags">
+          <span class="ref-index">{{ index }}</span>
+          @if (p.category) { <span class="ref-chip">{{ p.category }}</span> }
+          @if (p.duration) { <span class="ref-chip">{{ p.duration }}</span> }
+        </p>
+        <h1 id="case-title" class="case-title" [appRevealText]="p.name" revealTextMode="load"></h1>
+        @if (p.client) { <p class="case-client">{{ p.client }}</p> }
+        <p class="case-lead" appReveal [revealDelay]="0.3">{{ p.description }}</p>
+      </header>
+
+      @if (p.image) {
+        <figure class="case-image" appReveal>
+          <img [src]="p.image" [alt]="p.name" decoding="async">
+        </figure>
+      }
+
+      <div class="case-body">
+        <div class="case-story">
+          @if (p.challenge) {
+            <section class="case-block" appReveal>
+              <h2 class="case-block-title">{{ t.label_challenge }}</h2>
+              <p class="case-text">{{ p.challenge }}</p>
+            </section>
+          }
+          @if (p.solution) {
+            <section class="case-block" appReveal>
+              <h2 class="case-block-title">{{ t.label_solution }}</h2>
+              <p class="case-text">{{ p.solution }}</p>
+            </section>
+          }
+          @if (p.result) {
+            <p class="ref-result case-result" appReveal>
+              <span class="ref-result-label">{{ t.label_result }}</span>
+              {{ p.result }}
+            </p>
+          }
+          @if (p.features.length) {
+            <section class="case-block" appReveal>
+              <h2 class="case-block-title">{{ t.label_features }}</h2>
+              <ul class="case-features">
+                @for (feature of p.features; track $index) {
+                  <li>{{ feature }}</li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+
+        <aside class="case-facts" appReveal [revealDelay]="0.15">
+          <dl>
+            @if (p.client) {
+              <div class="case-fact"><dt>{{ t.label_client }}</dt><dd>{{ p.client }}</dd></div>
+            }
+            @if (p.duration) {
+              <div class="case-fact"><dt>{{ t.label_year }}</dt><dd>{{ p.duration }}</dd></div>
+            }
+            @if (p.role) {
+              <div class="case-fact"><dt>{{ t.label_role }}</dt><dd>{{ p.role }}</dd></div>
+            }
+            @if (p.stackChips.length) {
+              <div class="case-fact">
+                <dt>{{ t.label_stack }}</dt>
+                <dd class="ref-chips">
+                  @for (chip of p.stackChips; track chip) {
+                    <span class="ref-chip">{{ chip }}</span>
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        </aside>
+      </div>
+
+    </article>
+
+    <section class="case-cta">
+      <div class="cta-row">
+        <div class="cta-block" appReveal>
+          <p class="cta-text">{{ t.cta_1_text }}</p>
+          <a routerLink="/services" class="cta-btn">{{ t.cta_1_btn }}</a>
+        </div>
+        <div class="cta-divider" aria-hidden="true" appScrollEffect="draw-y"></div>
+        <div class="cta-block" appReveal [revealDelay]="0.14">
+          <p class="cta-text">{{ t.cta_2_text }}</p>
+          <a routerLink="/contact" class="cta-btn cta-btn--accent">{{ t.cta_2_btn }}</a>
+        </div>
+      </div>
+    </section>
+  } @else if (loaded) {
+    <section class="case-missing content-page-hero">
+      <h1 class="case-title">{{ t.not_found_heading }}</h1>
+      <p class="case-lead">{{ t.not_found_text }}</p>
+      <a class="cta-btn cta-btn--accent" routerLink="/references">{{ t.back_to_list }}</a>
+    </section>
+  }
+</div>
+}

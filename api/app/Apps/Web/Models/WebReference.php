@@ -7,7 +7,8 @@
  * @created 2026
  * @description Reference (delivered project) of the public website: the row of the list (name,
  * year, client) and the detail (category, scope, role, description, key features, technology
- * stack, result and an optional image), texts per language; managed in the admin
+ * stack, result and an optional image) and its case study page /references/{slug} (+ the
+ * challenge and the solution), texts per language; managed in the admin
  * (web/edit-website, tab References).
  * @note Texts per language are JSON objects `{ lang: text }`; a language without text has no key
  * (see App\Support\I18n\I18nText). Year and client are the same in every language.
@@ -22,6 +23,7 @@ use App\Models\Concerns\HasAuthorship;
 
 /**
  * @property int                   $id
+ * @property string|null           $slug             URL of the case study (/references/{slug}).
  * @property array<string, string> $category_i18n    Category per language code (free text, optional).
  * @property string|null           $duration         Year / period of the project.
  * @property string|null           $client           Client.
@@ -30,6 +32,8 @@ use App\Models\Concerns\HasAuthorship;
  * @property array<string, string> $role_i18n        Our role per language code (optional).
  * @property array<string, string> $description_i18n Description per language code (plain text).
  * @property array<string, string> $result_i18n      Result per language code (optional, plain text).
+ * @property array<string, string> $challenge_i18n   The challenge per language code (case study, optional).
+ * @property array<string, string> $solution_i18n    The solution per language code (case study, optional).
  * @property string|null           $image_path       Image on the public disk (WebReferenceImage).
  * @property bool                  $is_active        Shown on the public website.
  * @property bool                  $is_featured      Highlighted - in "Examples of our work" on the Services page (at most 3).
@@ -43,7 +47,7 @@ class WebReference extends Model
     protected $table = 'web_references';
 
     /** @var array<int, string> The attributes that are mass assignable (image_path only by WebReferenceImage). */
-    protected $fillable = ['category_i18n', 'duration', 'client', 'name_i18n', 'size_i18n', 'role_i18n', 'description_i18n', 'result_i18n', 'is_active', 'is_featured', 'sort_order'];
+    protected $fillable = ['slug', 'category_i18n', 'duration', 'client', 'name_i18n', 'size_i18n', 'role_i18n', 'description_i18n', 'result_i18n', 'challenge_i18n', 'solution_i18n', 'is_active', 'is_featured', 'sort_order'];
 
     /** @var array<string, string> The attributes that should be cast to native types. */
     protected $casts = [
@@ -53,6 +57,8 @@ class WebReference extends Model
         'role_i18n' => 'array',
         'description_i18n' => 'array',
         'result_i18n' => 'array',
+        'challenge_i18n' => 'array',
+        'solution_i18n' => 'array',
         'is_active' => 'boolean',
         'is_featured' => 'boolean',
         'sort_order' => 'integer',

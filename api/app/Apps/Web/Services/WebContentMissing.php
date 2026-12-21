@@ -53,7 +53,7 @@ final class WebContentMissing
                 + self::count(WebFaqItem::query(), ['question_i18n', 'answer_i18n'], $languages),
             'jobs' => self::count(WebJob::where('is_active', true), ['title_i18n', 'summary_i18n', 'type_i18n', 'location_i18n'], $languages)
                 + self::count(WebJobSection::whereIn('job_id', $activeJobs), ['heading_i18n', 'body_i18n'], $languages),
-            'references' => self::count(WebReference::where('is_active', true), ['category_i18n', 'name_i18n', 'size_i18n', 'role_i18n', 'description_i18n', 'result_i18n'], $languages)
+            'references' => self::count(WebReference::where('is_active', true), ['category_i18n', 'name_i18n', 'size_i18n', 'role_i18n', 'description_i18n', 'result_i18n', 'challenge_i18n', 'solution_i18n'], $languages)
                 + self::count(WebReferenceFeature::whereIn('reference_id', $activeReferences), ['text_i18n'], $languages)
                 + self::count(WebReferenceStack::whereIn('reference_id', $activeReferences), ['label_i18n', 'value_i18n'], $languages),
             'knowledge_base' => self::count(WebKbSection::where('is_active', true), ['heading_i18n', 'text_i18n'], $languages)

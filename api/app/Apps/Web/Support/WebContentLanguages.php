@@ -39,7 +39,7 @@ final class WebContentLanguages
         WebFaqItem::class     => ['question_i18n', 'answer_i18n'],
         WebJob::class         => ['title_i18n', 'summary_i18n', 'type_i18n', 'location_i18n'],
         WebJobSection::class  => ['heading_i18n', 'body_i18n'],
-        WebReference::class        => ['category_i18n', 'name_i18n', 'size_i18n', 'role_i18n', 'description_i18n', 'result_i18n'],
+        WebReference::class        => ['category_i18n', 'name_i18n', 'size_i18n', 'role_i18n', 'description_i18n', 'result_i18n', 'challenge_i18n', 'solution_i18n'],
         WebReferenceFeature::class => ['text_i18n'],
         WebReferenceStack::class   => ['label_i18n', 'value_i18n'],
         WebKbSection::class        => ['heading_i18n', 'text_i18n'],

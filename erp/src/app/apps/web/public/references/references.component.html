@@ -4,12 +4,10 @@
     @project: JS web-platform
     @author: JS
     @created: 2025
-    @description Public references page – accordion list of delivered projects.
-        Collapsed row: index, name, year, client. Expanded detail (2026-12, outcome first):
-        description, the result, key features (one column with the image next to them when
-        the project has one), then one line with our role and the technologies as chips.
-        Client and year are in the row (on a phone repeated at the top of the detail).
-        Texts are plain text (line breaks kept), never HTML.
+    @description Public references page (variant B, 2026-12): one big row per project, the
+        picture alternating sides - category and year, name (link to the case study), client,
+        a short description, the result and "Read the case study". Without a picture a dark
+        panel with the initial of the project. Texts are plain text (line breaks kept), never HTML.
 -->
 @if (t) {
 <div class="ref-page content-page">
@@ -20,123 +18,45 @@
   </section>
 
   <div class="ref-layout">
-
-    <main class="ref-main">
-
-      <!-- Column header (desktop only) -->
-      <div class="ref-table-header" aria-hidden="true">
-        <span class="ref-col-title">{{ t.table_header_title }}</span>
-        <span class="ref-col-duration">{{ t.table_header_duration }}</span>
-        <span class="ref-col-client">{{ t.table_header_client }}</span>
-      </div>
-
-      <div class="ref-list" role="list" appReveal="group">
-        @for (project of projects; track project.id; let i = $index) {
-          <div
-            class="ref-item"
-            [class.ref-item--open]="project.isActive"
-            role="listitem">
-
-            <!-- Accordion trigger (WAI-ARIA accordion pattern: heading > button) -->
-            <h2 class="ref-item-heading">
-              <button
-                type="button"
-                class="ref-trigger"
-                [id]="'ref-trigger-' + project.id"
-                [attr.aria-expanded]="project.isActive"
-                [attr.aria-controls]="'ref-body-' + project.id"
-                (click)="toggleProject(project)">
-                <span class="ref-index" aria-hidden="true">
-                  {{ (i + 1).toString().padStart(2, '0') }}
-                </span>
-                <span class="ref-col-title ref-trigger-title">
-                  <span class="ref-trigger-title-text">{{ project.name }}</span>
-                </span>
-                <span class="ref-col-duration ref-meta">{{ project.duration }}</span>
-                <span class="ref-col-client ref-meta">{{ project.client }}</span>
-                <span class="ref-chevron" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                    <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </span>
-              </button>
+    <ul class="ref-rows">
+      @for (project of projects; track project.id; let i = $index; let odd = $odd) {
+        <li class="ref-row" [class.ref-row--reverse]="odd">
+          <a class="ref-row-media" [routerLink]="['/references', project.slug]" tabindex="-1" aria-hidden="true"
+             appScrollEffect="tilt" [scrollEffectDir]="odd ? -1 : 1">
+            @if (project.image) {
+              <img [src]="project.image" alt="" loading="lazy" decoding="async">
+            } @else {
+              <span class="ref-row-initial">{{ project.name.charAt(0) }}</span>
+            }
+          </a>
+          <div class="ref-row-text" appReveal="group">
+            <p class="ref-row-tags">
+              <span class="ref-index">{{ (i + 1).toString().padStart(2, '0') }}</span>
+              @if (project.category) { <span class="ref-chip">{{ project.category }}</span> }
+              @if (project.duration) { <span class="ref-chip">{{ project.duration }}</span> }
+            </p>
+            <h2 class="ref-row-title">
+              <a [routerLink]="['/references', project.slug]">{{ project.name }}</a>
             </h2>
-
-            <!-- Accordion panel – inert while collapsed (hidden from AT and keyboard) -->
-            <div
-              class="ref-body"
-              role="region"
-              [id]="'ref-body-' + project.id"
-              [attr.aria-labelledby]="'ref-trigger-' + project.id"
-              [attr.inert]="project.isActive ? null : ''">
-              <div class="ref-body-clip">
-                <div class="ref-body-inner">
-
-                  <!-- client · year: in the row on a wide screen, here on a phone -->
-                  @if (project.client || project.duration) {
-                    <p class="ref-mobile-meta">{{ project.client }}@if (project.client && project.duration) { · }{{ project.duration }}</p>
-                  }
-
-                  <p class="ref-description">{{ project.description }}</p>
-
-                  <!-- The outcome right after the description - what a visitor looks for first -->
-                  @if (project.result) {
-                    <p class="ref-result">
-                      <span class="ref-result-label">{{ t.label_result }}</span>
-                      {{ project.result }}
-                    </p>
-                  }
-
-                  <!-- Key features; with an image: one column + the image on the right -->
-                  @if (project.features.length || project.image) {
-                    <div class="ref-showcase" [class.ref-showcase--image]="project.image">
-                      @if (project.features.length) {
-                        <div class="ref-section">
-                          <h3 class="ref-section-title">{{ t.label_features }}</h3>
-                          <ul class="ref-features">
-                            @for (feature of project.features; track $index) {
-                              <li>{{ feature }}</li>
-                            }
-                          </ul>
-                        </div>
-                      }
-                      @if (project.image) {
-                        <figure class="ref-image">
-                          <img [src]="project.image" [alt]="project.name" loading="lazy" decoding="async">
-                        </figure>
-                      }
-                    </div>
-                  }
-
-                  <!-- One line: our role and the technologies (chips) -->
-                  @if (project.role || project.stackChips.length) {
-                    <dl class="ref-facts">
-                      @if (project.role) {
-                        <div class="ref-fact">
-                          <dt>{{ t.label_role }}</dt>
-                          <dd>{{ project.role }}</dd>
-                        </div>
-                      }
-                      @if (project.stackChips.length) {
-                        <div class="ref-fact">
-                          <dt>{{ t.label_stack }}</dt>
-                          <dd class="ref-chips">
-                            @for (chip of project.stackChips; track chip) {
-                              <span class="ref-chip">{{ chip }}</span>
-                            }
-                          </dd>
-                        </div>
-                      }
-                    </dl>
-                  }
-
-                </div>
-              </div>
-            </div>
+            @if (project.client) {
+              <p class="ref-row-client">{{ project.client }}</p>
+            }
+            <p class="ref-row-desc">{{ project.description }}</p>
+            @if (project.result) {
+              <p class="ref-result">
+                <span class="ref-result-label">{{ t.label_result }}</span>
+                {{ project.result }}
+              </p>
+            }
+            <a class="ref-row-link" [routerLink]="['/references', project.slug]" [attr.aria-label]="t.read_case + ': ' + project.name">
+              {{ t.read_case }}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
           </div>
-        }
-      </div>
-    </main>
+        </li>
+      }
+    </ul>
   </div>
 
 </div>

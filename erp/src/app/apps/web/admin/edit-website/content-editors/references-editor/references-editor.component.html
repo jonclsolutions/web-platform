@@ -6,7 +6,8 @@
     @created: 2026
     @description: References editor: card header with save / discard, language bar with the number
         of missing translations, one card per reference (year, client, shown / hidden, name,
-        category, scope, role, description, result, key features, technology stack and the image).
+        URL of the case study, category, scope, role, description, challenge, solution, result, key
+        features, technology stack and the image).
         Logic: references-editor.component.ts.
 -->
 <div class="ce-card">
@@ -121,6 +122,20 @@
                   {{ strings.refs_featured }}
                 </label>
               </div>
+              <!-- URL of the case study (same in every language) -->
+              <div class="ce-row">
+                <label class="ce-field ce-field--grow">
+                  <span class="ce-label">{{ strings.refs_slug }} <span class="ce-optional">{{ strings.optional_label }}</span></span>
+                  <input class="ce-input ce-input--mono" type="text" [class.ce-input--missing]="!!slugProblem(ref)"
+                         [(ngModel)]="ref.slug" (ngModelChange)="changed()" [maxlength]="MAX_SLUG"
+                         [readonly]="!canUpdate" [name]="'ref_slug_' + ref.key" [placeholder]="strings.refs_slug_placeholder">
+                  @if (slugProblem(ref); as problem) {
+                    <span class="ce-missing-text">{{ problem }}</span>
+                  } @else {
+                    <span class="ce-field-hint">{{ strings.refs_slug_hint }}</span>
+                  }
+                </label>
+              </div>
               <span class="ce-field-hint">{{ strings.refs_neutral_hint }}</span>
               <span class="ce-field-hint" [id]="'ref_featured_hint_' + ref.key">
                 {{ featuredLocked(ref) && canUpdate ? strings.refs_featured_full : strings.refs_featured_hint }}
@@ -132,7 +147,7 @@
                   <span class="ce-label">{{ strings.refs_name }} <span class="ce-lang-code">{{ lang | uppercase }}</span></span>
                   <input class="ce-input" type="text" [class.ce-input--missing]="isMissing(ref.name_i18n)"
                          [(ngModel)]="ref.name_i18n[lang]" (ngModelChange)="changed()" [maxlength]="MAX_NAME"
-                         [readonly]="!canUpdate" [name]="'ref_name_' + ref.key + '_' + lang">
+                         [readonly]="!canUpdate" [name]="'ref_name_' + ref.key + '_' + lang" (blur)="suggestSlug(ref)">
                   @if (isMissing(ref.name_i18n)) {
                     <span class="ce-missing-text">{{ missingFieldText }}</span>
                   }
@@ -176,6 +191,24 @@
                             [(ngModel)]="ref.description_i18n[lang]" (ngModelChange)="changed()" [maxlength]="MAX_DESCRIPTION"
                             [readonly]="!canUpdate" [name]="'ref_description_' + ref.key + '_' + lang"></textarea>
                   @if (isMissing(ref.description_i18n)) {
+                    <span class="ce-missing-text">{{ missingFieldText }}</span>
+                  }
+                </label>
+                <label class="ce-field">
+                  <span class="ce-label">{{ strings.refs_challenge }} <span class="ce-lang-code">{{ lang | uppercase }}</span> <span class="ce-optional">{{ strings.optional_label }}</span></span>
+                  <textarea class="ce-input ce-textarea" rows="3" [class.ce-input--missing]="isMissing(ref.challenge_i18n, true)"
+                            [(ngModel)]="ref.challenge_i18n[lang]" (ngModelChange)="changed()" [maxlength]="MAX_STORY"
+                            [readonly]="!canUpdate" [name]="'ref_challenge_' + ref.key + '_' + lang" [placeholder]="strings.refs_challenge_placeholder"></textarea>
+                  @if (isMissing(ref.challenge_i18n, true)) {
+                    <span class="ce-missing-text">{{ missingFieldText }}</span>
+                  }
+                </label>
+                <label class="ce-field">
+                  <span class="ce-label">{{ strings.refs_solution }} <span class="ce-lang-code">{{ lang | uppercase }}</span> <span class="ce-optional">{{ strings.optional_label }}</span></span>
+                  <textarea class="ce-input ce-textarea" rows="3" [class.ce-input--missing]="isMissing(ref.solution_i18n, true)"
+                            [(ngModel)]="ref.solution_i18n[lang]" (ngModelChange)="changed()" [maxlength]="MAX_STORY"
+                            [readonly]="!canUpdate" [name]="'ref_solution_' + ref.key + '_' + lang" [placeholder]="strings.refs_solution_placeholder"></textarea>
+                  @if (isMissing(ref.solution_i18n, true)) {
                     <span class="ce-missing-text">{{ missingFieldText }}</span>
                   }
                 </label>

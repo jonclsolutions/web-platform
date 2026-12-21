@@ -55,6 +55,8 @@ export interface PublicJob {
 /** One reference (delivered project); year and client are the same in every language. */
 export interface PublicReference {
   id: number;
+  /** URL of the case study (/references/{slug}). */
+  slug: string;
   /** Category per language (free text, optional). */
   category: I18nText;
   duration: string | null;
@@ -67,6 +69,9 @@ export interface PublicReference {
   size: I18nText;
   role: I18nText;
   description: I18nText;
+  /** The challenge and the solution of the case study (optional). */
+  challenge?: I18nText;
+  solution?: I18nText;
   result: I18nText;
   features: I18nText[];
   stack: { label: I18nText; value: I18nText }[];
