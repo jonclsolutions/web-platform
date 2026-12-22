@@ -176,6 +176,20 @@ class CoreSecurityEvent extends Model
     }
 
     /**
+     * @description A path with its secret parts hidden: a segment of 32+ letters and digits is a
+     *   random token of a link (a secret link of a form, a signed address…) - the security log and
+     *   its readers never get it (security audit 2026-12-22: a secret link of a public form was
+     *   stored with every throttled / refused submission). Shorter segments (ids, slugs,
+     *   words) stay, so the log still tells the pages apart.
+     * @param string $path Path or the path part of an address.
+     * @return string The path, a token replaced by `[token]`.
+     */
+    public static function maskTokens(string $path): string
+    {
+        return (string) preg_replace('#(?<=^|/)[A-Za-z0-9]{32,}(?=/|$)#', '[token]', $path);
+    }
+
+    /**
      * @description Builds the standard context of a security event from the HTTP request. Holds
      * NO request body / input data - only metadata (GDPR data minimization, CONTEXT_MAX_LENGTH).
      * The key `_meta` (requestMeta()) is taken out by record() into `request_meta`.
@@ -186,7 +200,7 @@ class CoreSecurityEvent extends Model
     public static function contextFromRequest(Request $request, array $extra = []): array
     {
         return array_merge([
-            'route'      => $request->path(),
+            'route'      => self::maskTokens($request->path()),
             'method'     => $request->method(),
             'user_agent' => $request->userAgent(),
             'user_id'    => $request->user()?->id,
@@ -215,7 +229,7 @@ class CoreSecurityEvent extends Model
         return array_filter([
             'host'            => self::limit(self::printable((string) $request->headers->get('host', '')), 100),
             'referer'         => is_array($refererParts)
-                ? self::limit(self::printable(($refererParts['scheme'] ?? '') . '://' . ($refererParts['host'] ?? '') . ($refererParts['path'] ?? '')), 120)
+                ? self::limit(self::printable(($refererParts['scheme'] ?? '') . '://' . ($refererParts['host'] ?? '') . self::maskTokens((string) ($refererParts['path'] ?? ''))), 120)
                 : null,
             'content_type'    => self::limit(self::printable((string) $request->headers->get('content-type', '')), 60),
             'content_length'  => $request->headers->has('content-length') ? (int) $request->headers->get('content-length') : null,
@@ -396,7 +410,7 @@ class CoreSecurityEvent extends Model
         }
         parse_str($rawQuery, $query);
         $queryText = $rawQuery === '' ? '' : '?' . urldecode(http_build_query(self::redact($query)));
-        $sample = $request->method() . ' /' . $path . $queryText . ($body !== '' ? "\n\n" . $body : '');
+        $sample = $request->method() . ' /' . self::maskTokens($path) . $queryText . ($body !== '' ? "\n\n" . $body : '');
 
         return [
             'sample' => mb_substr((string) preg_replace('/[^\P{C}\n\t]/u', '', mb_convert_encoding($sample, 'UTF-8', 'UTF-8')), 0, self::PAYLOAD_MAX_LENGTH),

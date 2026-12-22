@@ -1,6 +1,114 @@
 {
     "unreleased": [
         {
+            "type": "security",
+            "area": "surveys",
+            "part": "public",
+            "text": "Surveys: a secret link never goes to Google Analytics (opened as a new document when GA is loaded); an e-mail answer is not kept in the browser tab; the anonymity note names Cloudflare Turnstile."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Security log: random tokens in a path or a Referer (secret links) are stored as [token]."
+        },
+        {
+            "type": "fixed",
+            "area": "surveys",
+            "part": "admin",
+            "text": "Survey results: the search of the filters finds a text in the answers (e.g. an e-mail for a GDPR request) in the table, the summary and the CSV; it was ignored before."
+        },
+        {
+            "type": "fixed",
+            "area": "surveys",
+            "part": "public",
+            "text": "Survey form: all steps of a scale in one row on a phone too (0-10 no longer splits into two rows; the end label under the last step)."
+        },
+        {
+            "type": "fixed",
+            "area": "surveys",
+            "part": "admin",
+            "text": "Survey results: \"Survey settings\" instead of \"Edit questions\" for a published or closed survey; the CSV with choices in columns has its own file name."
+        },
+        {
+            "type": "fixed",
+            "area": "surveys",
+            "part": "admin",
+            "text": "Surveys: the editor and the results load the survey of a changed address (Back after Duplicate showed the copy under the original address); readable labels of every survey text; the survey title in the admin language everywhere, also searchable."
+        },
+        {
+            "type": "fixed",
+            "area": "surveys",
+            "part": "public",
+            "text": "Survey form: both labels of a scale under its steps (start left, end right, also on a phone); no Back button on the first part."
+        },
+        {
+            "type": "fixed",
+            "area": "surveys",
+            "part": "admin",
+            "text": "Surveys: \"Delete all responses\" names the total and says the filter does not apply; a type change clears the range; the response table, export and report in the admin language; \"42 of 397\" with a filter; delete hidden for an open survey with responses."
+        },
+        {
+            "type": "fixed",
+            "area": "surveys",
+            "part": "public",
+            "text": "Survey pages: one link on a closed survey, a shorter captcha error with a tip about ad blockers, \"Other…\" chosen by typing remembered after a reload, a language switch right after closing keeps the form, a note that unsent answers stay in the browser."
+        },
+        {
+            "type": "changed",
+            "area": "surveys",
+            "part": "public",
+            "text": "Surveys: answers being filled in survive a reload or a failed captcha (kept in the browser tab only, forgotten once sent); a choice can be cleared; number / date ranges; a text counter; a secret link hides the list; a form opened before closing is taken 30 more minutes."
+        },
+        {
+            "type": "changed",
+            "area": "surveys",
+            "part": "admin",
+            "text": "Survey editor: a locked survey dimmed with \"Duplicate and edit\", questions dragged by a handle, number / date ranges, the address from the title, warnings of a required e-mail and an unpublished privacy policy, copies numbered (2), (3); an open survey with responses cannot be deleted."
+        },
+        {
+            "type": "changed",
+            "area": "surveys",
+            "part": "admin",
+            "text": "Survey results: a click on a bar filters the summary, the table and the CSV by that choice; repeated texts grouped with their counts; the language filter as a choice; CSV with checkbox choices in 0/1 columns; a draft shows a card with \"Edit questions\"; the title in the admin language."
+        },
+        {
+            "type": "added",
+            "area": "surveys",
+            "part": "public",
+            "text": "Public survey pages: /survey (open public surveys), /survey/{address} and the secret link /survey/link/… - part by part with jumps, every question type, captcha, thank-you; embedded version for the site, maintenance page, texts in languages."
+        },
+        {
+            "type": "added",
+            "area": "surveys",
+            "part": "admin",
+            "text": "Surveys: the eye in the editor opens the preview - the real public page with the unsaved changes, in any language, nothing is sent; new page Texty dotazníků (texts of the public pages, languages, page titles, footer)."
+        },
+        {
+            "type": "added",
+            "area": "surveys",
+            "part": "admin",
+            "text": "Demo data of the surveys for a local visual check (php artisan demo:surveys [--days] [--remove]): three link-only surveys - published in Czech and English, closed, draft - with responses over the period and log rows."
+        },
+        {
+            "type": "added",
+            "area": "surveys",
+            "part": "admin",
+            "text": "JS Dotazníky in the administration: the list of surveys, an editor like a form builder (sections, nine question types, \"Other…\", jumps only forward, publishing with a check, translations via JSON) and the results (summary charts, table of responses, graph report, CSV, deleting)."
+        },
+        {
+            "type": "added",
+            "area": "surveys",
+            "part": "admin",
+            "text": "New application JS Dotazníky (server part): surveys with sections, nine question types, \"Other…\" answers, jumps between sections, a closing date, publishing that locks the questions, duplicate, the texts of a language as JSON, results with a summary, filters and CSV export."
+        },
+        {
+            "type": "added",
+            "area": "surveys",
+            "part": "public",
+            "text": "Surveys: anonymous responses through a public address or a secret link, checked along the jumps of the sections; captcha and honeypot, maintenance, retention of the responses (365 days by default)."
+        },
+        {
             "type": "changed",
             "area": "web",
             "part": "public",

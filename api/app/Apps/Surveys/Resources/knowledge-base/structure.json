@@ -1,0 +1,39 @@
+{
+  "pages": [
+    {
+      "id": "surveys-list",
+      "group": "surveys",
+      "order": 50,
+      "permission": "surveys-manage|surveys-results-view",
+      "devNote": "SurveysListComponent (apps/surveys/admin/list) = BaseDataComponent nad GET surveys/surveys (search, status = efektivní stav: zveřejněný po closes_at = closed; podmínky id/title/slug/status/visibility/closes_at/published_at/created_at). POST surveys/surveys jen title_i18n.cz → koncept s volným slugem, visibility link; otevře editor. Řádek: se surveys-results-view vždy výsledky (koncept tam má kartu s odkazem do editoru), jinak editor. Smazání: DELETE surveys/surveys/{id}, POST surveys/surveys/bulk-delete {ids} (i s odpověďmi; log survey_deleted s počtem odpovědí). Otevřený dotazník s odpověďmi: DELETE 409 SURVEY_OPEN_WITH_RESPONSES, bulk ho přeskočí (skipped_count)."
+    },
+    {
+      "id": "surveys-editor",
+      "group": "surveys",
+      "order": 51,
+      "permission": "surveys-manage|surveys-results-view",
+      "devNote": "SurveyEditorComponent (surveys/:id, canDeactivate unsavedTextsGuard). PUT surveys/surveys/{id}: koncept = texty (title/description/thank_you_i18n), slug, visibility, closes_at a celá struktura sections[] (key, id?, next null|'end'|key; questions[id?, type, is_required, allow_other, *_i18n, scale_min/max, range_min/range_max (číslo / den Y-m-d u number/date, SurveyStructure::rangeValue; problém range:2.3); options[id?, label_i18n, go_to]]) - SurveyStructure::save upsert podle id, chybějící řádky smaže, skoky jen dopředu (422), cizí id 422. Zveřejněný/uzavřený: jen visibility + closes_at, jinak 409 SURVEY_LOCKED. POST …/publish (422 SURVEY_INCOMPLETE problems ['title','no_questions','question_title:2.3',…]), …/close, …/reopen {closes_at?}, …/duplicate (nový koncept, název s dalším volným číslem '(2)', '(3)' – číslo kopie se nahradí), …/link (nový link_token), GET/POST …/texts?lang (JSON js-survey-texts v1, import jen koncept; neznámé id odmítne celý import). Jazyky: languages/surveys. link_url jen surveys-manage / sysadmin. Zveřejnění s otázkou e-mail ověří GET public/legal/gdpr (404 = nezveřejněné → upozornění v potvrzení). Přetažení otázek = nativní HTML5 drag & drop (úchyt). Veřejné odeslání bere formulář ještě Survey::CLOSING_GRACE_MINUTES (30) po closes_at (acceptsResponses)."
+    },
+    {
+      "id": "surveys-results",
+      "group": "surveys",
+      "order": 52,
+      "permission": "surveys-results-view",
+      "devNote": "SurveyResultsComponent (surveys/:id/results): Souhrn = GET …/results/summary?lang&conditions&question&option (klik na pruh = filtr question+option i pro tabulku a CSV) (SurveyResults::summary - počty možností a Jiné a texty seskupené [{text,count}] – nejčastější, pak nejnovější, nejvýš 20, škála counts + average, číslo avg/min/max, datum first/last). Odpovědi = BaseDataComponent nad GET surveys/surveys/{id}/responses (řádky id, created_at, lang, duration_seconds, a_<question id> čitelná buňka; podmínky id/created_at/lang/duration_seconds; question+option = kdo zvolil možnost; no_pagination = export tabulky; export=report = graf). DELETE …/responses/{responseId}, POST …/responses/bulk-delete {ids}, POST …/results/delete {all|ids} (surveys-results-delete; log responses_deleted s počtem). GET …/results/export = CSV s BOM, buňky začínající = + - @ s apostrofem (log responses_exported); split=1 = možnosti zaškrtávací otázky ve sloupcích 1/0. Retence survey_responses (výchozí 365 dní od odeslání)."
+    },
+    {
+      "id": "surveys-texts",
+      "group": "surveys",
+      "order": 53,
+      "permission": "surveys-settings-view",
+      "devNote": "SurveysTextsComponent (apps/surveys/admin/texts) = BaseTranslationEditorComponent modulu surveys (api/resources/translations/surveys, uložené ve storage po translations:sync), jazyky languages/surveys, názvy stránek oblasti surveys (page_titles.php: list, survey, maintenance, privacy-policy, not-found), přepínač copyrightu surveys/settings/footer. Veřejné stránky: /survey (seznam otevřených veřejných), /survey/{slug}, /survey/link/{token}, /survey/embed/…, /survey/preview (náhled editoru přes postMessage), /survey/maintenance, /survey/privacy-policy."
+    },
+    {
+      "id": "surveys-logs",
+      "group": "surveys",
+      "order": 54,
+      "permission": "surveys-view-logs",
+      "devNote": "AuditLogPageComponent s SURVEYS_AUDIT_LOG (surveys/logs, SurveyLog / surveys_logs). Odpovědi samotné se nikdy nelogují."
+    }
+  ]
+}

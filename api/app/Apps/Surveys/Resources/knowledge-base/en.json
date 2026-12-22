@@ -1,0 +1,371 @@
+{
+  "pages": {
+    "surveys-list": {
+      "navLabel": "Surveys",
+      "header": "JS Surveys - Surveys",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The list of all surveys - drafts, published and closed - with the numbers of their questions and responses. A click on a row opens the results of the survey (a draft has a link to the editor there); an account without the results opens the editor. The titles are in the language of the administration (Czech where missing) and the search finds a title in another language too."
+            },
+            {
+              "type": "text",
+              "content": "How it works: you create a survey in the list, add sections and questions in the [editor](/admin/surveys/surveys), publish it and the respondents fill it in at its public address, through the secret link or in an embedded part of the site. The responses are anonymous - no IP address, account or cookie is stored, only the answers, the language and the time spent. Answers being filled in are kept only by the respondent's browser in that window (they survive a reload) and are forgotten once sent."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Before publishing: the Privacy policy (Core → [Legal documents](/admin/core/edit-legal)) must describe the surveys too – what is stored (the answers, the language, the time spent, not the IP address), that the form is protected by Cloudflare Turnstile (it processes technical data of the connection), how long the responses are kept and how to ask for erasure. The responses of one person are found by searching (e.g. for their e-mail) in the table Responses."
+            },
+            {
+              "type": "note",
+              "highlight": "Repeated responses",
+              "content": "A survey does not limit the responses of one person (no IP, no cookie) – so it does not suit a vote where every vote counts."
+            }
+          ]
+        },
+        {
+          "heading": "01. States of a survey",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Draft",
+                  "text": "A new survey. Nobody sees it, its questions can change freely."
+                },
+                {
+                  "title": "Published",
+                  "text": "Takes answers. Its questions and texts can no longer change - only the visibility and the closing date."
+                },
+                {
+                  "title": "Closed",
+                  "text": "Takes no answers (closed by hand or past its closing date). The results stay, it can be opened again."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. A new survey",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Menu Actions → New survey.",
+                "Write the Czech title - the address is made of it.",
+                "The editor of the new draft opens at once."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Visibility",
+              "content": "A new survey has the secret link only. The public address /survey/… is switched on in the editor, card Publication."
+            }
+          ]
+        },
+        {
+          "heading": "03. Row buttons and filters",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Editor - the questions and settings of the survey.",
+                "Results - the summary and the table of the responses (published and closed surveys, with the permission of the results).",
+                "Delete - deletes the survey with all its responses; Delete selected deletes several at once. An open survey with responses cannot be deleted - close it first (Delete selected skips it)."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The filters know the state (a published survey past its closing date is closed), visibility, title, dates and author. Export saves the list to a file."
+            }
+          ]
+        },
+        {
+          "heading": "04. Who sees what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Management",
+                  "text": "surveys-manage - new survey, editor, publishing, closing, copies, secret link, deletion."
+                },
+                {
+                  "title": "Results",
+                  "text": "surveys-results-view - the list (without the secret link), the results, the export; surveys-results-delete - deleting responses."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "surveys-editor": {
+      "navLabel": "Survey editor",
+      "header": "JS Surveys - Survey editor",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The editor of one survey, like a form builder: texts, publication, sections with questions and jumps by an answer. Everything is saved at once by the bar at the bottom; leaving with unsaved changes asks first."
+            },
+            {
+              "type": "note",
+              "highlight": "Preview",
+              "content": "The eye in the header opens the preview – the real public page of the survey exactly as the respondent sees it, in the chosen language and with unsaved changes too. Nothing is sent in the preview."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "A published survey can no longer change (questions, choices, texts) - the answers would lose their meaning; the editor shows it dimmed with a lock. To edit it, use Duplicate and edit; the copy is a new draft without responses (its title gets the next free number, e.g. (2), (3))."
+            }
+          ]
+        },
+        {
+          "heading": "01. Texts and languages",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The title of the survey, its introduction and the thank-you message. The Czech title of the survey, of every question and choice is required. With more languages of the surveys a language bar shows the number of the missing translations; an empty field in another language means the respondent sees the Czech text (shown as the placeholder). The public page is in the language of its address (/cs/…, /en/…)."
+            }
+          ]
+        },
+        {
+          "heading": "02. Publication",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Visibility - Public address (/survey/address, found by search engines too) or Secret link only (filled in only by those you send the link to). The secret link always works; New link stops the old one.",
+                "Address - lower-case letters, digits and dashes; the button From the title makes it from the Czech title. It stays after publishing.",
+                "Close automatically - the date and time (in the time zone of your browser) the survey stops taking answers; empty = until you close it by hand. Whoever opened the form before the closing can still send it for 30 minutes.",
+                "Publish / Close / Open again and Duplicate."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Before publishing the editor checks that everything is filled in (the Czech title, at least one question, the text of every question, at least one choice, a scale from a lower to a higher number, a valid range of a number or a date) and lists what is missing at the top. When the survey asks for an e-mail, it also warns about an unpublished [Privacy policy](/admin/core/edit-legal)."
+            },
+            {
+              "type": "note",
+              "highlight": "Embedding",
+              "content": "Every published or closed survey is among the Embedded parts of the site (Survey – title). An embedded survey has no header or footer and adjusts its height."
+            },
+            {
+              "type": "note",
+              "highlight": "A secret link in an embed",
+              "content": "Embedding a link-only survey puts its link into a page of the site - whoever manages the embedded parts of the site sees it even without the permissions of the surveys, and the visitors of the page can share it. When it must stay secret, do not embed it; New link stops the old one."
+            }
+          ]
+        },
+        {
+          "heading": "03. Sections and questions",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Short answer / Paragraph",
+                  "text": "One line of text (at most 500 characters) or a longer text (5,000)."
+                },
+                {
+                  "title": "Multiple choice / Drop-down",
+                  "text": "The respondent picks one choice; a choice may jump to another section."
+                },
+                {
+                  "title": "Checkboxes",
+                  "text": "The respondent ticks any number of choices."
+                },
+                {
+                  "title": "Linear scale",
+                  "text": "From 0 or 1 to 2–10, with labels of the start and the end."
+                },
+                {
+                  "title": "Number / Date / E-mail",
+                  "text": "The shape of the answer is checked. The e-mail is a voluntary detail of the respondent - only if you add the question."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Choice questions can add \"Other…\" with own text. The questions move by their arrows (a question at the edge of a section moves to the neighbouring one) or by dragging their handle on the left - also into another section; a question can be copied or removed. A number and a date can have a range (the lowest / highest value, the earliest / latest day) - the respondent sees it at the question; changing the type of the question clears it. A required question is required only in the sections the respondent really went through; a required e-mail shows a warning (the answers stop being anonymous). A new section at the end means the former last section no longer ends the survey - the editor says so."
+            }
+          ]
+        },
+        {
+          "heading": "04. Jumps (a sorting question)",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "After an answer",
+                  "text": "For a Multiple choice or Drop-down question choose for each choice where the respondent continues: on, to a later section, or to the end.",
+                  "active": true
+                },
+                {
+                  "label": "After a section",
+                  "text": "At the bottom of a section set where it continues without a jump (the next section by default)."
+                },
+                {
+                  "label": "Only forward",
+                  "text": "A jump goes only to a later section or the end - the survey never loops. When a moved section makes a jump lead back, it is set to Continue and the editor says so."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Answers of the sections the respondent skipped are not stored."
+            }
+          ]
+        },
+        {
+          "heading": "05. Translations via JSON",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Download the texts of a language (e.g. CZ) as JSON.",
+                "Translate the whole file (the texts, not the keys and the ids).",
+                "Upload it into the target language (e.g. EN). Only the texts of that language change; a file of another survey or an older version is refused as a whole."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Drafts only",
+              "content": "Texts can be uploaded only into a draft - prepare the languages before publishing. The upload asks first, as it replaces the texts of the language and saves the survey at once. With Czech only, the card links to the page Survey texts, where you add another language."
+            }
+          ]
+        }
+      ]
+    },
+    "surveys-results": {
+      "navLabel": "Results",
+      "header": "JS Surveys - Survey results",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The results of one survey in two tabs: Summary with a chart of every question and Responses as a table. The filters apply to both."
+            }
+          ]
+        },
+        {
+          "heading": "01. Summary",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Choices - bars with the count and the share; checkboxes may add up to more than 100 %. A click on a bar shows only the responses with that choice (the summary and the table; the filter shows a chip with ×, the header then says e.g. 42 of 397 responses). Other shows its own texts, the same text once with its count (×3).",
+                "Scale - columns by value and the average.",
+                "Number - average, lowest and highest; Date - earliest and latest.",
+                "Texts - the most frequent and newest answers (the same one once with its count), all of them in the table."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Responses",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Each row is one response, each question has its column. Filter by the time, the language of the respondent (a choice of the languages of the surveys), the time spent and the ID. Charts (menu Actions) builds a chart of the chosen columns, Export the table saves the table, Download CSV (by the filters) downloads every response of the filters (all pages) in UTF-8 for Excel and CSV – choices in columns puts every choice of a checkbox question into its own 0/1 column (for sums in a spreadsheet). A draft shows, instead of the tabs, that the responses come after publishing, with the button Edit questions."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The responses are anonymous. What the respondent writes himself (e.g. an e-mail in an E-mail question) is personal data - it follows the retention of the responses."
+            }
+          ]
+        },
+        {
+          "heading": "03. Deletion and retention",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "With the permission surveys-results-delete you delete one response, the selected ones or all of them at once (menu Actions). The responses are also deleted after the period set in [Core → Legal documents](/admin/core/edit-legal) (Survey responses, 12 months after sending by default). Delete all responses always deletes all responses of the survey - the filter does not apply (the question says so)."
+            }
+          ]
+        }
+      ]
+    },
+    "surveys-logs": {
+      "navLabel": "Logs",
+      "header": "JS Surveys - Logs",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Who created, edited, published, closed or deleted a survey, deleted or exported responses and switched the maintenance of the public survey pages, and when."
+            },
+            {
+              "type": "note",
+              "highlight": "No answers",
+              "content": "The content of the answers is never logged - only their number on deletion."
+            }
+          ]
+        }
+      ]
+    },
+    "surveys-texts": {
+      "navLabel": "Survey texts",
+      "header": "JS Surveys - Survey texts",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The texts of the public survey pages (buttons of the form, messages, errors, footer), their languages and the titles of the pages in the browser tab. The texts of the surveys themselves (questions, choices) are edited in the [survey editor](/admin/surveys/surveys)."
+            }
+          ]
+        },
+        {
+          "heading": "01. Public pages",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "List of surveys",
+                  "text": "/survey – the open surveys with a public address. Link-only surveys are not here."
+                },
+                {
+                  "title": "Survey",
+                  "text": "/survey/address or the secret link /survey/link/…; part by part, with Back / Next / Send and a thank-you."
+                },
+                {
+                  "title": "Embedded survey",
+                  "text": "Among the Embedded parts of the site – no header and footer, the height adjusts."
+                },
+                {
+                  "title": "Maintenance",
+                  "text": "While the surveys are under maintenance the visitor sees the maintenance page (an embedded survey a short notice)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Languages",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The window Languages chooses which central languages the surveys offer ([Core → Languages](/admin/core/languages)). Only a complete language can be switched on – the window says what is missing: texts of the pages, page titles and the texts of the open surveys."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

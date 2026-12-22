@@ -341,6 +341,20 @@ describe('TableBuilderComponent', () => {
     });
 
     /**
+     * @description The page's reason why records were kept ends the message of a partial delete.
+     * @input  bulkSkipHint "Uzavřete ho."; API { deleted_count: 1, skipped_count: 1, requested: 2 }
+     * @output the warning message ends with the hint as its own paragraph.
+     */
+    it('adds the reason of the page to a partial bulk delete', async () => {
+      component.buttons = [deleteButton];
+      component.selectedIds = new Set([1, 2]);
+      component.bulkSkipHint = 'Uzavřete ho.';
+      (ctx.dataHandler as any).post.and.returnValue(of({ deleted_count: 1, skipped_count: 1, requested: 2 }));
+      await component.onBulkDeleteClick();
+      expect(ctx.alert.open.calls.mostRecent().args[1]).toMatch(/\n\nUzavřete ho\.$/);
+    });
+
+    /**
      * @description Partial and failed bulk deletes show warning / danger.
      * @input  API { deleted_count: 1, skipped_count: 1 }, then { deleted_count: 0, skipped_count: 2 }
      * @output alert type 'warning', then 'danger'

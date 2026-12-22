@@ -423,7 +423,7 @@ class DatabaseSetupTest extends TestCase
         $sysadmin = CoreRole::where('role_name', 'sysadmin')->firstOrFail();
         $this->assertTrue($sysadmin->isProtected());
         $this->assertSame(count($expected), $sysadmin->permissions()->count());
-        $this->assertSame(33, DB::table('legal_page_titles')->count());
+        $this->assertSame(39, DB::table('legal_page_titles')->count());
         $this->assertTrue(DB::table('legal_page_titles')->where(['area' => 'web', 'page_key' => 'not-found'])->exists());
         $this->assertSame('/projects/login/:token', DB::table('legal_page_titles')->where(['area' => 'project-portal', 'page_key' => 'login'])->value('route_path'));
         $this->assertSame('/booking/cancel/:token', DB::table('legal_page_titles')->where(['area' => 'booking', 'page_key' => 'cancel'])->value('route_path'));
@@ -554,7 +554,7 @@ class DatabaseSetupTest extends TestCase
         $role = CoreRole::where('role_name', 'sysadmin')->firstOrFail();
         $this->assertSame(count(BaseDataSeeder::permissions()), $role->permissions()->count());
         $this->assertSame(count(BaseDataSeeder::permissions()), CorePermission::count());
-        $this->assertSame(33, DB::table('legal_page_titles')->count());
+        $this->assertSame(39, DB::table('legal_page_titles')->count());
         $this->assertSame(1, WebSiteSetting::count());
         $this->assertSame(1, ProjectPortalSetting::count());
         $this->assertSame(1, BookingSetting::count());

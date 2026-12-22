@@ -1,0 +1,427 @@
+<!--
+    @file: survey-editor.component.html
+    @path: src/app/apps/surveys/admin/editor/survey-editor.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The editor of one survey: header (back, title, state; the results and the public
+        page on the right with the help), the language bar, the problems, the cards Texts,
+        Publication, Texts of the languages (JSON), the sections with their questions and choices,
+        Delete - and the save bar (floats at the bottom while there are unsaved changes). A
+        published survey shows its questions read-only (a disabled, dimmed fieldset) with a note,
+        a lock and "Duplikovat a upravit". A question is dragged by its handle (a line marks where
+        it lands).
+-->
+<div class="sv-page">
+  <app-page-header [title]="headerTitle || t('title')">
+    <button phBefore type="button" class="sv-back" (click)="goBack()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      {{ t('back') }}
+    </button>
+    @if (survey) {
+      <span phMeta class="sv-chip" [attr.data-status]="survey.effective_status">{{ t('status_' + survey.effective_status) }}</span>
+    }
+    @if (survey) {
+      <span phSub>{{ t(survey.visibility === 'public' ? 'visibility_public' : 'visibility_link') }} · {{ questionCountText }}</span>
+    }
+    @if (survey) {
+      <button type="button" class="sv-head-action" [title]="t('preview')" (click)="togglePreview(true)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="sv-head-label">{{ t('preview') }}</span>
+      </button>
+      @if (canSeeResults && survey.status !== 'draft') {
+        <a class="sv-head-action" [title]="t('open_results')" [routerLink]="['/admin/surveys/surveys', survey.id, 'results']">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span class="sv-head-label">{{ t('open_results') }}</span>
+        </a>
+      }
+      @if (survey.effective_status === 'published' && (survey.public_url || survey.link_url)) {
+        <a class="sv-head-action" [title]="t('open_public')" [href]="survey.public_url || survey.link_url" target="_blank" rel="noopener noreferrer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
+          <span class="sv-head-label">{{ t('open_public') }}</span>
+        </a>
+      }
+    }
+  </app-page-header>
+
+  @if (loading) {
+    <p class="sv-state">{{ t('loading') }}</p>
+  } @else if (notFound || !survey) {
+    <div class="sv-state sv-state--error" role="alert">
+      <p>{{ t('not_found') }}</p>
+      <a class="sv-btn" routerLink="/admin/surveys/surveys">{{ t('back') }}</a>
+    </div>
+  } @else {
+    <app-record-authorship class="sv-authorship" [item]="survey" [recordName]="survey.title" />
+
+    @if (!survey.is_editable) {
+      <div class="sv-note sv-note--locked" role="note">
+        <svg class="sv-lock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>{{ t('locked_note') }}</span>
+        @if (canManage) {
+          <button type="button" class="sv-btn" [disabled]="busy" (click)="duplicate()">{{ t('duplicate_and_edit') }}</button>
+        }
+      </div>
+    }
+
+    <form class="sv-form" (ngSubmit)="save()" novalidate>
+
+      <!-- ── Language of the texts (only with more languages of the surveys) ── -->
+      @if (languages.length > 1) {
+        <div class="sv-lang-bar" appStickyBar>
+          <span class="sv-lang-label">{{ t('lang_label') }}</span>
+          <app-row-button-builder size="sm" [items]="langItems" [active]="lang" [ariaLabel]="t('lang_label')" (selected)="switchLang($event)" />
+          <span class="sv-lang-hint">{{ t(lang === primaryLang ? 'lang_hint_primary' : 'lang_hint_other') }}</span>
+        </div>
+      }
+
+      <!-- ── Problems (of the page and of the API on publishing) ── -->
+      @if (problems.length) {
+        <div class="sv-problems" role="alert">
+          <strong>{{ t('problems_heading') }}</strong>
+          <ul>
+            @for (problem of problems; track $index) { <li>{{ problemText(problem) }}</li> }
+          </ul>
+        </div>
+      }
+
+      <fieldset class="sv-fieldset" [class.sv-fieldset--locked]="!survey.is_editable" [disabled]="!editable">
+        <!-- ── Texts of the survey ── -->
+        <section class="sv-card" aria-labelledby="sv-texts">
+          <header class="sv-card-head"><h2 class="sv-card-title" id="sv-texts">{{ t('section_texts') }}</h2></header>
+          <div class="sv-grid">
+            <label class="sv-field sv-field--wide">
+              <span class="sv-label">{{ t('field_title') }}{{ lang === primaryLang ? ' *' : '' }}</span>
+              <input class="sv-input" name="title" [(ngModel)]="draft.title[lang]" [maxlength]="max.title" (blur)="suggestSlug()"
+                     [placeholder]="placeholderOf(draft.title)" [class.sv-input--missing]="isMissing(draft.title)"
+                     [class.sv-input--error]="hasProblem('title')">
+            </label>
+            <label class="sv-field sv-field--wide">
+              <span class="sv-label">{{ t('field_description') }}</span>
+              <textarea class="sv-input sv-textarea" name="description" [(ngModel)]="draft.description[lang]" [maxlength]="max.description" rows="3"
+                        [placeholder]="placeholderOf(draft.description, t('field_description_placeholder'))" [class.sv-input--missing]="isMissing(draft.description)"></textarea>
+            </label>
+            <label class="sv-field sv-field--wide">
+              <span class="sv-label">{{ t('field_thank_you') }}</span>
+              <textarea class="sv-input sv-textarea" name="thank_you" [(ngModel)]="draft.thankYou[lang]" [maxlength]="max.thankYou" rows="2"
+                        [placeholder]="placeholderOf(draft.thankYou, t('field_thank_you_placeholder'))" [class.sv-input--missing]="isMissing(draft.thankYou)"></textarea>
+              <span class="sv-hint">{{ t('field_thank_you_hint') }}</span>
+            </label>
+          </div>
+        </section>
+      </fieldset>
+
+      <!-- ── Publication (visibility and the closing date stay editable after publishing) ── -->
+      <section class="sv-card" aria-labelledby="sv-publication">
+        <header class="sv-card-head">
+          <h2 class="sv-card-title" id="sv-publication">{{ t('section_publication') }}</h2>
+          <span class="sv-card-meta">{{ t('state_hint_' + survey.effective_status) }}</span>
+        </header>
+        <fieldset class="sv-fieldset" [disabled]="!canManage">
+          <div class="sv-grid">
+            <fieldset class="sv-field sv-field--wide sv-choices">
+              <legend class="sv-label">{{ t('field_visibility') }}</legend>
+              <label class="sv-choice" [class.sv-choice--on]="draft.visibility === 'public'">
+                <input type="radio" name="visibility" value="public" [(ngModel)]="draft.visibility">
+                <span><strong>{{ t('visibility_public') }}</strong><small>{{ t('visibility_public_hint') }}</small></span>
+              </label>
+              <label class="sv-choice" [class.sv-choice--on]="draft.visibility === 'link'">
+                <input type="radio" name="visibility" value="link" [(ngModel)]="draft.visibility">
+                <span><strong>{{ t('visibility_link') }}</strong><small>{{ t('visibility_link_hint') }}</small></span>
+              </label>
+            </fieldset>
+            <label class="sv-field">
+              <span class="sv-label">{{ t('field_slug') }}</span>
+              <span class="sv-prefixed">
+                <span class="sv-prefix">/survey/</span>
+                <input class="sv-input" name="slug" [(ngModel)]="draft.slug" [maxlength]="max.slug" [disabled]="!editable"
+                       [class.sv-input--error]="hasProblem('slug')" autocomplete="off" spellcheck="false">
+                @if (editable) {
+                  <button type="button" class="sv-btn sv-btn--sm" [title]="t('slug_from_title_hint')" (click)="slugFromTitle()">{{ t('slug_from_title') }}</button>
+                }
+              </span>
+              <span class="sv-hint">{{ t('field_slug_hint') }}</span>
+            </label>
+            <label class="sv-field">
+              <span class="sv-label">{{ t('field_closes_at') }}</span>
+              <input class="sv-input" type="datetime-local" name="closes_at" [(ngModel)]="draft.closesAt" [class.sv-input--error]="hasProblem('closes_at')">
+              <span class="sv-hint">{{ closesAtHint }}</span>
+            </label>
+            @if (survey.public_url && draft.visibility === 'public') {
+              <div class="sv-field sv-field--wide">
+                <span class="sv-label">{{ t('public_address') }}</span>
+                <div class="sv-link-row">
+                  <code class="sv-url">{{ survey.public_url }}</code>
+                  <button type="button" class="sv-btn" (click)="copyLink('public')">{{ copied === 'public' ? t('copied') : t('copy') }}</button>
+                </div>
+              </div>
+            }
+            @if (survey.link_url) {
+              <div class="sv-field sv-field--wide">
+                <span class="sv-label">{{ t('secret_link') }}</span>
+                <div class="sv-link-row">
+                  <code class="sv-url">{{ survey.link_url }}</code>
+                  <button type="button" class="sv-btn" (click)="copyLink('link')">{{ copied === 'link' ? t('copied') : t('copy') }}</button>
+                  <button type="button" class="sv-btn" (click)="regenerateLink()">{{ t('link_new') }}</button>
+                </div>
+                <span class="sv-hint">{{ t('secret_link_hint') }}</span>
+              </div>
+            }
+            <div class="sv-field sv-field--wide sv-actions">
+              @if (survey.status === 'draft') {
+                <button type="button" class="sv-btn sv-btn--primary" [disabled]="busy || saving" (click)="publish()">{{ t('publish') }}</button>
+              } @else if (survey.effective_status === 'published') {
+                <button type="button" class="sv-btn" [disabled]="busy" (click)="close()">{{ t('close') }}</button>
+              } @else {
+                <button type="button" class="sv-btn" [disabled]="busy" (click)="reopen()">{{ t('reopen') }}</button>
+              }
+              <button type="button" class="sv-btn" [disabled]="busy" (click)="duplicate()">{{ t('duplicate') }}</button>
+            </div>
+          </div>
+        </fieldset>
+      </section>
+
+      <!-- ── Texts of the languages as JSON (a draft only) ── -->
+      @if (editable) {
+        <section class="sv-card" aria-labelledby="sv-json">
+          <header class="sv-card-head">
+            <h2 class="sv-card-title" id="sv-json">{{ t('section_json') }}</h2>
+            <span class="sv-card-meta">{{ t('json_hint') }}</span>
+          </header>
+          @if (languages.length <= 1) {
+            <p class="sv-hint sv-json-one">{{ t('json_one_language') }} <a class="sv-link" routerLink="/admin/surveys/texts">{{ t('json_languages_link') }}</a></p>
+          }
+          <div class="sv-grid">
+            <div class="sv-field">
+              <span class="sv-label">{{ t('json_export') }}</span>
+              <div class="sv-link-row">
+                <select class="sv-input sv-input--sm" name="export_lang" [(ngModel)]="exportLang" [attr.aria-label]="t('json_export_lang')">
+                  @for (language of languages; track language.code) { <option [value]="language.code">{{ language.code.toUpperCase() }}</option> }
+                </select>
+                <button type="button" class="sv-btn" (click)="exportTexts()">{{ t('json_download') }}</button>
+              </div>
+            </div>
+            <div class="sv-field">
+              <span class="sv-label">{{ t('json_import') }}</span>
+              <div class="sv-link-row">
+                <select class="sv-input sv-input--sm" name="import_lang" [(ngModel)]="importLang" [attr.aria-label]="t('json_import_lang')" [disabled]="languages.length <= 1">
+                  @for (language of languages; track language.code) { <option [value]="language.code">{{ language.code.toUpperCase() }}</option> }
+                </select>
+                <label class="sv-btn sv-file" [class.sv-file--off]="languages.length <= 1">
+                  {{ t('json_upload') }}
+                  <input type="file" accept="application/json,.json" [disabled]="languages.length <= 1" (change)="importTexts($event)">
+                </label>
+              </div>
+              <span class="sv-hint">{{ t('json_import_hint') }}</span>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- ── Sections and questions ── -->
+      <fieldset class="sv-fieldset" [class.sv-fieldset--locked]="!survey.is_editable" [disabled]="!editable">
+        @for (section of draft.sections; track trackSection($index, section); let s = $index; let lastSection = $last) {
+          <section class="sv-card sv-section" [attr.aria-label]="t('section_number').replace('{n}', '' + (s + 1))">
+            <header class="sv-card-head">
+              <h2 class="sv-card-title">{{ t('section_of').replace('{n}', '' + (s + 1)).replace('{total}', '' + draft.sections.length) }}</h2>
+              @if (editable) {
+                <span class="sv-tools">
+                  <button type="button" class="sv-icon-btn" [title]="t('move_up')" [attr.aria-label]="t('move_up')" [disabled]="s === 0" (click)="moveSection(s, -1)">↑</button>
+                  <button type="button" class="sv-icon-btn" [title]="t('move_down')" [attr.aria-label]="t('move_down')" [disabled]="lastSection" (click)="moveSection(s, 1)">↓</button>
+                  <button type="button" class="sv-icon-btn sv-icon-btn--danger" [title]="t('remove_section')" [attr.aria-label]="t('remove_section')" [disabled]="draft.sections.length <= 1" (click)="removeSection(s)">✕</button>
+                </span>
+              }
+            </header>
+            <div class="sv-grid">
+              <label class="sv-field sv-field--wide">
+                <span class="sv-label">{{ t('field_section_title') }}</span>
+                <input class="sv-input" [name]="'section_title_' + section.key" [(ngModel)]="section.title[lang]" [maxlength]="max.sectionTitle"
+                       [placeholder]="placeholderOf(section.title, t('field_section_title_placeholder'))" [class.sv-input--missing]="isMissing(section.title)">
+              </label>
+              <label class="sv-field sv-field--wide">
+                <span class="sv-label">{{ t('field_section_description') }}</span>
+                <textarea class="sv-input sv-textarea" [name]="'section_description_' + section.key" [(ngModel)]="section.description[lang]" [maxlength]="max.sectionDescription" rows="2"
+                          [placeholder]="placeholderOf(section.description)" [class.sv-input--missing]="isMissing(section.description)"></textarea>
+              </label>
+            </div>
+
+            <ol class="sv-questions" (dragover)="dragOver($event, s, section.questions.length)" (drop)="drop($event)"
+                [class.sv-questions--drop-end]="isDropBefore(s, section.questions.length)">
+              @for (question of section.questions; track trackQuestion($index, question); let q = $index; let lastQuestion = $last) {
+                <li class="sv-question" [class.sv-question--error]="hasProblem('question_title', s, q) || hasProblem('no_options', s, q) || hasProblem('option_label', s, q) || hasProblem('scale', s, q) || hasProblem('range', s, q)"
+                    [class.sv-question--dragging]="dragging?.section === s && dragging?.question === q" [class.sv-question--drop]="isDropBefore(s, q)"
+                    (dragover)="$event.stopPropagation(); dragOver($event, s, q)" (drop)="$event.stopPropagation(); drop($event)">
+                  <div class="sv-question-head">
+                    @if (editable) {
+                      <span class="sv-drag" draggable="true" [title]="t('drag_question')" [attr.aria-label]="t('drag_question')"
+                            (dragstart)="dragStart($event, s, q)" (dragend)="dragEnd()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                      </span>
+                    }
+                    <span class="sv-question-number">{{ s + 1 }}.{{ q + 1 }}</span>
+                    <select class="sv-input sv-input--sm sv-type" [name]="'type_' + question.uid" [ngModel]="question.type" (ngModelChange)="setType(question, $event)" [attr.aria-label]="t('field_type')">
+                      @for (type of types; track type) { <option [value]="type">{{ t('type_' + type) }}</option> }
+                    </select>
+                    <label class="sv-check sv-check--inline">
+                      <input type="checkbox" [name]="'required_' + question.uid" [(ngModel)]="question.required">
+                      <span>{{ t('field_required') }}</span>
+                    </label>
+                    @if (editable) {
+                      <span class="sv-tools">
+                        <button type="button" class="sv-icon-btn" [title]="t('move_up')" [attr.aria-label]="t('move_up')" [disabled]="s === 0 && q === 0" (click)="moveQuestion(s, q, -1)">↑</button>
+                        <button type="button" class="sv-icon-btn" [title]="t('move_down')" [attr.aria-label]="t('move_down')" [disabled]="lastSection && lastQuestion" (click)="moveQuestion(s, q, 1)">↓</button>
+                        <button type="button" class="sv-icon-btn" [title]="t('copy_question')" [attr.aria-label]="t('copy_question')" (click)="copyQuestion(section, q)">⧉</button>
+                        <button type="button" class="sv-icon-btn sv-icon-btn--danger" [title]="t('remove_question')" [attr.aria-label]="t('remove_question')" (click)="removeQuestion(section, q)">✕</button>
+                      </span>
+                    }
+                  </div>
+                  <label class="sv-field">
+                    <span class="sv-label">{{ t('field_question') }}{{ lang === primaryLang ? ' *' : '' }}</span>
+                    <input class="sv-input" [name]="'title_' + question.uid" [(ngModel)]="question.title[lang]" [maxlength]="max.question"
+                           [placeholder]="placeholderOf(question.title, t('field_question_placeholder'))" [class.sv-input--missing]="isMissing(question.title)"
+                           [class.sv-input--error]="hasProblem('question_title', s, q)">
+                  </label>
+                  @if (question.type === 'email' && question.required) {
+                    <p class="sv-warning" role="note">{{ t('email_required_warning') }}</p>
+                  }
+                  <label class="sv-field">
+                    <span class="sv-label">{{ t('field_help') }}</span>
+                    <input class="sv-input" [name]="'help_' + question.uid" [(ngModel)]="question.help[lang]" [maxlength]="max.help"
+                           [placeholder]="placeholderOf(question.help, t('field_help_placeholder'))" [class.sv-input--missing]="isMissing(question.help)">
+                  </label>
+
+                  @if (hasChoices(question.type)) {
+                    <div class="sv-options">
+                      @for (option of question.options; track trackOption($index, option); let o = $index; let lastOption = $last) {
+                        <div class="sv-option">
+                          <span class="sv-option-mark" [attr.data-type]="question.type" aria-hidden="true">{{ question.type === 'select' ? (o + 1) + '.' : '' }}</span>
+                          <input class="sv-input" [name]="'option_' + option.uid" [(ngModel)]="option.label[lang]" [maxlength]="max.option"
+                                 [placeholder]="placeholderOf(option.label, t('field_option_placeholder').replace('{n}', '' + (o + 1)))"
+                                 [class.sv-input--missing]="isMissing(option.label)" [class.sv-input--error]="hasProblem('option_label', s, q, o)"
+                                 [attr.aria-label]="t('field_option_placeholder').replace('{n}', '' + (o + 1))">
+                          @if (canJump(question.type)) {
+                            <select class="sv-input sv-input--sm sv-jump" [name]="'goto_' + option.uid" [(ngModel)]="option.goTo" [attr.aria-label]="t('field_jump')">
+                              <option [ngValue]="null">{{ t('jump_continue') }}</option>
+                              @for (target of targetsOf(s); track target.value) { <option [ngValue]="target.value">→ {{ targetLabel(target) }}</option> }
+                            </select>
+                          }
+                          @if (editable) {
+                            <span class="sv-tools">
+                              <button type="button" class="sv-icon-btn" [title]="t('move_up')" [attr.aria-label]="t('move_up')" [disabled]="o === 0" (click)="moveOption(question, o, -1)">↑</button>
+                              <button type="button" class="sv-icon-btn" [title]="t('move_down')" [attr.aria-label]="t('move_down')" [disabled]="lastOption" (click)="moveOption(question, o, 1)">↓</button>
+                              <button type="button" class="sv-icon-btn sv-icon-btn--danger" [title]="t('remove_option')" [attr.aria-label]="t('remove_option')" [disabled]="question.options.length <= 1" (click)="removeOption(question, o)">✕</button>
+                            </span>
+                          }
+                        </div>
+                      }
+                      <div class="sv-option-actions">
+                        @if (editable) {
+                          <button type="button" class="sv-btn sv-btn--ghost" [disabled]="question.options.length >= limits.options" (click)="addOption(question)">+ {{ t('add_option') }}</button>
+                        }
+                        <label class="sv-check sv-check--inline">
+                          <input type="checkbox" [name]="'other_' + question.uid" [(ngModel)]="question.allowOther">
+                          <span>{{ t('field_allow_other') }}</span>
+                        </label>
+                      </div>
+                    </div>
+                  }
+
+                  @if (hasRange(question.type)) {
+                    <div class="sv-scale" [class.sv-scale--error]="hasProblem('range', s, q)">
+                      <label class="sv-field">
+                        <span class="sv-label">{{ t(question.type === 'date' ? 'field_range_from_date' : 'field_range_min') }}</span>
+                        @if (question.type === 'date') {
+                          <input class="sv-input" type="date" [name]="'range_min_' + question.uid" [(ngModel)]="question.rangeMin">
+                        } @else {
+                          <input class="sv-input" type="text" inputmode="decimal" maxlength="20" [name]="'range_min_' + question.uid" [(ngModel)]="question.rangeMin"
+                                 [placeholder]="t('field_range_none')">
+                        }
+                      </label>
+                      <label class="sv-field">
+                        <span class="sv-label">{{ t(question.type === 'date' ? 'field_range_to_date' : 'field_range_max') }}</span>
+                        @if (question.type === 'date') {
+                          <input class="sv-input" type="date" [name]="'range_max_' + question.uid" [(ngModel)]="question.rangeMax">
+                        } @else {
+                          <input class="sv-input" type="text" inputmode="decimal" maxlength="20" [name]="'range_max_' + question.uid" [(ngModel)]="question.rangeMax"
+                                 [placeholder]="t('field_range_none')">
+                        }
+                      </label>
+                      <span class="sv-hint sv-field--wide">{{ t('field_range_hint') }}</span>
+                    </div>
+                  }
+
+                  @if (question.type === 'scale') {
+                    <div class="sv-scale" [class.sv-scale--error]="hasProblem('scale', s, q)">
+                      <label class="sv-field sv-field--inline">
+                        <span class="sv-label">{{ t('field_scale_from') }}</span>
+                        <select class="sv-input sv-input--sm" [name]="'scale_min_' + question.uid" [(ngModel)]="question.scaleMin">
+                          @for (value of scaleStarts; track value) { <option [ngValue]="value">{{ value }}</option> }
+                        </select>
+                      </label>
+                      <label class="sv-field sv-field--inline">
+                        <span class="sv-label">{{ t('field_scale_to') }}</span>
+                        <select class="sv-input sv-input--sm" [name]="'scale_max_' + question.uid" [(ngModel)]="question.scaleMax">
+                          @for (value of scaleEnds; track value) { <option [ngValue]="value">{{ value }}</option> }
+                        </select>
+                      </label>
+                      <label class="sv-field">
+                        <span class="sv-label">{{ t('field_scale_min_label') }}</span>
+                        <input class="sv-input" [name]="'scale_min_label_' + question.uid" [(ngModel)]="question.scaleMinLabel[lang]" [maxlength]="max.scaleLabel"
+                               [placeholder]="placeholderOf(question.scaleMinLabel, t('field_scale_min_label_placeholder'))" [class.sv-input--missing]="isMissing(question.scaleMinLabel)">
+                      </label>
+                      <label class="sv-field">
+                        <span class="sv-label">{{ t('field_scale_max_label') }}</span>
+                        <input class="sv-input" [name]="'scale_max_label_' + question.uid" [(ngModel)]="question.scaleMaxLabel[lang]" [maxlength]="max.scaleLabel"
+                               [placeholder]="placeholderOf(question.scaleMaxLabel, t('field_scale_max_label_placeholder'))" [class.sv-input--missing]="isMissing(question.scaleMaxLabel)">
+                      </label>
+                    </div>
+                  }
+                </li>
+              } @empty {
+                <li class="sv-empty">{{ t('no_questions') }}</li>
+              }
+            </ol>
+
+            <footer class="sv-section-foot">
+              @if (editable) {
+                <button type="button" class="sv-btn" [disabled]="questionCount >= limits.questions" (click)="addQuestion(section)">+ {{ t('add_question') }}</button>
+              }
+              <label class="sv-field sv-field--inline sv-next">
+                <span class="sv-label">{{ t('field_next') }}</span>
+                <select class="sv-input sv-input--sm" [name]="'next_' + section.key" [(ngModel)]="section.next">
+                  <option [ngValue]="null">{{ t(lastSection ? 'next_end_default' : 'next_default') }}</option>
+                  @for (target of targetsOf(s); track target.value) { <option [ngValue]="target.value">{{ targetLabel(target) }}</option> }
+                </select>
+              </label>
+            </footer>
+          </section>
+        }
+        @if (editable) {
+          <button type="button" class="sv-btn sv-add-section" [disabled]="draft.sections.length >= limits.sections" (click)="addSection()">+ {{ t('add_section') }}</button>
+        }
+      </fieldset>
+
+      <!-- ── Delete ── -->
+      @if (canManage) {
+        <section class="sv-card sv-card--danger" aria-labelledby="sv-delete">
+          <header class="sv-card-head"><h2 class="sv-card-title" id="sv-delete">{{ t('section_delete') }}</h2></header>
+          <div class="sv-grid">
+            <p class="sv-hint sv-field--wide">{{ t(survey.effective_status === 'published' && survey.responses_count ? 'delete_open_hint' : 'delete_hint') }}</p>
+            <div class="sv-field--wide">
+              <button type="button" class="sv-btn sv-btn--danger" [disabled]="survey.effective_status === 'published' && !!survey.responses_count" (click)="remove()">{{ t('delete_button') }}</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="sv-savebar" [class.sv-savebar--dirty]="isDirty" appStickyBar="bottom">
+          <span class="sv-savebar-text" role="status">{{ isDirty ? t('unsaved') : t('saved_state') }}</span>
+          <button type="button" class="sv-btn" [disabled]="!isDirty || saving" (click)="discard()">{{ t('discard') }}</button>
+          <button type="submit" class="sv-btn sv-btn--primary" [disabled]="!isDirty || saving">{{ saving ? t('saving') : t('save') }}</button>
+        </div>
+      }
+    </form>
+  }
+</div>
+@if (showPreview && survey) {
+  <app-survey-preview-modal [draft]="draft" [slug]="draft.slug" [languages]="languages" [lang]="lang" (closed)="togglePreview(false)" />
+}

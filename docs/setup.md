@@ -198,6 +198,7 @@ Stejně se naplní nástěnky, seznamy a logy aplikací (každý příkaz má `-
 ./dev.sh artisan demo:project-portal   # leads, orders, private projects with steps and threads, portal log
 ./dev.sh artisan demo:booking          # 2 archived link-only events, reservations (past, today, next week), log
 ./dev.sh artisan demo:shop             # customers, orders (EUR) without a payment method, shop log
+./dev.sh artisan demo:surveys          # 3 link-only surveys (published, closed, draft), responses, log
 ```
 
 | Příkaz | Jak je označené |
@@ -206,9 +207,11 @@ Stejně se naplní nástěnky, seznamy a logy aplikací (každý příkaz má `-
 | `demo:project-portal` | předmět leadu, klient objednávky, název projektu (kroky a vlákna jdou s ním) a popis řádku logu začínají `[demo] ` |
 | `demo:booking` | název události (rezervace jdou s ní) a popis řádku logu začínají `[demo] ` |
 | `demo:shop` | číslo objednávky `DEMO-…`, e-mail zákazníka `demo-zakaznik-…@example.com`, popis řádku logu `[demo] ` |
+| `demo:surveys` | český název dotazníku (oddíly, otázky a odpovědi jdou s ním) a popis řádku logu začínají `[demo] ` |
 
 Ani aplikační data nezakládají účty, role, oprávnění ani nastavení a na veřejných stránkách nic
-nového neukážou: ukázkové události rezervací jsou archivované a jen na odkaz, e-shop nedostane
+nového neukážou: ukázkové události rezervací jsou archivované a jen na odkaz, ukázkové dotazníky
+jen na tajný odkaz (nejsou v sitemapě; ve Vložených prvcích webu se nabídnou), e-shop nedostane
 žádný produkt a objednávky nemají platební metodu (připomínky nezaplacených převodů se jich
 netýkají). Řádky se vkládají přímo, takže neodejde žádný e-mail ani notifikace; e-maily jsou jen
 z domény `example.com`. Položku „Produkty s nízkou zásobou“ uvidíte jen s vlastními produkty.

@@ -1,0 +1,485 @@
+/*
+    @file: survey-editor.component.css
+    @path: src/app/apps/surveys/admin/editor/survey-editor.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Layout of the editor of a survey: cards with a two-column grid of the fields,
+        choice cards, the language bar, the links, the sections with their questions, choices and
+        scale, the problems and the save bar (floats at the bottom with unsaved changes). The same
+        look as the other settings pages of the administration.
+    @dependencies: admin/shared-styles/theme.css (tokens)
+*/
+
+/*
+    @module: Page and header
+    @description: Column of the page, the back button, the state chip, loading / not found.
+    @usage: .sv-page > app-page-header + form.sv-form; .sv-back, .sv-chip[data-status], .sv-state(--error)
+*/
+.sv-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 1000px;
+  font-family: var(--ff, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
+  color: var(--text, var(--color-zinc-900));
+}
+
+.sv-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-mid, var(--color-sand-300));
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sv-back:hover { background: var(--surface-2, var(--color-zinc-50)); }
+
+.sv-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-zinc-100);
+  color: var(--color-zinc-700);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.sv-chip[data-status="active"] { background: var(--color-emerald-50); color: var(--color-emerald-600); }
+.sv-chip[data-status="paused"] { background: var(--color-amber-50); color: var(--color-amber-700); }
+
+.sv-state { padding: 24px; text-align: center; color: var(--text-muted, var(--color-zinc-500)); }
+.sv-state--error { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--color-rose-600); }
+
+/*
+    @module: Cards and fields
+    @description: A card per part of the settings with a two-column grid of the fields (one on a
+        phone); labels, hints, mistakes, inputs.
+    @usage: section.sv-card(--danger) > header.sv-card-head > h2.sv-card-title + .sv-card-meta; .sv-grid > .sv-field(--wide);
+        .sv-input--error (a mistake), .sv-input--missing (a text missing in the edited language)
+*/
+.sv-form { display: flex; flex-direction: column; gap: 12px; }
+
+.sv-card {
+  background: var(--surface, var(--color-white));
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 16px;
+}
+.sv-card--danger { border-color: var(--color-rose-200); }
+
+.sv-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border, var(--color-sand-200));
+}
+
+.sv-card-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--color-zinc-500));
+}
+.sv-card-meta { font-size: 0.76rem; color: var(--text-muted, var(--color-zinc-500)); }
+
+.sv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  padding: 16px 18px;
+}
+
+.sv-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sv-field--wide { grid-column: 1 / -1; }
+
+.sv-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted, var(--color-zinc-600)); padding: 0; }
+.sv-hint { font-size: 0.74rem; color: var(--text-muted, var(--color-zinc-500)); line-height: 1.4; margin: 0; }
+.sv-error { font-size: 0.74rem; font-weight: 600; color: var(--color-rose-600); }
+
+.sv-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid var(--border-mid, var(--color-sand-300));
+  border-radius: 8px;
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+.sv-input:focus { outline: 2px solid var(--color-zinc-900); outline-offset: 0; border-color: transparent; }
+.sv-input--error { border-color: var(--color-rose-500); background: var(--color-rose-50); }
+/* A text missing in the edited language (the visitors see the Czech one) - like the other text editors. */
+.sv-input--missing { border-color: var(--color-amber-400, #fbbf24); background: var(--color-amber-50, #fffbeb); }
+
+/*
+    @module: Language of the texts
+    @description: The bar above the cards (sticks to the top while scrolling): the label, the
+        language tabs with the number of the missing texts, a hint what the language changes.
+    @usage: .sv-lang-bar > .sv-lang-label + app-row-button-builder + .sv-lang-hint
+*/
+.sv-lang-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-zinc-100);
+  border-radius: 14px;
+  background: var(--color-white);
+}
+.sv-lang-label { font-size: 0.8rem; font-weight: 600; color: var(--color-zinc-600); }
+.sv-lang-hint { flex: 1 1 220px; font-size: 0.75rem; color: var(--text-muted, var(--color-zinc-500)); line-height: 1.4; }
+.sv-input--sm { width: auto; padding: 6px 8px; font-size: 0.82rem; }
+.sv-input--num { max-width: 110px; }
+.sv-textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
+
+.sv-prefixed { display: flex; align-items: stretch; }
+.sv-prefix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--border-mid, var(--color-sand-300));
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: var(--color-zinc-50);
+  color: var(--text-muted, var(--color-zinc-500));
+  font-size: 0.82rem;
+}
+.sv-prefixed .sv-input { border-radius: 0 8px 8px 0; }
+
+.sv-span { display: flex; gap: 8px; }
+.sv-span select { width: auto; }
+
+/*
+    @module: Choices and check boxes
+    @description: Choice cards (visibility, mode) and check boxes with a title and a hint.
+    @usage: .sv-choices > .sv-choice(--on) > (input|) span > strong + small; label.sv-check > input + span > strong + small
+*/
+.sv-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sv-choices > .sv-label, .sv-choices > legend { grid-column: 1 / -1; }
+/* A legend of a fieldset is no grid item (no gap) - the same room under it as under a label (audit C16). */
+.sv-choices > legend { padding: 0; margin-bottom: 8px; }
+
+.sv-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-mid, var(--color-sand-300));
+  border-radius: 12px;
+  background: var(--surface, var(--color-white));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sv-choice--on { border-color: var(--color-zinc-900); box-shadow: 0 0 0 1px var(--color-zinc-900); }
+.sv-choice span, .sv-check span { display: flex; flex-direction: column; gap: 3px; }
+.sv-choice strong, .sv-check strong { font-size: 0.86rem; }
+.sv-choice small, .sv-check small { font-size: 0.75rem; color: var(--text-muted, var(--color-zinc-500)); line-height: 1.4; }
+.sv-choice input, .sv-check input { margin-top: 3px; accent-color: var(--color-zinc-900); }
+.sv-choice:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+
+.sv-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+
+/*
+    @module: Links and notes
+    @description: The addresses of the survey, small text buttons and notes.
+    @usage: .sv-url-row > code.sv-url + .sv-btn; button.sv-link(--danger); p.sv-note(--warn)
+*/
+.sv-url-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sv-url {
+  flex: 1;
+  min-width: 200px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--color-zinc-50);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.sv-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-zinc-700);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sv-link--danger { color: var(--color-rose-600); }
+.sv-head-action {
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-mid, var(--color-sand-300));
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sv-head-action:hover { background: var(--surface-2, var(--color-zinc-50)); }
+.sv-head-action:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+.sv-head-action svg { flex-shrink: 0; color: var(--text-muted, var(--color-zinc-500)); }
+a.sv-link { text-decoration: underline; }
+
+.sv-note {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--color-zinc-50);
+  font-size: 0.8rem;
+  color: var(--color-zinc-700);
+}
+.sv-note--warn { background: var(--color-amber-50); color: var(--color-amber-700); }
+
+/*
+    @module: Buttons and the save bar
+    @description: Buttons of the page; the save bar at the end of the form floats at the bottom of
+        the page while there are unsaved changes (StickyBarDirective).
+    @usage: .sv-btn(--primary|--danger); .sv-savebar(--dirty) > .sv-savebar-text + .sv-btn
+*/
+.sv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-mid, var(--color-sand-300));
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sv-btn:hover:not(:disabled) { background: var(--surface-2, var(--color-zinc-50)); }
+.sv-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sv-btn--primary { background: var(--color-zinc-900); border-color: var(--color-zinc-900); color: var(--color-white); }
+.sv-btn--primary:hover:not(:disabled) { background: var(--color-zinc-800); }
+.sv-btn--danger { background: var(--color-rose-600); border-color: var(--color-rose-600); color: var(--color-white); }
+.sv-btn--danger:hover:not(:disabled) { background: var(--color-rose-700); }
+.sv-btn:focus-visible, .sv-back:focus-visible, .sv-link:focus-visible, .sv-time-x:focus-visible {
+  outline: 2px solid var(--color-zinc-900);
+  outline-offset: 2px;
+}
+
+.sv-savebar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 14px;
+  background: var(--surface, var(--color-white));
+  position: static;
+  bottom: 18px; /* read by StickyBarDirective */
+}
+.sv-savebar--dirty { position: sticky; z-index: 5; }
+.sv-savebar-text { margin-right: auto; font-size: 0.78rem; color: var(--text-muted, var(--color-zinc-500)); }
+.sv-savebar--dirty .sv-savebar-text { color: var(--color-amber-700); font-weight: 600; }
+.sv-savebar--dirty.is-stuck { box-shadow: 0 10px 28px 4px rgba(24, 24, 27, 0.14); }
+
+
+/*
+    @module: Survey
+    @description: The read-only note, the problems, the fieldsets, the sections with the numbered
+        questions, the choices with their jumps, the scale, the small tool buttons.
+    @usage: .sv-note--locked; .sv-problems > ul; fieldset.sv-fieldset; .sv-section > ol.sv-questions >
+        li.sv-question(--error) > .sv-question-head + .sv-field + .sv-options / .sv-scale; .sv-section-foot
+*/
+.sv-fieldset { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sv-note--locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  background: var(--color-amber-50);
+  color: var(--color-amber-700);
+}
+.sv-note--locked > span { flex: 1 1 260px; }
+.sv-lock { flex: none; }
+
+.sv-problems {
+  padding: 12px 16px;
+  border: 1px solid var(--color-rose-200);
+  border-radius: 14px;
+  background: var(--color-rose-50);
+  color: var(--color-rose-700, var(--color-rose-600));
+  font-size: 0.82rem;
+}
+.sv-problems ul { margin: 6px 0 0; padding-left: 18px; }
+
+.sv-tools { display: inline-flex; gap: 4px; margin-left: auto; }
+.sv-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 8px;
+  background: var(--surface, var(--color-white));
+  color: var(--text-muted, var(--color-zinc-600));
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.sv-icon-btn:hover:not(:disabled) { background: var(--surface-2, var(--color-zinc-50)); color: var(--text, var(--color-zinc-900)); }
+.sv-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.sv-icon-btn--danger:hover:not(:disabled) { color: var(--color-rose-600); }
+.sv-icon-btn:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+
+.sv-questions { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0 18px 4px; list-style: none; }
+.sv-question {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-left: 3px solid var(--border-mid, var(--color-sand-300));
+  border-radius: 12px;
+  background: var(--surface-2, var(--color-zinc-50));
+}
+.sv-question--error { border-left-color: var(--color-rose-500); }
+.sv-question-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sv-question-number { font-size: 0.78rem; font-weight: 700; color: var(--text-muted, var(--color-zinc-500)); min-width: 28px; }
+.sv-type { min-width: 190px; }
+.sv-empty { padding: 10px 0; font-size: 0.8rem; color: var(--text-muted, var(--color-zinc-500)); }
+
+.sv-check--inline { align-items: center; font-size: 0.82rem; }
+.sv-check--inline input { margin-top: 0; }
+
+.sv-options { display: flex; flex-direction: column; gap: 6px; }
+.sv-option { display: flex; align-items: center; gap: 8px; }
+.sv-option > .sv-input:not(.sv-jump) { flex: 1 1 auto; min-width: 0; }
+.sv-option-mark {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border-mid, var(--color-sand-300));
+  border-radius: 50%;
+  font-size: 0.7rem;
+  line-height: 12px;
+  text-align: center;
+  color: var(--text-muted, var(--color-zinc-500));
+}
+.sv-option-mark[data-type="multiple"] { border-radius: 4px; }
+.sv-option-mark[data-type="select"] { border: 0; width: 22px; }
+.sv-jump { flex: 0 1 220px; min-width: 140px; }
+.sv-option-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 2px; }
+
+.sv-scale { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; align-items: end; }
+.sv-scale--error select { border-color: var(--color-rose-500); background: var(--color-rose-50); }
+.sv-field--inline { flex-direction: row; align-items: center; gap: 8px; }
+
+.sv-section-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 18px 16px;
+}
+.sv-next select { min-width: 220px; }
+.sv-add-section { align-self: flex-start; }
+
+.sv-btn--ghost { border-style: dashed; background: transparent; }
+.sv-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sv-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.sv-file { position: relative; overflow: hidden; }
+.sv-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/*
+    @module: Phone
+    @description: One column of fields; the head links as round icons; a choice row wraps with its jump.
+    @usage: max-width 640px
+*/
+@media (max-width: 640px) {
+  .sv-grid, .sv-choices { grid-template-columns: minmax(0, 1fr); }
+  .sv-head-action { width: 38px; height: 38px; padding: 0; justify-content: center; }
+  .sv-head-action svg { width: 17px; height: 17px; color: var(--text, var(--color-zinc-900)); }
+  .sv-head-label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .sv-grid { padding: 14px; gap: 12px; }
+  .sv-card-head { padding: 12px 14px; }
+  .sv-questions { padding: 0 10px 4px; }
+  .sv-question { padding: 12px; }
+  .sv-option { flex-wrap: wrap; }
+  .sv-option > .sv-input:not(.sv-jump) { flex-basis: calc(100% - 30px); }
+  .sv-jump { flex: 1 1 auto; }
+  .sv-scale { grid-template-columns: auto auto; }
+  .sv-scale > .sv-field:not(.sv-field--inline) { grid-column: 1 / -1; }
+  .sv-lang-hint { flex-basis: 100%; }
+  .sv-savebar { flex-wrap: wrap; }
+  .sv-savebar-text { flex-basis: 100%; }
+}
+
+/*
+    @module: Locked survey, dragging, range and small helpers
+    @description: A locked survey dims its read-only fields; a question is dragged by its handle
+        (the dragged card faded, a line where it lands); the address button "Podle názvu"; the
+        warning of a required e-mail; the JSON card with one language only.
+    @usage: fieldset.sv-fieldset--locked; .sv-drag; li.sv-question--dragging / --drop;
+        ol.sv-questions--drop-end; .sv-btn--sm; p.sv-warning; .sv-json-one; .sv-file--off
+*/
+.sv-fieldset--locked .sv-card { opacity: 0.72; }
+.sv-fieldset--locked .sv-input { background: var(--color-zinc-50); }
+.sv-drag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 26px;
+  margin-left: -4px;
+  border-radius: 6px;
+  color: var(--color-zinc-400);
+  cursor: grab;
+  touch-action: none;
+}
+.sv-drag:hover { color: var(--color-zinc-700); background: var(--color-zinc-100); }
+.sv-drag:active { cursor: grabbing; }
+.sv-question--dragging { opacity: 0.45; }
+.sv-question--drop { box-shadow: 0 -3px 0 0 var(--color-zinc-900); }
+.sv-questions--drop-end { box-shadow: inset 0 -3px 0 0 var(--color-zinc-900); }
+.sv-prefixed .sv-btn--sm { margin-left: 6px; white-space: nowrap; }
+.sv-btn--sm { padding: 4px 10px; font-size: 0.74rem; }
+.sv-warning {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--color-amber-50);
+  color: var(--color-amber-700);
+  font-size: 0.76rem;
+}
+.sv-json-one { padding: 0 18px 6px; }
+.sv-file--off { opacity: 0.5; pointer-events: none; }
+

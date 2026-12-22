@@ -1,0 +1,371 @@
+{
+  "pages": {
+    "surveys-list": {
+      "navLabel": "Dotazníky",
+      "header": "JS Dotazníky - Dotazníky",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Seznam všech dotazníků - konceptů, zveřejněných i uzavřených - s počtem otázek a odpovědí. Kliknutím na řádek otevřete výsledky dotazníku (u konceptu je tam odkaz do editoru); bez oprávnění k výsledkům se otevře editor. Názvy jsou v jazyce administrace (kde chybí, česky) a hledání najde i název v jiném jazyce."
+            },
+            {
+              "type": "text",
+              "content": "Aplikace funguje takto: v seznamu vytvoříte dotazník, v [editoru](/admin/surveys/surveys) mu přidáte oddíly a otázky, zveřejníte ho a respondenti ho vyplní na veřejné adrese, přes tajný odkaz nebo ve vloženém prvku webu. Odpovědi jsou anonymní - neukládá se IP adresa, účet ani cookie, jen odpovědi, jazyk a doba vyplňování. Rozepsané odpovědi si drží jen prohlížeč respondenta v daném okně (přežijí obnovení stránky) a po odeslání se zapomenou."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Před zveřejněním: Zásady ochrany osobních údajů (Core → [Právní dokumenty](/admin/core/edit-legal)) musí popsat i dotazníky – co se ukládá (odpovědi, jazyk, doba vyplňování, nikoli IP adresa), že formulář chrání Cloudflare Turnstile (zpracuje technické údaje připojení), dobu uchování odpovědí a jak o smazání požádat. Odpovědi jednoho člověka najdete hledáním (třeba jeho e-mailu) v tabulce Odpovědi."
+            },
+            {
+              "type": "note",
+              "highlight": "Opakované odpovědi",
+              "content": "Dotazník neomezuje počet odpovědí od jednoho člověka (žádná IP ani cookie) – nehodí se proto pro hlasování, kde rozhoduje každý hlas."
+            }
+          ]
+        },
+        {
+          "heading": "01. Stavy dotazníku",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Koncept",
+                  "text": "Nový dotazník. Nikdo ho nevidí, otázky můžete libovolně měnit."
+                },
+                {
+                  "title": "Zveřejněný",
+                  "text": "Přijímá odpovědi. Otázky a texty už nejde měnit - změnit jde jen viditelnost a datum uzavření."
+                },
+                {
+                  "title": "Uzavřený",
+                  "text": "Nepřijímá odpovědi (uzavřený ručně, nebo po datu uzavření). Výsledky zůstávají, dotazník jde znovu otevřít."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Nový dotazník",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Menu Akce → Nový dotazník.",
+                "Napište český název - adresa se vytvoří z něj.",
+                "Hned se otevře editor nového konceptu."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Viditelnost",
+              "content": "Nový dotazník je jen s tajným odkazem. Veřejnou adresu /survey/… zapnete v editoru v kartě Zveřejnění."
+            }
+          ]
+        },
+        {
+          "heading": "03. Tlačítka řádku a filtry",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Editor - otázky a nastavení dotazníku.",
+                "Výsledky - souhrn a tabulka odpovědí (jen u zveřejněných a uzavřených, s oprávněním k výsledkům).",
+                "Smazat - smaže dotazník i se všemi odpověďmi; Smazat vybrané smaže víc dotazníků najednou. Otevřený dotazník s odpověďmi nejde smazat - nejdřív ho uzavřete (smazání vybraných ho přeskočí)."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Filtry umí stav (uzavřený je i zveřejněný dotazník po datu uzavření), viditelnost, název, data a autora. Export uloží seznam do souboru."
+            }
+          ]
+        },
+        {
+          "heading": "04. Kdo co vidí",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Správa",
+                  "text": "surveys-manage - nový dotazník, editor, zveřejnění, uzavření, kopie, tajný odkaz, mazání."
+                },
+                {
+                  "title": "Výsledky",
+                  "text": "surveys-results-view - seznam (bez tajného odkazu), výsledky, export; surveys-results-delete - mazání odpovědí."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "surveys-editor": {
+      "navLabel": "Editor dotazníku",
+      "header": "JS Dotazníky - Editor dotazníku",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Editor jednoho dotazníku po vzoru formulářového editoru: texty, zveřejnění, oddíly s otázkami a skoky podle odpovědi. Vše se uloží najednou lištou dole; odchod s neuloženými změnami se nejdřív zeptá."
+            },
+            {
+              "type": "note",
+              "highlight": "Náhled",
+              "content": "Ikonka oka v záhlaví otevře náhled – skutečnou veřejnou stránku dotazníku přesně tak, jak ji uvidí respondent, ve zvoleném jazyce a i s neuloženými změnami. V náhledu se nic neodesílá."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Zveřejněný dotazník už nejde měnit (otázky, možnosti, texty) - odpovědi by ztratily smysl; editor ho ukáže ztlumeně se zámkem. Pro úpravy použijte Duplikovat a upravit; kopie je nový koncept bez odpovědí (název dostane další volné číslo, např. (2), (3))."
+            }
+          ]
+        },
+        {
+          "heading": "01. Texty a jazyky",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Název dotazníku, úvodní text a poděkování po odeslání. Česky je povinný název dotazníku, každé otázky i možnosti. S více jazyky dotazníků je nahoře lišta jazyků s počtem chybějících překladů; prázdné pole v jiném jazyce znamená, že respondent uvidí český text (je v nápovědě pole). Veřejná stránka je ve stejném jazyce jako adresa (/cs/…, /en/…)."
+            }
+          ]
+        },
+        {
+          "heading": "02. Zveřejnění",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Viditelnost - Veřejná adresa (/survey/adresa, najdou ji i vyhledávače) nebo Jen tajný odkaz (vyplní jen ten, komu odkaz pošlete). Tajný odkaz funguje vždy; Nový odkaz zneplatní ten starý.",
+                "Adresa - malá písmena, číslice a pomlčky; tlačítko Podle názvu ji vytvoří z českého názvu. Po zveřejnění se nemění.",
+                "Uzavřít automaticky - datum a čas (v časovém pásmu vašeho prohlížeče), kdy dotazník přestane přijímat odpovědi; prázdné = dokud ho neuzavřete ručně. Kdo formulář otevřel před uzávěrkou, může ho ještě 30 minut odeslat.",
+                "Zveřejnit / Uzavřít / Znovu otevřít a Duplikovat."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Před zveřejněním editor zkontroluje, že je vše vyplněné (český název, aspoň jedna otázka, znění každé otázky, aspoň jedna možnost, škála od menšího čísla k většímu, platný rozsah čísla nebo data) a co chybí, vypíše nahoře. Ptá-li se dotazník na e-mail, upozorní i na nezveřejněné [Zásady ochrany osobních údajů](/admin/core/edit-legal)."
+            },
+            {
+              "type": "note",
+              "highlight": "Vložení do webu",
+              "content": "Každý zveřejněný nebo uzavřený dotazník je ve Vložených prvcích webu (Dotazník – název). Vložený dotazník nemá záhlaví ani patičku a přizpůsobí výšku."
+            },
+            {
+              "type": "note",
+              "highlight": "Tajný odkaz ve vložení",
+              "content": "Vložení dotazníku jen s tajným odkazem dá odkaz do stránky webu - kdo spravuje vložené prvky webu, ho vidí i bez oprávnění k dotazníkům a návštěvníci stránky ho mohou sdílet. Když má zůstat tajný, nevkládejte ho; Nový odkaz ten starý zneplatní."
+            }
+          ]
+        },
+        {
+          "heading": "03. Oddíly a otázky",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Krátká odpověď / Odstavec",
+                  "text": "Text na jeden řádek (nejvýš 500 znaků) nebo delší text (5 000)."
+                },
+                {
+                  "title": "Jedna možnost / Rozbalovací seznam",
+                  "text": "Respondent vybere jednu možnost; možnost může skočit na jiný oddíl."
+                },
+                {
+                  "title": "Zaškrtávací políčka",
+                  "text": "Respondent zaškrtne libovolně možností."
+                },
+                {
+                  "title": "Lineární škála",
+                  "text": "Od 0 nebo 1 do 2–10, s popisky začátku a konce."
+                },
+                {
+                  "title": "Číslo / Datum / E-mail",
+                  "text": "Kontroluje se tvar odpovědi. E-mail je dobrovolný údaj respondenta - jen pokud otázku přidáte."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "U otázek s možnostmi jde přidat „Jiné…“ s vlastním textem. Otázky posouváte šipkami (otázka na kraji oddílu přejde do sousedního) nebo přetažením za úchyt vlevo - i do jiného oddílu; otázku jde zkopírovat i odebrat. Číslo a Datum mohou mít rozsah (nejmenší / největší hodnota, nejdříve / nejpozději) - respondent ho vidí u otázky; změna typu otázky rozsah vymaže. Povinná otázka se vyžaduje jen v oddílech, kterými respondent opravdu prošel; povinný e-mail editor označí upozorněním (odpovědi přestanou být anonymní). Nový oddíl na konci znamená, že předchozí poslední oddíl už dotazník nekončí - editor to řekne."
+            }
+          ]
+        },
+        {
+          "heading": "04. Skoky (třídicí otázka)",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Po odpovědi",
+                  "text": "U otázky Jedna možnost nebo Rozbalovací seznam vyberete u každé možnosti, kam respondent pokračuje: dál, na pozdější oddíl, nebo na konec.",
+                  "active": true
+                },
+                {
+                  "label": "Po oddílu",
+                  "text": "Dole v oddílu nastavíte, kam se pokračuje bez skoku (výchozí je další oddíl)."
+                },
+                {
+                  "label": "Jen dopředu",
+                  "text": "Skočit jde jen na pozdější oddíl nebo konec - dotazník se nikdy nezacyklí. Když po přesunu oddílu skok vede zpět, nastaví se na Pokračovat dál a editor to řekne."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Odpovědi z oddílů, které respondent přeskočil, se neukládají."
+            }
+          ]
+        },
+        {
+          "heading": "05. Překlady přes JSON",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Stáhněte texty jazyka (např. CZ) jako JSON.",
+                "Přeložte celý soubor (texty, ne klíče a čísla id).",
+                "Nahrajte ho do cílového jazyka (např. EN). Přepíše jen texty toho jazyka; soubor jiného dotazníku nebo starší verze se odmítne celý."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Jen koncept",
+              "content": "Nahrát texty jde jen do konceptu - proto jazyky připravte před zveřejněním. Nahrání se nejdřív zeptá, protože texty jazyka přepíše a dotazník hned uloží. Má-li modul jen češtinu, karta odkáže na stránku Texty dotazníků, kde přidáte další jazyk."
+            }
+          ]
+        }
+      ]
+    },
+    "surveys-results": {
+      "navLabel": "Výsledky",
+      "header": "JS Dotazníky - Výsledky dotazníku",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Výsledky jednoho dotazníku ve dvou záložkách: Souhrn s grafem každé otázky a Odpovědi jako tabulka. Filtry platí pro obě."
+            }
+          ]
+        },
+        {
+          "heading": "01. Souhrn",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Možnosti - pruhy s počtem a podílem; u zaškrtávacích políček může součet přesáhnout 100 %. Kliknutím na pruh zobrazíte jen odpovědi s touto možností (souhrn i tabulka; filtr ukazuje štítek s ×, záhlaví pak píše např. 42 z 397 odpovědí). Jiné ukáže vlastní texty, stejné texty jednou s počtem (×3).",
+                "Škála - sloupce podle hodnot a průměr.",
+                "Číslo - průměr, nejmenší a největší; Datum - nejdřívější a nejpozdější.",
+                "Texty - nejčastější a nejnovější odpovědi (stejné jednou s počtem), všechny v tabulce."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Odpovědi",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Každý řádek je jedna odpověď, každá otázka má svůj sloupec. Filtrovat jde podle času, jazyka respondenta (výběr z jazyků dotazníků), doby vyplňování a ID. Grafy (menu Akce) vytvoří graf ze zvolených sloupců, Export tabulky uloží tabulku, Stáhnout CSV (podle filtrů) stáhne všechny odpovědi podle filtrů (všechny stránky) v UTF-8 pro Excel a CSV – volby ve sloupcích dá každou možnost zaškrtávací otázky do vlastního sloupce 0/1 (pro součty v tabulkovém procesoru). Koncept místo záložek ukáže, že odpovědi přijdou po zveřejnění, s tlačítkem Upravit otázky."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Odpovědi jsou anonymní. Co respondent sám napíše (třeba e-mail v otázce E-mail), je osobní údaj - zachází se s ním podle retence odpovědí."
+            }
+          ]
+        },
+        {
+          "heading": "03. Mazání a retence",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "S oprávněním surveys-results-delete smažete jednu odpověď, vybrané odpovědi nebo všechny najednou (menu Akce). Odpovědi se také samy smažou po době nastavené v [Core → Právní dokumenty](/admin/core/edit-legal) (Odpovědi dotazníků, výchozí 12 měsíců od odeslání). Smazat všechny odpovědi smaže vždy všechny odpovědi dotazníku - filtr se na něj nepoužije (potvrzení to řekne)."
+            }
+          ]
+        }
+      ]
+    },
+    "surveys-logs": {
+      "navLabel": "Logy",
+      "header": "JS Dotazníky - Logy",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Kdo a kdy vytvořil, upravil, zveřejnil, uzavřel nebo smazal dotazník, smazal či exportoval odpovědi a přepnul údržbu veřejných stránek dotazníků."
+            },
+            {
+              "type": "note",
+              "highlight": "Bez odpovědí",
+              "content": "Do logu se nikdy nezapisuje obsah odpovědí - jen jejich počet při smazání."
+            }
+          ]
+        }
+      ]
+    },
+    "surveys-texts": {
+      "navLabel": "Texty dotazníků",
+      "header": "JS Dotazníky - Texty dotazníků",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Texty veřejných stránek dotazníků (tlačítka formuláře, hlášky, chyby, patička), jejich jazyky a názvy stránek v záložce prohlížeče. Texty samotných dotazníků (otázky, možnosti) upravujete v [editoru dotazníku](/admin/surveys/surveys)."
+            }
+          ]
+        },
+        {
+          "heading": "01. Veřejné stránky",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Seznam dotazníků",
+                  "text": "/survey – otevřené dotazníky s veřejnou adresou. Dotazníky jen s odkazem tu nejsou."
+                },
+                {
+                  "title": "Dotazník",
+                  "text": "/survey/adresa nebo tajný odkaz /survey/link/…; po částech, s tlačítky Zpět / Další / Odeslat a poděkováním."
+                },
+                {
+                  "title": "Vložený dotazník",
+                  "text": "Ve Vložených prvcích webu – bez záhlaví a patičky, výška se přizpůsobí."
+                },
+                {
+                  "title": "Údržba",
+                  "text": "Když jsou dotazníky v údržbě, návštěvník uvidí stránku údržby (vložený dotazník krátké upozornění)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Jazyky",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Okno Jazyky vybírá, které centrální jazyky dotazníky nabízejí ([Core → Jazyky](/admin/core/languages)). Zapnout jde jen kompletní jazyk – okno napíše, co chybí: texty stránek, názvy stránek i texty otevřených dotazníků."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

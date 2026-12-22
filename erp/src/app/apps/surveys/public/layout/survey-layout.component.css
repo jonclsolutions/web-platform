@@ -1,0 +1,135 @@
+/*
+    @file: survey-layout.component.css
+    @path: src/app/apps/surveys/public/layout/survey-layout.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Layout of the survey pages - the page grid background, the fixed header
+        (blurred), the page area and the footer in the look of the public website.
+    @dependencies: survey-theme.css (tokens)
+*/
+
+/*
+    @module: Shell
+    @description: Full-height column with the grid background of the public website.
+    @usage: .sp-shell > header.sp-header + main.sp-main + footer.sp-footer
+*/
+.sp-shell {
+  min-height: 100vh; display: flex; flex-direction: column;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(198, 242, 78, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.sp-main { flex: 1 0 auto; }
+
+/*
+    @module: Header
+    @description: Fixed bar with the logo and the title of the pages, contacts on the right.
+    @usage: header.sp-header > .sp-header-inner > a.sp-brand + .sp-header-contact
+*/
+.sp-header {
+  position: fixed; inset: 0 0 auto 0; z-index: 40; height: 72px;
+  background: rgba(11, 11, 12, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.sp-header-inner {
+  /* the same column as the footer (1200px + gutters) - the logo above the company name */
+  max-width: 1248px; height: 100%; margin: 0 auto; padding: 0 24px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.sp-brand { display: inline-flex; align-items: center; gap: 12px; color: var(--heading); text-decoration: none; min-width: 0; }
+.sp-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.sp-logo { height: 36px; width: auto; max-width: 150px; object-fit: contain; }
+.sp-brand-title {
+  font-family: var(--ff-heading); font-weight: 600; font-size: 1.05rem; padding-left: 12px;
+  border-left: 1px solid var(--border-mid); white-space: nowrap;
+}
+.sp-header-contact { display: flex; gap: 18px; font-size: 0.9rem; }
+.sp-header-contact a { color: var(--text-muted); text-decoration: none; }
+.sp-header-contact a:hover, .sp-header-contact a:focus-visible { color: var(--accent); }
+
+/*
+    @module: Footer
+    @description: The footer of the public website (its look is repeated here - an application never
+        includes the files of another one): grid background with a lime glow at the bottom, the
+        large logo, three columns (operator, links of the surveys, contact) and the bottom bar.
+    @usage: footer.spf > .spf-logo + .spf-top > .spf-inner > .spf-col; .spf-bottom
+*/
+.spf {
+  position: relative; overflow: hidden; background: #080809; color: var(--text);
+  border-top: 1px solid var(--border-mid);
+}
+.spf-grid-bg {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(198, 242, 78, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 242, 78, 0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.spf::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(84, 105, 30, 0.07) 0%, transparent 70%);
+}
+.spf-inner { position: relative; z-index: 1; max-width: 1248px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+.spf-logo { padding-top: 72px; }
+.spf-logo-img { display: block; width: 100%; height: auto; user-select: none; pointer-events: none; }
+
+.spf-top { padding: 72px 0 56px; }
+.spf-top .spf-inner { display: grid; grid-template-columns: 1.6fr 1fr 1.3fr; gap: 40px; align-items: start; }
+.spf-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.spf-col--brand { gap: 24px; }
+.spf-brand-name {
+  display: block; margin-bottom: 10px; font-family: var(--ff-heading); font-size: 1.4rem; font-weight: 700;
+  letter-spacing: -0.01em; color: #fff;
+}
+.spf-tagline { margin: 0; font-size: 0.88rem; line-height: 1.65; color: var(--text-muted); }
+.spf-social { display: flex; gap: 10px; flex-wrap: wrap; }
+.spf-social-link { display: inline-flex; }
+.spf-social-link img { width: 30px; height: 30px; object-fit: contain; }
+.spf-meta { display: flex; flex-direction: column; gap: 6px; padding-top: 20px; border-top: 1px solid var(--border); }
+.spf-meta-item { display: flex; gap: 8px; font-size: 0.8rem; font-weight: 500; }
+.spf-meta-label { min-width: 36px; color: var(--text-muted); font-weight: 400; }
+.spf-heading {
+  margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-family: var(--ff-heading);
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
+}
+.spf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.spf-contact { gap: 12px; }
+.spf-link {
+  display: inline-flex; font-size: 0.88rem; line-height: 1.5; color: var(--text-muted); text-decoration: none;
+  overflow-wrap: anywhere; transition: color 0.22s ease, transform 0.15s ease;
+}
+.spf-list > li > .spf-link:hover { color: var(--accent); }
+.spf-col:not(.spf-col--contact) .spf-link:hover { transform: translateX(4px); }
+.spf-link:focus-visible, .spf-bottom-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.spf-contact-item { display: flex; align-items: flex-start; gap: 10px; }
+.spf-icon { display: inline-flex; flex-shrink: 0; width: 18px; margin-top: 4px; color: var(--accent); opacity: 0.8; }
+.spf-address { font-style: normal; font-size: 0.88rem; line-height: 1.6; color: var(--text-muted); white-space: pre-line; }
+
+.spf-bottom { position: relative; z-index: 1; border-top: 1px solid var(--border); padding: 20px 0; }
+.spf-bottom-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.spf-bottom-start { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.spf-copy { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-muted); opacity: 0.75; }
+.spf-bottom-link { font-size: 0.8rem; color: var(--text-muted); text-decoration: none; opacity: 0.65; transition: color 0.22s ease, opacity 0.22s ease; }
+.spf-bottom-link:hover { color: var(--accent); opacity: 1; }
+
+@media (max-width: 900px) {
+  .spf-top .spf-inner { grid-template-columns: 1fr 1fr; gap: 32px 24px; }
+  .spf-col--brand { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+  .spf-inner, .sp-header-inner { padding: 0 16px; }
+  .spf-logo { padding-top: 36px; }
+  .spf-top { padding: 48px 0 36px; }
+  .spf-top .spf-inner { grid-template-columns: 1fr; }
+  .spf-bottom-inner, .spf-bottom-start { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+}
+@media (hover: none) { .spf-col:not(.spf-col--contact) .spf-link:hover { transform: none; } }
+
+@media (max-width: 640px) {
+  .sp-header { height: 60px; }
+  .sp-header-contact { display: none; }
+  .sp-logo { height: 30px; }
+}

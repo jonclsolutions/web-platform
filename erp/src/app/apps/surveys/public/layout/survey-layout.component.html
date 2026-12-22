@@ -1,0 +1,148 @@
+<!--
+    @file: survey-layout.component.html
+    @path: src/app/apps/surveys/public/layout/survey-layout.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the layout of the survey pages: header (logo and the title →
+        list of the surveys, contacts), the page, footer in the look of the public website (large
+        logo, operator with IČO / DIČ, links of the surveys, contacts; bottom bar with the
+        language, the copyright and the privacy policy) and the offer of the visitor's language.
+        A heading without its text is left out (no lonely divider line). The privacy policy (once,
+        in the bottom bar like on the website) opens on a new tab - a half filled survey
+        stays as it is. The large logo loads at once (on a short page it is the largest element).
+    @dependencies: SurveyLayoutComponent
+-->
+<div class="sp-shell">
+  <header class="sp-header">
+    <div class="sp-header-inner">
+      <a routerLink="/survey" class="sp-brand" [attr.aria-label]="t?.home_aria">
+        @if (settings?.logo_path) {
+          <img class="sp-logo" [src]="getIconUrl(settings.logo_path)" [alt]="t?.logo_alt ?? ''">
+        }
+        @if (t?.title) {
+          <span class="sp-brand-title">{{ t?.title }}</span>
+        }
+      </a>
+      @if (settings?.contact_email || settings?.contact_phone) {
+        <div class="sp-header-contact">
+          @if (settings?.contact_phone) {
+            <a [href]="phoneHref">{{ settings.contact_phone }}</a>
+          }
+          @if (settings?.contact_email) {
+            <a [href]="emailHref">{{ settings.contact_email }}</a>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  <main class="sp-main">
+    <router-outlet></router-outlet>
+  </main>
+
+  <footer class="spf">
+    <div class="spf-grid-bg" aria-hidden="true"></div>
+
+    <!-- Large wordmark (decorative - the company name is in the text below) -->
+    <div class="spf-logo">
+      <div class="spf-inner">
+        <img [src]="logoBig" class="spf-logo-img" alt="" aria-hidden="true" width="776" height="200" decoding="async" draggable="false">
+      </div>
+    </div>
+
+    <div class="spf-top">
+      <div class="spf-inner">
+        <!-- Operator: name, tagline, social networks, identification -->
+        <div class="spf-col spf-col--brand">
+          <div>
+            @if (settings?.company_name) {
+              <span class="spf-brand-name">{{ settings.company_name }}</span>
+            }
+            @if (tagline) {
+              <p class="spf-tagline">{{ tagline }}</p>
+            }
+          </div>
+          @if (socialLinks.length) {
+            <div class="spf-social">
+              @for (link of socialLinks; track link.id) {
+                <a [href]="link.url" target="_blank" rel="noopener" [title]="link.name" class="spf-social-link">
+                  <img [src]="getIconUrl(link.icon_path)" [alt]="link.name" width="18" height="18">
+                </a>
+              }
+            </div>
+          }
+          @if (settings?.ico || settings?.dic) {
+            <div class="spf-meta">
+              @if (settings?.ico) {
+                <span class="spf-meta-item"><span class="spf-meta-label">{{ footer?.['ico_label'] }}</span><span>{{ settings.ico }}</span></span>
+              }
+              @if (settings?.dic) {
+                <span class="spf-meta-item"><span class="spf-meta-label">{{ footer?.['dic_label'] }}</span><span>{{ settings.dic }}</span></span>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Links of the surveys -->
+        <nav class="spf-col" [attr.aria-label]="footer?.['links_header']">
+          @if (footer?.['links_header']) {
+            <h3 class="spf-heading">{{ footer?.['links_header'] }}</h3>
+          }
+          <ul class="spf-list">
+            <li><a routerLink="/survey" class="spf-link">{{ footer?.['all_link'] }}</a></li>
+          </ul>
+        </nav>
+
+        <!-- Contact -->
+        <div class="spf-col spf-col--contact">
+          @if (footer?.['contact_header']) {
+            <h3 class="spf-heading">{{ footer?.['contact_header'] }}</h3>
+          }
+          <ul class="spf-list spf-contact">
+            @if (settings?.contact_email) {
+              <li class="spf-contact-item">
+                <span class="spf-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
+                </span>
+                <a [href]="emailHref" class="spf-link">{{ settings.contact_email }}</a>
+              </li>
+            }
+            @if (settings?.contact_phone) {
+              <li class="spf-contact-item">
+                <span class="spf-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </span>
+                <a [href]="phoneHref" class="spf-link">{{ settings.contact_phone }}</a>
+              </li>
+            }
+            @if (settings?.address) {
+              <li class="spf-contact-item">
+                <span class="spf-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </span>
+                <address class="spf-address">{{ settings.address }}</address>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom bar: language · copyright | privacy policy -->
+    <div class="spf-bottom">
+      <div class="spf-inner spf-bottom-inner">
+        <div class="spf-bottom-start">
+          <app-footer-language-switcher [label]="footer?.['language_label'] ?? ''" />
+          @if (copyright) {
+            <p class="spf-copy">{{ copyright }}</p>
+          }
+        </div>
+        <a routerLink="/survey/privacy-policy" target="_blank" rel="noopener" class="spf-bottom-link">{{ footer?.['privacy_link'] }}</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- Offer of the visitor's own language (e.g. a shared /en/ link in a Czech browser) -->
+<app-language-suggestion theme="dark" />

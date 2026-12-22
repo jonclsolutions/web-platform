@@ -1,0 +1,196 @@
+<!--
+    @file: survey-results.component.html
+    @path: src/app/apps/surveys/admin/results/survey-results.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The results of a survey: header (back to the list, the editor), the tabs Souhrn
+        (a card per question with its bars) and Odpovědi (the shared table with its filters and
+        actions), the graph report. A bar of a choice filters the summary and the table (a chip
+        with × above); a draft shows a card with "Upravit otázky" instead of the tabs.
+-->
+<div class="container mx-auto p-4">
+  <app-page-header [title]="title || t('title')" [subtitle]="responsesText">
+    <a phBefore class="sr-back" routerLink="/admin/surveys/surveys">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      {{ t('back') }}
+    </a>
+    @if (survey && survey.status !== 'draft') {
+      <!-- a published / closed survey has its questions locked: the editor is its settings (audit 4 U2) -->
+      <a class="sr-head-action" [routerLink]="['/admin/surveys/surveys', survey.id]">{{ t('open_settings') }}</a>
+    }
+    <app-action-menu-builder
+      [filterCount]="activeFilterCount" [filtersOpen]="isFilterVisible"
+      [configs]="toolbarButtons"
+      [triggerLabel]="t('toolbar_action_trigger')"
+      (actionTriggered)="handleToolbarAction($event)">
+    </app-action-menu-builder>
+  </app-page-header>
+
+  @if (notFound) {
+    <div class="error-banner" role="alert">{{ t('not_found') }}</div>
+  } @else if (survey?.status === 'draft') {
+    <div class="sr-draft" role="status">
+      <h2 class="sr-title">{{ t('draft_heading') }}</h2>
+      <p class="sr-note">{{ t('draft_text') }}</p>
+      <a class="sr-draft-action" [routerLink]="['/admin/surveys/surveys', survey!.id]">{{ t('open_editor') }}</a>
+    </div>
+  } @else {
+    <div class="sr-tabs" role="tablist" [attr.aria-label]="t('tabs_label')">
+      <button type="button" role="tab" class="sr-tab" [class.sr-tab--on]="tab === 'summary'" [attr.aria-selected]="tab === 'summary'" (click)="setTab('summary')">{{ t('tab_summary') }}</button>
+      <button type="button" role="tab" class="sr-tab" [class.sr-tab--on]="tab === 'responses'" [attr.aria-selected]="tab === 'responses'" (click)="setTab('responses')">{{ t('tab_responses') }}</button>
+      @if (activeFilterCount || choiceFilter) { <span class="sr-filter-note">{{ t('filtered_note') }}</span> }
+    </div>
+    @if (choiceFilter) {
+      <div class="sr-chip-row">
+        <span class="sr-chip">
+          <span>{{ t('choice_filter') }} {{ choiceFilter.label }}</span>
+          <button type="button" class="sr-chip-x" [title]="t('choice_filter_clear')" [attr.aria-label]="t('choice_filter_clear')" (click)="clearChoice()">×</button>
+        </span>
+      </div>
+    }
+
+    <div class="main-content-layout">
+      <div class="filter-side-panel" [class.active]="isFilterVisible">
+        <app-filter-form-builder
+          [filterColumns]="filterColumns"
+          [initialFilters]="filters"
+          (closed)="toggleFilters()"
+          (filtersApplied)="applyFilters($event)"
+          (filtersCleared)="clearFilters()">
+        </app-filter-form-builder>
+      </div>
+
+      <div class="table-and-pagination-container">
+        <!-- ── Summary ── -->
+        <div [hidden]="tab !== 'summary'" role="tabpanel">
+          @if (summaryLoading && !summary) {
+            <p class="sr-state">{{ t('loading') }}</p>
+          } @else if (summary && !summary.responses) {
+            <p class="sr-state">{{ t('no_responses') }}</p>
+          } @else if (summary) {
+            <div class="sr-cards">
+              @for (question of summary.questions; track question.id) {
+                <article class="sr-card">
+                  <header class="sr-card-head">
+                    <span class="sr-number">{{ numberOf(question.id) }}</span>
+                    <h2 class="sr-title">{{ question.title }}</h2>
+                    <span class="sr-answered">{{ t('answered').replace('{count}', '' + question.answered).replace('{total}', '' + summary.responses) }}</span>
+                  </header>
+                  @if (helpOf(question.id)) { <p class="sr-help">{{ helpOf(question.id) }}</p> }
+
+                  @if (isChoice(question)) {
+                    <ul class="sr-bars">
+                      @for (option of question.options ?? []; track option.id) {
+                        <li>
+                          <button type="button" class="sr-bar" [class.sr-bar--on]="isChosen(question, option.id)" [attr.aria-pressed]="isChosen(question, option.id)"
+                                  [title]="t('bar_filter_hint')" (click)="filterByChoice(question, option.id, option.label)">
+                            <span class="sr-bar-label">{{ option.label }}</span>
+                            <span class="sr-bar-track" aria-hidden="true"><span class="sr-bar-fill" [style.width.%]="percent(option.count, question)"></span></span>
+                            <span class="sr-bar-value">{{ option.count }} <small>({{ percent(option.count, question) }} %)</small></span>
+                          </button>
+                        </li>
+                      }
+                      @if (question.other) {
+                        <li>
+                          <button type="button" class="sr-bar sr-bar--other" [class.sr-bar--on]="isChosen(question, 'other')" [attr.aria-pressed]="isChosen(question, 'other')"
+                                  [title]="t('bar_filter_hint')" (click)="filterByChoice(question, 'other', t('other'))">
+                            <span class="sr-bar-label">{{ t('other') }}</span>
+                            <span class="sr-bar-track" aria-hidden="true"><span class="sr-bar-fill" [style.width.%]="percent(question.other.count, question)"></span></span>
+                            <span class="sr-bar-value">{{ question.other.count }} <small>({{ percent(question.other.count, question) }} %)</small></span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                    @if (question.type === 'multiple') { <p class="sr-note">{{ t('multiple_note') }}</p> }
+                    @if (question.other?.latest?.length) {
+                      <details class="sr-texts">
+                        <summary>{{ t('other_texts') }}</summary>
+                        <ul>@for (item of question.other!.latest; track $index) { <li>{{ item.text }}@if (item.count > 1) { <span class="sr-times">×{{ item.count }}</span> }</li> }</ul>
+                      </details>
+                    }
+                  } @else if (question.scale) {
+                    <div class="sr-scale">
+                      <div class="sr-columns" role="img" [attr.aria-label]="t('scale_aria')">
+                        @for (item of question.scale.counts; track item.value) {
+                          <div class="sr-column">
+                            <span class="sr-column-value">{{ item.count }}</span>
+                            <span class="sr-column-bar" [style.height.%]="(item.count / scaleTop(question)) * 100"></span>
+                            <span class="sr-column-label">{{ item.value }}</span>
+                          </div>
+                        }
+                      </div>
+                      <div class="sr-scale-ends"><span>{{ question.scale.min_label }}</span><span>{{ question.scale.max_label }}</span></div>
+                      <p class="sr-stat">{{ t('average') }}: <strong>{{ question.scale.average ?? '–' }}</strong></p>
+                    </div>
+                  } @else if (question.type === 'number') {
+                    @if (question.number) {
+                      <dl class="sr-stats">
+                        <div><dt>{{ t('average') }}</dt><dd>{{ question.number.average }}</dd></div>
+                        <div><dt>{{ t('lowest') }}</dt><dd>{{ question.number.min }}</dd></div>
+                        <div><dt>{{ t('highest') }}</dt><dd>{{ question.number.max }}</dd></div>
+                      </dl>
+                    } @else { <p class="sr-note">{{ t('no_answers') }}</p> }
+                  } @else if (question.type === 'date') {
+                    @if (question.date) {
+                      <dl class="sr-stats">
+                        <div><dt>{{ t('first_date') }}</dt><dd>{{ formatDate(question.date.first) }}</dd></div>
+                        <div><dt>{{ t('last_date') }}</dt><dd>{{ formatDate(question.date.last) }}</dd></div>
+                      </dl>
+                    } @else { <p class="sr-note">{{ t('no_answers') }}</p> }
+                  } @else {
+                    @if (question.latest?.length) {
+                      <ul class="sr-latest">@for (item of question.latest; track $index) { <li>{{ item.text }}@if (item.count > 1) { <span class="sr-times">×{{ item.count }}</span> }</li> }</ul>
+                      @if (question.answered > shownAnswers(question.latest)) {
+                        <button type="button" class="sr-more" (click)="setTab('responses')">{{ t('all_texts').replace('{count}', '' + question.answered) }}</button>
+                      }
+                    } @else { <p class="sr-note">{{ t('no_answers') }}</p> }
+                  }
+                </article>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- ── Responses ── -->
+        <div [hidden]="tab !== 'responses'" role="tabpanel">
+          <app-table-builder [footer]="tablePager" #activeTable
+            [buttons]="buttons"
+            [data]="data"
+            [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
+            (refreshRequested)="forceFullRefresh(filters)"
+            [currentFilters]="filters"
+            [detailsColumns]="detailsColumns"
+            [exportRowMap]="exportRow"
+            [columns]="columns"
+            [isFullWidth]="isTableFullWidth"
+            [tableCaption]="tableCaption"
+            [apiEndpoint]="apiEndpoint"
+            [bulkDeleteEnabled]="canDelete"
+            (itemDeleted)="handleItemDeleted()">
+          </app-table-builder>
+          <ng-template #tablePager>
+            <app-pagination-buttons-builder layout="inline"
+              [currentPage]="currentPage"
+              [totalPages]="totalPages"
+              [totalItems]="totalItems"
+              [itemsPerPage]="itemsPerPage"
+              (pageChange)="handlePageChange($event)"
+              (itemsPerPageChange)="handleItemsPerPageChange($event)">
+            </app-pagination-buttons-builder>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+@if (showGraphBuilder) {
+  <app-graph-builder
+    [apiEndpoint]="graphEndpoint"
+    [tableCaption]="tableCaption"
+    [columns]="graphColumns"
+    [dateField]="'created_at'"
+    [dateFieldLabel]="t('col_time')"
+    (closed)="closeGraphBuilder()">
+  </app-graph-builder>
+}

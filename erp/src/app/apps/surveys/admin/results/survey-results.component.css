@@ -1,0 +1,183 @@
+/*
+    @file: survey-results.component.css
+    @path: src/app/apps/surveys/admin/results/survey-results.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The results of a survey: back link and head action, the tabs, the cards of the
+        summary with their horizontal bars (choices), columns (scale), figures (number, date) and
+        lists of texts. Neutral tokens of the administration; the bars in the accent of the admin.
+    @dependencies: admin/shared-styles/theme.css (tokens)
+*/
+
+/*
+    @module: Head and tabs
+    @description: Back link, the editor link, the tab switch and the note of active filters.
+    @usage: a.sr-back; a.sr-head-action; .sr-tabs > button.sr-tab(--on) + .sr-filter-note
+*/
+.sr-back, .sr-head-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted, var(--color-zinc-600));
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sr-head-action {
+  padding: 7px 12px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 999px;
+  background: var(--surface, var(--color-white));
+  color: var(--text, var(--color-zinc-900));
+}
+.sr-back:hover, .sr-head-action:hover { color: var(--text, var(--color-zinc-900)); }
+.sr-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 14px; }
+.sr-tab {
+  padding: 8px 16px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 999px;
+  background: var(--surface, var(--color-white));
+  color: var(--text-muted, var(--color-zinc-600));
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sr-tab--on { background: var(--color-zinc-900); border-color: var(--color-zinc-900); color: var(--color-white); }
+.sr-tab:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+.sr-filter-note { font-size: 0.76rem; color: var(--text-muted, var(--color-zinc-500)); }
+.sr-state { padding: 24px 0; color: var(--text-muted, var(--color-zinc-500)); font-size: 0.86rem; }
+
+/*
+    @module: Summary
+    @description: A card per question with its chart or figures.
+    @usage: .sr-cards > article.sr-card > header.sr-card-head + .sr-bars / .sr-scale / dl.sr-stats / ul.sr-latest
+*/
+.sr-cards { display: flex; flex-direction: column; gap: 12px; }
+.sr-card {
+  padding: 16px 18px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 16px;
+  background: var(--surface, var(--color-white));
+}
+.sr-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-bottom: 10px; }
+.sr-number { font-size: 0.76rem; font-weight: 700; color: var(--text-muted, var(--color-zinc-500)); }
+.sr-title { flex: 1 1 auto; margin: 0; font-size: 0.95rem; font-weight: 650; color: var(--text, var(--color-zinc-900)); }
+.sr-answered { font-size: 0.76rem; color: var(--text-muted, var(--color-zinc-500)); }
+.sr-help, .sr-note { margin: 0 0 10px; font-size: 0.78rem; color: var(--text-muted, var(--color-zinc-500)); }
+.sr-note { margin: 8px 0 0; }
+
+.sr-bars { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sr-bar { display: grid; grid-template-columns: minmax(120px, 30%) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 0.82rem; }
+.sr-bar-label { overflow-wrap: anywhere; color: var(--text, var(--color-zinc-800)); }
+.sr-bar-track { height: 10px; border-radius: 999px; background: var(--surface-2, var(--color-zinc-100)); overflow: hidden; }
+.sr-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--color-zinc-800); }
+.sr-bar--other .sr-bar-fill { background: var(--color-zinc-400); }
+.sr-bar-value { min-width: 70px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.sr-bar-value small { font-weight: 500; color: var(--text-muted, var(--color-zinc-500)); }
+
+.sr-texts { margin-top: 10px; font-size: 0.8rem; }
+.sr-texts summary { cursor: pointer; font-weight: 600; color: var(--text-muted, var(--color-zinc-600)); }
+.sr-texts ul, .sr-latest { margin: 8px 0 0; padding-left: 18px; font-size: 0.82rem; color: var(--text, var(--color-zinc-800)); }
+.sr-latest li + li, .sr-texts li + li { margin-top: 4px; }
+.sr-more {
+  margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.78rem; font-weight: 600;
+  color: var(--text-muted, var(--color-zinc-600)); text-decoration: underline; cursor: pointer;
+}
+
+.sr-columns { display: flex; align-items: flex-end; gap: 8px; height: 140px; }
+.sr-column { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; min-width: 0; }
+.sr-column-bar { display: block; width: 100%; max-width: 44px; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--color-zinc-800); }
+.sr-column-value { font-size: 0.74rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sr-column-label { font-size: 0.74rem; color: var(--text-muted, var(--color-zinc-500)); }
+.sr-scale-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 0.74rem; color: var(--text-muted, var(--color-zinc-500)); }
+.sr-stat { margin: 10px 0 0; font-size: 0.82rem; }
+
+.sr-stats { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
+.sr-stats dt { font-size: 0.74rem; color: var(--text-muted, var(--color-zinc-500)); }
+.sr-stats dd { margin: 2px 0 0; font-size: 1.1rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/*
+    @module: Phone
+    @description: The label of a bar above its track.
+    @usage: max-width 640px
+*/
+@media (max-width: 640px) {
+  .sr-card { padding: 14px; }
+  .sr-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .sr-bar-label { grid-column: 1 / -1; }
+}
+
+/*
+    @module: Filter of a bar, grouped texts, draft
+    @description: A bar of a choice is a button (the chosen one outlined) - the chip above the tabs
+        says the filter and removes it; a repeated text shows its count; a draft has a card with
+        the way to the editor.
+    @usage: button.sr-bar(--on); .sr-chip-row > .sr-chip > button.sr-chip-x; span.sr-times;
+        .sr-draft > a.sr-draft-action
+*/
+button.sr-bar {
+  width: calc(100% + 12px);
+  padding: 4px 6px;
+  margin: -4px -6px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+button.sr-bar:hover { background: var(--color-zinc-50); }
+button.sr-bar:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 1px; }
+.sr-bar--on { border-color: var(--color-zinc-900) !important; background: var(--color-zinc-50) !important; }
+.sr-chip-row { margin: -6px 0 12px; }
+.sr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 6px 5px 12px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 999px;
+  background: var(--surface, var(--color-white));
+  font-size: 0.78rem;
+}
+.sr-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-chip-x {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-zinc-100);
+  color: var(--color-zinc-700);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.sr-chip-x:hover { background: var(--color-zinc-200); }
+.sr-times { margin-left: 6px; color: var(--text-muted, var(--color-zinc-500)); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.sr-draft {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--border, var(--color-sand-200));
+  border-radius: 16px;
+  background: var(--surface, var(--color-white));
+}
+.sr-draft .sr-title { margin: 0; }
+.sr-draft-action {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--color-zinc-900);
+  color: var(--color-white);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+

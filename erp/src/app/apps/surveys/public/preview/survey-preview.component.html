@@ -1,0 +1,29 @@
+<!--
+    @file: survey-preview.component.html
+    @path: src/app/apps/surveys/public/preview/survey-preview.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The preview of a survey: the badge "nothing is saved", the waiting text, the form
+        and the thank-you with "Projít znovu"; the answers are kept in the tab (a switch of the
+        language keeps the part and the answers).
+    @dependencies: SurveyPreviewComponent
+-->
+<section class="sp-page sp-page--narrow sp-preview-page">
+  <p class="sp-alert sp-alert--warning sp-preview-badge" role="note">{{ t?.preview_badge }}</p>
+  @if (!survey) {
+    <div class="sp-spinner" role="status"><span class="sp-sr">{{ t?.preview_waiting }}</span></div>
+  } @else if (done) {
+    <div class="sp-card sp-state-card" role="status">
+      <span class="sp-done-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </span>
+      <h1 class="sp-title">{{ t?.thank_you_heading }}</h1>
+      <p class="sp-lead">{{ survey.thank_you || t?.thank_you_default }}</p>
+      <p class="sp-hint">{{ t?.preview_done }}</p>
+      <p><button type="button" class="sp-btn sp-btn--ghost" (click)="again()">{{ t?.preview_again }}</button></p>
+    </div>
+  } @else {
+    <app-survey-form [survey]="survey" [texts]="t" [errorTexts]="errors" [preview]="true" [storageKey]="storageKey" (send)="finish()" />
+  }
+</section>

@@ -82,8 +82,10 @@
   line-height: 1.2;
 }
 
+/* an empty line of the text is a new paragraph (a reason added to a message) */
 .dialog-message {
   margin: 0;
+  white-space: pre-line;
   font-size: 0.9rem;
   line-height: 1.4;
   opacity: 0.85;

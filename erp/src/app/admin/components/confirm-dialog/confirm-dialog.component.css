@@ -10,11 +10,13 @@
 
 /*
     @module: Confirm question
-    @description: The question of the dialog in the body of the popup.
+    @description: The question of the dialog in the body of the popup; an empty line of the text
+        is a new paragraph (pre-line).
     @usage: <p class="confirm-message">
 */
 .confirm-message {
   margin: 0;
+  white-space: pre-line;
   font-size: 0.9rem;
   line-height: 1.55;
   color: var(--color-zinc-600);

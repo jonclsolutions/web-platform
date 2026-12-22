@@ -230,4 +230,24 @@ class SecurityEventRecordTest extends TestCase
 
         $this->assertSame('ab[31mc?', CoreSecurityEventHit::sole()->path);
     }
+
+    /**
+     * @description A random token in the path (a secret link) never reaches the log: the route of
+     *   the context, the hit and the path of the Referer get `[token]`; ids and slugs stay.
+     * @input POST /api/forms/link/<48 letters>/responses with a Referer /cs/form/link/<the token>;
+     *   the path api/items/12/my-slug.
+     * @output route api/forms/link/[token]/responses; referer …/cs/form/link/[token]; the hit
+     *   path masked; the short path unchanged.
+     */
+    public function test_tokens_in_paths_are_masked(): void
+    {
+        $token = str_repeat('Ab3', 16);
+        $request = Request::create("/api/forms/link/{$token}/responses", 'POST', [], [], [], ['HTTP_REFERER' => "https://site.example/cs/form/link/{$token}"]);
+        $context = CoreSecurityEvent::contextFromRequest($request);
+        $this->assertSame('api/forms/link/[token]/responses', $context['route']);
+        $this->assertSame('https://site.example/cs/form/link/[token]', $context['_meta']['referer']);
+        CoreSecurityEvent::record('throttle_exceeded', 'warning', '1.2.3.4', $context);
+        $this->assertStringNotContainsString($token, json_encode(CoreSecurityEvent::sole()->toArray()));
+        $this->assertSame('api/items/12/my-slug', CoreSecurityEvent::maskTokens('api/items/12/my-slug'));
+    }
 }

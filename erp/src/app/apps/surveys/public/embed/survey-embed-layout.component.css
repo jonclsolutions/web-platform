@@ -1,0 +1,19 @@
+/*
+    @file: survey-embed-layout.component.css
+    @path: src/app/apps/surveys/public/embed/survey-embed-layout.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The survey pages for embedding - transparent, no own header / footer; the
+        content measured for its height (no margin outside it); the maintenance notice as a card.
+    @dependencies: survey-theme.css (tokens, .sp-card)
+*/
+
+/*
+    @module: Embedded layout
+    @description: Transparent background (the page around shows through), the content as one block.
+    @usage: :host.sp-embedded > .sp-embed
+*/
+:host { background: transparent; }
+.sp-embed { display: flow-root; font-family: var(--ff); }
+.sp-embed-maintenance p { margin: 0 0 6px; line-height: 1.55; }

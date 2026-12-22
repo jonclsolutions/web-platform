@@ -1,0 +1,51 @@
+/*
+    @file: survey-page.component.css
+    @path: src/app/apps/surveys/public/page/survey-page.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The states of the page of a survey: the card of a closed survey and of the
+        thank-you with its round tick (lime only as the accent).
+    @dependencies: survey-theme.css (tokens, .sp-card, .sp-title)
+*/
+
+/*
+    @module: Centred state
+    @description: The thank-you and the closed survey stand in the middle of the space between the
+        fixed header and the footer (a framed page keeps its own height - no centring there).
+    @usage: section.sp-page.sp-page--center > .sp-state-card
+*/
+.sp-page--center {
+  display: flex; flex-direction: column; justify-content: center;
+  min-height: calc(100vh - 72px); min-height: calc(100svh - 72px);
+  padding-top: 96px; padding-bottom: 72px;
+}
+.sp-page--center .sp-state-card { width: 100%; }
+:host-context(.sp-embedded) .sp-page--center { min-height: 0; padding-top: 4px; padding-bottom: 8px; }
+
+/*
+    @module: States
+    @description: Closed / sent: a card with the title of the survey above the heading.
+    @usage: .sp-card.sp-state-card(.sp-done) > p.sp-state-kicker / span.sp-done-mark + h1.sp-title + p.sp-lead
+*/
+.sp-state-card { text-align: center; padding: 40px 28px; }
+.sp-state-card .sp-lead { margin-bottom: 0; }
+.sp-state-card:focus { outline: none; }
+.sp-state-kicker { margin: 0 0 8px; font-size: 0.86rem; color: var(--text-muted); }
+.sp-done-mark {
+  display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; margin-bottom: 14px;
+  border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); background: var(--accent-dim);
+}
+
+/* The badge of the preview of the administration (SurveyPreviewComponent). */
+.sp-preview-badge { margin-bottom: 18px; text-align: center; }
+/* The preview stands alone in the window of the editor - room around the form (a framed page of
+   the site has none). */
+:host-context(.sp-embedded) .sp-page.sp-preview-page { padding: 20px 24px 28px; }
+
+/**
+ * @module survey-page state action
+ * @description The way to the list under the thank-you / the closed survey.
+ * @usage .sp-state-action
+ */
+.sp-state-action { margin-top: 18px; }

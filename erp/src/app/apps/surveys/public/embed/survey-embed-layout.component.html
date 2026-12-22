@@ -1,0 +1,23 @@
+<!--
+    @file: survey-embed-layout.component.html
+    @path: src/app/apps/surveys/public/embed/survey-embed-layout.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Template of the framed survey pages: the page alone (its height measured), or the
+        short notice of the maintenance with its own message.
+    @dependencies: SurveyEmbedLayoutComponent
+-->
+<div class="sp-embed" #content>
+  @if (surveys.maintenance()) {
+    <section class="sp-card sp-embed-maintenance" role="status">
+      <h2 class="sp-card-title">{{ t?.heading }}</h2>
+      <p class="sp-muted">{{ maintenanceMessage || t?.text }}</p>
+      @if (t?.sub_text) {
+        <p class="sp-muted">{{ t?.sub_text }}</p>
+      }
+    </section>
+  } @else {
+    <router-outlet></router-outlet>
+  }
+</div>

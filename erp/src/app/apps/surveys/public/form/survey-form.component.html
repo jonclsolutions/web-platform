@@ -1,0 +1,169 @@
+<!--
+    @file: survey-form.component.html
+    @path: src/app/apps/surveys/public/form/survey-form.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The form of a survey: the head (title, introduction, closing date, the note of the
+        required questions), one part (section) with its questions - each a fieldset with its
+        legend, help, control, range, counter, "clear the choice" and problem -, the anonymity note
+        with the privacy policy, the captcha (a reload when it fails to load; a placeholder in the
+        preview) and Back / Next / Send.
+    @dependencies: SurveyFormComponent
+-->
+<form class="sp-form" (ngSubmit)="isLast ? submit() : next()" novalidate>
+  <header class="sp-form-head">
+    <h1 class="sp-title">{{ survey.title }}</h1>
+    @if (survey.description) { <p class="sp-lead">{{ survey.description }}</p> }
+    @if (closesNote || hasRequired) {
+      <p class="sp-form-notes">
+        @if (closesNote) { <span>{{ closesNote }}</span> }
+        @if (hasRequired) { <span><span class="sp-req" aria-hidden="true">*</span> {{ texts?.['required_note'] }}</span> }
+      </p>
+    }
+  </header>
+
+  @if (section; as part) {
+    <section class="sp-card sp-form-part" tabindex="-1" [attr.aria-labelledby]="part.title ? 'sp-part-title' : null">
+      @if (sections.length > 1) { <p class="sp-progress">{{ progress }}</p> }
+      @if (part.title) { <h2 class="sp-card-title" id="sp-part-title">{{ part.title }}</h2> }
+      @if (part.description) { <p class="sp-part-description">{{ part.description }}</p> }
+
+      @for (question of part.questions; track question.id) {
+        <fieldset class="sp-question" [id]="'sq-' + question.id" tabindex="-1" [class.sp-question--error]="problems[question.id]"
+                  [attr.aria-describedby]="(question.help || rangeHint(question) ? 'sqh-' + question.id + ' ' : '') + (problems[question.id] ? 'sqe-' + question.id : '')"
+                  [attr.aria-invalid]="!!problems[question.id]">
+          <legend class="sp-question-title">
+            {{ question.title }}@if (question.required) { <span class="sp-req" aria-hidden="true"> *</span><span class="sp-sr">({{ texts?.['required_note'] }})</span> }
+          </legend>
+          @if (question.help || rangeHint(question)) {
+            <p class="sp-question-help" [id]="'sqh-' + question.id">
+              @if (question.help) { <span>{{ question.help }}</span> }
+              @if (rangeHint(question)) { <span class="sp-range">{{ rangeHint(question) }}</span> }
+            </p>
+          }
+
+          @switch (question.type) {
+            @case ('short_text') {
+              <input class="sp-input" type="text" [name]="'q' + question.id" [ngModel]="textOf(question)" (ngModelChange)="set(question, $event)"
+                     [maxlength]="maxShort" [placeholder]="texts?.['short_placeholder'] ?? ''" [attr.aria-label]="question.title" [required]="question.required">
+              @if (counter(question)) { <p class="sp-counter" aria-live="polite">{{ counter(question) }}</p> }
+            }
+            @case ('long_text') {
+              <textarea class="sp-input" rows="4" [name]="'q' + question.id" [ngModel]="textOf(question)" (ngModelChange)="set(question, $event)"
+                        [maxlength]="maxLong" [placeholder]="texts?.['short_placeholder'] ?? ''" [attr.aria-label]="question.title" [required]="question.required"></textarea>
+              @if (counter(question)) { <p class="sp-counter" aria-live="polite">{{ counter(question) }}</p> }
+            }
+            @case ('email') {
+              <input class="sp-input" type="email" inputmode="email" autocomplete="email" [name]="'q' + question.id" [ngModel]="textOf(question)"
+                     (ngModelChange)="set(question, $event)" maxlength="254" [placeholder]="texts?.['email_placeholder'] ?? ''" [attr.aria-label]="question.title">
+            }
+            @case ('number') {
+              <input class="sp-input sp-input--short" type="text" inputmode="decimal" [name]="'q' + question.id" [ngModel]="textOf(question)"
+                     (ngModelChange)="set(question, $event)" maxlength="20" [placeholder]="texts?.['number_placeholder'] ?? ''" [attr.aria-label]="question.title">
+            }
+            @case ('date') {
+              <input class="sp-input sp-input--short" type="date" [name]="'q' + question.id" [ngModel]="textOf(question)" [attr.lang]="locale"
+                     [attr.min]="question.range?.min || null" [attr.max]="question.range?.max || null"
+                     (ngModelChange)="set(question, $event)" [attr.aria-label]="question.title">
+            }
+            @case ('scale') {
+              <div class="sp-scale">
+                <!-- all steps in one row (also 0-10 on a phone): the columns of the grid by their number -->
+                <div class="sp-scale-steps" role="radiogroup" [attr.aria-label]="question.title" [style.--sp-steps]="steps(question).length">
+                  @for (step of steps(question); track step) {
+                    <label class="sp-scale-step" [class.sp-scale-step--on]="isChecked(question, step)">
+                      <input type="radio" [name]="'q' + question.id" [checked]="isChecked(question, step)" (change)="set(question, step)">
+                      <span>{{ step }}</span>
+                    </label>
+                  }
+                </div>
+                <!-- the labels of both ends under the steps: the start left, the end right (also on a phone) -->
+                @if (question.scale?.min_label || question.scale?.max_label) {
+                  <div class="sp-scale-ends">
+                    <span class="sp-scale-label">{{ question.scale?.min_label }}</span>
+                    <span class="sp-scale-label">{{ question.scale?.max_label }}</span>
+                  </div>
+                }
+              </div>
+            }
+            @case ('select') {
+              <select class="sp-input" [name]="'q' + question.id" [ngModel]="selectValue(question)" (ngModelChange)="choose(question, $event)" [attr.aria-label]="question.title">
+                <option value="">{{ texts?.['choose'] }}</option>
+                @for (option of question.options; track option.id) { <option [value]="'' + option.id">{{ option.label }}</option> }
+                @if (question.allow_other) { <option [value]="other">{{ texts?.['other'] }}</option> }
+              </select>
+              @if (question.allow_other && isChecked(question, other)) {
+                <input class="sp-input sp-other-input" type="text" [name]="'qo' + question.id" [ngModel]="otherText(question)"
+                       (ngModelChange)="setOther(question, $event)" [maxlength]="maxOther" [placeholder]="texts?.['other_placeholder'] ?? ''"
+                       [attr.aria-label]="texts?.['other_placeholder']">
+              }
+            }
+            @default {
+              <div class="sp-choices">
+                @for (option of question.options; track option.id) {
+                  <label class="sp-choice" [class.sp-choice--on]="isChecked(question, option.id)">
+                    @if (question.type === 'multiple') {
+                      <input type="checkbox" [name]="'q' + question.id + '_' + option.id" [checked]="isChecked(question, option.id)" (change)="toggle(question, option.id)">
+                    } @else {
+                      <input type="radio" [name]="'q' + question.id" [checked]="isChecked(question, option.id)" (change)="set(question, option.id)">
+                    }
+                    <span>{{ option.label }}</span>
+                  </label>
+                }
+                @if (question.allow_other) {
+                  <div class="sp-choice sp-choice--other" [class.sp-choice--on]="isChecked(question, other)">
+                    <label class="sp-choice-other-label">
+                      @if (question.type === 'multiple') {
+                        <input type="checkbox" [name]="'q' + question.id + '_other'" [checked]="isChecked(question, other)" (change)="toggle(question, other)">
+                      } @else {
+                        <input type="radio" [name]="'q' + question.id" [checked]="isChecked(question, other)" (change)="set(question, other)">
+                      }
+                      <span>{{ texts?.['other'] }}</span>
+                    </label>
+                    <input class="sp-input sp-other-input" type="text" [name]="'qo' + question.id" [ngModel]="otherText(question)"
+                           (ngModelChange)="setOther(question, $event)" [maxlength]="maxOther" [placeholder]="texts?.['other_placeholder'] ?? ''"
+                           [attr.aria-label]="texts?.['other_placeholder']">
+                  </div>
+                }
+              </div>
+            }
+          }
+          @if (canClear(question)) {
+            <button type="button" class="sp-clear" (click)="clear(question)">{{ texts?.['clear_choice'] }}</button>
+          }
+          @if (problems[question.id]) { <p class="sp-error" [id]="'sqe-' + question.id" role="alert">{{ problemText(question) }}</p> }
+        </fieldset>
+      }
+    </section>
+  }
+
+  <footer class="sp-form-foot">
+    @if (isLast) {
+      <p class="sp-hint sp-anon">
+        {{ texts?.['anonymous_note'] }}
+        <a class="sp-link" routerLink="/survey/privacy-policy" target="_blank" rel="noopener">{{ texts?.['privacy_link'] }}</a>
+      </p>
+      @if (!preview) {
+        <app-captcha theme="dark" [loadErrorText]="errorTexts?.['captcha_load'] ?? ''" />
+        @if (captcha?.loadFailed()) {
+          <div class="sp-captcha-help">
+            <p class="sp-hint">{{ texts?.['captcha_tip'] }}</p>
+            <button type="button" class="sp-btn sp-btn--ghost" (click)="reloadPage()">{{ texts?.['reload'] }}</button>
+          </div>
+        }
+      } @else {
+        <p class="sp-captcha-placeholder">{{ texts?.['preview_captcha'] }}</p>
+      }
+    }
+    @if (errorKey) { <p class="sp-alert" role="alert">{{ errorTexts?.[errorKey] ?? errorTexts?.['generic'] }}</p> }
+    <div class="sp-form-actions">
+      @if (current > 0) {
+        <button type="button" class="sp-btn sp-btn--ghost" [disabled]="sending" (click)="back()">{{ texts?.['previous'] }}</button>
+      }
+      <button type="submit" class="sp-btn" [disabled]="sending || (isLast && !preview && captcha?.loadFailed())">
+        {{ isLast ? (sending ? texts?.['sending'] : texts?.['submit']) : texts?.['next'] }}
+      </button>
+    </div>
+  </footer>
+</form>

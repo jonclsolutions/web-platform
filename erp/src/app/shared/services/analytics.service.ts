@@ -48,6 +48,16 @@ export class AnalyticsService {
 
   private measurementId: string | null = null;
   private gaLoaded = false;
+
+  /**
+   * @description Whether gtag.js is in this document - then every change of the address (also of
+   *   a single-page navigation) goes to Google Analytics with the whole URL (enhanced measurement
+   *   "page changes based on browser history events"). A page whose address carries a secret
+   *   (a secret link) opens as a new document instead, without the script.
+   */
+  get isLoaded(): boolean {
+    return this.gaLoaded;
+  }
   private initialized = false;
 
   /**

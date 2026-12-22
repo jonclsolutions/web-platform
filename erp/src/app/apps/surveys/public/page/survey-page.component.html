@@ -1,0 +1,61 @@
+<!--
+    @file: survey-page.component.html
+    @path: src/app/apps/surveys/public/page/survey-page.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The page of a survey: the way back to the list (not in a frame, not by a secret
+        link; the thank-you and the closed survey have their own button), the loading, the
+        error with a retry, "not found" with the illustration, the closed survey, the form and the
+        thank-you message (the thank-you and the closed survey in the middle of the page).
+    @dependencies: SurveyPageComponent
+-->
+<section class="sp-page sp-page--narrow" [class.sp-page--center]="state === 'done' || state === 'closed'">
+  @if (!embedded && !viaLink && state !== 'done' && state !== 'closed') {
+    <a class="sp-back" routerLink="/survey">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      {{ t?.back }}
+    </a>
+  }
+  @switch (state) {
+    @case ('loading') {
+      <div class="sp-spinner" role="status"><span class="sp-sr">{{ t?.loading }}</span></div>
+    }
+    @case ('error') {
+      <p class="sp-alert" role="alert">{{ t?.error }}</p>
+      <p><button type="button" class="sp-btn sp-btn--ghost" (click)="retry()">{{ t?.retry }}</button></p>
+    }
+    @case ('not_found') {
+      <div class="sp-missing">
+        <img class="sp-missing-art" src="assets/images/icons/404-error.svg" alt="" aria-hidden="true" width="300" height="225" decoding="async">
+        <h1 class="sp-title">{{ t?.not_found_heading }}</h1>
+        <p class="sp-lead">{{ t?.not_found_text }}</p>
+        @if (!embedded && !viaLink) { <a class="sp-btn" routerLink="/survey">{{ t?.back }}</a> }
+      </div>
+    }
+    @case ('closed') {
+      <div class="sp-card sp-state-card" role="status">
+        @if (survey?.title) { <p class="sp-state-kicker">{{ survey?.title }}</p> }
+        <h1 class="sp-title">{{ t?.closed_heading }}</h1>
+        <p class="sp-lead">{{ closedWhileFilling ? t?.closed_while_filling : t?.closed_text }}</p>
+        @if (!embedded && !viaLink) { <a class="sp-btn sp-btn--ghost sp-state-action" routerLink="/survey">{{ t?.back }}</a> }
+      </div>
+    }
+    @case ('done') {
+      <div class="sp-card sp-state-card sp-done" tabindex="-1" role="status">
+        <span class="sp-done-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+        <h1 class="sp-title">{{ t?.thank_you_heading }}</h1>
+        <p class="sp-lead">{{ thankYou || t?.thank_you_default }}</p>
+        @if (!embedded && !viaLink) { <a class="sp-btn sp-btn--ghost sp-state-action" routerLink="/survey">{{ t?.back }}</a> }
+      </div>
+    }
+    @case ('open') {
+      @if (survey) {
+        <app-survey-form [survey]="survey" [texts]="t" [errorTexts]="errors" [sending]="sending" [storageKey]="storageKey"
+                         [errorKey]="errorKey" [serverProblems]="problems" (send)="send($event)" />
+      }
+    }
+  }
+</section>

@@ -28,6 +28,7 @@ return [
         App\Apps\JsCreator\JsCreatorApp::class,
         App\Apps\JsServers\JsServersApp::class,
         App\Apps\Booking\BookingApp::class,
+        App\Apps\Surveys\SurveysApp::class,
     ],
 
     'enabled' => [

@@ -1,0 +1,38 @@
+<!--
+    @file: survey-list.component.html
+    @path: src/app/apps/surveys/public/list/survey-list.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The list of the open public surveys: heading and lead, the cards, the empty state,
+        the error with a retry.
+    @dependencies: SurveyListComponent
+-->
+<section class="sp-page">
+  <h1 class="sp-title">{{ t?.heading }}</h1>
+  <p class="sp-lead">{{ t?.lead }}</p>
+  @if (items === null) {
+    <div class="sp-spinner" role="status"><span class="sp-sr">{{ t?.loading }}</span></div>
+  } @else {
+    @if (failed) {
+      <p class="sp-alert" role="alert">{{ t?.error }}</p>
+      <p><button type="button" class="sp-btn sp-btn--ghost" (click)="retry()">{{ t?.retry }}</button></p>
+    } @else if (!items.length) {
+      <p class="sp-card sp-muted sp-empty">{{ t?.empty }}</p>
+    } @else {
+      <ul class="sl-grid">
+        @for (survey of items; track survey.slug) {
+          <li class="sp-card sl-card">
+            <h2 class="sp-card-title">{{ survey.title }}</h2>
+            @if (survey.description) { <p class="sl-text">{{ survey.description }}</p> }
+            <p class="sl-meta">
+              <span>{{ questions(survey) }}</span>
+              @if (closes(survey)) { <span>{{ closes(survey) }}</span> }
+            </p>
+            <a class="sp-btn sl-open" [routerLink]="['/survey', survey.slug]">{{ t?.open }}</a>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

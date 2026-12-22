@@ -50,7 +50,7 @@ tests/unit_tests/
 ```
 
 Specy `core/` a `shared/` běží jen s `erp/run_all_erp.sh` (a `run_all.sh`). Sady bez vlastního
-skriptu (např. `Booking`) pustíš přes `cd api && php artisan test --testsuite Booking`.
+skriptu (např. `Booking`, `Surveys`) pustíš přes `cd api && php artisan test --testsuite Booking`.
 
 Každý runner erp kontroluje i **hranice aplikací** (sada reportu „Application boundaries“): žádný
 soubor `erp/src/app/apps/<app>/` neimportuje soubor jiné aplikace (aplikace se ptá registru,

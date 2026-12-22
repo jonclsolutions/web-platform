@@ -149,6 +149,12 @@ export class TableBuilderComponent implements OnDestroy, OnChanges {
    */
   @Input() bulkDeleteEnabled: boolean = false;
   /**
+   * @description Why the API may keep some of the selected records (the page knows its rule, e.g.
+   *   "an open survey with responses is deleted only after closing") - added to the message of a
+   *   bulk deletion that kept some ('' = only the generic message).
+   */
+  @Input() bulkSkipHint: string = '';
+  /**
    * Rows open the record popup (2026-11): a click on a row (or Enter on a focused row) emits
    * `rowOpened`; the row button columns are not shown - their actions are in the footer of the
    * popup (`recordActions()`), with the same permission / `visibleWhen` rules. Off by default.
@@ -231,6 +237,15 @@ export class TableBuilderComponent implements OnDestroy, OnChanges {
   public readonly i18n = inject(AdminLocalizationService);
   public get strings(): any { return this.i18n.getMergedSection('table-builder'); }
   public t(key: string): string { return this.i18n.getValue(`table-builder.${key}`); }
+
+  /**
+   * @description A message of a bulk deletion with the reason of the page why records were kept.
+   * @param message The generic message.
+   * @returns The message, then the hint as its own paragraph (when the page gives one).
+   */
+  private withSkipHint(message: string): string {
+    return this.bulkSkipHint ? `${message}\n\n${this.bulkSkipHint}` : message;
+  }
 
   private processingItemIds = new Set<any>();
   private destroy$ = new Subject<void>();
@@ -748,16 +763,16 @@ get importEnumHints(): ImportEnumHint[] {
       } else if (res.deleted_count === 0) {
         this.alertDialogService.open(
           this.t('bulk_delete_fail_title'),
-          this.t('bulk_delete_fail_message').replace('{requested}', String(res.requested)),
+          this.withSkipHint(this.t('bulk_delete_fail_message').replace('{requested}', String(res.requested))),
           'danger'
         );
       } else {
         this.alertDialogService.open(
           this.t('bulk_delete_partial_title'),
-          this.t('bulk_delete_partial_message')
+          this.withSkipHint(this.t('bulk_delete_partial_message')
             .replace('{deleted}', String(res.deleted_count))
             .replace('{requested}', String(res.requested))
-            .replace('{skipped}', String(res.skipped_count)),
+            .replace('{skipped}', String(res.skipped_count))),
           'warning'
         );
       }

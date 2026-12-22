@@ -1,0 +1,23 @@
+/*
+    @file: survey-list.component.css
+    @path: src/app/apps/surveys/public/list/survey-list.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The list of the open public surveys - a grid of cards (one column on a phone).
+    @dependencies: survey-theme.css (tokens, .sp-card)
+*/
+
+/*
+    @module: Cards
+    @description: A card per survey: title, introduction, the questions / closing, the button.
+    @usage: ul.sl-grid > li.sp-card.sl-card > h2 + p.sl-text + p.sl-meta + a.sp-btn
+*/
+.sl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.sl-card { display: flex; flex-direction: column; gap: 10px; }
+.sl-card + .sl-card { margin-top: 0; }
+.sl-card .sp-card-title { margin: 0; }
+.sl-text { margin: 0; color: var(--text-muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sl-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: auto 0 4px; font-size: 0.84rem; color: var(--text-muted); }
+.sl-open { align-self: flex-start; }
+.sp-empty { margin: 0; }
