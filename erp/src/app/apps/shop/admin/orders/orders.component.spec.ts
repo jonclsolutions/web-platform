@@ -7,7 +7,7 @@
  * @description Unit tests of OrdersComponent and orders.config.ts – e-shop orders: translated
  *   configuration, toolbar and tabs (all / pending tasks / trash) by permission, lookups
  *   (products, variants, payment / shipping methods, coupons), order details and status timeline,
- *   the order form (items, coupon rules, totals with discount, shipping and payment fee, VAT
+ *   the order form (items, coupon rules, totals with discount and shipping, VAT
  *   summary), validation and the payload for create / update.
  * @dependencies
  * - src/testing/admin-test-helpers.ts (all admin doubles), LoadingService (real, spied on)
@@ -28,11 +28,10 @@ describe('OrdersComponent', () => {
   let component: OrdersComponent;
 
   const dh = () => ctx.dataHandler as any;
-  const day = 24 * 3600 * 1000;
-  const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * day).toISOString();
   const products = [
-    { id: 1, name: 'Pixel', variants: [{ id: 11, variant_name: '128 GB', price_with_vat: 500, vat_rate: 21 }, { id: 12, variant_name: '256 GB', price_with_vat: 600, vat_rate: 21 }] },
-    { id: 2, name: 'Kabel', variants: [] }, { id: 3, name: 'Obal' }
+    { id: 1, name: 'Pixel', prices: { price_eur_with_vat: '450.00', vat_rate: '12.00' },
+      variants: [{ id: 11, variant_name: '128 GB', prices: { price_eur_with_vat: 500, vat_rate: 21 } }, { id: 12, variant_name: '256 GB', prices: null }] },
+    { id: 2, name: 'Kabel', variants: [], prices: { price_eur_with_vat: '9.90', vat_rate: '0.00' } }, { id: 3, name: 'Obal' }
   ];
   const payments = [{ id: 1, name: 'Dobírka', price: 2 }, { id: 2, name: 'Převod', price: 0 }];
   const shippings = [{ id: 1, name: 'PPL', base_price: 5 }];
@@ -46,6 +45,11 @@ describe('OrdersComponent', () => {
       url.startsWith('shop/products') ? products : url.startsWith('shop/payment_methods') ? payments
         : url.startsWith('shop/shipping_methods') ? shippings : url.startsWith('shop/coupons') ? coupons : []));
   };
+  /** Answers of the API: the price of the form (shop/orders/quote) and everything else. */
+  let quote: any;
+  const saved = () => dh().post.calls.allArgs().filter(([url]: [string]) => url !== 'shop/orders/quote');
+  const quoted = () => dh().post.calls.allArgs().filter(([url]: [string]) => url === 'shop/orders/quote').map(([, body]: [string, any]) => body);
+  const answerSaves = (answer: any) => dh().post.and.callFake((url: string) => url === 'shop/orders/quote' ? of(quote) : answer);
   /** A valid order for the form. */
   const order = (): any => ({
     email: 'a@b.cz', first_name: 'Jan', last_name: 'Novák', phone: '777', company: '', status: 'pending', payment_status: 'unpaid',
@@ -57,6 +61,8 @@ describe('OrdersComponent', () => {
   beforeEach(async () => {
     ctx = createAdminTestContext();
     lookups();
+    quote = { totals: { total_amount: 200, discount_amount: 20, shipping_amount: 5, payment_fee: 2, tax_amount: 32.45, final_amount: 187 }, vat: [{ rate: 21, base: 154.55, vat: 32.45 }], coupon_problem: null };
+    answerSaves(of({}));
     await TestBed.configureTestingModule({ imports: [OrdersComponent], providers: ctx.providers }).compileComponents();
     spyOn(TestBed.inject(LoadingService), 'show');
     spyOn(TestBed.inject(LoadingService), 'hide');
@@ -83,7 +89,7 @@ describe('OrdersComponent', () => {
       // the states by their names in the history of an order (issue #82, audit #5)
       expect(component.historyOptions).toEqual({ status: component.statusOptions, payment_status: component.paymentStatusOptions });
       expect((component.filterColumns.find(f => f.key === 'payment_status') as any).options).toBe(component.paymentStatusOptions);
-      expect(component.graphColumns.map(g => g.key)).toEqual(['status', 'payment_status']);
+      expect(component.graphColumns.map(g => g.key)).toEqual(['status', 'payment_status', 'currency']);
       expect(component.orderColumns.length).toBeGreaterThan(0);
       expect(component.trashOrderColumns.length).toBeGreaterThan(0);
       expect(component.t('btn_edit')).toBe('shop-orders.btn_edit');
@@ -187,7 +193,7 @@ describe('OrdersComponent', () => {
      * @description Toolbar actions call their handlers; nothing runs while an order is loading.
      * @input  handleToolbarAction(each action) with an activeTable spy; then while processing
      * @output filter panel toggled; create form open; graph builder open; e-mail template editor
-     *   open (28 labels: withdrawal text multiline without sample, reminder / cancellation texts
+     *   open (38 labels: withdrawal text multiline without sample, reminder / cancellation / withdrawal texts
      *   outside the preview with their section) and closed; export on the
      *   table; no import; ignored while processing
      */
@@ -199,10 +205,11 @@ describe('OrdersComponent', () => {
       expect(component.showOrderForm).toBeTrue();
       expect(component.showGraphBuilder).toBeTrue();
       expect(component.showEmailTemplateModal).toBeTrue();
-      expect(component.emailTemplateRows.length).toBe(28);
+      expect(component.emailTemplateRows.length).toBe(38);
       expect(component.emailTemplateRows.find(r => r.key === 'reminder_subject')).toEqual({ key: 'reminder_subject', sample: '', preview: false, section: 'email_tpl_section_unpaid' });
       expect(component.emailTemplateRows.filter(r => r.preview === false).map(r => r.key))
-        .toEqual(['payment_details_header', 'reminder_subject', 'label_pay_by', 'reminder_intro', 'canceled_subject', 'canceled_intro']);
+        .toEqual(['payment_details_header', 'reminder_subject', 'label_pay_by', 'reminder_intro', 'canceled_subject', 'canceled_intro',
+          'withdrawal_link', 'withdrawal_subject', 'withdrawal_intro', 'withdrawal_statement', 'label_withdrawal_scope', 'withdrawal_scope_all', 'label_withdrawal_name', 'label_withdrawal_sent_at']);
       expect(component.emailTemplateRows.find(r => r.key === 'label_company_ids')?.sample).toBe('12345678 / CZ12345678');
       expect(component.emailTemplateRows.find(r => r.key === 'withdrawal_info')).toEqual({ key: 'withdrawal_info', sample: '', multiline: true, section: 'email_tpl_section_contract' });
       component.closeEmailTemplateEditor();
@@ -219,10 +226,10 @@ describe('OrdersComponent', () => {
 
   describe('lookups and details', () => {
     /**
-     * @description Init loads orders newest first and every lookup; variants are flattened with their product.
+     * @description Init loads orders newest first and every lookup; a product with variants is offered by its variants.
      * @input  ngOnInit()
      * @output getPaginatedData('shop/orders', …) exactly twice (active + trash, finding #18) sorted by
-     *   created_at desc; products 3; variants 2 with product_id 1 / product_name 'Pixel'; payment, shipping, coupons loaded
+     *   created_at desc; products 3; 4 choices of the line from one request; payment, shipping, coupons loaded
      */
     it('loads orders and lookups', fakeAsync(() => {
       loadLookups();
@@ -232,7 +239,8 @@ describe('OrdersComponent', () => {
       orderCalls.forEach(a => expect(a[3]).toEqual(jasmine.objectContaining({ sort_by: 'created_at', sort_direction: 'desc' })));
       expect(component.filters).toEqual({ sort_by: 'created_at', sort_direction: 'desc' });
       expect(component.products.length).toBe(3);
-      expect(component.variants.map(v => [v.id, v.product_id, v.product_name])).toEqual([[11, 1, 'Pixel'], [12, 1, 'Pixel']]);
+      expect(component.itemChoices.map(c => [c.key, c.label])).toEqual([['v11', 'Pixel - 128 GB'], ['v12', 'Pixel - 256 GB'], ['p2', 'Kabel'], ['p3', 'Obal']]);
+      expect(dh().getCollection.calls.allArgs().filter((a: any[]) => a[0].startsWith('shop/products')).length).toBe(1);
       expect([component.paymentMethods.length, component.shippingMethods.length, component.coupons.length]).toEqual([2, 1, 3]);
       discardPeriodicTasks();
     }));
@@ -240,13 +248,13 @@ describe('OrdersComponent', () => {
     /**
      * @description Failing lookups are only logged.
      * @input  every lookup request fails
-     * @output console.error called 5 times; lists empty
+     * @output console.error called 4 times; lists empty
      */
     it('logs failing lookups', fakeAsync(() => {
       dh().getCollection.and.returnValue(throwError(() => new Error('x')));
       const err = spyOn(console, 'error');
       loadLookups();
-      expect(err).toHaveBeenCalledTimes(5);
+      expect(err).toHaveBeenCalledTimes(4);
       expect(component.coupons).toEqual([]);
       discardPeriodicTasks();
     }));
@@ -316,6 +324,24 @@ describe('OrdersComponent', () => {
     });
 
     /**
+     * @description Whoever edits an order has to know that the buyer withdrew from the contract.
+     * @input  an order with withdrawal_at; an order without it
+     * @output the notice with the link to the withdrawals; no notice
+     */
+    it('warns about a withdrawal from the contract', fakeAsync(() => {
+      loadLookups();
+      const notice = () => { fixture.detectChanges(); return document.querySelector('.withdrawal-notice'); };
+      dh().getOne.and.returnValue(of({ id: 4, items: [], withdrawal_at: '2026-12-24T10:00:00Z' }));
+      component.openEditOrderForm({ id: 4 } as any);
+      expect(notice()?.textContent).toContain('shop-orders.label_withdrawal_at');
+      expect(notice()?.querySelector('a')?.getAttribute('href')).toBe('/admin/shop/withdrawals');
+      dh().getOne.and.returnValue(of({ id: 5, items: [] }));
+      component.openEditOrderForm({ id: 5 } as any);
+      expect(notice()).toBeNull();
+      discardPeriodicTasks();
+    }));
+
+    /**
      * @description Editing loads the full order and copies the order's own contact (snapshot, findings #22 / #23)
      *   into the form - the customer record only for orders without one; failures show an error.
      * @input  handleEditFormOpened({ id: 4 }, click) with contact + different customer; order with customer only;
@@ -357,7 +383,7 @@ describe('OrdersComponent', () => {
     /**
      * @description Items are added with defaults; saved items are marked for deletion, new ones removed; quantity / price update the line total.
      * @input  no order; order without items → addOrderItem(); delete saved and new item; cancelled delete; quantity 3 × price 10
-     * @output nothing without order; item vat 21 quantity 1; saved _delete; new removed; cancel keeps; total_price 30 and totals recomputed
+     * @output nothing without order; item vat 21 quantity 1; saved _delete; new removed; cancel keeps; total_price 30 and the price asked for again
      */
     it('edits order items', async () => {
       component.addOrderItem();
@@ -379,129 +405,134 @@ describe('OrdersComponent', () => {
       item.unit_price = 10;
       component.onItemQuantityChange(item);
       expect(item.total_price).toBe(30);
-      expect(component.editingOrder!.total_amount).toBe(30);
       item.unit_price = 20;
       component.onItemPriceChange(item);
       expect(item.total_price).toBe(60);
     });
 
     /**
-     * @description Choosing a variant fills product, name, price and VAT of the item; unknown variants change nothing.
-     * @input  variants loaded; item quantity 2 with variant '11'; variant without product name; unknown variant 99
-     * @output product_id 1, product_name 'Pixel', variant '128 GB', unit_price 500, total 1000; name falls back to the variant name; unchanged for 99
+     * @description Choosing a product or a variant fills the line: name, price with VAT, VAT rate (also
+     *   0 %); a variant without its own price has the price of its product; an unknown key changes
+     *   nothing (shop audit 2026-12-24, O-03, O-04).
+     * @input  item quantity 2: 'v11' (own price), 'v12' (price of the product), 'p2' (0 % VAT), 'p3' (no price), 'x', ''
+     * @output Pixel 128 GB 500 / 21 total 1000; 256 GB 450; Kabel without variant 9.9 / 0; 0; unchanged
      */
-    it('fills an item from the chosen variant', fakeAsync(() => {
+    it('fills an item from the chosen product or variant', fakeAsync(() => {
       loadLookups();
       component.editingOrder = { ...order(), items: [] };
-      const item: any = { product_variant_id: '11', quantity: 2 };
-      component.onVariantSelected(item, 0);
-      expect([item.product_id, item.product_name, item.variant_name, item.unit_price, item.vat_rate, item.total_price]).toEqual([1, 'Pixel', '128 GB', 500, 21, 1000]);
-      component.variants = [{ id: 20, variant_name: 'Solo', product_id: 2, price_with_vat: 1, vat_rate: 10 } as any, { id: 21, product_id: 2, price_with_vat: 1, vat_rate: 10 } as any];
-      const solo: any = { product_variant_id: 20, quantity: 1 };
-      component.onVariantSelected(solo, 0);
-      expect(solo.product_name).toBe('Solo');
-      const bare: any = { product_variant_id: 21, quantity: 1 };
-      component.onVariantSelected(bare, 0);
-      expect(bare.product_name).toBe('');
-      const none: any = { product_variant_id: 99, quantity: 1 };
-      component.onVariantSelected(none, 0);
-      expect(none.product_id).toBeUndefined();
+      const item: any = { quantity: 2 };
+      const choose = (key: string) => {
+        component.onItemSelected(item, key);
+        return [component.itemKey(item), item.product_id, item.product_name, item.variant_name, item.unit_price, item.vat_rate, item.total_price];
+      };
+      expect(choose('v11')).toEqual(['v11', 1, 'Pixel', '128 GB', 500, 21, 1000]);
+      expect(choose('v12')).toEqual(['v12', 1, 'Pixel', '256 GB', 450, 12, 900]);
+      expect(choose('p2')).toEqual(['p2', 2, 'Kabel', '', 9.9, 0, 19.8]);
+      expect(choose('p3')).toEqual(['p3', 3, 'Obal', '', 0, 21, 0]);
+      const before = { ...item };
+      choose('x');
+      choose('');
+      expect(item).toEqual(before);
+      discardPeriodicTasks();
+    }));
+
+    /**
+     * @description The select of a stored line shows its product also when it is no longer offered.
+     * @input  offered product; deleted product 77 with a variant name; line without a product
+     * @output the offered choices; its own choice first ('Starý - L'); the offered choices
+     */
+    it('offers the stored product of a line', fakeAsync(() => {
+      loadLookups();
+      expect(component.choicesOf({ product_id: 2 } as any)).toBe(component.itemChoices);
+      expect(component.choicesOf({} as any)).toBe(component.itemChoices);
+      const own = component.choicesOf({ product_id: 77, product_variant_id: 78, product_name: 'Starý', variant_name: 'L', unit_price: 5, vat_rate: 21 } as any);
+      expect([own.length, own[0].key, own[0].label]).toEqual([component.itemChoices.length + 1, 'v78', 'Starý - L']);
+      expect(component.choicesOf({ product_id: 77, product_name: 'Starý' } as any)[0]).toEqual(jasmine.objectContaining({ key: 'p77', label: 'Starý', product_variant_id: null, variant_name: '' }));
       discardPeriodicTasks();
     }));
   });
 
   describe('coupons and totals', () => {
     /**
-     * @description Coupon rules: active, started, not expired, usage left, minimum order amount.
-     * @input  null; inactive; valid_from_at tomorrow; valid_until_at yesterday; usage 5/5; min 1000 for total 100; valid coupon with limits
-     * @output valid; coupon_error_inactive / _not_started / _expired / _exhausted / _min_amount (with amount); valid
+     * @description The amounts of the form come from the API, which prices it like saving; the lines marked for
+     *   deletion are left out (shop audit 2026-12-24, O-01).
+     * @input  no order; order 4 with a stored line 7, a new and a deleted line
+     * @output nothing asked; body with order_id, methods, coupon and 2 lines; amounts, fee and VAT in the form
      */
-    it('validates coupons', () => {
-      ctx.i18n.getValue.and.callFake((p: string) => (p === 'shop-orders.coupon_error_min_amount' ? 'min {amount}' : p));
-      const c = (extra: any) => ({ id: 1, code: 'X', discount_type: 'fixed', discount_value: 1, is_active: true, ...extra });
-      expect(component.validateCouponRealtime(null as any, 0)).toEqual({ valid: true });
-      expect(component.validateCouponRealtime(c({ is_active: false }), 0).error).toBe('shop-orders.coupon_error_inactive');
-      expect(component.validateCouponRealtime(c({ valid_from_at: iso(1) }), 0).error).toBe('shop-orders.coupon_error_not_started');
-      expect(component.validateCouponRealtime(c({ valid_until_at: iso(-1) }), 0).error).toBe('shop-orders.coupon_error_expired');
-      expect(component.validateCouponRealtime(c({ max_usage: 5, usage_count: 5 }), 0).error).toBe('shop-orders.coupon_error_exhausted');
-      expect(component.validateCouponRealtime(c({ min_order_amount: '1000' }), 100).error).toBe(`min ${component.formatCurrency(1000)}`);
-      expect(component.validateCouponRealtime(c({ valid_from_at: iso(-1), valid_until_at: iso(1), max_usage: 5, min_order_amount: 50 }), 100)).toEqual({ valid: true });
-      expect(component.validateCouponRealtime(c({ max_usage: 1 }), 0)).toEqual({ valid: true });
-    });
-
-    /**
-     * @description The last day of a coupon counts as a whole (audit 2026-12-03, 2nd round R1): the
-     *   check reads the moments, never the day "valid_until" (as a Date it would be midnight UTC, so
-     *   the coupon would end hours early); the end is compared by whole seconds like the server.
-     * @input  valid_until = today's day with valid_until_at in an hour; a day in the past without
-     *   moments; valid_until_at = the current second (.000Z) with the clock at .900 of it
-     * @output valid; valid (the server decides); valid
-     */
-    it('checks coupons by their moments, the last day as a whole', () => {
-      const today = new Date().toISOString().slice(0, 10);
-      const c = (extra: any) => ({ id: 1, code: 'X', discount_type: 'fixed', discount_value: 1, is_active: true, ...extra });
-      expect(component.validateCouponRealtime(c({ valid_from: today, valid_until: today, valid_until_at: iso(1 / 24) }), 0)).toEqual({ valid: true });
-      expect(component.validateCouponRealtime(c({ valid_from: '2999-01-01', valid_until: '2000-01-01' }), 0)).toEqual({ valid: true });
-      const second = Math.floor(Date.now() / 1000) * 1000 + 3_600_000;
-      spyOn(Date, 'now').and.returnValue(second + 900);
-      expect(component.validateCouponRealtime(c({ valid_until_at: new Date(second).toISOString() }), 0)).toEqual({ valid: true });
-    });
-
-    /**
-     * @description Totals: items (deleted ones left out), percent / fixed discount capped at the subtotal, shipping and payment fee.
-     * @input  items 2 × 100 + deleted; coupon P10; F50 with subtotal 20; invalid OFF; unknown coupon id; no coupon
-     * @output total 200, discount 20, shipping 5, final 187; fixed capped at 20; invalid → 0 and validation false; unknown → 0; none → valid
-     */
-    it('recalculates the totals', fakeAsync(() => {
+    it('takes the amounts from the API', () => {
+      component.ngOnInit();
       component.recalculateTotals();
-      loadLookups();
-      component.editingOrder = { ...order(), coupon_id: 1 };
-      component.editingOrder!.items.push({ quantity: 5, unit_price: 5, _delete: true } as any);
-      component.recalculateTotals();
-      expect([component.editingOrder!.total_amount, component.editingOrder!.discount_amount, component.editingOrder!.shipping_amount, component.editingOrder!.final_amount]).toEqual([200, 20, 5, 187]);
-      component.editingOrder!.items = [{ quantity: 1, unit_price: 20 } as any];
-      component.editingOrder!.coupon_id = 2;
-      component.recalculateTotals();
-      expect(component.editingOrder!.discount_amount).toBe(20);
-      component.editingOrder!.coupon_id = 3;
-      component.recalculateTotals();
-      expect(component.editingOrder!.discount_amount).toBe(0);
-      expect(component.couponValidation.valid).toBeFalse();
-      expect(component.getCouponValidationClass()).toBe('is-invalid');
-      component.editingOrder!.coupon_id = 99;
-      component.recalculateTotals();
-      expect(component.editingOrder!.discount_amount).toBe(0);
-      component.editingOrder!.coupon_id = null;
-      component.editingOrder!.items = undefined as any;
-      component.recalculateTotals();
-      expect(component.couponValidation).toEqual({ valid: true });
-      expect(component.editingOrder!.total_amount).toBe(0);
-      component.editingOrder!.items = [{} as any];
-      component.recalculateTotals();
-      expect(component.editingOrder!.total_amount).toBe(0);
-      discardPeriodicTasks();
-    }));
-
-    /**
-     * @description The VAT summary splits the discounted total into base and VAT per rate.
-     * @input  no order; items 121 @21 % + 110 @10 % + item without rate (21 %) 0; discount 23.1; no items (totals recalculated); missing discount
-     * @output zeros; base + VAT groups 21 / 10 summing to 207.9; no items → base 0 and factor 1; missing discount → full total
-     */
-    it('computes the VAT summary', () => {
-      expect(component.calculateSummaryTotals()).toEqual({ baseAmount: 0, vatGroups: [], withVat: 0 });
-      component.editingOrder = { ...order(), discount_amount: 23.1, items: [
-        { quantity: 1, unit_price: 121, vat_rate: 21 }, { quantity: 1, unit_price: 110, vat_rate: 10 }, { quantity: 0, unit_price: 0 }, { quantity: 9, unit_price: 9, _delete: true }
+      expect(quoted()).toEqual([]);
+      component.editingOrder = { ...order(), id: 4, coupon_id: '1' as any, items: [
+        { id: 7, product_id: 1, product_variant_id: 11, quantity: 2, unit_price: 100, vat_rate: 21 } as any, { product_id: '2', quantity: '1', unit_price: '9.9' } as any, { id: 8, quantity: 5, unit_price: 5, _delete: true } as any
       ] };
-      const s = component.calculateSummaryTotals();
-      expect(s.withVat).toBeCloseTo(207.9, 5);
-      expect(s.vatGroups.map(g => g.rate)).toEqual([10, 21]);
-      expect(s.baseAmount + s.vatGroups.reduce((a, g) => a + g.amount, 0)).toBeCloseTo(207.9, 5);
-      component.editingOrder!.items = [];
       component.recalculateTotals();
-      expect(component.calculateSummaryTotals()).toEqual({ baseAmount: 0, vatGroups: [], withVat: 0 });
-      component.editingOrder!.discount_amount = undefined as any;
-      component.editingOrder!.items = [{ quantity: 1, unit_price: 100, vat_rate: 0 } as any];
-      expect(component.calculateSummaryTotals().withVat).toBe(100);
+      expect(quoted()).toEqual([{ order_id: 4, currency: null, shipping_country: component.editingOrder!.shipping_country || null, shipping_method_id: 1, payment_method_id: 1, coupon_id: 1, items: [
+        { id: 7, product_id: 1, product_variant_id: 11, quantity: 2, unit_price: 100, vat_rate: 21 },
+        { id: null, product_id: 2, product_variant_id: null, quantity: 1, unit_price: 9.9, vat_rate: 21 }
+      ] }]);
+      expect(component.editingOrder).toEqual(jasmine.objectContaining({ total_amount: 200, discount_amount: 20, shipping_amount: 5, payment_fee: 2, final_amount: 187 }));
+      expect([component.vat, component.baseAmount()]).toEqual([quote.vat, 154.55]);
+      expect(component.couponValidation).toEqual({ valid: true });
+    });
+
+    /**
+     * @description A new order starts in the default currency; another one reprices its goods, methods and coupons are
+     *   shown in it and what has no price in it says so.
+     * @input  product 2 with 9.9 EUR / 250 CZK, variant 12 without prices; new order, line of the product 2, currency CZK
+     * @output EUR; line 250, amounts in CZK; "no price" for a method without CZK; unpriced choice; body of the quote in CZK
+     */
+    it('prices a new order in another currency', () => {
+      component.ngOnInit();
+      component.products = [{ id: 2, name: 'Kabel', variants: [], prices: { price_eur_with_vat: '9.90', vat_rate: '21', currency_prices: { CZK: 250 } } }, { id: 3, name: 'Obal' }] as any;
+      component.handleCreateFormOpened();
+      expect(component.orderCurrency).toBe('EUR');
+      const line: any = { quantity: 2 };
+      component.editingOrder!.items = [line];
+      component.onItemSelected(line, 'p2');
+      expect(line.unit_price).toBe(9.9);
+      component.editingOrder!.currency = 'CZK';
+      component.onCurrencyChange();
+      expect([line.unit_price, line.total_price]).toEqual([250, 500]);
+      expect(component.itemChoices.map(c => c.unpriced)).toEqual([false, true]);
+      expect(component.moneyOf(5, { CZK: { base_price: 99 } }, 'base_price')).toBe(component.formatCurrency(99));
+      expect(component.moneyOf(5, {}, 'base_price')).toContain('no_price_in');
+      expect((quoted().at(-1) as any).currency).toBe('CZK');
+    });
+
+    /**
+     * @description A coupon that cannot be used says why; a failing price leaves the last amounts.
+     * @input  coupon_problem min_amount 1000; then a failing request
+     * @output 'min 1 000,00 €', class is-invalid; the amounts stay
+     */
+    it('says why a coupon cannot be used', () => {
+      ctx.i18n.getValue.and.callFake((p: string) => (p === 'shop-orders.coupon_error_min_amount' ? 'min {amount}' : p));
+      component.ngOnInit();
+      quote = { ...quote, coupon_problem: { reason: 'min_amount', min_order_amount: 1000 } };
+      component.editingOrder = { ...order(), coupon_id: 1 };
+      component.recalculateTotals();
+      expect(component.couponValidation).toEqual({ valid: false, error: `min ${component.formatCurrency(1000)}` });
+      expect(component.getCouponValidationClass()).toBe('is-invalid');
+      dh().post.and.returnValue(throwError(() => new Error('x')));
+      component.recalculateTotals();
+      expect(component.editingOrder!.final_amount).toBe(187);
+    });
+
+    /**
+     * @description The pickup point is asked for with a method that needs it, and shown when the order has one.
+     * @input  no order; method 1 without / with requires_pickup_point; an order with a point
+     * @output false; false; true; true
+     */
+    it('knows when a pickup point belongs to the order', () => {
+      expect(component.hasPickupPoint()).toBeFalse();
+      component.shippingMethods = shippings as any;
+      component.editingOrder = order();
+      expect(component.hasPickupPoint()).toBeFalse();
+      component.shippingMethods = [{ ...shippings[0], requires_pickup_point: true } as any];
+      expect(component.hasPickupPoint()).toBeTrue();
+      component.shippingMethods = [];
+      component.editingOrder!.pickup_point = 'Z-BOX';
+      expect(component.hasPickupPoint()).toBeTrue();
     });
 
     /**
@@ -512,9 +543,6 @@ describe('OrdersComponent', () => {
     it('resolves names, prices and coupon labels', fakeAsync(() => {
       loadLookups();
       expect([component.getCouponCode(1), component.getCouponCode(99), component.getCouponCode(null)]).toEqual(['P10', 'N/A', '-']);
-      expect([component.getPaymentMethodName('1'), component.getPaymentMethodName(9), component.getPaymentMethodName(0)]).toEqual(['Dobírka', 'N/A', '-']);
-      expect([component.getPaymentMethodPrice(1), component.getPaymentMethodPrice(9), component.getPaymentMethodPrice(null)]).toEqual([2, 0, 0]);
-      expect([component.getShippingMethodPrice(1), component.getShippingMethodPrice(9), component.getShippingMethodPrice('0')]).toEqual([5, 0, 0]);
       expect(component.getCouponDisplayValue(coupons[0])).toBe('-10%');
       expect(component.getCouponDisplayValue(2)).toBe(`-${component.formatCurrency(50)}`);
       expect([component.getCouponDisplayValue(99), component.getCouponDisplayValue(null)]).toEqual(['', '']);
@@ -554,14 +582,16 @@ describe('OrdersComponent', () => {
         [{ email: '' }, 'validation_email_required'], [{ first_name: '' }, 'validation_name_required'], [{ last_name: '' }, 'validation_name_required'],
         [{ phone: '' }, 'validation_phone_required'], [{ payment_method_id: 0 }, 'validation_payment_method_required'],
         [{ shipping_method_id: 0 }, 'validation_shipping_method_required'], [{ items: undefined }, 'validation_items_required'],
-        [{ items: [{ _delete: true }] }, 'validation_items_required'], [{ shipping_address: '' }, 'validation_address_required'],
+        [{ items: [{ _delete: true }] }, 'validation_items_required'], [{ items: [{ product_id: 0, quantity: 1, unit_price: 1 }] }, 'validation_item_incomplete'],
+        [{ items: [{ product_id: 1, quantity: 0, unit_price: 1 }] }, 'validation_item_incomplete'], [{ items: [{ product_id: 1, quantity: 1, unit_price: NaN }] }, 'validation_item_incomplete'],
+        [{ shipping_address: '' }, 'validation_address_required'],
         [{ shipping_city: '' }, 'validation_address_required'], [{ shipping_postal_code: '' }, 'validation_address_required']
       ];
       for (const [patch, key] of cases) {
         save({ ...order(), ...patch });
         expect(lastWarning()).withContext(key).toBe(`shop-orders.${key}`);
       }
-      expect(dh().post).not.toHaveBeenCalled();
+      expect(saved()).toEqual([]);
       (component as any).validateOrder.call({ editingOrder: null });
     });
 
@@ -574,7 +604,7 @@ describe('OrdersComponent', () => {
       const o = order();
       o.items.push({ product_id: '2', quantity: '1', unit_price: '9' });
       save(o);
-      const [url, payload] = dh().post.calls.mostRecent().args;
+      const [url, payload] = saved().at(-1)!;
       expect(url).toBe('shop/orders');
       expect(payload).toEqual(jasmine.objectContaining({ payment_method_id: 1, shipping_method_id: 1, coupon_id: null, company: null, notes: 'n' }));
       expect(payload.items).toEqual([
@@ -599,7 +629,7 @@ describe('OrdersComponent', () => {
         { id: 7, product_id: 1, quantity: 1, unit_price: 5, vat_rate: 10 }, { id: 8, _delete: true }, { _delete: true }
       ] };
       save(o);
-      const [url, payload] = dh().post.calls.mostRecent().args;
+      const [url, payload] = saved().at(-1)!;
       expect(url).toBe('shop/orders/4');
       expect(payload).toEqual(jasmine.objectContaining({ _method: 'PUT', delete_items: [8], coupon_id: 2, company: 'ACME' }));
       expect(payload.items).toEqual([{ id: 7, product_id: 1, product_variant_id: null, quantity: 1, unit_price: 5, vat_rate: 10 }]);
@@ -615,22 +645,26 @@ describe('OrdersComponent', () => {
     });
 
     /**
-     * @description Server errors show their message or a generic one; a save in progress blocks a second one.
+     * @description Server errors show their message or a generic one, missing pieces a translated text; a save in progress blocks a second one.
      * @input  post fails with { error: { message: 'Out of stock' } }, then with {}; isProcessing true
      * @output alerts 'Out of stock' / 'shop-orders.save_order_failed_message'; no second post while processing
      */
     it('reports save errors and blocks double saves', () => {
       const err = spyOn(console, 'error');
-      dh().post.and.returnValue(throwError(() => ({ error: { message: 'Out of stock' } })));
+      answerSaves(throwError(() => ({ error: { message: 'Out of stock' } })));
       save(order());
       expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'Out of stock', 'danger');
-      dh().post.and.returnValue(throwError(() => ({})));
+      ctx.i18n.getValue.and.callFake((p: string) => (p === 'shop-orders.stock_error_message' ? '{item}: {available}' : p));
+      answerSaves(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Pixel', available: 3, message: 'Not enough' } })));
+      save(order());
+      expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'Pixel: 3', 'danger');
+      answerSaves(throwError(() => ({})));
       save(order());
       expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-orders.save_order_failed_message', 'danger');
       expect(err).toHaveBeenCalled();
       (component as any).isProcessing = true;
       save(order());
-      expect(dh().post).toHaveBeenCalledTimes(2);
+      expect(saved().length).toBe(3);
     });
   });
 
@@ -684,9 +718,9 @@ describe('OrdersComponent', () => {
    */
   it('names the delivery country of an order', () => {
     expect([component.countryLabel('CZ'), component.countryLabel('Česká republika'), component.countryLabel(null)]).toEqual(['Česko', 'Česká republika', '']);
-    expect(component.countryChoices('SK').length).toBe(32);
+    expect(component.countryChoices('SK').length).toBe(27);
     const legacy = component.countryChoices('Česká republika');
-    expect(legacy.length).toBe(33);
+    expect(legacy.length).toBe(28);
     expect(legacy[0]).toEqual({ code: 'Česká republika', name: 'Česká republika' });
   });
 

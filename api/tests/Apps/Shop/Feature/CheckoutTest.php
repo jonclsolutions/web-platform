@@ -78,12 +78,14 @@ class CheckoutTest extends TestCase
      */
     private function payload(array $items, array $overrides = []): array
     {
-        return array_merge([
+        $body = array_merge([
             'email' => ' Jan@Example.com ', 'first_name' => 'Jan', 'last_name' => 'Novak', 'phone' => '777111222',
             'address' => 'Main 1', 'city' => 'Praha', 'postal_code' => '11000', 'country' => 'CZ',
             'payment_method_id' => $this->payment->id, 'shipping_method_id' => $this->shipping->id, 'items' => $items,
             'terms_accepted' => true,
         ] + $this->captcha(), $overrides);
+
+        return $body + ['total_amount' => $this->shownTotal($body)];
     }
 
     /**
@@ -93,7 +95,7 @@ class CheckoutTest extends TestCase
      * @input Product P 121 EUR / 21 % (10 pcs) ×2 sent at 0.01 EUR / 0 %; product B 110 EUR / 10 % with
      *        variant V1 (own price 55, 3 pcs) ×1 and variant V2 (no price, 4 pcs) ×1; coupon SAVE10.
      * @output 201 pending; items 121 / 55 / 110; total 407, discount 40.70, final 371.30;
-     *   tax = Σ line × 0.9 × rate / (100 + rate); stock P 8, V1 2, V2 3, B 5; coupon used 1;
+     *   tax = Σ (line × 0.9 + its share of the shipping) × rate / (100 + rate); stock P 8, V1 2, V2 3, B 5; coupon used 1;
      *   customer jan@example.com; no gateway config in the answer; the shop log keeps no copy of
      *   the buyer's contact (GDPR).
      */
@@ -116,7 +118,8 @@ class CheckoutTest extends TestCase
             ->assertJsonPath('data.total_amount', 407)->assertJsonPath('data.discount_amount', 40.7)->assertJsonPath('data.shipping_amount', 5)
             ->assertJsonPath('data.final_amount', 371.3)->assertJsonPath('data.customer.email', 'jan@example.com')->assertJsonPath('data.notes', 'Ring twice')->json('data');
 
-        $expectedTax = 242 * 0.9 * 21 / 121 + 55 * 0.9 * 10 / 110 + 110 * 0.9 * 10 / 110;
+        // The shipping (5) follows the goods: 217.80 of 366.30 at 21 %, the rest at 10 % (O-11).
+        $expectedTax = (217.8 + 2.97) * 21 / 121 + (148.5 + 2.03) * 10 / 110;
         $this->assertEqualsWithDelta($expectedTax, $json['tax_amount'], 0.01);
         $this->assertArrayNotHasKey('config', $json['payment_method']);
         $this->assertSame([8, 2, 3, 5], [$p->fresh()->stock_quantity, $v1->fresh()->stock_quantity, $v2->fresh()->stock_quantity, $b->fresh()->stock_quantity]);
@@ -199,6 +202,52 @@ class CheckoutTest extends TestCase
             ['product_id' => $b->id, 'product_variant_id' => $v->id, 'quantity' => 2],
         ]))->assertCreated()->assertJsonCount(1, 'data.items')->assertJsonPath('data.items.0.quantity', 3);
         $this->assertSame(1, $v->fresh()->stock_quantity);
+    }
+
+    /**
+     * @description The buyer pays the price on the screen (shop audit 2026-12-24, N-02): a product
+     *   that got more expensive after it was put into the cart is not ordered silently - the answer
+     *   carries the total of now; confirming them creates the order. One cent of rounding passes.
+     * @input P 121 EUR in the cart (total 126 with shipping), then P costs 242; coupon SAVE10;
+     *   total 113.90; then the current total + 1 cent; a body without the total.
+     * @output 409 SHOP_PRICE_CHANGED with the totals of now (222.80); no order, coupon
+     *   unused, stock 10, no customer; 201 final 222.80 and the coupon rule stored; 422.
+     */
+    public function test_changed_price_must_be_confirmed(): void
+    {
+        $p = $this->product(['name' => 'P']);
+        $coupon = $this->coupon();
+        $body = $this->payload([['product_id' => $p->id, 'quantity' => 1, 'unit_price' => 121]], ['coupon_code' => 'SAVE10']);
+        $this->assertSame(113.9, $body['total_amount']);
+        $p->prices->update(['price_eur_with_vat' => 242, 'price_eur_without_vat' => 200]);
+
+        $this->postJson('/api/shop/checkout/create-order', $body)->assertStatus(409)
+            ->assertJsonPath('error_code', 'SHOP_PRICE_CHANGED')
+            ->assertJsonPath('totals.final_amount', 222.8)->assertJsonPath('totals.shipping_amount', 5);
+        $this->assertSame([0, 0, 0, 10], [ShopOrder::count(), ShopCustomer::count(), $coupon->fresh()->usage_count, $p->fresh()->stock_quantity]);
+
+        $this->travel(61)->seconds();
+        $this->postJson('/api/shop/checkout/create-order', ['total_amount' => 222.81] + $body)->assertCreated()
+            ->assertJsonPath('data.final_amount', 222.8)->assertJsonPath('data.discount_type', 'percent')->assertJsonPath('data.discount_value', 10);
+
+        $this->travel(61)->seconds();
+        unset($body['total_amount']);
+        $this->postJson('/api/shop/checkout/create-order', $body)->assertStatus(422)->assertJsonValidationErrors(['total_amount']);
+    }
+
+    /**
+     * @description A fixed coupon above the price of the goods makes them free - it never pays the
+     *   shipping and the VAT never goes below zero (shop audit 2026-12-24, N-03).
+     * @input P 121 EUR, coupon 500 EUR.
+     * @output discount 121, tax 0.87 (of the shipping only), shipping 5, final 5.
+     */
+    public function test_discount_never_exceeds_the_goods(): void
+    {
+        $p = $this->product(['name' => 'P']);
+        $this->coupon(['code' => 'BIG', 'discount_type' => 'fixed', 'discount_value' => 500]);
+
+        $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $p->id, 'quantity' => 1]], ['coupon_code' => 'BIG']))->assertCreated()
+            ->assertJsonPath('data.discount_amount', 121)->assertJsonPath('data.tax_amount', 0.87)->assertJsonPath('data.shipping_amount', 5)->assertJsonPath('data.final_amount', 5);
     }
 
     /**

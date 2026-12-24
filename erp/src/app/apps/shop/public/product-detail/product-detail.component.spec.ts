@@ -17,6 +17,7 @@ import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { ProductDetailComponent } from './product-detail.component';
 import { ShopPublicService } from '../components/services/public-data.service';
+import { CurrencyService } from '../components/services/currency.service';
 import { CartService } from '../components/services/cart.service';
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
 import { createPublicPageContext } from '../../../../../testing/public-test-helpers';
@@ -27,12 +28,12 @@ describe('ProductDetailComponent', () => {
   let shop: jasmine.SpyObj<ShopPublicService>;
   let params$: BehaviorSubject<ParamMap>;
   let cart: CartService;
-  const t = { errors: { unavailable: 'Sold out', max_stock: 'Max {count}', alert_title: 'Cannot add' } };
-  const simple = { id: 1, name: 'Mug', slug: 'mug', stock_quantity: 2, prices: { price_eur_with_vat: 12.1, price_eur_without_vat: 10, vat_rate: 21 },
+  const t = { not_in_currency: 'Not in this currency', errors: { unavailable: 'Sold out', max_stock: 'Max {count}', alert_title: 'Cannot add' } };
+  const simple = { id: 1, name: 'Mug', slug: 'mug', stock_quantity: 2, prices: { price_with_vat: 12.1, price_without_vat: 10, vat_rate: 21 },
     images: [{ url: 'a.jpg' }, { url: 'p.jpg', is_primary: true }, { url: 'v.jpg', variant_id: 9 }] };
   const withVariants = { ...simple, id: 2, variants: [
-    { id: 9, variant_name: 'Blue', stock_quantity: 0, prices: { price_eur_with_vat: 20, price_eur_without_vat: 16.5 }, images: [{ url: 'v.jpg' }] },
-    { id: 10, variant_name: 'Red', stock_quantity: 5, prices: { price_eur_with_vat: 22 }, images: [] }
+    { id: 9, variant_name: 'Blue', stock_quantity: 0, prices: { price_with_vat: 20, price_without_vat: 16.5 }, images: [{ url: 'v.jpg' }] },
+    { id: 10, variant_name: 'Red', stock_quantity: 5, prices: { price_with_vat: 22 }, images: [] }
   ] };
 
   /** Creates the page; the route starts with slug 'mug'. */
@@ -112,7 +113,7 @@ describe('ProductDetailComponent', () => {
     page.onVariantChange({ target: { value: '99' } } as any);
     expect(page.selectedVariant().id).toBe(10);
     expect(page.getVariantPrice(withVariants.variants[1]).replace(/\s/g, ' ')).toBe('22,00 €');
-    expect(page.getVariantPrice({}).replace(/\s/g, ' ')).toBe('0,00 €');
+    expect(page.getVariantPrice({}).replace(/\s/g, ' ')).toBe('12,10 €'); // the price of the product
     discardPeriodicTasks();
   }));
 
@@ -131,7 +132,7 @@ describe('ProductDetailComponent', () => {
     expect(page.selectedQuantity()).toBe(1);
 
     for (let i = 0; i < 4; i++) page.increaseQuantity();
-    page.selectVariant({ id: 11, stock_quantity: 2, prices: { price_eur_with_vat: 5 }, images: [] });
+    page.selectVariant({ id: 11, stock_quantity: 2, prices: { price_with_vat: 5 }, images: [] });
     fixture.detectChanges();
     expect(page.selectedQuantity()).toBe(2);
     discardPeriodicTasks();
@@ -169,6 +170,29 @@ describe('ProductDetailComponent', () => {
     expect(page.addedToCart()).toBeFalse();
     page.product.set(null);
     expect(page.currentCartItemId()).toBe('');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Another currency loads the same product with its prices and keeps the chosen variant; goods without
+   *   a price in it say so and cannot be bought.
+   * @input Red chosen; CZK with prices; then a product without prices.
+   * @output request for the id 2, still Red; prices null, not available, the text of the page.
+   */
+  it('follows the currency', fakeAsync(() => {
+    let detail: any = withVariants;
+    create(() => of(detail));
+    page.onVariantChange({ target: { value: '10' } } as any);
+    TestBed.inject(CurrencyService).chosen.set('CZK');
+    fixture.detectChanges();
+    expect(shop.getProductDetail.calls.mostRecent().args).toEqual(['2']);
+    expect(page.selectedVariant().variant_name).toBe('Red');
+    detail = { ...simple, prices: null };
+    TestBed.inject(CurrencyService).chosen.set('PLN');
+    fixture.detectChanges();
+    expect([page.prices(), page.isAvailable()]).toEqual([null, false]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Not in this currency');
     discardPeriodicTasks();
   }));
 });

@@ -18,6 +18,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Log;
+use App\Apps\Shop\Support\CouponScope;
+use App\Apps\Shop\Support\CountryVat;
+use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Support\OrderTotals;
 use App\Models\Concerns\HasAuthorship;
 use App\Models\Concerns\HasHistory;
 
@@ -26,7 +30,13 @@ use App\Models\Concerns\HasHistory;
  * * @property int $id Unique order identifier.
  * @property string $order_number Chronological unique order number.
  * @property string $status Current status of the order.
+ * @property string $currency Currency of all amounts of the order.
  * @property float $final_amount Total price including taxes and shipping.
+ * @property string|null $discount_type Rule of the discount at the time of the sale: percent / fixed (null = none, or an order from before the column).
+ * @property string|null $discount_value Percent or EUR of that rule.
+ * @property array|null $discount_scope Goods of the discount at the time of the sale (CouponScope::toStored(), null = all).
+ * @property float $payment_fee Fee of the payment (cash on delivery) with VAT.
+ * @property string|null $pickup_point Pickup point of the carrier the buyer chose.
  * @property string|null $lang Language of the storefront the order was placed from (confirmation e-mail; null = cz).
  */
 class ShopOrder extends Model
@@ -45,7 +55,7 @@ class ShopOrder extends Model
      * @description Personal data: the audit log notes that these attributes changed, never their
      *   values (App\Support\Audit\ModelChanges) - an erased / purged record leaves no copy in the logs.
      */
-    public const AUDIT_MASKED = ['customer_first_name', 'customer_last_name', 'customer_email', 'customer_phone', 'customer_company', 'customer_ico', 'customer_dic', 'shipping_address', 'shipping_city', 'shipping_postal_code', 'notes'];
+    public const AUDIT_MASKED = ['customer_first_name', 'customer_last_name', 'customer_email', 'customer_phone', 'customer_company', 'customer_ico', 'customer_dic', 'shipping_address', 'shipping_city', 'shipping_postal_code', 'pickup_point', 'notes'];
 
     protected $fillable = [
         'customer_id',
@@ -59,10 +69,17 @@ class ShopOrder extends Model
         'order_number',
         'status',
         'payment_status',
+        'currency',
+        // Country whose VAT rates the lines have (CountryVat).
+        'vat_country',
         'total_amount',
         'shipping_amount',
+        'payment_fee',
         'tax_amount',
         'discount_amount',
+        'discount_type',
+        'discount_value',
+        'discount_scope',
         'final_amount',
         'coupon_id',
         'payment_method_id',
@@ -71,6 +88,7 @@ class ShopOrder extends Model
         'shipping_city',
         'shipping_postal_code',
         'shipping_country',
+        'pickup_point',
         'notes',
         'lang',
         'terms_accepted_at',
@@ -85,11 +103,17 @@ class ShopOrder extends Model
     /**
      * @var array<string, string> The attributes that should be cast to native types.
      */
+    /** @description Defaults of a new order (the column default is not read back after the insert). */
+    protected $attributes = ['currency' => Currencies::BASE, 'vat_country' => CountryVat::HOME];
+
     protected $casts = [
         'total_amount' => 'decimal:2',
         'shipping_amount' => 'decimal:2',
+        'payment_fee' => 'decimal:2',
         'tax_amount' => 'decimal:2',
         'discount_amount' => 'decimal:2',
+        'discount_value' => 'decimal:2',
+        'discount_scope' => 'array',
         'final_amount' => 'decimal:2',
         'terms_accepted_at' => 'datetime',
         'payment_reminder_sent_at' => 'datetime',
@@ -115,6 +139,14 @@ class ShopOrder extends Model
     public function items(): HasMany
     {
         return $this->hasMany(ShopOrderItem::class, 'order_id');
+    }
+
+    /**
+     * @description Withdrawals from the contract the buyer sent for this order (oldest first).
+     */
+    public function withdrawals(): HasMany
+    {
+        return $this->hasMany(ShopWithdrawal::class, 'order_id')->orderBy('id');
     }
 
     /**
@@ -251,6 +283,70 @@ class ShopOrder extends Model
 
     /** @var string[] Statuses in which the ordered pieces are back in stock. */
     public const STOCK_RELEASED_STATUSES = ['canceled', 'returned'];
+
+    /** @var string[] Statuses in which the ordered pieces are still in the warehouse (taken out of the stock, not sent yet). */
+    public const STOCK_ON_SITE_STATUSES = ['pending', 'confirmed', 'processing'];
+
+    /**
+     * @description Whether deleting the order for good puts its pieces back: only while they have
+     *   not left the warehouse. A sent or delivered order is gone goods - its record can be deleted,
+     *   the pieces do not come back by it.
+     * @return bool
+     */
+    public function returnsStockWhenDeleted(): bool
+    {
+        return in_array($this->status, self::STOCK_ON_SITE_STATUSES, true);
+    }
+
+    /**
+     * @description Lines of the order for OrderTotals: price, VAT rate and whether the discount of the
+     *   order applies to them (by the scope of the time of the sale).
+     * @return \Illuminate\Support\Collection<int, array{total: float, vat_rate: float, discountable: bool}>
+     */
+    public function pricedLines(): \Illuminate\Support\Collection
+    {
+        $discounted = CouponScope::fromStored($this->discount_scope)->among($this->items->pluck('product_id')->all());
+
+        return $this->items->values()->map(fn (ShopOrderItem $item) => [
+            'total'        => (float) $item->total_price,
+            'vat_rate'     => (float) $item->vat_rate,
+            'discountable' => in_array((int) $item->product_id, $discounted, true),
+        ]);
+    }
+
+    /**
+     * @description VAT of the order by rate (goods after the discount, shipping and fee included).
+     * @return array<int, array{rate: float, base: float, vat: float}>
+     */
+    public function vatByRate(): array
+    {
+        $lines = $this->pricedLines();
+
+        return OrderTotals::vat($lines, OrderTotals::lineDiscounts($lines, (float) $this->discount_amount), (float) $this->shipping_amount + (float) $this->payment_fee);
+    }
+
+    /**
+     * @description Discount of this order for changed goods, by the rule and the scope of the time of the
+     *   sale - never by today's coupon. An order without the stored rule uses its coupon only when it
+     *   still gives the stored discount; otherwise the stored amount stays (at most the price of the goods).
+     * @param float $goods New price of the discounted goods with VAT.
+     * @return float EUR.
+     */
+    public function discountFor(float $goods): float
+    {
+        if ($this->discount_type !== null) {
+            return OrderTotals::discount($goods, $this->discount_type, $this->discount_value);
+        }
+
+        $stored = (float) $this->discount_amount;
+        $coupon = $this->coupon;
+        if ($coupon && $stored > 0
+            && abs(OrderTotals::discount((float) $this->total_amount, $coupon->discount_type, $coupon->valueIn($this->currency)) - $stored) < 0.01) {
+            return OrderTotals::discount($goods, $coupon->discount_type, $coupon->valueIn($this->currency));
+        }
+
+        return OrderTotals::discount($goods, 'fixed', $stored);
+    }
 
     /**
      * @description Restores stock levels for all items in the order (cancel / return /

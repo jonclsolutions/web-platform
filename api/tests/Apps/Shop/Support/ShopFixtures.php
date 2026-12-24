@@ -27,6 +27,7 @@ use App\Apps\Shop\Models\ShopProductImage;
 use App\Apps\Shop\Models\ShopProductVariant;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Apps\Shop\Models\ShopSupplier;
+use App\Apps\Shop\Support\OrderTotals;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -154,6 +155,11 @@ trait ShopFixtures
      */
     protected function paymentMethod(array $attributes = []): ShopPaymentMethod
     {
+        // The settings of the gateway are stored encrypted - a checkout of the tests has no .env.
+        if (!config('app.key')) {
+            config(['app.key' => 'base64:' . base64_encode(random_bytes(32))]);
+        }
+
         return ShopPaymentMethod::create(array_merge(['code' => 'bank_transfer', 'name' => 'Bank transfer', 'price' => 0, 'provider' => 'manual', 'config' => ['merchant_key' => 'secret-key'], 'is_active' => true], $attributes));
     }
 
@@ -192,6 +198,26 @@ trait ShopFixtures
         }
 
         return $order;
+    }
+
+    /**
+     * @description The total a buyer sees for a checkout body: catalogue prices, coupon and shipping
+     *   (create-order compares it with the price of now). Unknown products count as 0.
+     * @param array<string, mixed> $body Checkout body (items, shipping_method_id, coupon_code).
+     * @return float EUR with VAT.
+     */
+    protected function shownTotal(array $body): float
+    {
+        $lines = collect($body['items'] ?? [])->filter(fn ($item) => is_array($item))->map(function (array $item) {
+            $price = ShopProductVariant::find($item['product_variant_id'] ?? 0)?->prices ?? ShopProduct::find($item['product_id'] ?? 0)?->prices;
+
+            return ['total' => (int) ($item['quantity'] ?? 0) * (float) ($price?->price_eur_with_vat ?? 0), 'vat_rate' => $price?->vat_rate];
+        });
+        // Read without model events - a test may simulate a parallel use of the coupon by them.
+        $coupon = \Illuminate\Support\Facades\DB::table('shop_coupons')->where('code', $body['coupon_code'] ?? '')->first();
+        $discount = OrderTotals::discount((float) $lines->sum('total'), $coupon?->discount_type, $coupon?->discount_value);
+
+        return OrderTotals::of($lines, $discount, (float) (ShopShippingMethod::find($body['shipping_method_id'] ?? 0)?->base_price ?? 0))['final_amount'];
     }
 
     /**

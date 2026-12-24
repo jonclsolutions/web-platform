@@ -113,18 +113,20 @@ describe('BasePublicComponent', () => {
   });
 
   /**
-   * @description EUR prices follow the current language (finding #44: always cs-CZ before); an
+   * @description Prices follow the current language (finding #44: always cs-CZ before); an
    *   unknown locale falls back to cs-CZ.
-   * @input formatEur(1234.5) with language cz; en; 'xx-invalid-locale!'.
-   * @output '1 234,50 €'; '€1,234.50'; the cs-CZ format.
+   * @input formatMoney(1234.5) with language cz; en; 'xx-invalid-locale!'; 299 and 299.5 CZK.
+   * @output '1 234,50 €'; '€1,234.50'; the cs-CZ format; '299 Kč' and '299,50 Kč'.
    */
-  it('formats EUR prices in the current language', () => {
+  it('formats prices in the current language', () => {
     const page = TestBed.createComponent(WebPageComponent).componentInstance;
     const plain = (v: string) => v.replace(/\s/g, ' ');
-    expect(plain(page.formatEur(1234.5))).toBe('1 234,50 €');
+    expect(plain(page.formatMoney(1234.5))).toBe('1 234,50 €');
     ctx.localization.currentLanguage$.next('en');
-    expect(page.formatEur(1234.5)).toBe('€1,234.50');
+    expect(page.formatMoney(1234.5)).toBe('€1,234.50');
     ctx.localization.currentLanguage$.next('xx-invalid-locale!');
-    expect(plain(page.formatEur(1234.5))).toBe('1 234,50 €');
+    expect(plain(page.formatMoney(1234.5))).toBe('1 234,50 €');
+    expect(plain(page.formatMoney(299, 'CZK'))).toBe('299 Kč');
+    expect(plain(page.formatMoney(299.5, 'CZK'))).toBe('299,50 Kč');
   });
 });

@@ -39,15 +39,17 @@ describe('PaymentMethodsComponent', () => {
   /**
    * @description The configuration is built from the 'shop-payment-methods' translations; only details and edit exist.
    * @input  component created
-   * @output caption; row buttons details / edit (shop-payment-methods-update); 9 form fields; 7 columns; 3 filters; 13 detail columns
+   * @output caption; row buttons details / edit (shop-payment-methods-update); 11 form fields (the allowed currencies, IBAN and SWIFT too, never the keys of the gateway); 7 columns; 3 filters; 15 detail columns (only whether the keys are set)
    */
   it('builds the configuration from translations', () => {
     expect(component.tableCaption).toBe('shop-payment-methods.table_header');
     expect(component.buttons.map(b => [b.action, b.permission])).toEqual([['details', undefined], ['edit', 'shop-payment-methods-update']]);
-    expect(component.formFields.length).toBe(9);
+    expect(component.formFields.map(f => f.column_name)).toEqual(['name', 'price', 'currencies', 'bank_account_number', 'bank_account_code', 'bank_iban', 'bank_swift_bic',
+      'variable_symbol_type', 'sort_order', 'is_active', 'description']);
     expect(component.columns.map(c => c.key)).toEqual(['id', 'name', 'code', 'provider', 'price', 'sort_order', 'is_active', 'created_by_label', 'updated_by_label']);
     expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'provider', 'code', 'price', 'is_active', 'id', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
-    expect(component.detailsColumns.length).toBe(13);
+    expect(component.detailsColumns.length).toBe(15);
+    expect(component.detailsColumns.map(c => c.key)).toContain('config_set');
     expect(component.t('btn_edit')).toBe('shop-payment-methods.btn_edit');
   });
 

@@ -58,9 +58,11 @@ class ShopOrderEmailTemplate extends I18nEmailTemplate
         'label_discount'        => 'Sleva',
         'label_shipping'        => 'Doprava',
         'label_payment'         => 'Platba',
+        'label_payment_fee'     => 'Poplatek za platbu',
         'label_total'           => 'Celkem k úhradě vč. DPH',
         'label_vat'             => 'z toho DPH',
         'label_delivery'        => 'Doručovací adresa',
+        'label_pickup_point'    => 'Výdejní místo',
         'label_contact'         => 'Kontakt',
         'label_company_ids'     => 'IČO / DIČ',
         'label_notes'           => 'Poznámka',
@@ -78,6 +80,15 @@ class ShopOrderEmailTemplate extends I18nEmailTemplate
         'canceled_intro'        => 'Vaši objednávku jsme zrušili, protože jsme za ni ve stanovené lhůtě neobdrželi platbu. Pokud o zboží stále máte zájem, objednejte ho prosím znovu.',
         'withdrawal_info'       => 'Jako spotřebitel máte právo od smlouvy odstoupit bez udání důvodu do 14 dnů od převzetí zboží. Podmínky odstoupení jsou součástí našich obchodních podmínek.',
         'terms_link'            => 'Obchodní podmínky',
+        // Online withdrawal from the contract: the link in the confirmation and its own e-mail (ShopWithdrawalReceived).
+        'withdrawal_link' => 'Odstoupit od smlouvy online',
+        'withdrawal_subject' => 'Potvrzení o přijetí odstoupení od smlouvy',
+        'withdrawal_intro' => 'potvrzujeme, že jsme přijali Vaše odstoupení od smlouvy. Jeho znění a čas odeslání najdete níže, e-mail si prosím uschovejte. O dalším postupu Vás budeme informovat.',
+        'withdrawal_statement' => 'Oznamuji, že odstupuji od kupní smlouvy na zboží z této objednávky.',
+        'withdrawal_scope_all' => 'Celá objednávka',
+        'label_withdrawal_scope' => 'Čeho se odstoupení týká',
+        'label_withdrawal_name' => 'Jméno a příjmení',
+        'label_withdrawal_sent_at' => 'Datum a čas odeslání',
     ];
 
     /**
@@ -134,18 +145,19 @@ class ShopOrderEmailTemplate extends I18nEmailTemplate
     }
 
     /**
-     * @description Amount of the e-mail in EUR (the e-shop prices in EUR): Czech style
-     * "1 234,50 €" for Czech, "1,234.50 €" otherwise.
+     * @description Amount of the e-mail in the currency of the order: Czech style "1 234,50 €" for Czech,
+     * "1,234.50 €" otherwise.
      * @param float|string|null $amount Amount.
      * @param string|null $lang Language of the order.
+     * @param string $currency Currency of the order.
      * @return string
      */
-    public static function money(float|string|null $amount, ?string $lang): string
+    public static function money(float|string|null $amount, ?string $lang, string $currency = Currencies::BASE): string
     {
         $value = (float) ($amount ?? 0);
 
         return (($lang ?: 'cz') === 'cz'
             ? number_format($value, 2, ',', "\u{00A0}")
-            : number_format($value, 2, '.', ',')) . "\u{00A0}€";
+            : number_format($value, 2, '.', ',')) . "\u{00A0}" . (['EUR' => '€', 'CZK' => 'Kč'][$currency] ?? $currency);
     }
 }

@@ -9,6 +9,8 @@
  * @dependencies None (plain types).
  */
 
+import { CurrencyPrices } from '../shared/currency-prices';
+
 export interface Order {
   id?: number;
   order_number?: string;
@@ -30,8 +32,17 @@ export interface Order {
   payment_status_label?: string;
   total_amount: number;
   shipping_amount: number;
+  /** Fee of the payment (cash on delivery) with VAT. */
+  payment_fee?: number;
+  /** VAT by rate, shipping and fee included. */
+  vat?: VatRow[];
+  /** Country whose VAT rates the order has. */
+  vat_country?: string;
   tax_amount: number;
   discount_amount: number;
+  /** Discount rule at the time of the sale (null = none, or an order from before it was stored). */
+  discount_type?: string | null;
+  discount_value?: number | null;
   final_amount: number;
   currency?: string;
   coupon_id?: number | null;
@@ -45,6 +56,8 @@ export interface Order {
   shipping_city: string;
   shipping_postal_code: string;
   shipping_country: string;
+  /** Pickup point of the carrier the buyer chose. */
+  pickup_point?: string | null;
   notes?: string | null;
   /** Consent with the terms and conditions: time, the accepted wording (last change) and its SHA-256. */
   terms_accepted_at?: string | null;
@@ -52,6 +65,8 @@ export interface Order {
   terms_hash?: string | null;
   /** When the payment reminder of an unpaid bank transfer was sent (null = not sent). */
   payment_reminder_sent_at?: string | null;
+  /** When the buyer withdrew from the contract online (detail only, null = not). */
+  withdrawal_at?: string | null;
   items: OrderItem[];
   items_count?: number;
   paid_at?: string;
@@ -60,6 +75,21 @@ export interface Order {
   created_at?: string;
   updated_at?: string;
   deleted_at?: string;
+}
+
+/** VAT of an order at one rate. */
+export interface VatRow {
+  rate: number;
+  base: number;
+  vat: number;
+}
+
+/** Amounts of an edited order (POST shop/orders/quote). */
+export interface OrderQuote {
+  totals: Pick<Order, 'total_amount' | 'discount_amount' | 'shipping_amount' | 'tax_amount' | 'final_amount'> & { payment_fee: number };
+  vat: VatRow[];
+  /** Why the chosen coupon cannot be used (null = it can, or none is chosen). */
+  coupon_problem: { reason: string; min_order_amount: number } | null;
 }
 
 /** Buyer contact stored on the order (ShopOrderResource `contact`). */
@@ -79,7 +109,7 @@ export interface OrderItem {
   order_id?: number;
   product_id: number;
   product_name: string;
-  product_variant_id?: number;
+  product_variant_id?: number | null;
   variant_name?: string;
   display_name?: string;
   quantity: number;
@@ -115,8 +145,34 @@ export interface Product {
   id: number;
   name: string;
   sku: string;
-  price: number;
   stock_quantity: number;
+  prices?: ProductPrices | null;
+  variants?: ProductVariant[];
+}
+
+/** Prices of a product or a variant (ShopProductResource). */
+export interface ProductPrices {
+  vat_rate: number | string;
+  price_eur_with_vat: number | string;
+  price_eur_without_vat: number | string;
+  /** Prices with VAT in the other currencies. */
+  currency_prices?: CurrencyPrices;
+}
+
+/** One choice of the product select of an order line: a product without variants, or a variant. */
+export interface OrderItemChoice {
+  /** 'p<id>' = product, 'v<id>' = variant. */
+  key: string;
+  label: string;
+  product_id: number;
+  product_variant_id: number | null;
+  product_name: string;
+  variant_name: string;
+  /** With VAT in the currency of the order. */
+  unit_price: number;
+  vat_rate: number;
+  /** The goods have no price in the currency of the order. */
+  unpriced?: boolean;
 }
 
 export interface ProductVariant {
@@ -129,9 +185,7 @@ export interface ProductVariant {
   attribute_2_name?: string;
   attribute_2_value?: string;
   sku_variant?: string;
-  price_with_vat: number;
-  price_without_vat: number;
-  vat_rate: number;
+  prices?: ProductPrices | null;
   stock_quantity: number;
 }
 
@@ -151,7 +205,9 @@ export interface ShippingMethod {
   description?: string;
   base_price: number;
   allows_cod: boolean;
+  requires_pickup_point?: boolean;
   cod_price: number;
+  currency_prices?: CurrencyPrices;
   is_active: boolean;
 }
 
@@ -172,4 +228,5 @@ export interface Coupon {
   /** The same bounds as moments (UTC ISO) - for any check of validity (audit 2026-12-03 R1). */
   valid_from_at?: string | null;
   valid_until_at?: string | null;
+  currency_prices?: CurrencyPrices;
 }

@@ -174,6 +174,7 @@ final class ShopSchema
             $t->integer('usage_count')->default(0);
             $t->decimal('min_order_amount', 10, 2)->nullable();
             $t->string('applies_to', 50)->default('all');
+            $t->json('target_ids')->nullable();
             $t->dateTime('valid_from')->nullable();
             $t->dateTime('valid_until')->nullable();
             $t->boolean('is_active')->default(true);
@@ -219,7 +220,7 @@ final class ShopSchema
             $t->string('bank_iban', 34)->nullable();
             $t->string('bank_swift_bic', 11)->nullable();
             $t->string('variable_symbol_type', 20)->default('order_number');
-            $t->longText('config')->default('{}');
+            $t->longText('config')->nullable();                     // encrypted, 2026_12_24_000001_encrypt_shop_payment_config
             $t->boolean('is_active')->default(true);
             $t->integer('sort_order')->default(0);
             $t->timestamps();
@@ -267,8 +268,12 @@ final class ShopSchema
             $t->string('payment_status', 50)->default('pending');
             $t->decimal('total_amount', 10, 2);
             $t->decimal('shipping_amount', 10, 2)->default(0);
+            $t->decimal('payment_fee', 10, 2)->default(0);           // 2026_12_24_000003_shop_order_fees_and_coupon_scope
             $t->decimal('tax_amount', 10, 2)->default(0);
             $t->decimal('discount_amount', 10, 2)->default(0);
+            $t->string('discount_type', 10)->nullable();            // 2026_12_24_000000_shop_order_discount_rule
+            $t->decimal('discount_value', 10, 2)->nullable();
+            $t->json('discount_scope')->nullable();
             $t->decimal('final_amount', 10, 2)->default(0);
             $t->unsignedInteger('coupon_id')->nullable();
             $t->unsignedInteger('payment_method_id')->nullable();
@@ -277,6 +282,7 @@ final class ShopSchema
             $t->string('shipping_city', 100)->nullable();
             $t->string('shipping_postal_code', 10)->nullable();
             $t->string('shipping_country', 50)->nullable();
+            $t->string('pickup_point')->nullable();
             $t->text('notes')->nullable();
             $t->string('lang', 10)->nullable();
             $t->dateTime('terms_accepted_at')->nullable();          // 2026_11_21_000000_shop_orders_terms_consent
@@ -313,5 +319,13 @@ final class ShopSchema
             $t->foreign('product_id')->references('id')->on('shop_products');
             $t->foreign('product_variant_id')->references('id')->on('shop_product_variants')->nullOnDelete();
         });
+
+        // Currencies: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000004_shop_currencies.php'))->up();
+        // VAT by country: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000005_shop_country_vat.php'))->up();
+
+        // Withdrawals from the contract: the migration itself (2026_12_24_000002_create_shop_withdrawals).
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000002_create_shop_withdrawals.php'))->up();
     }
 }

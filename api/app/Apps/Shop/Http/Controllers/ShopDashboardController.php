@@ -27,7 +27,7 @@ class ShopDashboardController extends Controller
 
     /**
      * @description The newest orders (not the deleted ones).
-     * @return JsonResponse `data`: [{ id, order_number, buyer, status, payment_status, final_amount, created_at }].
+     * @return JsonResponse `data`: [{ id, order_number, buyer, status, payment_status, final_amount, currency, created_at }].
      */
     public function recentOrders(): JsonResponse
     {
@@ -39,6 +39,7 @@ class ShopDashboardController extends Controller
                 'status'         => $order->status,
                 'payment_status' => $order->payment_status,
                 'final_amount'   => (float) $order->final_amount,
+                'currency'       => $order->currency,
                 'created_at'     => AppTime::api($order->created_at),
             ]);
 

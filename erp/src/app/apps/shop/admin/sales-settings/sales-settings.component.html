@@ -1,0 +1,91 @@
+<!--
+    @file: sales-settings.component.html
+    @path: /src/app/apps/shop/admin/sales-settings/sales-settings.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Settings of the sale: ticked currencies, the default one, VAT by country with the rates and the
+        sales to the EU, the save button.
+-->
+
+<app-page-header [title]="t('page_title')" [subtitle]="t('page_subtitle')" />
+
+@if (failed()) {
+  <p class="sales-error" role="alert">{{ t('load_failed') }}</p>
+}
+
+@if (settings(); as s) {
+  <form class="sales" (ngSubmit)="save()">
+    <fieldset class="sales-card" [disabled]="!canUpdate">
+      <legend>{{ t('currencies_title') }}</legend>
+      <p class="sales-hint">{{ t('currencies_hint') }}</p>
+      <div class="sales-currencies">
+        @for (code of s.supported_currencies; track code) {
+          <label class="sales-check">
+            <input type="checkbox" [name]="'currency-' + code" [checked]="s.currencies.includes(code)"
+              [disabled]="!canUpdate || (s.currencies.length === 1 && s.currencies[0] === code)" (change)="toggle(code)">
+            <strong>{{ code }}</strong> <span>{{ nameOf(code) }}</span>
+          </label>
+        }
+      </div>
+      <label class="sales-field">
+        <span>{{ t('default_label') }}</span>
+        <select name="default_currency" [ngModel]="s.default_currency" (ngModelChange)="setDefault($event)" [disabled]="!canUpdate">
+          @for (code of shown(s); track code) {
+            <option [value]="code">{{ code }} – {{ nameOf(code) }}</option>
+          }
+        </select>
+      </label>
+      <p class="sales-note">{{ t('prices_note') }}</p>
+    </fieldset>
+
+    <fieldset class="sales-card" [disabled]="!canUpdate">
+      <legend>{{ t('vat_title') }}</legend>
+      <p class="sales-hint">{{ t('vat_hint') }}</p>
+      <div class="sales-abroad" [class.sales-abroad--over]="overLimit(s)">
+        <strong>{{ t('abroad_title') }}</strong>
+        @for (year of s.sales_abroad.years; track year.year) {
+          <span>{{ year.year }}: <b>{{ salesOf(year.amounts) }}</b></span>
+        }
+        <span class="sales-abroad-note">{{ t('abroad_note') }}</span>
+      </div>
+      <label class="sales-check">
+        <input type="checkbox" name="oss_enabled" [checked]="s.oss_enabled" [disabled]="!canUpdate" (change)="toggleOss()">
+        <strong>{{ t('oss_label') }}</strong>
+      </label>
+      @if (s.oss_enabled) {
+        <p class="sales-hint">{{ t('rates_hint') }}</p>
+        <div class="sales-rates">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ t('col_country') }}</th>
+                @for (column of columns; track column.key) {
+                  <th scope="col">{{ t('col_rate').replace('{rate}', '' + column.home) }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (country of countries(s); track country.code) {
+                <tr>
+                  <th scope="row">{{ country.name }}</th>
+                  @for (column of columns; track column.key) {
+                    <td>
+                      <input type="number" min="0" max="50" step="0.1" inputmode="decimal" [name]="'rate-' + country.code + '-' + column.key"
+                        [(ngModel)]="s.vat_rates[country.code][column.key]" [disabled]="!canUpdate"
+                        [placeholder]="s.vat_rates[country.code].standard ?? ''" [attr.aria-label]="country.name + ', ' + t('col_rate').replace('{rate}', '' + column.home)">
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </fieldset>
+
+    @if (canUpdate) {
+      <button type="submit" class="am-btn am-btn--primary" [disabled]="saving()">{{ i18n.getValue('shared.save') }}</button>
+    }
+  </form>
+}

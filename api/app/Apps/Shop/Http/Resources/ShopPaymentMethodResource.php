@@ -40,6 +40,8 @@ class ShopPaymentMethodResource extends JsonResource
             'image_url'            => $this->image_path ? asset('storage/' . $this->image_path) : null,
             'description'          => $this->description,
             'price'                => $this->price,
+            'currencies'           => $this->currencies ?? [],
+            'currency_prices'      => (object) ($this->currency_prices ?? []),
             'provider'             => $this->provider,
             'is_external'          => (bool)$this->is_external,
             'bank_account_number'  => $this->bank_account_number,
@@ -49,14 +51,15 @@ class ShopPaymentMethodResource extends JsonResource
             'variable_symbol_type' => $this->variable_symbol_type,
             'is_active'            => (bool)$this->is_active,
             'sort_order'           => (int)$this->sort_order,
-            'config'               => $this->config ?? [],
+            // The settings of the gateway hold secret keys: only whether they are filled in (shop audit S-02).
+            'config_set'           => $this->hasGatewayKeys(),
             'created_at'           => AppTime::api($this->created_at),
             'updated_at'           => AppTime::api($this->updated_at),
             'deleted_at'           => AppTime::api($this->deleted_at),
         ];
 
         if ($this->isPublicShopRequest($request)) {
-            unset($data['config']);
+            unset($data['config_set']);
         }
 
         return $data + $this->authorshipFields($request);

@@ -7,7 +7,7 @@
  * @description Product detail page of the public e-shop (gallery, variants, stock, add to cart).
  */
 
-import { Component, OnInit, signal, computed, effect, inject } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { ShopPublicService } from '../components/services/public-data.service';
@@ -15,6 +15,7 @@ import { CartService } from '../components/services/cart.service';
 import { takeUntil } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
+import { CurrencyService } from '../components/services/currency.service';
 
 @Component({
   selector: 'app-product-detail',
@@ -33,6 +34,8 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
   /** Dialog of the add-to-cart errors (was `window.alert()`, finding #45). */
   private alertDialogService = inject(AlertDialogService);
 
+  private readonly currencies = inject(CurrencyService);
+
   // Signals of the reactive UI
   product = signal<any>(null);
   selectedVariant = signal<any>(null);
@@ -48,23 +51,17 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
     return allImgs.filter((img: any) => !img.variant_id);
   });
 
-  currentPrice = computed(() => {
-    const variant = this.selectedVariant();
-    const prices = variant ? variant.prices : this.product()?.prices;
-    return prices ? prices['price_eur_with_vat'] || 0 : 0;
-  });
-
-  priceWithoutVat = computed(() => {
-    const item = this.selectedVariant() || this.product();
-    return item?.prices ? item.prices['price_eur_without_vat'] || 0 : 0;
-  });
+  /** Prices of the chosen variant (else of the product) in the currency of the visitor; null = not sold in it. */
+  prices = computed(() => this.selectedVariant()?.prices ?? this.product()?.prices ?? null);
+  currentPrice = computed(() => this.prices()?.price_with_vat ?? 0);
+  priceWithoutVat = computed(() => this.prices()?.price_without_vat ?? 0);
 
   currentStock = computed(() => {
     const variant = this.selectedVariant();
     return variant ? variant.stock_quantity : (this.product()?.stock_quantity || 0);
   });
 
-  isAvailable = computed(() => this.currentStock() > 0);
+  isAvailable = computed(() => this.currentStock() > 0 && this.currentPrice() > 0);
 
   currentCartItemId = computed(() => {
     const prod = this.product();
@@ -81,6 +78,14 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
 
   constructor() {
     super();
+    // Another currency: the same product with its prices.
+    let first = true;
+    effect(() => {
+      this.currencies.chosen();
+      const id = untracked(() => this.product()?.id);
+      if (!first && id) untracked(() => this.loadProduct(String(id)));
+      first = false;
+    });
     // Effect that adjusts the quantity to the stock automatically
     effect(() => {
       const stock = this.currentStock();
@@ -104,8 +109,10 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
       next: (data) => {
         this.product.set(data);
         if (data.variants?.length > 0) {
-          this.selectVariant(data.variants[0]);
+          // The chosen variant stays when only the currency changed.
+          this.selectVariant(data.variants.find((v: any) => v.id === this.selectedVariant()?.id) ?? data.variants[0]);
         } else {
+          this.selectedVariant.set(null); // the variant of the product shown before
           const primary = data.images?.find((img: any) => img.is_primary);
           this.activeImage.set(primary?.url || data.images?.[0]?.url || 'assets/images/placeholder-product.png');
         }
@@ -147,11 +154,11 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
   }
 
   getVariantPrice(variant: any): string {
-    return this.getFormattedPrice(variant.prices?.['price_eur_with_vat'] || 0);
+    return this.getFormattedPrice((variant.prices ?? this.product()?.prices)?.price_with_vat ?? 0);
   }
 
   getFormattedPrice(value: number): string {
-    return this.formatEur(value);
+    return this.formatMoney(value, this.product()?.prices?.currency ?? this.currencies.current() ?? undefined);
   }
 
   addToCart(): void {

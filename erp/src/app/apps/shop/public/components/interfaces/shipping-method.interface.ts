@@ -16,4 +16,8 @@ export interface ShippingMethod {
   description: string;
   /** ISO codes of the countries the method delivers to (empty / missing = everywhere, an old method). */
   countries?: string[];
+  /** The buyer has to say which pickup point of the carrier. */
+  requires_pickup_point?: boolean;
+  delivery_days_min?: number | null;
+  delivery_days_max?: number | null;
 }

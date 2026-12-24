@@ -15,7 +15,10 @@ namespace App\Apps\Shop\Http\Requests\ShopOrder;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopProductVariant;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Apps\Shop\Http\Requests\Concerns\ChecksOrderLines;
 use App\Apps\Shop\Support\CompanyIds;
+use App\Apps\Shop\Support\Currencies;
+use Illuminate\Validation\Rule;
 
 /**
  * @description Handles request validation for new shop orders.
@@ -23,6 +26,8 @@ use App\Apps\Shop\Support\CompanyIds;
  */
 class StoreShopOrderRequest extends FormRequest
 {
+    use ChecksOrderLines;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -61,6 +66,7 @@ class StoreShopOrderRequest extends FormRequest
             'payment_method_id'    => ['bail', 'required', 'integer', 'exists:shop_payment_methods,id'],
             'shipping_method_id'   => ['bail', 'required', 'integer', 'exists:shop_shipping_methods,id'],
             'coupon_id'            => ['bail', 'nullable', 'integer', 'exists:shop_coupons,id'],
+            'currency'             => ['nullable', Rule::in(Currencies::SUPPORTED)],
             'status'               => ['required', 'in:pending,confirmed,processing,shipped,delivered,returned,canceled'],
             'payment_status'       => ['required', 'in:pending,paid,failed,refunded,cod,unpaid'],
 
@@ -68,6 +74,7 @@ class StoreShopOrderRequest extends FormRequest
             'shipping_city'        => ['required', 'string', 'max:100'],
             'shipping_postal_code' => ['required', 'string', 'max:10'],
             'shipping_country'     => ['required', 'string', 'max:50'],
+            'pickup_point'         => ['nullable', 'string', 'max:255'],
             'notes'                => ['nullable', 'string', 'max:1000'],
 
             'items'                => ['required', 'array', 'min:1'],
@@ -100,7 +107,7 @@ class StoreShopOrderRequest extends FormRequest
 }
             ],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
-            'items.*.vat_rate'   => ['nullable', 'integer'],
+            'items.*.vat_rate'   => ['nullable', 'numeric', 'between:0,100'],
         ];
     }
 

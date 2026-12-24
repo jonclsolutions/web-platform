@@ -15,6 +15,7 @@ namespace App\Apps\Shop\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Apps\Shop\Support\Stock;
 use App\Models\Concerns\HasAuthorship;
 use App\Models\Concerns\HasHistory;
 
@@ -24,6 +25,7 @@ use App\Models\Concerns\HasHistory;
  * @property int $order_id Parent order relationship.
  * @property string $product_name Name of the product at time of purchase.
  * @property float $vat_rate VAT rate in % at the time of the sale.
+ * @property float $discount_amount Share of the discount of the order on this line.
  */
 class ShopOrderItem extends Model
 {
@@ -52,6 +54,7 @@ class ShopOrderItem extends Model
         'unit_price',
         'total_price',
         'vat_rate',
+        'discount_amount',
         'created_at',
     ];
 
@@ -62,6 +65,7 @@ class ShopOrderItem extends Model
         'unit_price' => 'decimal:2',
         'total_price' => 'decimal:2',
         'vat_rate' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
         'quantity' => 'integer',
         'created_at' => 'datetime',
     ];
@@ -108,23 +112,11 @@ class ShopOrderItem extends Model
      *   product. Unknown (deleted) products / variants are skipped.
      * @param int $pieces Pieces added to the stock (negative = taken out of the stock).
      * @return void
+     * @throws \App\Apps\Shop\Support\InsufficientStockException Not enough pieces to take out.
      */
     public function adjustStock(int $pieces): void
     {
-        if ($pieces === 0) {
-            return;
-        }
-
-        if ($this->product_variant_id) {
-            $variant = ShopProductVariant::find($this->product_variant_id);
-            if ($variant) {
-                $variant->increment('stock_quantity', $pieces);
-                ShopProductVariant::forceSyncParentStock($variant->product_id);
-            }
-            return;
-        }
-
-        ShopProduct::whereKey($this->product_id)->increment('stock_quantity', $pieces);
+        Stock::change((int) $this->product_id, $this->product_variant_id ? (int) $this->product_variant_id : null, $pieces);
     }
 
     /**

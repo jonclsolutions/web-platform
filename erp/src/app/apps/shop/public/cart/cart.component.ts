@@ -102,9 +102,9 @@ export class CartComponent extends BasePublicComponent {
   }
 
   /**
-   * @description Formats a numeric price into a localized EUR currency string.
+   * @description Formats a numeric price in the currency of the cart.
    */
   formatPrice(price: number): string {
-    return this.formatEur(price);
+    return this.formatMoney(price, this.cartService.currency());
   }
 }

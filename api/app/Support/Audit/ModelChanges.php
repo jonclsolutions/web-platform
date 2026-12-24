@@ -20,7 +20,7 @@
  *   loaded, saved or deleted (personalKeys()) - LogsActivity masks those keys in the copy of the
  *   request it logs, so an edit in the admin (or a failed one) leaves no personal data in the log
  *   either (audit SA-04).
- * @dependencies Eloquent model events.
+ * @dependencies Eloquent model events, Secrets.
  */
 
 namespace App\Support\Audit;
@@ -48,9 +48,6 @@ class ModelChanges
         'created_at', 'updated_at',
         'created_by_type', 'created_by_label', 'created_by_id', 'updated_by_type', 'updated_by_label', 'updated_by_id', 'updated_by_at',
     ];
-
-    /** @description Attribute names whose value is never stored. */
-    private const SECRET_PATTERN = '/password|token|secret|two_factor|remember/i';
 
     /** @description Stored instead of a personal value. */
     public const MASK = '[masked]';
@@ -195,7 +192,7 @@ class ModelChanges
     }
 
     /**
-     * @description Is the attribute left out (timestamp, hidden, secret)?
+     * @description Is the attribute left out (timestamp, hidden, secret, encrypted)?
      * @param Model $model The model.
      * @param string $attribute Attribute name.
      * @return bool
@@ -204,7 +201,9 @@ class ModelChanges
     {
         return in_array($attribute, self::SKIPPED_ATTRIBUTES, true)
             || in_array($attribute, $model->getHidden(), true)
-            || preg_match(self::SECRET_PATTERN, $attribute) === 1;
+            || Secrets::isName($attribute)
+            // an encrypted value says nothing - with AUDIT_MASKED the log notes at least THAT it changed
+            || (Secrets::isCast((string) ($model->getCasts()[$attribute] ?? '')) && !$this->masked($model, $attribute));
     }
 
     /**
@@ -236,7 +235,7 @@ class ModelChanges
     /**
      * @description Storable form of a value: scalars as they are (strings cut), a moment as ISO 8601
      *   UTC (the detail of the log shows it in the zone of the browser - audit 2026-12-03 U2), the
-     *   rest as JSON.
+     *   rest as JSON - secrets inside a structured value are masked (Secrets).
      * @param mixed $value Raw attribute value.
      * @param bool $time The attribute keeps a moment (raw text = UTC).
      * @return mixed
@@ -257,6 +256,6 @@ class ModelChanges
             $value = $value instanceof \DateTimeInterface ? (string) AppTime::api($value) : (string) json_encode($value, JSON_UNESCAPED_UNICODE);
         }
 
-        return Str::limit($value, self::MAX_VALUE_LENGTH);
+        return Str::limit((string) Secrets::maskJson($value), self::MAX_VALUE_LENGTH);
     }
 }

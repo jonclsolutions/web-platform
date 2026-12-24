@@ -1,0 +1,101 @@
+<!--
+    @file: withdrawal.component.html
+    @path: /src/app/apps/shop/public/withdrawal/withdrawal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Withdrawal from the contract: the form, the check of the statement with the second button
+        and the receipt with the date and time.
+    @dependencies: withdrawal.component.ts, app-captcha
+-->
+<div class="withdrawal">
+  <h1>{{ t?.title }}</h1>
+
+  <!-- ngModel only binds the values; the captcha stays in the page for every step (its token is needed at the end). -->
+  @if (step() === 'form') {
+    <p class="lead">{{ t?.intro }}</p>
+    <form class="card" novalidate (ngSubmit)="review()">
+      <h2 #stepHeading tabindex="-1">{{ t?.form_heading }}</h2>
+
+      <div class="field">
+        <label for="withdrawal-orderNumber">{{ t?.labels?.order_number }}</label>
+        <input id="withdrawal-orderNumber" name="orderNumber" type="text" autocomplete="off" [maxlength]="maxLength.orderNumber"
+               [(ngModel)]="form.orderNumber" (blur)="check('orderNumber')"
+               [attr.aria-invalid]="!!errors().orderNumber" [attr.aria-describedby]="errors().orderNumber ? 'withdrawal-orderNumber-error' : 'withdrawal-orderNumber-hint'">
+        <p class="hint" id="withdrawal-orderNumber-hint">{{ t?.hints?.order_number }}</p>
+        @if (errors().orderNumber) { <p class="error" id="withdrawal-orderNumber-error">{{ errors().orderNumber }}</p> }
+      </div>
+
+      <div class="field">
+        <label for="withdrawal-name">{{ t?.labels?.name }}</label>
+        <input id="withdrawal-name" name="name" type="text" autocomplete="name" [maxlength]="maxLength.name"
+               [(ngModel)]="form.name" (blur)="check('name')"
+               [attr.aria-invalid]="!!errors().name" [attr.aria-describedby]="errors().name ? 'withdrawal-name-error' : null">
+        @if (errors().name) { <p class="error" id="withdrawal-name-error">{{ errors().name }}</p> }
+      </div>
+
+      <div class="field">
+        <label for="withdrawal-email">{{ t?.labels?.email }}</label>
+        <input id="withdrawal-email" name="email" type="email" autocomplete="email" inputmode="email" [maxlength]="maxLength.email"
+               [(ngModel)]="form.email" (blur)="check('email')"
+               [attr.aria-invalid]="!!errors().email" [attr.aria-describedby]="errors().email ? 'withdrawal-email-error' : 'withdrawal-email-hint'">
+        <p class="hint" id="withdrawal-email-hint">{{ t?.hints?.email }}</p>
+        @if (errors().email) { <p class="error" id="withdrawal-email-error">{{ errors().email }}</p> }
+      </div>
+
+      <fieldset class="field">
+        <legend>{{ t?.labels?.scope }}</legend>
+        <label class="choice"><input type="radio" name="whole" [value]="true" [(ngModel)]="form.whole"> <span>{{ t?.scope_whole }}</span></label>
+        <label class="choice"><input type="radio" name="whole" [value]="false" [(ngModel)]="form.whole"> <span>{{ t?.scope_part }}</span></label>
+        @if (!form.whole) {
+          <label class="sub-label" for="withdrawal-scope">{{ t?.labels?.scope_items }}</label>
+          <textarea id="withdrawal-scope" name="scope" rows="3" [maxlength]="maxLength.scope" [(ngModel)]="form.scope" (blur)="check('scope')"
+                    [attr.aria-invalid]="!!errors().scope" [attr.aria-describedby]="errors().scope ? 'withdrawal-scope-error' : null"></textarea>
+          @if (errors().scope) { <p class="error" id="withdrawal-scope-error">{{ errors().scope }}</p> }
+        }
+      </fieldset>
+
+      <button type="submit" class="btn-main">{{ t?.continue_button }}</button>
+      <p class="privacy">{{ t?.privacy_text }} <a routerLink="/shop/privacy-policy" target="_blank" rel="noopener">{{ t?.privacy_link }}</a></p>
+    </form>
+  }
+
+  @if (step() === 'review') {
+    <section class="card">
+      <h2 #stepHeading tabindex="-1">{{ t?.review_heading }}</h2>
+      <p>{{ t?.statement }}</p>
+      <dl>
+        <div><dt>{{ t?.labels?.order_number }}</dt><dd>{{ form.orderNumber }}</dd></div>
+        <div><dt>{{ t?.labels?.scope }}</dt><dd class="scope">{{ form.whole ? t?.scope_whole : form.scope }}</dd></div>
+        <div><dt>{{ t?.labels?.name }}</dt><dd>{{ form.name }}</dd></div>
+        <div><dt>{{ t?.labels?.email }}</dt><dd>{{ form.email }}</dd></div>
+      </dl>
+      @if (sendError()) {
+        <p class="send-error" role="alert">
+          {{ sendError() }}
+          @if (settings?.contact_email) { <a [href]="emailHref">{{ settings.contact_email }}</a> }
+        </p>
+      }
+      <button type="button" class="btn-main" (click)="confirm()" [disabled]="sending()">{{ sending() ? t?.sending : t?.confirm_button }}</button>
+      <button type="button" class="btn-link" (click)="edit()" [disabled]="sending()">{{ t?.edit_button }}</button>
+    </section>
+  }
+
+  @if (step() === 'done') {
+    <section class="card">
+      <h2 #stepHeading tabindex="-1">{{ t?.done_heading }}</h2>
+      <p>{{ t?.done_text }}</p>
+      <dl>
+        <div><dt>{{ t?.labels?.order_number }}</dt><dd>{{ form.orderNumber }}</dd></div>
+        <div><dt>{{ t?.labels?.sent_at }}</dt><dd>{{ submittedAtText() }}</dd></div>
+        <div><dt>{{ t?.labels?.sent_to }}</dt><dd>{{ form.email }}</dd></div>
+      </dl>
+      <p>{{ t?.done_next }}</p>
+      <a routerLink="/shop" class="btn-link">{{ t?.back_button }}</a>
+    </section>
+  }
+
+  @if (step() !== 'done') {
+    <app-captcha [loadErrorText]="t?.errors?.captcha_failed ?? ''" theme="light" />
+  }
+</div>

@@ -8,7 +8,7 @@
  *   the shared module dashboard (ModuleDashboardComponent) for the module shop, with money:
  *   in the header the state of the storefront with its maintenance switch; what needs attention
  *   (orders to process, low stock, texts missing in a language, errors of the shop log); the
- *   nodes of the sales (revenue, orders, average order, lost orders - amounts in EUR), the
+ *   nodes of the sales (revenue, orders, average order, lost orders - amounts in the default currency of the shop, revenue in the others apart), the
  *   customers and the shop log with the chart for 1 / 3 / 6 months; under them the latest orders
  *   (number, buyer, state, payment, amount - with `shop-orders-view`; a row opens the order); the
  *   latest actions of the shop log (only with its permission). The latest orders come without any
@@ -32,7 +32,7 @@ import { DashboardListComponent, DashboardListRow } from '../../../../admin/comp
 import { APP_ACTIVITY_FILTERS, formatMetricValue } from '../../../../admin/components/dashboard/dashboard.models';
 import { SHOP_AUDIT_LOG } from '../shop-logs/shop-logs.config';
 
-/** @description Currency of the amounts of the shop (the prices are kept in EUR). */
+/** @description Currency of an order without one (orders from before the currencies). */
 export const SHOP_CURRENCY = 'EUR';
 
 /** @description Permission of the orders (the latest orders). */
@@ -50,6 +50,7 @@ export interface RecentOrder {
   status: string;
   payment_status: string;
   final_amount: number | string;
+  currency?: string;
   created_at: string;
 }
 
@@ -133,12 +134,13 @@ export class DashboardComponent implements OnInit {
   }
 
   /**
-   * @description An amount in the currency of the shop ("1 284 €").
+   * @description An amount of an order ("1 284 €").
    * @param value Amount (a decimal text of the API too).
+   * @param currency Its currency.
    */
-  formatAmount(value: number | string): string {
+  formatAmount(value: number | string, currency = SHOP_CURRENCY): string {
     const amount = Number(value);
-    return formatMetricValue(Number.isFinite(amount) ? amount : 0, { unit: 'money', currency: SHOP_CURRENCY }, this.i18n.getDateLocale());
+    return formatMetricValue(Number.isFinite(amount) ? amount : 0, { unit: 'money', currency }, this.i18n.getDateLocale());
   }
 
   /** @description Builds the rows of the latest orders: number, buyer, date · payment, state, amount. */
@@ -154,7 +156,7 @@ export class DashboardComponent implements OnInit {
       text: order.buyer || '—',
       meta: `${date.format(new Date(order.created_at))} · ${this.label('payment_status_', order.payment_status)}`,
       badge: { label: this.label('status_', order.status), tone: STATUS_TONES[order.status] ?? 'neutral' },
-      aside: this.formatAmount(order.final_amount),
+      aside: this.formatAmount(order.final_amount, order.currency),
       link: '/admin/shop/orders',
       query: { record: order.id },
     }));

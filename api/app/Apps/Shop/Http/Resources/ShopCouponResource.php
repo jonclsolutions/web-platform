@@ -41,7 +41,9 @@ class ShopCouponResource extends JsonResource
             'max_usage' => $this->max_usage,
             'usage_count' => $this->usage_count,
             'min_order_amount' => $this->min_order_amount,
+            'currency_prices' => (object) ($this->currency_prices ?? []),
             'applies_to' => $this->applies_to,
+            'target_ids' => array_map('intval', $this->target_ids ?? []),
             // days of the installation ("2026-12-31"), the last one valid as a whole (audit U4, U5)
             'valid_from' => ShopCoupon::validityDay($this->valid_from),
             'valid_until' => ShopCoupon::validityDay($this->valid_until),

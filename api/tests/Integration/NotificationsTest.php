@@ -54,7 +54,7 @@ class NotificationsTest extends TestCase
     use ShopFixtures;
 
     /** @description Every kind of the sysadmin, in menu order (applications, then the core). */
-    private const ALL_KINDS = ['web_inquiries', 'web_job_applications', 'web_texts_missing', 'web_page_titles_missing', 'web_faq_missing', 'web_jobs_missing', 'web_references_missing', 'web_kb_missing', 'web_inquiry_email_missing', 'shop_orders', 'shop_low_stock', 'shop_texts_missing', 'shop_page_titles_missing', 'shop_order_email_missing', 'portal_orders', 'portal_leads_overdue', 'portal_order_email_missing', 'js_servers_problems', 'booking_reservations', 'booking_texts_missing', 'booking_page_titles_missing', 'booking_email_missing', 'booking_pause_missing', 'booking_events_missing', 'core_security_events', 'core_legal_unpublished', 'core_company_texts_missing', 'core_system_status'];
+    private const ALL_KINDS = ['web_inquiries', 'web_job_applications', 'web_texts_missing', 'web_page_titles_missing', 'web_faq_missing', 'web_jobs_missing', 'web_references_missing', 'web_kb_missing', 'web_inquiry_email_missing', 'shop_orders', 'shop_withdrawals', 'shop_low_stock', 'shop_texts_missing', 'shop_page_titles_missing', 'shop_order_email_missing', 'portal_orders', 'portal_leads_overdue', 'portal_order_email_missing', 'js_servers_problems', 'booking_reservations', 'booking_texts_missing', 'booking_page_titles_missing', 'booking_email_missing', 'booking_pause_missing', 'booking_events_missing', 'core_security_events', 'core_legal_unpublished', 'core_company_texts_missing', 'core_system_status'];
 
     /**
      * @description Freezes the clock.
@@ -107,7 +107,7 @@ class NotificationsTest extends TestCase
      * @input own storage: the base texts of the repository, Czech only (web, e-shop); complete
      *   Czech e-mails; old records; GET; +5 min: new records, stock of a low product changed;
      *   +2 days: GET.
-     * @output first GET all 0 and 8 marks stored (the texts kinds are attention kinds - no mark); then inquiries 1, job applications 2, shop
+     * @output first GET all 0 and 9 marks stored (the texts kinds are attention kinds - no mark); then inquiries 1, job applications 2, shop
      *   orders 1, low stock 1, portal orders 1, overdue leads 1, security events 1; links of the
      *   admin pages; no e-mail in the answer.
      */
@@ -136,7 +136,7 @@ class NotificationsTest extends TestCase
         $admin = $this->signIn($this->sysadmin());
 
         $this->assertSame(array_fill_keys(self::ALL_KINDS, 0), $this->counts());
-        $this->assertSame(8, CoreNotificationMark::where('user_id', $admin->id)->count());
+        $this->assertSame(9, CoreNotificationMark::where('user_id', $admin->id)->count());
 
         Carbon::setTestNow('2026-11-11 10:05:00');
         $this->inquiry();
@@ -153,7 +153,7 @@ class NotificationsTest extends TestCase
         $response = $this->getJson('/api/core/notifications')->assertOk();
         $this->assertSame([
             'web_inquiries' => 1, 'web_job_applications' => 2, 'web_texts_missing' => 0, 'web_page_titles_missing' => 0, 'web_faq_missing' => 0,
-            'web_jobs_missing' => 0, 'web_references_missing' => 0, 'web_kb_missing' => 0, 'web_inquiry_email_missing' => 0, 'shop_orders' => 1,
+            'web_jobs_missing' => 0, 'web_references_missing' => 0, 'web_kb_missing' => 0, 'web_inquiry_email_missing' => 0, 'shop_orders' => 1, 'shop_withdrawals' => 0,
             'shop_low_stock' => 1, 'shop_texts_missing' => 0, 'shop_page_titles_missing' => 0, 'shop_order_email_missing' => 0,
             'portal_orders' => 1, 'portal_leads_overdue' => 1, 'portal_order_email_missing' => 0, 'js_servers_problems' => 0,
             'booking_reservations' => 0, 'booking_texts_missing' => 0, 'booking_page_titles_missing' => 0, 'booking_email_missing' => 0, 'booking_pause_missing' => 0, 'booking_events_missing' => 0,

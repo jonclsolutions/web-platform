@@ -21,6 +21,7 @@ namespace App\Traits;
 
 use App\Support\Audit\ModelChanges;
 use App\Support\Audit\QueryValues;
+use App\Support\Audit\Secrets;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -178,15 +179,15 @@ trait LogsActivity
     }
 
     /**
-     * @description Removes every key that names a secret (contains "password", "token" or
-     *   "secret", any case), also in nested arrays - the safety net behind SENSITIVE_KEYS.
+     * @description Removes every key that names a secret (Secrets::isName() - password, token, API
+     *   key …), also in nested arrays - the safety net behind SENSITIVE_KEYS.
      * @param array $data Request payload.
      * @return array The payload without secret-looking keys.
      */
     private function withoutSecretKeys(array $data): array
     {
         foreach ($data as $key => $value) {
-            if (is_string($key) && preg_match('/password|token|secret/i', $key)) {
+            if (is_string($key) && Secrets::isName($key)) {
                 unset($data[$key]);
             } elseif (is_array($value)) {
                 $data[$key] = $this->withoutSecretKeys($value);

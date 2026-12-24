@@ -31,6 +31,10 @@
                   "text": "Objednávky zákazníků, jejich stavy a platby."
                 },
                 {
+                  "title": "Odstoupení od smlouvy",
+                  "text": "Odstoupení, která zákazníci poslali online, a jejich vyřízení."
+                },
+                {
                   "title": "Zákazníci",
                   "text": "Zákazníci a historie jejich objednávek."
                 },
@@ -41,6 +45,10 @@
                 {
                   "title": "Způsoby platby",
                   "text": "Platební metody nabízené v pokladně."
+                },
+                {
+                  "title": "Nastavení prodeje",
+                  "text": "Měny a DPH podle země zákazníka."
                 },
                 {
                   "title": "Dodavatelé",
@@ -175,7 +183,7 @@
             },
             {
               "type": "text",
-              "content": "Částky jsou v eurech (ceny e-shopu jsou vedené v EUR) a zaokrouhlené na celá eura; v grafu i v popisku hodnot. U Zrušených a vrácených je nárůst červený."
+              "content": "Tržby a průměrná objednávka jsou v hlavní měně e-shopu (Nastavení prodeje), zaokrouhlené na celé částky. Prodeje v jiné měně mají vlastní uzel (např. Tržby v CZK) - měny se nesčítají. U Zrušených a vrácených je nárůst červený."
             },
             {
               "type": "alert",
@@ -323,13 +331,13 @@
                   "active": false
                 },
                 {
-                  "label": "Ceník (EUR)",
-                  "text": "Prodejní cena s DPH (povinná, větší než 0) a nákupní cena (pro vaši evidenci, zákazník ji nevidí).",
+                  "label": "Ceník",
+                  "text": "Prodejní cena v EUR s DPH (povinná, větší než 0), sazba DPH (%) a nákupní cena (pro vaši evidenci, zákazník ji nevidí). Cena bez DPH se dopočítá. Zapnuté měny z Nastavení prodeje tu mají vlastní pole - cenu v nich vyplníte ručně, bez ceny se produkt v dané měně neprodává.",
                   "active": false
                 },
                 {
                   "label": "Sklad",
-                  "text": "Limit upozornění (ks) - když zásoba klesne na tuto hodnotu, produkt se objeví v Nízkém stavu skladu a v kalendáři. Počet na skladě se u produktu s variantami počítá automaticky ze součtu variant.",
+                  "text": "Sklad (ks) - kolik kusů má být skladem (jen u produktu bez variant). Uloží se rozdíl proti počtu, se kterým jste produkt otevřeli, takže kusy prodané mezitím se neztratí ani nevrátí. Limit upozornění (ks) - když zásoba klesne na tuto hodnotu, produkt se objeví v Nízkém stavu skladu a v kalendáři. Počet na skladě se u produktu s variantami počítá automaticky ze součtu variant.",
                   "active": false
                 },
                 {
@@ -384,7 +392,7 @@
                 },
                 {
                   "label": "Sklad (ks)",
-                  "text": "Počet kusů varianty. Zásoba produktu je součtem variant.",
+                  "text": "Kolik kusů varianty má být skladem. U uložené varianty se uloží rozdíl proti počtu při otevření - kusy prodané mezitím se odečtou. Zásoba produktu je součtem variant.",
                   "active": false
                 },
                 {
@@ -411,7 +419,7 @@
                 "Tlačítkem Obrázky vlevo dole v okně produktu otevřete editor obrázků.",
                 "Přidat obrázek produktu přidá řádek: vyberte Soubor (JPG, PNG nebo WebP do 5 MB; jiný soubor se odmítne a uložený obrázek dostane příponu podle svého skutečného obsahu), vyplňte Alt text (popis obrázku pro nevidomé a vyhledávače) a Pořadí.",
                 "Označte primární obrázek - je to hlavní náhled produktu v katalogu.",
-                "Uložit obrázky uloží změny. Obrázek smažete ikonou koše."
+                "Uložit uloží změny - alt text, pořadí a primární obrázek i bez nového nahrání souboru. Obrázek smažete ikonou koše."
               ]
             }
           ]
@@ -425,8 +433,8 @@
               "items": [
                 "Objednávka zboží ze skladu odečte hned při vytvoření.",
                 "Zrušení nebo vrácení objednávky kusy vrátí na sklad; znovuotevření je opět odečte.",
-                "Smazání objednávky, která nebyla zrušená ani vrácená, kusy vrátí na sklad.",
-                "Více kusů, než je skladem, si zákazník neobjedná - pokladna ohlásí, že zboží bylo mezitím vyprodáno."
+                "Trvalé smazání objednávky vrátí kusy na sklad, jen když objednávka ještě neodešla.",
+                "Více kusů, než je skladem, nejde objednat ani v pokladně, ani v administraci - zásoba nikdy neklesne pod nulu."
               ]
             }
           ]
@@ -605,7 +613,7 @@
                 },
                 {
                   "label": "Kontrola",
-                  "text": "Systém ověří, že objednávku neodesílá robot (neviditelná kontrola jako u formulářů webu), ceny podle katalogu, platnost kupónu a dostupnost zboží. Na jednu e-mailovou adresu přijme nejvýš 3 objednávky za hodinu a 10 za den - další objednávku zákazník odešle později.",
+                  "text": "Systém ověří, že objednávku neodesílá robot (neviditelná kontrola jako u formulářů webu), ceny podle katalogu, platnost kupónu a dostupnost zboží. Když se cena od vložení do košíku změnila, objednávka nevznikne: zákazník uvidí původní i novou celkovou částku a musí ji potvrdit znovu. Na jednu e-mailovou adresu přijme nejvýš 3 objednávky za hodinu a 10 za den - další objednávku zákazník odešle později.",
                   "active": false
                 },
                 {
@@ -682,7 +690,7 @@
                 },
                 {
                   "title": "Položky objednávky",
-                  "text": "Produkt / varianta, počet kusů, jednotková cena, DPH a celkem; souhrn zboží, dopravy, DPH, slevy a celková částka k úhradě."
+                  "text": "Produkt / varianta, počet kusů, jednotková cena, DPH a celkem; souhrn zboží, dopravy, DPH, slevy a celková částka k úhradě. V souhrnu detailu je u objednávky s DPH jiné země řádek DPH podle země."
                 }
               ]
             },
@@ -763,6 +771,11 @@
                   "active": true
                 },
                 {
+                  "label": "Měna",
+                  "text": "Měnu objednávky zvolíte jen u nové (nabízí se zapnuté měny); ceny zboží, dopravy a kupónu se načtou v ní. Hotová objednávka měnu nemění.",
+                  "active": false
+                },
+                {
                   "label": "Základní údaje a kontakt",
                   "text": "E-mail, telefon, firma, IČO, DIČ, jméno a příjmení, způsob platby a dopravy.",
                   "active": false
@@ -779,7 +792,7 @@
                 },
                 {
                   "label": "Položky objednávky",
-                  "text": "Varianta produktu, počet a cena za kus (s DPH). Přidat položku přidá řádek, ikona koše položku odebere.",
+                  "text": "Produkt (u produktu s variantami jeho varianta), počet a cena za kus (s DPH) - cena a DPH se doplní z katalogu, cenu můžete změnit. Přidat položku přidá řádek, ikona koše položku odebere. Produkt uložené položky změnit nejde: odeberte ji a přidejte novou.",
                   "active": false
                 },
                 {
@@ -794,7 +807,7 @@
                 },
                 {
                   "label": "Uložit objednávku",
-                  "text": "Uloží změny; sklad se upraví podle změn položek a stavu.",
+                  "text": "Uloží změny; sklad se upraví podle změn položek a stavu. Když na skladě není dost kusů, změna se neuloží a systém napíše, kolik jich zbývá.",
                   "active": false
                 }
               ]
@@ -804,7 +817,8 @@
               "ordered": false,
               "items": [
                 "Kupón u existující objednávky už změnit nejde.",
-                "Uložená celková částka = zboží - sleva + základní cena dopravy. Poplatek za způsob platby se zatím do uložené částky nezapočítává, i když ho souhrn ve formuláři ukazuje."
+                "Dohodnutá cena platí: změna stavu, adresy nebo poznámky částky nezmění, i když doprava dnes stojí víc nebo kupón už neplatí. Po změně položek se sleva spočítá podle pravidla z doby objednávky; cena dopravy a poplatek se načtou znovu jen při volbě jiného způsobu dopravy nebo platby.",
+                "Celková částka = zboží - sleva + doprava + poplatek za platbu. Sleva nikdy není vyšší než cena zboží, na které platí. Částky ve formuláři počítá systém stejně jako při uložení, včetně DPH podle sazeb - doprava a poplatek se do sazeb rozdělí podle ceny zboží."
               ]
             }
           ]
@@ -852,7 +866,7 @@
                 },
                 {
                   "title": "Poučení o odstoupení od smlouvy",
-                  "text": "Text o právu spotřebitele odstoupit od smlouvy do 14 dnů - je povinný, neodstraňujte ho."
+                  "text": "Text o právu spotřebitele odstoupit od smlouvy do 14 dnů - je povinný, neodstraňujte ho. Pod ním je odkaz na odstoupení online. V části Potvrzení odstoupení od smlouvy jsou texty e-mailu, který zákazník dostane po odstoupení."
                 },
                 {
                   "title": "Odkaz na obchodní podmínky",
@@ -904,7 +918,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Smazat přesune objednávku do koše a vrátí zboží na sklad (pokud nebyla zrušená nebo vrácená). Objednávky jsou účetní doklady - mazejte jen omylem vytvořené. Objednávky se automaticky nemažou ani retencí."
+              "content": "Smazat přesune objednávku do koše; kusy zůstanou odečtené, aby ji šlo obnovit. Trvalé smazání vrátí na sklad jen kusy objednávky, která ještě neodešla (stavy Přijata, Potvrzena, Zpracovávána) - u odeslané a doručené objednávky je zboží pryč. Objednávky jsou účetní doklady - mazejte jen omylem vytvořené. Objednávky se automaticky nemažou ani retencí."
             }
           ]
         },
@@ -942,6 +956,123 @@
               "ordered": false,
               "items": [
                 "Čeká na vyřízení: Objednávky e-shopu k vyřízení - objednávky ve stavu čeká, potvrzená nebo zpracovává se. Kliknutím otevřete seznam objednávek vyfiltrovaný jen na ně."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-withdrawals": {
+      "navLabel": "Odstoupení od smlouvy",
+      "header": "Odstoupení od smlouvy",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Tady vidíte odstoupení od smlouvy, která zákazníci poslali online na stránce e-shopu Odstoupit od smlouvy, a vyřizujete je."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Peníze musíte vrátit do 14 dnů od odstoupení (sloupec Vrátit peníze do). S vrácením můžete počkat, dokud zákazník zboží nepředá nebo neprokáže, že ho odeslal."
+            }
+          ]
+        },
+        {
+          "heading": "01. Jak odstoupení vznikne",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Odkaz",
+                  "text": "Odstoupit od smlouvy je v patičce každé stránky e-shopu a v potvrzení objednávky (tam s předvyplněným číslem). Funguje i při údržbě e-shopu - zákon vyžaduje, aby byla možnost dostupná po celou lhůtu.",
+                  "active": true
+                },
+                {
+                  "label": "Formulář",
+                  "text": "Zákazník vyplní číslo objednávky, jméno a e-mail a zvolí celou objednávku, nebo napíše, které zboží vrací. Důvod se neptáme - zákazník ho uvádět nemusí.",
+                  "active": false
+                },
+                {
+                  "label": "Potvrzení",
+                  "text": "Znění zkontroluje a odešle tlačítkem Potvrdit odstoupení od smlouvy. Hned dostane e-mail s textem odstoupení, datem a časem odeslání. Texty e-mailu upravíte v Objednávkách e-shopu → Akce → Editovat e-maily objednávky.",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Seznam",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Sloupce: Odesláno (datum a čas), Číslo objednávky, Jméno, Objednávka nalezena, Vrátit peníze do a Stav. Nejnovější jsou nahoře. Filtrovat můžete podle stavu, čísla objednávky, jména, e-mailu a dne odeslání."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Objednávka nalezena = Ne znamená, že číslo a e-mail k žádné objednávce nepatří - zákazník se mohl přepsat nebo použít jiný e-mail. Odstoupení je i tak platné: objednávku dohledejte nebo se zákazníkovi ozvěte. E-shop mu to sám neřekne, aby nikdo nezjistil, kdo co koupil."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "03. Vyřízení",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Kliknutím na řádek otevřete odstoupení. Zkontrolujte, že na něj má zákazník právo (spotřebitel, lhůta 14 dnů od převzetí, výjimky jako zboží na míru).",
+                "Přijměte zboží a vraťte peníze stejným způsobem, jakým zákazník zaplatil, včetně ceny nejlevnější nabízené dopravy.",
+                "V objednávce nastavte stav Vráceno (kusy se vrátí na sklad) a platbu Vráceny peníze. Samo se to nestane - zboží musíte nejdřív zkontrolovat.",
+                "Tady přepněte stav na Vyřízeno a do interní poznámky napište, jak jste ho vyřídili. Zákazník poznámku nevidí."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Co zákazník poslal, změnit nejde - je to doklad pro obě strany. Na odstoupení vás upozorní i formulář objednávky. Objednávce s odstoupením systém neposílá připomínku platby a sám ji nezruší."
+            }
+          ]
+        },
+        {
+          "heading": "04. Osobní údaje",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Vyřízená odstoupení se smažou sama 3 roky po vyřízení (Core → Uchovávání údajů, dobu můžete změnit), nevyřízená zůstanou. Při anonymizaci zákazníka se smažou vyřízená odstoupení jeho objednávek."
+            }
+          ]
+        },
+        {
+          "heading": "05. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "shop-orders-view"
+                },
+                {
+                  "title": "Vyřízení",
+                  "text": "shop-orders-update"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "06. V kalendáři",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Čeká na vyřízení: Odstoupení od smlouvy k vyřízení. Kliknutím otevřete seznam jen s nimi."
               ]
             }
           ]
@@ -1097,11 +1228,15 @@
                 },
                 {
                   "title": "Země doručení",
-                  "text": "Zaškrtněte země, kam doprava doručuje (země EU a Švýcarsko, Velká Británie, Island, Lichtenštejnsko, Norsko); alespoň jedna je povinná. Pokladna nabízí jen země, kam doručuje některá aktivní doprava, a u zvolené země jen dopravy, které tam doručují. Doprava z doby před zeměmi doručuje do Česka."
+                  "text": "Zaškrtněte země, kam doprava doručuje (země EU); alespoň jedna je povinná. Pokladna nabízí jen země, kam doručuje některá aktivní doprava, a u zvolené země jen dopravy, které tam doručují. Doprava z doby před zeměmi doručuje do Česka."
                 },
                 {
                   "title": "Základní cena (EUR)",
                   "text": "Cena dopravy, kterou zákazník zaplatí."
+                },
+                {
+                  "title": "Ceny v dalších měnách",
+                  "text": "Pro každou zapnutou měnu (Nastavení prodeje) vlastní základní cena, příplatek za dobírku a doprava zdarma od. Bez základní ceny se doprava v této měně nenabízí."
                 },
                 {
                   "title": "Pořadí",
@@ -1115,7 +1250,7 @@
             },
             {
               "type": "text",
-              "content": "Další údaje - Podporuje dobírku?, Příplatek za dobírku, Doprava zdarma od, Max. váha, Vyžaduje výdejní místo?, Doručení min / max (dny) a Tracking URL - jsou evidenční. E-shop je zatím při výpočtu ceny ani v pokladně nepoužívá: zákazník vždy platí základní cenu dopravy."
+              "content": "Doprava zdarma od: od této ceny zboží (po slevě) je doprava zdarma a pokladna zákazníkovi ukazuje, kolik mu do ní chybí; prázdné nebo 0 = nikdy. Podporuje dobírku?: jen s Ano pokladna u této dopravy nabídne dobírku, příplatek za dobírku se přičte k ceně. Vyžaduje výdejní místo?: zákazník musí napsat pobočku dopravce, najdete ji v objednávce i v e-mailu. Doručení min / max (dny) vidí zákazník u dopravy v pokladně. Typ Osobní odběr na prodejně jako jediný dovoluje platbu v hotovosti. Max. váha a Tracking URL jsou zatím jen evidenční."
             }
           ]
         },
@@ -1196,23 +1331,27 @@
                   "text": "Jen aktivní metody se nabízejí."
                 },
                 {
-                  "title": "Číslo účtu, Kód banky, Variabilní symbol",
-                  "text": "Údaje k bankovnímu převodu; variabilní symbol může být číslo objednávky, telefon zákazníka nebo žádný."
+                  "title": "Číslo účtu, Kód banky, IBAN, SWIFT / BIC, Variabilní symbol",
+                  "text": "Údaje k bankovnímu převodu. Zákazníci mimo ČR platí na IBAN - vyplňte ho (s mezerami i bez nich, systém zkontroluje kontrolní číslice). Variabilní symbol může být číslo objednávky, telefon zákazníka nebo žádný."
                 },
                 {
                   "title": "Poplatek (EUR)",
-                  "text": "Poplatek za metodu."
+                  "text": "Přičte se k ceně objednávky. Povolený je jen u dobírky a hotovosti - za platbu kartou, peněženkou nebo převodem zákon poplatek zakazuje. U dobírky se k němu přičte ještě příplatek dopravce ze Způsobů dopravy."
                 },
                 {
-                  "title": "Konfigurace brány (JSON)",
-                  "text": "Technické nastavení platební brány - vyplňuje jen vývojář."
+                  "title": "Jen pro měny a poplatek v dalších měnách",
+                  "text": "Zaškrtněte měny, pro které se platba nabízí (nic = všechny). Poplatek má pro každou zapnutou měnu vlastní pole; platba s poplatkem v EUR a bez poplatku v dané měně se v ní nenabízí."
+                },
+                {
+                  "title": "Klíče brány vyplněné",
+                  "text": "Jen v detailu: Ano, když má metoda uložené klíče platební brány. Klíče samotné se v administraci, v logu ani v historii nikdy nezobrazí a v databázi jsou zašifrované; vkládá je vývojář při napojení brány."
                 }
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Poplatek za platbu se zatím do ceny objednávky nezapočítává. Platební údaje bankovního převodu (číslo účtu a kód banky, IBAN, SWIFT / BIC a variabilní symbol) se zákazníkovi posílají v potvrzovacím e-mailu objednávky a v připomínce platby - vyplňte proto alespoň číslo účtu nebo IBAN. Variabilní symbol z telefonu jsou jeho číslice (s předvolbou jen posledních 9)."
+              "content": "Které platby pokladna nabídne, závisí na dopravě: hotovost jen u osobního odběru na prodejně, dobírka jen u dopravy, která ji podporuje, ostatní vždy. Platební údaje bankovního převodu (číslo účtu a kód banky, IBAN, SWIFT / BIC a variabilní symbol) se zákazníkovi posílají v potvrzovacím e-mailu objednávky a v připomínce platby - vyplňte proto alespoň číslo účtu nebo IBAN. Variabilní symbol z telefonu jsou jeho číslice (s předvolbou jen posledních 9)."
             }
           ]
         },
@@ -1229,6 +1368,117 @@
                 {
                   "title": "Úprava",
                   "text": "shop-payment-methods-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-sales-settings": {
+      "navLabel": "Nastavení prodeje",
+      "header": "Nastavení prodeje",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Tady určíte, ve kterých měnách si zákazníci mohou v e-shopu nakoupit a čí DPH se účtuje při prodeji do ostatních zemí EU."
+            }
+          ]
+        },
+        {
+          "heading": "01. Měny",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Zaškrtněte měny, které chcete nabízet (EUR, CZK, PLN, HUF, RON, SEK, DKK). Aspoň jedna musí zůstat.",
+                "Vyberte měnu, kterou zákazník uvidí jako první.",
+                "Uložte. V hlavičce e-shopu se objeví výběr měny - jen když je jich víc než jedna. Volba zákazníka se pamatuje v jeho prohlížeči."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Ceny v každé měně vyplňujete ručně, nic se nepřepočítává kurzem. Než měnu zapnete, doplňte v ní ceny produktů, dopravy a poplatek dobírky - co v ní cenu nemá, se zákazníkovi v této měně nenabídne."
+            }
+          ]
+        },
+        {
+          "heading": "02. Kde ceny vyplníte",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Produkty",
+                  "text": "Cena v dané měně u produktu a u variant. Varianta bez vlastní ceny má cenu produktu. Produkt bez ceny se v katalogu v této měně neukáže."
+                },
+                {
+                  "title": "Způsoby dopravy",
+                  "text": "Základní cena, příplatek za dobírku a doprava zdarma od. Doprava bez základní ceny se v této měně nenabízí."
+                },
+                {
+                  "title": "Způsoby platby",
+                  "text": "Poplatek za dobírku. U platby lze určit i to, pro které měny platí - třeba převod na eurový účet jen pro EUR."
+                },
+                {
+                  "title": "Slevové kupóny",
+                  "text": "Pevná sleva a minimální objednávka. Kupón s pevnou slevou bez částky v této měně v ní neplatí, procentuální platí ve všech."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Cena v EUR zůstává povinná, i když EUR v e-shopu nenabízíte. Pole ostatních měn se ve formulářích ukážou, jakmile měnu zaškrtnete. Vypnutím měny se její ceny nesmažou a hotové objednávky si měnu ponechají."
+            }
+          ]
+        },
+        {
+          "heading": "03. DPH podle země (OSS)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "E-shop doručuje jen do 27 zemí EU. Dokud prodeje zboží spotřebitelům do ostatních zemí nepřesáhnou 10 000 EUR bez DPH za letošní ani loňský rok, můžete účtovat českou DPH. Nad limit platí DPH země, kam zboží doručujete, a odvádí se přes režim OSS (One Stop Shop) - zaregistrujete se u finančního úřadu."
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Sledujte přehled prodejů do ostatních zemí EU na této stránce. Do limitu patří i prodeje mimo e-shop, ty tu nevidíte. Při překročení v EUR přehled zoranžoví; částky v jiných měnách si přepočtěte.",
+                "Po registraci do OSS zaškrtněte Účtovat DPH země zákazníka.",
+                "Doplňte snížené sazby. Základní jsou předvyplněné (stav prosinec 2026). Sloupce říkají, jakou sazbu má zboží v Česku: 21, 12 nebo 0 %. Prázdné pole = základní sazba země.",
+                "Uložte. Nové objednávky dostanou sazby podle země doručení; osobní odběr na prodejně zůstává s českou DPH."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Zákazník platí v každé zemi stejnou cenu, mění se jen DPH v ní. Hotovým objednávkám změna nastavení sazby nezmění; změní je jen úprava země doručení v objednávce."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Prodej firmě s DIČ z jiné země EU (bez DPH, daň odvede odběratel) e-shop neumí - DPH účtuje jako spotřebiteli. Takovou objednávku řešte s účetním. Sazby v jednotlivých zemích se mění, jednou ročně je zkontrolujte."
+            }
+          ]
+        },
+        {
+          "heading": "04. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "shop-sales-settings-view"
+                },
+                {
+                  "title": "Změna nastavení",
+                  "text": "shop-sales-settings-update"
                 }
               ]
             }
@@ -1363,7 +1613,7 @@
                 },
                 {
                   "label": "Typ a hodnota slevy",
-                  "text": "Procentuální (%) nebo Pevná částka (EUR).",
+                  "text": "Procentuální (%, nejvýš 100) nebo Pevná částka (EUR). Sleva nikdy nepřesáhne cenu zboží - dopravu nezaplatí. V dalších zapnutých měnách vyplňte částku zvlášť - bez ní pevná sleva v dané měně neplatí.",
                   "active": false
                 },
                 {
@@ -1396,7 +1646,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Volba Platí pro (Vše, Produkty, Kategorie) je zatím jen evidenční - sleva se vždy počítá z celé hodnoty zboží v objednávce."
+              "content": "Platí pro: Vše = sleva na všechno zboží. U voleb Produkty a Kategorie zaškrtněte, na které zboží kupón platí (kategorie zahrnují i své podkategorie) - sleva se pak počítá jen z něj a zákazník bez takového zboží kupón nepoužije. Minimální hodnota objednávky se počítá ze všeho zboží v košíku."
             }
           ]
         },
@@ -1536,6 +1786,11 @@
             {
               "type": "text",
               "content": "Ovládání je stejné jako u stránky Texty webu (aplikace Web) - kapitoly Překlady a Názvy stránek tam popisují každý krok. Výjimka: editor textů přímo na stránkách zatím e-shop nemá - texty e-shopu se upravují jen v tabulce. Zde jen to, co je pro e-shop jiné."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Text objednávkového tlačítka v pokladně (Objednávka zavazující k platbě) neměňte na jiný, například Dokončit objednávku nebo Koupit - zákon vyžaduje, aby bylo jasné, že objednávka zavazuje k platbě. V jiných jazycích použijte zákonné znění dané země, německy například Zahlungspflichtig bestellen."
             }
           ]
         },
@@ -1569,7 +1824,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Názvy v záložce prohlížeče a ve výsledcích vyhledávání pro stránky Katalog produktů, Detail produktu, Košík, Pokladna, Údržba e-shopu a Stránka nenalezena (404), v každém jazyce zvlášť (doporučeno do 60 znaků)."
+              "content": "Názvy v záložce prohlížeče a ve výsledcích vyhledávání pro stránky Katalog produktů, Detail produktu, Košík, Pokladna, Odstoupení od smlouvy, Údržba e-shopu a Stránka nenalezena (404), v každém jazyce zvlášť (doporučeno do 60 znaků)."
             }
           ]
         },

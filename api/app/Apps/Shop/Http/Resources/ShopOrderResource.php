@@ -41,10 +41,20 @@ class ShopOrderResource extends JsonResource
             'status_label'         => $this->getStatusLabel(),
             'payment_status'       => $this->payment_status,
             'payment_status_label' => $this->getPaymentStatusLabel(),
+            'currency'             => $this->currency,
+            'vat_country'          => $this->vat_country,
             'total_amount'         => (float) $this->total_amount,
             'shipping_amount'      => (float) $this->shipping_amount,
+            'payment_fee'          => (float) $this->payment_fee,
             'tax_amount'           => (float) $this->tax_amount,
+            // VAT by rate, shipping and fee included (only with the lines of the order).
+            'vat'                  => $this->whenLoaded('items', fn () => $this->vatByRate()),
             'discount_amount'      => (float) $this->discount_amount,
+            // Rule of the discount at the time of the sale (null = none / not stored).
+            'discount_type'        => $this->discount_type,
+            'discount_value'       => $this->discount_value === null ? null : (float) $this->discount_value,
+            // Goods of the discount at the time of the sale (null = all).
+            'discount_scope'       => $this->discount_scope,
             'final_amount'         => (float) $this->final_amount,
             'coupon_id'            => $this->coupon_id,
             'coupon'               => new ShopCouponResource($this->whenLoaded('coupon')),
@@ -56,6 +66,7 @@ class ShopOrderResource extends JsonResource
             'shipping_city'        => $this->shipping_city,
             'shipping_postal_code' => $this->shipping_postal_code,
             'shipping_country'     => $this->shipping_country,
+            'pickup_point'         => $this->pickup_point,
             'notes'                => $this->notes,
             // Consent with the terms and conditions (U-04): time and the accepted wording.
             'terms_accepted_at'    => AppTime::api($this->terms_accepted_at),
@@ -63,6 +74,8 @@ class ShopOrderResource extends JsonResource
             'terms_hash'           => $this->terms_hash,
             // Payment reminder of an unpaid bank transfer (B-04, UnpaidOrders).
             'payment_reminder_sent_at' => AppTime::api($this->payment_reminder_sent_at),
+            // When the buyer withdrew from the contract online (null = not, only in the detail).
+            'withdrawal_at'        => $this->whenLoaded('withdrawals', fn () => AppTime::api($this->withdrawals->first()?->created_at)),
             'items'                => ShopOrderItemResource::collection($this->whenLoaded('items')),
             'items_count'          => $this->whenLoaded('items', fn() => $this->items->count()),
             'paid_at'              => AppTime::api($this->paid_at),

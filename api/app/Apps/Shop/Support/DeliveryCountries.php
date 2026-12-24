@@ -6,11 +6,11 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Countries the e-shop can deliver to (audit U-02): the codes a shipping method may
+ * @description Countries the e-shop delivers to - the EU member states (audit U-02, decision 2026-12-24): the codes a shipping method may
  * serve (ticked in the admin per method), the country of an order (ISO 3166-1 alpha-2) and its
  * name in a language (the confirmation e-mail).
- * @note The list: the EU member states and the EEA / neighbouring countries (CH, GB, NO, IS, LI).
- * Must match DELIVERY_COUNTRIES of the frontend (erp/src/app/apps/shop/shared/delivery-countries.ts).
+ * @note The neighbouring countries offered before (CH, GB, NO, IS, LI) stay known only for older orders.
+ * EU must match DELIVERY_COUNTRIES of the frontend (erp/src/app/apps/shop/shared/delivery-countries.ts).
  * Orders from before the countries keep their text ("Czechia") - name() returns such a value
  * unchanged.
  * @dependencies PHP intl (Locale::getDisplayRegion) - installed in the API image.
@@ -20,12 +20,14 @@ namespace App\Apps\Shop\Support;
 
 final class DeliveryCountries
 {
-    /** @description ISO 3166-1 alpha-2 codes a shipping method may deliver to. */
-    public const CODES = [
+    /** @description ISO 3166-1 alpha-2 codes a shipping method may deliver to: the EU. */
+    public const EU = [
         'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT',
         'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
-        'CH', 'GB', 'IS', 'LI', 'NO',
     ];
+
+    /** @description Codes with a name: the EU and the countries of older orders. */
+    public const CODES = [...self::EU, 'CH', 'GB', 'IS', 'LI', 'NO'];
 
     /** @description Country names the storefront sent before the codes (cached older pages) - read as the code. */
     private const LEGACY_NAMES = ['czechia' => 'CZ', 'czech republic' => 'CZ', 'česko' => 'CZ', 'česká republika' => 'CZ'];

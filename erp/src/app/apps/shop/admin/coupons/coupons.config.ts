@@ -115,6 +115,22 @@ export function createCouponFormFields(i18n: AdminLocalizationService): Core.Inp
 }
 
 /**
+ * @description The form with the choice of goods below the scope.
+ * @param fields Fields of createCouponFormFields().
+ * @param scope Scope of the coupon ('all' = nothing to choose).
+ * @param options Products / categories to choose from.
+ * @param i18n Admin localization service.
+ */
+export function withTargets(fields: Core.InputDefinition[], scope: string, options: { value: string; label: string; detail?: string }[], i18n: AdminLocalizationService): Core.InputDefinition[] {
+  if (scope !== 'products' && scope !== 'categories') return fields;
+  const at = fields.findIndex(field => field.column_name === 'applies_to') + 1;
+  return [...fields.slice(0, at), {
+    column_name: 'target_ids', label: tr(i18n, `field_target_${scope}_label`), type: 'multiselect', options,
+    required: true, editable: true, show_in_edit: true, show_in_create: true,
+  }, ...fields.slice(at)];
+}
+
+/**
  * @description Columns of the active coupons table.
  * @param i18n Admin localization service.
  * @returns Column definitions.

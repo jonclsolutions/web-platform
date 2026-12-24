@@ -147,7 +147,7 @@ class DemoShopDataCommand extends DemoDataCommand
             'customer_id' => $buyer['id'], 'customer_first_name' => $buyer['first'], 'customer_last_name' => $buyer['last'], 'customer_email' => $buyer['email'],
             'order_number' => self::ORDER_PREFIX . $at->format('Ymd') . '-' . str_pad((string) $index, 5, '0', STR_PAD_LEFT),
             'status' => $status, 'payment_status' => $paid ? 'paid' : 'pending',
-            'total_amount' => $amount, 'shipping_amount' => $shipping, 'tax_amount' => round($amount * 21 / 121, 2), 'discount_amount' => 0,
+            'total_amount' => $amount, 'shipping_amount' => $shipping, 'tax_amount' => round(($amount + $shipping) * 21 / 121, 2), 'discount_amount' => 0,
             'final_amount' => round($amount + $shipping, 2), 'shipping_country' => 'CZ', 'lang' => 'cz',
             'paid_at' => $paid ? $this->past($at->copy()->addMinutes(mt_rand(5, 600)))->utc() : null,
             'created_at' => $at->copy()->utc(), 'updated_at' => $at->copy()->utc(),

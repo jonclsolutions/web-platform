@@ -155,7 +155,7 @@ class ProductTest extends TestCase
     /**
      * @description Detail and edit of a product WITHOUT variants: its own stock is kept (was
      *   reset to 0), price updated, categories kept when not sent, category_ids replace them.
-     * @input Product (cat X, 10 pcs); GET; PUT {stock 25, price 150}; PUT {category_ids [Y]}; /999.
+     * @input Product (cat X, 10 pcs); GET; PUT {stock +15, price 150}; PUT {category_ids [Y]}; /999.
      * @output 200; stock 25, price 181.5; categories [X]; then [Y] with category_id Y; 404.
      */
     public function test_show_and_update_simple_product(): void
@@ -168,7 +168,7 @@ class ProductTest extends TestCase
         $this->getJson("/api/shop/products/{$product->id}")->assertOk()->assertJsonPath('data.category.id', $x->id);
         $this->getJson('/api/shop/products/999')->assertStatus(404);
 
-        $this->putJson("/api/shop/products/{$product->id}", $this->payload(['category_id' => $x->id, 'is_active' => true, 'stock_quantity' => 25,
+        $this->putJson("/api/shop/products/{$product->id}", $this->payload(['category_id' => $x->id, 'is_active' => true, 'stock_change' => 15,
             'prices' => ['vat_rate' => 21, 'price_eur_without_vat' => 150, 'price_eur_with_vat' => 181.5]]))
             ->assertOk()->assertJsonPath('data.stock_quantity', 25)->assertJsonPath('data.prices.price_eur_with_vat', 181.5)->assertJsonPath('data.categories.0.id', $x->id);
         $this->assertSame(25, $product->fresh()->stock_quantity);
@@ -183,7 +183,7 @@ class ProductTest extends TestCase
      * @description Edit images and variants: own image replaced / deleted, own variant updated /
      *   deleted, new variant added, stock re-summed; ids of ANOTHER product are ignored (IDOR).
      * @input Product P (image p1, variants V1 2 pcs, V2 3 pcs); product Q (image q1, variant W 9 pcs).
-     *        PUT P {images [{id p1, file new}, {id q1, file x}], delete_images [q1], variants [{id V1, 6 pcs},
+     *        PUT P {images [{id p1, file new}, {id q1, file x}], delete_images [q1], variants [{id V1, +4 pcs},
      *        {id W, 'Hijack'}, {new N, 1 pc}], delete_variants [V2, W]}.
      * @output p1 file replaced (old file gone); q1 untouched; an entry without file is skipped;
      *   V1 6 with a new image, V2 gone with its image file, N added; W unchanged; P stock 7, Q stock 9.
@@ -206,8 +206,8 @@ class ProductTest extends TestCase
             'images' => [['id' => $p1->id, 'file' => $this->imageUpload('new.jpg')], ['id' => $q1->id, 'file' => $this->imageUpload('x.jpg')], ['id' => $p1->id], ['alt_text' => 'no file']],
             'delete_images' => [$q1->id],
             'variants' => [
-                ['id' => $v1->id, 'variant_name' => 'V1', 'stock_quantity' => 6, 'prices' => $price, 'images' => [['file' => $this->imageUpload('v1.jpg')]]],
-                ['id' => $w->id, 'variant_name' => 'Hijack', 'stock_quantity' => 0, 'prices' => $price],
+                ['id' => $v1->id, 'variant_name' => 'V1', 'stock_change' => 4, 'prices' => $price, 'images' => [['file' => $this->imageUpload('v1.jpg')]]],
+                ['id' => $w->id, 'variant_name' => 'Hijack', 'stock_change' => -9, 'prices' => $price],
                 ['variant_name' => 'N', 'stock_quantity' => 1, 'prices' => $price],
             ],
             'delete_variants' => [$v2->id, $w->id],
@@ -301,6 +301,73 @@ class ProductTest extends TestCase
             ->assertStatus(422)->assertJsonPath('errors', fn ($e) => $e['variants.0.sku_variant'][0] === 'Variant SKU "W-1" already exists.');
         $this->putJson("/api/shop/products/{$product->id}", $this->payload(['name' => 'P', 'category_id' => $product->category_id,
             'variants' => [['id' => $variant->id, 'variant_name' => 'V', 'sku_variant' => 'V-1', 'prices' => $price]]]))->assertOk();
+    }
+
+    /**
+     * @description The stock moves only by the entered difference (shop audit 2026-12-24, W-01, W-02): a
+     *   form opened before a sale does not return the sold pieces, a whole number sent by an older form
+     *   is ignored, a product with variants has no stock of its own and the stock never goes below zero -
+     *   then nothing of the edit is saved.
+     * @input S (10 pcs) sold to 7: PUT without stock; PUT {stock_quantity 10}; PUT {+5}; PUT {−13, name X}.
+     *        P with V1 2 pcs and V2 3 pcs: PUT variants V1 without a change, V2 +2, P stock_change 50; PUT V1 −3.
+     * @output 7; 7; 12; 422 SHOP_OUT_OF_STOCK available 12, name and stock unchanged; V1 2, V2 5, P 7; 422, V1 2.
+     */
+    public function test_stock_moves_by_the_difference(): void
+    {
+        $this->signIn($this->userWith(['shop-products-update']));
+        $s = $this->product(['name' => 'S']);
+        $put = fn (ShopProduct $product, array $data) => $this->putJson("/api/shop/products/{$product->id}", $this->payload(['name' => $product->name, 'category_id' => $product->category_id] + $data));
+        ShopProduct::whereKey($s->id)->decrement('stock_quantity', 3);
+
+        $put($s, [])->assertOk()->assertJsonPath('data.stock_quantity', 7);
+        $put($s, ['stock_quantity' => 10])->assertOk()->assertJsonPath('data.stock_quantity', 7);
+        $put($s, ['stock_change' => 5])->assertOk()->assertJsonPath('data.stock_quantity', 12);
+        $this->putJson("/api/shop/products/{$s->id}", $this->payload(['name' => 'X', 'category_id' => $s->category_id, 'stock_change' => -13]))
+            ->assertStatus(422)->assertJsonPath('error_code', 'SHOP_OUT_OF_STOCK')->assertJsonPath('available', 12);
+        $this->assertSame(['S', 12], [$s->fresh()->name, $s->fresh()->stock_quantity]);
+
+        $p = $this->product(['name' => 'P']);
+        $v1 = $this->variant($p, ['variant_name' => 'V1', 'stock_quantity' => 2]);
+        $v2 = $this->variant($p, ['variant_name' => 'V2', 'stock_quantity' => 3]);
+        $line = fn ($variant, array $data = []) => ['id' => $variant->id, 'variant_name' => $variant->variant_name, 'prices' => ['vat_rate' => 21, 'price_eur_without_vat' => 1, 'price_eur_with_vat' => 1.21]] + $data;
+        $put($p, ['stock_change' => 50, 'variants' => [$line($v1), $line($v2, ['stock_change' => 2])]])->assertOk()->assertJsonPath('data.stock_quantity', 7);
+        $this->assertSame([2, 5], [$v1->fresh()->stock_quantity, $v2->fresh()->stock_quantity]);
+        $put($p, ['variants' => [$line($v1, ['stock_change' => -3])]])->assertStatus(422)->assertJsonPath('item', 'P (V1)');
+        $this->assertSame(2, $v1->fresh()->stock_quantity);
+    }
+
+    /**
+     * @description Alt text, order and the primary image are saved without uploading the file again (shop
+     *   audit 2026-12-24, Z-02); only the sent fields change; an image of another product is never
+     *   touched (IDOR); an image of the second new variant is stored with that variant (Z-05).
+     * @input P with i1 (primary) and i2; Q with q1: PUT images [{i1, alt 'Front', order 1, primary 0}, {i2, order 0,
+     *        primary 1}, {q1, alt 'Hijack'}], variants [{new A}, {new B with a file}].
+     * @output i1 Front / 1 / not primary; i2 its alt / 0 / primary = primary_image; q1 unchanged; one image of B, none of A.
+     */
+    public function test_image_data_are_saved_without_a_file(): void
+    {
+        $this->signIn($this->userWith(['shop-products-update']));
+        $p = $this->product(['name' => 'P']);
+        $i1 = $this->image($p, 'i1.jpg', ['is_primary' => true]);
+        $i2 = $this->image($p, 'i2.jpg', ['sort_order' => 1]);
+        $q1 = $this->image($this->product(['name' => 'Q']), 'q1.jpg');
+        $variant = ['prices' => ['vat_rate' => 21, 'price_eur_without_vat' => 1, 'price_eur_with_vat' => 1.21]];
+
+        $this->post("/api/shop/products/{$p->id}", $this->payload([
+            '_method' => 'PUT', 'name' => 'P', 'category_id' => $p->category_id,
+            'images' => [
+                ['id' => $i1->id, 'alt_text' => 'Front', 'sort_order' => 1, 'is_primary' => '0'],
+                ['id' => $i2->id, 'sort_order' => 0, 'is_primary' => '1'],
+                ['id' => $q1->id, 'alt_text' => 'Hijack'],
+            ],
+            'variants' => [['variant_name' => 'A'] + $variant, ['variant_name' => 'B', 'images' => [['file' => $this->imageUpload('b.jpg')]]] + $variant],
+        ]), ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.primary_image.id', $i2->id);
+
+        $data = fn (ShopProductImage $image) => array_values($image->fresh()->only(['alt_text', 'sort_order', 'is_primary', 'image_path']));
+        $this->assertSame(['Front', 1, false, 'i1.jpg'], $data($i1));
+        $this->assertSame(['Alt', 0, true, 'i2.jpg'], $data($i2));
+        $this->assertSame('Alt', $q1->fresh()->alt_text);
+        $this->assertSame([ShopProductVariant::where('variant_name', 'B')->value('id')], ShopProductImage::whereNotNull('variant_id')->pluck('variant_id')->all());
     }
 
     /**

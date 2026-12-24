@@ -51,6 +51,16 @@
       }
     },
     {
+      "id": "shop-withdrawals",
+      "group": "shop",
+      "order": 30,
+      "permission": "shop-orders-view",
+      "devNote": "WithdrawalsComponent, route 'shop/withdrawals', permission 'shop-orders-view' (saving 'shop-orders-update'). Public form /shop/withdrawal (WithdrawalComponent, POST shop/public/withdrawals - without shop.active). § 1830a OZ.",
+      "sections": {
+        "edit": "shop-orders-update"
+      }
+    },
+    {
       "id": "shop-customers",
       "group": "shop",
       "order": 31,
@@ -74,6 +84,13 @@
       "order": 33,
       "permission": "shop-payment-methods-view",
       "devNote": "PaymentMethodsComponent, route 'shop/payment-methods', permission 'shop-payment-methods-view'."
+    },
+    {
+      "id": "shop-sales-settings",
+      "group": "shop",
+      "order": 33,
+      "permission": "shop-sales-settings-view",
+      "devNote": "SalesSettingsComponent, route 'shop/sales-settings', permission 'shop-sales-settings-view' (saving 'shop-sales-settings-update'). API shop/settings/sales, Support/Currencies."
     },
     {
       "id": "shop-suppliers",

@@ -12,8 +12,9 @@
  * - Config.create* factory functions: i18n-aware definitions.
  */
 
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
@@ -22,6 +23,11 @@ import { ActionMenuBuilderComponent } from '../../../../admin/components/builder
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
 import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
+import { gatherPrices, spreadPrices, withCurrencyDetails, withCurrencyFields } from '../shared/currency-prices';
+import { ShopCurrenciesService } from '../shared/shop-currencies.service';
+
+/** Amounts of money that have a price in every currency. */
+const AMOUNTS = ['price'];
 
 /**
  * @description Component for managing shop payment method settings.
@@ -65,13 +71,13 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
   ) {
     super(dataHandler, cd, genericTableService);
 
-    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+    combineLatest([this.i18n.translations$, inject(ShopCurrenciesService).others$]).pipe(takeUntilDestroyed()).subscribe(([, currencies]) => {
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createPaymentButtons(this.i18n);
-      this.formFields = Config.createPaymentFormFields(this.i18n);
+      this.formFields = withCurrencyFields(Config.createPaymentFormFields(this.i18n), AMOUNTS, currencies);
       this.columns = Config.createPaymentColumns(this.i18n);
       this.filterColumns = Config.createPaymentFilterColumns(this.i18n);
-      this.detailsColumns = Config.createPaymentDetailsColumns(this.i18n);
+      this.detailsColumns = withCurrencyDetails(Config.createPaymentDetailsColumns(this.i18n), AMOUNTS, currencies);
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
@@ -118,6 +124,21 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
     this.initWithAuthCheck(this.router);
     // Clickable rows: the record popup, also `?record=ID` of a link or a reload.
     this.watchRecordParam();
+  }
+
+  /** @description Rows carry their prices in the other currencies as plain fields (form, details). */
+  protected override mapListRow(row: any): any {
+    return spreadPrices(row, AMOUNTS, true);
+  }
+
+  /** @description The loaded record as well. */
+  override getItemDetails(id: number | undefined): Core.Observable<any> {
+    return super.getItemDetails(id).pipe(Core.map((record: any) => this.mapListRow(record)));
+  }
+
+  /** @description Saves the prices in the other currencies together with the record. */
+  override updateData(id: number | undefined, data: any): Core.Observable<any> {
+    return super.updateData(id, gatherPrices(data, AMOUNTS, true));
   }
 
   override refreshData(): void { this.forceFullRefresh(this.filters); }

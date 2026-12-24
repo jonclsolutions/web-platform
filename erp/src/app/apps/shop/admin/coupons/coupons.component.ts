@@ -10,8 +10,9 @@
  * - BaseDataComponent: Inherits core API interaction and pagination state management.
  */
 
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
@@ -20,6 +21,11 @@ import { ActionMenuBuilderComponent } from '../../../../admin/components/builder
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
 import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
+import { gatherPrices, spreadPrices, withCurrencyDetails, withCurrencyFields } from '../shared/currency-prices';
+import { ShopCurrenciesService } from '../shared/shop-currencies.service';
+
+/** Amounts of money that have a price in every currency. */
+const AMOUNTS = ['discount_value', 'min_order_amount'];
 
 @Component({
   selector: 'app-coupons',
@@ -49,6 +55,13 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
   trashCouponColumns: Core.ColumnDefinition[] = [];
   graphColumns: GraphColumnOption[] = [];
 
+  /** Form with the choice of goods for the scope (products / categories; none for "everything"). */
+  couponFormFields: Core.InputDefinition[] = [];
+  /** Clears the chosen goods when the scope changes (IDs of products are not IDs of categories). */
+  fieldOverrides: Record<string, unknown> | null = null;
+  /** Choices of goods loaded so far, by the scope. */
+  private targets: Partial<Record<string, { value: string; label: string; detail?: string }[]>> = {};
+
   constructor(
     protected override dataHandler: Core.DataHandler,
     protected override cd: Core.ChangeDetectorRef,
@@ -57,14 +70,15 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
   ) {
     super(dataHandler, cd, genericTableService);
 
-    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+    combineLatest([this.i18n.translations$, inject(ShopCurrenciesService).others$]).pipe(takeUntilDestroyed()).subscribe(([, currencies]) => {
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createCouponButtons(this.i18n);
-      this.formFields = Config.createCouponFormFields(this.i18n);
+      this.formFields = withCurrencyFields(Config.createCouponFormFields(this.i18n), AMOUNTS, currencies);
+      this.showTargets('all');
       this.couponColumns = Config.createCouponColumns(this.i18n);
       this.trashCouponColumns = Config.createCouponTrashColumns(this.i18n);
       this.filterColumns = Config.createCouponFilterColumns(this.i18n);
-      this.detailsColumns = Config.createCouponDetailsColumns(this.i18n);
+      this.detailsColumns = withCurrencyDetails(Config.createCouponDetailsColumns(this.i18n), AMOUNTS, currencies);
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
@@ -108,6 +122,69 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
     this.initWithAuthCheck(this.router);
     // Clickable rows: the record popup, also `?record=ID` of a link or a reload.
     this.watchRecordParam();
+  }
+
+  /** @description New coupon: for everything, no goods to choose. */
+  override handleCreateFormOpened(): void {
+    this.showTargets('all');
+    super.handleCreateFormOpened();
+  }
+
+  /**
+   * @description Opened coupon: the goods of its scope to choose from.
+   * @param item The coupon.
+   */
+  override handleEditFormOpened(item: any): void {
+    this.showTargets(item?.applies_to ?? 'all');
+    super.handleEditFormOpened(item);
+  }
+
+  /**
+   * @description Another scope in the form offers its goods and drops the old choice.
+   * @param change Changed field.
+   */
+  onFieldChanged(change: { columnName: string; value: any }): void {
+    if (change.columnName !== 'applies_to') return;
+    this.fieldOverrides = { target_ids: [] };
+    this.showTargets(change.value);
+  }
+
+  /**
+   * @description Adds the choice of products / categories to the form and loads it when needed.
+   * @param scope Scope of the coupon (all, products, categories).
+   */
+  private showTargets(scope: string): void {
+    const options = this.targets[scope];
+    this.couponFormFields = Config.withTargets(this.formFields, scope, options ?? [], this.i18n);
+    if (scope === 'all' || options) return;
+    this.dataHandler.getCollection<any>(`shop/${scope}?no_pagination=true`).pipe(Core.takeUntil(this.destroy$)).subscribe({
+      next: rows => {
+        this.targets[scope] = rows.map(row => ({ value: String(row.id), label: row.name, detail: row.sku ?? undefined }));
+        this.couponFormFields = Config.withTargets(this.formFields, scope, this.targets[scope]!, this.i18n);
+        this.cd.markForCheck();
+      },
+      error: error => console.error('Error loading the goods of a coupon:', error)
+    });
+  }
+
+  /** @description Rows carry their prices in the other currencies as plain fields (form, details). */
+  protected override mapListRow(row: any): any {
+    return spreadPrices(row, AMOUNTS);
+  }
+
+  /** @description The loaded record as well. */
+  override getItemDetails(id: number | undefined): Core.Observable<any> {
+    return super.getItemDetails(id).pipe(Core.map((record: any) => this.mapListRow(record)));
+  }
+
+  /** @description Saves the prices in the other currencies together with the record. */
+  override updateData(id: number | undefined, data: any): Core.Observable<any> {
+    return super.updateData(id, gatherPrices(data, AMOUNTS));
+  }
+
+  /** @description The same for a new record. */
+  override postData(data: any): Core.Observable<any> {
+    return super.postData(gatherPrices(data, AMOUNTS));
   }
 
   override refreshData(): void { this.forceFullRefresh(this.filters); }

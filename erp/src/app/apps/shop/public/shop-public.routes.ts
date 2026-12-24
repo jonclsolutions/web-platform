@@ -60,6 +60,12 @@ export const SHOP_PUBLIC_ROUTES: Routes = [
         canActivate: [shopMaintenanceGuard],
         loadComponent: () => import('./checkout/checkout.component').then(m => m.CheckoutComponent)
       },
+      // Withdrawal from the contract - no maintenance guard: the law wants it available all the time.
+      {
+        path: 'withdrawal',
+        title: 'shop.withdrawal',
+        loadComponent: () => import('./withdrawal/withdrawal.component').then(m => m.WithdrawalComponent)
+      },
       // Shared legal pages of the core (public/legal), in the e-shop layout and translations.
       legalPageRoute('shop', 'tos'),
       legalPageRoute('shop', 'gdpr'),

@@ -292,6 +292,15 @@ export class CustomersComponent extends BaseDataComponent<any> implements Core.O
     return map[status] ?? 'pay-pending';
   }
 
+  /**
+   * @description What the customer paid, in every currency they bought in ("120 € · 900 Kč").
+   * @param customer Customer with `spent_by_currency`.
+   */
+  spentOf(customer: { total_spent?: number; spent_by_currency?: Record<string, number> | null }): string {
+    const spent = Object.entries(customer.spent_by_currency ?? {}).filter(([, amount]) => Number(amount) > 0);
+    return spent.length ? spent.map(([currency, amount]) => this.formatCurrency(Number(amount), currency)).join(' · ') : this.formatCurrency(customer.total_spent ?? 0);
+  }
+
   formatCurrency(value: number, currency = 'EUR'): string {
     return new Intl.NumberFormat(this.i18n.getDateLocale(), { style: 'currency', currency }).format(value ?? 0);
   }

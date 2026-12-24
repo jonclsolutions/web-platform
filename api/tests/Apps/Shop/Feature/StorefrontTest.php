@@ -51,7 +51,7 @@ class StorefrontTest extends TestCase
 
         $response = $this->getJson('/api/shop/public/products?per_page=1000')->assertOk()->assertJsonPath('meta.per_page', 100);
         $this->assertArrayNotHasKey('cost_price_eur', $response->json('data.0.prices'));
-        $this->assertSame(121.0, (float) $response->json('data.1.prices.price_eur_with_vat'));
+        $this->assertSame(121.0, (float) $response->json('data.1.prices.price_with_vat'));
         $this->getJson('/api/shop/public/products?per_page=1')->assertJson(['meta' => ['per_page' => 1, 'last_page' => 2]]);
     }
 
@@ -72,7 +72,7 @@ class StorefrontTest extends TestCase
         $inactive->update(['is_active' => false]);
 
         $json = $this->getJson("/api/shop/public/products/{$product->id}")->assertOk()
-            ->assertJsonPath('data.images.0.image_path', 'a.jpg')->assertJsonPath('data.variants.0.prices.price_eur_with_vat', 99)->json('data');
+            ->assertJsonPath('data.images.0.image_path', 'a.jpg')->assertJsonPath('data.variants.0.prices.price_with_vat', 99)->json('data');
         $this->assertArrayNotHasKey('cost_price_eur', $json['prices']);
         $this->assertArrayNotHasKey('cost_price_eur', $json['variants'][0]['prices']);
         $this->assertStringEndsWith('/storage/products/a.jpg', $json['images'][0]['url']);
@@ -131,40 +131,6 @@ class StorefrontTest extends TestCase
         $payments = $this->getJson('/api/shop/public/payment-methods')->assertOk()->assertJsonPath('data.*.code', ['bank_transfer', 'card'])->json('data');
         $this->assertArrayNotHasKey('config', $payments[0]);
         $this->assertStringNotContainsString('secret-key', json_encode($payments));
-    }
-
-    /**
-     * @description Coupon check: unknown / inactive 404, not yet valid, expired, exhausted and
-     *   minimum amount 422, valid 200; validation; own rate limit (20 / minute).
-     * @input Codes OK, OFF, SOON, OLD, USED, MIN (min 100); order_amount 50; then 20 calls.
-     * @output Messages per case; {is_valid true, coupon.code OK} with only code / discount / minimum / scope /
-     *   validity (finding #26); 422 fields; 21st call 429.
-     */
-    public function test_validate_coupon(): void
-    {
-        $this->coupon(['code' => 'OK']);
-        $this->coupon(['code' => 'OFF', 'is_active' => false]);
-        $this->coupon(['code' => 'SOON', 'valid_from' => now()->addDay()]);
-        $this->coupon(['code' => 'OLD', 'valid_until' => now()->subDay()]);
-        $this->coupon(['code' => 'USED', 'max_usage' => 2, 'usage_count' => 2]);
-        $this->coupon(['code' => 'MIN', 'min_order_amount' => 100]);
-
-        $check = fn (string $code) => $this->postJson('/api/shop/public/coupons/validate', ['code' => $code, 'order_amount' => 50]);
-        $check('NOPE')->assertStatus(404)->assertJson(['message' => 'Coupon does not exist or is not active.']);
-        $check('OFF')->assertStatus(404);
-        $check('SOON')->assertStatus(422)->assertJson(['message' => 'Coupon is not valid yet.']);
-        $check('OLD')->assertStatus(422)->assertJson(['message' => 'Coupon has expired.']);
-        $check('USED')->assertStatus(422)->assertJson(['message' => 'Coupon usage limit has been reached.']);
-        $check('MIN')->assertStatus(422)->assertJson(['message' => 'Minimum order amount is 100.00 EUR.']);
-        $ok = $check('OK')->assertOk()->assertJsonPath('data.is_valid', true)->assertJsonPath('data.coupon.code', 'OK')->json('data.coupon');
-        // Only the fields the checkout needs (finding #26) - no counters / limits / ids / timestamps.
-        $this->assertSame(['code', 'discount_type', 'discount_value', 'min_order_amount', 'applies_to', 'valid_until'], array_keys($ok));
-        $this->postJson('/api/shop/public/coupons/validate', [])->assertStatus(422)->assertJsonValidationErrors(['code', 'order_amount']);
-
-        foreach (range(1, 12) as $i) {
-            $check('OK')->assertOk();
-        }
-        $check('OK')->assertStatus(429);
     }
 
     /**

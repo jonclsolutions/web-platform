@@ -317,7 +317,7 @@ export class TrashTableBuilderComponent implements OnDestroy, OnChanges {
     switch (column.type as any) {
       case 'currency': {
         if (value === undefined || value === null || value === '') return '';
-        const currency = column.currencyCode ? column.currencyCode.toUpperCase() : 'EUR';
+        const currency = String((column.currencyKey && item[column.currencyKey]) || column.currencyCode || 'EUR').toUpperCase();
         const locale = this.i18n.getDateLocale();
 
         try {

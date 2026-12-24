@@ -15,6 +15,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
 import { CatalogComponent } from './catalog.component';
+import { CurrencyService } from '../components/services/currency.service';
 import { ShopPublicService } from '../components/services/public-data.service';
 import { createPublicPageContext } from '../../../../../testing/public-test-helpers';
 
@@ -22,7 +23,7 @@ describe('CatalogComponent', () => {
   let fixture: ComponentFixture<CatalogComponent>;
   let page: CatalogComponent;
   let shop: jasmine.SpyObj<ShopPublicService>;
-  const products = { data: [{ id: 1, name: 'Mug', slug: 'mug', stock_quantity: 3, prices: { price_eur_with_vat: 10 }, images: [] }], meta: { total: 31, last_page: 3, per_page: 12, current_page: 1 } };
+  const products = { data: [{ id: 1, name: 'Mug', slug: 'mug', stock_quantity: 3, prices: { price_with_vat: 10 }, images: [] }], meta: { total: 31, last_page: 3, per_page: 12, current_page: 1 } };
 
   /** Creates the page with the given service answers. */
   function create(categories: any = of([{ id: 1, name: 'Cups' }]), list: any = of(products)): void {
@@ -81,5 +82,19 @@ describe('CatalogComponent', () => {
     expect(console.error).toHaveBeenCalledTimes(2);
     expect(page.products()).toEqual([]);
     expect(page.isLoading()).toBeFalse();
+  });
+
+  /**
+   * @description Another currency loads the goods again from the first page (only the ones sold in it).
+   * @input Page 3; the visitor chooses CZK.
+   * @output one more request for page 1.
+   */
+  it('reloads for another currency', () => {
+    create();
+    page.onPageChange(3);
+    const before = shop.getProducts.calls.count();
+    TestBed.inject(CurrencyService).chosen.set('CZK');
+    fixture.detectChanges();
+    expect([shop.getProducts.calls.count(), shop.getProducts.calls.mostRecent().args[0].page]).toEqual([before + 1, 1]);
   });
 });

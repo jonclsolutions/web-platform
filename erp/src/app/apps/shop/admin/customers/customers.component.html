@@ -120,7 +120,7 @@
       </div>
       <div class="orders-stat-divider"></div>
       <div class="orders-stat">
-        <span class="orders-stat-value">{{ formatCurrency(selectedCustomerForOrders.total_spent ?? 0) }}</span>
+        <span class="orders-stat-value">{{ spentOf(selectedCustomerForOrders) }}</span>
         <span class="orders-stat-label">{{ t('stat_total_spent_label') }}</span>
       </div>
     </div>
@@ -171,7 +171,7 @@
                   @if (order.items_count != null) {
                     <span class="order-items-count">{{ order.items_count }} {{ t('items_count_suffix') }}</span>
                   }
-                  <span class="order-final-amount">{{ formatCurrency(order.final_amount) }}</span>
+                  <span class="order-final-amount">{{ formatCurrency(order.final_amount, order.currency) }}</span>
                 </div>
               </div>
 
@@ -227,29 +227,29 @@
                     <h4 class="order-detail-section-title">{{ t('price_summary_title') }}</h4>
                     <p class="order-detail-line">
                       <span class="odl-label">{{ t('subtotal_label') }}</span>
-                      <span>{{ formatCurrency(order.total_amount) }}</span>
+                      <span>{{ formatCurrency(order.total_amount, order.currency) }}</span>
                     </p>
                     @if (order.shipping_amount > 0) {
                       <p class="order-detail-line">
                         <span class="odl-label">{{ t('shipping_label') }}</span>
-                        <span>{{ formatCurrency(order.shipping_amount) }}</span>
+                        <span>{{ formatCurrency(order.shipping_amount, order.currency) }}</span>
                       </p>
                     }
                     @if (order.discount_amount > 0) {
                       <p class="order-detail-line order-detail-line-discount">
                         <span class="odl-label">{{ t('discount_label') }}</span>
-                        <span>−{{ formatCurrency(order.discount_amount) }}</span>
+                        <span>−{{ formatCurrency(order.discount_amount, order.currency) }}</span>
                       </p>
                     }
                     @if (order.tax_amount > 0) {
                       <p class="order-detail-line">
                         <span class="odl-label">{{ t('vat_label') }}</span>
-                        <span>{{ formatCurrency(order.tax_amount) }}</span>
+                        <span>{{ formatCurrency(order.tax_amount, order.currency) }}</span>
                       </p>
                     }
                     <p class="order-detail-line order-detail-line-total">
                       <span class="odl-label">{{ t('total_label') }}</span>
-                      <span>{{ formatCurrency(order.final_amount) }}</span>
+                      <span>{{ formatCurrency(order.final_amount, order.currency) }}</span>
                     </p>
                   </div>
                 </div>
@@ -272,8 +272,8 @@
                             }
                           </span>
                           <span class="oi-qty">{{ item.quantity }}</span>
-                          <span class="oi-price">{{ formatCurrency(item.unit_price) }}</span>
-                          <span class="oi-total">{{ formatCurrency(item.total_price) }}</span>
+                          <span class="oi-price">{{ formatCurrency(item.unit_price, order.currency) }}</span>
+                          <span class="oi-total">{{ formatCurrency(item.total_price, order.currency) }}</span>
                         </div>
                       }
                     </div>

@@ -42,6 +42,7 @@ class ShopShippingMethodResource extends JsonResource
             'allows_cod'              => (bool)$this->allows_cod,
             'cod_price'               => $this->cod_price,
             'free_shipping_threshold' => $this->free_shipping_threshold,
+            'currency_prices'         => (object) ($this->currency_prices ?? []),
             'max_weight'              => $this->max_weight,
             'requires_pickup_point'   => (bool)$this->requires_pickup_point,
             'tracking_url'            => $this->tracking_url,

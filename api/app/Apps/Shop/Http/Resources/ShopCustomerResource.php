@@ -48,6 +48,8 @@ class ShopCustomerResource extends JsonResource
             'country' => $this->country,
             'is_active' => (bool) $this->is_active,
             'total_spent' => (float) $this->total_spent,
+            // Sums of different currencies side by side - they are never added together.
+            'spent_by_currency' => (object) ($this->spent_by_currency ?? []),
             'notes' => $this->notes,
             'created_at' => AppTime::api($this->created_at),
             'updated_at' => AppTime::api($this->updated_at),

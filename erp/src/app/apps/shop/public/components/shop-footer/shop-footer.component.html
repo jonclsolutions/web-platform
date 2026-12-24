@@ -58,7 +58,7 @@
         <h3><span>{{ t?.legal_info_header }}</span></h3>
         <ul>
           @for (link of footerLegalLinks; track link) {
-            <li><a [routerLink]="link.route" class="footer-link">{{ link.text }}</a></li>
+            <li><a [routerLink]="link.route" class="footer-link" [class.footer-link--strong]="link.route === '/shop/withdrawal'">{{ link.text }}</a></li>
           }
         </ul>
       </div>

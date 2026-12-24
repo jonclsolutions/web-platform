@@ -12,6 +12,7 @@ import * as Core from '../../../../shared/imports/core-providers';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { mapLabeledOptions } from '../../../../admin/components/builders/labeled-options';
 import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
+import { SHOP_CURRENCIES } from '../shared/currency-prices';
 
 const SECTION = 'shop-payment-methods';
 
@@ -75,6 +76,15 @@ export function createPaymentFormFields(i18n: AdminLocalizationService): Core.In
       editable: true, show_in_edit: true, show_in_create: false,
     },
     {
+      // Nothing ticked = every currency; e.g. a payment QR code of a SEPA account is only for EUR.
+      column_name: 'currencies',
+      label: i18n.getValue(`${SECTION}.field_currencies_label`),
+      type: 'multiselect',
+      options: SHOP_CURRENCIES.map(code => ({ value: code, label: code })),
+      required: false,
+      editable: true, show_in_edit: true, show_in_create: false,
+    },
+    {
       column_name: 'bank_account_number',
       label: i18n.getValue(`${SECTION}.field_bank_account_number_label`),
       placeholder: '123456789',
@@ -86,6 +96,22 @@ export function createPaymentFormFields(i18n: AdminLocalizationService): Core.In
       column_name: 'bank_account_code',
       label: i18n.getValue(`${SECTION}.field_bank_account_code_label`),
       placeholder: '0100',
+      type: 'text',
+      required: false,
+      editable: true, show_in_edit: true, show_in_create: false,
+    },
+    {
+      column_name: 'bank_iban',
+      label: i18n.getValue(`${SECTION}.field_bank_iban_label`),
+      placeholder: 'CZ65 0800 0000 1920 0014 5399',
+      type: 'text',
+      required: false,
+      editable: true, show_in_edit: true, show_in_create: false,
+    },
+    {
+      column_name: 'bank_swift_bic',
+      label: i18n.getValue(`${SECTION}.field_bank_swift_bic_label`),
+      placeholder: 'GIBACZPX',
       type: 'text',
       required: false,
       editable: true, show_in_edit: true, show_in_create: false,
@@ -111,14 +137,6 @@ export function createPaymentFormFields(i18n: AdminLocalizationService): Core.In
       type: 'select',
       options: yesNoOptions(i18n),
       required: true,
-      editable: true, show_in_edit: true, show_in_create: false,
-    },
-    {
-      column_name: 'config',
-      label: i18n.getValue(`${SECTION}.field_config_label`),
-      placeholder: '{"sandbox_public_key": "...", "production_secret": "..."}',
-      type: 'textarea',
-      required: false,
       editable: true, show_in_edit: true, show_in_create: false,
     },
     {
@@ -173,13 +191,16 @@ export function createPaymentDetailsColumns(i18n: AdminLocalizationService): Cor
     { key: 'provider', displayName: i18n.getValue(`${SECTION}.col_provider`), type: 'text', chartable: true, chartPossibleValues: PROVIDER_VALUES },
     { key: 'bank_account_number', displayName: i18n.getValue(`${SECTION}.field_bank_account_number_label`), type: 'text' },
     { key: 'bank_account_code', displayName: i18n.getValue(`${SECTION}.field_bank_account_code_label`), type: 'text' },
+    { key: 'bank_iban', displayName: i18n.getValue(`${SECTION}.field_bank_iban_label`), type: 'text' },
+    { key: 'bank_swift_bic', displayName: i18n.getValue(`${SECTION}.field_bank_swift_bic_label`), type: 'text' },
     {
       key: 'variable_symbol_type', displayName: i18n.getValue(`${SECTION}.details_vs_type`), type: 'text',
       chartable: true, chartPossibleValues: VARIABLE_SYMBOL_TYPE_VALUES,
     },
     { key: 'is_active', displayName: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean', chartable: true, chartPossibleValues: ['1', '0'] },
     { key: 'sort_order', displayName: i18n.getValue(`${SECTION}.field_sort_order_label`), type: 'text' },
-    { key: 'config', displayName: i18n.getValue(`${SECTION}.details_config`), type: 'text' },
+    // The keys themselves never leave the server, only whether they are filled in.
+    { key: 'config_set', displayName: i18n.getValue(`${SECTION}.details_config`), type: 'boolean' },
     { key: 'description', displayName: i18n.getValue(`${SECTION}.field_description_label`), type: 'text' },
     { key: 'created_at', displayName: i18n.getValue(`${SECTION}.details_created`), type: 'date', format: 'medium' },
   ];

@@ -11,6 +11,8 @@
 
 namespace App\Apps\Shop\Http\Resources\Concerns;
 
+use App\Apps\Shop\Models\ShopProductPrice;
+use App\Apps\Shop\Support\Currencies;
 use Illuminate\Http\Request;
 
 /**
@@ -34,6 +36,37 @@ trait DetectsPublicShopRequest
             return $stock;
         }
         return min($stock, self::PUBLIC_STOCK_CAP);
+    }
+
+    /**
+     * @description Prices of a product or a variant: publicly only in the currency of the visitor (null = not
+     *   sold in it), for the administration all of them.
+     * @param Request $request Current request.
+     * @param ShopProductPrice|null $prices Price row.
+     * @return array<string, mixed>|null
+     */
+    protected function pricesFor(Request $request, ?ShopProductPrice $prices): ?array
+    {
+        if (!$prices) {
+            return null;
+        }
+        if (!$this->isPublicShopRequest($request)) {
+            return [
+                'vat_rate'              => $prices->vat_rate,
+                'price_eur_with_vat'    => $prices->price_eur_with_vat,
+                'price_eur_without_vat' => $prices->price_eur_without_vat,
+                'cost_price_eur'        => $prices->cost_price_eur,
+                'currency_prices'       => (object) ($prices->currency_prices ?? []),
+            ];
+        }
+        $currency = Currencies::of($request);
+
+        return $prices->withVatIn($currency) === null ? null : [
+            'currency'          => $currency,
+            'vat_rate'          => $prices->vat_rate,
+            'price_with_vat'    => $prices->withVatIn($currency),
+            'price_without_vat' => $prices->withoutVatIn($currency),
+        ];
     }
 
     /**

@@ -201,56 +201,70 @@
 
           <div class="checkout-section">
             <h3>{{ t?.sections?.shipping }}</h3>
-            <div class="shipping-methods-list" [class.is-invalid-container]="errors['shippingMethodId']">
+            <div class="payment-methods-list-vertical" role="radiogroup" [attr.aria-label]="t?.sections?.shipping" [class.is-invalid-container]="errors['shippingMethodId']">
               @for (method of visibleShippingMethods(); track method.id) {
-                <div
-                  class="selectable-option shipping"
-                  [class.selected]="formData.shippingMethodId === method.id"
-                  (click)="selectShippingMethod(method.id)"
-                  >
-                  <div class="option-info">
-                    <span class="option-title">{{ method.name }}</span>
-                    @if (method.description) {
-                      <span class="option-desc">{{ method.description }}</span>
-                    }
+                <label class="payment-list-item" [class.selected]="formData.shippingMethodId === method.id">
+                  <div class="payment-item-left">
+                    <input type="radio" name="shippingMethod" [value]="method.id" [checked]="formData.shippingMethodId === method.id"
+                           class="payment-radio" (change)="selectShippingMethod(method.id)">
+                    <div class="option-info">
+                      <span class="payment-title">{{ method.name }}</span>
+                      @if (method.description) {
+                        <span class="option-desc">{{ method.description }}</span>
+                      }
+                      @if (deliveryDays(method); as days) {
+                        <span class="option-desc">{{ days }}</span>
+                      }
+                      @if (method.missing) {
+                        <span class="option-desc option-hint">{{ t?.free_shipping_missing?.replace('{amount}', formatPrice(method.missing)) }}</span>
+                      }
+                    </div>
                   </div>
-                  <span class="option-price">{{ formatPrice(method.base_price) }}</span>
-                </div>
+                  <span class="option-price">{{ method.price > 0 ? formatPrice(method.price) : t?.free }}</span>
+                </label>
               }
             </div>
-            @if (!visibleShippingMethods().length && shippingMethods().length) {
+            @if (quote() && !visibleShippingMethods().length && shippingMethods().length) {
               <p class="option-desc">{{ t?.shipping_none_for_country }}</p>
             }
             @if (errors['shippingMethodId']) {
               <span class="error-message text-space">{{ errors['shippingMethodId'] }}</span>
             }
+            @if (needsPickupPoint()) {
+              <div class="form-group pickup-point">
+                <label for="checkout-pickup-point">{{ t?.labels?.pickup_point }}</label>
+                <input id="checkout-pickup-point" type="text" name="pickupPoint" maxlength="255" [(ngModel)]="formData.pickupPoint"
+                       [placeholder]="t?.placeholders?.pickup_point" (blur)="validateField('pickupPoint')"
+                       (input)="errors['pickupPoint'] ? validateField('pickupPoint') : null" [class.is-invalid]="errors['pickupPoint']">
+                @if (errors['pickupPoint']) {
+                  <span class="error-message">{{ errors['pickupPoint'] }}</span>
+                }
+              </div>
+            }
           </div>
 
           <div class="checkout-section">
             <h3>{{ t?.sections?.payment }}</h3>
-            <div class="payment-methods-list-vertical" [class.is-invalid-container]="errors['paymentMethodId']">
-              @for (method of paymentMethods(); track method) {
-                <label
-                  class="payment-list-item"
-                  [class.selected]="formData.paymentMethodId === method.id"
-                  (click)="selectPaymentMethod(method.id)"
-                  >
+            <div class="payment-methods-list-vertical" role="radiogroup" [attr.aria-label]="t?.sections?.payment" [class.is-invalid-container]="errors['paymentMethodId']">
+              @for (method of visiblePaymentMethods(); track method.id) {
+                <label class="payment-list-item" [class.selected]="formData.paymentMethodId === method.id">
                   <div class="payment-item-left">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      [value]="method.id"
-                      [checked]="formData.paymentMethodId === method.id"
-                      class="payment-radio"
-                      >
+                    <input type="radio" name="paymentMethod" [value]="method.id" [checked]="formData.paymentMethodId === method.id"
+                           class="payment-radio" (change)="selectPaymentMethod(method.id)">
                     <span class="payment-title">{{ method.name }}</span>
+                    @if (method.fee > 0) {
+                      <span class="option-desc">+ {{ formatPrice(method.fee) }}</span>
+                    }
                   </div>
                   <span class="payment-method-icon-wrapper">
-                    <img [src]="method.image_url || 'assets/images/icons/generic-cash.svg'" [alt]="method.name" class="payment-method-img">
+                    <img [src]="method.image_url || 'assets/images/icons/generic-cash.svg'" [alt]="''" class="payment-method-img">
                   </span>
                 </label>
               }
             </div>
+            @if (quote() && visibleShippingMethods().length && !visiblePaymentMethods().length) {
+              <p class="option-desc">{{ t?.payment_none_for_shipping }}</p>
+            }
             @if (errors['paymentMethodId']) {
               <span class="error-message text-space">{{ errors['paymentMethodId'] }}</span>
             }
@@ -273,6 +287,9 @@
                   @if (item.variant_name) {
                     <div class="variant-badge">{{ item.variant_name }}</div>
                   }
+                  @if (lineProblem(item); as problem) {
+                    <span class="error-message">{{ problem }} <a routerLink="/shop/cart">{{ t?.edit_cart }}</a></span>
+                  }
                 </div>
                 <div class="preview-price">{{ formatPrice(item.total_price) }}</div>
               </div>
@@ -280,42 +297,62 @@
           </div>
           <div class="coupon-box">
             <div class="coupon-input-group">
-              <input type="text" [(ngModel)]="couponCode" [placeholder]="t?.placeholders?.coupon" [disabled]="!!appliedCoupon()">
-              <button type="button" (click)="applyCoupon()" [disabled]="!!appliedCoupon()">{{ t?.summary?.coupon_apply }}</button>
+              <input type="text" name="coupon" [(ngModel)]="couponCode" [placeholder]="t?.placeholders?.coupon" [attr.aria-label]="t?.placeholders?.coupon"
+                     maxlength="50" [disabled]="!!appliedCode()" (keydown.enter)="applyCoupon()">
+              @if (appliedCode()) {
+                <button type="button" (click)="removeCoupon()">{{ t?.summary?.coupon_remove }}</button>
+              } @else {
+                <button type="button" (click)="applyCoupon()">{{ t?.summary?.coupon_apply }}</button>
+              }
             </div>
             @if (couponStatus()) {
-              <p class="coupon-msg">{{ couponStatus() }}</p>
+              <p class="coupon-msg" role="status">{{ couponStatus() }}</p>
             }
           </div>
-          <div class="summary-calculations">
-            <div class="calc-row">
-              <span>{{ t?.summary?.subtotal }}</span>
-              <span>{{ formatPrice(orderSummary().productsTotal) }}</span>
-            </div>
-            @if (orderSummary().discountAmount > 0) {
-              <div class="calc-row discount">
-                <span>{{ t?.summary?.discount?.replace('{code}', appliedCoupon()?.code ?? '') }}</span>
-                <span>-{{ formatPrice(orderSummary().discountAmount) }}</span>
+          <!-- Every amount is from the API (quote); while a new one is loaded, the old one is dimmed. -->
+          <div class="summary-calculations" [class.updating]="quoteState() === 'loading'">
+            @if (quote(); as q) {
+              <div class="calc-row">
+                <span>{{ t?.summary?.subtotal }}</span>
+                <span>{{ formatPrice(q.totals.total_amount) }}</span>
               </div>
-            }
-            <div class="calc-row">
-              <span>{{ t?.summary?.shipping }}</span>
-              <span>{{ formData.shippingMethodId ? formatPrice(orderSummary().shippingAmount) : t?.summary?.shipping_pending }}</span>
-            </div>
-            @if (orderSummary().vatGroups.length > 0) {
+              @if (q.totals.discount_amount > 0) {
+                <div class="calc-row discount">
+                  <span>{{ t?.summary?.discount?.replace('{code}', q.coupon?.code ?? '') }}</span>
+                  <span>-{{ formatPrice(q.totals.discount_amount) }}</span>
+                </div>
+              }
+              <div class="calc-row">
+                <span>{{ t?.summary?.shipping }}</span>
+                <span>{{ q.shipping_method_id ? (q.totals.shipping_amount > 0 ? formatPrice(q.totals.shipping_amount) : t?.free) : t?.summary?.shipping_pending }}</span>
+              </div>
+              @if (q.totals.payment_fee > 0) {
+                <div class="calc-row">
+                  <span>{{ t?.summary?.payment_fee }}</span>
+                  <span>{{ formatPrice(q.totals.payment_fee) }}</span>
+                </div>
+              }
               <div class="tax-breakdown">
-                @for (vat of orderSummary().vatGroups; track vat) {
+                @for (vat of q.vat; track vat.rate) {
                   <div class="calc-row tax-detail">
-                    <span>{{ t?.summary?.vat_base?.replace('{rate}', '' + vat.rate) }}</span>
-                    <span>{{ formatPrice(vat.baseAmount) }}</span>
+                    <span>{{ t?.summary?.vat_base?.replace('{rate}', rateText(vat.rate)) }}</span>
+                    <span>{{ formatPrice(vat.base) }}</span>
+                  </div>
+                  <div class="calc-row tax-detail">
+                    <span>{{ t?.summary?.vat_amount?.replace('{rate}', rateText(vat.rate)) }}</span>
+                    <span>{{ formatPrice(vat.vat) }}</span>
                   </div>
                 }
               </div>
+              <div class="calc-row total-final">
+                <span>{{ t?.summary?.total }}</span>
+                <strong>{{ formatPrice(q.totals.final_amount) }}</strong>
+              </div>
             }
-            <div class="calc-row total-final">
-              <span>{{ t?.summary?.total }}</span>
-              <strong>{{ formatPrice(orderSummary().finalAmount) }}</strong>
-            </div>
+            @if (quoteState() === 'error') {
+              <p class="error-message" role="alert">{{ t?.quote_failed }}</p>
+              <button type="button" class="retry" (click)="refreshQuote()">{{ t?.quote_retry }}</button>
+            }
           </div>
 
           <!-- Note of the buyer to the order (shown to the admin and in the confirmation e-mail). -->
@@ -349,14 +386,24 @@
 
           <app-captcha [loadErrorText]="t?.errors?.captcha_load ?? t?.alerts?.order_failed_message" />
 
+          @if (priceChange()) {
+            <p class="price-change" role="status">{{ priceChangeText() }}</p>
+          }
+          @if (quote(); as q) {
+            <p class="pay-total">
+              <span>{{ t?.summary?.total }}</span>
+              <strong>{{ formatPrice(q.totals.final_amount) }}</strong>
+            </p>
+          }
+          <!-- The label must say that the order obliges to pay (§ 1826a of the Czech Civil Code, Directive 2011/83/EU Art. 8(2)). -->
           <button
             type="button"
             class="btn-pay-instant"
             (click)="simulatePayment()"
-            [disabled]="isProcessing() || (!isFormValid() && formSubmitted)"
+            [disabled]="isProcessing() || quoteState() !== 'ready' || (!isFormValid() && formSubmitted)"
             >
             @if (!isProcessing()) {
-              <span>{{ t?.pay_button?.replace('{amount}', formatPrice(orderSummary().finalAmount)) }}</span>
+              <span>{{ t?.pay_button }}</span>
             }
             @if (isProcessing()) {
               <span>{{ t?.processing }}</span>

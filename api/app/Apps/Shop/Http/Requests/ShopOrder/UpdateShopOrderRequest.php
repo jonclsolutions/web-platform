@@ -13,6 +13,7 @@
 namespace App\Apps\Shop\Http\Requests\ShopOrder;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Apps\Shop\Http\Requests\Concerns\ChecksOrderLines;
 use App\Apps\Shop\Support\CompanyIds;
 
 /**
@@ -21,6 +22,8 @@ use App\Apps\Shop\Support\CompanyIds;
  */
 class UpdateShopOrderRequest extends FormRequest
 {
+    use ChecksOrderLines;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -75,7 +78,7 @@ class UpdateShopOrderRequest extends FormRequest
     }
 
     $coupon = \App\Apps\Shop\Models\ShopCoupon::find($value);
-    if ($coupon && method_exists($coupon, 'isValid') && !$coupon->isValid()) {
+    if ($coupon && $coupon->refusal() !== null) {
         $fail('This coupon is no longer valid and cannot be newly assigned to the order.');
     }
 }
@@ -87,6 +90,7 @@ class UpdateShopOrderRequest extends FormRequest
             'shipping_city'        => ['sometimes', 'required', 'string', 'max:100'],
             'shipping_postal_code' => ['sometimes', 'required', 'string', 'max:10'],
             'shipping_country'     => ['sometimes', 'required', 'string', 'max:50'],
+            'pickup_point'         => ['nullable', 'string', 'max:255'],
             'notes'                => ['nullable', 'string', 'max:1000'],
 
             'items'                      => ['sometimes', 'required', 'array', 'min:1'],
@@ -95,7 +99,7 @@ class UpdateShopOrderRequest extends FormRequest
             'items.*.product_variant_id' => ['bail', 'nullable', 'integer', 'exists:shop_product_variants,id'],
             'items.*.quantity'           => ['required_with:items', 'integer', 'min:1'],
             'items.*.unit_price'         => ['required_with:items', 'numeric', 'min:0'],
-            'items.*.vat_rate'           => ['nullable', 'integer'],
+            'items.*.vat_rate'           => ['nullable', 'numeric', 'between:0,100'],
 
             'delete_items'               => ['nullable', 'array'],
             'delete_items.*'             => ['integer', 'exists:shop_order_items,id'],

@@ -97,10 +97,14 @@
 
           <div class="purchase-card">
             <div class="price-section">
-              <div class="price-main">{{ getFormattedPrice(currentPrice()) }}</div>
-              <div class="price-no-vat">
-                {{ t?.price_without_vat }} {{ getFormattedPrice(priceWithoutVat()) }}
-              </div>
+              @if (prices()) {
+                <div class="price-main">{{ getFormattedPrice(currentPrice()) }}</div>
+                <div class="price-no-vat">
+                  {{ t?.price_without_vat }} {{ getFormattedPrice(priceWithoutVat()) }}
+                </div>
+              } @else {
+                <p class="price-no-vat" role="status">{{ t?.not_in_currency }}</p>
+              }
             </div>
 
             <div class="delivery-status">
@@ -110,9 +114,6 @@
                 </svg>
                 <span>{{ isAvailable() ? t?.status_ready : t?.status_sold_out }}</span>
               </div>
-              @if (isAvailable()) {
-                <p class="status-subtext">{{ t?.shipping_note }}</p>
-              }
             </div>
 
             @if (isAvailable()) {

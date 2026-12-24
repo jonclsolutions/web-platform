@@ -52,14 +52,15 @@ class RetentionSourcesTest extends TestCase
     }
 
     /**
-     * @description The e-shop has no kinds of data and no clean-up, only its audit log.
+     * @description The e-shop deletes the settled withdrawals from the contract and its audit log - never orders
+     *   or customers (accounting).
      * @input ShopRetentionSource.
-     * @output defaults [], cleanUp [], auditLogModels [ShopLog].
+     * @output defaults {shop_withdrawals: 1095}, cleanUp [], auditLogModels [ShopLog].
      */
-    public function test_shop_source_contributes_only_its_log(): void
+    public function test_shop_source_contributes_withdrawals_and_its_log(): void
     {
         $source = new ShopRetentionSource();
-        $this->assertSame([], $source->defaults());
+        $this->assertSame(['shop_withdrawals' => 1095], $source->defaults());
         $this->assertSame([], $source->cleanUp());
         $this->assertSame([ShopLog::class], $source->auditLogModels());
     }

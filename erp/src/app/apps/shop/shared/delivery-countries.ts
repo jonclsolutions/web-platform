@@ -4,20 +4,22 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Countries the e-shop can deliver to (audit U-02): the ISO 3166-1 alpha-2 codes a
+ * @description Countries the e-shop delivers to, the EU (audit U-02, decision 2026-12-24): the ISO 3166-1 alpha-2 codes a
  *   shipping method may serve (admin) and the checkout offers, and their names in the language of
  *   the page (Intl.DisplayNames - no translation keys needed).
- * @note Must match App\Apps\Shop\Support\DeliveryCountries::CODES of the API. Orders from before
+ * @note Must match App\Apps\Shop\Support\DeliveryCountries::EU of the API; the neighbouring countries offered before keep their names for older orders. Orders from before
  *   the countries keep their text ("Czechia") - countryName() returns such a value unchanged.
  * @dependencies none
  */
 
-/** ISO codes a shipping method may deliver to: the EU member states + CH, GB, IS, LI, NO. */
+/** ISO codes a shipping method may deliver to: the EU member states. */
 export const DELIVERY_COUNTRIES: readonly string[] = [
   'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT',
   'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
-  'CH', 'GB', 'IS', 'LI', 'NO',
 ];
+
+/** Codes with a name: the EU and the countries of older orders. */
+const KNOWN_COUNTRIES: readonly string[] = [...DELIVERY_COUNTRIES, 'CH', 'GB', 'IS', 'LI', 'NO'];
 
 /** Postal code of Czechia and Slovakia: 3 + 2 digits, optional space (other countries: a general shape). */
 const POSTAL_CODE_CZ_SK = /^\d{3}\s?\d{2}$/;
@@ -32,7 +34,7 @@ const POSTAL_CODE_GENERAL = /^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$/;
  */
 export function countryName(code: string | null | undefined, lang: string): string {
   const value = code ?? '';
-  if (!DELIVERY_COUNTRIES.includes(value)) return value;
+  if (!KNOWN_COUNTRIES.includes(value)) return value;
   try {
     const names = new Intl.DisplayNames([lang === 'cz' ? 'cs' : lang], { type: 'region' });
     return names.of(value) ?? value;

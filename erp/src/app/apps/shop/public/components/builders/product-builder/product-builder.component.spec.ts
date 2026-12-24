@@ -51,7 +51,7 @@ describe('ProductBuilderComponent', () => {
    * @output '12,50 €'; '0,00 €'; name rendered each time.
    */
   it('formats the price and renders the card', () => {
-    card.product = { name: 'Mug', slug: 'mug', prices: { price_eur_with_vat: 12.5 }, stock_quantity: 0, is_featured: true };
+    card.product = { name: 'Mug', slug: 'mug', prices: { price_with_vat: 12.5 }, stock_quantity: 0, is_featured: true };
     expect(card.getFormattedPrice().replace(/\s/g, ' ')).toBe('12,50 €');
     for (const stock of [0, 3, 10]) {
       fixture.componentRef.setInput('product', { ...card.product, stock_quantity: stock });

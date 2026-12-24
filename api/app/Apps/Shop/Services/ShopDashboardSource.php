@@ -18,7 +18,7 @@
  *   Attention: orders waiting for processing and active products with low stock (the list
  *   presets `open` / `low_stock` - the same records as the reminders of the calendar), texts of
  *   the e-shop missing in an active language and errors of the shop log of the last day.
- * @note The amounts are in EUR (the prices of the shop are kept in EUR - price_eur_*).
+ * @note The amounts are in the default currency of the e-shop, sales in other currencies apart.
  * @dependencies DashboardContext, AppLogMetrics, ShopOrder, ShopCustomer, ShopProduct, ShopLog,
  *   MissingTranslations, MissingPageTitles.
  */
@@ -29,6 +29,7 @@ use App\Apps\Shop\Models\ShopCustomer;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopProduct;
+use App\Apps\Shop\Support\Currencies;
 use App\Services\Dashboard\AppLogMetrics;
 use App\Services\Dashboard\DashboardContext;
 use App\Services\Dashboard\DashboardSource;
@@ -38,9 +39,6 @@ use Illuminate\Database\Eloquent\Builder;
 
 final class ShopDashboardSource implements DashboardSource
 {
-    /** @description Currency of the amounts (the prices of the shop are in EUR). */
-    public const CURRENCY = 'EUR';
-
     /** @description View permission of the orders. */
     public const ORDERS_PERMISSION = 'shop-orders-view';
 
@@ -61,12 +59,19 @@ final class ShopDashboardSource implements DashboardSource
     {
         $metrics = [];
         if ($dashboard->can(self::ORDERS_PERMISSION)) {
-            $revenue = $dashboard->range()->sumSeries(self::revenueOrders(), 'created_at', 'final_amount');
-            $paidOrders = $dashboard->range()->series(self::revenueOrders(), 'created_at');
-            $metrics[] = $dashboard->derived('revenue', $revenue, 'up_good', 'sales', self::CURRENCY);
+            // Amounts of different currencies are never added together: the main values are in the default
+            // currency, every other one with sales has its own revenue.
+            $currency = Currencies::shown()[0];
+            $sales = fn (string $code) => self::revenueOrders()->where('currency', $code);
+            $revenue = $dashboard->range()->sumSeries($sales($currency), 'created_at', 'final_amount');
+            $paidOrders = $dashboard->range()->series($sales($currency), 'created_at');
+            $metrics[] = $dashboard->derived('revenue', $revenue, 'up_good', 'sales', $currency);
+            foreach (self::revenueOrders()->where('currency', '!=', $currency)->distinct()->orderBy('currency')->pluck('currency') as $other) {
+                $metrics[] = $dashboard->derived('revenue_' . strtolower($other), $dashboard->range()->sumSeries($sales($other), 'created_at', 'final_amount'), 'up_good', 'sales', $other);
+            }
             $metrics[] = $dashboard->trend('orders', ShopOrder::query(), tone: 'up_good', group: 'sales',
                 filterBy: ['key' => self::STATUS_FILTER, 'column' => 'status']);
-            $metrics[] = $dashboard->derived('avg_order', DashboardContext::average($revenue, $paidOrders), 'up_good', 'sales', self::CURRENCY);
+            $metrics[] = $dashboard->derived('avg_order', DashboardContext::average($revenue, $paidOrders), 'up_good', 'sales', $currency);
             $metrics[] = $dashboard->trend('lost_orders', ShopOrder::query()->whereIn('status', self::LOST_STATES), tone: 'up_bad', group: 'sales');
         }
         if ($dashboard->can('shop-customers-view')) {

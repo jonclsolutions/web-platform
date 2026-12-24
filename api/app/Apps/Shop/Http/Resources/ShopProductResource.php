@@ -54,13 +54,7 @@ class ShopProductResource extends JsonResource
             'name_en'              => $this->name_en,
             'description_en'       => $this->description_en,
             'short_description_en' => $this->short_description_en,
-            'prices' => $this->prices ? array_merge([
-                'vat_rate'              => $this->prices->vat_rate,
-                'price_eur_with_vat'    => $this->prices->price_eur_with_vat,
-                'price_eur_without_vat' => $this->prices->price_eur_without_vat,
-            ], $this->isPublicShopRequest($request) ? [] : [
-                'cost_price_eur'        => $this->prices->cost_price_eur,
-            ]) : null,
+            'prices' => $this->pricesFor($request, $this->prices),
             'sku'                 => $this->sku,
             'stock_quantity'      => $this->stockFor($request, $this->stock_quantity),  // capped publicly (finding #26)
             'stock_warning_level' => $this->when(!$this->isPublicShopRequest($request), $this->stock_warning_level),

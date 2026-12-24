@@ -12,10 +12,13 @@
  * - environment: Provides API configuration URLs.
  */
 
-import { Injectable, signal, computed, effect } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../../../environments/environment';
+
+import { CurrencyService } from './currency.service';
+import { ShopPublicService } from './public-data.service';
 
 /** Data structure for individual items within the shopping cart */
 export interface CartItem {
@@ -27,23 +30,32 @@ export interface CartItem {
   product_slug: string;
   product_image?: string;
   quantity: number;
-  unit_price: number; // Strictly enforces EUR price with VAT
+  /** One piece with VAT in the currency of the cart (0 = not sold in it). */
+  unit_price: number;
   total_price: number; // Derived as unit_price * quantity
   vat_rate: number;
   stock_quantity: number;
-  /** Full database pricing object used for server-side verification */
-  prices?: {
-    price_eur_with_vat: number;
-    price_eur_without_vat: number;
-    vat_rate: number;
-    [key: string]: any;
-  };
+  /** The product has no price in the currency of the cart - it cannot be ordered in it. */
+  not_in_currency?: boolean;
+}
+
+/** Current price of a product or a variant (line of the quote of the checkout). */
+export interface CurrentPrice {
+  product_id: number;
+  product_variant_id: number | null;
+  unit_price: number;
+  price_without_vat: number;
+  vat_rate: number;
+  /** Why the line cannot be ordered ('no_price' = not sold in the currency). */
+  problem?: string | null;
 }
 
 /** Root interface for the entire cart state */
 export interface Cart {
   items: CartItem[];
   createdAt: number;
+  /** Currency of the prices (carts from before the currencies: EUR). */
+  currency?: string;
 }
 
 /**
@@ -64,6 +76,8 @@ export class CartService {
   });
 
   cartItems = computed(() => this.cartSignal().items);
+  /** Currency of all prices in the cart. */
+  currency = computed(() => this.cartSignal().currency ?? 'EUR');
   cartCount = computed(() => this.cartItems().length);
 
   /** Sum of all quantities in the cart */
@@ -86,12 +100,21 @@ export class CartService {
 
   totalPrice = computed(() => this.subtotal());
 
+  private readonly currencies = inject(CurrencyService);
+  private readonly shop = inject(ShopPublicService);
+
   constructor(private http: HttpClient) {
     this.loadCart();
 
     effect(() => {
       const cart = this.cartSignal();
       this.saveCart(cart);
+    });
+
+    // Another currency on the storefront: the cart gets its prices in it.
+    effect(() => {
+      const wanted = this.currencies.current();
+      if (wanted && this.cartCount() > 0 && untracked(() => this.currency()) !== wanted) untracked(() => this.reprice());
     });
   }
 
@@ -104,7 +127,7 @@ export class CartService {
     if (stored) {
       try {
         const cart = JSON.parse(stored);
-        this.cartSignal.set({ items: Array.isArray(cart?.items) ? cart.items : [], createdAt: cart?.createdAt ?? Date.now() });
+        this.cartSignal.set({ items: Array.isArray(cart?.items) ? cart.items : [], createdAt: cart?.createdAt ?? Date.now(), currency: cart?.currency ?? 'EUR' });
       } catch (e) {
         console.error('Error loading cart from storage:', e);
       }
@@ -125,12 +148,14 @@ export class CartService {
     const itemId = this.generateItemId(product.id, variant?.id);
     const existingItem = this.cartItems().find(i => i.id === itemId);
 
-    const activePrices = variant ? variant.prices : product.prices;
-    const unitPrice = activePrices ? activePrices['price_eur_with_vat'] : 0;
+    // A variant without its own price has the price of its product.
+    const activePrices = variant?.prices ?? product.prices;
+    const unitPrice = activePrices ? activePrices['price_with_vat'] : 0;
+    const currency = activePrices?.currency ?? this.currency();
     const vatRate = activePrices ? activePrices['vat_rate'] : (variant?.vat_rate || product.vat_rate || 21);
 
     if (unitPrice <= 0) {
-      console.error('Critical Error: Product cannot be added without a valid EUR price.', { product, variant });
+      console.error('Critical Error: Product cannot be added without a valid price.', { product, variant });
       return;
     }
 
@@ -159,12 +184,13 @@ export class CartService {
         unit_price: unitPrice,
         total_price: unitPrice * finalQty,
         vat_rate: vatRate,
-        stock_quantity: stockQuantity,
-        prices: activePrices
+        stock_quantity: stockQuantity
       };
 
       const cart = this.cartSignal();
-      this.cartSignal.set({ ...cart, items: [...cart.items, newItem] });
+      const other = cart.items.length > 0 && this.currency() !== currency;
+      this.cartSignal.set({ ...cart, currency, items: [...cart.items, newItem] });
+      if (other) this.reprice(); // one cart, one currency
     }
   }
 
@@ -195,6 +221,33 @@ export class CartService {
     this.cartSignal.set({ ...cart, items: updatedItems });
   }
 
+  /** @description Asks the API for the prices of the cart in the current currency. */
+  private reprice(): void {
+    const items = this.cartItems().map(item => ({ product_id: Number(item.product_id), product_variant_id: item.product_variant_id ? Number(item.product_variant_id) : null, quantity: Number(item.quantity) }));
+    this.shop.getQuote({ items, currency: this.currencies.current() }).subscribe({
+      next: quote => this.applyPrices(quote.lines, quote.currency),
+      error: error => console.error('Error loading the prices of the cart:', error)
+    });
+  }
+
+  /**
+   * @description Puts the prices of now into the cart (the checkout asks for them). Lines without an
+   *   answer stay as they are, goods not sold in the currency are marked.
+   * @param prices Current prices of the products / variants.
+   * @param currency Their currency.
+   */
+  applyPrices(prices: CurrentPrice[], currency: string): void {
+    const cart = this.cartSignal();
+    const items = cart.items.map(item => {
+      const price = prices.find(p => Number(p.product_id) === Number(item.product_id) && Number(p.product_variant_id ?? 0) === Number(item.product_variant_id ?? 0));
+      if (!price || price.problem === 'unavailable') return item;
+      return {
+        ...item, unit_price: price.unit_price, vat_rate: price.vat_rate, total_price: price.unit_price * item.quantity, not_in_currency: price.problem === 'no_price'
+      };
+    });
+    this.cartSignal.set({ ...cart, currency, items });
+  }
+
   /**
    * @description Removes an item from the cart.
    * @param itemId Unique cart identifier.
@@ -210,7 +263,8 @@ export class CartService {
   clear(): void {
     this.cartSignal.set({
       items: [],
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      currency: this.currency()
     });
     localStorage.removeItem(this.CART_STORAGE_KEY);
   }

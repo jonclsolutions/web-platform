@@ -110,7 +110,7 @@ class OrderTest extends TestCase
      *   order, customer total spent.
      * @input Product P (10 pcs), product Q with variant V (5 pcs); items P×2 @100, Q/V×1 @50;
      *        coupon SAVE10; status confirmed, paid.
-     * @output 201 total 250, discount 25, final 230, tax ≈ 39.05, 2 items (V name); P stock 8,
+     * @output 201 total 250, discount 25, final 230, tax ≈ 39.92 (goods and shipping), 2 items (V name); P stock 8,
      *   V 4, Q 4; coupon used 1; paid_at set; customer total_spent 225.
      */
     public function test_store(): void
@@ -130,7 +130,7 @@ class OrderTest extends TestCase
             ->assertJsonPath('data.paid_at', fn ($v) => $v !== null)->assertJsonPath('data.status_label', 'Confirmed')
             ->assertJsonPath('data.items.0.vat_rate', 21)->assertJsonPath('data.contact.full_name', 'Jan Novak')->assertJsonPath('data.contact.email', 'jan@example.com');
 
-        $this->assertEqualsWithDelta(225 * 21 / 121, $response->json('data.tax_amount'), 0.01);
+        $this->assertEqualsWithDelta(230 * 21 / 121, $response->json('data.tax_amount'), 0.01);
         $this->assertSame([8, 4, 4], [$p->fresh()->stock_quantity, $v->fresh()->stock_quantity, $q->fresh()->stock_quantity]);
         $this->assertSame(1, $coupon->fresh()->usage_count);
         $this->assertEquals(225, ShopCustomer::where('email', 'jan@example.com')->sole()->total_spent);
@@ -159,11 +159,11 @@ class OrderTest extends TestCase
         $this->postJson('/api/shop/orders', $this->payload($line, ['shipping_postal_code' => str_repeat('1', 11)]))->assertStatus(422)->assertJsonValidationErrors(['shipping_postal_code']);
 
         $cases = [
-            'This coupon is not active.' => ['is_active' => false],
-            'The validity of this coupon has not started yet.' => ['valid_from' => now()->addDay()],
-            'The validity of this coupon has already expired.' => ['valid_until' => now()->subDay()],
-            'This coupon has already been exhausted.' => ['max_usage' => 1, 'usage_count' => 1],
-            'The minimum order amount for this coupon is 1,000.00 EUR.' => ['min_order_amount' => 1000],
+            'The coupon is invalid or inactive.' => ['is_active' => false],
+            'The coupon is not valid yet.' => ['valid_from' => now()->addDay()],
+            'The coupon has already expired.' => ['valid_until' => now()->subDay()],
+            'The coupon has been exhausted.' => ['max_usage' => 1, 'usage_count' => 1],
+            'The minimum order amount is 1,000.00 EUR.' => ['min_order_amount' => 1000],
         ];
         foreach ($cases as $message => $attributes) {
             $coupon = $this->coupon(array_merge(['code' => 'C' . md5($message)], $attributes));
@@ -209,7 +209,7 @@ class OrderTest extends TestCase
         $this->signIn($this->userWith(['shop-orders-view', 'shop-orders-update']));
         $p = $this->product(['name' => 'P']);
         $coupon = $this->coupon();
-        $order = $this->order(null, ['coupon_id' => $coupon->id, 'shipping_method_id' => $this->shipping->id], [[$p, 1], [$p, 1]]);
+        $order = $this->order(null, ['coupon_id' => $coupon->id, 'discount_type' => 'percent', 'discount_value' => 10, 'shipping_method_id' => $this->shipping->id, 'shipping_amount' => 5], [[$p, 1], [$p, 1]]);
         [$i1, $i2] = $order->items()->orderBy('id')->get()->all();
         $foreign = $this->order(null, [], [[$p, 2]]);
         $x1 = $foreign->items()->sole();
@@ -250,7 +250,7 @@ class OrderTest extends TestCase
         $q = $this->product(['name' => 'Q']);
         $v = $this->variant($q, ['stock_quantity' => 4]);
         $fixed = $this->coupon(['code' => 'FIX20', 'discount_type' => 'fixed', 'discount_value' => 20]);
-        $order = $this->order(null, ['coupon_id' => $fixed->id], [[$p, 2], [$q, 1, $v]]);
+        $order = $this->order(null, ['coupon_id' => $fixed->id, 'discount_amount' => 20], [[$p, 2], [$q, 1, $v]]);
 
         $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'canceled'])->assertOk()->assertJsonPath('data.status', 'canceled')->assertJsonPath('data.discount_amount', 20);
         $this->assertSame([10, 5, 5], [$p->fresh()->stock_quantity, $v->fresh()->stock_quantity, $q->fresh()->stock_quantity]);
@@ -336,35 +336,36 @@ class OrderTest extends TestCase
      * @description EU VAT (finding #21): the rate of every line is stored from the catalogue
      *   (variant price, else product price; the form value only without catalogue price) and the
      *   order tax uses the stored rates - also after an edit.
-     * @input Product R price 110 EUR at 10 % (form sends 21 %), variant Z of R with own price at 0 %,
+     * @input Product R price 110 EUR at 10 % (form sends 21 %), variant Z of another product with own price at 0 %,
      *        product N without price (form 12 %); PUT adding another R line.
-     * @output Items vat 10 / 0 / 12 stored; tax = 2×110×10/110 + 0 + 50×12/112; after the edit the
+     * @output Items vat 10 / 0 / 12 stored; tax = 2×110×10/110 + 0 + 50×12/112, each with its share of the shipping; after the edit the
      *   new line has 10 % and the tax is recomputed with the stored rates (not 21 %).
      */
     public function test_vat_rate_is_stored_per_item(): void
     {
         $this->signIn($this->userWith(['shop-orders-create', 'shop-orders-update']));
         $reduced = $this->product(['name' => 'R'], ['vat_rate' => 10, 'price_eur_with_vat' => 110, 'price_eur_without_vat' => 100]);
-        $zero = $this->variant($reduced, ['variant_name' => 'Z'], ['vat_rate' => 0, 'price_eur_with_vat' => 30, 'price_eur_without_vat' => 30]);
+        $zero = $this->variant($this->product(['name' => 'Zero']), ['variant_name' => 'Z'], ['vat_rate' => 0, 'price_eur_with_vat' => 30, 'price_eur_without_vat' => 30]);
         $noPrice = $this->product(['name' => 'N'], null);
 
         $response = $this->postJson('/api/shop/orders', $this->payload([
             ['product_id' => $reduced->id, 'quantity' => 2, 'unit_price' => 110, 'vat_rate' => 21],
-            ['product_id' => $reduced->id, 'product_variant_id' => $zero->id, 'quantity' => 1, 'unit_price' => 30, 'vat_rate' => 21],
+            ['product_id' => $zero->product_id, 'product_variant_id' => $zero->id, 'quantity' => 1, 'unit_price' => 30, 'vat_rate' => 21],
             ['product_id' => $noPrice->id, 'quantity' => 1, 'unit_price' => 50, 'vat_rate' => 12],
         ]))->assertCreated();
 
         $this->assertSame([10.0, 0.0, 12.0], array_map('floatval', array_column($response->json('data.items'), 'vat_rate')));
         $this->assertEquals([10, 0, 12], ShopOrderItem::orderBy('id')->pluck('vat_rate')->map(fn ($v) => (float) $v)->all());
-        $this->assertEqualsWithDelta(220 * 10 / 110 + 50 * 12 / 112, $response->json('data.tax_amount'), 0.01);
+        // The shipping (5) is split by the goods: 220 : 50 : 30 of 300.
+        $this->assertEqualsWithDelta(223.67 * 10 / 110 + 50.83 * 12 / 112, $response->json('data.tax_amount'), 0.011);
 
         $id = $response->json('data.id');
-        $items = collect($response->json('data.items'))->map(fn ($i) => ['id' => $i['id'], 'product_id' => $i['product_id'], 'quantity' => $i['quantity'], 'unit_price' => $i['unit_price']])->all();
+        $items = collect($response->json('data.items'))->map(fn ($i) => ['id' => $i['id'], 'product_id' => $i['product_id'], 'product_variant_id' => $i['product_variant_id'], 'quantity' => $i['quantity'], 'unit_price' => $i['unit_price']])->all();
         $items[] = ['product_id' => $reduced->id, 'quantity' => 1, 'unit_price' => 110];
         $edited = $this->putJson("/api/shop/orders/{$id}", ['items' => $items])->assertOk();
 
         $this->assertEquals(10, $edited->json('data.items.3.vat_rate'));
-        $this->assertEqualsWithDelta(330 * 10 / 110 + 50 * 12 / 112, $edited->json('data.tax_amount'), 0.01);
+        $this->assertEqualsWithDelta(334.02 * 10 / 110 + 50.61 * 12 / 112, $edited->json('data.tax_amount'), 0.011);
     }
 
     /**
@@ -395,6 +396,145 @@ class OrderTest extends TestCase
     }
 
     /**
+     * @description The agreed price of an order holds (shop audit 2026-12-24, O-01, O-02): saving it
+     *   unchanged - what the form always does - changes nothing, although the shipping costs more, the
+     *   coupon has another value and is used up; changed goods keep the discount rule and the
+     *   shipping price of the sale; only another shipping method brings its price of today.
+     * @input Order P×2 at 100 (200), coupon 10 % (max 1 use, used), shipping 5, stored rule; then shipping 5 → 9,
+     *   coupon → 50 %; PUT the same data + status confirmed; PUT quantity 3; the coupon deleted, PUT
+     *   quantity 1; PUT shipping method Courier (7).
+     * @output 185; 185 (all amounts the same); 300 − 30 + 5 = 275; 100 − 10 + 5 = 95; 100 − 10 + 7 = 97.
+     */
+    public function test_price_of_an_existing_order_holds(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-create', 'shop-orders-update']));
+        $p = $this->product(['name' => 'P']);
+        $coupon = $this->coupon(['max_usage' => 1]);
+        $created = $this->postJson('/api/shop/orders', $this->payload([['product_id' => $p->id, 'quantity' => 2, 'unit_price' => 100]], ['coupon_id' => $coupon->id]))
+            ->assertCreated()->assertJsonPath('data.final_amount', 185)->json('data');
+
+        $this->shipping->update(['base_price' => 9]);
+        $coupon->fresh()->update(['discount_value' => 50]);
+        $line = fn (int $quantity) => ['items' => [['id' => $created['items'][0]['id'], 'product_id' => $p->id, 'quantity' => $quantity, 'unit_price' => 100]]];
+        $same = ['coupon_id' => $coupon->id, 'shipping_method_id' => $this->shipping->id] + $line(2);
+
+        $url = "/api/shop/orders/{$created['id']}";
+        $saved = $this->putJson($url, ['status' => 'confirmed'] + $same)->assertOk()->assertJsonPath('data.status', 'confirmed')->json('data');
+        foreach (['total_amount', 'discount_amount', 'tax_amount', 'shipping_amount', 'final_amount'] as $amount) {
+            $this->assertSame($created[$amount], $saved[$amount], $amount);
+        }
+
+        $this->putJson($url, $line(3) + $same)->assertOk()->assertJsonPath('data.discount_amount', 30)->assertJsonPath('data.shipping_amount', 5)->assertJsonPath('data.final_amount', 275);
+        $coupon->fresh()->forceDelete();
+        $this->putJson($url, $line(1))->assertOk()->assertJsonPath('data.coupon_id', null)->assertJsonPath('data.discount_amount', 10)->assertJsonPath('data.final_amount', 95);
+        $courier = $this->shippingMethod(['code' => 'courier', 'base_price' => 7]);
+        $this->putJson($url, ['shipping_method_id' => $courier->id])->assertOk()->assertJsonPath('data.shipping_amount', 7)->assertJsonPath('data.final_amount', 97);
+    }
+
+    /**
+     * @description An order from before the stored rule: its coupon counts only while it still gives
+     *   the stored discount, otherwise the stored amount stays; a removed coupon removes the discount.
+     * @input Order 200 EUR with coupon 10 % and discount 20 (no rule); quantity → 3; the coupon → 50 %,
+     *   quantity → 4; quantity so that the goods cost 10; coupon removed.
+     * @output discount 30; 30 (kept); 10 (at most the goods); 0.
+     */
+    public function test_discount_of_an_order_without_the_stored_rule(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-update']));
+        $p = $this->product(['name' => 'P', 'stock_quantity' => 50]);
+        $coupon = $this->coupon();
+        $order = $this->order(null, ['coupon_id' => $coupon->id, 'total_amount' => 200, 'discount_amount' => 20], [[$p, 2]]);
+        $item = $order->items()->sole();
+        $item->update(['unit_price' => 100, 'total_price' => 200]);
+        $put = fn (int $quantity, float $price, array $more = []) => $this->putJson("/api/shop/orders/{$order->id}",
+            ['items' => [['id' => $item->id, 'product_id' => $p->id, 'quantity' => $quantity, 'unit_price' => $price]]] + $more)->assertOk();
+
+        $put(3, 100)->assertJsonPath('data.discount_amount', 30);
+        $coupon->update(['discount_value' => 50]);
+        $put(4, 100)->assertJsonPath('data.discount_amount', 30);
+        $put(1, 10)->assertJsonPath('data.discount_amount', 10)->assertJsonPath('data.tax_amount', 0);
+        $put(1, 10, ['coupon_id' => null])->assertJsonPath('data.discount_amount', 0);
+    }
+
+    /**
+     * @description The stock never goes below zero (shop audit 2026-12-24, W-04): more pieces on a
+     *   line, a new line, lines that are too many only together and reopening a cancelled order are
+     *   refused with the available quantity and nothing is changed; an order entered as cancelled
+     *   takes nothing.
+     * @input P 3 pcs: order P×1; PUT ×9; PUT + new line ×9; cancelled order P×5 → pending; new order
+     *   with lines 2 + 2; new cancelled order ×1.
+     * @output 422 SHOP_OUT_OF_STOCK (item P, available 3) every time, quantity / status / stock unchanged; 201 and stock 3.
+     */
+    public function test_stock_never_goes_below_zero(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-create', 'shop-orders-update']));
+        $p = $this->product(['name' => 'P', 'stock_quantity' => 3]);
+        $order = $this->order(null, [], [[$p, 1]]);
+        $item = $order->items()->sole();
+        $canceled = $this->order(null, ['status' => 'canceled'], [[$p, 5]]);
+        $new = ['product_id' => $p->id, 'quantity' => 9, 'unit_price' => 1];
+        $refused = fn ($response) => $response->assertStatus(422)->assertJsonPath('error_code', 'SHOP_OUT_OF_STOCK')->assertJsonPath('item', 'P')->assertJsonPath('available', 3);
+
+        $refused($this->putJson("/api/shop/orders/{$order->id}", ['notes' => 'x', 'items' => [['id' => $item->id] + $new]]));
+        $refused($this->putJson("/api/shop/orders/{$order->id}", ['items' => [$new]]));
+        $refused($this->putJson("/api/shop/orders/{$canceled->id}", ['status' => 'pending']));
+        $this->assertSame([1, null, 1, 'canceled'], [$item->fresh()->quantity, $order->fresh()->notes, $order->items()->count(), $canceled->fresh()->status]);
+        $this->postJson('/api/shop/orders', $this->payload([['quantity' => 2] + $new, ['quantity' => 2] + $new]))->assertStatus(422)->assertJsonPath('available', 1);
+        $this->assertSame([3, 2], [$p->fresh()->stock_quantity, ShopOrder::count()]);
+
+        $this->postJson('/api/shop/orders', $this->payload([['quantity' => 1] + $new], ['status' => 'canceled']))->assertCreated();
+        $this->assertSame(3, $p->fresh()->stock_quantity);
+    }
+
+    /**
+     * @description A new line is a product without variants, or a variant of its product - never a
+     *   variant of another product or a product with variants as a whole; a stored line without a
+     *   variant stays editable after the product got variants.
+     * @input A without variants, B with variant V; lines A, A + V, B, B + V; stored line B without variant.
+     * @output 201; 422; 422; 201; 200.
+     */
+    public function test_variant_belongs_to_its_product(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-create', 'shop-orders-update']));
+        $a = $this->product(['name' => 'A']);
+        $b = $this->product(['name' => 'B']);
+        $stored = $this->order(null, [], [[$b, 1]]);
+        $v = $this->variant($b);
+        $post = fn ($product, $variant) => $this->postJson('/api/shop/orders', $this->payload([['product_id' => $product->id, 'product_variant_id' => $variant?->id, 'quantity' => 1, 'unit_price' => 10]]));
+
+        $post($a, null)->assertCreated();
+        $post($a, $v)->assertStatus(422)->assertJsonValidationErrors(['items.0.product_variant_id']);
+        $post($b, null)->assertStatus(422)->assertJsonValidationErrors(['items.0.product_variant_id']);
+        $post($b, $v)->assertCreated();
+        $this->putJson("/api/shop/orders/{$stored->id}", ['items' => [['id' => $stored->items()->sole()->id, 'product_id' => $b->id, 'quantity' => 1, 'unit_price' => 5]]])->assertOk();
+    }
+
+    /**
+     * @description Deleting an order for good returns only pieces that have not left the warehouse
+     *   (shop audit 2026-12-24, W-03): the goods of a sent or delivered order are gone.
+     * @input P 5 pcs; orders P×1 processing / shipped / delivered / returned deleted for good; the same
+     *   four in the trash, emptied at once.
+     * @output 6 after the four, 7 after the emptied trash.
+     */
+    public function test_deleting_a_sent_order_returns_no_stock(): void
+    {
+        $this->signIn($this->userWith(self::ALL));
+        $p = $this->product(['name' => 'P', 'stock_quantity' => 5]);
+        $orders = fn () => array_map(fn ($status) => $this->order(null, ['status' => $status], [[$p, 1]]), ['processing', 'shipped', 'delivered', 'returned']);
+
+        foreach ($orders() as $order) {
+            $this->deleteJson("/api/shop/orders/{$order->id}?force_delete=1")->assertNoContent();
+        }
+        $this->assertSame(6, $p->fresh()->stock_quantity);
+
+        foreach ($orders() as $order) {
+            $order->delete();
+        }
+        $this->deleteJson('/api/shop/orders/force-delete-all')->assertNoContent();
+        $this->assertSame(7, $p->fresh()->stock_quantity);
+    }
+
+    /**
      * @description The order keeps the buyer contact given for it (snapshot): an existing customer
      *   is only linked (master data untouched, also a trashed one), the search finds the snapshot
      *   e-mail, and an order without snapshot shows the customer's data.
@@ -418,5 +558,43 @@ class OrderTest extends TestCase
         $legacy = $this->order($this->customer());
         $this->getJson("/api/shop/orders/{$legacy->id}")->assertJsonPath('data.contact.full_name', 'Eva Nova')->assertJsonPath('data.contact.email', 'eva@example.com');
         $this->assertSame([$response->json('data.id')], array_column($this->getJson('/api/shop/orders?search=jan@example')->json('data'), 'id'));
+    }
+
+    /**
+     * @description The price shown in the order form (POST orders/quote) is the price saving it gives, and nothing
+     *   is stored: an existing order keeps its agreed shipping, fee and discount rule, another method brings
+     *   its own price, a coupon newly chosen is checked.
+     * @input Order 2 × 100 EUR with SAVE10, shipping 5, COD fee 2; prices of the methods raised; the quote as stored, with 3
+     *   pieces, with another payment; a new order with a coupon of the minimum 1000; without a permission; unknown order.
+     * @output stored amounts; the same as after the PUT; fee 0; coupon_problem min_amount and no discount; 403; 404.
+     */
+    public function test_quote_of_an_edited_order(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-create', 'shop-orders-update', 'shop-orders-view']));
+        $p = $this->product(['name' => 'P', 'stock_quantity' => 20]);
+        $shipping = $this->shippingMethod(['code' => 'cod', 'allows_cod' => true, 'cod_price' => 2]);
+        $cod = $this->paymentMethod(['code' => 'cash_on_delivery']);
+        $transfer = $this->paymentMethod(['code' => 'bank_transfer_cz']);
+        $body = ['shipping_method_id' => $shipping->id, 'payment_method_id' => $cod->id, 'coupon_id' => $this->coupon()->id];
+        $order = $this->postJson('/api/shop/orders', $this->payload([['product_id' => $p->id, 'quantity' => 2, 'unit_price' => 100]], $body))->assertCreated()->json('data');
+        $this->assertEquals([200, 20, 5, 2, 187], [$order['total_amount'], $order['discount_amount'], $order['shipping_amount'], $order['payment_fee'], $order['final_amount']]);
+        $shipping->update(['base_price' => 50, 'cod_price' => 50]);
+
+        $line = fn (int $quantity) => [['id' => $order['items'][0]['id'], 'product_id' => $p->id, 'quantity' => $quantity, 'unit_price' => 100]];
+        $quote = fn (array $change) => $this->postJson('/api/shop/orders/quote', $change + ['order_id' => $order['id']] + $body)->assertOk()->json('data');
+        $this->assertEquals($order['final_amount'], $quote(['items' => $line(2)])['totals']['final_amount']);
+        $three = $quote(['items' => $line(3)]);
+        $this->assertEquals([300, 30, 5, 2, 277], [$three['totals']['total_amount'], $three['totals']['discount_amount'], $three['totals']['shipping_amount'], $three['totals']['payment_fee'], $three['totals']['final_amount']]);
+        $this->assertSame(2, ShopOrderItem::sole()->quantity);
+        $saved = $this->putJson("/api/shop/orders/{$order['id']}", ['items' => $line(3)])->assertOk()->json('data');
+        $this->assertEquals([$three['totals']['final_amount'], $three['totals']['tax_amount'], $three['vat']], [$saved['final_amount'], $saved['tax_amount'], $saved['vat']]);
+        $this->assertEquals([5, 0], array_values(array_intersect_key($quote(['items' => $line(3), 'payment_method_id' => $transfer->id])['totals'], ['shipping_amount' => 1, 'payment_fee' => 1])));
+
+        $new = $quote(['order_id' => null, 'coupon_id' => $this->coupon(['code' => 'BIG', 'min_order_amount' => 1000])->id, 'items' => [['product_id' => $p->id, 'quantity' => 1, 'unit_price' => 100]]]);
+        $this->assertEquals(['reason' => 'min_amount', 'min_order_amount' => 1000], $new['coupon_problem']);
+        $this->assertEquals([0, 50, 50, 200], [$new['totals']['discount_amount'], $new['totals']['shipping_amount'], $new['totals']['payment_fee'], $new['totals']['final_amount']]);
+        $this->postJson('/api/shop/orders/quote', ['order_id' => 999, 'items' => []])->assertStatus(404);
+        $this->signIn($this->user());
+        $this->postJson('/api/shop/orders/quote', ['items' => []])->assertStatus(403);
     }
 }

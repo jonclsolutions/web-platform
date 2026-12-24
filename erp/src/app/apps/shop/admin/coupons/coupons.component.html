@@ -88,7 +88,9 @@
     [detailColumns]="detailsColumns"
     [recordActions]="recordActions"
     (recordAction)="onRecordAction($event)"
-    [inputDefinitions]="formFields"
+    [inputDefinitions]="couponFormFields"
+    [fieldOverrides]="fieldOverrides"
+    (fieldChanged)="onFieldChanged($event)"
     [formDataToEdit]="selectedItemForEdit"
     (formSubmitted)="handleFormSubmitted($event)"
     (formCanceled)="onCancelForm()">

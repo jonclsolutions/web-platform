@@ -98,4 +98,26 @@ describe('ShopHeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('a[href^="tel:"]')).toBeNull();
     discardPeriodicTasks();
   }));
+
+  /**
+   * @description The choice of the currency is shown only when the shop offers more of them; the choice is remembered.
+   * @input One currency; then EUR and CZK, CZK chosen in the select.
+   * @output no select; two options, current CZK, stored in the browser.
+   */
+  it('offers the currencies of the shop', fakeAsync(() => {
+    create();
+    header.currencies.options.set(['EUR']);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('select')).toBeNull();
+    header.currencies.options.set(['EUR', 'CZK']);
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+    expect([select.options.length, select.value]).toEqual([2, 'EUR']);
+    select.value = 'CZK';
+    select.dispatchEvent(new Event('change'));
+    expect([header.currencies.current(), localStorage.getItem('shop_currency')]).toEqual(['CZK', 'CZK']);
+    localStorage.removeItem('shop_currency');
+    discardPeriodicTasks();
+  }));
 });

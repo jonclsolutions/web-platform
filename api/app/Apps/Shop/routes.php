@@ -30,6 +30,7 @@ use App\Apps\Shop\Http\Controllers\ShopPublicController;
 use App\Apps\Shop\Http\Controllers\ShopShippingMethodController;
 use App\Apps\Shop\Http\Controllers\ShopSiteSettingController;
 use App\Apps\Shop\Http\Controllers\ShopSupplierController;
+use App\Apps\Shop\Http\Controllers\ShopWithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,6 +44,11 @@ Route::prefix('shop/public')->group(function () {
     Route::get('status', [ShopPublicController::class, 'getStatus'])->middleware('throttle:600,1,public-read');
     Route::get('settings', [ShopSiteSettingController::class, 'publicShow'])->middleware('throttle:600,1,public-read');
 
+    // Withdrawal from the contract - also while the e-shop is in maintenance (no `shop.active`): the
+    // consumer may use it for the whole period. Captcha, honeypot and quota like the other forms.
+    Route::post('withdrawals', [ShopWithdrawalController::class, 'store'])
+        ->middleware(['throttle:public-form', 'public.form:shop_withdrawal,email']);
+
     // The catalogue: a page of the shop asks for several lists at once (products, categories,
     // methods) and every filter or page asks again - per IP, a flood stops before the database.
     Route::middleware(['shop.active', 'throttle:120,1,public-shop-content'])->group(function () {
@@ -53,8 +59,6 @@ Route::prefix('shop/public')->group(function () {
         Route::get('categories', [ShopCategoryController::class, 'publicIndex']);
         Route::get('shipping-methods', [ShopPublicController::class, 'getShippingMethods']);
         Route::get('payment-methods', [ShopPublicController::class, 'getPaymentMethods']);
-        Route::post('coupons/validate', [ShopPublicController::class, 'validateCoupon'])
-            ->middleware('throttle:20,1,shop-coupon-validate');
     });
 });
 
@@ -64,6 +68,8 @@ Route::prefix('shop/public')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::prefix('shop/checkout')->middleware('shop.active')->group(function () {
+    // Price of the cart for the page (nothing is stored) - asked again on every change of the choice.
+    Route::post('quote', [ShopCheckoutController::class, 'quote'])->middleware('throttle:90,1,shop-checkout-quote');
     // A public form like the others (PublicFormGuard): per-IP limit `public-form`, honeypot,
     // captcha and the quota of the e-mail the order confirmation is sent to.
     Route::post('create-order', [ShopCheckoutController::class, 'createOrder'])
@@ -103,11 +109,26 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
                 ->middleware('permission:shop-edit-eshop-view');
             Route::put('/footer', [ShopSiteSettingController::class, 'updateFooter'])
                 ->middleware('permission:shop-edit-eshop-update');
+            // Settings of the sale (E-shop → Sale settings): currencies.
+            Route::get('/sales', [ShopSiteSettingController::class, 'showSales'])
+                ->middleware('permission:shop-sales-settings-view');
+            Route::put('/sales', [ShopSiteSettingController::class, 'updateSales'])
+                ->middleware('permission:shop-sales-settings-update');
+            // Shown currencies for the price fields of the forms.
+            Route::get('/currencies', [ShopSiteSettingController::class, 'currencies'])
+                ->middleware('permission:view-eshop');
             // Deadlines of the unpaid bank-transfer orders (E-shop orders → Unpaid orders).
             Route::get('/unpaid-orders', [ShopSiteSettingController::class, 'showUnpaidOrders'])
                 ->middleware('permission:shop-orders-update');
             Route::put('/unpaid-orders', [ShopSiteSettingController::class, 'updateUnpaidOrders'])
                 ->middleware('permission:shop-orders-update');
+        });
+
+        // Withdrawals from the contract (E-shop → Withdrawals) - part of the work with orders.
+        Route::prefix('withdrawals')->group(function () {
+            Route::get('/', [ShopWithdrawalController::class, 'index'])->middleware('permission:shop-orders-view');
+            Route::get('/{id}', [ShopWithdrawalController::class, 'show'])->middleware('permission:shop-orders-view');
+            Route::put('/{id}', [ShopWithdrawalController::class, 'update'])->middleware('permission:shop-orders-update');
         });
 
         // Products
@@ -164,6 +185,9 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
         // Orders
         Route::prefix('orders')->group(function () {
             // No bulk delete for this resource yet.
+            // Price of the edited order for the form (nothing is stored).
+            Route::post('/quote',              [ShopOrderController::class, 'quote'])
+                ->middleware('permission:shop-orders-view');
             Route::get('/{id}',                [ShopOrderController::class, 'show'])
                 ->middleware('permission:shop-orders-view');
             Route::post('/{id}/restore',       [ShopOrderController::class, 'restore'])

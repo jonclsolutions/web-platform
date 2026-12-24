@@ -166,18 +166,21 @@ export abstract class BasePublicComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * @description Formats an EUR amount in the number format of the current language (finding #44:
+   * @description Formats an amount in the number format of the current language (finding #44:
    *   prices were always formatted with cs-CZ).
-   * @param value Amount in EUR.
-   * @returns E.g. "1 234,50 €" (cz) / "€1,234.50" (en).
+   * @param value Amount.
+   * @param currency Currency code.
+   * @returns E.g. "1 234,50 €" (cz) / "€1,234.50" (en) / "299 Kč" (whole crowns without decimals).
    */
-  formatEur(value: number): string {
+  formatMoney(value: number, currency = 'EUR'): string {
     const lang = this.localizationService.getCurrentLanguage();
     const locale = lang === 'cz' ? 'cs-CZ' : lang === 'en' ? 'en-GB' : lang;
+    // Whole amounts of the currencies used without small change are written the usual way ("299 Kč").
+    const minimumFractionDigits = currency !== 'EUR' && Number.isInteger(Number(value)) ? 0 : 2;
     try {
-      return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(value);
+      return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits }).format(value);
     } catch {
-      return new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(value);
+      return new Intl.NumberFormat('cs-CZ', { style: 'currency', currency, minimumFractionDigits }).format(value);
     }
   }
 }

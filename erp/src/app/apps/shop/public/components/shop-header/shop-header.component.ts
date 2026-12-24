@@ -13,13 +13,14 @@
  * - LocalizationService: Translations of the `shop` module.
  */
 
-import { Component, OnInit, OnDestroy, HostListener, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { RouterModule, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { CartService } from '../services/cart.service';
 import { PublicDataService } from '../../../../../shared/services/public-data.service';
 import { LocalizationService } from '../../../../../shared/services/localization.service';
+import { CurrencyService } from '../services/currency.service';
 
 /**
  * @description Component for the e-shop navigation header.
@@ -41,6 +42,9 @@ export class ShopHeaderComponent implements OnInit, OnDestroy {
   /** Texts of the `header` section of the shop translations. */
   t: any = null;
 
+  /** Currencies offered to the visitor. */
+  readonly currencies = inject(CurrencyService);
+
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -51,6 +55,7 @@ export class ShopHeaderComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef
   ) {
     this.localizationService.setModule('shop');
+    this.currencies.load();
   }
 
   /**

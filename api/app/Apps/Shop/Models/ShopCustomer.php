@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
+use App\Apps\Shop\Support\Currencies;
 use App\Models\Concerns\HasAuthorship;
 use App\Models\Concerns\HasHistory;
 use App\Support\History\RecordHistory;
@@ -60,6 +61,7 @@ class ShopCustomer extends Model
         'country',
         'is_active',
         'total_spent',
+        'spent_by_currency',
         'notes',
     ];
 
@@ -69,6 +71,7 @@ class ShopCustomer extends Model
     protected $casts = [
         'is_active' => 'boolean',
         'total_spent' => 'decimal:2',
+        'spent_by_currency' => 'array',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
@@ -91,12 +94,14 @@ class ShopCustomer extends Model
      */
     public function recalculateTotalSpent(): void
     {
-        $total = ShopOrder::where('customer_id', $this->id)
+        $sums = ShopOrder::where('customer_id', $this->id)
             ->whereIn('status', ['confirmed', 'processing', 'shipped', 'delivered'])
-            ->selectRaw('SUM(final_amount - shipping_amount) as total')
-            ->value('total');
+            ->groupBy('currency')
+            ->selectRaw('currency, SUM(final_amount - shipping_amount - payment_fee) as total')
+            ->pluck('total', 'currency')->map(fn ($total) => round((float) $total, 2));
 
-        $this->update(['total_spent' => $total ?? 0]);
+        // Sums of different currencies are never added together; total_spent is the EUR one.
+        $this->update(['total_spent' => $sums->get(Currencies::BASE, 0), 'spent_by_currency' => $sums->filter()->all() ?: null]);
     }
 
     /**
@@ -169,6 +174,10 @@ class ShopCustomer extends Model
             'user_id'     => null,
             'is_active'   => false,
         ])->save());
+        // Settled withdrawals hold a copy of the contact and are no accounting document; an open one
+        // stays until the shop settles it (then the retention deletes it).
+        ShopWithdrawal::where('status', ShopWithdrawal::STATUS_RESOLVED)
+            ->whereIn('order_id', ShopOrder::withTrashed()->where('customer_id', $this->id)->select('id'))->delete();
         RecordHistory::forget($this);
         RecordHistory::record($this, RecordHistory::ANONYMIZED, []);
     }

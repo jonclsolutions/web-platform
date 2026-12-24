@@ -122,6 +122,8 @@ class UnpaidOrders
             ->where('status', 'pending')
             ->whereIn('payment_status', self::WAITING_PAYMENT)
             ->whereHas('paymentMethod', fn (Builder $q) => $q->whereIn('code', ShopPaymentMethod::BANK_TRANSFER_CODES))
+            // Whoever withdrew from the contract is not asked to pay - the shop settles it by hand.
+            ->whereDoesntHave('withdrawals')
             ->when($from, fn (Builder $q) => $q->where('created_at', '>=', $from))
             ->orderBy('id');
     }

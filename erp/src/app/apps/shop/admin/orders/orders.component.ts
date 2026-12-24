@@ -27,24 +27,28 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
+import { switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import * as Config from './orders.config';
 import { RowButton, RowButtonItems } from '../../../../admin/components/builders/row-button-builder/row-button';
-import { Order, OrderItem, Product, ProductVariant, PaymentMethod, ShippingMethod, Coupon } from './';
+import { Order, OrderItem, OrderItemChoice, OrderQuote, Product, VatRow, PaymentMethod, ShippingMethod, Coupon } from './';
+import { orderItemChoices, orderItemKey } from './orders.models';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
 import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { EmailTemplateEditorComponent, EmailTemplateRow } from '../../../../admin/components/email-template-editor/email-template-editor.component';
 import { EMAIL_TEMPLATE_QUERY, EmailTemplateStatusService, EmailTemplateTitles, EmailTemplateTone, withEmailTemplateAttention } from '../../../../admin/components/email-template-editor/email-template-status';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminModalComponent } from '../../../../admin/components/admin-modal/admin-modal.component';
 import { RecordActionsComponent } from '../../../../admin/components/record-actions/record-actions.component';
 import { DELIVERY_COUNTRIES, countryName, countryOptions } from '../../shared/delivery-countries';
 import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
 import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
 import { FieldOptions, HistoryFieldsMemo } from '../../../../admin/components/record-history/record-history';
+import { BASE_CURRENCY, CurrencyPrices, amountIn } from '../shared/currency-prices';
+import { ShopCurrenciesService } from '../shared/shop-currencies.service';
 
 /** Deadlines of the unpaid bank transfers in days after the order (0 = off), API shop/settings/unpaid-orders. */
 export interface UnpaidDeadlines {
@@ -72,7 +76,7 @@ type TableMode = 'all' | 'pending_tasks' | 'trash';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
+  imports: [AdminDatePipe, RouterLink, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
   templateUrl: './orders.component.html',
   styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', './orders.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -101,8 +105,11 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   currentMode: TableMode = 'all';
 
   products: Product[] = [];
-  variants: ProductVariant[] = [];
+  /** Products and variants offered in a line of the order form. */
+  itemChoices: OrderItemChoice[] = [];
   paymentMethods: PaymentMethod[] = [];
+  /** Currencies a new order can be in (the default one first). */
+  currencies: string[] = [BASE_CURRENCY];
   shippingMethods: ShippingMethod[] = [];
   coupons: Coupon[] = [];
   statusOptions: { value: string; label: string }[] = [];
@@ -114,6 +121,10 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
 
   selectedOrderForDetail: Order | null = null;
   editingOrder: Order | null = null;
+  /** VAT by rate of the edited order (from the API with the other amounts). */
+  vat: VatRow[] = [];
+  /** Requests for the amounts of the edited order - only the newest answer counts. */
+  private readonly quoteRequests = new Core.Subject<void>();
 
   couponValidation: CouponValidationResult = { valid: true };
 
@@ -162,6 +173,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   ) {
     super(dataHandler, cd, genericTableService);
 
+    inject(ShopCurrenciesService).shown$.pipe(takeUntilDestroyed()).subscribe(currencies => { this.currencies = currencies; this.cd.markForCheck(); });
     this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createOrderButtons(this.i18n);
@@ -197,6 +209,10 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
    */
   override ngOnInit(): void {
     super.ngOnInit();
+    this.quoteRequests.pipe(
+      switchMap(() => this.dataHandler.post<OrderQuote>('shop/orders/quote', this.quoteBody(this.editingOrder!)).pipe(Core.catchError(() => Core.of(null)))),
+      Core.takeUntil(this.destroy$)
+    ).subscribe(quote => this.takeQuote(quote as OrderQuote | null));
     this.initWithAuthCheck(this.router);
     this.loadDependencies();
     // Clickable rows: the record popup, also `?record=ID` of a link or a reload.
@@ -240,45 +256,27 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
    */
   private loadDependencies(): void {
     this.loadProducts();
-    this.loadVariants();
     this.loadPaymentMethods();
     this.loadShippingMethods();
     this.loadCoupons();
     this.updateFilterOptions();
   }
 
+  /**
+   * @description Loads the products for the lines of the order form: a product without variants is
+   *   one choice, a product with variants is chosen by its variant (its price, or the price of the
+   *   product when the variant has none).
+   */
   private loadProducts(): void {
     this.dataHandler.getCollection<Product>('shop/products?no_pagination=true')
       .pipe(Core.takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
           this.products = data;
+          this.itemChoices = orderItemChoices(data, this.orderCurrency);
           this.cd.markForCheck();
         },
         error: (err) => console.error('Error loading products:', err)
-      });
-  }
-
-  private loadVariants(): void {
-    this.dataHandler.getCollection<any>('shop/products?no_pagination=true')
-      .pipe(Core.takeUntil(this.destroy$))
-      .subscribe({
-        next: (products) => {
-          this.variants = [];
-          products.forEach((product: any) => {
-            if (product.variants && product.variants.length > 0) {
-              product.variants.forEach((variant: any) => {
-                this.variants.push({
-                  ...variant,
-                  product_id: product.id,
-                  product_name: product.name
-                });
-              });
-            }
-          });
-          this.cd.markForCheck();
-        },
-        error: (err) => console.error('Error loading variants:', err)
       });
   }
 
@@ -380,9 +378,11 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       { key: 'label_discount', sample: '−24.20 € (SAVE10)' },
       { key: 'label_shipping', sample: this.t('email_tpl_preview_shipping') },
       { key: 'label_payment', sample: this.t('email_tpl_preview_payment') },
+      { key: 'label_payment_fee', sample: '2.00 €' },
       { key: 'label_total', sample: '222.80 €' },
       { key: 'label_vat', sample: '38.67 €' },
       { key: 'label_delivery', sample: this.t('email_tpl_preview_address') },
+      { key: 'label_pickup_point', sample: 'Z-BOX Praha 1' },
       { key: 'label_contact', sample: this.t('email_tpl_preview_contact') },
       { key: 'label_company_ids', sample: '12345678 / CZ12345678' },
       { key: 'label_notes', sample: this.t('email_tpl_preview_notes') },
@@ -400,6 +400,15 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       { key: 'reminder_intro', sample: '', preview: false, multiline: true },
       { key: 'canceled_subject', sample: '', preview: false },
       { key: 'canceled_intro', sample: '', preview: false, multiline: true },
+      // Online withdrawal from the contract: the link of the confirmation and its own e-mail.
+      { key: 'withdrawal_link', sample: '', preview: false, section: 'email_tpl_section_withdrawal' },
+      { key: 'withdrawal_subject', sample: '', preview: false },
+      { key: 'withdrawal_intro', sample: '', preview: false, multiline: true },
+      { key: 'withdrawal_statement', sample: '', preview: false, multiline: true },
+      { key: 'label_withdrawal_scope', sample: '', preview: false },
+      { key: 'withdrawal_scope_all', sample: '', preview: false },
+      { key: 'label_withdrawal_name', sample: '', preview: false },
+      { key: 'label_withdrawal_sent_at', sample: '', preview: false },
     ];
     this.showEmailTemplateModal = true;
     this.cd.markForCheck();
@@ -578,6 +587,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     if (this.isProcessing) return;
 
     this.couponValidation = { valid: true };
+    this.vat = [];
     this.editingOrder = {
       email: '',
       first_name: '',
@@ -598,6 +608,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       payment_method_id: 0,
       shipping_method_id: 0,
       coupon_id: null,
+      currency: this.currencies[0],
 
       total_amount: 0,
       shipping_amount: 0,
@@ -609,6 +620,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       notes: ''
     };
 
+    this.itemChoices = orderItemChoices(this.products, this.orderCurrency);
     this.showOrderForm = true;
     this.cd.markForCheck();
   }
@@ -650,6 +662,8 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
           ico: contact?.ico || '',
           dic: contact?.dic || ''
         };
+        this.vat = fullOrder.vat ?? [];
+        this.itemChoices = orderItemChoices(this.products, this.orderCurrency);
         this.showOrderForm = true;
         this.recalculateTotals();
         this.cd.markForCheck();
@@ -718,77 +732,42 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   }
 
   /**
-   * @description Performs validation checks for coupon usage limits and order thresholds.
-   * @param coupon The coupon entity.
-   * @param totalAmount The current subtotal to validate against.
-   * @returns Validation result object containing status and error messages.
-   */
-  validateCouponRealtime(coupon: Coupon, totalAmount: number): CouponValidationResult {
-    if (!coupon) return { valid: true };
-    if (!coupon.is_active) return { valid: false, error: this.t('coupon_error_inactive') };
-
-    // The bounds as moments of the API (UTC ISO), compared by whole seconds like the server - the days
-    // "valid_from" / "valid_until" are days of the installation, read as a Date they would be midnight
-    // UTC and a coupon would end hours early (audit 2026-12-03, 2nd round R1).
-    const now = Math.floor(Date.now() / 1000) * 1000;
-    if (coupon.valid_from_at && Date.parse(coupon.valid_from_at) > now) return { valid: false, error: this.t('coupon_error_not_started') };
-    if (coupon.valid_until_at && Date.parse(coupon.valid_until_at) < now) return { valid: false, error: this.t('coupon_error_expired') };
-
-    const maxUsage = coupon.max_usage ?? 0;
-    if (maxUsage > 0 && (coupon.usage_count || 0) >= maxUsage) return { valid: false, error: this.t('coupon_error_exhausted') };
-
-    const minAmount = Number(coupon.min_order_amount ?? 0);
-    if (minAmount > 0 && totalAmount < minAmount) {
-      return {
-        valid: false,
-        error: this.t('coupon_error_min_amount').replace('{amount}', this.formatCurrency(minAmount))
-      };
-    }
-    return { valid: true };
-  }
-
-  /**
-   * @description Recalculates final order values based on line items, shipping, payment fees, and coupon discounts.
+   * @description Asks the API for the amounts of the order as the form has it now - calculated by the same
+   *   rules as saving it (an existing order keeps its agreed prices), so the form counts nothing.
    */
   recalculateTotals(): void {
     if (!this.editingOrder) return;
+    this.quoteRequests.next();
+  }
 
-    const items = (this.editingOrder.items || []).filter(i => !i._delete);
+  /** @description The edited order to be priced. */
+  private quoteBody(order: Order): Record<string, unknown> {
+    return {
+      order_id: order.id ?? null,
+      currency: order.currency ?? null,
+      shipping_country: order.shipping_country || null,
+      shipping_method_id: Number(order.shipping_method_id) || null,
+      payment_method_id: Number(order.payment_method_id) || null,
+      coupon_id: Number(order.coupon_id) || null,
+      items: (order.items ?? []).filter(item => !item._delete).map(item => ({
+        id: item.id ?? null, product_id: Number(item.product_id) || null, product_variant_id: Number(item.product_variant_id) || null,
+        quantity: Number(item.quantity) || 0, unit_price: Number(item.unit_price) || 0, vat_rate: Number(item.vat_rate ?? 21)
+      }))
+    };
+  }
 
-    let productsTotal = 0;
-    items.forEach(item => {
-      productsTotal += (Number(item.quantity || 0) * Number(item.unit_price || 0));
-    });
-    this.editingOrder.total_amount = productsTotal;
-
-    let discount = 0;
-    if (this.editingOrder.coupon_id) {
-      const idToFind = Number(this.editingOrder.coupon_id);
-      const coupon = this.coupons.find(c => Number(c.id) === idToFind);
-
-      if (coupon) {
-        this.couponValidation = this.validateCouponRealtime(coupon, productsTotal);
-        if (this.couponValidation.valid) {
-          discount = (coupon.discount_type === 'percent')
-            ? (productsTotal * Number(coupon.discount_value)) / 100
-            : Number(coupon.discount_value);
-        } else {
-          discount = 0;
-        }
-      }
-    } else {
-      this.couponValidation = { valid: true };
-      discount = 0;
-    }
-
-    this.editingOrder.discount_amount = Math.min(discount, productsTotal);
-    this.editingOrder.shipping_amount = this.getShippingMethodPrice(this.editingOrder.shipping_method_id);
-    const paymentFee = this.getPaymentMethodPrice(this.editingOrder.payment_method_id);
-
-    this.editingOrder.final_amount = (productsTotal - this.editingOrder.discount_amount) +
-                                     this.editingOrder.shipping_amount +
-                                     paymentFee;
-
+  /**
+   * @description Shows the amounts from the API and says why a chosen coupon cannot be used.
+   * @param quote The answer (null = it could not be loaded, the last amounts stay).
+   */
+  private takeQuote(quote: OrderQuote | null): void {
+    if (!quote || !this.editingOrder) return;
+    Object.assign(this.editingOrder, quote.totals);
+    this.vat = quote.vat;
+    const problem = quote.coupon_problem;
+    this.couponValidation = problem
+      ? { valid: false, error: this.t(`coupon_error_${problem.reason}`).replace('{amount}', this.formatCurrency(problem.min_order_amount)) }
+      : { valid: true };
     this.cd.markForCheck();
   }
 
@@ -818,6 +797,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       shipping_city: this.editingOrder.shipping_city,
       shipping_postal_code: this.editingOrder.shipping_postal_code,
       shipping_country: this.editingOrder.shipping_country,
+      pickup_point: this.editingOrder.pickup_point?.trim() || null,
       notes: this.editingOrder.notes,
       // items always exist here – validateOrder() refuses orders without items
       items: this.editingOrder.items!.filter(i => !i._delete).map(i => ({
@@ -826,7 +806,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
         product_variant_id: i.product_variant_id ? Number(i.product_variant_id) : null,
         quantity: Number(i.quantity),
         unit_price: Number(i.unit_price),
-        vat_rate: i.vat_rate ? Number(i.vat_rate) : 21
+        vat_rate: Number(i.vat_rate ?? 21)
       }))
     };
 
@@ -844,6 +824,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       });
     } else {
       delete payload.customer_id;
+      payload.currency = this.orderCurrency; // an existing order keeps its currency
       request = this.dataHandler.post(this.apiEndpoint, payload);
     }
 
@@ -881,69 +862,48 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       },
       error: (err) => {
         console.error('Backend validation error:', err.error);
-        const message = err.error?.message || this.t('save_order_failed_message');
+        const message = err.error?.error_code === 'SHOP_OUT_OF_STOCK'
+          ? this.t('stock_error_message').replace('{item}', err.error.item).replace('{available}', String(err.error.available))
+          : err.error?.message || this.t('save_order_failed_message');
         this.alertDialogService.open(this.i18n.getValue('shared.error'), message, 'danger');
       }
     });
   }
 
-  onVariantSelected(item: OrderItem, index: number) {
-    const variantId = Number(item.product_variant_id);
-    const selectedVariant = this.variants.find(v => Number(v.id) === variantId);
-
-    if (selectedVariant) {
-      item.product_id = selectedVariant.product_id;
-      item.product_name = selectedVariant.product_name || selectedVariant.variant_name || '';
-      item.variant_name = selectedVariant.variant_name;
-      item.unit_price = selectedVariant.price_with_vat;
-      item.vat_rate = selectedVariant.vat_rate;
-      item.total_price = item.quantity * item.unit_price;
-      this.recalculateTotals();
-    }
+  /** @description Value of the product select of a line (the product or its variant, '' = none). */
+  itemKey(item: OrderItem): string {
+    return orderItemKey(item);
   }
 
   /**
-   * @description Calculates summary tax information grouped by VAT rates for invoice transparency.
-   * @returns Object containing net amount, VAT breakdown, and total inclusive amount.
+   * @description Choices of the product select of a line: the offered ones, plus the stored product
+   *   of the line when it is no longer offered (deleted, or it got variants since).
+   * @param item Line of the order.
    */
-  calculateSummaryTotals() {
-    if (!this.editingOrder || !this.editingOrder.items) {
-      return { baseAmount: 0, vatGroups: [], withVat: 0 };
-    }
+  choicesOf(item: OrderItem): OrderItemChoice[] {
+    const key = orderItemKey(item);
+    if (!key || this.itemChoices.some(choice => choice.key === key)) return this.itemChoices;
+    const label = [item.product_name, item.variant_name].filter(Boolean).join(' - ');
+    return [{ key, label, product_id: item.product_id, product_variant_id: item.product_variant_id ?? null, product_name: item.product_name,
+      variant_name: item.variant_name ?? '', unit_price: item.unit_price, vat_rate: item.vat_rate }, ...this.itemChoices];
+  }
 
-    const totalBeforeDiscount = this.editingOrder.items
-      .filter(item => !item._delete)
-      .reduce((sum, item) => sum + (item.quantity * item.unit_price), 0);
-
-    const discountAmount = this.editingOrder.discount_amount || 0;
-    const discountFactor = totalBeforeDiscount > 0
-      ? (totalBeforeDiscount - discountAmount) / totalBeforeDiscount
-      : 1;
-
-    let totalBaseAfterDiscount = 0;
-    const vatBreakdown: { [key: number]: number } = {};
-
-    this.editingOrder.items.forEach(item => {
-      if (!item._delete) {
-        const lineTotalAfterDiscount = (item.quantity * item.unit_price) * discountFactor;
-        const rate = item.vat_rate || 21;
-        const itemVat = lineTotalAfterDiscount * (rate / (100 + rate));
-        const itemBase = lineTotalAfterDiscount - itemVat;
-
-        totalBaseAfterDiscount += itemBase;
-        if (!vatBreakdown[rate]) vatBreakdown[rate] = 0;
-        vatBreakdown[rate] += itemVat;
-      }
-    });
-
-    return {
-      baseAmount: totalBaseAfterDiscount,
-      vatGroups: Object.keys(vatBreakdown).map(rate => ({
-        rate: Number(rate),
-        amount: vatBreakdown[Number(rate)]
-      })),
-      withVat: totalBeforeDiscount - discountAmount
-    };
+  /**
+   * @description Fills a new line from the chosen product or variant: name, price with VAT, VAT rate.
+   * @param item Line of the order.
+   * @param key Key of the choice ('' = nothing chosen, the line stays).
+   */
+  onItemSelected(item: OrderItem, key: string): void {
+    const choice = this.itemChoices.find(c => c.key === key);
+    if (!choice) return;
+    item.product_id = choice.product_id;
+    item.product_variant_id = choice.product_variant_id ?? undefined;
+    item.product_name = choice.product_name;
+    item.variant_name = choice.variant_name;
+    item.unit_price = choice.unit_price;
+    item.vat_rate = choice.vat_rate;
+    item.total_price = item.quantity * item.unit_price;
+    this.recalculateTotals();
   }
 
   getCouponCode(couponId: any): string {
@@ -953,25 +913,15 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     return coupon ? coupon.code : 'N/A';
   }
 
-  getPaymentMethodName(methodId: any): string {
-    if (!methodId || methodId == 0) return '-';
-    const idToFind = Number(methodId);
-    const method = this.paymentMethods.find(m => Number(m.id) === idToFind);
-    return method ? method.name : 'N/A';
+  /** @description Price without VAT of the edited order (all rates together). */
+  baseAmount(): number {
+    return this.vat.reduce((sum, row) => sum + row.base, 0);
   }
 
-  getPaymentMethodPrice(methodId: any): number {
-    if (!methodId || methodId == 0) return 0;
-    const idToFind = Number(methodId);
-    const method = this.paymentMethods.find(m => Number(m.id) === idToFind);
-    return method ? Number(method.price) : 0;
-  }
-
-  getShippingMethodPrice(methodId: any): number {
-    if (!methodId || methodId == 0) return 0;
-    const idToFind = Number(methodId);
-    const method = this.shippingMethods.find(s => Number(s.id) === idToFind);
-    return method ? Number(method.base_price) : 0;
+  /** @description Whether the chosen shipping method needs a pickup point (or the order has one). */
+  hasPickupPoint(): boolean {
+    const method = this.shippingMethods.find(m => m.id === Number(this.editingOrder?.shipping_method_id));
+    return !!method?.requires_pickup_point || !!this.editingOrder?.pickup_point;
   }
 
   getCouponDisplayValue(couponOrId: any): string {
@@ -983,7 +933,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     if (!coupon) return '';
     return coupon.discount_type === 'percent'
       ? `-${coupon.discount_value}%`
-      : `-${this.formatCurrency(coupon.discount_value)}`;
+      : `-${this.moneyOf(coupon.discount_value, coupon.currency_prices, 'discount_value')}`;
   }
 
   getCouponTypeLabel(couponId: any): string {
@@ -993,7 +943,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     if (!coupon) return '';
     return coupon.discount_type === 'percent'
       ? `${coupon.discount_value}%`
-      : this.formatCurrency(coupon.discount_value);
+      : this.moneyOf(coupon.discount_value, coupon.currency_prices, 'discount_value');
   }
 
   getCouponValidationClass(): string {
@@ -1037,6 +987,10 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       this.alertDialogService.open(this.t('validation_title'), this.t('validation_items_required'), 'warning');
       return false;
     }
+    if (this.editingOrder.items.some(i => !i._delete && (!Number(i.product_id) || !(Number(i.quantity) > 0) || !(Number(i.unit_price) >= 0)))) {
+      this.alertDialogService.open(this.t('validation_title'), this.t('validation_item_incomplete'), 'warning');
+      return false;
+    }
     if (!this.editingOrder.shipping_address || !this.editingOrder.shipping_city || !this.editingOrder.shipping_postal_code) {
       this.alertDialogService.open(this.t('validation_title'), this.t('validation_address_required'), 'warning');
       return false;
@@ -1050,15 +1004,44 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     this.cd.markForCheck();
   }
 
+  /** @description Currency of the edited / shown order. */
+  get orderCurrency(): string {
+    return (this.editingOrder ?? this.selectedOrderForDetail)?.currency ?? BASE_CURRENCY;
+  }
+
   /**
-   * @description Formats numbers to currency strings.
+   * @description Another currency of a new order: its goods get their prices in it.
+   */
+  onCurrencyChange(): void {
+    this.itemChoices = orderItemChoices(this.products, this.orderCurrency);
+    for (const item of this.editingOrder?.items ?? []) {
+      const choice = this.itemChoices.find(c => c.key === orderItemKey(item));
+      if (!choice) continue;
+      item.unit_price = choice.unit_price;
+      item.total_price = item.quantity * item.unit_price;
+    }
+    this.recalculateTotals();
+  }
+
+  /**
+   * @description Price of a method or a coupon in the currency of the order, or that it has none.
+   * @param base Amount in EUR.
+   * @param prices Amounts in the other currencies.
+   * @param amount Name of the amount.
+   */
+  moneyOf(base: number, prices: CurrencyPrices | undefined, amount: string): string {
+    const value = amountIn(base, prices, this.orderCurrency, amount);
+    return value === null ? this.t('no_price_in').replace('{currency}', this.orderCurrency) : this.formatCurrency(value);
+  }
+
+  /**
+   * @description Formats an amount in the currency of the order.
    * @param value The amount to format.
-   * @returns {string} Formatted EUR currency string.
    */
   formatCurrency(value: number): string {
     return new Intl.NumberFormat(this.i18n.getDateLocale(), {
       style: 'currency',
-      currency: 'EUR',
+      currency: this.orderCurrency,
       minimumFractionDigits: 2
     }).format(value);
   }
@@ -1101,7 +1084,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
    */
   countryChoices(current: string | null | undefined): { code: string; name: string }[] {
     const options = countryOptions(DELIVERY_COUNTRIES, this.i18n.getCurrentLanguage());
-    return current && !DELIVERY_COUNTRIES.includes(current) ? [{ code: current, name: current }, ...options] : options;
+    return current && !DELIVERY_COUNTRIES.includes(current) ? [{ code: current, name: countryName(current, this.i18n.getCurrentLanguage()) }, ...options] : options;
   }
 
   getVisibleItems(order: Order | null): OrderItem[] {

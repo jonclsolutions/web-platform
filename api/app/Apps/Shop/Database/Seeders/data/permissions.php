@@ -48,5 +48,7 @@ return [
     ['permission_key' => 'shop-coupons-delete', 'description' => 'Delete / restore an e-shop discount coupon from the trash', 'module' => 'shop'],
     ['permission_key' => 'shop-edit-eshop-view', 'description' => 'View the management page of the public e-shop texts', 'module' => 'shop'],
     ['permission_key' => 'shop-edit-eshop-update', 'description' => 'Edit the public e-shop texts (translations, languages)', 'module' => 'shop'],
+    ['permission_key' => 'shop-sales-settings-view', 'description' => 'View the sale settings of the e-shop (currencies, VAT by country)', 'module' => 'shop'],
+    ['permission_key' => 'shop-sales-settings-update', 'description' => 'Change the sale settings of the e-shop (currencies, VAT by country)', 'module' => 'shop'],
     ['permission_key' => 'shop-welcome-page-view', 'description' => 'View the welcome page of the e-shop section', 'module' => 'shop'],
 ];

@@ -83,6 +83,24 @@
   background: var(--border);
 }
 
+/* Choice of the currency */
+.currency {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.currency:focus-visible {
+  outline: 2px solid var(--border-dark);
+  outline-offset: 2px;
+}
+
 /* Cart */
 .cart-trigger {
   position: relative;

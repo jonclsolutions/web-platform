@@ -40,6 +40,7 @@ use App\Apps\Shop\Models\ShopProductPrice;
 use App\Apps\Shop\Models\ShopProductVariant;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Apps\Shop\Models\ShopSupplier;
+use App\Apps\Shop\Models\ShopWithdrawal;
 
 final class ShopApp extends AppManifest
 {
@@ -154,7 +155,7 @@ final class ShopApp extends AppManifest
      */
     public function notificationModels(): array
     {
-        return [ShopOrder::class, ShopProduct::class, ShopProductVariant::class];
+        return [ShopOrder::class, ShopWithdrawal::class, ShopProduct::class, ShopProductVariant::class];
     }
 
     /** @description See AppManifest::availabilityModels() - the maintenance switch of the application. */
@@ -220,7 +221,7 @@ final class ShopApp extends AppManifest
         $products = ShopProduct::active()->orderBy('id')->get(['id', 'slug'])
             ->map(fn (ShopProduct $product) => '/shop/products/' . rawurlencode((string) ($product->slug ?: $product->id)));
 
-        return array_values(array_merge(['/shop/catalog', '/shop/privacy-policy', '/shop/tos', '/shop/cookies-policy'], $products->all()));
+        return array_values(array_merge(['/shop/catalog', '/shop/privacy-policy', '/shop/tos', '/shop/cookies-policy', '/shop/withdrawal'], $products->all()));
     }
 
     /** @description See AppManifest::availability() - the switch of the storefront (shop/settings). */

@@ -17,6 +17,7 @@ use App\Apps\Shop\ShopApp;
 use App\Apps\Shop\Models\ShopCoupon;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopProduct;
+use App\Apps\Shop\Models\ShopWithdrawal;
 use App\Services\Agenda\AgendaContext;
 use App\Services\Agenda\AgendaSource;
 use App\Support\Time\AppTime;
@@ -64,6 +65,8 @@ final class ShopAgendaSource implements AgendaSource
         $reminders = [];
         if ($agenda->can('shop-orders-view')) {
             $reminders[] = $agenda->reminder('shop_orders_open', '/admin/shop/orders?preset=open', ShopOrder::awaitingProcessing());
+            // the money must be back in 14 days (ShopWithdrawal::REFUND_DAYS)
+            $reminders[] = $agenda->reminder('shop_withdrawals_open', '/admin/shop/withdrawals?preset=open', ShopWithdrawal::open());
         }
         if ($agenda->can('shop-products-view')) {
             $reminders[] = $agenda->reminder('products_low_stock', '/admin/shop/products?preset=low_stock', ShopProduct::where('is_active', true)->lowStock(), null);

@@ -41,6 +41,13 @@ return [
     ],
     [
         'area' => 'shop',
+        'page_key' => 'withdrawal',
+        'route_path' => '/shop/withdrawal',
+        'title_i18n' => ['cz' => 'Odstoupení od smlouvy | Company name', 'en' => 'Withdrawal from the contract | Company name'],
+        'sort_order' => 45,
+    ],
+    [
+        'area' => 'shop',
         'page_key' => 'shop-maintenance',
         'route_path' => '/shop/maintenance',
         'title_i18n' => ['cz' => 'E-shop – údržba | Company name', 'en' => 'Shop – maintenance | Company name'],

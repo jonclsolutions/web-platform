@@ -76,7 +76,7 @@ abstract class ShopUnpaidOrderMail extends Mailable
                 'kind'           => $this->kind(),
                 'order'          => $order,
                 'contact'        => $order->contact(),
-                'total'          => ShopOrderEmailTemplate::money($order->final_amount, $order->lang),
+                'total'          => ShopOrderEmailTemplate::money($order->final_amount, $order->lang, $order->currency),
                 'payBy'          => AppTime::display($payBy, 'd.m.Y'), // the day of the installation (issue #86)
                 'paymentDetails' => $reminder && $order->paymentMethod ? $order->paymentMethod->paymentDetails($order) : [],
             ]),

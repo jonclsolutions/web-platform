@@ -15,10 +15,13 @@ use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopProductImage;
 use App\Apps\Shop\Models\ShopProductVariant;
 use App\Apps\Shop\Models\ShopProductPrice;
+use App\Apps\Shop\Support\Currencies;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Http\Resources\ShopProductResource;
 use App\Apps\Shop\Http\Requests\ShopProduct\StoreShopProductRequest;
 use App\Apps\Shop\Http\Requests\ShopProduct\UpdateShopProductRequest;
+use App\Apps\Shop\Support\InsufficientStockException;
+use App\Apps\Shop\Support\Stock;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -227,7 +230,8 @@ class ShopProductController extends Controller
     }
 
     /**
-     * Updates an existing product and its related associations.
+     * Updates an existing product and its related associations - as one whole. The stock changes only
+     * by the difference sent in `stock_change` (changeStock()).
      */
     public function update(UpdateShopProductRequest $request, $id): JsonResponse
     {
@@ -235,9 +239,12 @@ class ShopProductController extends Controller
         $product = ShopProduct::findOrFail($id);
 
         try {
+            DB::beginTransaction();
             $validated  = $request->validated();
+            // The stock first: when it cannot be changed, nothing else is.
+            $this->changeStock($product, $validated);
             $updateData = collect($validated)
-                ->except(['prices', 'images', 'variants', 'delete_images', 'delete_variants', 'category_ids'])
+                ->except(['prices', 'images', 'variants', 'delete_images', 'delete_variants', 'category_ids', 'stock_change'])
                 ->toArray();
 
             $sendsCategory = array_key_exists('category_id', $updateData);
@@ -282,14 +289,19 @@ class ShopProductController extends Controller
             if ($request->has('variants') || $request->has('delete_variants') || $product->variants()->exists()) {
                 $this->syncProductStock($product);
             }
+            DB::commit();
             $this->clearProductCache($product);
 
-            $product->load($this->defaultRelations());
+            $product->refresh()->load($this->defaultRelations());
             $this->logAction($request, ShopLog::class, 'update', 'ShopProduct', "Updated product: {$product->name}", $product->id, 'ShopProduct');
 
             return $this->respond(new ShopProductResource($product));
 
+        } catch (InsufficientStockException $e) {
+            DB::rollBack();
+            return $e->toResponse();
         } catch (\Exception $e) {
+            DB::rollBack();
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, ShopLog::class, 'error', 'ShopProduct', "Update failed for ID {$id}: " . $e->getMessage(), (int) $id, 'ShopProduct');
             return response()->json(['message' => 'Update failed.'], 500);
@@ -421,7 +433,12 @@ class ShopProductController extends Controller
     public function publicIndex(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->input('per_page', 20), 1), 100);
-        $query   = ShopProduct::active()->with(['primaryImage', 'category', 'categories', 'prices']);
+        $currency = Currencies::of($request);
+        // Price of the product in the currency: a column for EUR, else a key of the JSON prices.
+        $price = $currency === Currencies::BASE ? 'price_eur_with_vat' : "currency_prices->{$currency}";
+        $query = ShopProduct::active()->with(['primaryImage', 'category', 'categories', 'prices'])
+            // What has no price in the currency is not offered in it.
+            ->when($currency !== Currencies::BASE, fn ($q) => $q->whereHas('prices', fn ($p) => $p->whereNotNull($price)));
 
         if ($s = $request->input('search')) {
             $query->where(fn($q) => $q->whereRaw(Like::sql('name'), [Like::pattern((string) $s)])->orWhereRaw(Like::sql('name_en'), [Like::pattern((string) $s)])->orWhereRaw(Like::sql('description'), [Like::pattern((string) $s)]));
@@ -430,10 +447,10 @@ class ShopProductController extends Controller
             $query->inCategory((int) $request->input('category_id'));
         }
         if ($request->filled('price_from')) {
-            $query->whereHas('prices', fn($q) => $q->where('price_eur_with_vat', '>=', $request->input('price_from')));
+            $query->whereHas('prices', fn($q) => $q->where($price, '>=', (float) $request->input('price_from')));
         }
         if ($request->filled('price_to')) {
-            $query->whereHas('prices', fn($q) => $q->where('price_eur_with_vat', '<=', $request->input('price_to')));
+            $query->whereHas('prices', fn($q) => $q->where($price, '<=', (float) $request->input('price_to')));
         }
 
         $this->applySorting($query, $request, 'created_at', 'desc');
@@ -512,7 +529,7 @@ class ShopProductController extends Controller
      */
     private function filterPriceData(array $prices): array
     {
-        return array_intersect_key($prices, array_flip(['vat_rate', 'price_eur_without_vat', 'price_eur_with_vat', 'cost_price_eur']));
+        return array_intersect_key($prices, array_flip(['vat_rate', 'price_eur_without_vat', 'price_eur_with_vat', 'cost_price_eur', 'currency_prices']));
     }
 
     /**
@@ -527,12 +544,50 @@ class ShopProductController extends Controller
     }
 
     /**
-     * Stores and associates uploaded images to a product or variant.
+     * @description Moves the stock of the edited product and of its stored variants by the
+     *   differences the administrator entered. The form never sends the whole number: pieces sold
+     *   since the form was opened would come back (shop audit 2026-12-24, W-02).
+     * @param ShopProduct $product The edited product.
+     * @param array<string, mixed> $validated Validated data (stock_change, variants.*.{id, stock_change}).
+     * @return void
+     * @throws InsufficientStockException When more pieces should be taken than there are.
+     * @note A product with variants has no stock of its own (the sum of the variants) - its own
+     *   stock_change is ignored; a variant of another product too (IDOR, see header).
+     */
+    private function changeStock(ShopProduct $product, array $validated): void
+    {
+        $variantIds = $product->variants()->pluck('id')->all();
+        if (!$variantIds) {
+            Stock::change($product->id, null, (int) ($validated['stock_change'] ?? 0));
+        }
+        foreach ($validated['variants'] ?? [] as $variant) {
+            if (in_array((int) ($variant['id'] ?? 0), $variantIds, true)) {
+                Stock::change($product->id, (int) $variant['id'], (int) ($variant['stock_change'] ?? 0));
+            }
+        }
+    }
+
+    /**
+     * @description Stores the images of a product or a variant: a new file as a new image, a new file
+     *   of an existing image in its place, and without a file the alt text, the order and the primary
+     *   flag of an existing image (only the sent ones).
+     * @param ShopProduct $product Owner product.
+     * @param array<int|string, array<string, mixed>> $images Image data {id?, alt_text, sort_order, is_primary, variant_id?}.
+     * @param Request $request Request with the files.
+     * @param string $prefix Path of the images in the request.
+     * @return void
      */
     private function storeImages(ShopProduct $product, array $images, Request $request, string $prefix = 'images'): void
     {
         foreach ($images as $index => $imageData) {
             if (! empty($imageData['id']) && ! $request->hasFile("{$prefix}.{$index}.file")) {
+                // Only images of THIS product (IDOR, see header).
+                $stored = ShopProductImage::where('product_id', $product->id)->find($imageData['id']);
+                $stored?->update(array_filter([
+                    'alt_text'   => array_key_exists('alt_text', $imageData) ? ($imageData['alt_text'] ?? $product->name) : null,
+                    'sort_order' => $imageData['sort_order'] ?? null,
+                    'is_primary' => array_key_exists('is_primary', $imageData) ? filter_var($imageData['is_primary'], FILTER_VALIDATE_BOOLEAN) : null,
+                ], fn ($value) => $value !== null));
                 continue;
             }
             $file = $request->file("{$prefix}.{$index}.file");
@@ -627,7 +682,8 @@ class ShopProductController extends Controller
     }
 
     /**
-     * Updates existing product variants, including nested prices and images.
+     * Updates existing product variants, including nested prices and images; their stock moves in
+     * changeStock().
      */
     private function updateVariants(ShopProduct $product, array $variants, Request $request): void
     {
@@ -645,7 +701,6 @@ class ShopProductController extends Controller
                     'attribute_2_name'  => $variantData['attribute_2_name']  ?? null,
                     'attribute_2_value' => $variantData['attribute_2_value'] ?? null,
                     'sku_variant'       => $variantData['sku_variant']       ?? null,
-                    'stock_quantity'    => $variantData['stock_quantity']    ?? 0,
                 ]);
 
                 if (isset($variantData['prices']) && is_array($variantData['prices'])) {
@@ -665,7 +720,8 @@ class ShopProductController extends Controller
                     $this->storeImages($product, $variantImages, $request, "variants.{$idx}.images");
                 }
             } else {
-                $this->storeVariants($product, [$variantData], $request);
+                // Under its own index - its image files are read by it.
+                $this->storeVariants($product, [$idx => $variantData], $request);
             }
         }
     }

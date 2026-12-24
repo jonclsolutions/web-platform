@@ -12,6 +12,7 @@ import { mapLabeledOptions } from '../../../../admin/components/builders/labeled
 import { RowButton } from '../../../../admin/components/builders/row-button-builder/row-button';
 import { BadgeTones } from '../../../../admin/components/builders/badge-tones';
 import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
+import { SHOP_CURRENCIES } from '../shared/currency-prices';
 
 const SECTION = 'shop-orders';
 
@@ -93,7 +94,7 @@ export function createOrderColumns(i18n: AdminLocalizationService): Core.ColumnD
     { key: 'contact.full_name', header: i18n.getValue(`${SECTION}.col_customer`), type: 'text' },
     { key: 'status_label', header: i18n.getValue(`${SECTION}.col_status`), type: 'text', tones: ORDER_STATUS_TONES, toneKey: 'status' },
     { key: 'payment_status_label', header: i18n.getValue(`${SECTION}.col_payment`), type: 'text', tones: PAYMENT_STATUS_TONES, toneKey: 'payment_status' },
-    { key: 'final_amount', header: i18n.getValue(`${SECTION}.col_total`), type: 'currency' },
+    { key: 'final_amount', header: i18n.getValue(`${SECTION}.col_total`), type: 'currency', currencyKey: 'currency' },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' },
     // who created / changed the record last (issue #82)
     ...authorshipColumns(i18n),
@@ -116,6 +117,7 @@ export function createFilterColumns(i18n: AdminLocalizationService): Core.Filter
   return [
     { key: 'status', header: i18n.getValue(`${SECTION}.filter_order_status_label`), type: 'select', options: createStatusOptions(i18n), placeholder: i18n.getValue(`${SECTION}.filter_order_status_placeholder`), canSort: true },
     { key: 'payment_status', header: i18n.getValue(`${SECTION}.filter_payment_status_label`), type: 'select', options: createPaymentStatusOptions(i18n), placeholder: i18n.getValue(`${SECTION}.filter_payment_status_placeholder`), canSort: true },
+    { key: 'currency', header: i18n.getValue(`${SECTION}.label_currency`), type: 'select', options: SHOP_CURRENCIES.map(code => ({ value: code, label: code })), placeholder: '', canSort: true },
     { key: 'final_amount', header: i18n.getValue(`${SECTION}.filter_final_amount_label`), type: 'number', canSort: true, placeholder: i18n.getValue(`${SECTION}.filter_final_amount_placeholder`) },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.filter_created_at_label`), type: 'date', canSort: true, placeholder: '' },
     { key: 'paid_at', header: i18n.getValue(`${SECTION}.details_paid_at`), type: 'date', canSort: true, placeholder: '' },
@@ -140,6 +142,7 @@ export function createOrderDetailsColumns(i18n: AdminLocalizationService): Core.
     { key: 'shipping_amount', displayName: i18n.getValue(`${SECTION}.details_shipping`), type: 'text' },
     { key: 'discount_amount', displayName: i18n.getValue(`${SECTION}.details_discount`), type: 'text' },
     { key: 'final_amount', displayName: i18n.getValue(`${SECTION}.details_final_total`), type: 'text' },
+    { key: 'currency', displayName: i18n.getValue(`${SECTION}.label_currency`), type: 'text', chartable: true, chartPossibleValues: SHOP_CURRENCIES },
     { key: 'created_at', displayName: i18n.getValue(`${SECTION}.details_created`), type: 'date', format: 'medium' },
     { key: 'paid_at', displayName: i18n.getValue(`${SECTION}.details_paid_at`), type: 'date', format: 'medium' },
     { key: 'shipped_at', displayName: i18n.getValue(`${SECTION}.details_shipped_at`), type: 'date', format: 'medium' },

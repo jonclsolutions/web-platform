@@ -5,7 +5,7 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Provides public-facing API endpoints for shop storefront operations, including stock verification, payment/shipping configuration, and real-time coupon validation.
+ * @description Provides public-facing API endpoints for shop storefront operations, including stock verification, payment/shipping configuration and the state of the e-shop (the price of the cart and its coupon: ShopCheckoutController::quote()).
  */
 
 namespace App\Apps\Shop\Http\Controllers;
@@ -15,7 +15,6 @@ use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopProductVariant;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Apps\Shop\Models\ShopPaymentMethod;
-use App\Apps\Shop\Models\ShopCoupon;
 use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Shop\Http\Resources\ShopShippingMethodResource;
 use App\Apps\Shop\Http\Resources\ShopPaymentMethodResource;
@@ -88,54 +87,6 @@ class ShopPublicController extends Controller
 
         return $this->respond([
             'available' => $requestedQuantity <= $stockQuantity
-        ]);
-    }
-
-    /**
-     * Validates a coupon code against current business rules (active status, validity dates, usage limits, and minimum order amount).
-     *
-     * @param Request $request Request containing code and order_amount.
-     * @return JsonResponse Status and coupon data if valid, error message if invalid.
-     */
-    public function validateCoupon(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'code' => 'required|string',
-            'order_amount' => 'required|numeric|min:0'
-        ]);
-
-        $coupon = ShopCoupon::where('code', $validated['code'])
-            ->where('is_active', true)
-            ->first();
-
-        if (!$coupon) {
-            return response()->json(['message' => 'Coupon does not exist or is not active.'], 404);
-        }
-
-        $validity = $coupon->validity();
-
-        if ($validity === 'not_started') {
-            return response()->json(['message' => 'Coupon is not valid yet.'], 422);
-        }
-
-        if ($validity === 'expired') {
-            return response()->json(['message' => 'Coupon has expired.'], 422);
-        }
-
-        if ($coupon->max_usage > 0 && $coupon->usage_count >= $coupon->max_usage) {
-            return response()->json(['message' => 'Coupon usage limit has been reached.'], 422);
-        }
-
-        if ($coupon->min_order_amount > 0 && $validated['order_amount'] < (float)$coupon->min_order_amount) {
-            return response()->json([
-                'message' => "Minimum order amount is " . number_format($coupon->min_order_amount, 2) . " EUR."
-            ], 422);
-        }
-
-        // Only what the checkout needs - not usage counters / limits / timestamps (finding #26).
-        return $this->respond([
-            'coupon' => $coupon->only(['code', 'discount_type', 'discount_value', 'min_order_amount', 'applies_to', 'valid_until']),
-            'is_valid' => true
         ]);
     }
 

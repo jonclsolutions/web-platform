@@ -33,7 +33,7 @@ describe('CartComponent', () => {
     confirm = jasmine.createSpyObj('ConfirmDialogService', ['open']);
     TestBed.configureTestingModule({ imports: [CartComponent], providers: [...ctx.providers, { provide: ConfirmDialogService, useValue: confirm }] });
     cart = TestBed.inject(CartService);
-    cart.addItem({ id: 1, name: 'Mug', slug: 'mug', stock_quantity: 3, prices: { price_eur_with_vat: 12.1, price_eur_without_vat: 10, vat_rate: 21 } }, null, 2);
+    cart.addItem({ id: 1, name: 'Mug', slug: 'mug', stock_quantity: 3, prices: { price_with_vat: 12.1, price_without_vat: 10, vat_rate: 21 } }, null, 2);
     fixture = TestBed.createComponent(CartComponent);
     page = fixture.componentInstance;
     fixture.detectChanges();

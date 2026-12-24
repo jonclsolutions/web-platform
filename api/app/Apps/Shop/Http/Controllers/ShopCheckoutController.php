@@ -5,7 +5,7 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Manages the end-to-end checkout process, including order persistence, atomic inventory stock updates, coupon validation, the confirmation e-mail of the order and payment simulation.
+ * @description Manages the end-to-end checkout process, including the price of the cart (quote), order persistence, atomic inventory stock updates, coupon validation, the confirmation e-mail of the order and payment simulation.
  */
 
 namespace App\Apps\Shop\Http\Controllers;
@@ -20,9 +20,12 @@ use App\Apps\Shop\Models\ShopProductVariant;
 use App\Apps\Shop\Models\ShopCustomer;
 use App\Apps\Shop\Models\ShopCoupon;
 use App\Apps\Shop\Models\ShopLog;
+use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Apps\Shop\Http\Resources\ShopOrderResource;
 use App\Apps\Shop\Support\CompanyIds;
+use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Services\OrderPricing;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -30,9 +33,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Lottery;
 use App\Support\Legal\TermsVersion;
 use Illuminate\Validation\Rule;
+use App\Apps\Shop\Support\CountryVat;
 use App\Apps\Shop\Support\DeliveryCountries;
 
 /**
@@ -50,6 +55,15 @@ class ShopCheckoutController extends Controller
      */
     private const LOG_PRIVATE_KEYS = ShopCustomer::AUDIT_MASKED;
 
+    /** @description Difference still taken as the same price (rounding of the browser). */
+    private const PRICE_TOLERANCE = 0.011;
+
+    /** @description Code of the 409 answer when the shown total is not the price of now. */
+    public const PRICE_CHANGED = 'SHOP_PRICE_CHANGED';
+
+    /** @description Unknown coupon codes a visitor may try in a minute (quote()). */
+    public const COUPON_GUESSES = 10;
+
     /**
      * @description Orchestrates the order creation process: customer identification,
      *   catalogue prices, coupon, stock decrement under row locks, tax calculation; after the
@@ -60,10 +74,13 @@ class ShopCheckoutController extends Controller
      *   (required then) and dic - buying on a company; is_company false drops them; country = ISO
      *   code of a delivery country the shipping method serves (U-02); terms_accepted - the consent
      *   with the terms and conditions, required; stored with its time and the accepted wording,
-     *   TermsVersion).
+     *   TermsVersion; total_amount - the total the buyer saw, required and only compared with the
+     *   price of now); pickup_point - the pickup point of the carrier, required for a method that
+     *   needs one).
      * @note The route is guarded like every public form (PublicFormGuard): captcha, honeypot and
      *   the quota of orders per e-mail of the buyer - the confirmation e-mail goes to that address.
-     * @return JsonResponse 201 order | 422 validation / coupon / availability | 500 error.
+     * @return JsonResponse 201 order | 409 the price changed {error_code, totals} | 422 validation /
+     *   coupon / availability | 500 error.
      */
     public function createOrder(Request $request): JsonResponse
     {
@@ -86,9 +103,11 @@ class ShopCheckoutController extends Controller
             'address' => 'required|string|max:255',
             'city' => 'required|string|max:100',
             'postal_code' => 'required|string|max:10',
-            'country' => ['required', 'string', Rule::in(DeliveryCountries::CODES)],
-            'payment_method_id' => 'required|integer|exists:shop_payment_methods,id',
-            'shipping_method_id' => 'required|integer|exists:shop_shipping_methods,id',
+            'country' => ['required', 'string', Rule::in(DeliveryCountries::EU)],
+            // Only a method that is offered now - a page opened before it was switched off must not order it.
+            'payment_method_id' => ['required', 'integer', self::offered('shop_payment_methods')],
+            'shipping_method_id' => ['required', 'integer', self::offered('shop_shipping_methods')],
+            'pickup_point' => 'nullable|string|max:255',
             'coupon_code' => 'nullable|string',
             'notes' => 'nullable|string|max:1000',
             // Consent with the terms and conditions - stored with the order (U-04).
@@ -97,23 +116,34 @@ class ShopCheckoutController extends Controller
             'items.*.product_id' => 'required|integer|exists:shop_products,id',
             'items.*.product_variant_id' => 'nullable|integer|exists:shop_product_variants,id',
             'items.*.quantity' => 'required|integer|min:1',
+            // The total on the screen of the buyer: never the price of the order, only compared with it.
+            'total_amount' => 'required|numeric|min:0|max:99999999',
             // Sent by the storefront, never trusted.
             'items.*.unit_price' => 'nullable|numeric|min:0',
-            'items.*.vat_rate' => 'nullable|integer|between:0,100',
+            'items.*.vat_rate' => 'nullable|numeric|between:0,100',
             'lang' => 'sometimes|nullable|string|max:10',
+            // Currency the total was shown in - only one the shop offers now.
+            'currency' => ['nullable', 'string', Rule::in(Currencies::shown())],
         ], CompanyIds::MESSAGES);
+        $currency = $validated['currency'] ?? Currencies::shown()[0];
         if ($request->has('is_company') && !$request->boolean('is_company')) {
             // A private buyer: no company data even when the browser sent some.
             $validated['company'] = $validated['ico'] = $validated['dic'] = null;
         }
 
-        // The chosen shipping method must deliver to the chosen country (U-02).
-        $shippingMethod = ShopShippingMethod::find($validated['shipping_method_id']);
-        if (!$shippingMethod?->deliversTo($validated['country'])) {
-            return response()->json([
-                'message' => 'The shipping method does not deliver to the chosen country.',
-                'errors'  => ['shipping_method_id' => ['The shipping method does not deliver to the chosen country.']],
-            ], 422);
+        $shippingMethod = ShopShippingMethod::findOrFail($validated['shipping_method_id']);
+        $paymentMethod = ShopPaymentMethod::findOrFail($validated['payment_method_id']);
+        $refused = match (true) {
+            // The chosen shipping method must deliver to the chosen country (U-02).
+            !$shippingMethod->deliversTo($validated['country']) => ['shipping_method_id', 'The shipping method does not deliver to the chosen country.'],
+            !$shippingMethod->availableIn($currency) => ['shipping_method_id', 'The shipping method is not offered in the chosen currency.'],
+            !$paymentMethod->availableIn($currency) => ['payment_method_id', 'The payment method is not offered in the chosen currency.'],
+            !$shippingMethod->allowsPayment($paymentMethod, $currency) => ['payment_method_id', 'The payment method cannot be used with the chosen shipping method.'],
+            $shippingMethod->requires_pickup_point && trim((string) ($validated['pickup_point'] ?? '')) === '' => ['pickup_point', 'Choose a pickup point.'],
+            default => null,
+        };
+        if ($refused) {
+            return response()->json(['message' => $refused[1], 'errors' => [$refused[0] => [$refused[1]]]], 422);
         }
 
         try {
@@ -121,35 +151,32 @@ class ShopCheckoutController extends Controller
 
             $customer = $this->resolveCustomer($validated);
 
-            // Lock and price every line from the catalogue BEFORE anything else is written. Lines of
-            // the same product and variant are one line, so the stock is checked for their total.
-            $lines = [];
-            $totalAmount = 0;
-            foreach ($this->mergedItems($validated['items']) as $itemData) {
-                $line = $this->lockAndPriceLine($itemData);
-                if (is_string($line)) {
-                    DB::rollBack();
-                    return response()->json(['message' => $line], 422);
-                }
-                $lines[] = $line;
-                $totalAmount += $line['line_price'];
+            // Lock and price every line from the catalogue BEFORE anything else is written.
+            $coupon = empty($validated['coupon_code']) ? null : ShopCoupon::where('code', $validated['coupon_code'])->first();
+            $vat = CountryVat::forDelivery($validated['country'], $shippingMethod);
+            $pricing = new OrderPricing($validated['items'], $coupon, true, $currency, $vat);
+            $problem = collect($pricing->lines)->pluck('message')->filter()->first();
+            if ($problem === null && !empty($validated['coupon_code'])) {
+                $problem = $coupon ? ($pricing->couponProblem ? $coupon->refusalMessage($pricing->couponProblem, $currency) : null) : 'The coupon is invalid or inactive.';
+            }
+            if ($problem !== null) {
+                DB::rollBack();
+                return response()->json(['message' => $problem], 422);
             }
 
-            $coupon = null;
-            $discountAmount = 0;
+            $totals = $pricing->totals($shippingMethod, $paymentMethod);
+            // The buyer orders for the price on the screen: when the catalogue changed since the cart
+            // was filled, nothing is ordered and the storefront gets the prices of now to confirm.
+            if (abs($totals['final_amount'] - (float) $validated['total_amount']) > self::PRICE_TOLERANCE) {
+                DB::rollBack();
+                return response()->json([
+                    'message'    => 'The price has changed. Check the new total and confirm the order again.',
+                    'error_code' => self::PRICE_CHANGED,
+                    'totals'     => $totals,
+                ], 409);
+            }
 
-            if (!empty($validated['coupon_code'])) {
-                $coupon = ShopCoupon::where('code', $validated['coupon_code'])->first();
-                $couponError = $this->couponError($coupon, $totalAmount);
-                if ($couponError !== null) {
-                    DB::rollBack();
-                    return response()->json(['message' => $couponError], 422);
-                }
-
-                $discountAmount = ($coupon->discount_type === 'percent')
-                    ? ($totalAmount * (float)$coupon->discount_value) / 100
-                    : (float)$coupon->discount_value;
-
+            if ($coupon) {
                 // One use of the coupon is taken atomically with its limit: when a parallel checkout
                 // used the last one after the check above, no row matches and the order is refused.
                 $claimed = ShopCoupon::whereKey($coupon->id)
@@ -161,28 +188,25 @@ class ShopCheckoutController extends Controller
                 }
             }
 
-            $shippingAmount = (float) $shippingMethod->base_price;
             $language = $this->orderLanguage($validated['lang'] ?? null);
             $terms = TermsVersion::current($language);
-            $finalAmount = max(0, $totalAmount + $shippingAmount - $discountAmount);
 
             $order = ShopOrder::create(ShopOrder::contactSnapshot($validated) + [
                 'customer_id' => $customer->id,
                 'order_number' => ShopOrder::generateOrderNumber(),
                 'status' => 'pending',
                 'payment_status' => 'pending',
-                'total_amount' => $totalAmount,
-                'shipping_amount' => $shippingAmount,
-                'tax_amount' => 0,
-                'discount_amount' => $discountAmount,
-                'final_amount' => $finalAmount,
-                'coupon_id' => $coupon?->id,
+                'currency' => $currency,
+                'vat_country' => $vat->country,
+                ...$totals,
+                ...$pricing->discountRule(),
                 'payment_method_id' => $validated['payment_method_id'],
                 'shipping_method_id' => $validated['shipping_method_id'],
                 'shipping_address' => $validated['address'],
                 'shipping_city' => $validated['city'],
                 'shipping_postal_code' => $validated['postal_code'],
                 'shipping_country' => $validated['country'],
+                'pickup_point' => $shippingMethod->requires_pickup_point ? trim($validated['pickup_point']) : null,
                 'notes' => $validated['notes'] ?? null,
                 'lang' => $language,
                 'terms_accepted_at' => now(),
@@ -190,10 +214,8 @@ class ShopCheckoutController extends Controller
                 'terms_hash' => $terms['hash'],
             ]);
 
-            $discountFactor = $totalAmount > 0 ? ($totalAmount - $discountAmount) / $totalAmount : 1;
-            $totalTax = 0;
-
-            foreach ($lines as $line) {
+            $discounts = $pricing->lineDiscounts();
+            foreach ($pricing->lines as $i => $line) {
                 /** @var ShopProduct $product */
                 $product = $line['product'];
                 /** @var ShopProductVariant|null $variant */
@@ -208,9 +230,6 @@ class ShopCheckoutController extends Controller
                 }
                 Cache::forget("product_stock_{$product->id}");
 
-                $vatRate = $line['vat_rate'];
-                $totalTax += $line['line_price'] * $discountFactor * ($vatRate / (100 + $vatRate));
-
                 ShopOrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
@@ -219,12 +238,11 @@ class ShopCheckoutController extends Controller
                     'variant_name' => $variant?->variant_name,
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
-                    'total_price' => $line['line_price'],
-                    'vat_rate' => $vatRate,
+                    'total_price' => $line['total'],
+                    'vat_rate' => $line['vat_rate'],
+                    'discount_amount' => $discounts[$i],
                 ]);
             }
-
-            $order->update(['tax_amount' => $totalTax]);
 
             DB::commit();
 
@@ -252,6 +270,113 @@ class ShopCheckoutController extends Controller
             $this->logAction($request, ShopLog::class, 'error', 'ShopOrder (Checkout)', "Error creating order: " . $e->getMessage(), null, null, self::LOG_PRIVATE_KEYS);
             return response()->json(['message' => 'Error creating order.'], 500);
         }
+    }
+
+    /**
+     * @description Price of the cart for the checkout page, calculated the same way as the order itself
+     *   (OrderPricing): lines with their problems, discount, the offered shipping and payment
+     *   methods with their prices, the amounts and the VAT by rate. Nothing is stored.
+     * @param Request $request {items, country?, shipping_method_id?, payment_method_id?, coupon_code?,
+     *   currency? (one that is not shown = the default one)}.
+     *   A method that is not offered (any more) is replaced by the first offered one - the answer
+     *   says which methods the amounts are for.
+     * @return JsonResponse 200 {currency, lines, coupon, shipping_methods, payment_methods, shipping_method_id,
+     *   payment_method_id, totals, vat} | 422.
+     * @note Guessing coupon codes is limited: COUPON_GUESSES unknown codes a minute per IP, then
+     *   every code answers `too_many`.
+     */
+    public function quote(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'items' => 'required|array|min:1|max:100',
+            'items.*.product_id' => 'required|integer',
+            'items.*.product_variant_id' => 'nullable|integer',
+            'items.*.quantity' => 'required|integer|min:1|max:100000',
+            'country' => 'nullable|string|max:50',
+            'shipping_method_id' => 'nullable|integer',
+            'payment_method_id' => 'nullable|integer',
+            'coupon_code' => 'nullable|string|max:50',
+            'currency' => 'nullable|string|max:3',
+        ]);
+        $currency = Currencies::of($request);
+
+        [$coupon, $couponProblem] = $this->quotedCoupon($request, trim((string) ($validated['coupon_code'] ?? '')));
+        $country = DeliveryCountries::code($validated['country'] ?? null);
+
+        $shippings = ShopShippingMethod::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+            ->filter(fn (ShopShippingMethod $method) => $method->availableIn($currency) && ($country === null || $method->deliversTo($country)))->values();
+        $shipping = $shippings->firstWhere('id', $validated['shipping_method_id'] ?? null) ?? $shippings->first();
+        $payments = ShopPaymentMethod::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+            ->filter(fn (ShopPaymentMethod $method) => $method->availableIn($currency) && $shipping?->allowsPayment($method, $currency))->values();
+        $payment = $payments->firstWhere('id', $validated['payment_method_id'] ?? null) ?? $payments->first();
+        $pricing = new OrderPricing($validated['items'], $coupon, false, $currency, CountryVat::forDelivery($country, $shipping));
+        $totals = $pricing->totals($shipping, $payment);
+
+        return $this->respond([
+            'currency' => $currency,
+            'lines' => array_map(fn (array $line) => [
+                'product_id'            => $line['product_id'],
+                'product_variant_id'    => $line['product_variant_id'],
+                'quantity'              => $line['quantity'],
+                'unit_price'            => $line['unit_price'],
+                'price_without_vat'     => $line['price_without_vat'],
+                'vat_rate'              => $line['vat_rate'],
+                'total'                 => $line['total'],
+                'problem'               => $line['problem'],
+            ], $pricing->lines),
+            'coupon' => $coupon || $couponProblem ? [
+                'code'             => $coupon->code ?? $validated['coupon_code'],
+                'problem'          => $couponProblem ?? $pricing->couponProblem,
+                'min_order_amount' => $coupon ? (float) $coupon->minimumIn($currency) : null,
+            ] : null,
+            'shipping_methods' => $shippings->map(fn (ShopShippingMethod $method) => [
+                'id'        => $method->id,
+                'price'     => $method->priceFor($pricing->discountedGoods(), $currency),
+                // What is missing to the free shipping (null = the method is never free, or it already is).
+                'missing_to_free' => $method->priceFor($pricing->discountedGoods(), $currency) > 0 && (float) $method->amountIn('free_shipping_threshold', $currency) > 0
+                    ? round((float) $method->amountIn('free_shipping_threshold', $currency) - $pricing->discountedGoods(), 2) : null,
+            ])->all(),
+            'payment_methods' => $payments->map(fn (ShopPaymentMethod $method) => ['id' => $method->id, 'fee' => $method->feeWith($shipping, $currency)])->all(),
+            'shipping_method_id' => $shipping?->id,
+            'payment_method_id' => $payment?->id,
+            'totals' => $totals,
+            'vat' => $pricing->vat($totals),
+        ]);
+    }
+
+    /**
+     * @description Coupon of a quote by its code; unknown codes are counted per IP.
+     * @param Request $request The request.
+     * @param string $code Code typed by the buyer ('' = none).
+     * @return array{0: ?ShopCoupon, 1: ?string} The coupon, or why there is none.
+     */
+    private function quotedCoupon(Request $request, string $code): array
+    {
+        if ($code === '') {
+            return [null, null];
+        }
+        $key = 'shop-coupon-guess:' . $request->ip();
+        if (RateLimiter::tooManyAttempts($key, self::COUPON_GUESSES)) {
+            return [null, 'too_many'];
+        }
+        $coupon = ShopCoupon::where('code', $code)->first();
+        if (!$coupon || !$coupon->is_active) {
+            RateLimiter::hit($key);
+
+            return [null, ShopCoupon::INVALID];
+        }
+
+        return [$coupon, null];
+    }
+
+    /**
+     * @description Rule: the method exists, is active and is not in the trash.
+     * @param string $table Table of the methods.
+     * @return \Illuminate\Validation\Rules\Exists
+     */
+    private static function offered(string $table): \Illuminate\Validation\Rules\Exists
+    {
+        return Rule::exists($table, 'id')->where('is_active', true)->whereNull('deleted_at');
     }
 
     /**
@@ -315,111 +440,6 @@ class ShopCheckoutController extends Controller
         }
 
         return $customer;
-    }
-
-    /**
-     * @description Cart lines of the same product and variant joined into one line with the
-     *   summed quantity - the availability check of lockAndPriceLine() then sees the whole
-     *   quantity (two lines of 5 pcs must not pass against a stock of 6).
-     * @param array<int, array<string, mixed>> $items Validated cart lines.
-     * @return array<int, array<string, mixed>> Lines {product_id, product_variant_id, quantity}.
-     */
-    private function mergedItems(array $items): array
-    {
-        $merged = [];
-        foreach ($items as $item) {
-            $variantId = $item['product_variant_id'] ?? null;
-            $key = $item['product_id'] . ':' . ($variantId ?? '');
-            $merged[$key] = [
-                'product_id'         => $item['product_id'],
-                'product_variant_id' => $variantId,
-                'quantity'           => ($merged[$key]['quantity'] ?? 0) + (int) $item['quantity'],
-            ];
-        }
-
-        return array_values($merged);
-    }
-
-    /**
-     * @description Loads the product (and variant) of one cart line with a row lock and
-     *   prices it from the catalogue. A product with variants is ordered only as one of its
-     *   variants - its own stock is the sum of the variants.
-     * @param array $itemData Validated cart line {product_id, product_variant_id?, quantity}.
-     * @return array|string Line {product, variant, quantity, unit_price, line_price, vat_rate}
-     *   or the customer-facing reason why the line cannot be ordered.
-     */
-    private function lockAndPriceLine(array $itemData): array|string
-    {
-        $quantity = (int) $itemData['quantity'];
-        $product = ShopProduct::active()->with('prices')->lockForUpdate()->find($itemData['product_id']);
-
-        if (!$product) {
-            return 'One of the products is no longer available.';
-        }
-
-        $variant = null;
-        $price = $product->prices;
-
-        if (!empty($itemData['product_variant_id'])) {
-            $variant = ShopProductVariant::with('prices')->lockForUpdate()
-                ->where('product_id', $product->id)
-                ->find($itemData['product_variant_id']);
-
-            if (!$variant) {
-                return "The selected variant of '{$product->name}' is not available.";
-            }
-            if ($variant->stock_quantity < $quantity) {
-                return "The product '{$product->name} ({$variant->variant_name})' was sold out in the meantime. Available quantity: {$variant->stock_quantity} pcs.";
-            }
-            $price = $variant->prices ?? $price;
-        } elseif ($product->variants()->exists()) {
-            return "Choose a variant of '{$product->name}'.";
-        } elseif ($product->stock_quantity < $quantity) {
-            return "The product '{$product->name}' was sold out in the meantime. Available quantity: {$product->stock_quantity} pcs.";
-        }
-
-        if (!$price || $price->price_eur_with_vat === null) {
-            return "The product '{$product->name}' has no price and cannot be ordered.";
-        }
-
-        $unitPrice = (float) $price->price_eur_with_vat;
-
-        return [
-            'product'    => $product,
-            'variant'    => $variant,
-            'quantity'   => $quantity,
-            'unit_price' => $unitPrice,
-            'line_price' => $quantity * $unitPrice,
-            'vat_rate'   => (float) $price->vat_rate,
-        ];
-    }
-
-    /**
-     * @description Checks a coupon against the checkout rules.
-     * @param ShopCoupon|null $coupon Coupon found by code.
-     * @param float $totalAmount Order total before discount (EUR).
-     * @return string|null Customer-facing reason, or null when the coupon applies.
-     */
-    private function couponError(?ShopCoupon $coupon, float $totalAmount): ?string
-    {
-        if (!$coupon || !$coupon->is_active) {
-            return 'The coupon is invalid or inactive.';
-        }
-        $validity = $coupon->validity();
-        if ($validity === 'not_started') {
-            return 'The coupon is not valid yet.';
-        }
-        if ($validity === 'expired') {
-            return 'The coupon has already expired.';
-        }
-        if ($coupon->max_usage > 0 && $coupon->usage_count >= $coupon->max_usage) {
-            return 'The coupon has been exhausted.';
-        }
-        if ($coupon->min_order_amount > 0 && $totalAmount < (float)$coupon->min_order_amount) {
-            return 'The minimum order amount is ' . number_format($coupon->min_order_amount, 2) . ' EUR.';
-        }
-
-        return null;
     }
 
     /**

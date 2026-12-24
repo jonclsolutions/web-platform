@@ -45,7 +45,7 @@ h1 {
    ========================================================================== */
 .instant-checkout-grid {
   display: grid;
-  grid-template-columns: 1fr 480px;
+  grid-template-columns: minmax(0, 1fr) 480px;
   gap: 2rem;
   align-items: start;
 }
@@ -81,18 +81,15 @@ h1 {
    ========================================================================== */
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-}
-
-.form-grid.compact {
-  grid-template-columns: 1fr 1fr;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
   position: relative;
+  min-width: 0;
 }
 
 .form-group.full {
@@ -191,35 +188,6 @@ h1 {
 /* ==========================================================================
    SHIPPING METHOD
    ========================================================================== */
-.shipping-methods-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: var(--transition);
-}
-
-.selectable-option.shipping {
-  background: var(--bg-main);
-  border: 1px solid var(--border);
-  border-radius: 0;
-  padding: 1rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  transition: var(--transition);
-}
-
-.selectable-option.shipping:hover {
-  border-color: var(--border-dark);
-}
-
-.selectable-option.shipping.selected {
-  border-color: var(--border-dark);
-  background: var(--bg-main);
-  outline: 1px solid var(--border-dark);
-}
-
 .option-info {
   display: flex;
   flex-direction: column;
@@ -237,7 +205,33 @@ h1 {
   color: var(--text-dim);
 }
 
+/* What is missing to the free shipping. */
+.option-hint {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.pickup-point {
+  margin-top: 1rem;
+}
+
+/* A newer price is being loaded. */
+.summary-calculations.updating {
+  opacity: 0.5;
+}
+
+.retry {
+  margin-top: 0.5rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border-dark);
+  background: var(--bg-main);
+  color: var(--text-main);
+  font: inherit;
+  cursor: pointer;
+}
+
 .option-price {
+  white-space: nowrap;
   font-weight: 700;
   font-size: 0.9rem;
   color: var(--text-main);
@@ -285,6 +279,7 @@ h1 {
   appearance: none;
   -webkit-appearance: none;
   background-color: var(--bg-main);
+  flex: none;
   margin: 0;
   width: 16px;
   height: 16px;
@@ -375,7 +370,7 @@ h1 {
 
 .preview-item {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   padding: 0.8rem 0;
@@ -454,6 +449,7 @@ h1 {
 
 .coupon-input-group input {
   flex: 1;
+  min-width: 0;
   background: var(--bg-main);
   border: 1px solid var(--border);
   color: var(--text-main);
@@ -618,6 +614,26 @@ h1 {
   color: var(--text-dim);
 }
 
+/* The total to pay once more right above the order button (the summary may be off the screen of a phone). */
+.pay-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+/* The price changed since the cart was filled - the new total waits for a confirmation. */
+.price-change {
+  margin: 0 0 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warning);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
 /* FINAL SUBMIT BUTTON */
 .btn-pay-instant {
   display: block;
@@ -730,7 +746,7 @@ h1 {
    ========================================================================== */
 @media (max-width: 1100px) {
   .instant-checkout-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3rem;
   }
 }
@@ -745,8 +761,12 @@ h1 {
   }
 
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.85rem;
+  }
+  /* Room for the prices of the summary on a narrow phone. */
+  :host {
+    padding: 1rem;
   }
 
   .payment-list-item {
@@ -755,6 +775,6 @@ h1 {
 
   .checkout-section,
   .static-summary {
-    padding: 1.5rem;
+    padding: 1.25rem;
   }
 }

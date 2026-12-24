@@ -11,12 +11,14 @@
  * - environment: Provides base API URL configuration.
  */
 
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../../../../environments/environment';
 import { LocalizationService } from '../../../../../shared/services/localization.service';
+import { CurrencyService } from './currency.service';
+import { CartQuote, QuoteRequest } from '../interfaces/cart-quote.interface';
 import { ApiEnvelope, ApiPage } from '../../../../../shared/interfaces/api-envelope';
 
 /**
@@ -31,7 +33,15 @@ export class ShopPublicService {
   /** Base endpoint for public e-shop routes (Laravel: shop/public) */
   private readonly apiUrl = `${environment.base_api_url}/shop/public`;
 
+  private readonly currency = inject(CurrencyService);
+
   constructor(private http: HttpClient, private localizationService: LocalizationService) { }
+
+  /** @description Query with the currency chosen by the visitor (none = the default one of the shop). */
+  private inCurrency(params = new HttpParams()): HttpParams {
+    const chosen = this.currency.chosen();
+    return chosen ? params.set('currency', chosen) : params;
+  }
 
   /**
    * @description Fetches a paginated/filtered list of products.
@@ -47,7 +57,7 @@ export class ShopPublicService {
       }
     });
 
-    return this.http.get<ApiPage<any>>(`${this.apiUrl}/products`, { params: httpParams })
+    return this.http.get<ApiPage<any>>(`${this.apiUrl}/products`, { params: this.inCurrency(httpParams) })
       .pipe(catchError(this.handleError));
   }
 
@@ -83,20 +93,17 @@ export class ShopPublicService {
    * @param slugOrId Identifier used to look up the product.
    */
   getProductDetail(slugOrId: string | number): Observable<any> {
-    return this.http.get<ApiEnvelope<any>>(`${this.apiUrl}/products/${slugOrId}`)
+    return this.http.get<ApiEnvelope<any>>(`${this.apiUrl}/products/${slugOrId}`, { params: this.inCurrency() })
       .pipe(map(r => r.data), catchError(this.handleError));
   }
 
   /**
-   * @description Validates a discount coupon code against the cart total.
-   * @param code The string code provided by the user.
-   * @param orderAmount Total cart value for verification.
+   * @description Price of the cart with the chosen shipping, payment and coupon - calculated by the same code
+   *   as the order. Nothing is stored.
+   * @param request What to price.
    */
-  validateCoupon(code: string, orderAmount: number): Observable<any> {
-    return this.http.post<ApiEnvelope<any>>(`${this.apiUrl}/coupons/validate`, {
-      code: code,
-      order_amount: orderAmount
-    }).pipe(map(r => r.data));
+  getQuote(request: QuoteRequest): Observable<CartQuote> {
+    return this.http.post<ApiEnvelope<CartQuote>>(`${environment.base_api_url}/shop/checkout/quote`, request).pipe(map(r => r.data));
   }
 
   /**
@@ -105,6 +112,16 @@ export class ShopPublicService {
    */
   createOrder(payload: any): Observable<any> {
     return this.http.post<ApiEnvelope<any>>(`${environment.base_api_url}/shop/checkout/create-order`, payload).pipe(map(r => r.data));
+  }
+
+  /**
+   * @description Sends a withdrawal from the contract. The original error reaches the page - it explains
+   *   the refusals itself.
+   * @param payload {name, order_number, email, scope, lang} + captcha fields.
+   * @returns {submitted_at, order_number}.
+   */
+  sendWithdrawal(payload: Record<string, unknown>): Observable<{ submitted_at: string; order_number: string }> {
+    return this.http.post<ApiEnvelope<{ submitted_at: string; order_number: string }>>(`${this.apiUrl}/withdrawals`, payload).pipe(map(r => r.data));
   }
 
   /**

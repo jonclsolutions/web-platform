@@ -15,7 +15,14 @@ use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopOrderItem;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopProductVariant;
+use App\Apps\Shop\Models\ShopCoupon;
 use App\Apps\Shop\Models\ShopCustomer;
+use App\Apps\Shop\Models\ShopShippingMethod;
+use App\Apps\Shop\Support\InsufficientStockException;
+use App\Apps\Shop\Support\CountryVat;
+use App\Apps\Shop\Support\CouponScope;
+use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Support\OrderTotals;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Http\Resources\ShopOrderResource;
 use App\Apps\Shop\Http\Requests\ShopOrder\StoreShopOrderRequest;
@@ -24,6 +31,7 @@ use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
@@ -58,6 +66,7 @@ class ShopOrderController extends Controller
             'payment_method_id'  => ListField::choice('payment_method_id'),
             'shipping_method_id' => ListField::choice('shipping_method_id'),
             'final_amount'       => ListField::number('final_amount'),
+            'currency'           => ListField::choice('currency', Currencies::SUPPORTED),
             'created_at'         => ListField::date('created_at'),
             'paid_at'            => ListField::date('paid_at'),
         ];
@@ -152,29 +161,19 @@ class ShopOrderController extends Controller
             $totalAmount += (float)$itemData['quantity'] * (float)$itemData['unit_price'];
         }
 
-        $coupon = null;
-        $discountAmount = 0;
-
+        $currency = $validated['currency'] ?? Currencies::BASE;
+        $coupon = !empty($validated['coupon_id']) ? ShopCoupon::find($validated['coupon_id']) : null;
         if (!empty($validated['coupon_id'])) {
-            $coupon = \App\Apps\Shop\Models\ShopCoupon::find($validated['coupon_id']);
-            if (!$coupon) { return response()->json(['message' => 'The selected coupon does not exist.'], 422); }
-            if (!$coupon->is_active) { return response()->json(['message' => 'This coupon is not active.'], 422); }
-
-            $validity = $coupon->validity();
-            if ($validity === 'not_started') { return response()->json(['message' => 'The validity of this coupon has not started yet.'], 422); }
-            if ($validity === 'expired') { return response()->json(['message' => 'The validity of this coupon has already expired.'], 422); }
-            if ($coupon->max_usage > 0 && $coupon->usage_count >= $coupon->max_usage) { return response()->json(['message' => 'This coupon has already been exhausted.'], 422); }
-            if ($coupon->min_order_amount > 0 && $totalAmount < (float)$coupon->min_order_amount) {
-                return response()->json(['message' => "The minimum order amount for this coupon is " . number_format($coupon->min_order_amount, 2) . " EUR."], 422);
+            $refusal = $coupon ? $coupon->refusal($totalAmount, $this->discountedGoods($coupon, $validated['items']), $currency) : ShopCoupon::INVALID;
+            if ($refusal !== null) {
+                return response()->json(['message' => ($coupon ?? new ShopCoupon())->refusalMessage($refusal, $currency)], 422);
             }
-
-            $discountAmount = ($coupon->discount_type === 'percent')
-                ? ($totalAmount * (float)$coupon->discount_value) / 100
-                : (float)$coupon->discount_value;
         }
 
         try {
             DB::beginTransaction();
+
+            $vat = CountryVat::forDelivery($validated['shipping_country'], ShopShippingMethod::find($validated['shipping_method_id']));
 
             // An existing customer (also a trashed one - the e-mail is unique) is only linked:
             // the order keeps its own contact snapshot, the master data stay untouched.
@@ -194,60 +193,44 @@ class ShopOrderController extends Controller
                     'country'     => $validated['shipping_country'],
                 ]);
 
-            $shippingAmount = 0;
-            if (!empty($validated['shipping_method_id'])) {
-                $shippingMethod = \App\Apps\Shop\Models\ShopShippingMethod::find($validated['shipping_method_id']);
-                $shippingAmount = $shippingMethod ? (float)$shippingMethod->base_price : 0;
-            }
-
             if ($coupon) { $coupon->increment('usage_count'); }
-
-            $discountFactor = $totalAmount > 0 ? ($totalAmount - $discountAmount) / $totalAmount : 1;
-            $totalTax = 0;
-            $finalAmount = max(0, $totalAmount + $shippingAmount - $discountAmount);
 
             $order = ShopOrder::create(ShopOrder::contactSnapshot($validated) + [
                 'customer_id'          => $customer->id,
                 'order_number'         => ShopOrder::generateOrderNumber(),
                 'status'               => $validated['status'] ?? 'pending',
                 'payment_status'       => $validated['payment_status'] ?? 'pending',
-                'total_amount'         => $totalAmount,
-                'shipping_amount'      => $shippingAmount,
-                'tax_amount'           => 0,
-                'discount_amount'      => $discountAmount,
-                'final_amount'         => $finalAmount,
+                'total_amount'         => $totalAmount, // the amounts follow with the lines (OrderTotals)
                 'coupon_id'            => $validated['coupon_id'] ?? null,
+                'discount_type'        => $coupon?->discount_type,
+                'currency'             => $currency,
+                'vat_country'          => $vat->country,
+                'discount_value'       => $coupon?->valueIn($currency),
+                'discount_scope'       => $coupon ? CouponScope::ofCoupon($coupon)->toStored() : null,
                 'payment_method_id'    => $validated['payment_method_id'],
                 'shipping_method_id'   => $validated['shipping_method_id'],
                 'shipping_address'     => $validated['shipping_address'],
                 'shipping_city'        => $validated['shipping_city'],
                 'shipping_postal_code' => $validated['shipping_postal_code'],
                 'shipping_country'     => $validated['shipping_country'],
+                'pickup_point'         => $validated['pickup_point'] ?? null,
                 'notes'                => $validated['notes'] ?? null,
                 'paid_at'              => ($validated['payment_status'] ?? 'pending') === 'paid' ? now() : null,
             ]);
 
+            // An order entered as already cancelled / returned takes nothing out of the stock.
+            $holdsStock = in_array($order->status, ShopOrder::STOCK_HOLDING_STATUSES, true);
             foreach ($validated['items'] as $itemData) {
                 $quantity = (int)$itemData['quantity'];
-                $product = ShopProduct::lockForUpdate()->findOrFail($itemData['product_id']);
+                $product = ShopProduct::findOrFail($itemData['product_id']);
                 $variantName = null;
-                $vatRate = ShopOrderItem::catalogueVatRate($product->id, $itemData['product_variant_id'] ?? null, $itemData['vat_rate'] ?? null);
+                $vatRate = $vat->rate(ShopOrderItem::catalogueVatRate($product->id, $itemData['product_variant_id'] ?? null, $itemData['vat_rate'] ?? null));
 
                 if (!empty($itemData['product_variant_id'])) {
-                    $variant = ShopProductVariant::lockForUpdate()->findOrFail($itemData['product_variant_id']);
-                    $variant->decrement('stock_quantity', $quantity);
-                    $variantName = $variant->variant_name;
-                    ShopProductVariant::forceSyncParentStock($product->id);
-                } else {
-                    $product->decrement('stock_quantity', $quantity);
+                    $variantName = ShopProductVariant::findOrFail($itemData['product_variant_id'])->variant_name;
                 }
 
-                $linePrice = $quantity * (float)$itemData['unit_price'];
-                $linePriceAfterDiscount = $linePrice * $discountFactor;
-                $itemTax = $linePriceAfterDiscount * ($vatRate / (100 + $vatRate));
-                $totalTax += $itemTax;
-
-                ShopOrderItem::create([
+                $item = ShopOrderItem::create([
                     'order_id'           => $order->id,
                     'product_id'         => $product->id,
                     'product_variant_id' => $itemData['product_variant_id'] ?? null,
@@ -255,12 +238,13 @@ class ShopOrderController extends Controller
                     'variant_name'       => $variantName,
                     'quantity'           => $quantity,
                     'unit_price'         => $itemData['unit_price'],
-                    'total_price'        => $linePrice,
+                    'total_price'        => $quantity * (float) $itemData['unit_price'],
                     'vat_rate'           => $vatRate,
                 ]);
+                if ($holdsStock) { $item->adjustStock(-$quantity); }
             }
 
-            $order->update(['tax_amount' => $totalTax]);
+            $this->recalculateOrderTotals($order, null);
             DB::commit();
 
             if ($order->customer) { $order->customer->recalculateTotalSpent(); }
@@ -270,6 +254,9 @@ class ShopOrderController extends Controller
 
             return $this->respond(new ShopOrderResource($order), 201);
 
+        } catch (InsufficientStockException $e) {
+            DB::rollBack();
+            return $e->toResponse();
         } catch (\Exception $e) {
             DB::rollBack();
             report($e); // full detail (class, file, trace) to the core log
@@ -283,7 +270,7 @@ class ShopOrderController extends Controller
      */
     public function show($id): JsonResponse
     {
-        $order = ShopOrder::with(['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items'])->findOrFail($id);
+        $order = ShopOrder::with(['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items', 'withdrawals'])->findOrFail($id);
         return $this->respond(new ShopOrderResource($order));
     }
 
@@ -298,6 +285,8 @@ class ShopOrderController extends Controller
             DB::beginTransaction();
             $validated = $request->validated();
             $oldStatus = $order->status;
+            $before = $this->pricingInputs($order->load('items'));
+            $country = $order->shipping_country;
 
             // Contact fields change this order's snapshot only, not the customer master data.
             $updateData = collect($validated)->except(['items', 'delete_items', 'first_name', 'last_name', 'email', 'phone', 'company', 'ico', 'dic'])->toArray();
@@ -320,8 +309,12 @@ class ShopOrderController extends Controller
             }
 
             $order->load('items');
+            if ($this->movedToAnotherVat($order, $before + ['country' => $country])) {
+                $order->save();
+                $order->items->each->save();
+            }
             $this->moveStockOnStatusChange($order, $oldStatus, $order->status);
-            $this->recalculateOrderTotals($order);
+            $this->recalculateOrderTotals($order, $before);
             DB::commit();
 
             if ($order->customer) { $order->customer->recalculateTotalSpent(); }
@@ -330,6 +323,9 @@ class ShopOrderController extends Controller
             $this->logAction($request, ShopLog::class, 'update', 'ShopOrder', "Updated order: {$order->order_number}", $order->id, 'ShopOrder');
 
             return $this->respond(new ShopOrderResource($order));
+        } catch (InsufficientStockException $e) {
+            DB::rollBack();
+            return $e->toResponse();
         } catch (\Exception $e) {
             DB::rollBack();
             report($e); // full detail (class, file, trace) to the core log
@@ -359,7 +355,8 @@ class ShopOrderController extends Controller
     }
 
     /**
-     * Performs a soft or hard delete of an order, restoring stock if required.
+     * Performs a soft or hard delete of an order; a hard delete returns the pieces that have not
+     * left the warehouse yet (ShopOrder::returnsStockWhenDeleted()).
      */
     public function destroy(Request $request, $id)
     {
@@ -370,7 +367,7 @@ class ShopOrderController extends Controller
             DB::beginTransaction();
 
             if ($forceDelete) {
-                if (!in_array($order->status, ShopOrder::STOCK_RELEASED_STATUSES, true)) { $order->restoreStock(); }
+                if ($order->returnsStockWhenDeleted()) { $order->restoreStock(); }
                 $order->items()->forceDelete();
                 $order->forceDelete();
             } else {
@@ -423,7 +420,7 @@ class ShopOrderController extends Controller
             DB::beginTransaction();
 
             foreach ($trashedOrders as $order) {
-                if (!in_array($order->status, ShopOrder::STOCK_RELEASED_STATUSES, true)) { $order->restoreStock(); }
+                if ($order->returnsStockWhenDeleted()) { $order->restoreStock(); }
                 $order->items()->forceDelete();
                 $order->forceDelete();
             }
@@ -446,7 +443,7 @@ class ShopOrderController extends Controller
      * @param bool $holdsStock Whether the order holds stock (quantity changes / new lines move it).
      * @return void
      * @note An existing line keeps its stored VAT rate (rate of the sale); a new line gets the
-     *   catalogue rate (finding #21).
+     *   catalogue rate (finding #21) in the country whose VAT the order has.
      */
     private function updateOrderItems(ShopOrder $order, array $items, bool $holdsStock): void
     {
@@ -478,7 +475,7 @@ class ShopOrderController extends Controller
                     'quantity' => $quantity,
                     'unit_price' => $itemData['unit_price'],
                     'total_price' => $quantity * $itemData['unit_price'],
-                    'vat_rate' => ShopOrderItem::catalogueVatRate($product->id, $variantId, $itemData['vat_rate'] ?? null),
+                    'vat_rate' => CountryVat::ofOrder($order->vat_country)->rate(ShopOrderItem::catalogueVatRate($product->id, $variantId, $itemData['vat_rate'] ?? null)),
                 ]);
                 if ($holdsStock) { $item->adjustStock(-$quantity); }
             }
@@ -486,41 +483,212 @@ class ShopOrderController extends Controller
     }
 
     /**
-     * Recalculates order financial totals based on items, coupons, and shipping.
+     * @description What the price of an order is made of - compared before and after an edit.
+     * @param ShopOrder $order The order with its lines loaded.
+     * @return array{coupon_id: ?int, shipping_method_id: ?int, payment_method_id: ?int, vat_country: ?string, items: array<int, string>}
      */
-    private function recalculateOrderTotals(ShopOrder $order): void
+    private function pricingInputs(ShopOrder $order): array
     {
-        $items = $order->items;
-        $totalWithVatBeforeDiscount = (float)$items->sum('total_price');
-        $discountAmount = 0;
+        return [
+            'coupon_id'          => $order->coupon_id === null ? null : (int) $order->coupon_id,
+            'shipping_method_id' => $order->shipping_method_id === null ? null : (int) $order->shipping_method_id,
+            'payment_method_id'  => $order->payment_method_id === null ? null : (int) $order->payment_method_id,
+            'vat_country'        => $order->vat_country,
+            'items'              => $order->items->sortBy(fn (ShopOrderItem $item) => $item->id ?? PHP_INT_MAX)->values()
+                ->map(fn (ShopOrderItem $item) => "{$item->id}:{$item->quantity}:{$item->unit_price}")->all(),
+        ];
+    }
 
-        if ($order->coupon_id) {
-            $coupon = \App\Apps\Shop\Models\ShopCoupon::find($order->coupon_id);
-            if ($coupon) {
-                $discountAmount = ($coupon->discount_type === 'percent')
-                    ? ($totalWithVatBeforeDiscount * (float)$coupon->discount_value) / 100
-                    : (float)$coupon->discount_value;
-            }
+    /**
+     * @description Another country of the delivery (or another shipping method - a pickup in the shop is a Czech sale)
+     *   can change whose VAT the order has: its lines then get the rates of that country. Nothing else changes the
+     *   rates of the sale - neither the settings nor the catalogue.
+     * @param ShopOrder $order The edited order with loaded lines, changed here (not stored).
+     * @param array{country: ?string, shipping_method_id: ?int, vat_country: ?string} $before Country and method before the edit.
+     * @return bool Whether the VAT changed.
+     */
+    private function movedToAnotherVat(ShopOrder $order, array $before): bool
+    {
+        if ($order->shipping_country === $before['country'] && (int) $order->shipping_method_id === (int) $before['shipping_method_id']) {
+            return false;
+        }
+        $vat = CountryVat::forDelivery($order->shipping_country, ShopShippingMethod::withTrashed()->find($order->shipping_method_id));
+        if ($vat->country === $before['vat_country']) {
+            return false;
+        }
+        $order->vat_country = $vat->country;
+        foreach ($order->items as $item) {
+            $item->vat_rate = $vat->rate(ShopOrderItem::catalogueVatRate((int) $item->product_id, $item->product_variant_id ? (int) $item->product_variant_id : null, $item->vat_rate));
         }
 
-        $discountFactor = $totalWithVatBeforeDiscount > 0 ? ($totalWithVatBeforeDiscount - $discountAmount) / $totalWithVatBeforeDiscount : 1;
-        $totalTax = 0;
+        return true;
+    }
 
-        foreach ($items as $item) {
-            $rate = $item->vat_rate ?? 21;
-            $lineTotalAfterDiscount = $item->total_price * $discountFactor;
-            $itemTax = $lineTotalAfterDiscount * ($rate / (100 + $rate));
-            $totalTax += $itemTax;
+    /**
+     * @description Price of the entered lines a coupon applies to.
+     * @param ShopCoupon $coupon The coupon.
+     * @param array<int, array<string, mixed>> $items Validated lines.
+     * @return float
+     */
+    private function discountedGoods(ShopCoupon $coupon, array $items): float
+    {
+        $products = CouponScope::ofCoupon($coupon)->among(array_column($items, 'product_id'));
+
+        return (float) collect($items)->whereIn('product_id', $products)->sum(fn (array $item) => (float) $item['quantity'] * (float) $item['unit_price']);
+    }
+
+    /**
+     * @description Amounts of an order with its lines as they are now. The agreed price of an existing
+     *   order holds: nothing changed = the stored amounts; the price of the shipping and the fee are
+     *   read again only for ANOTHER method and the discount keeps the rule of the time of the sale
+     *   (ShopOrder::discountFor()), also when the coupon has expired, is used up or was deleted
+     *   (shop audit 2026-12-24, O-01).
+     * @param ShopOrder $order The order with loaded (also not stored) lines; another coupon puts its rule into it.
+     * @param array{coupon_id: ?int, shipping_method_id: ?int, payment_method_id: ?int, items: array<int, string>}|null $before
+     *   pricingInputs() before the edit, null = a new order.
+     * @return array<string, float>|null OrderTotals::of(), null = the price did not change.
+     */
+    private function amountsOf(ShopOrder $order, ?array $before): ?array
+    {
+        $after = $this->pricingInputs($order);
+        if ($after === $before) {
+            return null;
         }
 
-        $shippingAmount = $order->shippingMethod ? (float)$order->shippingMethod->base_price : 0;
+        if ($after['coupon_id'] !== ($before['coupon_id'] ?? null)) {
+            $coupon = $after['coupon_id'] ? ShopCoupon::find($after['coupon_id']) : null;
+            $order->fill([
+                'discount_type'   => $coupon?->discount_type,
+                'discount_value'  => $coupon?->valueIn($order->currency),
+                'discount_scope'  => $coupon ? CouponScope::ofCoupon($coupon)->toStored() : null,
+                'discount_amount' => 0,
+            ]);
+        }
 
-        $order->update([
-            'total_amount'    => $totalWithVatBeforeDiscount,
-            'discount_amount' => $discountAmount,
-            'tax_amount'      => $totalTax,
-            'shipping_amount' => $shippingAmount,
-            'final_amount'    => max(0, $totalWithVatBeforeDiscount + $shippingAmount - $discountAmount),
+        $sameShipping = $before && $after['shipping_method_id'] === $before['shipping_method_id'];
+        $sameFee = $sameShipping && $after['payment_method_id'] === $before['payment_method_id'];
+        $order->load(['shippingMethod', 'paymentMethod']);
+        $lines = $order->pricedLines();
+        $discount = $order->discountFor(OrderTotals::discountable($lines));
+        $shipping = $sameShipping
+            ? (float) $order->shipping_amount
+            : $order->shippingMethod?->priceFor(round((float) $lines->sum('total') - $discount, 2), $order->currency) ?? 0.0;
+        $fee = $sameFee ? (float) $order->payment_fee : $order->paymentMethod?->feeWith($order->shippingMethod, $order->currency) ?? 0.0;
+
+        return OrderTotals::of($lines, $discount, $shipping, $fee);
+    }
+
+    /**
+     * @description Stores the amounts after an edit (amountsOf()) and the share of the discount of every line.
+     * @param ShopOrder $order The order.
+     * @param array{coupon_id: ?int, shipping_method_id: ?int, payment_method_id: ?int, items: array<int, string>}|null $before
+     *   pricingInputs() before the edit, null = a new order.
+     * @return void
+     */
+    private function recalculateOrderTotals(ShopOrder $order, ?array $before): void
+    {
+        $totals = $this->amountsOf($order->load('items'), $before);
+        if ($totals === null) {
+            return;
+        }
+        foreach (OrderTotals::lineDiscounts($order->pricedLines(), $totals['discount_amount']) as $i => $share) {
+            $order->items[$i]->update(['discount_amount' => $share]);
+        }
+        $order->update($totals);
+    }
+
+    /**
+     * @description Price of an order as the form has it now, by the same rules as saving it - nothing is
+     *   stored. The form of the administration shows it, so it does not calculate itself.
+     * @param Request $request {order_id? (null = a new order), items [{id?, product_id, product_variant_id?,
+     *   quantity, unit_price, vat_rate?}], shipping_method_id?, payment_method_id?, coupon_id?, currency? (a new
+     *   order; an existing one keeps its own)}.
+     * @return JsonResponse 200 {totals, vat, coupon_problem} | 404 unknown order | 422.
+     */
+    public function quote(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'order_id'                   => 'nullable|integer',
+            'items'                      => 'present|array|max:500',
+            'items.*.id'                 => 'nullable|integer',
+            'items.*.product_id'         => 'nullable|integer',
+            'items.*.product_variant_id' => 'nullable|integer',
+            'items.*.quantity'           => 'nullable|integer|min:0|max:1000000',
+            'items.*.unit_price'         => 'nullable|numeric|min:0|max:99999999',
+            'items.*.vat_rate'           => 'nullable|numeric|between:0,100',
+            'shipping_method_id'         => 'nullable|integer',
+            'shipping_country'           => 'nullable|string|max:50',
+            'payment_method_id'          => 'nullable|integer',
+            'coupon_id'                  => 'nullable|integer',
+            'currency'                   => ['nullable', Rule::in(Currencies::SUPPORTED)],
         ]);
+
+        $order = empty($validated['order_id']) ? new ShopOrder(['currency' => $validated['currency'] ?? Currencies::BASE]) : ShopOrder::with('items')->findOrFail($validated['order_id']);
+        $stored = $order->exists ? $order->items->keyBy('id') : collect();
+        $before = $order->exists ? $this->pricingInputs($order) : null;
+        $country = $order->shipping_country;
+
+        $order->fill([
+            'shipping_method_id' => $validated['shipping_method_id'] ?? null,
+            'payment_method_id'  => $validated['payment_method_id'] ?? null,
+            'coupon_id'          => $validated['coupon_id'] ?? null,
+            'shipping_country'   => $validated['shipping_country'] ?? $order->shipping_country,
+        ]);
+        if (!$order->exists) {
+            $order->vat_country = CountryVat::forDelivery($order->shipping_country, ShopShippingMethod::find($order->shipping_method_id))->country;
+        }
+        $vat = CountryVat::ofOrder($order->vat_country);
+        $order->setRelation('items', (new ShopOrderItem())->newCollection(array_map(function (array $input) use ($stored, $vat) {
+            $line = $stored->get($input['id'] ?? 0)?->replicate() ?? new ShopOrderItem();
+            $productId = (int) ($line->product_id ?? $input['product_id'] ?? 0);
+            $variantId = $line->product_variant_id ?? $input['product_variant_id'] ?? null;
+            $line->id = $stored->has($input['id'] ?? 0) ? (int) $input['id'] : null;
+
+            return $line->fill([
+                'product_id'         => $productId,
+                'product_variant_id' => $variantId,
+                'quantity'           => (int) ($input['quantity'] ?? 0),
+                'unit_price'         => (float) ($input['unit_price'] ?? 0),
+                'total_price'        => (int) ($input['quantity'] ?? 0) * (float) ($input['unit_price'] ?? 0),
+                'vat_rate'           => $line->vat_rate ?? $vat->rate(ShopOrderItem::catalogueVatRate($productId, $variantId, $input['vat_rate'] ?? null)),
+            ]);
+        }, $validated['items'])));
+        if ($before) {
+            $this->movedToAnotherVat($order, $before + ['country' => $country]);
+        }
+
+        $problem = $this->newCouponProblem($order, $before);
+        if ($problem !== null) {
+            $order->coupon_id = null;
+        }
+        $totals = $this->amountsOf($order, $before);
+        if ($totals !== null) {
+            $order->fill($totals);
+        }
+
+        return $this->respond([
+            'totals'         => array_map('floatval', $order->only(['total_amount', 'discount_amount', 'shipping_amount', 'payment_fee', 'tax_amount', 'final_amount'])),
+            'vat'            => $order->vatByRate(),
+            'coupon_problem' => $problem,
+        ]);
+    }
+
+    /**
+     * @description Why a coupon newly put on the order cannot be used; the coupon an order was sold with is
+     *   not checked again - it was used by this very order (O-02).
+     * @param ShopOrder $order The order with its lines loaded.
+     * @param array<string, mixed>|null $before pricingInputs() of the stored order.
+     * @return array{reason: string, min_order_amount: float}|null
+     */
+    private function newCouponProblem(ShopOrder $order, ?array $before): ?array
+    {
+        if (!$order->coupon_id || (int) $order->coupon_id === ($before['coupon_id'] ?? null)) {
+            return null;
+        }
+        $coupon = ShopCoupon::find($order->coupon_id);
+        $lines = $order->items->map(fn (ShopOrderItem $item) => ['product_id' => $item->product_id, 'quantity' => $item->quantity, 'unit_price' => $item->unit_price])->all();
+        $reason = $coupon ? $coupon->refusal((float) $order->items->sum('total_price'), $this->discountedGoods($coupon, $lines), $order->currency) : ShopCoupon::INVALID;
+
+        return $reason === null ? null : ['reason' => $reason, 'min_order_amount' => (float) $coupon?->minimumIn($order->currency)];
     }
 }

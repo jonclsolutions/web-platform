@@ -113,6 +113,11 @@ class ShopPaymentMethodController extends Controller
 
             unset($validated['code']);
             unset($validated['provider']);
+            // The answers never contain the settings of the gateway, so a form cannot send them back:
+            // without them the stored ones stay.
+            if (($validated['config'] ?? null) === null) {
+                unset($validated['config']);
+            }
 
             $method->update($validated);
 

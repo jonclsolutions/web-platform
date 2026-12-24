@@ -15,12 +15,15 @@ namespace App\Apps\Shop\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Support\CurrencyPrices;
 use App\Models\Concerns\HasAuthorship;
 use App\Models\Concerns\HasHistory;
 
 /**
  * @description Stores currency-specific pricing, VAT rates, and cost data for margin calculations.
  * * @property float $vat_rate The tax percentage applied.
+ * @property array<string, float>|null $currency_prices Prices with VAT in the other currencies.
  * @property float $cost_price_eur The cost price of the item in EUR.
  */
 class ShopProductPrice extends Model
@@ -42,6 +45,7 @@ class ShopProductPrice extends Model
         'price_eur_with_vat',
         'price_eur_without_vat',
         'cost_price_eur',
+        'currency_prices',
     ];
 
     /**
@@ -52,7 +56,32 @@ class ShopProductPrice extends Model
         'price_eur_with_vat'    => 'float',
         'price_eur_without_vat' => 'float',
         'cost_price_eur'        => 'float',
+        'currency_prices'       => CurrencyPrices::class,
     ];
+
+    /**
+     * @description Price of one piece with VAT in a currency.
+     * @param string $currency Currency code.
+     * @return float|null Null = not sold in it.
+     */
+    public function withVatIn(string $currency): ?float
+    {
+        $price = $currency === Currencies::BASE ? $this->price_eur_with_vat : ($this->currency_prices[$currency] ?? null);
+
+        return $price === null ? null : (float) $price;
+    }
+
+    /**
+     * @description Price of one piece without VAT in a currency.
+     * @param string $currency Currency code.
+     * @return float|null Null = not sold in it.
+     */
+    public function withoutVatIn(string $currency): ?float
+    {
+        $price = $this->withVatIn($currency);
+
+        return $currency === Currencies::BASE ? $this->price_eur_without_vat : ($price === null ? null : round($price / (1 + (float) $this->vat_rate / 100), 2));
+    }
 
     /**
      * Get the parent product.

@@ -1,0 +1,249 @@
+/*
+    @file: withdrawal.component.css
+    @path: /src/app/apps/shop/public/withdrawal/withdrawal.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page of the withdrawal from the contract in the light look of the e-shop: one column,
+        square controls, black accents - the same as the checkout.
+    @dependencies: ../shared-styles/theme.css (colours and motion)
+*/
+
+/*
+    @module: withdrawal page
+    @description: One readable column; the card of a step, its fields and buttons.
+    @usage: withdrawal.component.html
+*/
+:host {
+  --error: #c81e1e; /* readable red on white (5.9 : 1) */
+
+  display: block;
+  color: var(--text-main);
+  font-family: 'Source Sans Pro', sans-serif; /* the font of the paragraphs (styles.css) also for labels and buttons */
+}
+
+.withdrawal {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 3.25rem 1rem 3rem;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 0 0 1.5rem;
+  line-height: 1.6;
+  color: #525252;
+}
+
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--border-dark);
+  line-height: 1.6;
+}
+
+h2 {
+  margin: 0 0 1.25rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* The heading gets the focus after a step change only for screen readers - no frame around it. */
+h2:focus {
+  outline: none;
+}
+
+/*
+    @module: withdrawal fields
+    @description: Label above the field, a hint and an error below it.
+    @usage: withdrawal.component.html
+*/
+.field {
+  min-width: 0;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+}
+
+.field > label,
+.field legend,
+.sub-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sub-label {
+  margin-top: 0.75rem;
+}
+
+.field input[type="text"],
+.field input[type="email"],
+.field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #8a8a8a;
+  border-radius: 0;
+  background: var(--color-white);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field input:focus-visible,
+.field textarea:focus-visible,
+.btn-main:focus-visible,
+.btn-link:focus-visible {
+  outline: 2px solid var(--border-dark);
+  outline-offset: 2px;
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.field .choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-black);
+}
+
+.hint,
+.privacy {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: #525252;
+}
+
+.privacy {
+  margin-top: 1rem;
+}
+
+.privacy a,
+.send-error a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.error {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--error);
+}
+
+.send-error {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--error);
+  font-size: 0.9rem;
+}
+
+/*
+    @module: withdrawal statement
+    @description: What is being sent / was sent, a label and its value on one row (below each other on a phone).
+    @usage: dl of the review and of the receipt
+*/
+dl {
+  margin: 1rem 0 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+dl > div {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+dt {
+  font-size: 0.9rem;
+  color: #525252;
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.scope {
+  white-space: pre-line;
+}
+
+.btn-main {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bg-dark);
+  border-radius: 0;
+  background: var(--bg-dark);
+  color: var(--color-white);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-main:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-link {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.5rem;
+  padding: 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--text-main);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .withdrawal {
+    padding-top: 2.75rem;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .card {
+    padding: 1.25rem 1rem;
+  }
+
+  dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+}

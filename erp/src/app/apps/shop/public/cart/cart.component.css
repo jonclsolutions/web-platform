@@ -324,3 +324,9 @@
     justify-self: end;
   }
 }
+
+/* Goods without a price in the chosen currency. */
+.item-price.not-in-currency {
+  color: #c81e1e;
+  font-weight: 600;
+}

@@ -173,7 +173,7 @@ class ShopDashboardTest extends TestCase
         $response = $this->getJson('/api/shop/dashboard/recent-orders')->assertOk();
         $data = $response->json('data');
         $this->assertSame(array_slice(array_reverse($ids), 0, ShopDashboardController::LIMIT), array_column($data, 'id'));
-        $this->assertSame(['id', 'order_number', 'buyer', 'status', 'payment_status', 'final_amount', 'created_at'], array_keys($data[0]));
+        $this->assertSame(['id', 'order_number', 'buyer', 'status', 'payment_status', 'final_amount', 'currency', 'created_at'], array_keys($data[0]));
         $this->assertSame(['Eva Nová', 1284.4], [$data[0]['buyer'], $data[0]['final_amount']]);
         $this->assertSame('Jan Malý', $data[1]['buyer']);
         foreach (['@example.com', '+420', 'Main 1'] as $private) {

@@ -1,0 +1,170 @@
+/*
+    @file: sales-settings.component.css
+    @path: /src/app/apps/shop/admin/sales-settings/sales-settings.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Cards of the settings of the sale.
+    @dependencies: admin/shared-styles/theme.css (tokens)
+*/
+
+.sales {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 760px;
+  font-family: var(--ff);
+  color: var(--text);
+}
+
+.sales-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.sales-card legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sales-hint,
+.sales-note {
+  clear: both;
+  margin: 0;
+  padding: 6px 0 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.sales-note {
+  padding: 14px 0 0;
+}
+
+.sales-currencies {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 4px 16px;
+}
+
+.sales-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.sales-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.sales-check span {
+  color: var(--text-muted);
+}
+
+.sales-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 320px;
+  padding-top: 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.sales-field select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.sales-abroad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.88rem;
+}
+
+.sales-abroad strong,
+.sales-abroad-note {
+  flex-basis: 100%;
+}
+
+.sales-abroad-note {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Over the yearly limit: VAT of the other countries must be paid. */
+.sales-abroad--over {
+  border-color: var(--color-amber-600);
+  background: var(--color-amber-50);
+}
+
+.sales-rates table {
+  width: 100%;
+  max-width: 560px;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.sales-rates th {
+  padding: 4px 8px 4px 0;
+  text-align: left;
+  font-weight: 500;
+}
+
+.sales-rates thead th {
+  padding-bottom: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.sales-rates td {
+  padding: 3px 8px 3px 0;
+}
+
+.sales-rates input {
+  width: 100%;
+  min-width: 56px;
+  max-width: 96px;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid var(--border-mid);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.sales-error {
+  color: var(--color-rose-600);
+}

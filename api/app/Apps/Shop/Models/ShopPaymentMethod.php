@@ -12,14 +12,19 @@
 
 namespace App\Apps\Shop\Models;
 
+use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Support\CurrencyPrices;
+use App\Support\Audit\Secrets;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
 use App\Models\Concerns\HasAuthorship;
 use App\Models\Concerns\HasHistory;
 
 /**
  * @description Manages payment configurations, including bank details for manual payments and provider flags.
  * * @property string $code Internal code for the payment method.
+ * @property array<string, mixed>|null $config Settings of the payment gateway with its secret keys - stored encrypted, never sent to a browser (ShopPaymentMethodResource says only that they are set).
  * @property bool $is_active Toggle for method availability in checkout.
  */
 class ShopPaymentMethod extends Model
@@ -27,11 +32,27 @@ class ShopPaymentMethod extends Model
     use SoftDeletes, HasAuthorship, HasHistory;
 
     /**
+     * @description Settings of the gateway hold its secret keys: the audit log notes only that they
+     *   changed, also the copy of the request (App\Support\Audit\ModelChanges, LogsActivity).
+     */
+    public const AUDIT_MASKED = ['config'];
+
+    /**
      * @description Codes of the bank transfers (the fixed set of data/shop_payment_methods.php) -
      *   the orders the customer pays later: payment details in the e-mails, reminder and
      *   automatic cancellation when unpaid (UnpaidOrders, audit B-04).
      */
     public const BANK_TRANSFER_CODES = ['bank_transfer_cz', 'bank_transfer_sepa'];
+
+    /** @description Codes of the payments in cash: to the courier / in the store. */
+    public const CASH_ON_DELIVERY = 'cash_on_delivery';
+    public const CASH = 'cash';
+
+    /**
+     * @description The only payments that may have a fee. A fee for a card, a wallet or a transfer is
+     *   forbidden (§ 254 of the Czech Payment System Act, Directive (EU) 2015/2366 Art. 62 (4)).
+     */
+    public const FEE_CODES = [self::CASH_ON_DELIVERY, self::CASH];
 
     /**
      * @var string The table associated with the model.
@@ -57,6 +78,8 @@ class ShopPaymentMethod extends Model
         'is_active',
         'sort_order',
         'config',
+        'currencies',
+        'currency_prices',
     ];
 
     /**
@@ -67,8 +90,57 @@ class ShopPaymentMethod extends Model
         'is_external' => 'boolean',
         'price' => 'decimal:2',
         'sort_order' => 'integer',
-        'config' => 'array',
+        'config' => 'encrypted:array',
+        'currencies' => 'array',
+        'currency_prices' => CurrencyPrices::class,
     ];
+
+    /**
+     * @description Whether the gateway has its keys - at least one secret of the settings is filled in
+     *   (a prepared structure with empty keys is not a setting).
+     * @return bool
+     */
+    public function hasGatewayKeys(): bool
+    {
+        return collect(Arr::dot($this->config ?? []))
+            ->contains(fn ($value, $key) => $value !== null && $value !== '' && $value !== [] && Secrets::isName((string) $key));
+    }
+
+    /**
+     * @description Own fee of the payment in a currency; 0 for the payments that must be free.
+     * @param string $currency Currency code.
+     * @return float|null Null = the fee is not filled in for the currency.
+     */
+    private function ownFeeIn(string $currency): ?float
+    {
+        if (!in_array($this->code, self::FEE_CODES, true) || (float) $this->price <= 0) {
+            return 0.0;
+        }
+
+        return $currency === Currencies::BASE ? (float) $this->price : (isset($this->currency_prices[$currency]) ? (float) $this->currency_prices[$currency] : null);
+    }
+
+    /**
+     * @description Whether an order in the currency can be paid this way (allowed for it, the fee known).
+     * @param string $currency Currency code.
+     * @return bool
+     */
+    public function availableIn(string $currency): bool
+    {
+        return (empty($this->currencies) || in_array($currency, $this->currencies, true)) && $this->ownFeeIn($currency) !== null;
+    }
+
+    /**
+     * @description Fee of this payment with a shipping method: its own one, for cash on delivery plus the
+     *   fee of the carrier.
+     * @param ShopShippingMethod|null $shipping Shipping method of the order.
+     * @param string $currency Currency of the order.
+     * @return float
+     */
+    public function feeWith(?ShopShippingMethod $shipping, string $currency = Currencies::BASE): float
+    {
+        return (float) $this->ownFeeIn($currency) + ($this->code === self::CASH_ON_DELIVERY ? (float) $shipping?->amountIn('cod_price', $currency) : 0.0);
+    }
 
     /**
      * @description Whether the method is a bank transfer (see BANK_TRANSFER_CODES).

@@ -39,6 +39,7 @@ import { RecordActionsComponent } from '../../../../admin/components/record-acti
 import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
 import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
 import { HistoryFieldsMemo } from '../../../../admin/components/record-history/record-history';
+import { ShopCurrenciesService } from '../shared/shop-currencies.service';
 
 /** Image types the API takes for product and variant images (`mimes:jpeg,png,jpg,webp`). */
 export const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -121,6 +122,9 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
   graphColumns: GraphColumnOption[] = [];
 
+  /** Shown currencies that need a price of their own. */
+  currencies: string[] = [];
+
   constructor(
     protected override dataHandler: Core.DataHandler,
     protected override cd: Core.ChangeDetectorRef,
@@ -130,6 +134,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
   ) {
     super(dataHandler, cd, genericTableService);
 
+    inject(ShopCurrenciesService).others$.pipe(takeUntilDestroyed()).subscribe(currencies => { this.currencies = currencies; this.cd.markForCheck(); });
     this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.tableCaption = this.t('table_header');
       this.toolbarButtons = Config.createToolbarButtons(this.i18n).map(btn =>
@@ -273,10 +278,55 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     });
   }
 
+  /**
+   * @description Filled in prices of a product or a variant in the other currencies ("299 Kč · 49 zł"), '' = none.
+   * @param prices Prices of the API.
+   */
+  otherPrices(prices: { currency_prices?: Record<string, number> } | null | undefined): string {
+    return Object.entries(prices?.currency_prices ?? {}).map(([currency, price]) => this.formatCurrency(Number(price), currency)).join(' · ');
+  }
+
   closeDetailsModal(): void {
     this.showDetailsModal = false;
     this.selectedProductForDetail = null;
     this.cd.markForCheck();
+  }
+
+  /**
+   * @description Copy of a loaded product for the forms: prices of the product and of its variants as
+   *   plain fields (the VAT rate too - the form must save the stored one, not the default), and the
+   *   stock each of them had when it was loaded (`stock_loaded`) - only the difference is saved.
+   * @param source Product of the API.
+   * @returns Editable copy.
+   */
+  private editable(source: any): any {
+    const product = { ...source };
+    product.price_eur      = source.prices?.price_eur_with_vat ?? source.price_eur ?? 0;
+    product.cost_price_eur = source.prices?.cost_price_eur     ?? 0;
+    product.vat_rate       = Number(source.prices?.vat_rate ?? 21);
+    product.stock_loaded   = source.stock_quantity ?? 0;
+    product.currency_prices = { ...(source.prices?.currency_prices ?? {}) };
+    if (source.variants) {
+      product.variants = source.variants.map((v: any) => ({
+        ...v,
+        vat_rate:              Number(v.prices?.vat_rate       ?? v.vat_rate              ?? 21),
+        price_with_vat_eur:    v.prices?.price_eur_with_vat    ?? v.price_with_vat_eur    ?? 0,
+        price_without_vat_eur: v.prices?.price_eur_without_vat ?? v.price_without_vat_eur ?? 0,
+        cost_price_eur:        v.prices?.cost_price_eur        ?? 0,
+        stock_loaded:          v.stock_quantity                ?? 0,
+        currency_prices:       { ...(v.prices?.currency_prices ?? {}) },
+      }));
+    }
+    return product;
+  }
+
+  /**
+   * @description Pieces added to (or taken from) the stock in a form since it was loaded. The API gets
+   *   this difference, so pieces sold meanwhile are not returned.
+   * @param row Edited product or variant.
+   */
+  private stockChange(row: { stock_quantity?: number | null; stock_loaded?: number }): number {
+    return Math.trunc(Number(row.stock_quantity ?? row.stock_loaded ?? 0)) - (row.stock_loaded ?? 0);
   }
 
   openEditProductForm(product: Product, event?: Event): void {
@@ -290,20 +340,8 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       Core.takeUntil(this.destroy$)
     ).subscribe({
       next: (fullProduct: any) => {
-        fullProduct.price_eur      = fullProduct.prices?.price_eur_with_vat ?? 0;
-        fullProduct.cost_price_eur = fullProduct.prices?.cost_price_eur     ?? 0;
-
-        if (fullProduct.variants) {
-          fullProduct.variants = fullProduct.variants.map((v: any) => ({
-            ...v,
-            vat_rate:              v.prices?.vat_rate              ?? v.vat_rate              ?? 21,
-            price_with_vat_eur:    v.prices?.price_eur_with_vat    ?? v.price_with_vat_eur    ?? 0,
-            price_without_vat_eur: v.prices?.price_eur_without_vat ?? v.price_without_vat_eur ?? 0,
-            cost_price_eur:        v.prices?.cost_price_eur        ?? 0,
-          }));
-        }
-
-        this.editingProduct = { ...fullProduct };
+        this.editingProduct = this.editable(fullProduct);
+        this.selectedFormCategories = [...(fullProduct.categories ?? [])];
         this.updateFormFieldsOptions();
         this.showProductForm = true;
         this.cd.markForCheck();
@@ -323,18 +361,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       Core.takeUntil(this.destroy$)
     ).subscribe({
       next: (fullProduct: any) => {
-        fullProduct.price_eur      = fullProduct.prices?.price_eur_with_vat ?? 0;
-        fullProduct.cost_price_eur = fullProduct.prices?.cost_price_eur     ?? 0;
-
-        if (fullProduct.variants) {
-          fullProduct.variants = fullProduct.variants.map((v: any) => ({
-            ...v,
-            vat_rate:              v.prices?.vat_rate              ?? v.vat_rate              ?? 21,
-            price_with_vat_eur:    v.prices?.price_eur_with_vat    ?? v.price_with_vat_eur    ?? 0,
-            price_without_vat_eur: v.prices?.price_eur_without_vat ?? v.price_without_vat_eur ?? 0,
-          }));
-        }
-        this.editingProduct = { ...fullProduct };
+        this.editingProduct = this.editable(fullProduct);
         this.showVariantsModal = true;
         this.cd.markForCheck();
       },
@@ -348,8 +375,8 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     this.editingProduct.variants.push({
       variant_name: '', attribute_1_name: '', attribute_1_value: '',
       attribute_2_name: '', attribute_2_value: '', sku_variant: '',
-      price_with_vat_eur: 0, price_without_vat_eur: 0,
-      vat_rate: 21, stock_quantity: 0, images: []
+      price_with_vat_eur: 0, price_without_vat_eur: 0, currency_prices: {},
+      vat_rate: this.editingProduct.vat_rate ?? 21, stock_quantity: 0, images: []
     });
     this.cd.markForCheck();
   }
@@ -490,9 +517,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       Core.takeUntil(this.destroy$)
     ).subscribe({
       next: (fullProduct: any) => {
-        fullProduct.price_eur      = fullProduct.prices?.price_eur_with_vat ?? 0;
-        fullProduct.cost_price_eur = fullProduct.prices?.cost_price_eur     ?? 0;
-        this.editingProduct = { ...fullProduct };
+        this.editingProduct = this.editable(fullProduct);
         this.showImagesModal = true;
         this.cd.markForCheck();
       },
@@ -549,6 +574,17 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
     if (this.showImagesModal) return true;
 
+    const wrongStock = (row: any) => !row._delete && row.stock_quantity != null && (!Number.isInteger(Number(row.stock_quantity)) || Number(row.stock_quantity) < 0);
+    if (wrongStock(this.editingProduct) || (this.editingProduct.variants ?? []).some(wrongStock)) {
+      this.alertDialogService.open(this.t('validation_title'), this.t('validation_stock_invalid'), 'warning');
+      return false;
+    }
+    const wrongRate = (rate: unknown) => rate != null && !(Number(rate) >= 0 && Number(rate) <= 100);
+    if (wrongRate(this.editingProduct.vat_rate) || (this.editingProduct.variants ?? []).some((v: any) => !v._delete && wrongRate(v.vat_rate))) {
+      this.alertDialogService.open(this.t('validation_title'), this.t('validation_vat_invalid'), 'warning');
+      return false;
+    }
+
     const activeVariants = (this.editingProduct.variants || []).filter((v: Variant) => !v._delete);
 
     if (this.showVariantsModal) {
@@ -598,6 +634,17 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     return true;
   }
 
+  /**
+   * @description Adds the prices in the other currencies to the saved data; an empty one is removed, a currency
+   *   that is not shown now keeps its price.
+   * @param fd Saved data.
+   * @param field Name of the prices.
+   * @param prices Prices by currency (missing = the record has none and none was filled in).
+   */
+  private appendCurrencyPrices(fd: FormData, field: string, prices: Record<string, number | null> | undefined): void {
+    for (const [currency, price] of Object.entries(prices ?? {})) fd.append(`${field}[currency_prices][${currency}]`, price ? String(price) : '');
+  }
+
   saveProduct(): void {
     if (!this.editingProduct || !this.validateProduct()) return;
 
@@ -610,7 +657,8 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       return;
     }
 
-    const vatRate         = this.editingProduct.vat_rate ?? 21;
+    // The stored rate when the product was not opened by a form that shows it.
+    const vatRate         = Number(this.editingProduct.vat_rate ?? this.editingProduct.prices?.vat_rate ?? 21);
     const priceWithVat    = this.editingProduct.price_eur ?? 0;
     const priceWithoutVat = Math.round((priceWithVat / (1 + vatRate / 100)) * 100) / 100;
 
@@ -628,17 +676,25 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     if (this.editingProduct.supplier_id)
       fd.append('supplier_id', String(this.editingProduct.supplier_id));
 
-    fd.append('category_id', hasMainCategory ? String(this.editingProduct.category_id) : '');
+    // The Variants and Images editors do not show the categories - without them the API keeps the stored ones.
+    if (!this.showVariantsModal && !this.showImagesModal) {
+      fd.append('category_id', hasMainCategory ? String(this.editingProduct.category_id) : '');
+      if (hasAdditionalCategories)
+        this.selectedFormCategories.forEach(cat => fd.append('category_ids[]', String(cat.id)));
+      else
+        fd.append('category_ids', '');
+    }
 
-    if (hasAdditionalCategories)
-      this.selectedFormCategories.forEach(cat => fd.append('category_ids[]', String(cat.id)));
-    else
-      fd.append('category_ids', '');
+    // A new product gets its pieces, a stored one only the difference (a product with variants none).
+    const productStock = this.stockChange(this.editingProduct);
+    if (!this.editingProduct.id) fd.append('stock_quantity', String(productStock));
+    else if (productStock !== 0 && !this.hasVariants(this.editingProduct)) fd.append('stock_change', String(productStock));
 
     fd.append('prices[vat_rate]',            String(vatRate));
     fd.append('prices[price_eur_with_vat]',  String(priceWithVat));
     fd.append('prices[price_eur_without_vat]', String(priceWithoutVat));
     fd.append('prices[cost_price_eur]',      String(this.editingProduct.cost_price_eur ?? 0));
+    this.appendCurrencyPrices(fd, 'prices', this.editingProduct.currency_prices);
 
     (this.editingProduct.images ?? []).forEach((img: ProductImage, idx: number) => {
       if (img.id)     fd.append(`images[${idx}][id]`,         String(img.id));
@@ -658,7 +714,9 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       fd.append(`variants[${idx}][attribute_2_name]`,  v.attribute_2_name  ?? '');
       fd.append(`variants[${idx}][attribute_2_value]`, v.attribute_2_value ?? '');
       fd.append(`variants[${idx}][sku_variant]`,       v.sku_variant       ?? '');
-      fd.append(`variants[${idx}][stock_quantity]`,    String(v.stock_quantity ?? 0));
+      const variantStock = this.stockChange(v);
+      if (!v.id) fd.append(`variants[${idx}][stock_quantity]`, String(variantStock));
+      else if (variantStock !== 0) fd.append(`variants[${idx}][stock_change]`, String(variantStock));
 
       const vVat              = v.vat_rate              ?? v.prices?.vat_rate              ?? vatRate;
       const vPriceWithVat     = v.price_with_vat_eur    ?? v.prices?.price_eur_with_vat    ?? 0;
@@ -667,7 +725,8 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       fd.append(`variants[${idx}][prices][vat_rate]`,            String(vVat));
       fd.append(`variants[${idx}][prices][price_eur_with_vat]`,  String(vPriceWithVat));
       fd.append(`variants[${idx}][prices][price_eur_without_vat]`, String(vPriceWithoutVat));
-      fd.append(`variants[${idx}][prices][cost_price_eur]`,      String(v.cost_price_eur ?? 0));
+      fd.append(`variants[${idx}][prices][cost_price_eur]`,      String(v.cost_price_eur ?? v.prices?.cost_price_eur ?? 0));
+      this.appendCurrencyPrices(fd, `variants[${idx}][prices]`, v.currency_prices);
 
       (v.images ?? []).forEach((img: ProductImage, imgIdx: number) => {
         if (img.id)   fd.append(`variants[${idx}][images][${imgIdx}][id]`,   String(img.id));
@@ -695,6 +754,13 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
         this.closeVariantsModal();
         this.closeImagesModal();
         this.refreshData();
+      },
+      error: (err) => {
+        // Sold meanwhile: more pieces should be taken than there are - nothing was saved.
+        if (err?.error?.error_code === 'SHOP_OUT_OF_STOCK') {
+          this.alertDialogService.open(this.i18n.getValue('shared.error'),
+            this.t('stock_error_message').replace('{item}', err.error.item).replace('{available}', String(err.error.available)), 'danger');
+        }
       }
     });
   }
@@ -735,7 +801,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       name: '', slug: '', sku: '', short_description: '', description: '',
       stock_warning_level: 0, is_active: true, is_featured: false,
       category_id: null, supplier_id: null,
-      price_eur: 0, cost_price_eur: 0,
+      price_eur: 0, cost_price_eur: 0, vat_rate: 21, stock_quantity: 0, currency_prices: {},
       images: [], variants: []
     };
     this.updateFormFieldsOptions();
@@ -744,13 +810,11 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
   }
 
   override handleEditFormOpened(item: Product): void {
-    this.editingProduct = JSON.parse(JSON.stringify(item));
+    this.editingProduct = this.editable(JSON.parse(JSON.stringify(item)));
     if (this.editingProduct) {
       this.editingProduct.variants    = this.editingProduct.variants ?? [];
       this.editingProduct.images      = this.editingProduct.images   ?? [];
       this.editingProduct.category_id = item.category_id ?? 0;
-      this.editingProduct.price_eur      = item.prices?.price_eur_with_vat  ?? this.editingProduct.price_eur   ?? 0;
-      this.editingProduct.cost_price_eur = item.prices?.cost_price_eur       ?? 0;
       this.selectedFormCategories = item.categories ? [...item.categories] : [];
     }
     this.showProductForm = true;
@@ -814,6 +878,11 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
   formatCurrency(value: number, currency = 'EUR'): string {
     if (value == null) return '-';
     return new Intl.NumberFormat(this.i18n.getDateLocale(), { style: 'currency', currency }).format(value);
+  }
+
+  /** @description Whether the stock of the product is the sum of its variants (no stock of its own). */
+  hasVariants(product: any): boolean {
+    return this.getVisibleVariants(product).length > 0;
   }
 
   getVisibleVariants(product: any): any[] {

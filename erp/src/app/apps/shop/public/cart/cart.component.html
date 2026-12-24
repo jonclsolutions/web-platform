@@ -40,7 +40,11 @@
               @if (item.variant_name) {
                 <span class="variant-tag">{{ item.variant_name }}</span>
               }
-              <p class="item-price">{{ formatPrice(item.unit_price) }} {{ t?.per_unit }}</p>
+              @if (item.not_in_currency) {
+                <p class="item-price not-in-currency">{{ t?.not_in_currency }}</p>
+              } @else {
+                <p class="item-price">{{ formatPrice(item.unit_price) }} {{ t?.per_unit }}</p>
+              }
             </div>
             <div class="quantity-selector" (click)="$event.stopPropagation()">
               <div class="quantity-controls">

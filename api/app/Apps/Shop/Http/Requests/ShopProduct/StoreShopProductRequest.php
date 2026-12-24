@@ -10,6 +10,7 @@
 
 namespace App\Apps\Shop\Http\Requests\ShopProduct;
 
+use App\Apps\Shop\Support\Currencies;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -52,10 +53,11 @@ class StoreShopProductRequest extends FormRequest
             'short_description_en' => 'nullable|string|max:500',
 
             'prices'                       => 'required|array',
-            'prices.vat_rate'              => 'required|numeric|min:0',
+            'prices.vat_rate'              => 'required|numeric|between:0,100',
             'prices.price_eur_without_vat' => 'required|numeric|gt:0',
             'prices.price_eur_with_vat'    => 'required|numeric|gt:0',
             'prices.cost_price_eur'        => 'nullable|numeric|min:0',
+            ...Currencies::amountRules('prices.currency_prices'),
 
             'sku'                => 'nullable|string|max:50|unique:shop_products,sku',
             'stock_quantity'     => 'nullable|integer|min:0',
@@ -88,10 +90,11 @@ class StoreShopProductRequest extends FormRequest
             'variants.*.stock_quantity'            => 'nullable|integer|min:0',
 
             'variants.*.prices'                          => 'required_with:variants|array',
-            'variants.*.prices.vat_rate'                 => 'required_with:variants.*.prices|numeric|min:0',
+            'variants.*.prices.vat_rate'                 => 'required_with:variants.*.prices|numeric|between:0,100',
             'variants.*.prices.price_eur_without_vat'    => 'required_with:variants.*.prices|numeric|gt:0',
             'variants.*.prices.price_eur_with_vat'       => 'required_with:variants.*.prices|numeric|gt:0',
             'variants.*.prices.cost_price_eur'           => 'nullable|numeric|min:0',
+            ...Currencies::amountRules('variants.*.prices.currency_prices'),
 
             // Images of a variant: the same rules as the images of the product.
             'variants.*.images'                          => 'nullable|array|max:10',

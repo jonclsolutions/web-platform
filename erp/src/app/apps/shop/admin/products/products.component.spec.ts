@@ -241,8 +241,9 @@ describe('ProductsComponent', () => {
       expect(component.editingProduct.price_eur).toBe(121);
       expect(component.editingProduct.variants.map((v: any) => [v.vat_rate, v.price_with_vat_eur, v.price_without_vat_eur, v.cost_price_eur])).toEqual([[10, 110, 100, 70], [15, 115, 100, 0], [21, 0, 0, 0]]);
       expect(component.showProductForm).toBeTrue();
-      dh().getOne.and.returnValue(of({ id: 6 }));
+      dh().getOne.and.returnValue(of({ id: 6, categories: [categories[1]] }));
       component.openEditProductForm({ id: 6 } as any);
+      expect(component.selectedFormCategories).toEqual([categories[1]] as any);
       expect([component.editingProduct.price_eur, component.editingProduct.cost_price_eur]).toEqual([0, 0]);
       component.openEditProductForm({} as any);
       (component as any).isProcessing = true;
@@ -567,7 +568,7 @@ describe('ProductsComponent', () => {
         images: [{ id: 30, alt_text: 'front', sort_order: 0, is_primary: true }, { id: 31, _delete: true }],
         variants: [
           { id: 40, variant_name: 'A', attribute_1_name: 'Barva', attribute_1_value: 'Černá', attribute_2_name: 'Paměť', attribute_2_value: '128', sku_variant: 'PX-A',
-            stock_quantity: 4, vat_rate: 10, price_with_vat_eur: 110, price_without_vat_eur: 100, cost_price_eur: 60,
+            stock_quantity: 4, stock_loaded: 1, vat_rate: 10, price_with_vat_eur: 110, price_without_vat_eur: 100, cost_price_eur: 60,
             images: [{ id: 50, alt_text: 'a', sort_order: 1 }, { id: 51, _delete: true }, { file: new File(['x'], 'n.jpg') }] },
           { id: 41, variant_name: 'B', _delete: true },
           { variant_name: 'C', prices: { vat_rate: 15, price_eur_with_vat: 115, price_eur_without_vat: 100 } },
@@ -586,6 +587,7 @@ describe('ProductsComponent', () => {
       expect(body.get('images[0][id]')).toBe('30');
       expect(body.getAll('delete_images[]')).toEqual(['31']);
       expect([body.get('variants[0][id]'), body.get('variants[0][attribute_1_value]'), body.get('variants[0][prices][cost_price_eur]')]).toEqual(['40', 'Černá', '60']);
+      expect([body.get('variants[0][stock_change]'), body.get('variants[0][stock_quantity]')]).toEqual(['3', null]);
       expect(body.get('variants[0][images][0][id]')).toBe('50');
       expect(body.getAll('variants[0][delete_images][]')).toEqual(['51']);
       expect(body.get('variants[0][images][2][file]')).toEqual(jasmine.any(File));
@@ -623,6 +625,66 @@ describe('ProductsComponent', () => {
       expect([body.get('variants[0][variant_name]'), body.get('variants[0][prices][price_eur_with_vat]'), body.get('variants[0][prices][vat_rate]')]).toEqual(['', '0', '21']);
       expect(body.get('images[0][is_primary]')).toBe('0');
       expect(body.getAll('delete_variants[]')).toEqual([]);
+      expect([body.has('category_id'), body.has('category_ids')]).toEqual([false, false]);
+    });
+
+    /**
+     * @description Saving a product keeps what the administrator did not change (shop audit 2026-12-24):
+     *   the VAT rate (Z-01), the purchase price of the variants (W-15) and the stock - only the entered
+     *   difference is sent (W-01, W-02); a product with variants sends no stock of its own.
+     * @input  row of the list: 12 % VAT, 10 pcs → saved unchanged; stock 12; stock 7; product with variants (5 / 0 pcs,
+     *         cost 70) from the Variants editor, first +2, own stock 9
+     * @output VAT '12', price without VAT '100', no stock; stock_change '2'; '-3'; variant 0 stock_change '2', cost '70', none for the others
+     */
+    it('saves the stored VAT rate and only the difference of the stock', () => {
+      const item: any = { id: 5, name: 'Kniha', sku: 'K', category_id: 1, categories: [categories[0]], stock_quantity: 10, prices: { price_eur_with_vat: '112.00', vat_rate: '12.00', cost_price_eur: '50.00' } };
+      const saved = (stock?: number) => {
+        component.handleEditFormOpened(item);
+        if (stock !== undefined) component.editingProduct.stock_quantity = stock;
+        component.saveProduct();
+        return ['prices[vat_rate]', 'prices[price_eur_without_vat]', 'prices[cost_price_eur]', 'stock_change', 'stock_quantity'].map(key => fd().get(key));
+      };
+      expect(saved()).toEqual(['12', '100', '50.00', null, null]);
+      expect(saved(12)[3]).toBe('2');
+      expect(saved(7)[3]).toBe('-3');
+
+      const product = full();
+      product.variants = [{ ...product.variants[0], stock_quantity: 5 }, { ...product.variants[1], stock_quantity: 0 }];
+      dh().getOne.and.returnValue(of(product));
+      component.openVariantsModal({ id: 5 } as any);
+      component.editingProduct.variants[0].stock_quantity = 7;
+      component.editingProduct.stock_quantity = 9;
+      component.saveProduct();
+      expect(['stock_change', 'variants[0][stock_change]', 'variants[0][prices][cost_price_eur]', 'variants[1][stock_change]', 'variants[1][stock_quantity]'].map(key => fd().get(key)))
+        .toEqual([null, '2', '70', null, null]);
+    });
+
+    /**
+     * @description A new product is saved with its pieces and VAT rate; wrong numbers are refused; pieces
+     *   missing for the change are explained, another error is left to the global dialog.
+     * @input  new product 8 pcs at 12 %; stock −1 / 1.5, rate 101; API 422 SHOP_OUT_OF_STOCK; API 500
+     * @output stock_quantity '8', VAT '12'; two + one warnings, no request; 'Kniha: 3'; no further dialog
+     */
+    it('checks the stock and the VAT rate', () => {
+      component.handleCreateFormOpened();
+      Object.assign(component.editingProduct, valid(), { stock_quantity: 8, vat_rate: 12 });
+      component.saveProduct();
+      expect([fd().get('stock_quantity'), fd().get('prices[vat_rate]')]).toEqual(['8', '12']);
+
+      dh().post.calls.reset();
+      const warning = (data: any) => { component.editingProduct = { ...valid(), id: 5, ...data }; component.saveProduct(); return ctx.alert.open.calls.mostRecent().args[1]; };
+      expect([warning({ stock_quantity: -1 }), warning({ stock_quantity: 1.5 }), warning({ vat_rate: 101 })])
+        .toEqual(['shop-products.validation_stock_invalid', 'shop-products.validation_stock_invalid', 'shop-products.validation_vat_invalid']);
+      expect(dh().post).not.toHaveBeenCalled();
+
+      ctx.i18n.getValue.and.callFake((path: string) => (path === 'shop-products.stock_error_message' ? '{item}: {available}' : path));
+      dh().post.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Kniha', available: 3 } })));
+      expect(warning({})).toBe('Kniha: 3');
+      ctx.alert.open.calls.reset();
+      dh().post.and.returnValue(throwError(() => ({ status: 500 })));
+      component.editingProduct = { ...valid(), id: 5 };
+      component.saveProduct();
+      expect(ctx.alert.open).not.toHaveBeenCalled();
     });
 
     /**

@@ -251,6 +251,9 @@
                 <div class="detail-address-line detail-address-main">{{ selectedOrderForDetail.shipping_address }}</div>
                 <div class="detail-address-line">{{ selectedOrderForDetail.shipping_postal_code }} {{ selectedOrderForDetail.shipping_city }}</div>
                 <div class="detail-address-line detail-address-country">{{ countryLabel(selectedOrderForDetail.shipping_country) }}</div>
+                @if (selectedOrderForDetail.pickup_point) {
+                  <div class="detail-address-line"><strong>{{ t('label_pickup_point') }}:</strong> {{ selectedOrderForDetail.pickup_point }}</div>
+                }
               </div>
             </div>
           </div>
@@ -288,6 +291,12 @@
                     <span class="dir-value detail-empty">{{ t('terms_consent_not_stored') }}</span>
                   }
                 </div>
+                @if (selectedOrderForDetail.withdrawal_at) {
+                  <div class="detail-info-row">
+                    <span class="dir-label">{{ t('label_withdrawal_at') }}</span>
+                    <span class="dir-value">{{ selectedOrderForDetail.withdrawal_at | adminDate:'datetime_seconds' }}</span>
+                  </div>
+                }
                 @if (selectedOrderForDetail.payment_reminder_sent_at) {
                   <div class="detail-info-row">
                     <span class="dir-label">{{ t('label_payment_reminder_sent') }}</span>
@@ -341,7 +350,7 @@
                   </span>
                   <span class="di-qty">{{ item.quantity }}</span>
                   <span class="di-unit">{{ formatCurrency(item.unit_price) }}</span>
-                  <span class="di-vat">{{ item.vat_rate || 21 }} %</span>
+                  <span class="di-vat">{{ item.vat_rate ?? 21 }} %</span>
                   <span class="di-total">{{ formatCurrency(item.total_price) }}</span>
                 </div>
               }
@@ -358,10 +367,22 @@
                   <span class="das-value">{{ formatCurrency(selectedOrderForDetail.shipping_amount) }}</span>
                 </div>
               }
-              @if (selectedOrderForDetail.tax_amount > 0) {
+              @if (selectedOrderForDetail.payment_fee) {
                 <div class="das-row">
-                  <span class="das-label">{{ t('summary_vat_total') }}</span>
-                  <span class="das-value">{{ formatCurrency(selectedOrderForDetail.tax_amount) }}</span>
+                  <span class="das-label">{{ t('summary_payment_fee') }}</span>
+                  <span class="das-value">{{ formatCurrency(selectedOrderForDetail.payment_fee) }}</span>
+                </div>
+              }
+              @if (selectedOrderForDetail.vat_country && selectedOrderForDetail.vat_country !== 'CZ') {
+                <div class="das-row">
+                  <span class="das-label">{{ t('summary_vat_country') }}</span>
+                  <span class="das-value">{{ countryLabel(selectedOrderForDetail.vat_country) }}</span>
+                </div>
+              }
+              @for (group of selectedOrderForDetail.vat ?? []; track group.rate) {
+                <div class="das-row">
+                  <span class="das-label">{{ t('summary_vat_rate_prefix') }} {{ group.rate }} %</span>
+                  <span class="das-value">{{ formatCurrency(group.vat) }}</span>
                 </div>
               }
               @if (selectedOrderForDetail.discount_amount > 0) {
@@ -400,6 +421,13 @@
 @if (showOrderForm && editingOrder) {
   <app-admin-modal size="xl" [heading]="editingOrder.id ? ('✏️ ' + t('form_title_edit')) : ('➕ ' + t('form_title_new'))" (dismissed)="closeOrderForm()">
     <form class="order-form">
+      <!-- The order opens in this form - whoever edits it has to know that the buyer withdrew. -->
+      @if (editingOrder.withdrawal_at) {
+        <p class="withdrawal-notice">
+          {{ t('label_withdrawal_at') }}: {{ editingOrder.withdrawal_at | adminDate:'datetime' }}.
+          <a routerLink="/admin/shop/withdrawals">{{ t('withdrawal_notice_link') }}</a>
+        </p>
+      }
       <fieldset>
         <legend>{{ t('legend_basic_contact') }}</legend>
 
@@ -469,10 +497,7 @@
             <select [(ngModel)]="editingOrder.payment_method_id" name="payment_method_id" required (change)="recalculateTotals()">
               <option [value]="0">{{ t('select_placeholder') }}</option>
               @for (pm of paymentMethods; track pm) {
-                <option [value]="pm.id">
-                  {{ pm.name }}
-                  @if (pm.price > 0) { ({{ formatCurrency(pm.price) }}) }
-                </option>
+                <option [value]="pm.id">{{ pm.name }}</option>
               }
             </select>
           </div>
@@ -481,7 +506,7 @@
             <select [(ngModel)]="editingOrder.shipping_method_id" name="shipping_method_id" required (change)="recalculateTotals()">
               <option value="">{{ t('select_placeholder') }}</option>
               @for (sm of shippingMethods; track sm) {
-                <option [value]="sm.id">{{ sm.name }} ({{ formatCurrency(sm.base_price) }})</option>
+                <option [value]="sm.id">{{ sm.name }} ({{ moneyOf(sm.base_price, sm.currency_prices, 'base_price') }})</option>
               }
             </select>
           </div>
@@ -509,7 +534,18 @@
               <div class="coupon-error-msg">⚠️ {{ couponValidation.error }}</div>
             }
           </div>
-          <div class="form-group"></div>
+          <div class="form-group">
+            <label for="order-currency">{{ t('label_currency') }}</label>
+            @if (editingOrder.id) {
+              <input id="order-currency" type="text" [value]="orderCurrency" disabled>
+            } @else {
+              <select id="order-currency" [(ngModel)]="editingOrder.currency" name="currency" (change)="onCurrencyChange()">
+                @for (code of currencies; track code) {
+                  <option [value]="code">{{ code }}</option>
+                }
+              </select>
+            }
+          </div>
         </div>
       </fieldset>
       <fieldset>
@@ -551,12 +587,18 @@
         </div>
         <div class="form-group">
           <label>{{ t('label_country_required') }}</label>
-          <select [(ngModel)]="editingOrder.shipping_country" name="shipping_country" required>
+          <select [(ngModel)]="editingOrder.shipping_country" name="shipping_country" required (change)="recalculateTotals()">
             @for (country of countryChoices(editingOrder.shipping_country); track country.code) {
               <option [value]="country.code">{{ country.name }}</option>
             }
           </select>
         </div>
+        @if (hasPickupPoint()) {
+          <div class="form-group">
+            <label for="order-pickup-point">{{ t('label_pickup_point') }}</label>
+            <input id="order-pickup-point" type="text" [(ngModel)]="editingOrder.pickup_point" name="pickup_point" maxlength="255">
+          </div>
+        }
       </fieldset>
       <fieldset>
         <legend>{{ t('legend_order_items') }}</legend>
@@ -573,11 +615,12 @@
               <div class="form-row-3">
                 <div class="form-group">
                   <label>{{ t('label_product_variant_required') }}</label>
-                  <select [(ngModel)]="item.product_variant_id" [name]="'variant_' + i"
-                    (change)="onVariantSelected(item, i)" [disabled]="!!item._delete">
+                  <!-- The product of a stored line cannot be changed (delete the line and add another). -->
+                  <select [ngModel]="itemKey(item)" (ngModelChange)="onItemSelected(item, $event)" [name]="'variant_' + i"
+                    [disabled]="!!item._delete || !!item.id">
                     <option value="">{{ t('select_variant_placeholder') }}</option>
-                    @for (v of variants; track v) {
-                      <option [value]="v.id">{{ v.product_name }} - {{ v.variant_name }}</option>
+                    @for (choice of choicesOf(item); track choice.key) {
+                      <option [value]="choice.key">{{ choice.label }}{{ choice.unpriced ? ' (' + t('no_price_in').replace('{currency}', orderCurrency) + ')' : '' }}</option>
                     }
                   </select>
                 </div>
@@ -623,34 +666,35 @@
       <fieldset class="summary-section">
         <legend>{{ t('legend_price_summary') }}</legend>
         <div class="summary-grid">
-          <div class="summary-row">
-            <label>{{ t('summary_without_vat') }}</label>
-            <span>{{ formatCurrency(calculateSummaryTotals().baseAmount) }}</span>
-          </div>
-          @for (group of calculateSummaryTotals().vatGroups; track group) {
-            <div class="summary-row">
-              <label>{{ t('summary_vat_rate_prefix') }} {{ group.rate }}%:</label>
-              <span class="vat">{{ formatCurrency(group.amount) }}</span>
-            </div>
-          }
+          <!-- From the API: the VAT includes the shipping and the fee. -->
           <div class="summary-row">
             <label>{{ t('summary_with_vat') }}</label>
-            <span>{{ formatCurrency(calculateSummaryTotals().withVat) }}</span>
+            <span>{{ formatCurrency(editingOrder.total_amount) }}</span>
           </div>
+          @if (editingOrder.discount_amount > 0) {
+            <div class="summary-row">
+              <label>{{ t('summary_coupon_prefix') }} <span>{{ getCouponCode(editingOrder.coupon_id) }}</span> ({{ getCouponDisplayValue(editingOrder.coupon_id) }})</label>
+              <span class="discount">-{{ formatCurrency(editingOrder.discount_amount) }}</span>
+            </div>
+          }
           <div class="summary-row">
             <label>{{ t('summary_shipping_price') }}</label>
             <span>{{ formatCurrency(editingOrder.shipping_amount) }}</span>
           </div>
-          @if (getPaymentMethodPrice(editingOrder.payment_method_id) > 0) {
+          @if (editingOrder.payment_fee) {
             <div class="summary-row">
-              <label>{{ t('summary_payment_fee_prefix') }} ({{ getPaymentMethodName(editingOrder.payment_method_id) }})</label>
-              <span>{{ formatCurrency(getPaymentMethodPrice(editingOrder.payment_method_id)) }}</span>
+              <label>{{ t('summary_payment_fee') }}:</label>
+              <span>{{ formatCurrency(editingOrder.payment_fee) }}</span>
             </div>
           }
-          @if (editingOrder.discount_amount > 0 && couponValidation.valid) {
+          <div class="summary-row">
+            <label>{{ t('summary_without_vat') }}</label>
+            <span>{{ formatCurrency(baseAmount()) }}</span>
+          </div>
+          @for (group of vat; track group.rate) {
             <div class="summary-row">
-              <label>{{ t('summary_coupon_prefix') }} <span>{{ getCouponCode(editingOrder.coupon_id) }}</span> ({{ getCouponDisplayValue(editingOrder.coupon_id) }})</label>
-              <span class="discount">-{{ formatCurrency(editingOrder.discount_amount) }}</span>
+              <label>{{ t('summary_vat_rate_prefix') }} {{ group.rate }}%:</label>
+              <span class="vat">{{ formatCurrency(group.vat) }}</span>
             </div>
           }
           <div class="summary-row total">

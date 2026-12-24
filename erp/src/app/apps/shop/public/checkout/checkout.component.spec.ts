@@ -5,8 +5,8 @@
  * @author JS
  * @created 2026
  * @description Unit tests of CheckoutComponent: empty cart redirect, shipping / payment methods with the
- *   first preselected, field validation with translated messages, the order summary (coupon
- *   percent / fixed / capped, shipping, VAT groups), coupon validation, order creation (payload,
+ *   offered by the API preselected, field validation with translated messages, the amounts of the API
+ *   (quote) on the page, coupon with its reasons, fee, free shipping, pickup point, order creation (payload,
  *   success, 422 field and stock errors, generic errors), the invisible captcha of the order
  *   (token + honeypot sent, guard refusals translated) and the incomplete-form warning.
  * @dependencies
@@ -20,6 +20,8 @@ import { of, throwError } from 'rxjs';
 
 import { CheckoutComponent } from './checkout.component';
 import { CartService } from '../components/services/cart.service';
+import { CurrencyService } from '../components/services/currency.service';
+import { CartQuote, QuoteRequest } from '../components/interfaces/cart-quote.interface';
 import { ShopPublicService } from '../components/services/public-data.service';
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
 import { CaptchaUnavailableError } from '../../../../shared/utils/public-form-errors';
@@ -41,24 +43,58 @@ describe('CheckoutComponent', () => {
     postal_code_too_long: 'ZIP too long', postal_code_invalid: 'ZIP invalid', shipping_required: 'Shipping required',
     payment_required: 'Payment required', terms_required: 'Terms required', invalid_value: 'Check this value',
     company_required: 'Company required', ico_required: 'ICO required', ico_invalid: 'ICO invalid', dic_invalid: 'DIC invalid',
-    notes_too_long: 'Note too long', country_required: 'Country required'
+    notes_too_long: 'Note too long', country_required: 'Country required', pickup_point_required: 'Point required'
   };
   const checkout = {
-    errors, coupon_applied: 'Coupon {code} applied', coupon_error: 'Coupon error: {message}', coupon_invalid: 'Invalid code', coupon_too_many: 'Slow down',
+    errors, pay_button: 'Order with obligation to pay', summary: { total: 'Total' }, coupon_applied: 'Coupon {code} applied', coupon_error: 'Coupon error: {message}', coupon_problems: { invalid: 'Invalid code', min_amount: 'From {amount}' },
+    line_problems: { out_of_stock: 'Too many pieces' }, free: 'Free', free_shipping_missing: '{amount} missing', delivery_days: 'Days: {days}', quote_failed: 'No price',
     alerts: { form_incomplete_title: 'Incomplete', form_incomplete_message: 'Fill in', stock_title: 'Stock', error_title: 'Error', order_failed_message: 'Order failed',
-      stock_message: 'Not in stock', order_rejected_message: 'Order rejected', too_many_requests: 'Too many', price_invalid_message: 'No price: {product}',
-      captcha_failed: 'Robot?', email_limit: 'Enough for this address' }
+      stock_message: 'Not in stock', order_rejected_message: 'Order rejected', too_many_requests: 'Too many', goods_price_changed: 'Goods now {to}, was {from}',
+      price_changed_title: 'Price changed', price_changed_message: 'Now {to}, was {from}', captcha_failed: 'Robot?', email_limit: 'Enough for this address' }
   };
+
+  /** Catalogue prices of now by product (the API prices the cart, the page only shows it). */
+  let prices: Record<number, { price: number; rate: number }>;
+  /** Shipping methods of the API: countries (none = everywhere) and price; changes of the answer by a test. */
+  let methods: any[];
+  let change: (quote: CartQuote, request: QuoteRequest) => CartQuote;
+
+  /** Answer of the API to a quote: SAVE = 10 % off, nothing else is a coupon; payment 7 (and 9 with a fee of 2). */
+  function answer(request: QuoteRequest): CartQuote {
+    const lines = request.items.map(item => ({
+      ...item, unit_price: prices[item.product_id].price, price_without_vat: 100, vat_rate: prices[item.product_id].rate,
+      total: prices[item.product_id].price * item.quantity, problem: null
+    }));
+    const goods = lines.reduce((sum, line) => sum + line.total, 0);
+    const applies = request.coupon_code === 'SAVE';
+    const discount = applies ? Math.round(goods * 10) / 100 : 0;
+    const offered = methods.filter(m => !m.countries?.length || m.countries.includes(request.country));
+    const shipping = offered.find(m => m.id === request.shipping_method_id) ?? offered[0] ?? null;
+    const fee = request.payment_method_id === 9 ? 2 : 0;
+    return change({
+      currency: request.currency ?? 'EUR', lines, coupon: request.coupon_code ? { code: request.coupon_code, problem: applies ? null : 'invalid', min_order_amount: null } : null,
+      shipping_methods: offered.map(m => ({ id: m.id, price: m.base_price, missing_to_free: m.missing ?? null })),
+      payment_methods: shipping ? [{ id: 7, fee: 0 }, { id: 9, fee: 2 }] : [],
+      shipping_method_id: shipping?.id ?? null, payment_method_id: shipping ? request.payment_method_id ?? 7 : null,
+      totals: { total_amount: goods, discount_amount: discount, shipping_amount: shipping?.base_price ?? 0, payment_fee: fee, tax_amount: 31,
+        final_amount: Math.round((goods - discount + (shipping?.base_price ?? 0) + fee) * 100) / 100 },
+      vat: [{ rate: 21, base: 104.13, vat: 21.87 }, { rate: 10, base: 100, vat: 10 }]
+    }, request);
+  }
 
   /**
    * Creates the page; `items` = true puts a 121 EUR (21 % VAT) mug ×1 and a 110 EUR (10 %) book ×1 in the cart;
-   * `methods` = the shipping methods of the API (default: two without countries = everywhere).
+   * `shippingMethods` = the shipping methods of the API (default: two without countries = everywhere).
    */
-  function create(items = true, methods: any[] = [{ id: 3, name: 'PPL', base_price: 5 }, { id: 4, name: 'Pickup', base_price: 0 }]): void {
+  function create(items = true, shippingMethods: any[] = [{ id: 3, name: 'PPL', base_price: 5 }, { id: 4, name: 'Pickup', base_price: 0 }]): void {
     localStorage.removeItem('shop_cart');
-    shop = jasmine.createSpyObj('ShopPublicService', ['getShippingMethods', 'getPaymentMethods', 'validateCoupon', 'createOrder']);
+    methods = shippingMethods;
+    prices = { 1: { price: 121, rate: 21 }, 2: { price: 110, rate: 10 } };
+    change = quote => quote;
+    shop = jasmine.createSpyObj('ShopPublicService', ['getShippingMethods', 'getPaymentMethods', 'getQuote', 'createOrder']);
     shop.getShippingMethods.and.returnValue(of(methods));
-    shop.getPaymentMethods.and.returnValue(of([{ id: 7, name: 'Card' }]));
+    shop.getPaymentMethods.and.returnValue(of([{ id: 7, name: 'Card' }, { id: 9, name: 'COD' }]));
+    shop.getQuote.and.callFake(request => of(answer(request)));
     alert = jasmine.createSpyObj('AlertDialogService', ['open']);
     ctx = createPublicPageContext({ translations: { checkout } });
     TestBed.configureTestingModule({
@@ -69,13 +105,18 @@ describe('CheckoutComponent', () => {
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
     if (items) {
-      cart.addItem({ id: 1, name: 'Mug', slug: 'mug', stock_quantity: 5, prices: { price_eur_with_vat: 121, vat_rate: 21 } }, null, 1);
-      cart.addItem({ id: 2, name: 'Book', slug: 'book', stock_quantity: 5, prices: { price_eur_with_vat: 110, vat_rate: 10 } }, null, 1);
+      cart.addItem({ id: 1, name: 'Mug', slug: 'mug', stock_quantity: 5, prices: { price_with_vat: 121, vat_rate: 21 } }, null, 1);
+      cart.addItem({ id: 2, name: 'Book', slug: 'book', stock_quantity: 5, prices: { price_with_vat: 110, vat_rate: 10 } }, null, 1);
     }
     fixture = TestBed.createComponent(CheckoutComponent);
     page = fixture.componentInstance;
     fixture.detectChanges();
   }
+
+  /** Final amount on the page. */
+  const total = () => page.quote()?.totals.final_amount;
+  /** Uses the coupon SAVE (10 %). */
+  const save = () => { page.couponCode = 'SAVE'; page.applyCoupon(); };
 
   /** Fills a complete, valid form. */
   const fill = () => Object.assign(page.formData, {
@@ -84,6 +125,68 @@ describe('CheckoutComponent', () => {
   /** Completes the background captcha check - its token goes with the next order. */
   const solve = () => ctx.turnstile.render.calls.mostRecent().args[1]('captcha-token');
   afterEach(() => localStorage.removeItem('shop_cart'));
+
+  /**
+   * @description The total changed since it was shown (shop audit 2026-12-24, N-02): nothing is ordered, the
+   *   page loads the prices of now, says both totals and the next click orders for the new one.
+   * @input Mug 121 + Book 110, PPL 5, coupon 10 %; the mug costs 242 now, 409; then success.
+   * @output sent total 212.90; summary 321.80; notice with both amounts, cart kept with the new price; second
+   *   payload 321.80, notice gone.
+   */
+  it('shows a changed price and asks for a new confirmation', fakeAsync(() => {
+    create();
+    fill();
+    save();
+    prices[1].price = 242;
+    shop.createOrder.and.returnValue(throwError(() => ({ status: 409, error: { error_code: 'SHOP_PRICE_CHANGED', totals: { final_amount: 321.8 } } })));
+    solve();
+    page.simulatePayment();
+    expect(shop.createOrder.calls.mostRecent().args[0].total_amount).toBe(212.9);
+    expect([total(), cart.cartItems()[0].unit_price]).toEqual([321.8, 242]);
+    const text = `Now ${page.formatPrice(321.8)}, was ${page.formatPrice(212.9)}`;
+    expect(alert.open).toHaveBeenCalledWith('Price changed', text, 'warning');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.price-change').textContent).toBe(text);
+    expect([page.currentStep(), page.isProcessing(), cart.cartCount()]).toEqual([1, false, 2]);
+
+    shop.createOrder.and.returnValue(of({ order_number: 'O-9' }));
+    solve();
+    page.simulatePayment();
+    expect(shop.createOrder.calls.mostRecent().args[0].total_amount).toBe(321.8);
+    expect([page.priceChange(), page.priceChangeText(), page.currentStep()]).toEqual([null, '', 5]);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Goods that got another price since they were put into the cart: the buyer sees it right when the
+   *   checkout opens.
+   * @input A mug put into the cart for 121, the API says 150.
+   * @output notice 'Goods now 260, was 231'; the cart has the price of now.
+   */
+  it('says that the goods in the cart have another price', fakeAsync(() => {
+    create();
+    prices[1].price = 150;
+    page.refreshQuote();
+    expect(page.priceChangeText()).toBe(`Goods now ${page.formatPrice(260)}, was ${page.formatPrice(231)}`);
+    expect(cart.subtotal()).toBe(260);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The order button carries only the text that the order obliges to pay (shop audit
+   *   2026-12-24, P-01), the total to pay stands right above it.
+   * @input Cart 231 EUR + shipping 5.
+   * @output button "Order with obligation to pay"; .pay-total with "Total" and 236.
+   */
+  it('shows the total and the legal text of the order button', fakeAsync(() => {
+    create();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.btn-pay-instant')!.textContent!.trim()).toBe('Order with obligation to pay');
+    expect(el.querySelector('.pay-total span')!.textContent).toBe('Total');
+    expect(el.querySelector('.pay-total strong')!.textContent).toBe(page.formatPrice(236));
+    discardPeriodicTasks();
+  }));
 
   /**
    * @description Buying on a company (U-03) and the note: the company fields are checked only
@@ -142,7 +245,7 @@ describe('CheckoutComponent', () => {
     expect(page.countryChoices().map(c => c.code)).toEqual(['CZ', 'DE', 'AT', 'SK']); // Česko, Německo, Rakousko, Slovensko
 
     page.selectCountry('DE');
-    expect([page.formData.shippingMethodId, page.selectedShippingPrice()]).toEqual([8, 9]);
+    expect([page.formData.shippingMethodId, page.quote()!.totals.shipping_amount]).toEqual([8, 9]);
     expect(page.visibleShippingMethods().map(m => m.id)).toEqual([8]);
     page.formData.postalCode = '1010';
     page.validateField('postalCode');
@@ -153,6 +256,7 @@ describe('CheckoutComponent', () => {
     page.selectCountry('SK');
     expect(page.formData.shippingMethodId).toBe(3);
 
+    methods = [];
     shop.getShippingMethods.and.returnValue(of([]));
     page.loadShippingMethods();
     expect([page.formData.country, page.formData.shippingMethodId, page.errors['country']]).toEqual(['', null, 'Country required']);
@@ -162,37 +266,68 @@ describe('CheckoutComponent', () => {
   /**
    * @description Empty cart → back to the cart page without loading methods.
    * @input Empty cart.
-   * @output navigate(['/cart']); no method requests.
+   * @output navigate(['/shop/cart']) - the cart of the e-shop; no method requests.
    */
   it('sends an empty cart back to the cart page', fakeAsync(() => {
     create(false);
-    expect(router.navigate).toHaveBeenCalledWith(['/cart']);
+    expect(router.navigate).toHaveBeenCalledWith(['/shop/cart']);
     expect(shop.getShippingMethods).not.toHaveBeenCalled();
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Methods loaded (paginated or plain); first ones preselected with the shipping
-   *   price; switching shipping updates the price; load errors logged.
-   * @input Default answers; selectShippingMethod(4); selectShippingMethod(99); failing loads.
-   * @output shipping 3 / price 5, payment 7; price 0; unknown → 0; console.error ×2.
+   * @description Methods, prices and fees come from the API: the first ones are preselected, another choice asks
+   *   for a new price; the free shipping and what is missing to it, the delivery time; load errors logged.
+   * @input Default answers; PPL with 19 missing to the free shipping and 1-3 days; selectShippingMethod(4),
+   *   selectPaymentMethod(9); failing loads.
+   * @output shipping 3, payment 7, total 236; texts; pickup: 'Free', total 231; COD: fee row, total 233; console.error ×2.
    */
-  it('loads and preselects shipping and payment', fakeAsync(() => {
-    create();
-    expect([page.formData.shippingMethodId, page.selectedShippingPrice(), page.formData.paymentMethodId]).toEqual([3, 5, 7]);
+  it('shows the offered methods with their prices', fakeAsync(() => {
+    create(true, [{ id: 3, name: 'PPL', base_price: 5, missing: 19, delivery_days_min: 1, delivery_days_max: 3 }, { id: 4, name: 'Pickup', base_price: 0, delivery_days_min: 2 }]);
+    const text = () => { fixture.detectChanges(); return fixture.nativeElement.textContent as string; };
+    expect([page.formData.shippingMethodId, page.formData.paymentMethodId, total()]).toEqual([3, 7, 236]);
+    expect(text()).toContain(`${page.formatPrice(19)} missing`);
+    expect(page.visibleShippingMethods().map(m => page.deliveryDays(m))).toEqual(['Days: 1–3', 'Days: 2']);
+    expect(page.deliveryDays({ id: 1, name: '', base_price: 0, description: '' })).toBe('');
+
     page.selectShippingMethod(4);
-    expect(page.selectedShippingPrice()).toBe(0);
-    page.selectShippingMethod(99);
-    expect(page.selectedShippingPrice()).toBe(0);
+    expect(total()).toBe(231);
+    expect(text()).toContain('Free');
+    page.selectPaymentMethod(9);
+    expect([page.quote()!.totals.payment_fee, total()]).toEqual([2, 233]);
+    expect(text()).toContain(`+ ${page.formatPrice(2)}`);
 
     spyOn(console, 'error');
     shop.getShippingMethods.and.returnValue(throwError(() => new Error('x')));
-    shop.getPaymentMethods.and.returnValue(of([]));
     page.loadShippingMethods();
-    page.loadPaymentMethods();
     shop.getPaymentMethods.and.returnValue(throwError(() => new Error('x')));
     page.loadPaymentMethods();
     expect(console.error).toHaveBeenCalledTimes(2);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description A carrier with pickup points needs the chosen one (N-09).
+   * @input Packeta with pickup points; the form without / with the point; another carrier.
+   * @output 'Point required', nothing sent; sent trimmed; null for a carrier without points.
+   */
+  it('asks for the pickup point', fakeAsync(() => {
+    create(true, [{ id: 3, name: 'Packeta', base_price: 5, requires_pickup_point: true }, { id: 4, name: 'PPL', base_price: 0 }]);
+    fill();
+    expect([page.needsPickupPoint(), page.isFormValid()]).toEqual([true, false]);
+    page.simulatePayment();
+    expect(page.errors['pickupPoint']).toBe('Point required');
+    expect(shop.createOrder).not.toHaveBeenCalled();
+
+    page.formData.pickupPoint = ' Z-BOX 1 ';
+    shop.createOrder.and.returnValue(throwError(() => ({ status: 500 })));
+    solve();
+    page.simulatePayment();
+    expect(shop.createOrder.calls.mostRecent().args[0].pickup_point).toBe('Z-BOX 1');
+    page.selectShippingMethod(4);
+    solve();
+    page.simulatePayment();
+    expect(shop.createOrder.calls.mostRecent().args[0].pickup_point).toBeNull();
     discardPeriodicTasks();
   }));
 
@@ -220,6 +355,7 @@ describe('CheckoutComponent', () => {
     check('paymentMethodId', null, errors.payment_required); check('paymentMethodId', 7, '');
     check('agreeToTerms', false, errors.terms_required); check('agreeToTerms', true, '');
     page.validateField('unknown');
+    Object.assign(page.formData, { shippingMethodId: 3, paymentMethodId: 7 });
 
     expect(page.isFormValid()).toBeTrue();
     page.formData.email = 'bad';
@@ -228,70 +364,68 @@ describe('CheckoutComponent', () => {
   }));
 
   /**
-   * @description Summary: products 231, VAT groups 21 % / 10 %, shipping; percent coupon spread
-   *   over the lines; fixed coupon; coupon larger than the products is capped.
-   * @input No coupon; 10 % coupon; 50 EUR fixed; 500 EUR fixed.
-   * @output final 236; VAT 21 + 10; discount 23.1 → final 212.9; 50 → 186; 231 → final 5 (shipping only).
+   * @description The summary shows the amounts of the API; while they cannot be loaded, nothing can be ordered and
+   *   the buyer can try again.
+   * @input Coupon SAVE; a failing quote; refreshQuote().
+   * @output rows with the discount, the VAT by rate and the total; 'No price', the button disabled, no request;
+   *   ready again.
    */
-  it('computes the order summary with coupons and VAT', fakeAsync(() => {
+  it('shows the amounts of the API', fakeAsync(() => {
     create();
-    let s = page.orderSummary();
-    expect([s.productsTotal, s.shippingAmount, s.finalAmount]).toEqual([231, 5, 236]);
-    expect(s.vatGroups.map(g => [g.rate, +g.amount.toFixed(2), +g.baseAmount.toFixed(2)])).toEqual([[10, 10, 100], [21, 21, 100]]);
-    expect(+s.baseAmount.toFixed(2)).toBe(200);
+    save();
+    fixture.detectChanges();
+    const summary = () => fixture.nativeElement.querySelector('.summary-calculations').textContent as string;
+    for (const amount of [231, 23.1, 5, 104.13, 21.87, 212.9]) expect(summary()).toContain(page.formatPrice(amount));
 
-    page.appliedCoupon.set({ code: 'P10', discount_type: 'percent', discount_value: 10 });
-    s = page.orderSummary();
-    expect(+s.discountAmount.toFixed(2)).toBe(23.1);
-    expect(+s.finalAmount.toFixed(2)).toBe(212.9);
-    expect(+s.vatGroups[1].amount.toFixed(2)).toBe(18.9);
+    shop.getQuote.and.returnValue(throwError(() => ({ status: 500 })));
+    page.refreshQuote();
+    fixture.detectChanges();
+    expect(summary()).toContain('No price');
+    expect(fixture.nativeElement.querySelector('.btn-pay-instant').disabled).toBeTrue();
+    fill();
+    solve();
+    page.simulatePayment();
+    expect(shop.createOrder).not.toHaveBeenCalled();
 
-    page.appliedCoupon.set({ code: 'F50', discount_type: 'fixed', discount_value: 50 });
-    expect(page.orderSummary().finalAmount).toBe(186);
-    page.appliedCoupon.set({ code: 'BIG', discount_type: 'fixed', discount_value: 500 });
-    expect([page.orderSummary().discountAmount, page.orderSummary().finalAmount]).toEqual([231, 5]);
-    page.appliedCoupon.set({ code: 'ZERO', discount_type: 'percent' });
-    expect(page.orderSummary().discountAmount).toBe(0);
+    shop.getQuote.and.callFake(request => of(answer(request)));
+    page.refreshQuote();
+    expect(page.quoteState()).toBe('ready');
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Coupon: empty ignored; valid → applied + message; invalid → translated error (never
-   *   the English API text, finding #53), 429 → slow-down text; coupon removed.
-   * @input ''; 'SAVE' ok; error with API message; error without; 429.
-   * @output No request; 'Coupon SAVE applied'; 'Coupon error: Invalid code' twice; 'Coupon error: Slow down'.
+   * @description Coupon: empty ignored; valid → sent with the price and the order; refused → its reason and the
+   *   coupon is off; a used one can be removed.
+   * @input ''; 'SAVE'; removeCoupon(); 'NOPE'; a coupon with the minimum 500; an unknown reason.
+   * @output No request; 'Coupon SAVE applied', total 212.90; 236, no message; 'Coupon error: Invalid code';
+   *   'From 500'; the general text.
    */
-  it('validates coupons', fakeAsync(() => {
+  it('uses, explains and removes coupons', fakeAsync(() => {
     create();
+    shop.getQuote.calls.reset();
     page.couponCode = '  ';
     page.applyCoupon();
-    expect(shop.validateCoupon).not.toHaveBeenCalled();
+    expect(shop.getQuote).not.toHaveBeenCalled();
 
-    page.couponCode = 'SAVE';
-    shop.validateCoupon.and.returnValue(of({ coupon: { code: 'SAVE', discount_type: 'percent', discount_value: 5 } }));
-    page.applyCoupon();
-    expect(shop.validateCoupon).toHaveBeenCalledWith('SAVE', 231);
-    expect(page.couponStatus()).toBe('Coupon SAVE applied');
-    expect(page.appliedCoupon().code).toBe('SAVE');
+    save();
+    expect([page.couponStatus(), page.appliedCode(), total()]).toEqual(['Coupon SAVE applied', 'SAVE', 212.9]);
+    page.removeCoupon();
+    expect([page.couponStatus(), page.appliedCode(), page.couponCode, total()]).toEqual([null, null, '', 236]);
 
-    shop.validateCoupon.and.returnValue(throwError(() => ({ error: { message: 'Expired' } })));
+    page.couponCode = 'NOPE';
     page.applyCoupon();
-    expect(page.couponStatus()).toBe('Coupon error: Invalid code');
-    expect(page.appliedCoupon()).toBeNull();
-    shop.validateCoupon.and.returnValue(throwError(() => ({})));
+    expect([page.couponStatus(), page.appliedCode()]).toEqual(['Coupon error: Invalid code', null]);
+    change = (quote) => ({ ...quote, coupon: { code: 'BIG', problem: 'min_amount', min_order_amount: 500 } });
     page.applyCoupon();
-    expect(page.couponStatus()).toBe('Coupon error: Invalid code');
-    shop.validateCoupon.and.returnValue(throwError(() => ({ status: 429 })));
-    page.applyCoupon();
-    expect(page.couponStatus()).toBe('Coupon error: Slow down');
+    expect(page.couponStatus()).toBe(`Coupon error: From ${page.formatPrice(500)}`);
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Order: incomplete form → warning, no request; complete → payload (EUR prices,
-   *   VAT, coupon code, final amount, language of the storefront for the confirmation e-mail),
+   * @description Order: incomplete form → warning, no request; complete → payload (coupon code,
+   *   the total of the API, language of the storefront for the confirmation e-mail),
    *   success clears the cart and shows step 5; finish → shop.
-   * @input Empty form; filled form + coupon 'P10'; finishCheckout().
+   * @input Empty form; filled form + coupon 'SAVE'; finishCheckout().
    * @output alert warning; createOrder payload (with captcha_token + empty honeypot jsw_hp and the
    *   consent with the terms, stored by the API with the order); orderNumber
    *   'O-1', cart empty, step 5; navigate(['/shop']).
@@ -303,20 +437,19 @@ describe('CheckoutComponent', () => {
     expect(shop.createOrder).not.toHaveBeenCalled();
 
     fill();
-    page.appliedCoupon.set({ code: 'P10', discount_type: 'percent', discount_value: 10 });
+    save();
     shop.createOrder.and.returnValue(of({ order_number: 'O-1' }));
     solve();
     page.simulatePayment();
     const payload = shop.createOrder.calls.mostRecent().args[0];
     expect(payload).toEqual(jasmine.objectContaining({
       email: 'eva@x.cz', first_name: 'Eva', last_name: 'Nová', postal_code: '110 00', country: 'CZ',
-      payment_method_id: 7, shipping_method_id: 3, coupon_code: 'P10', currency: 'EUR', company: null, notes: null,
+      payment_method_id: 7, shipping_method_id: 3, coupon_code: 'SAVE', pickup_point: null, company: null, notes: null,
       lang: 'cz', captcha_token: 'captcha-token', jsw_hp: '', terms_accepted: true, is_company: false, ico: null, dic: null
     }));
     expect(+payload.total_amount.toFixed(2)).toBe(212.9);
     expect(payload.items).toEqual([
-      { product_id: 1, product_variant_id: null, quantity: 1, unit_price: 121, vat_rate: 21 },
-      { product_id: 2, product_variant_id: null, quantity: 1, unit_price: 110, vat_rate: 10 }
+      { product_id: 1, product_variant_id: null, quantity: 1 }, { product_id: 2, product_variant_id: null, quantity: 1 }
     ]);
     expect([page.orderNumber(), page.currentStep(), page.isProcessing(), cart.cartCount()]).toEqual(['O-1', 5, false, 0]);
 
@@ -403,19 +536,39 @@ describe('CheckoutComponent', () => {
   }));
 
   /**
-   * @description A cart line without a valid EUR price stops the order with a translated alert
-   *   (was an uncaught Czech exception, finding #44); nothing is sent.
-   * @input Cart line Mug with price 0; valid form; simulatePayment().
-   * @output alert ('Error', 'No price: Mug', 'danger'); no createOrder; not processing.
+   * @description A line that cannot be ordered is marked with the reason and stops the order.
+   * @input More pieces than in stock; valid form; simulatePayment().
+   * @output 'Too many pieces' at the line; alert ('Stock', 'Not in stock'); no createOrder; not processing.
    */
-  it('refuses a cart line without price', fakeAsync(() => {
+  it('refuses a line that cannot be ordered', fakeAsync(() => {
     create();
     fill();
-    (cart as any).cartSignal.update((c: any) => ({ ...c, items: c.items.map((i: any) => i.product_id === 1 ? { ...i, unit_price: 0, prices: { price_eur_with_vat: 0 } } : i) }));
+    change = quote => ({ ...quote, lines: quote.lines.map(line => line.product_id === 1 ? { ...line, problem: 'out_of_stock' } : line) });
+    page.refreshQuote();
+    fixture.detectChanges();
+    expect(cart.cartItems().map(item => page.lineProblem(item))).toEqual(['Too many pieces', '']);
+    expect(fixture.nativeElement.querySelector('.cart-items-preview').textContent).toContain('Too many pieces');
     page.simulatePayment();
-    expect(alert.open).toHaveBeenCalledWith('Error', 'No price: Mug', 'danger');
+    expect(alert.open).toHaveBeenCalledWith('Stock', 'Not in stock', 'danger');
     expect(shop.createOrder).not.toHaveBeenCalled();
     expect(page.isProcessing()).toBeFalse();
     discardPeriodicTasks();
   }));
+
+  /**
+   * @description Another currency on the storefront: the checkout asks for the amounts in it, shows and orders in it.
+   * @input CZK chosen while the checkout is open; the order is sent.
+   * @output quote with currency CZK; prices in Kč; no notice about changed prices; createOrder with currency CZK.
+   */
+  it('orders in the chosen currency', () => {
+    create();
+    const currencies = TestBed.inject(CurrencyService);
+    currencies.options.set(['EUR', 'CZK']);
+    currencies.choose('CZK');
+    fixture.detectChanges();
+    expect(shop.getQuote.calls.mostRecent().args[0].currency).toBe('CZK');
+    expect(page.formatPrice(100).replace(/\s/g, ' ')).toBe('100 Kč');
+    expect([cart.currency(), page.priceChange()]).toEqual(['CZK', null]);
+    localStorage.removeItem('shop_currency');
+  });
 });

@@ -11,8 +11,9 @@
  * - Config.create* factory functions: i18n-aware definitions.
  */
 
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
@@ -21,6 +22,11 @@ import { ActionMenuBuilderComponent } from '../../../../admin/components/builder
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
 import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
+import { gatherPrices, spreadPrices, withCurrencyDetails, withCurrencyFields } from '../shared/currency-prices';
+import { ShopCurrenciesService } from '../shared/shop-currencies.service';
+
+/** Amounts of money that have a price in every currency. */
+const AMOUNTS = ['base_price', 'cod_price', 'free_shipping_threshold'];
 
 @Component({
   selector: 'app-shipping-methods',
@@ -60,14 +66,14 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
   ) {
     super(dataHandler, cd, genericTableService);
 
-    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+    combineLatest([this.i18n.translations$, inject(ShopCurrenciesService).others$]).pipe(takeUntilDestroyed()).subscribe(([, currencies]) => {
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createShippingButtons(this.i18n);
-      this.formFields = Config.createShippingFormFields(this.i18n);
+      this.formFields = withCurrencyFields(Config.createShippingFormFields(this.i18n), AMOUNTS, currencies);
       this.shippingColumns = Config.createShippingColumns(this.i18n);
       this.trashShippingColumns = Config.createShippingTrashColumns(this.i18n);
       this.filterColumns = Config.createShippingFilterColumns(this.i18n);
-      this.detailsColumns = Config.createShippingDetailsColumns(this.i18n);
+      this.detailsColumns = withCurrencyDetails(Config.createShippingDetailsColumns(this.i18n), AMOUNTS, currencies);
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
@@ -109,6 +115,16 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
     this.watchRecordParam();
   }
 
+  /** @description Saves the prices in the other currencies together with the record. */
+  override updateData(id: number | undefined, data: any): Core.Observable<any> {
+    return super.updateData(id, gatherPrices(data, AMOUNTS));
+  }
+
+  /** @description The same for a new record. */
+  override postData(data: any): Core.Observable<any> {
+    return super.postData(gatherPrices(data, AMOUNTS));
+  }
+
   override refreshData(): void { this.forceFullRefresh(this.filters); }
 
   /**
@@ -117,7 +133,7 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
    * @returns The row with `countries_label` in the admin language.
    */
   protected override mapListRow(row: any): any {
-    return { ...row, countries_label: Config.countriesLabel(row.countries, this.i18n.getCurrentLanguage()) };
+    return { ...spreadPrices(row, AMOUNTS), countries_label: Config.countriesLabel(row.countries, this.i18n.getCurrentLanguage()) };
   }
 
   /**

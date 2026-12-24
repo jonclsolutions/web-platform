@@ -14,6 +14,8 @@
 
 import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@angular/core/testing';
 
+import { of, throwError } from 'rxjs';
+
 import { CouponsComponent } from './coupons.component';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 
@@ -145,6 +147,42 @@ describe('CouponsComponent', () => {
     expect((ctx.dataHandler as any).post).toHaveBeenCalledWith('shop/coupons', { code: 'NEW' });
     expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'shop-coupons.crud_created_message', 'success');
     expect(component.showCreateForm).toBeFalse();
+  });
+
+  /**
+   * @description A coupon for chosen goods offers them in the form (shop audit 2026-12-24, D-03): the choice
+   *   follows the scope and is dropped with another one; the goods are loaded once.
+   * @input  new coupon; scope products, categories, products, all; another field; an opened coupon for categories; a failing load
+   * @output no choice; products with their code; empty override; one request per scope; the choice right after the scope; logged
+   */
+  it('offers the goods of the scope', () => {
+    const targets = () => component.couponFormFields.find(f => f.column_name === 'target_ids');
+    const urls = () => (ctx.dataHandler as any).getCollection.calls.allArgs().map((a: any[]) => a[0]);
+    (ctx.dataHandler as any).getCollection.and.callFake((url: string) => of(url.includes('products') ? [{ id: 5, name: 'Mug', sku: 'M-1' }] : [{ id: 7, name: 'Clothes' }]));
+    component.handleCreateFormOpened();
+    expect(targets()).toBeUndefined();
+
+    component.onFieldChanged({ columnName: 'applies_to', value: 'products' });
+    expect(targets()).toEqual(jasmine.objectContaining({ type: 'multiselect', required: true, label: 'shop-coupons.field_target_products_label', options: [{ value: '5', label: 'Mug', detail: 'M-1' }] }));
+    expect(component.couponFormFields.findIndex(f => f.column_name === 'target_ids')).toBe(component.couponFormFields.findIndex(f => f.column_name === 'applies_to') + 1);
+    expect(component.fieldOverrides).toEqual({ target_ids: [] });
+    component.onFieldChanged({ columnName: 'applies_to', value: 'categories' });
+    component.onFieldChanged({ columnName: 'applies_to', value: 'products' });
+    component.onFieldChanged({ columnName: 'discount_type', value: 'fixed' });
+    expect(targets()!.options!.length).toBe(1);
+    expect(urls()).toEqual(['shop/products?no_pagination=true', 'shop/categories?no_pagination=true']);
+    component.onFieldChanged({ columnName: 'applies_to', value: 'all' });
+    expect(targets()).toBeUndefined();
+
+    component.handleEditFormOpened({ id: 1, applies_to: 'categories', target_ids: [7] });
+    expect(targets()!.options).toEqual([{ value: '7', label: 'Clothes', detail: undefined }]);
+    (component as any).targets = {};
+    const logged = spyOn(console, 'error');
+    (ctx.dataHandler as any).getCollection.and.returnValue(throwError(() => new Error('x')));
+    component.handleEditFormOpened({ id: 1, applies_to: 'products' });
+    expect(logged).toHaveBeenCalled();
+    component.handleEditFormOpened({ id: 1 });
+    expect(targets()).toBeUndefined();
   });
 
   /**

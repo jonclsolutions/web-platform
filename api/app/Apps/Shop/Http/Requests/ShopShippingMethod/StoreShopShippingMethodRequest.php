@@ -10,6 +10,7 @@
 
 namespace App\Apps\Shop\Http\Requests\ShopShippingMethod;
 
+use App\Apps\Shop\Support\Currencies;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Apps\Shop\Support\DeliveryCountries;
 use Illuminate\Validation\Rule;
@@ -39,11 +40,15 @@ class StoreShopShippingMethodRequest extends FormRequest
             'description'             => 'nullable|string',
             'shipping_type'           => 'required|string|max:30',
             'countries'               => 'required|array|min:1',
-            'countries.*'             => ['string', Rule::in(DeliveryCountries::CODES)],
+            'countries.*'             => ['string', Rule::in(DeliveryCountries::EU)],
             'base_price'              => 'required|numeric|min:0',
             'allows_cod'              => 'boolean',
             'cod_price'               => 'nullable|numeric|min:0',
             'free_shipping_threshold' => 'nullable|numeric|min:0',
+            // Prices in the other currencies - a method without its price is not offered in the currency.
+            'currency_prices'         => ['nullable', Currencies::keysRule()],
+            'currency_prices.*'       => 'array:base_price,cod_price,free_shipping_threshold',
+            'currency_prices.*.*'     => 'nullable|numeric|min:0|max:99999999',
             'max_weight'              => 'nullable|numeric|min:0',
             'requires_pickup_point'   => 'boolean',
             'tracking_url'            => 'nullable|string|max:255',

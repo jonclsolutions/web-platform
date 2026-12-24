@@ -16,6 +16,8 @@
 namespace Tests\Apps\Shop\Feature;
 
 use App\Apps\Shop\Models\ShopShippingMethod;
+use App\Apps\Shop\Models\ShopLog;
+use Illuminate\Support\Facades\DB;
 use Tests\Apps\Shop\Support\ShopFixtures;
 use Tests\TestCase;
 
@@ -158,11 +160,12 @@ class DeliveryPaymentMethodTest extends TestCase
         $this->assertSame(['cod'], array_column($this->getJson('/api/shop/payment_methods?only_trashed=1')->json('data'), 'code'));
         $this->getJson('/api/shop/payment_methods?no_pagination=1')->assertOk()->assertJsonCount(2, 'data');
 
-        $this->getJson("/api/shop/payment_methods/{$bank->id}")->assertOk()->assertJsonPath('data.config.merchant_key', 'secret-key');
+        $this->getJson("/api/shop/payment_methods/{$bank->id}")->assertOk()->assertJsonPath('data.config_set', true)->assertJsonMissingPath('data.config');
         $this->getJson('/api/shop/payment_methods/999')->assertStatus(404);
         $this->putJson("/api/shop/payment_methods/{$bank->id}", [
-            'name' => 'Transfer', 'price' => 1, 'variable_symbol_type' => 'none', 'code' => 'hacked', 'provider' => 'evil', 'config' => ['iban' => 'CZ1'],
-        ])->assertOk()->assertJsonPath('data.name', 'Transfer')->assertJsonPath('data.code', 'bank_transfer')->assertJsonPath('data.provider', 'manual')->assertJsonPath('data.config.iban', 'CZ1');
+            'name' => 'Transfer', 'price' => 0, 'variable_symbol_type' => 'none', 'code' => 'hacked', 'provider' => 'evil', 'config' => ['iban' => 'CZ1'],
+        ])->assertOk()->assertJsonPath('data.name', 'Transfer')->assertJsonPath('data.code', 'bank_transfer')->assertJsonPath('data.provider', 'manual')->assertJsonMissingPath('data.config');
+        $this->assertSame(['iban' => 'CZ1'], $bank->fresh()->config);
         $this->assertShopLog('update', 'Updated payment method: Transfer');
         $this->putJson("/api/shop/payment_methods/{$bank->id}", ['name' => 'X'])->assertStatus(422)->assertJsonValidationErrors(['price', 'variable_symbol_type']);
         $this->putJson('/api/shop/payment_methods/999', ['name' => 'X', 'price' => 0, 'variable_symbol_type' => 'none'])->assertStatus(404);
@@ -171,5 +174,83 @@ class DeliveryPaymentMethodTest extends TestCase
 
         $this->failOn('shop_payment_methods', 'UPDATE');
         $this->putJson("/api/shop/payment_methods/{$bank->id}", ['name' => 'Y', 'price' => 0, 'variable_symbol_type' => 'none'])->assertStatus(500)->assertJson(['message' => 'Update failed.']);
+    }
+
+    /**
+     * @description SECURITY (shop audit 2026-12-24, S-01, S-02): the secret keys of a gateway are
+     *   nowhere readable - encrypted in the table, not in the answers, not in the shop log and not
+     *   in the history of the record; both only note that the settings changed. A save without the
+     *   settings keeps them.
+     * @input PUT config {publishable: pk_live, nested: {api_key: sk_live_123}}; PUT without config; PUT config null.
+     * @output config_set false for empty keys; the model has the settings all the time; raw column, answers, shop_logs and core_record_history
+     *   without "sk_live_123" and "pk_live"; the log row masks config; the history has config hidden; config_set true.
+     */
+    public function test_gateway_keys_are_never_readable(): void
+    {
+        $this->signIn($this->userWith(['shop-payment-methods-view', 'shop-payment-methods-update']));
+        $method = $this->paymentMethod(['config' => ['secret_key' => null, 'mode' => 'sandbox']]);
+        $this->getJson("/api/shop/payment_methods/{$method->id}")->assertJsonPath('data.config_set', false);
+        $config = ['publishable' => 'pk_live', 'nested' => ['api_key' => 'sk_live_123']];
+        $put = fn (array $data) => $this->putJson("/api/shop/payment_methods/{$method->id}", ['name' => 'Card', 'price' => 0, 'variable_symbol_type' => 'none'] + $data)->assertOk();
+
+        $answers = $put(['config' => $config])->assertJsonPath('data.config_set', true)->getContent();
+        $changes = collect(ShopLog::latest('id')->first()->context_data);
+        $this->assertSame('[masked]', $changes['config']);
+        $this->assertSame(['[masked]', '[masked]'], $changes['changes'][0]['changes']['config']);
+
+        $answers .= $put([])->getContent() . $put(['config' => null])->getContent() . $this->getJson('/api/shop/payment_methods')->getContent();
+        $this->assertSame($config, $method->fresh()->config);
+
+        $stored = json_encode([DB::table('shop_payment_methods')->get(), DB::table('shop_logs')->get(), DB::table('core_record_history')->get()]);
+        foreach (['sk_live_123', 'pk_live'] as $secret) {
+            $this->assertStringNotContainsString($secret, $answers);
+            $this->assertStringNotContainsString($secret, $stored);
+        }
+        $this->assertStringContainsString('config', json_encode(DB::table('core_record_history')->get()));
+    }
+
+    /**
+     * @description The migration encrypts the settings stored so far and gives them back on rollback.
+     * @input Raw settings {"key":"abc"}, '{}' and a value already encrypted; up() twice, down().
+     * @output Readable by the model, not in the raw column; null; unchanged; JSON again.
+     */
+    public function test_migration_encrypts_stored_settings(): void
+    {
+        [$a, $b, $c] = [$this->paymentMethod(['code' => 'a']), $this->paymentMethod(['code' => 'b']), $this->paymentMethod(['code' => 'c', 'config' => ['x' => 1]])];
+        $raw = fn ($method) => DB::table('shop_payment_methods')->where('id', $method->id)->value('config');
+        DB::table('shop_payment_methods')->where('id', $a->id)->update(['config' => '{"key":"abc"}']);
+        DB::table('shop_payment_methods')->where('id', $b->id)->update(['config' => '{}']);
+        $encrypted = $raw($c);
+
+        $migration = require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000001_encrypt_shop_payment_config.php');
+        $migration->up();
+        $migration->up();
+        $this->assertStringNotContainsString('abc', $raw($a));
+        $this->assertSame([['key' => 'abc'], null, ['x' => 1]], [$a->fresh()->config, $b->fresh()->config, $c->fresh()->config]);
+        $this->assertSame($encrypted, $raw($c));
+
+        $migration->down();
+        $this->assertSame(['{"key":"abc"}', '{}', '{"x":1}'], [$raw($a), $raw($b), $raw($c)]);
+    }
+
+    /**
+     * @description IBAN and SWIFT / BIC of a bank transfer (customers send money there): saved without
+     *   spaces in upper case, a wrong check digit or code is refused; empty values clear them.
+     * @input PUT "cz65 0800 0000 1920 0014 5399" / "gibaczpx"; IBAN with the last digit changed; "CZ65"; SWIFT "GIBA"; empty.
+     * @output CZ6508000000192000145399 / GIBACZPX; 422 ×3; null / null.
+     */
+    public function test_iban_and_swift(): void
+    {
+        $this->signIn($this->userWith(['shop-payment-methods-update']));
+        $method = $this->paymentMethod();
+        $put = fn (array $data) => $this->putJson("/api/shop/payment_methods/{$method->id}", ['name' => 'SEPA', 'price' => 0, 'variable_symbol_type' => 'none'] + $data);
+
+        $put(['bank_iban' => 'cz65 0800 0000 1920 0014 5399', 'bank_swift_bic' => 'gibaczpx'])->assertOk()
+            ->assertJsonPath('data.bank_iban', 'CZ6508000000192000145399')->assertJsonPath('data.bank_swift_bic', 'GIBACZPX');
+        foreach (['CZ6508000000192000145398', 'CZ65', '<b>'] as $wrong) {
+            $put(['bank_iban' => $wrong])->assertStatus(422)->assertJsonValidationErrors(['bank_iban']);
+        }
+        $put(['bank_swift_bic' => 'GIBA'])->assertStatus(422)->assertJsonValidationErrors(['bank_swift_bic']);
+        $put(['bank_iban' => ' ', 'bank_swift_bic' => ''])->assertOk()->assertJsonPath('data.bank_iban', null)->assertJsonPath('data.bank_swift_bic', null);
     }
 }

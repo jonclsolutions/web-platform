@@ -62,7 +62,7 @@ class ShopOrderConfirmation extends Mailable
     {
         $order = $this->order->loadMissing(['items', 'paymentMethod', 'shippingMethod', 'coupon']);
         $lang = $order->lang;
-        $money = fn ($amount) => ShopOrderEmailTemplate::money($amount, $lang);
+        $money = fn ($amount) => ShopOrderEmailTemplate::money($amount, $lang, $order->currency);
         $contact = $order->contact();
         // Terms in the language of the order (`/cs/tos`, `/en/tos`).
         $tosUrl = PublicUrl::to('/tos', $lang ?: null);
@@ -74,6 +74,8 @@ class ShopOrderConfirmation extends Mailable
                 'order'   => $order,
                 'contact' => $contact,
                 'tosUrl'  => $tosUrl,
+                // The online withdrawal with the number filled in (no personal data in the address).
+                'withdrawalUrl' => PublicUrl::to('/shop/withdrawal', $lang ?: null) . '?order=' . rawurlencode((string) $order->order_number),
                 // Where to pay a bank transfer (empty for other methods / without an account).
                 'paymentDetails' => $order->paymentMethod ? $order->paymentMethod->paymentDetails($order) : [],
                 'items'   => $order->items->map(fn ($item) => [
@@ -86,8 +88,12 @@ class ShopOrderConfirmation extends Mailable
                     'subtotal' => $money($order->total_amount),
                     'discount' => (float) $order->discount_amount > 0 ? '−' . $money($order->discount_amount) : null,
                     'shipping' => $money($order->shipping_amount),
+                    'fee'      => (float) $order->payment_fee > 0 ? $money($order->payment_fee) : null,
                     'total'    => $money($order->final_amount),
-                    'vat'      => $money($order->tax_amount),
+                    // One row per VAT rate ("21 %" => amount); without VAT the single 0 % row.
+                    'vat'      => collect($order->vatByRate())->mapWithKeys(fn (array $row) => [
+                        str_replace('.', $lang === null || $lang === 'cz' ? ',' : '.', (string) $row['rate']) . "\u{00A0}%" => $money($row['vat']),
+                    ])->all(),
                 ],
             ]),
         );

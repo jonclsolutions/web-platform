@@ -14,6 +14,8 @@ namespace App\Apps\Shop\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Support\CurrencyPrices;
 use App\Models\Concerns\HasAuthorship;
 use App\Models\Concerns\HasHistory;
 
@@ -23,6 +25,9 @@ use App\Models\Concerns\HasHistory;
 class ShopShippingMethod extends Model
 {
     use SoftDeletes, HasAuthorship, HasHistory;
+
+    /** @description `shipping_type` of the pickup in the store of the shop. */
+    public const STORE_PICKUP = 'store';
 
     /**
      * @var array<int, string> The attributes that are mass assignable.
@@ -45,6 +50,7 @@ class ShopShippingMethod extends Model
         'sort_order',
         'allows_cod',
         'cod_price',
+        'currency_prices',
     ];
 
     /**
@@ -62,6 +68,7 @@ class ShopShippingMethod extends Model
         'delivery_days_max' => 'integer',
         'allows_cod' => 'boolean',
         'cod_price' => 'decimal:2',
+        'currency_prices' => CurrencyPrices::class,
     ];
 
     /**
@@ -71,6 +78,63 @@ class ShopShippingMethod extends Model
     public function isHardcoded(): bool
     {
         return in_array($this->code, ['local_pickup', 'closest_carrier']);
+    }
+
+    /**
+     * @description An amount of the method in a currency; what is free in EUR is free everywhere.
+     * @param string $field base_price, cod_price or free_shipping_threshold.
+     * @param string $currency Currency code.
+     * @return float|null Null = not filled in for the currency.
+     */
+    public function amountIn(string $field, string $currency): ?float
+    {
+        $base = (float) $this->{$field};
+        if ($currency === Currencies::BASE || $base <= 0) {
+            return $base;
+        }
+        $amount = $this->currency_prices[$currency][$field] ?? null;
+
+        return $amount === null ? null : (float) $amount;
+    }
+
+    /**
+     * @description Whether the method has its price in the currency (otherwise it is not offered in it).
+     * @param string $currency Currency code.
+     * @return bool
+     */
+    public function availableIn(string $currency): bool
+    {
+        return $this->amountIn('base_price', $currency) !== null;
+    }
+
+    /**
+     * @description Price of the shipping for the given goods: free from the threshold up (0 / not filled in = never).
+     * @param float $goods Price of the goods after the discount.
+     * @param string $currency Currency of the order.
+     * @return float
+     */
+    public function priceFor(float $goods, string $currency = Currencies::BASE): float
+    {
+        $threshold = (float) $this->amountIn('free_shipping_threshold', $currency);
+
+        return $threshold > 0 && $goods >= $threshold ? 0.0 : (float) $this->amountIn('base_price', $currency);
+    }
+
+    /**
+     * @description Whether an order may be sent this way and paid that way: cash on delivery only
+     *   with a carrier that collects it (and has its fee in the currency), cash only when the goods are
+     *   picked up in the store.
+     * @param ShopPaymentMethod $payment Payment method.
+     * @param string $currency Currency of the order.
+     * @return bool
+     */
+    public function allowsPayment(ShopPaymentMethod $payment, string $currency = Currencies::BASE): bool
+    {
+        return match ($payment->code) {
+            ShopPaymentMethod::CASH_ON_DELIVERY => $this->allows_cod && $this->amountIn('cod_price', $currency) !== null,
+            ShopPaymentMethod::CASH             => $this->shipping_type === self::STORE_PICKUP,
+            default                             => true,
+        };
     }
 
     /**

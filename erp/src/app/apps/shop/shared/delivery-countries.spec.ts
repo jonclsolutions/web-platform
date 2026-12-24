@@ -13,25 +13,26 @@ import { DELIVERY_COUNTRIES, countryName, countryOptions, isValidPostalCode } fr
 
 describe('delivery-countries', () => {
   /**
-   * @description The list matches the API (EU 27 + CH, GB, IS, LI, NO), codes only once.
+   * @description The list matches the API (EU 27), codes only once.
    * @input DELIVERY_COUNTRIES.
-   * @output 32 unique two-letter codes containing CZ, SK, CH, NO.
+   * @output 27 unique two-letter codes with CZ and SK, without CH and NO.
    */
   it('lists the delivery countries of the API', () => {
-    expect(DELIVERY_COUNTRIES.length).toBe(32);
-    expect(new Set(DELIVERY_COUNTRIES).size).toBe(32);
+    expect(DELIVERY_COUNTRIES.length).toBe(27);
+    expect(new Set(DELIVERY_COUNTRIES).size).toBe(27);
     expect(DELIVERY_COUNTRIES.every(code => /^[A-Z]{2}$/.test(code))).toBeTrue();
-    expect(['CZ', 'SK', 'CH', 'NO'].every(code => DELIVERY_COUNTRIES.includes(code))).toBeTrue();
+    expect(['CZ', 'SK', 'CH', 'NO'].map(code => DELIVERY_COUNTRIES.includes(code))).toEqual([true, true, false, false]);
   });
 
   /**
    * @description Names in the language of the application ('cz' = Czech); other values unchanged.
-   * @input CZ / DE in cz and en; legacy "Czechia"; null.
-   * @output Česko, Německo, Czechia, Germany; "Czechia"; ''.
+   * @input CZ / DE in cz and en; CH of an older order; legacy "Czechia"; null.
+   * @output Česko, Německo, Czechia, Germany; Švýcarsko; "Czechia"; ''.
    */
   it('names a country in a language', () => {
     expect([countryName('CZ', 'cz'), countryName('DE', 'cz')]).toEqual(['Česko', 'Německo']);
     expect([countryName('CZ', 'en'), countryName('DE', 'en')]).toEqual(['Czechia', 'Germany']);
+    expect(countryName('CH', 'cz')).toBe('Švýcarsko');
     expect(countryName('Czechia', 'cz')).toBe('Czechia');
     expect(countryName(null, 'cz')).toBe('');
   });

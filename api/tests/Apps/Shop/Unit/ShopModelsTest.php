@@ -33,22 +33,27 @@ class ShopModelsTest extends TestCase
     use ShopFixtures;
 
     /**
-     * @description A coupon is valid only when active, inside its dates, not used up and the
-     *   order reaches the minimum.
-     * @input Coupons: plain; inactive; future; expired; used up (2/2); unlimited (max 0); minimum 100.
-     * @output true; false; false; false; false; true; false for 50 / true for 100.
+     * @description Why a coupon cannot be used: inactive or deleted, outside its dates, used up, below the
+     *   minimum, no goods it applies to.
+     * @input Coupons: plain; inactive; trashed; future; expired; used up (2/2); unlimited (max 0); minimum 100 with
+     *   goods 50 / 100 / unknown; discountable goods 0.
+     * @output null; invalid ×2; not_started; expired; used_up; null; min_amount / null / null; other_goods.
      */
-    public function test_coupon_is_valid(): void
+    public function test_coupon_refusal(): void
     {
-        $this->assertTrue($this->coupon(['code' => 'A'])->isValid());
-        $this->assertFalse($this->coupon(['code' => 'B', 'is_active' => false])->isValid());
-        $this->assertFalse($this->coupon(['code' => 'C', 'valid_from' => now()->addHour()])->isValid());
-        $this->assertFalse($this->coupon(['code' => 'D', 'valid_until' => now()->subHour()])->isValid());
-        $this->assertFalse($this->coupon(['code' => 'E', 'max_usage' => 2, 'usage_count' => 2])->isValid());
-        $this->assertTrue($this->coupon(['code' => 'F', 'max_usage' => 0, 'usage_count' => 9, 'valid_from' => now()->subDay(), 'valid_until' => now()->addDay()])->isValid());
+        $why = fn (array $attributes, ?float $goods = null, ?float $discountable = null) => $this->coupon($attributes)->refusal($goods, $discountable);
+        $this->assertNull($why(['code' => 'A']));
+        $this->assertSame('invalid', $why(['code' => 'B', 'is_active' => false]));
+        $trashed = $this->coupon(['code' => 'T']);
+        $trashed->delete();
+        $this->assertSame('invalid', $trashed->refusal());
+        $this->assertSame('not_started', $why(['code' => 'C', 'valid_from' => now()->addDays(2)]));
+        $this->assertSame('expired', $why(['code' => 'D', 'valid_until' => now()->subDays(2)]));
+        $this->assertSame('used_up', $why(['code' => 'E', 'max_usage' => 2, 'usage_count' => 2]));
+        $this->assertNull($why(['code' => 'F', 'max_usage' => 0, 'usage_count' => 9, 'valid_from' => now()->subDay(), 'valid_until' => now()->addDay()]));
         $minimum = $this->coupon(['code' => 'G', 'min_order_amount' => 100]);
-        $this->assertFalse($minimum->isValid(50));
-        $this->assertTrue($minimum->isValid(100));
+        $this->assertSame(['min_amount', null, null], [$minimum->refusal(50), $minimum->refusal(100), $minimum->refusal()]);
+        $this->assertSame('other_goods', $why(['code' => 'H'], 50, 0));
     }
 
     /**

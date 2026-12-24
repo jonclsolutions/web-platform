@@ -38,7 +38,7 @@ describe('ShopFooterComponent', () => {
    * @description Site data with {year}, links and payment icons; a translation reload repeats
    *   the links; without translations nothing is built.
    * @input social links; translations with footer.copyright_text '© {year} Shop'; translations null.
-   * @output copyrightText '© <year> Shop'; social [fb]; nav [Home, navigation.faq_full]; legal [legal.terms_of_service, Privacy]; icons /storage/card.svg, /storage/cash.svg.
+   * @output copyrightText '© <year> Shop'; social [fb]; nav [Home, navigation.faq_full]; legal [legal.withdrawal, legal.terms_of_service, Privacy]; icons /storage/card.svg, /storage/cash.svg.
    */
   it('builds the footer from site data and translations', () => {
     requiresApps('web');
@@ -48,7 +48,8 @@ describe('ShopFooterComponent', () => {
     expect(footer.copyrightText).toBe(`© ${new Date().getFullYear()} Shop`);
     expect(footer.socialLinks.length).toBe(1);
     expect(footer.footerNavLinks.map(l => [l.route, l.text])).toEqual([['/home', 'Home'], ['/faq', 'navigation.faq_full']]);
-    expect(footer.footerLegalLinks.map(l => l.text)).toEqual(['legal.terms_of_service', 'Privacy', 'legal.cookies_policy']);
+    expect(footer.footerLegalLinks.map(l => l.text)).toEqual(['legal.withdrawal', 'legal.terms_of_service', 'Privacy', 'legal.cookies_policy']);
+    expect(footer.footerLegalLinks[0].route).toBe('/shop/withdrawal');
     expect(footer.paymentMethods).toEqual([{ name: 'Card', icon: '/storage/card.svg' }, { name: 'Cash', icon: '/storage/cash.svg' }]);
     expect(footer.getStorageUrl('x.png')).toBe('/storage/x.png');
     fixture.detectChanges();

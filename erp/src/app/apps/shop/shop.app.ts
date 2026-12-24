@@ -40,6 +40,7 @@ export const SHOP_APP: AppManifest = {
       key: 'shop-transactions', labelKey: 'nav_group_transactions',
       items: [
         { path: 'orders', permission: 'shop-orders-view', labelKey: 'nav_orders', keywords: ['objednávky', 'nákupy', 'faktury', 'stav objednávky', 'orders', 'purchases', 'invoices'], icon: 'credit-card' },
+        { path: 'withdrawals', permission: 'shop-orders-view', labelKey: 'nav_withdrawals', keywords: ['odstoupení od smlouvy', 'vrácení zboží', 'vrácení peněz', 'reklamace', 'withdrawal', 'returns', 'refund'], icon: 'file-lines' },
         { path: 'coupons', permission: 'shop-coupons-view', labelKey: 'nav_coupons', keywords: ['slevy', 'kupóny', 'slevové kódy', 'akce', 'coupons', 'discounts', 'vouchers'], icon: 'check-square' },
       ],
     },
@@ -54,6 +55,7 @@ export const SHOP_APP: AppManifest = {
       items: [
         { path: 'shipping-methods', permission: 'shop-shipping-methods-view', labelKey: 'nav_shipping_methods', keywords: ['doprava', 'doručení', 'dopravci', 'poštovné', 'shipping', 'delivery', 'carriers'], icon: 'truck' },
         { path: 'payment-methods', permission: 'shop-payment-methods-view', labelKey: 'nav_payment_methods', keywords: ['platby', 'platební metody', 'převod', 'karta', 'dobírka', 'payments', 'payment methods'], icon: 'dollar' },
+        { path: 'sales-settings', permission: 'shop-sales-settings-view', labelKey: 'nav_sales_settings', keywords: ['měny', 'měna', 'nastavení prodeje', 'koruny', 'eura', 'dph', 'oss', 'vat', 'currencies', 'currency', 'sale settings'], icon: 'settings' },
       ],
     },
     {

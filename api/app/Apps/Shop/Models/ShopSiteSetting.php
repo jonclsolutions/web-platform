@@ -41,6 +41,12 @@ class ShopSiteSetting extends Model
         // Footer of the public pages: the copyright line shown (migration 2026_11_30_000000).
         'show_footer_copyright',
         'maintenance_message',
+        // Currencies the customers may choose and the one they see first (Currencies).
+        'currencies',
+        'default_currency',
+        // VAT of the country of the customer and its rates (CountryVat).
+        'oss_enabled',
+        'vat_rates',
         // Unpaid bank-transfer orders (UnpaidOrders, audit B-04): days after the order, 0 = off.
         'unpaid_reminder_days',
         'unpaid_cancel_days',
@@ -59,6 +65,9 @@ class ShopSiteSetting extends Model
     protected $casts = [
         'is_shop_active' => 'boolean',
         'show_footer_copyright' => 'boolean',
+        'currencies' => 'array',
+        'oss_enabled' => 'boolean',
+        'vat_rates' => 'array',
         'unpaid_reminder_days' => 'integer',
         'unpaid_cancel_days' => 'integer',
         'unpaid_orders_from' => 'datetime',

@@ -7,30 +7,34 @@
  * @description Manages the multi-step checkout process including form validation, coupon application, and final order submission.
  * @dependencies
  * - CartService: Provides reactive access to cart items and clearing operations.
- * - ShopPublicService: Handles shipping/payment methods, coupon validation, and order submission.
+ * - ShopPublicService: shipping / payment methods, the price of the cart (quote) and the order.
  * - AlertDialogService: Provides user feedback for submission or validation errors.
  * - CaptchaComponent: invisible bot protection of the order (Turnstile + honeypot) - the API guards
  *   the checkout like every public form (PublicFormGuard).
  */
 
-import { Component, OnInit, ViewChild, signal, computed } from '@angular/core';
-import { switchMap } from 'rxjs';
+import { Component, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, of, switchMap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { CartService } from '../components/services/cart.service';
+import { CartItem, CartService } from '../components/services/cart.service';
+import { CurrencyService } from '../components/services/currency.service';
 import { ShopPublicService } from '../components/services/public-data.service';
+import { CartQuote, QuoteRequest } from '../components/interfaces/cart-quote.interface';
 import { ShippingMethod } from '../components/interfaces/shipping-method.interface';
 import { PaymentMethod } from '../components/interfaces/payment-method.interface';
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { CaptchaComponent } from '../../../../shared/components/captcha/captcha.component';
 import { publicFormErrorKey } from '../../../../shared/utils/public-form-errors';
+import { roundCents } from '../../shared/order-totals';
 import { DELIVERY_COUNTRIES, countryOptions, isValidPostalCode } from '../../shared/delivery-countries';
 
 /**
  * @description Component for handling the e-shop checkout flow.
  * @usage Orchestrates form entry, data validation, pricing summaries, and final API order creation.
- * @note Implements strict financial isolation using EUR as the base currency for all calculations and order submissions.
+ * @note Every amount comes from the API (quote), calculated by the same code as the order - the page counts nothing.
  */
 @Component({
   selector: 'app-checkout',
@@ -49,11 +53,19 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   orderNumber = signal<string | null>(null);
 
   couponCode = '';
+  /** Code sent with the quote and the order (null = none). */
+  appliedCode = signal<string | null>(null);
+  /** Message under the coupon field. */
   couponStatus = signal<string | null>(null);
 
+  /** Price of the cart from the API - every amount on the page (null = not loaded yet). */
+  quote = signal<CartQuote | null>(null);
+  /** loading = a newer price is on its way (the shown one may be old), error = it could not be loaded. */
+  quoteState = signal<'loading' | 'ready' | 'error'>('loading');
+  private readonly quoteRequests = new Subject<void>();
+  private readonly currencies = inject(CurrencyService);
+
   shippingMethods = signal<ShippingMethod[]>([]);
-  /** Delivery country (ISO code, U-02) - the shipping methods offered depend on it. */
-  selectedCountry = signal('CZ');
   /** Countries some active shipping method delivers to (a method without countries: everywhere). */
   deliveryCountries = computed(() => {
     const codes = new Set<string>();
@@ -62,12 +74,17 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     }
     return DELIVERY_COUNTRIES.filter(code => codes.has(code));
   });
-  /** Shipping methods delivering to the selected country. */
-  visibleShippingMethods = computed(() => this.shippingMethods()
-    .filter(method => !method.countries?.length || method.countries.includes(this.selectedCountry())));
+  /** Offered shipping methods (country of the delivery) with their prices for this cart. */
+  visibleShippingMethods = computed(() => (this.quote()?.shipping_methods ?? []).flatMap(offer => {
+    const method = this.shippingMethods().find(m => m.id === offer.id);
+    return method ? [{ ...method, price: offer.price, missing: offer.missing_to_free }] : [];
+  }));
   paymentMethods = signal<PaymentMethod[]>([]);
-  appliedCoupon = signal<any | null>(null);
-  selectedShippingPrice = signal(0);
+  /** Payment methods that go with the chosen shipping, with their fees. */
+  visiblePaymentMethods = computed(() => (this.quote()?.payment_methods ?? []).flatMap(offer => {
+    const method = this.paymentMethods().find(m => m.id === offer.id);
+    return method ? [{ ...method, fee: offer.fee }] : [];
+  }));
 
   formData = {
     email: '',
@@ -85,6 +102,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     country: 'CZ',
     shippingMethodId: null as number | null,
     paymentMethodId: null as number | null,
+    /** Pickup point of the carrier (only for a method that needs one). */
+    pickupPoint: '',
     notes: null as string | null,
     agreeToTerms: false
   };
@@ -100,6 +119,7 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     country: '',
     shippingMethodId: '',
     paymentMethodId: '',
+    pickupPoint: '',
     company: '',
     ico: '',
     dic: '',
@@ -109,68 +129,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
 
   formSubmitted = false;
 
-  /**
-   * @description Computes the financial summary of the cart, including VAT breakdowns and discounts.
-   * @note Ensures all calculations strictly follow EUR pricing rules derived from the cart service.
-   * @returns An object containing totals, VAT breakdowns, and the final payment amount.
-   */
-  orderSummary = computed(() => {
-    const cartItems = this.cartService.cartItems() || [];
-
-    const productsTotal = cartItems.reduce((acc, item) => {
-      const priceEur = item.prices?.price_eur_with_vat ?? item.unit_price ?? 0;
-      return acc + (Number(priceEur) * Number(item.quantity || 0));
-    }, 0);
-
-    const coupon = this.appliedCoupon();
-
-    let discount = 0;
-    if (coupon) {
-      if (coupon.discount_type === 'percent') {
-        discount = (productsTotal * Number(coupon.discount_value || 0)) / 100;
-      } else {
-        discount = Number(coupon.discount_value || 0);
-      }
-    }
-    const discountAmount = Math.min(discount, productsTotal);
-    const discountFactor = productsTotal > 0 ? (productsTotal - discountAmount) / productsTotal : 1;
-
-    let totalBaseAfterDiscount = 0;
-    const vatBreakdown: { [key: number]: { amount: number; baseAmount: number } } = {};
-
-    cartItems.forEach(item => {
-      const itemUnitPrice = Number(item.prices?.price_eur_with_vat ?? item.unit_price ?? 0);
-      const itemQuantity = Number(item.quantity || 0);
-      const itemVatRate = Number(item.prices?.vat_rate ?? item.vat_rate ?? 21);
-
-      const lineTotalAfterDiscount = (itemQuantity * itemUnitPrice) * discountFactor;
-      const itemVat = lineTotalAfterDiscount * (itemVatRate / (100 + itemVatRate));
-      const itemBase = lineTotalAfterDiscount - itemVat;
-
-      totalBaseAfterDiscount += itemBase;
-      if (!vatBreakdown[itemVatRate]) {
-        vatBreakdown[itemVatRate] = { amount: 0, baseAmount: 0 };
-      }
-      vatBreakdown[itemVatRate].amount += itemVat;
-      vatBreakdown[itemVatRate].baseAmount += itemBase;
-    });
-
-    const shippingAmount = Number(this.selectedShippingPrice() || 0);
-    const finalAmount = Math.max(0, (productsTotal - discountAmount) + shippingAmount);
-
-    return {
-      productsTotal,
-      discountAmount,
-      shippingAmount,
-      baseAmount: totalBaseAfterDiscount,
-      vatGroups: Object.keys(vatBreakdown).map(rate => ({
-        rate: Number(rate),
-        amount: vatBreakdown[Number(rate)].amount,
-        baseAmount: vatBreakdown[Number(rate)].baseAmount
-      })),
-      finalAmount
-    };
-  });
+  /** Price that changed - of the goods since they were put into the cart, or the total since it was shown; the text stands above the order button. */
+  priceChange = signal<{ from: number; to: number; goods?: boolean } | null>(null);
 
   constructor(
     public cartService: CartService,
@@ -179,16 +139,114 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     private alertDialogService: AlertDialogService
   ) {
     super();
+    this.quoteRequests.pipe(
+      switchMap(() => this.shopPublicService.getQuote(this.quoteRequest()).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed()
+    ).subscribe(quote => this.takeQuote(quote));
+    // Another currency: other prices, methods and fees.
+    let first = true;
+    effect(() => {
+      this.currencies.chosen();
+      if (!first && this.currentStep() !== 5) untracked(() => this.refreshQuote());
+      first = false;
+    });
   }
 
   override ngOnInit(): void {
     super.ngOnInit();
     if (this.cartService.cartCount() === 0) {
-      this.router.navigate(['/cart']);
+      this.router.navigate(['/shop/cart']);
       return;
     }
     this.loadShippingMethods();
     this.loadPaymentMethods();
+  }
+
+  /** @description Asks the API for the price of the cart; only the newest answer counts. */
+  refreshQuote(): void {
+    this.quoteState.set('loading');
+    this.quoteRequests.next();
+  }
+
+  /** @description The cart and the choices of the buyer to be priced. */
+  private quoteRequest(): QuoteRequest {
+    return {
+      items: this.cartService.cartItems().map(item => ({
+        product_id: Number(item.product_id), product_variant_id: item.product_variant_id ? Number(item.product_variant_id) : null, quantity: Number(item.quantity)
+      })),
+      country: this.formData.country || null,
+      shipping_method_id: this.formData.shippingMethodId,
+      payment_method_id: this.formData.paymentMethodId,
+      coupon_code: this.appliedCode(),
+      currency: this.currencies.chosen()
+    };
+  }
+
+  /**
+   * @description Takes over a price from the API: the offered methods it is for, the prices of now into the
+   *   cart (a difference from the prices the buyer saw there is said) and the coupon.
+   * @param quote The answer, null = it could not be loaded.
+   */
+  private takeQuote(quote: CartQuote | null): void {
+    if (!quote) {
+      this.quoteState.set('error');
+      return;
+    }
+    const before = roundCents(this.cartService.subtotal());
+    const sameCurrency = this.cartService.currency() === quote.currency;
+    this.cartService.applyPrices(quote.lines, quote.currency);
+    const now = roundCents(this.cartService.subtotal());
+    if (sameCurrency && before !== now && !this.priceChange()) this.priceChange.set({ from: before, to: now, goods: true });
+
+    this.formData.shippingMethodId = quote.shipping_method_id;
+    this.formData.paymentMethodId = quote.payment_method_id;
+    this.quote.set(quote);
+    this.quoteState.set('ready');
+    if (quote.coupon) this.takeCoupon(quote.coupon);
+    if (this.formData.shippingMethodId) this.errors['shippingMethodId'] = '';
+    if (this.formData.paymentMethodId) this.errors['paymentMethodId'] = '';
+    if (!this.needsPickupPoint()) this.errors['pickupPoint'] = '';
+  }
+
+  /**
+   * @description Message of the coupon; a coupon that does not apply is taken off the order.
+   * @param coupon Coupon of the quote.
+   */
+  private takeCoupon(coupon: NonNullable<CartQuote['coupon']>): void {
+    if (!coupon.problem) {
+      this.couponStatus.set((this.t?.coupon_applied ?? '').replace('{code}', coupon.code));
+      return;
+    }
+    const reason = (this.t?.coupon_problems?.[coupon.problem] ?? this.t?.coupon_invalid ?? '').replace('{amount}', this.formatPrice(coupon.min_order_amount ?? 0));
+    this.couponStatus.set((this.t?.coupon_error ?? '').replace('{message}', reason));
+    this.appliedCode.set(null);
+  }
+
+  /** @description Whether the chosen shipping method needs a pickup point of the carrier. */
+  needsPickupPoint(): boolean {
+    return !!this.shippingMethods().find(m => m.id === this.formData.shippingMethodId)?.requires_pickup_point;
+  }
+
+  /** @description Why a line of the cart cannot be ordered ('' = it can). */
+  lineProblem(item: CartItem): string {
+    const line = this.quote()?.lines.find(l => l.product_id === Number(item.product_id) && Number(l.product_variant_id ?? 0) === Number(item.product_variant_id ?? 0));
+    return line?.problem ? this.t?.line_problems?.[line.problem] ?? line.problem : '';
+  }
+
+  /** @description Whether every line of the cart can be ordered. */
+  canOrder(): boolean {
+    return !this.quote()?.lines.some(line => line.problem);
+  }
+
+  /**
+   * @description Delivery time of a shipping method ("1–3"), '' when it is not filled in.
+   * @param method Shipping method.
+   */
+  deliveryDays(method: ShippingMethod): string {
+    const { delivery_days_min: min, delivery_days_max: max } = method;
+    const days = [min, max].filter((day): day is number => typeof day === 'number');
+    if (!days.length) return '';
+    return (this.t?.delivery_days ?? '').replace('{days}', [...new Set(days)].join('–'));
   }
 
   /**
@@ -207,43 +265,26 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   }
 
   /**
-   * @description Fetches available payment options and selects the default.
+   * @description Fetches the names and icons of the payment methods (which of them are offered says the quote).
    */
   loadPaymentMethods(): void {
     this.shopPublicService.getPaymentMethods().subscribe({
       next: (response) => {
-        const payments = response ?? [];
-        this.paymentMethods.set(payments);
-        if (payments.length > 0) {
-          this.selectPaymentMethod(payments[0].id);
-        }
+        this.paymentMethods.set(response ?? []);
       },
       error: (e) => console.error('Error loading payment methods:', e)
     });
   }
 
   /**
-   * @description Updates selected shipping method and updates calculation state.
-   * @param id The method identifier.
-   */
-  /**
-   * @description Changes the delivery country: keeps the chosen shipping method when it delivers
-   *   there, otherwise takes the first one that does (none = no method, the step says so); the
-   *   postal code is checked again for the shape of the country.
+   * @description Changes the delivery country and asks for the offered methods and prices (the chosen
+   *   shipping method stays when it delivers there, otherwise the API takes the first one that does);
+   *   the postal code is checked again for the shape of the country.
    * @param code ISO code of the country ('' = none available).
    */
   selectCountry(code: string): void {
     this.formData.country = code;
-    this.selectedCountry.set(code);
-    const methods = this.visibleShippingMethods();
-    if (!methods.some(method => method.id === this.formData.shippingMethodId)) {
-      if (methods.length) {
-        this.selectShippingMethod(methods[0].id);
-      } else {
-        this.formData.shippingMethodId = null;
-        this.selectedShippingPrice.set(0);
-      }
-    }
+    this.refreshQuote();
     if (this.formData.postalCode) this.validateField('postalCode');
     this.validateField('country');
   }
@@ -253,20 +294,24 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     return countryOptions(this.deliveryCountries(), this.localizationService.getCurrentLanguage());
   }
 
+  /**
+   * @description Chooses a shipping method - its price, the payments that go with it and the total follow.
+   * @param id The method identifier.
+   */
   selectShippingMethod(id: number): void {
     this.formData.shippingMethodId = id;
-    const method = this.shippingMethods().find(m => m.id === id);
-    this.selectedShippingPrice.set(method?.base_price || 0);
     this.validateField('shippingMethodId');
+    this.refreshQuote();
   }
 
   /**
-   * @description Updates selected payment method.
+   * @description Chooses a payment method (it may have a fee).
    * @param id The method identifier.
    */
   selectPaymentMethod(id: number): void {
     this.formData.paymentMethodId = id;
     this.validateField('paymentMethodId');
+    this.refreshQuote();
   }
 
   /**
@@ -357,6 +402,10 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
         this.errors['paymentMethodId'] = !this.formData.paymentMethodId ? this.t?.errors?.payment_required : '';
         break;
 
+      case 'pickupPoint':
+        this.errors['pickupPoint'] = this.needsPickupPoint() && !this.formData.pickupPoint.trim() ? this.t?.errors?.pickup_point_required : '';
+        break;
+
       case 'agreeToTerms':
         this.errors['agreeToTerms'] = !this.formData.agreeToTerms ? this.t?.errors?.terms_required : '';
         break;
@@ -423,28 +472,27 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       this.formData.country &&
       this.formData.shippingMethodId &&
       this.formData.paymentMethodId &&
+      (!this.needsPickupPoint() || !!this.formData.pickupPoint.trim()) &&
       this.formData.agreeToTerms &&
       (!this.formData.isCompany || (!!this.formData.company?.trim() && !!this.normalizedId(this.formData.ico)))
     );
   }
 
-  /**
-   * @description Validates the coupon code via API and updates the applied coupon state.
-   */
+  /** @description Tries the typed coupon - the quote says whether it applies and why not. */
   applyCoupon(): void {
-    if (!this.couponCode.trim()) return;
+    const code = this.couponCode.trim();
+    if (!code) return;
+    this.couponStatus.set(null);
+    this.appliedCode.set(code);
+    this.refreshQuote();
+  }
 
-    this.shopPublicService.validateCoupon(this.couponCode, this.orderSummary().productsTotal).subscribe({
-      next: (response) => {
-        this.appliedCoupon.set(response.coupon);
-        this.couponStatus.set(this.t?.coupon_applied?.replace('{code}', response.coupon.code));
-      },
-      error: (e) => {
-        // Translated reason only - the API text is English (finding #53).
-        this.couponStatus.set(this.t?.coupon_error?.replace('{message}', (e?.status === 429 ? this.t?.coupon_too_many : this.t?.coupon_invalid) ?? ''));
-        this.appliedCoupon.set(null);
-      }
-    });
+  /** @description Takes the coupon off the order, another one can be typed. */
+  removeCoupon(): void {
+    this.couponCode = '';
+    this.couponStatus.set(null);
+    this.appliedCode.set(null);
+    this.refreshQuote();
   }
 
   /**
@@ -459,28 +507,16 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       return;
     }
 
-    // A cart line without a valid EUR price cannot be ordered: translated alert instead of the
-    // former uncaught Czech `throw` (finding #44). The API prices the order itself anyway.
-    const items = this.cartService.cartItems() || [];
-    const unpriced = items.find(item => !((item.prices?.price_eur_with_vat ?? item.unit_price) > 0));
-    if (unpriced) {
-      this.alertDialogService.open(this.t?.alerts?.error_title, (this.t?.alerts?.price_invalid_message ?? '').replace('{product}', unpriced.product_name), 'danger');
+    // The order is for the total on the screen - without it (or with a line that cannot be ordered) nothing is sent.
+    const quote = this.quote();
+    if (!quote || this.quoteState() !== 'ready') return;
+    if (!this.canOrder()) {
+      this.alertDialogService.open(this.t?.alerts?.stock_title, this.t?.alerts?.stock_message, 'danger');
       return;
     }
 
     this.isProcessing.set(true);
-
-    const formattedItems = items.map(item => {
-      const confirmedEurPrice = item.prices?.price_eur_with_vat ?? item.unit_price;
-
-      return {
-        product_id: Number(item.product_id || item.id),
-        product_variant_id: item.product_variant_id ? Number(item.product_variant_id) : null,
-        quantity: Number(item.quantity),
-        unit_price: Number(confirmedEurPrice),
-        vat_rate: item.prices?.vat_rate ? Number(item.prices.vat_rate) : (item.vat_rate ? Number(item.vat_rate) : 21)
-      };
-    });
+    this.priceChange.set(null);
 
     const payload = {
       email: this.formData.email,
@@ -497,15 +533,16 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       country: this.formData.country,
       payment_method_id: Number(this.formData.paymentMethodId),
       shipping_method_id: Number(this.formData.shippingMethodId),
-      coupon_code: this.appliedCoupon()?.code || null,
-      currency: 'EUR',
-      total_amount: Number(this.orderSummary().finalAmount),
+      pickup_point: this.needsPickupPoint() ? this.formData.pickupPoint.trim() : null,
+      coupon_code: this.appliedCode(),
+      currency: quote.currency,
+      total_amount: quote.totals.final_amount,
       notes: this.formData.notes?.trim() || null,
       // Language of the storefront - the confirmation e-mail of the order is sent in it.
       lang: this.localizationService.getCurrentLanguage(),
       // Consent with the terms and conditions - the API stores it with the order (time + wording).
       terms_accepted: this.formData.agreeToTerms,
-      items: formattedItems
+      items: this.quoteRequest().items
     };
 
     // The token of the background captcha check (usually ready already) and the honeypot value
@@ -530,6 +567,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
             this.alertDialogService.open(this.t?.alerts?.error_title, guard === 'captcha'
               ? (this.t?.alerts?.captcha_failed ?? this.t?.alerts?.order_failed_message)
               : (this.t?.alerts?.email_limit ?? this.t?.alerts?.too_many_requests), 'danger');
+          } else if (e?.status === 409 && e.error?.error_code === 'SHOP_PRICE_CHANGED') {
+            this.showChangedPrice(quote.totals.final_amount, e.error.totals.final_amount);
           } else if (e.status === 422 && e.error?.errors) {
             const backendErrors = e.error.errors;
             Object.keys(backendErrors).forEach(key => {
@@ -554,11 +593,35 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       });
   }
 
+  /**
+   * @description The price changed since the total was shown and nothing was ordered: says both totals
+   *   and loads the prices of now, so the summary shows them for the next click.
+   * @param from Total the buyer ordered for.
+   * @param to Total of now.
+   */
+  private showChangedPrice(from: number, to: number): void {
+    this.priceChange.set({ from, to });
+    this.alertDialogService.open(this.t?.alerts?.price_changed_title, this.priceChangeText(), 'warning');
+    this.refreshQuote();
+  }
+
+  /** @description A VAT rate in the language of the page ("25,5"). */
+  rateText(rate: number): string {
+    return rate.toLocaleString(this.localizationService.getCurrentLanguage() === 'cz' ? 'cs-CZ' : 'en-GB');
+  }
+
+  /** @description Text of the changed total with both amounts ('' = nothing changed). */
+  priceChangeText(): string {
+    const change = this.priceChange();
+    if (!change) return '';
+    return ((change.goods ? this.t?.alerts?.goods_price_changed : this.t?.alerts?.price_changed_message) ?? '').replace('{from}', this.formatPrice(change.from)).replace('{to}', this.formatPrice(change.to));
+  }
+
   finishCheckout(): void {
     this.router.navigate(['/shop']);
   }
 
   formatPrice(price: number): string {
-    return this.formatEur(price);
+    return this.formatMoney(price, this.quote()?.currency ?? this.cartService.currency());
   }
 }

@@ -47,6 +47,10 @@
                   "text": "The register of product suppliers."
                 },
                 {
+                  "title": "Sale settings",
+                  "text": "Currencies and VAT by the country of the customer."
+                },
+                {
                   "title": "Discount coupons",
                   "text": "Discount codes and their conditions."
                 },
@@ -175,7 +179,7 @@
             },
             {
               "type": "text",
-              "content": "The amounts are in euros (the prices of the e-shop are kept in EUR), rounded to whole euros - in the chart and in the tooltip too. For Canceled and returned a rise is red."
+              "content": "Revenue and the average order are in the main currency of the e-shop (Sale settings), rounded to whole amounts. Sales in another currency have a node of their own (e.g. Revenue in CZK) - currencies are not added together. For Canceled and returned an increase is red."
             },
             {
               "type": "alert",
@@ -323,13 +327,13 @@
                   "active": false
                 },
                 {
-                  "label": "Pricing (EUR)",
-                  "text": "Selling price incl. VAT (required, greater than 0) and the purchase price (for your records; the customer does not see it).",
+                  "label": "Pricing",
+                  "text": "Selling price in EUR incl. VAT (required, greater than 0), the VAT rate (%) and the purchase price (for your records; the customer does not see it). The price without VAT is calculated. The currencies switched on in the Sale settings have fields of their own - you fill in the price by hand, without it the product is not sold in that currency.",
                   "active": false
                 },
                 {
                   "label": "Stock",
-                  "text": "Warning threshold (pcs) - when stock drops to this value, the product appears in Low stock and in the calendar. For a product with variants the stock is calculated automatically as the sum of the variants.",
+                  "text": "Stock (pcs) - how many pieces should be in stock (only for a product without variants). The difference from the number you opened the product with is saved, so pieces sold meanwhile are neither lost nor returned. Warning threshold (pcs) - when stock drops to this value, the product appears in Low stock and in the calendar. For a product with variants the stock is calculated automatically as the sum of the variants.",
                   "active": false
                 },
                 {
@@ -384,7 +388,7 @@
                 },
                 {
                   "label": "Stock (pcs)",
-                  "text": "Pieces of the variant. The product stock is the sum of the variants.",
+                  "text": "How many pieces of the variant should be in stock. For a saved variant the difference from the number at opening is saved - pieces sold meanwhile are subtracted. The product stock is the sum of the variants.",
                   "active": false
                 },
                 {
@@ -411,7 +415,7 @@
                 "The Images button at the bottom left of the product window opens the image editor.",
                 "Add product image adds a row: choose the File (JPG, PNG or WebP up to 5 MB; any other file is refused and a stored image gets the extension of its real content), fill in the Alt text (a description of the image for blind users and search engines) and the Sort order.",
                 "Mark the primary image - it is the main preview of the product in the catalogue.",
-                "Save images saves the changes. Delete an image with the bin icon."
+                "Save saves the changes - the alt text, the order and the primary image also without uploading the file again. Delete an image with the bin icon."
               ]
             }
           ]
@@ -425,8 +429,8 @@
               "items": [
                 "An order takes the goods out of stock right when it is created.",
                 "Canceling or returning an order puts the pieces back; reopening takes them out again.",
-                "Deleting an order that was not canceled or returned puts the pieces back.",
-                "A customer cannot order more pieces than are in stock - the checkout says the goods were sold out in the meantime."
+                "Deleting an order for good puts the pieces back only when the order has not been sent yet.",
+                "More pieces than are in stock cannot be ordered, neither at the checkout nor in the administration - the stock never goes below zero."
               ]
             }
           ]
@@ -605,7 +609,7 @@
                 },
                 {
                   "label": "Check",
-                  "text": "The system checks that the order is not sent by a bot (an invisible check, as on the website forms), the prices against the catalogue, the validity of the coupon and the availability of the goods. It accepts at most 3 orders per hour and 10 per day for one e-mail address - the customer sends another order later.",
+                  "text": "The system checks that the order is not sent by a bot (an invisible check, as on the website forms), the prices against the catalogue, the validity of the coupon and the availability of the goods. When a price changed since the goods were put into the cart, no order is created: the customer sees the old and the new total and has to confirm it again. It accepts at most 3 orders per hour and 10 per day for one e-mail address - the customer sends another order later.",
                   "active": false
                 },
                 {
@@ -682,7 +686,7 @@
                 },
                 {
                   "title": "Order items",
-                  "text": "Product / variant, number of pieces, unit price, VAT and total; the summary of goods, shipping, VAT, discount and the total to pay."
+                  "text": "Product / variant, number of pieces, unit price, VAT and total; the summary of goods, shipping, VAT, discount and the total to pay. For an order with the VAT of another country the summary of the details has the row VAT of the country."
                 }
               ]
             },
@@ -763,6 +767,11 @@
                   "active": true
                 },
                 {
+                  "label": "Currency",
+                  "text": "You choose the currency only for a new order (the ones switched on are offered); the prices of goods, shipping and the coupon are loaded in it. A finished order keeps its currency.",
+                  "active": false
+                },
+                {
                   "label": "Basic details & contact",
                   "text": "E-mail, phone, company, company ID, VAT ID, first and last name, payment and shipping method.",
                   "active": false
@@ -779,7 +788,7 @@
                 },
                 {
                   "label": "Order items",
-                  "text": "Product variant, quantity and unit price (incl. VAT). Add item adds a row, the bin icon removes an item.",
+                  "text": "Product (for a product with variants its variant), quantity and unit price (incl. VAT) - the price and VAT are filled in from the catalogue, you can change the price. Add item adds a row, the bin icon removes an item. The product of a saved item cannot be changed: remove it and add a new one.",
                   "active": false
                 },
                 {
@@ -794,7 +803,7 @@
                 },
                 {
                   "label": "Save order",
-                  "text": "Saves the changes; stock is adjusted according to the changes of items and status.",
+                  "text": "Saves the changes; stock is adjusted according to the changes of items and status. When there are not enough pieces in stock, the change is not saved and the system says how many are left.",
                   "active": false
                 }
               ]
@@ -804,7 +813,8 @@
               "ordered": false,
               "items": [
                 "The coupon of an existing order cannot be changed.",
-                "The saved total = goods - discount + the base shipping price. The fee of the payment method is not added to the saved total yet, even though the summary of the form shows it."
+                "The agreed price holds: changing the status, the address or the note does not change the amounts, even when the shipping costs more today or the coupon is no longer valid. After a change of the items the discount follows the rule of the time of the order; the shipping price and the fee are read again only for another shipping or payment method.",
+                "The total = goods - discount + shipping + payment fee. The discount is never higher than the price of the goods it applies to. The amounts in the form are calculated by the system the same way as when saving, including the VAT by rate - the shipping and the fee are split between the rates by the price of the goods."
               ]
             }
           ]
@@ -852,7 +862,7 @@
                 },
                 {
                   "title": "Right of withdrawal",
-                  "text": "The text about the consumer's right to withdraw from the contract within 14 days - it is mandatory, do not remove it."
+                  "text": "The text about the consumer's right to withdraw from the contract within 14 days - it is mandatory, do not remove it. The link to the online withdrawal is below it. The part Confirmation of a withdrawal from the contract holds the texts of the e-mail the customer gets after withdrawing."
                 },
                 {
                   "title": "Link to the terms and conditions",
@@ -904,7 +914,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Delete moves an order to the trash and puts the goods back into stock (unless it was canceled or returned). Orders are accounting documents - delete only ones created by mistake. Orders are not deleted automatically, not even by retention."
+              "content": "Delete moves an order to the trash; its pieces stay taken out so it can be restored. Deleting it for good puts back only the pieces of an order that has not been sent yet (Received, Confirmed, Processing) - the goods of a shipped or delivered order are gone. Orders are accounting documents - delete only ones created by mistake. Orders are not deleted automatically, not even by retention."
             }
           ]
         },
@@ -942,6 +952,123 @@
               "ordered": false,
               "items": [
                 "Waiting for you: E-shop orders to process - orders pending, confirmed or being processed. A click opens the order list filtered to them."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-withdrawals": {
+      "navLabel": "Withdrawals",
+      "header": "Withdrawals from the contract",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Here you see the withdrawals from the contract that customers sent online on the e-shop page Withdraw from the contract, and settle them."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The money must be refunded within 14 days of the withdrawal (column Refund by). You may wait with the refund until the customer hands over the goods or proves they were sent."
+            }
+          ]
+        },
+        {
+          "heading": "01. How a withdrawal is created",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Link",
+                  "text": "Withdraw from the contract is in the footer of every e-shop page and in the order confirmation (there with the number filled in). It works during maintenance of the e-shop too - the law wants the option available for the whole period.",
+                  "active": true
+                },
+                {
+                  "label": "Form",
+                  "text": "The customer fills in the order number, the name and the e-mail and chooses the whole order or writes which goods are returned. No reason is asked for - the customer does not have to give one.",
+                  "active": false
+                },
+                {
+                  "label": "Confirmation",
+                  "text": "The customer checks the text and sends it with Confirm the withdrawal. An e-mail with the text of the withdrawal and the date and time of sending arrives at once. Edit the texts of the e-mail in E-shop orders → Actions → Edit order e-mails.",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. The list",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Columns: Sent (date and time), Order number, Name, Order found, Refund by and Status. The newest are on top. Filter by the status, order number, name, e-mail and the day of sending."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Order found = No means that the number and the e-mail belong to no order - the customer may have made a typing error or used another e-mail. The withdrawal is valid all the same: look the order up or contact the customer. The e-shop does not tell them itself, so nobody can find out who bought what."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "03. Settling",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Click the row to open the withdrawal. Check that the customer has the right to it (a consumer, 14 days from receiving the goods, exceptions such as custom-made goods).",
+                "Accept the goods and refund the money the way the customer paid, including the price of the cheapest shipping offered.",
+                "In the order set the status Returned (the pieces go back to stock) and the payment Refunded. It does not happen by itself - you have to check the goods first.",
+                "Here switch the status to Settled and write into the internal note how you settled it. The customer does not see the note."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "What the customer sent cannot be changed - it is the proof for both sides. The form of the order warns about the withdrawal too. An order with a withdrawal gets no payment reminder and is not cancelled automatically."
+            }
+          ]
+        },
+        {
+          "heading": "04. Personal data",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Settled withdrawals are deleted automatically 3 years after settling (Core → Data retention, the period can be changed), open ones stay. Anonymising a customer deletes the settled withdrawals of his orders."
+            }
+          ]
+        },
+        {
+          "heading": "05. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "shop-orders-view"
+                },
+                {
+                  "title": "Settling",
+                  "text": "shop-orders-update"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "06. In the calendar",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Waiting for you: Withdrawals from the contract to settle. A click opens the list with only them."
               ]
             }
           ]
@@ -1097,11 +1224,15 @@
                 },
                 {
                   "title": "Delivery countries",
-                  "text": "Tick the countries the shipping delivers to (the EU countries and Switzerland, the United Kingdom, Iceland, Liechtenstein, Norway); at least one is required. Checkout offers only the countries some active shipping delivers to and, for the chosen country, only the shipping methods delivering there. Shipping from before the countries delivers to Czechia."
+                  "text": "Tick the countries the shipping delivers to (EU countries); at least one is required. Checkout offers only the countries some active shipping delivers to and, for the chosen country, only the shipping methods delivering there. Shipping from before the countries delivers to Czechia."
                 },
                 {
                   "title": "Base price (EUR)",
                   "text": "The shipping price the customer pays."
+                },
+                {
+                  "title": "Prices in other currencies",
+                  "text": "For every currency switched on (Sale settings) its own base price, surcharge for cash on delivery and free shipping from. Without a base price the shipping is not offered in that currency."
                 },
                 {
                   "title": "Sort order",
@@ -1115,7 +1246,7 @@
             },
             {
               "type": "text",
-              "content": "The other data - Supports cash on delivery?, COD surcharge, Free shipping from, Max. weight, Requires a pickup point?, Delivery min / max (days) and Tracking URL - are for your records. The e-shop does not use them yet for the price or at checkout: the customer always pays the base shipping price."
+              "content": "Free shipping from: from this price of the goods (after the discount) the shipping is free and the checkout shows the customer what is missing to it; empty or 0 = never. Supports cash on delivery?: only with Yes the checkout offers cash on delivery for this shipping, the COD surcharge is added to the price. Requires a pickup point?: the customer has to write the branch of the carrier, you find it in the order and in the e-mail. The customer sees Delivery min / max (days) at the shipping in the checkout. Only the type Pickup in the store allows a payment in cash. Max. weight and Tracking URL are only for your records so far."
             }
           ]
         },
@@ -1196,23 +1327,27 @@
                   "text": "Only active methods are offered."
                 },
                 {
-                  "title": "Account number, Bank code, Variable symbol",
-                  "text": "Details for a bank transfer; the variable symbol can be the order number, the customer's phone or none."
+                  "title": "Account number, Bank code, IBAN, SWIFT / BIC, Variable symbol",
+                  "text": "Details for a bank transfer. Customers outside the Czech Republic pay to the IBAN - fill it in (with or without spaces, the system checks its check digits). The variable symbol can be the order number, the customer's phone or none."
                 },
                 {
                   "title": "Fee (EUR)",
-                  "text": "The fee of the method."
+                  "text": "It is added to the price of the order. Allowed only for cash on delivery and cash - the law forbids a fee for a card, a wallet or a transfer. For cash on delivery the surcharge of the carrier from Shipping methods is added to it."
                 },
                 {
-                  "title": "Gateway configuration (JSON)",
-                  "text": "Technical settings of the payment gateway - filled in only by a developer."
+                  "title": "Only for currencies and the fee in other currencies",
+                  "text": "Tick the currencies the payment is offered for (none = all). The fee has its own field for every currency switched on; a payment with a fee in EUR and none in the currency is not offered in it."
+                },
+                {
+                  "title": "Gateway keys filled in",
+                  "text": "Only in the details: Yes when the method has stored keys of the payment gateway. The keys themselves are never shown in the administration, in the log or in the history and are encrypted in the database; a developer enters them when connecting the gateway."
                 }
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "The payment fee is not added to the order price yet. The payment details of a bank transfer (account number and bank code, IBAN, SWIFT / BIC and the variable symbol) are sent to the customer in the order confirmation e-mail and in the payment reminder - so fill in at least the account number or the IBAN. A variable symbol from the phone is its digits (with a country code only the last 9)."
+              "content": "Which payments the checkout offers depends on the shipping: cash only for a pickup in the store, cash on delivery only for a shipping that supports it, the others always. The payment details of a bank transfer (account number and bank code, IBAN, SWIFT / BIC and the variable symbol) are sent to the customer in the order confirmation e-mail and in the payment reminder - so fill in at least the account number or the IBAN. A variable symbol from the phone is its digits (with a country code only the last 9)."
             }
           ]
         },
@@ -1229,6 +1364,117 @@
                 {
                   "title": "Editing",
                   "text": "shop-payment-methods-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-sales-settings": {
+      "navLabel": "Sale settings",
+      "header": "Sale settings",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Here you choose the currencies customers can buy in and whose VAT is charged for sales to the other EU countries."
+            }
+          ]
+        },
+        {
+          "heading": "01. Currencies",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Tick the currencies you want to offer (EUR, CZK, PLN, HUF, RON, SEK, DKK). At least one must stay.",
+                "Choose the currency the customer sees first.",
+                "Save. A choice of the currency appears in the header of the e-shop - only when there is more than one. The choice of the customer is remembered in their browser."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "You fill in the prices in every currency by hand, nothing is converted by an exchange rate. Before you switch a currency on, fill in the prices of products, shipping and the fee of cash on delivery - what has no price in it is not offered to the customer in that currency."
+            }
+          ]
+        },
+        {
+          "heading": "02. Where to fill in the prices",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Products",
+                  "text": "The price in the currency at the product and its variants. A variant without its own price has the price of the product. A product without a price is not shown in the catalogue in that currency."
+                },
+                {
+                  "title": "Shipping methods",
+                  "text": "Base price, surcharge for cash on delivery and free shipping from. Shipping without a base price is not offered in the currency."
+                },
+                {
+                  "title": "Payment methods",
+                  "text": "The fee of cash on delivery. You can also set the currencies a payment is for - e.g. a transfer to a euro account only for EUR."
+                },
+                {
+                  "title": "Discount coupons",
+                  "text": "Fixed discount and minimum order. A coupon with a fixed discount and no amount in the currency is not valid in it, a percentage is valid in all of them."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The price in EUR stays required even when the e-shop does not offer EUR. The fields of the other currencies appear in the forms once you tick the currency. Switching a currency off does not delete its prices, and finished orders keep their currency."
+            }
+          ]
+        },
+        {
+          "heading": "03. VAT by country (OSS)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The e-shop delivers only to the 27 EU countries. While the sales of goods to consumers in the other countries do not exceed EUR 10,000 without VAT this year or last year, you may charge the Czech VAT. Above the limit the VAT of the country of the delivery applies and is paid through the OSS scheme (One Stop Shop) - you register at the tax office."
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Watch the overview of the sales to the other EU countries on this page. Sales outside the e-shop count into the limit too, you do not see them here. Over the limit in EUR the overview turns orange; convert the amounts in other currencies yourself.",
+                "After the registration in OSS tick Charge the VAT of the country of the customer.",
+                "Fill in the reduced rates. The standard ones are filled in (as of December 2026). The columns say which rate the goods have in Czechia: 21, 12 or 0 %. An empty field = the standard rate of the country.",
+                "Save. New orders get the rates of the country of the delivery; a pickup in the shop keeps the Czech VAT."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The customer pays the same price in every country, only the VAT in it changes. A change of the settings does not change the rates of finished orders; only a change of the country of the delivery in the order does."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The e-shop does not handle a sale to a company with a VAT number of another EU country (without VAT, the buyer pays the tax) - it charges VAT as to a consumer. Solve such an order with your accountant. Rates in the countries change, check them once a year."
+            }
+          ]
+        },
+        {
+          "heading": "04. Who can do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "shop-sales-settings-view"
+                },
+                {
+                  "title": "Change the settings",
+                  "text": "shop-sales-settings-update"
                 }
               ]
             }
@@ -1363,7 +1609,7 @@
                 },
                 {
                   "label": "Discount type and value",
-                  "text": "Percentage (%) or Fixed amount (EUR).",
+                  "text": "Percentage (%, at most 100) or Fixed amount (EUR). The discount never exceeds the price of the goods - it does not pay the shipping. Fill in the amount in the other switched on currencies apart - without it a fixed discount is not valid in that currency.",
                   "active": false
                 },
                 {
@@ -1396,7 +1642,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "The option Applies to (Everything, Products, Categories) is for your records only so far - the discount is always calculated from the whole value of goods in the order."
+              "content": "Applies to: Everything = a discount on all goods. For Products and Categories tick the goods the coupon applies to (categories include their subcategories) - the discount is then calculated only from them and a customer without such goods cannot use the coupon. The minimum order value counts all goods in the cart."
             }
           ]
         },
@@ -1536,6 +1782,11 @@
             {
               "type": "text",
               "content": "It works the same as the Website texts page (Web application) - the chapters Translations and Page titles there describe every step. Except: the e-shop has no editor of the texts right on the pages yet - its texts are edited in the table only. Here only what is different for the e-shop."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Do not change the text of the order button at the checkout (Order with obligation to pay) to another one, such as Complete order or Buy - the law requires it to be clear that the order obliges to pay. In other languages use the legal wording of the country, in German for example Zahlungspflichtig bestellen."
             }
           ]
         },
@@ -1569,7 +1820,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Titles in the browser tab and in search results for the pages Product catalog, Product detail, Cart, Checkout, E-shop maintenance and Page not found (404), separately in every language (recommended up to 60 characters)."
+              "content": "Titles in the browser tab and in search results for the pages Product catalog, Product detail, Cart, Checkout, Withdrawal from the contract, E-shop maintenance and Page not found (404), separately in every language (recommended up to 60 characters)."
             }
           ]
         },

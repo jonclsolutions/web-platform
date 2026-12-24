@@ -5,7 +5,7 @@
  * @author JS
  * @created 2026
  * @description Unit tests of ShopPublicService (storefront API): query building for products,
- *   the no_pagination lists, product detail, coupon validation, order creation and the
+ *   the no_pagination lists, product detail, price of the cart, order creation and the
  *   translated error messages (network, 404, 422 with / without API message, 500, other).
  * @dependencies
  * - HttpTestingController; LocalizationService stub (getText returns the key).
@@ -36,10 +36,10 @@ describe('ShopPublicService', () => {
 
   /**
    * @description Product list sends only non-empty filters and returns the page `{data, meta}`;
-   *   lists use no_pagination; detail, coupon and order go to their endpoints; everything but the
+   *   lists use no_pagination; detail, quote and order go to their endpoints; everything but the
    *   page returns the payload (`data`) of the envelope (finding #6).
-   * @input getProducts({page 2, search '', category_id null, x undefined, sort 'price'}); lists; detail 'mug'; coupon; order.
-   * @output ?page=2&sort=price (page kept); ?no_pagination=true ×3 (lists); /products/mug {id 1}; POST coupons/validate {code, order_amount} → payload; POST create-order → payload.
+   * @input getProducts({page 2, search '', category_id null, x undefined, sort 'price'}); lists; detail 'mug'; quote; order.
+   * @output ?page=2&sort=price (page kept); ?no_pagination=true ×3 (lists); /products/mug {id 1}; POST checkout/quote → the price; POST create-order → payload.
    */
   it('calls the storefront endpoints', () => {
     let page: any;
@@ -63,16 +63,30 @@ describe('ShopPublicService', () => {
     http.expectOne(`${API}/products/mug`).flush({ data: { id: 1 } });
     expect(detail).toEqual({ id: 1 });
 
-    let valid: any; let created: any;
-    service.validateCoupon('SAVE', 100).subscribe(r => (valid = r));
-    const coupon = http.expectOne(`${API}/coupons/validate`);
-    expect(coupon.request.body).toEqual({ code: 'SAVE', order_amount: 100 });
-    coupon.flush({ data: { is_valid: true } });
+    let quote: any; let created: any;
+    service.getQuote({ items: [], coupon_code: 'SAVE' }).subscribe(r => (quote = r));
+    const priced = http.expectOne(`${environment.base_api_url}/shop/checkout/quote`);
+    expect(priced.request.body).toEqual({ items: [], coupon_code: 'SAVE' });
+    priced.flush({ data: { lines: [] } });
     service.createOrder({ a: 1 }).subscribe(r => (created = r));
     const order = http.expectOne(`${environment.base_api_url}/shop/checkout/create-order`);
     expect(order.request.method).toBe('POST');
     order.flush({ data: { order_number: 'O-1' } });
-    expect([valid, created]).toEqual([{ is_valid: true }, { order_number: 'O-1' }]);
+    expect([quote, created]).toEqual([{ lines: [] }, { order_number: 'O-1' }]);
+  });
+
+  /**
+   * @description The withdrawal from the contract is sent as it is and the receipt is unwrapped.
+   * @input  sendWithdrawal({ order_number: 'O-1' }); answer { data: { submitted_at, order_number } }
+   * @output POST shop/public/withdrawals with the body; the receipt
+   */
+  it('sends a withdrawal', () => {
+    let receipt: any;
+    service.sendWithdrawal({ order_number: 'O-1' }).subscribe(r => (receipt = r));
+    const request = http.expectOne(`${API}/withdrawals`);
+    expect([request.request.method, request.request.body]).toEqual(['POST', { order_number: 'O-1' }]);
+    request.flush({ data: { submitted_at: '2026-12-24T10:00:00Z', order_number: 'O-1' } });
+    expect(receipt).toEqual({ submitted_at: '2026-12-24T10:00:00Z', order_number: 'O-1' });
   });
 
   /**

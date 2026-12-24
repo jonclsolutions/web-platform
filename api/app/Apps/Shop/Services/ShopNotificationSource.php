@@ -21,6 +21,7 @@ namespace App\Apps\Shop\Services;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopSiteSetting;
+use App\Apps\Shop\Models\ShopWithdrawal;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Http\Controllers\Api\TranslationController;
 use App\Services\Notifications\NotificationContext;
@@ -36,6 +37,7 @@ final class ShopNotificationSource implements NotificationSource
         $kinds = [];
         if ($context->can('shop-orders-view')) {
             $kinds[] = $context->created('shop_orders', '/admin/shop/orders', ShopOrder::query());
+            $kinds[] = $context->created('shop_withdrawals', '/admin/shop/withdrawals', ShopWithdrawal::query());
         }
         if ($context->can('shop-products-view')) {
             $kinds[] = $context->created('shop_low_stock', '/admin/shop/products', ShopProduct::where('is_active', true)

@@ -21,12 +21,16 @@ use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Shop\Models\ShopLog;
 use App\Http\Controllers\Api\TranslationController;
 use App\Support\I18n\I18nText;
+use App\Apps\Shop\Services\SalesAbroad;
+use App\Apps\Shop\Support\CountryVat;
+use App\Apps\Shop\Support\Currencies;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Support\Auth\PasswordGuard;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 
 /**
  * @description Controller responsible for e-shop-wide maintenance status settings.
@@ -47,7 +51,7 @@ class ShopSiteSettingController extends Controller
     private const LABEL_LIMIT = 200;
     private const WITHDRAWAL_LIMIT = 1500;
     /** @description Labels that are texts of their own (line breaks kept, WITHDRAWAL_LIMIT). */
-    private const LONG_LABELS = ['withdrawal_info', 'reminder_intro', 'canceled_intro'];
+    private const LONG_LABELS = ['withdrawal_info', 'reminder_intro', 'canceled_intro', 'withdrawal_intro', 'withdrawal_statement'];
     /** @description Highest deadline of the unpaid orders in days (the column is a tiny integer). */
     private const UNPAID_DAYS_MAX = 60;
 
@@ -80,7 +84,59 @@ class ShopSiteSettingController extends Controller
         return $this->respond([
             'is_shop_active'      => (bool) ($settings->is_shop_active ?? true),
             'maintenance_message' => $settings->maintenance_message ?? null,
+            // Currencies the visitor may choose, the default one first.
+            'currencies'          => Currencies::shown(),
         ]);
+    }
+
+    /**
+     * @description Settings of the sale: currencies the customers may choose and the one they see first, VAT by the country
+     *   of the customer with its rates, and the sales to the other EU countries against the yearly limit.
+     * @return JsonResponse 200 {currencies, default_currency, supported_currencies, oss_enabled, vat_rates, sales_abroad}.
+     */
+    public function showSales(): JsonResponse
+    {
+        $shown = Currencies::shown();
+
+        return $this->respond([
+            'currencies'           => $shown,
+            'default_currency'     => $shown[0],
+            'supported_currencies' => Currencies::SUPPORTED,
+            'oss_enabled'          => (bool) ShopSiteSetting::first()?->oss_enabled,
+            'vat_rates'            => CountryVat::rates(),
+            'sales_abroad'         => SalesAbroad::overview(),
+        ]);
+    }
+
+    /**
+     * @description Saves the settings of the sale. Prices already filled in for a currency that is switched off stay
+     *   stored; orders keep their currency.
+     * @param Request $request {currencies (at least one), default_currency (one of them), oss_enabled?, vat_rates? (CountryVat::rules())}.
+     * @return JsonResponse 200 showSales() | 422.
+     */
+    public function updateSales(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'currencies'       => 'required|array|min:1',
+            'currencies.*'     => ['distinct', Rule::in(Currencies::SUPPORTED)],
+            'default_currency' => ['required', 'string', Rule::in((array) $request->input('currencies'))],
+            'oss_enabled'      => 'sometimes|boolean',
+            ...CountryVat::rules('vat_rates'),
+        ]);
+        $settings = ShopSiteSetting::first() ?? new ShopSiteSetting(['is_shop_active' => true]);
+        $settings->fill($validated)->save();
+        $this->logAction($request, ShopLog::class, 'update', 'Shop', 'Updated the settings of the sale: ' . implode(', ', $validated['currencies']) . ($settings->oss_enabled ? '; VAT by country' : ''), $settings->id, 'ShopSiteSetting');
+
+        return $this->showSales();
+    }
+
+    /**
+     * @description Currencies the forms of prices need (products, shipping, payments, coupons, orders).
+     * @return JsonResponse 200 {currencies}.
+     */
+    public function currencies(): JsonResponse
+    {
+        return $this->respond(['currencies' => Currencies::shown()]);
     }
 
     /**

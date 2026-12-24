@@ -1,0 +1,96 @@
+<!--
+    @file: withdrawals.component.html
+    @path: /src/app/apps/shop/admin/withdrawals/withdrawals.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page of the withdrawals from the contract: header with the actions, the filter panel, the
+        list and the popup of a withdrawal (what the consumer sent, state and internal note).
+    @dependencies: withdrawals.component.ts, SHARED_UI_BUILDERS
+-->
+
+<div class="withdrawals-container">
+  @if (errorMessage) {
+    <div class="error-banner">
+      ⚠️ {{ errorMessage }}
+    </div>
+  }
+
+  @if (!errorMessage) {
+    <div>
+      <app-page-header [title]="t('table_header')">
+        <app-action-menu-builder
+          [filterCount]="activeFilterCount" [filtersOpen]="isFilterVisible"
+          [configs]="toolbarButtons"
+          [triggerLabel]="t('toolbar_action_trigger')"
+          (actionTriggered)="handleToolbarAction($event)">
+        </app-action-menu-builder>
+      </app-page-header>
+      <div class="main-content-layout">
+        <div class="filter-side-panel" [class.active]="isFilterVisible">
+          <app-filter-form-builder
+            [filterColumns]="filterColumns"
+            [initialFilters]="filters"
+            (closed)="toggleFilters()"
+            (filtersApplied)="applyFilters($event)"
+            (filtersCleared)="clearFilters()">
+          </app-filter-form-builder>
+        </div>
+        <div class="table-and-pagination-container">
+          <app-table-builder [footer]="tablePager" #activeTable
+            [openOnRowClick]="true"
+            (rowOpened)="openRecord($event)"
+            [buttons]="buttons"
+            [data]="data"
+            [columns]="columns"
+            [currentFilters]="filters"
+            [detailsColumns]="detailsColumns"
+            [inputDefinitions]="formFields"
+            [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
+            (refreshRequested)="forceFullRefresh(filters)"
+            [isFullWidth]="isTableFullWidth"
+            [tableCaption]="tableCaption"
+            [apiEndpoint]="apiEndpoint"
+            (editFormOpened)="handleEditFormOpened($event)"
+            (viewDetailsOpened)="handleViewDetails($event)">
+          </app-table-builder>
+          <!-- Paging in the one-row footer of the table. -->
+          <ng-template #tablePager>
+            <app-pagination-buttons-builder layout="inline"
+              [currentPage]="currentPage"
+              [totalPages]="totalPages"
+              [totalItems]="totalItems"
+              [itemsPerPage]="itemsPerPage"
+              (pageChange)="handlePageChange($event)"
+              (itemsPerPageChange)="handleItemsPerPageChange($event)">
+            </app-pagination-buttons-builder>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+@if (showCreateForm) {
+  <app-form-builder #recordForm
+    [recordMode]="!!recordItem"
+    [detailColumns]="detailsColumns"
+    [recordActions]="recordActions"
+    (recordAction)="onRecordAction($event)"
+    [inputDefinitions]="formFields"
+    [formDataToEdit]="selectedItemForEdit"
+    (formSubmitted)="handleFormSubmitted($event)"
+    (formCanceled)="onCancelForm()">
+  </app-form-builder>
+}
+
+@if (showDetails) {
+  <app-details-builder
+    [recordActions]="recordActions"
+    (recordAction)="onRecordAction($event)"
+    [inputDefinitions]="formFields"
+    [itemDetailColumns]="detailsColumns"
+    [itemData]="selectedItemForDetails"
+    (closeDetails)="handleCloseDetails()">
+  </app-details-builder>
+}

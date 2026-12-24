@@ -119,8 +119,8 @@
   ffmpeg); soubor, který nejde projít, se odmítne. Veřejný disk (`media/`), náhodné názvy; neúspěšné
   uložení smaže své soubory a `storage:prune-orphans` odstraní soubory bez řádku `core_media`.
   Odmítnutí jsou 422 s `error_code` (`MEDIA_*`), který přeloží administrace.
-- **Auditní logy nikdy neobsahují tajemství**: `LogsActivity` z `context_data` zahodí každý klíč
-  odpovídající `password|token|secret` (i vnořený).
+- **Auditní logy nikdy neobsahují tajemství**: `LogsActivity` z `context_data` zahodí každý klíč,
+  který pojmenovává tajemství (`App\Support\Audit\Secrets` – hesla, tokeny, API a soukromé klíče; i vnořený).
 - **Ochrana veřejných formulářů před boty** (kontakt, objednávkový formulář, žádost o práci,
   rezervace) – pro návštěvníky neviditelná, nic se neklikne (`PublicFormGuard`, `CaptchaComponent`):
   - Cloudflare Turnstile v režimu `interaction-only` – kontroluje se na pozadí, widget se ukáže jen

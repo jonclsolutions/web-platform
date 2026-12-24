@@ -176,6 +176,8 @@ export class ShopFooterComponent implements OnInit, OnDestroy {
    */
   private loadFooterLegalLinks(): void {
     const legalLinkKeys = [
+      // Withdrawal from the contract: visible on every page (§ 1830a of the Czech Civil Code).
+      { route: '/shop/withdrawal', key: 'legal.withdrawal' },
       { route: '/shop/tos', key: 'legal.terms_of_service' },
       { route: '/shop/privacy-policy', key: 'legal.privacy_policy' },
       { route: '/shop/cookies-policy', key: 'legal.cookies_policy' }

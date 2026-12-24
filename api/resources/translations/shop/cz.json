@@ -6,11 +6,13 @@
     "legal": {
         "terms_of_service": "Obchodní podmínky",
         "privacy_policy": "Zásady ochrany osobních údajů",
-        "cookies_policy": "Zásady cookies"
+        "cookies_policy": "Zásady cookies",
+        "withdrawal": "Odstoupit od smlouvy"
     },
     "header": {
         "logo_alt": "Logo společnosti",
-        "cart_aria": "Nákupní košík"
+        "cart_aria": "Nákupní košík",
+        "currency_aria": "Měna"
     },
     "footer": {
         "address_label": "Adresa",
@@ -65,9 +67,9 @@
         "stock_unavailable": "○ Momentálně nedostupné",
         "variant_label": "Konfigurace:",
         "price_without_vat": "Bez DPH:",
+        "not_in_currency": "Ve zvolené měně toto zboží neprodáváme. Zvolte prosím nahoře jinou měnu.",
         "status_ready": "K odeslání",
         "status_sold_out": "Vyprodáno",
-        "shipping_note": "Expedujeme do 24h z centrálního skladu.",
         "quantity_label": "Počet kusů:",
         "max_quantity": "Max. dostupné množství",
         "add_to_cart": "🛒 PŘIDAT DO KOŠÍKU",
@@ -86,23 +88,24 @@
     },
     "cart": {
         "title": "Nákupní košík",
-        "empty_text": "Váš alokační prostor je prázdný.",
-        "empty_button": "Prohlížet terminál",
+        "empty_text": "Košík je zatím prázdný.",
+        "empty_button": "Prohlédnout nabídku",
         "per_unit": "\/ ks",
+        "not_in_currency": "Ve zvolené měně neprodáváme",
         "remove_button_title": "Odstranit",
-        "summary_title": "Rekapitulace transakce",
-        "subtotal_label": "Mezisoučet core:",
+        "summary_title": "Souhrn košíku",
+        "subtotal_label": "Zboží s DPH:",
         "without_vat_label": "Cena bez DPH:",
-        "total_label": "Celková cena košíku",
-        "checkout_button": "Zahájit checkout ⇾",
-        "back_button": "← Návrat do hlavní nabídky",
+        "total_label": "Celkem s DPH, bez dopravy",
+        "checkout_button": "Pokračovat k objednávce",
+        "back_button": "← Zpět do obchodu",
         "confirm_remove_title": "Odstranit z košíku",
         "confirm_remove_text": "Opravdu chcete odstranit tuto položku z košíku?",
         "confirm_remove_confirm": "Odstranit",
         "confirm_remove_cancel": "Ponechat"
     },
     "checkout": {
-        "title": "Zabezpečená pokladna",
+        "title": "Pokladna",
         "success": {
             "heading": "✓ Děkujeme za vaši objednávku!",
             "text": "Vaše objednávka byla úspěšně přijata a momentálně ji zpracováváme.",
@@ -130,17 +133,19 @@
             "ico": "IČO *",
             "dic": "DIČ",
             "notes": "Poznámka k objednávce",
-            "country": "Země *"
+            "country": "Země *",
+            "pickup_point": "Výdejní místo *"
         },
         "placeholders": {
             "email": "vas@email.cz",
             "phone": "+420 777 111 222",
             "first_name": "Jan",
             "last_name": "Novák",
-            "address": "Kybernetická 123",
+            "address": "Dlouhá 123",
             "city": "Praha",
             "postal_code": "110 00",
             "coupon": "Slevový kód",
+            "pickup_point": "Název nebo adresa pobočky dopravce",
             "ico": "12345678",
             "dic": "CZ12345678",
             "notes": "Např. kdy vás zastihneme nebo cokoli dalšího k objednávce"
@@ -148,11 +153,14 @@
         "summary": {
             "title": "Rekapitulace objednávky",
             "coupon_apply": "Použít",
+            "coupon_remove": "Odebrat",
             "subtotal": "Mezisoučet",
             "discount": "Sleva ({code})",
             "shipping": "Doprava",
             "shipping_pending": "Bude vypočtena",
+            "payment_fee": "Poplatek za platbu",
             "vat_base": "Cena bez DPH ({rate}%)",
+            "vat_amount": "DPH ({rate}%)",
             "total": "Celkem k úhradě"
         },
         "terms": {
@@ -162,12 +170,35 @@
             "privacy_link": "zásady ochrany osobních údajů",
             "suffix": ". *"
         },
-        "pay_button": "Dokončit objednávku — {amount}",
+        "pay_button": "Objednávka zavazující k platbě",
         "processing": "Zpracovávám objednávku...",
-        "security_note": "🔒 Zabezpečená 256-bit SSL pokladna",
+        "security_note": "🔒 Údaje odesíláme šifrovaně.",
         "coupon_applied": "✓ Kód aktivován: {code}",
         "coupon_error": "❌ {message}",
         "coupon_invalid": "Neplatný kód",
+        "coupon_problems": {
+            "invalid": "Neplatný kód.",
+            "not_started": "Kód zatím neplatí.",
+            "expired": "Platnost kódu už skončila.",
+            "used_up": "Kód už byl vyčerpán.",
+            "min_amount": "Kód platí od nákupu za {amount}.",
+            "other_goods": "Kód se na zboží v košíku nevztahuje.",
+            "other_currency": "Kód ve zvolené měně neplatí.",
+            "too_many": "Příliš mnoho pokusů. Zkuste to prosím za chvíli."
+        },
+        "line_problems": {
+            "unavailable": "Zboží už nenabízíme.",
+            "choose_variant": "Vyberte prosím variantu.",
+            "out_of_stock": "Tolik kusů už nemáme skladem.",
+            "no_price": "Ve zvolené měně zboží neprodáváme."
+        },
+        "edit_cart": "Upravit košík",
+        "free": "Zdarma",
+        "free_shipping_missing": "Do dopravy zdarma zbývá {amount}",
+        "delivery_days": "Doba doručení ve dnech: {days}",
+        "payment_none_for_shipping": "Pro zvolenou dopravu teď nemáme žádný způsob platby. Vyberte prosím jinou dopravu.",
+        "quote_failed": "Cenu objednávky se nepodařilo spočítat.",
+        "quote_retry": "Zkusit znovu",
         "errors": {
             "email_required": "E-mailová adresa je povinná.",
             "email_invalid": "Zadejte platný formát e-mailové adresy.",
@@ -185,6 +216,7 @@
             "postal_code_invalid": "Zadejte platné PSČ (např. 110 00 nebo 11000).",
             "shipping_required": "Vyberte způsob dopravy.",
             "payment_required": "Vyberte způsob platby.",
+            "pickup_point_required": "Napište, na kterém výdejním místě si zboží vyzvednete.",
             "terms_required": "Pro dokončení musíte souhlasit s obchodními podmínkami.",
             "invalid_value": "Zkontrolujte prosím tuto hodnotu.",
             "captcha_load": "Ověření, že nejste robot, se nepodařilo načíst. Obnovte prosím stránku, případně povolte obsah z challenges.cloudflare.com.",
@@ -201,15 +233,59 @@
             "stock_title": "Skladová zásoba",
             "error_title": "Chyba",
             "order_failed_message": "Objednávku se nepodařilo vytvořit. Zkuste to prosím znovu.",
-            "price_invalid_message": "Produkt „{product}“ nemá platnou cenu a nelze ho objednat. Odeberte ho prosím z košíku.",
+            "price_changed_title": "Cena se změnila",
+            "goods_price_changed": "Od vložení do košíku se změnila cena zboží: teď stojí {to} (původně {from}).",
+            "price_changed_message": "Cena se mezitím změnila. Nová celková částka je {to} (původně {from}). Zkontrolujte ji prosím a objednávku odešlete znovu.",
             "stock_message": "Některá položka košíku už není v požadovaném množství dostupná. Upravte prosím košík.",
             "order_rejected_message": "Objednávku nelze dokončit – některá položka už není dostupná nebo se změnila. Zkontrolujte prosím košík.",
             "too_many_requests": "Příliš mnoho pokusů. Zkuste to prosím za chvíli znovu.",
             "captcha_failed": "Ověření, že nejste robot, se nezdařilo nebo vypršelo. Odešlete prosím objednávku znovu.",
             "email_limit": "Na tuto e-mailovou adresu jsme v poslední době přijali už několik objednávek. Další můžete odeslat později, případně nás kontaktujte."
         },
-        "coupon_too_many": "Příliš mnoho pokusů o zadání kódu. Zkuste to prosím za chvíli.",
         "shipping_none_for_country": "Do zvolené země zatím nedoručujeme. Vyberte prosím jinou zemi."
+    },
+    "withdrawal": {
+        "title": "Odstoupení od smlouvy",
+        "intro": "Koupili jste u nás jako spotřebitel? Od smlouvy můžete odstoupit bez udání důvodu do 14 dnů od převzetí zboží. Stačí vyplnit tento formulář, přijetí vám hned potvrdíme e-mailem. Výjimky a postup vrácení zboží najdete v obchodních podmínkách.",
+        "form_heading": "Vaše údaje",
+        "labels": {
+            "order_number": "Číslo objednávky",
+            "name": "Jméno a příjmení",
+            "email": "E-mail",
+            "scope": "Čeho se odstoupení týká",
+            "scope_items": "Které zboží vracíte",
+            "sent_at": "Datum a čas odeslání",
+            "sent_to": "Potvrzení jsme poslali na"
+        },
+        "hints": {
+            "order_number": "Najdete ho v e-mailu s potvrzením objednávky.",
+            "email": "Pošleme na něj potvrzení. Použijte prosím e-mail z objednávky."
+        },
+        "scope_whole": "Celá objednávka",
+        "scope_part": "Jen část zboží",
+        "continue_button": "Pokračovat",
+        "review_heading": "Zkontrolujte a potvrďte",
+        "statement": "Oznamuji, že odstupuji od kupní smlouvy na zboží z této objednávky.",
+        "confirm_button": "Potvrdit odstoupení od smlouvy",
+        "edit_button": "Upravit údaje",
+        "sending": "Odesíláme…",
+        "done_heading": "Odstoupení od smlouvy jsme přijali",
+        "done_text": "Potvrzení s textem odstoupení jsme vám poslali e-mailem. Uschovejte si ho prosím.",
+        "done_next": "O vrácení zboží a peněz se vám ozveme. Pokud e-mail do hodiny nepřijde, podívejte se do nevyžádané pošty.",
+        "back_button": "Zpět do obchodu",
+        "privacy_text": "Údaje použijeme jen k vyřízení odstoupení.",
+        "privacy_link": "Zásady ochrany osobních údajů",
+        "errors": {
+            "name_required": "Vyplňte jméno a příjmení.",
+            "order_required": "Vyplňte číslo objednávky.",
+            "email_required": "Vyplňte e-mail.",
+            "email_invalid": "Zadejte platný e-mail.",
+            "scope_required": "Napište, které zboží vracíte.",
+            "invalid_value": "Zkontrolujte prosím tuto hodnotu.",
+            "captcha_failed": "Ověření, že nejste robot, se nezdařilo a odstoupení nebylo odesláno. Zkuste to znovu, nebo nám ho pošlete e-mailem:",
+            "too_many": "Příliš mnoho pokusů, odstoupení nebylo odesláno. Zkuste to později, nebo nám ho pošlete e-mailem:",
+            "failed": "Odstoupení se nepodařilo odeslat. Zkuste to znovu, nebo nám ho pošlete e-mailem:"
+        }
     },
     "api_errors": {
         "generic": "Při komunikaci s e-shopem nastala chyba.",

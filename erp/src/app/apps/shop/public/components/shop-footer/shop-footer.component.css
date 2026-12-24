@@ -85,6 +85,14 @@
   gap: 4px;
 }
 
+/* Withdrawal from the contract - the law wants it easy to find: dark, underlined, as a button of the list. */
+.footer-link--strong {
+  padding: 8px 12px;
+  border: 1px solid var(--border-dark);
+  color: var(--text-main);
+  font-weight: 700;
+}
+
 /* Icon containers */
 .social-links, .payment-methods {
   margin-top: 15px;

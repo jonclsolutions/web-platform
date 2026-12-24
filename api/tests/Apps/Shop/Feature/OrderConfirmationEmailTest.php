@@ -96,13 +96,15 @@ class OrderConfirmationEmailTest extends TestCase
             $this->coupon();
         }
 
-        return $this->postJson('/api/shop/checkout/create-order', array_merge([
+        $body = array_merge([
             'email' => 'Jan@Example.com', 'first_name' => 'Jan', 'last_name' => 'Novák', 'phone' => '777111222',
             'address' => 'Hlavní 1', 'city' => 'Praha', 'postal_code' => '11000', 'country' => 'CZ',
             'payment_method_id' => $this->ids['payment'], 'shipping_method_id' => $this->ids['shipping'],
             'coupon_code' => 'SAVE10', 'notes' => "Ring twice\nThanks", 'terms_accepted' => true,
             'items' => [['product_id' => $this->ids['mug'], 'quantity' => 2]],
-        ] + $this->captcha(), $overrides));
+        ] + $this->captcha(), $overrides);
+
+        return $this->postJson('/api/shop/checkout/create-order', $body + ['total_amount' => $this->shownTotal($body)]);
     }
 
     /**
@@ -160,6 +162,41 @@ class OrderConfirmationEmailTest extends TestCase
             foreach (['ACME', 'IČO / DIČ', '12345678 / CZ12345678'] as $expected) {
                 $this->assertStringContainsString($expected, $html, $expected);
             }
+            return true;
+        });
+    }
+
+    /**
+     * @description The e-mail shows the fee of the payment, the pickup point and the VAT by rate; without them
+     *   the rows are missing (shop audit 2026-12-24, N-08, N-09, O-11).
+     * @input Czech order: 2 × 121 EUR with 10 %, shipping 5 to a pickup point, cash on delivery with the fee 2; an order without them.
+     * @output "Poplatek za platbu" 2,00 €, "Výdejní místo" Z-BOX 1, "z toho DPH 21 %" 39,01 €; no such rows.
+     */
+    public function test_fee_pickup_point_and_vat_rates(): void
+    {
+        Mail::fake();
+        $this->ids = ['mug' => $this->product(['name' => 'Mug'])->id,
+            'payment' => $this->paymentMethod(['code' => 'cash_on_delivery', 'price' => 2])->id,
+            'shipping' => $this->shippingMethod(['allows_cod' => true, 'requires_pickup_point' => true])->id];
+        $this->coupon();
+        $this->checkout(['pickup_point' => 'Z-BOX 1', 'total_amount' => 224.8])->assertCreated();
+        Mail::assertQueued(ShopOrderConfirmation::class, function (ShopOrderConfirmation $mail) {
+            $html = str_replace("\u{00A0}", ' ', $mail->render());
+            foreach (['Poplatek za platbu', '2,00 €', 'Výdejní místo', 'Z-BOX 1', 'z toho DPH 21 %', '39,01 €', '224,80 €'] as $expected) {
+                $this->assertStringContainsString($expected, $html, $expected);
+            }
+            return true;
+        });
+
+        Mail::fake();
+        $this->travel(61)->seconds();
+        $this->ids['payment'] = $this->paymentMethod()->id;
+        $this->ids['shipping'] = $this->shippingMethod(['code' => 'gls'])->id;
+        $this->checkout(['email' => 'eva@example.com'])->assertCreated();
+        Mail::assertQueued(ShopOrderConfirmation::class, function (ShopOrderConfirmation $mail) {
+            $html = $mail->render();
+            $this->assertStringNotContainsString('Poplatek za platbu', $html);
+            $this->assertStringNotContainsString('Výdejní místo', $html);
             return true;
         });
     }

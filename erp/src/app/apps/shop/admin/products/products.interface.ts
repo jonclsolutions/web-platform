@@ -44,6 +44,8 @@ export interface ProductPrices {
   price_eur_without_vat?: number;
 
   cost_price_eur?: number;
+  /** Prices with VAT in the other currencies. */
+  currency_prices?: Record<string, any>;
 }
 
 export interface Variant {
@@ -62,6 +64,8 @@ export interface Variant {
   price_with_vat_eur?: number;
   price_without_vat_eur?: number;
   cost_price_eur?: number;
+  /** Prices with VAT in the other currencies. */
+  currency_prices?: Record<string, any>;
 }
 
 export interface Product {
@@ -87,4 +91,6 @@ export interface Product {
   prices?: ProductPrices;
   price_eur?: number;
   cost_price_eur?: number;
+  /** Prices with VAT in the other currencies. */
+  currency_prices?: Record<string, any>;
 }

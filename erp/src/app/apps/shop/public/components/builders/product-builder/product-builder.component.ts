@@ -69,11 +69,10 @@ export class ProductBuilderComponent extends BasePublicComponent {
   }
 
   /**
-   * @description Formats the product price in EUR for display.
+   * @description Formats the price of the product in the currency of the visitor.
    * @returns A localized formatted string (e.g., "1.234,56 €").
-   * @note Uses bracket notation for price lookup to avoid TS4111 indexing errors when accessing dynamic property keys.
    */
   getFormattedPrice(): string {
-    return this.formatEur(this.product?.prices?.['price_eur_with_vat'] || 0);
+    return this.formatMoney(this.product?.prices?.price_with_vat || 0, this.product?.prices?.currency);
   }
 }

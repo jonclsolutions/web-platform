@@ -89,14 +89,22 @@
 <td style="{{ $value }}text-align:right;">{{ $order->paymentMethod->name }}</td>
 </tr>
 @endif
+@if ($amounts['fee'])
+<tr>
+<td style="{{ $label }}">{{ $l['label_payment_fee'] }}</td>
+<td style="{{ $value }}text-align:right;">{{ $amounts['fee'] }}</td>
+</tr>
+@endif
 <tr>
 <td style="{{ $label }}color:#18181b;">{{ $l['label_total'] }}</td>
 <td style="{{ $value }}text-align:right;font-size:15px;font-weight:700;">{{ $amounts['total'] }}</td>
 </tr>
+@foreach ($amounts['vat'] as $rate => $vat)
 <tr>
-<td style="{{ $label }}border-bottom:0;font-weight:400;">{{ $l['label_vat'] }}</td>
-<td style="{{ $value }}border-bottom:0;text-align:right;color:#52525b;">{{ $amounts['vat'] }}</td>
+<td style="{{ $label }}font-weight:400;{{ $loop->last ? 'border-bottom:0;' : '' }}">{{ $l['label_vat'] }} {{ $rate }}</td>
+<td style="{{ $value }}text-align:right;color:#52525b;{{ $loop->last ? 'border-bottom:0;' : '' }}">{{ $vat }}</td>
 </tr>
+@endforeach
 </table>
 
 {{-- Delivery address + contact --}}
@@ -110,6 +118,12 @@
 @if ($order->shipping_country)<br>{{ \App\Apps\Shop\Support\DeliveryCountries::name($order->shipping_country, $order->lang ?: 'cz') }}@endif
 </td>
 </tr>
+@if ($order->pickup_point)
+<tr>
+<td style="{{ $label }}">{{ $l['label_pickup_point'] }}</td>
+<td style="{{ $value }}">{{ $order->pickup_point }}</td>
+</tr>
+@endif
 @php($lastContactRow = !$order->notes && !$contact['ico'] && !$contact['dic'])
 <tr>
 <td style="{{ $label }}{{ $lastContactRow ? 'border-bottom:0;' : '' }}">{{ $l['label_contact'] }}</td>
@@ -134,8 +148,11 @@
 {{-- Where to pay a bank transfer (audit B-04) --}}
 @include('shop::emails.partials.payment-details', ['total' => $amounts['total']])
 
-{{-- Right of withdrawal + terms and conditions --}}
+{{-- Right of withdrawal with the link to the online form (§ 1830a of the Czech Civil Code) + terms and conditions --}}
 <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#52525b;">{{ $l['withdrawal_info'] }}</p>
+<p style="margin:0 0 12px;font-size:13px;line-height:1.6;">
+<a href="{{ $withdrawalUrl }}" style="color:#2563eb;text-decoration:underline;">{{ $l['withdrawal_link'] }}</a>
+</p>
 <p style="margin:0 0 20px;font-size:13px;line-height:1.6;">
 <a href="{{ $tosUrl }}" style="color:#2563eb;text-decoration:underline;">{{ $l['terms_link'] }}</a>
 </p>

@@ -23,6 +23,8 @@ export interface ColumnDefinition {
   format?: string;
   hidden?: boolean;
   currencyCode?: 'CZK' | 'EUR' | 'USD' | 'GBP' | string;
+  /** Field of the row with the code of the currency (rows in different currencies). */
+  currencyKey?: string;
   exportable?: boolean;
   importable?: boolean;
   /**

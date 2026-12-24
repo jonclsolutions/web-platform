@@ -32,7 +32,7 @@
  * @note `request_id` (Actor::requestId()) is the id of the request / queued job - the same id is
  *   on its audit log rows (AuditLog), so an entry links to its log row and the entries of one
  *   bulk action belong together.
- * @dependencies CoreRecordHistory, Actor, Authorship, AppRegistry, HistoryType.
+ * @dependencies CoreRecordHistory, Actor, Authorship, Secrets, AppRegistry, HistoryType.
  */
 
 namespace App\Support\History;
@@ -45,6 +45,7 @@ use App\Models\User;
 use App\Support\Apps\AppRegistry;
 use App\Support\Audit\Actor;
 use App\Support\Audit\Authorship;
+use App\Support\Audit\Secrets;
 use App\Support\Time\AppTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -65,9 +66,6 @@ final class RecordHistory
 
     /** @description Attributes never in an entry (besides Authorship::COLUMNS and the untracked ones). */
     private const SKIPPED_ATTRIBUTES = ['id', 'created_at', 'updated_at', 'deleted_at'];
-
-    /** @description Attribute names whose value is never stored - only that it changed. */
-    private const SECRET_PATTERN = '/password|token|secret|two_factor|remember/i';
 
     /** @var int Running withoutRecording() blocks. */
     private static int $paused = 0;
@@ -529,18 +527,16 @@ final class RecordHistory
      */
     private static function secret(Model $model, string $field): bool
     {
-        $cast = (string) ($model->getCasts()[$field] ?? '');
-
         return in_array($field, $model->getHidden(), true)
-            || preg_match(self::SECRET_PATTERN, $field) === 1
-            || str_starts_with($cast, 'encrypted') || $cast === 'hashed';
+            || Secrets::isName($field)
+            || Secrets::isCast((string) ($model->getCasts()[$field] ?? ''));
     }
 
     /**
      * @description Storable form of a raw value (as Eloquent keeps it - dates and enums are
      *   already text): a yes/no cast as true / false, a number as a number, a JSON cast decoded,
      *   a time (datetime cast) as ISO 8601 UTC with the offset - the browser shows it in its zone
-     *   (issue #86), text cut to MAX_VALUE_LENGTH.
+     *   (issue #86), secrets inside a structured value masked (Secrets), text cut to MAX_VALUE_LENGTH.
      * @param Model $model The model.
      * @param string $field Attribute.
      * @param mixed $value Raw value (as in the database).
@@ -553,6 +549,7 @@ final class RecordHistory
         if ($value !== null && $value !== '' && preg_match('/^(immutable_)?(datetime|timestamp)(:|$)/', $cast) === 1) {
             $value = AppTime::api($value instanceof \DateTimeInterface ? $value : (string) $value);
         } elseif ($value !== null) {
+            $value = Secrets::maskJson($value);
             $value = match (true) {
                 in_array($cast, ['bool', 'boolean'], true) => (bool) $value,
                 in_array($cast, ['int', 'integer'], true) && is_numeric($value) => (int) $value,

@@ -7,7 +7,7 @@
  * @description Product catalog page of the public e-shop (listing, filters, pagination).
  */
 
-import { Component, OnInit, signal, inject } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { BasePublicComponent } from '../../../../public/base-public.component';
@@ -15,6 +15,7 @@ import { ShopPublicService } from '../components/services/public-data.service';
 import { ProductBuilderComponent } from '../components/builders/product-builder/product-builder.component';
 import { PaginationButtonsBuilderComponent } from '../components/builders/pagination-buttons-builder/pagination-buttons-builder.component';
 import { takeUntil } from 'rxjs/operators';
+import { CurrencyService } from '../components/services/currency.service';
 
 const CATALOG_CONFIG = {
   ENDPOINTS: { PRODUCT_DETAIL_BASE: '/shop/products' }
@@ -38,6 +39,18 @@ export class CatalogComponent extends BasePublicComponent implements OnInit {
   readonly config = CATALOG_CONFIG;
 
   private shopService = inject(ShopPublicService);
+  private readonly currencies = inject(CurrencyService);
+
+  constructor() {
+    super();
+    // Another currency: the goods sold in it with their prices, from the first page.
+    let first = true;
+    effect(() => {
+      this.currencies.chosen();
+      if (!first) untracked(() => this.applyFilters());
+      first = false;
+    });
+  }
 
   products = signal<any[]>([]);
   categories = signal<any[]>([]);

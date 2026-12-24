@@ -1,6 +1,180 @@
 {
     "unreleased": [
         {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "VAT by the country of the customer for sales to the EU (OSS): switch it on in the Sale settings with the rates of the 26 countries. The price stays the same, only the VAT in it changes. The page shows the sales abroad against the yearly limit of EUR 10,000."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "public",
+            "text": "The e-shop delivers only to the EU countries; Switzerland, the United Kingdom, Norway, Iceland and Liechtenstein were removed from the shipping methods."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "New page Sale settings: the e-shop can sell in several currencies (EUR, CZK, PLN, HUF, RON, SEK, DKK). Tick the ones to offer; prices in them are filled in by hand at products, shipping, payments and coupons - nothing is converted."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The visitor can choose the currency in the header of the e-shop. Goods, shipping and payments without a price in it are not offered; the cart and the checkout follow the choice."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "An order has its own currency, shown in the administration and in its e-mails. Revenue on the dashboard and the total spent by a customer are counted for every currency apart."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "E-shop checkout: free shipping from an amount (it shows what is missing to it), delivery time, fee of cash on delivery, pickup point of the carrier; a coupon can be removed and says why it does not apply."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "E-shop checkout: only offered shipping and payment methods and only combinations that make sense can be ordered (cash only for a pickup in the store, cash on delivery only with a carrier that supports it)."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "E-shop: VAT of an order includes the shipping and the payment fee, split by the rates of the goods; the e-mail and the checkout show the VAT by rate."
+        },
+        {
+            "type": "removed",
+            "area": "shop",
+            "part": "public",
+            "text": "E-shop: the promise to dispatch within 24 hours is gone from the product page."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop coupons: a coupon for chosen products or categories (with subcategories) lowers only their price."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop orders: the form shows exactly the amounts that saving gives, with the payment fee, VAT by rate and the pickup point. A payment fee can be set only for cash and cash on delivery (the law forbids it for cards and transfers)."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "E-shop: withdrawal from the contract online (link in the footer and in the order confirmation) - a short form, a second confirming button and an e-mail with the text, date and time. It works during maintenance too."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop: page Withdrawals from the contract - what the customer sent, the last day of the refund, settling with an internal note; new ones are announced in the menu and in the calendar."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop order e-mails: texts of the confirmation of a withdrawal and of its link; data retention: settled withdrawals are deleted after 3 years (the period can be changed)."
+        },
+        {
+            "type": "security",
+            "area": "core",
+            "part": "admin",
+            "text": "Audit logs and the history of records also leave out secrets nested inside a setting (API and private keys, not only passwords and tokens)."
+        },
+        {
+            "type": "security",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop payment methods: the keys of a payment gateway are stored encrypted and are never shown in the administration, in the log or in the history of the record."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop payment methods: IBAN and SWIFT / BIC can be filled in; a wrong IBAN is refused. The setting of the gateway, which could not be saved, is gone from the form."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "Checkout on a phone: the whole page fits the screen, the prices and the total to pay are visible; the total is repeated right above the order button."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "public",
+            "text": "Checkout: the order button says that the order obliges to pay, as the law requires (default Czech text; check your own wording in other languages)."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "public",
+            "text": "E-shop: clear texts of the cart and the checkout; an empty checkout leads back to the cart."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop products: the stock of a product without variants can be entered in its form."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop products: the form shows the VAT rate and keeps the stored one - saving a product no longer sets it to 21 %."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop products: saving a product or its variants no longer returns pieces sold while the form was open - only the entered difference is added to the stock."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop products: the alt text, order and primary image are saved without uploading the file again; saving variants or images keeps the additional categories and the purchase prices; images of a new variant are stored with it."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "Checkout: when a price changed since the goods were put into the cart, the order is not sent silently - the customer sees the old and the new total and confirms it."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop orders: saving an order keeps its agreed price - the shipping, the discount and the VAT no longer change to today's values; an order with a used up or expired coupon can be processed."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop orders: an item can be a product without variants; the price and VAT are filled in from the catalogue; the summary no longer shows a payment fee that is not charged."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop stock never goes below zero: an order that needs more pieces than are in stock is refused with the available quantity; deleting a shipped or delivered order for good returns no pieces."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "E-shop coupons: a percent discount is at most 100 % and no discount exceeds the price of the goods."
+        },
+        {
             "type": "changed",
             "area": "web",
             "part": "public",

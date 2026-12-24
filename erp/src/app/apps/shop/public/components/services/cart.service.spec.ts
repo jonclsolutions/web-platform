@@ -4,7 +4,7 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of CartService: adding products / variants (EUR price with VAT
+ * @description Unit tests of CartService: adding products / variants (price with VAT
  *   required, image fallbacks, stock cap, merge of the same item), quantity changes, removal,
  *   totals incl. VAT, persistence in localStorage (restored also from old carts with the removed
  *   reservation fields, broken JSON ignored), clear, no reservation timer (finding #42) and the
@@ -19,11 +19,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { CartService } from './cart.service';
+import { CurrencyService } from './currency.service';
 import { environment } from '../../../../../../environments/environment';
 
 describe('CartService', () => {
   let service: CartService;
-  const prices = (withVat: number, vat = 21) => ({ price_eur_with_vat: withVat, price_eur_without_vat: withVat / (1 + vat / 100), vat_rate: vat });
+  const prices = (withVat: number, vat = 21) => ({ price_with_vat: withVat, price_without_vat: withVat / (1 + vat / 100), vat_rate: vat });
   const product = (over: any = {}) => ({ id: 1, name: 'Mug', slug: 'mug', stock_quantity: 5, prices: prices(12.1), images: [], ...over });
 
   /** Creates the service (reads the stored cart) and flushes the save effect. */
@@ -80,7 +81,7 @@ describe('CartService', () => {
 
     spyOn(console, 'error');
     service.addItem(product({ id: 5, prices: null }), null);
-    service.addItem(product({ id: 6 }), { id: 1, prices: { price_eur_with_vat: 0, vat_rate: 21 } });
+    service.addItem(product({ id: 6 }), { id: 1, prices: { price_with_vat: 0, vat_rate: 21 } });
     expect(service.cartCount()).toBe(1);
     expect(console.error).toHaveBeenCalledTimes(2);
     discardPeriodicTasks();
@@ -149,6 +150,28 @@ describe('CartService', () => {
   }));
 
   /**
+   * @description The prices of now from the checkout replace the stored ones (shop audit
+   *   2026-12-24, N-02): matched by the product and the variant, the totals follow, other lines stay.
+   * @input Mug ×2 at 12.1, its variant 9 ×1 at 24.2, product 3; new prices of the mug 36 / 12 % and of variant 9: 20.
+   * @output totals 72 / 20 / 12.1; vat of the mug 12; saved in the storage.
+   */
+  it('takes over the current prices', fakeAsync(() => {
+    service = create();
+    service.addItem(product(), null, 2);
+    service.addItem(product(), { id: 9, variant_name: 'Blue', stock_quantity: 3, prices: prices(24.2) }, 1);
+    service.addItem(product({ id: 3 }), null, 1);
+    service.applyPrices([
+      { product_id: 1, product_variant_id: null, unit_price: 36, price_without_vat: 32.14, vat_rate: 12 },
+      { product_id: 1, product_variant_id: 9, unit_price: 20, price_without_vat: 16.53, vat_rate: 21 }
+    ], 'EUR');
+    expect(service.cartItems().map(i => [i.unit_price, i.total_price, i.vat_rate])).toEqual([[36, 72, 12], [20, 20, 21], [12.1, 12.1, 21]]);
+    expect(service.subtotal()).toBeCloseTo(104.1, 5);
+    TestBed.tick();
+    expect(stored().items[0].unit_price).toBe(36);
+    discardPeriodicTasks();
+  }));
+
+  /**
    * @description No reservation timer runs any more (finding #42) - nothing is scheduled.
    * @input create(); add an item; flush timers.
    * @output no pending periodic timer (fakeAsync would fail on leftovers otherwise).
@@ -171,6 +194,43 @@ describe('CartService', () => {
     const req = TestBed.inject(HttpTestingController).expectOne(`${environment.base_api_url}/shop/checkout/simulate-payment`);
     expect(req.request.body).toEqual({ order_id: 7, payment_token: 'tok' });
     req.flush({});
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description One cart has one currency: another one chosen on the storefront loads the prices of the cart in it;
+   *   goods without a price in it are marked, a product added in the other currency joins the repriced cart.
+   * @input Mug at 12.1 EUR; the visitor chooses CZK; the quote answers 300 CZK; then a product without a CZK price.
+   * @output quote asked with currency CZK; cart in CZK, 300 and saved; not_in_currency with price 0; a failed quote is logged.
+   */
+  it('follows the chosen currency', fakeAsync(() => {
+    service = create();
+    const http = TestBed.inject(HttpTestingController);
+    const currencies = TestBed.inject(CurrencyService);
+    const quote = () => http.expectOne(request => request.url.endsWith('/shop/checkout/quote'));
+    const answer = (price: number, problem: string | null = null) => ({ data: { currency: 'CZK', lines: [{ product_id: 1, product_variant_id: null, unit_price: price, price_without_vat: 0, vat_rate: 21, problem }] } });
+    service.addItem(product(), null, 2);
+    expect(service.currency()).toBe('EUR');
+
+    currencies.options.set(['EUR', 'CZK']);
+    currencies.choose('CZK');
+    TestBed.tick();
+    const request = quote();
+    expect(request.request.body.currency).toBe('CZK');
+    request.flush(answer(300));
+    TestBed.tick();
+    expect([service.currency(), service.subtotal(), stored().currency]).toEqual(['CZK', 600, 'CZK']);
+
+    service.addItem(product({ id: 2, prices: { ...prices(10), currency: 'EUR' } }), null);
+    quote().flush(answer(0, 'no_price'));
+    expect([service.cartItems()[0].unit_price, service.cartItems()[0].not_in_currency]).toEqual([0, true]);
+
+    spyOn(console, 'error');
+    currencies.choose('EUR');
+    TestBed.tick();
+    http.match(r => r.url.endsWith('/shop/checkout/quote')).forEach(r => r.flush(null, { status: 500, statusText: 'x' }));
+    expect(console.error).toHaveBeenCalled();
+    localStorage.removeItem('shop_currency');
     discardPeriodicTasks();
   }));
 });
