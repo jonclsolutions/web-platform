@@ -29,6 +29,7 @@ import { TableButtons } from '../../../../shared/interfaces/table-buttons';
 import { adminDateFormat, adminDateKind } from '../../../shared-date/admin-date-format';
 import { RecordAuthorshipComponent } from '../../record-history/record-authorship.component';
 import { AUTHORSHIP_TIME_KEYS, FieldOptions, HistoryFieldsMemo, hasAuthorship } from '../../record-history/record-history';
+import { AdminIconComponent } from '../../admin-icon/admin-icon.component';
 
 /**
  * @description Provides a reusable way to display object details in a modal overlay with automatic formatting based on column metadata.
@@ -38,7 +39,7 @@ import { AUTHORSHIP_TIME_KEYS, FieldOptions, HistoryFieldsMemo, hasAuthorship } 
 @Component({
 selector: 'app-details-builder',
 standalone: true,
-imports: [CommonModule, UserAvatarComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
+imports: [AdminIconComponent, CommonModule, UserAvatarComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
 templateUrl: './details-builder.component.html',
 styleUrls: ['../../../shared-styles/modal.css', './details-builder.component.css'],
 providers: [DatePipe, CurrencyPipe]

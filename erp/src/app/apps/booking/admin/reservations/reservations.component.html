@@ -10,7 +10,7 @@
 -->
 <div class="container mx-auto p-4">
   @if (errorMessage) {
-    <div class="error-banner">⚠️ {{ errorMessage }}</div>
+    <div class="error-banner"><app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}</div>
   } @else {
     <app-page-header [title]="t('table_header')" [subtitle]="t('subtitle')">
       <!-- The own e-mails of new reservations - set once, so only a small toggle (the notice

@@ -11,13 +11,14 @@
  *   formats - drawn by the
  *   template, never inserted as HTML (no [innerHTML] / bypassSecurityTrustHtml in the admin).
  * @usage `<app-admin-icon name="folder" [size]="16" />`
+ *   In a line of text (messages): `<app-admin-icon class="text-icon" name="alert" /> text`.
  * @note Decorative only (aria-hidden) - the link / button always has its own text.
  */
 
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 /** Names of the available icons. */
-export type AdminIconName = 'activity' | 'bar-chart' | 'book' | 'box' | 'braces' | 'briefcase' | 'building' | 'calendar' | 'cart' | 'check-circle' | 'check-square' | 'chevron-down' | 'clipboard' | 'clock' | 'code' | 'credit-card' | 'dollar' | 'download' | 'external-link' | 'file-lines' | 'file-text' | 'folder' | 'globe' | 'globe-settings' | 'help-circle' | 'home' | 'image' | 'inbox' | 'languages' | 'layers' | 'layout' | 'legal' | 'link' | 'list' | 'lock' | 'mail' | 'message' | 'moon' | 'package' | 'scale' | 'server' | 'settings' | 'shield' | 'shield-check' | 'shopping-bag' | 'star' | 'sun' | 'table' | 'tag' | 'ticket' | 'trash' | 'truck' | 'user' | 'user-check' | 'users' | 'window';
+export type AdminIconName = 'activity' | 'alert' | 'bar-chart' | 'book' | 'box' | 'braces' | 'briefcase' | 'building' | 'calendar' | 'cart' | 'check-circle' | 'check-square' | 'chevron-down' | 'clipboard' | 'clock' | 'code' | 'credit-card' | 'dollar' | 'download' | 'external-link' | 'file-lines' | 'file-text' | 'folder' | 'globe' | 'globe-settings' | 'help-circle' | 'home' | 'image' | 'inbox' | 'info' | 'languages' | 'layers' | 'layout' | 'legal' | 'link' | 'list' | 'lock' | 'mail' | 'message' | 'moon' | 'package' | 'scale' | 'server' | 'settings' | 'shield' | 'shield-check' | 'shopping-bag' | 'star' | 'sun' | 'table' | 'tag' | 'ticket' | 'trash' | 'truck' | 'user' | 'user-check' | 'users' | 'window';
 
 @Component({
   selector: 'app-admin-icon',
@@ -28,6 +29,8 @@ export type AdminIconName = 'activity' | 'bar-chart' | 'book' | 'box' | 'braces'
          [attr.stroke-width]="strokeWidth" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       @switch (name) {
       @case ('activity') { <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/> }
+      @case ('alert') { <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/> }
+      @case ('info') { <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/> }
       @case ('bar-chart') { <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/> <line x1="6" y1="20" x2="6" y2="14"/> }
       @case ('book') { <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/> }
       @case ('box') { <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/> }
@@ -86,7 +89,7 @@ export type AdminIconName = 'activity' | 'bar-chart' | 'book' | 'box' | 'braces'
       }
     </svg>
   `,
-  styles: [':host { display: inline-flex; line-height: 0; }'],
+  styles: [':host { display: inline-flex; line-height: 0; } :host(.text-icon) { vertical-align: -0.2em; }'],
 })
 export class AdminIconComponent {
   /** Icon name. */

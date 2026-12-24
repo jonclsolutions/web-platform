@@ -9,7 +9,7 @@
 
 <div class="orders-container">
   @if (errorMessage) {
-    <div class="error-banner">{{ errorMessage }}</div>
+    <div class="error-banner"><app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}</div>
   }
 
   @if (!errorMessage) {

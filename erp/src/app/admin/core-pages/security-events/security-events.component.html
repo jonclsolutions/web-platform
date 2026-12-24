@@ -32,7 +32,7 @@
                           [ariaLabel]="t('tabs_label')" (selected)="switchTab($any($event))" />
 
   @if (errorMessage) {
-    <div class="error-banner">⚠️ {{ errorMessage }}</div>
+    <div class="error-banner"><app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}</div>
   }
 
   <!-- ── Tab "Přehled": who tries what + chart + retention (created on the first opening) ── -->

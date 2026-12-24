@@ -68,7 +68,7 @@ class SurveyMaintenanceController extends Controller
         }
         if (!PasswordGuard::verify($request, $auth, $validated['confirm_password'], 'surveys-maintenance')) {
             $this->logAction($request, SurveyLog::class, 'unauthorized_maintenance_toggle_attempt', 'SurveySetting',
-                "⚠️ UNAUTHORIZED attempt to toggle the maintenance of the surveys by {$auth->user_email}. Incorrect password provided.",
+                "UNAUTHORIZED attempt to toggle the maintenance of the surveys by {$auth->user_email}. Incorrect password provided.",
                 null, 'SurveySetting');
 
             return response()->json(['message' => 'Invalid confirmation password.'], 403);

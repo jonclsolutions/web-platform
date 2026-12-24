@@ -165,7 +165,7 @@
     <form id="personal-password-form" [formGroup]="passwordForm" (ngSubmit)="onSubmit()" class="minimal-form">
       @if (errorMessage) {
         <div class="error-banner">
-          {{ errorMessage }}
+          <app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}
         </div>
       }
 

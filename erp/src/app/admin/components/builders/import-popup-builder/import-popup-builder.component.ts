@@ -36,6 +36,7 @@ import { environment } from '../../../../../environments/environment';
 import { ExportFormat, createExportFormatOptions, ExportFormatOption } from '../../../../shared/interfaces/export-format';
 import { ImportEnumHint } from '../table-builder/table-builder.component';
 import { AdminModalComponent } from '../../admin-modal/admin-modal.component';
+import { AdminIconComponent } from '../../admin-icon/admin-icon.component';
 
 /** @description One row of the error summary of the dry-run validation. */
 interface ImportRowError {
@@ -73,7 +74,7 @@ type ImportStep = 'format' | 'upload' | 'summary' | 'done';
 @Component({
   selector: 'app-import-popup-builder',
   standalone: true,
-  imports: [CommonModule, AdminModalComponent],
+  imports: [AdminIconComponent, CommonModule, AdminModalComponent],
   templateUrl: './import-popup-builder.component.html',
   styleUrls: ['../../../shared-styles/modal.css', './import-popup-builder.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush

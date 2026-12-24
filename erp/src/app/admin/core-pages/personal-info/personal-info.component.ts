@@ -69,6 +69,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RowButtonBuilderComponent } from '../../components/builders/row-button-builder/row-button-builder.component';
 import { UI_THEMES, UiTheme, UiThemeService, uiThemeOf } from '../../../core/services/ui-theme.service';
 import { RowButton, RowButtonItems, languageRowButtons } from '../../components/builders/row-button-builder/row-button';
+import { AdminIconComponent } from '../../components/admin-icon/admin-icon.component';
 
 /** Tab of My account. */
 export type PersonalInfoTab = 'profile' | 'security' | 'preferences';
@@ -89,7 +90,7 @@ const FORCED_2FA_ROLES = ['sysadmin'];
 @Component({
   selector: 'app-personal-info',
   standalone: true,
-  imports: [
+  imports: [AdminIconComponent, 
     CommonModule,
     ReactiveFormsModule,
     PasswordRequirementsChecklistComponent,

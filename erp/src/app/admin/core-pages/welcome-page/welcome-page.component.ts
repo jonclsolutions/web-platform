@@ -28,11 +28,12 @@ import { CurrentUserProfileService } from '../../../core/services/current-user-p
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
 import { UserLogin } from '../../../shared/interfaces/user';
 import { PageHeaderComponent } from '../../components/page-header/page-header.component';
+import { AdminIconComponent } from '../../components/admin-icon/admin-icon.component';
 
 @Component({
   selector: 'app-welcome-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, PageHeaderComponent],
+  imports: [AdminIconComponent, CommonModule, RouterModule, PageHeaderComponent],
   templateUrl: './welcome-page.component.html',
   styleUrls: ['./welcome-page.component.css'],
 })

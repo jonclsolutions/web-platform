@@ -83,7 +83,7 @@ class ProjectPortalMaintenanceController extends Controller
         }
         if (!PasswordGuard::verify($request, $auth, $validated['confirm_password'], 'portal-maintenance')) {
             $this->logAction($request, ProjectPortalLog::class, 'unauthorized_maintenance_toggle_attempt', 'ProjectPortalSetting',
-                "⚠️ UNAUTHORIZED attempt to toggle project portal maintenance status by {$auth->user_email}. Incorrect password provided.",
+                "UNAUTHORIZED attempt to toggle project portal maintenance status by {$auth->user_email}. Incorrect password provided.",
                 null, 'ProjectPortalSetting');
 
             return response()->json(['message' => 'Invalid confirmation password.'], 403);

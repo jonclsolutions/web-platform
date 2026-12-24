@@ -12,7 +12,7 @@
   <app-page-header [title]="welcomeMessage"></app-page-header>
 
   @if (errorMessage) {
-    <div class="wp-error-banner">⚠️ {{ errorMessage }}</div>
+    <div class="wp-error-banner"><app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}</div>
   }
 
   <div class="wp-card">

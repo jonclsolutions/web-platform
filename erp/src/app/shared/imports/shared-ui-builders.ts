@@ -22,6 +22,7 @@ import { HasPermissionDirective } from '../../core/directives/has-permission.dir
 import { ButtonBuilderComponent } from '../../admin/components/builders/button-builder/button-builder.component';
 import { ActionMenuBuilderComponent } from '../../admin/components/builders/action-menu-builder/action-menu-builder.component';
 import { RowButtonBuilderComponent } from '../../admin/components/builders/row-button-builder/row-button-builder.component';
+import { AdminIconComponent } from '../../admin/components/admin-icon/admin-icon.component';
 export const SHARED_UI_BUILDERS = [
   CommonModule,
   FormsModule,
@@ -35,5 +36,6 @@ export const SHARED_UI_BUILDERS = [
   HasPermissionDirective,
   ButtonBuilderComponent,
   ActionMenuBuilderComponent,
-  RowButtonBuilderComponent
+  RowButtonBuilderComponent,
+  AdminIconComponent
 ] as const;

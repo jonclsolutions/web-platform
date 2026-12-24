@@ -89,7 +89,7 @@ class WebSiteSettingController extends Controller
                 WebLog::class,
                 'unauthorized_maintenance_toggle_attempt',
                 'Web',
-                "⚠️ UNAUTHORIZED attempt to toggle web maintenance status by {$auth->user_email}. Incorrect password provided.",
+                "UNAUTHORIZED attempt to toggle web maintenance status by {$auth->user_email}. Incorrect password provided.",
                 null,
                 'WebSiteSetting'
             );

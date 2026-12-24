@@ -87,7 +87,7 @@ class BookingMaintenanceController extends Controller
         }
         if (!PasswordGuard::verify($request, $auth, $validated['confirm_password'], 'booking-maintenance')) {
             $this->logAction($request, BookingLog::class, 'unauthorized_maintenance_toggle_attempt', 'BookingSetting',
-                "⚠️ UNAUTHORIZED attempt to toggle the maintenance of the reservations by {$auth->user_email}. Incorrect password provided.",
+                "UNAUTHORIZED attempt to toggle the maintenance of the reservations by {$auth->user_email}. Incorrect password provided.",
                 null, 'BookingSetting');
 
             return response()->json(['message' => 'Invalid confirmation password.'], 403);

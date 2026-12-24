@@ -63,7 +63,7 @@
           @if (!selectedFile) {
             <span class="import-file-drop-text">{{ strings.file_drop_placeholder }}</span>
           } @else {
-            <span class="import-file-drop-text import-file-drop-selected">📄 {{ selectedFile.name }}</span>
+            <span class="import-file-drop-text import-file-drop-selected"><app-admin-icon class="text-icon" name="file-lines" [size]="14" /> {{ selectedFile.name }}</span>
           }
         </label>
 

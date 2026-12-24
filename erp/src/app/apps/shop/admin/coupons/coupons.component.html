@@ -10,7 +10,7 @@
 <div class="coupons-container container mx-auto p-4">
   @if (errorMessage) {
     <div class="error-banner">
-      {{ errorMessage }}
+      <app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}
     </div>
   }
 

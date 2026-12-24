@@ -10,7 +10,7 @@
 <div class="user-request-container container mx-auto p-4">
 @if (errorMessage) {
 <div class="error-banner">
-      ⚠️ {{ errorMessage }}
+      <app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}
 </div>
   }
 @if (!errorMessage) {
@@ -87,7 +87,7 @@
 @if (showCreateForm) {
 @if (!selectedItemForEdit) {
 <div class="info-banner">
-    ℹ️ {{ strings.info_banner_prefix }}<strong>{{ strings.info_banner_bold }}</strong>{{ strings.info_banner_suffix }}
+    <app-admin-icon class="text-icon" name="info" [size]="16" /> {{ strings.info_banner_prefix }}<strong>{{ strings.info_banner_bold }}</strong>{{ strings.info_banner_suffix }}
 </div>
   }
 <app-form-builder #recordForm
