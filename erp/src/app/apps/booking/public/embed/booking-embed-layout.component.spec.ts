@@ -50,7 +50,7 @@ describe('BookingEmbedLayoutComponent', () => {
     expect(el.querySelector('router-outlet')).not.toBeNull();
     expect(el.querySelector('.bk-header, footer')).toBeNull();
     expect(el.classList).toContain('bk-embedded');
-    expect(document.documentElement.style.background).toContain('transparent');
+    expect(document.documentElement.style.backgroundColor).toBe('transparent');
     expect(ctx.publicData.getFresh).toHaveBeenCalledWith('booking/public/status');
     expect(parent.postMessage).toHaveBeenCalledWith(jasmine.objectContaining({ type: 'js-embed:height' }), window.location.origin);
     fixture.destroy();

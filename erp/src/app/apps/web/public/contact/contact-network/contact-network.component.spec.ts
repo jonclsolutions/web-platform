@@ -91,7 +91,12 @@ describe('ContactNetworkComponent', () => {
       const wrapLeft = net.getBoundingClientRect().left;
       const titleLeft = card.querySelector('.card-title')!.getBoundingClientRect().left;
       expect(end[0]).toBeCloseTo(titleLeft - wrapLeft - 10, 0);
-      expect((el.querySelector('.net-dot') as HTMLElement).style.getPropertyValue('offset-path')).toContain(d.slice(0, 12));
+      // browsers rewrite the path (spaces, trailing zeros) - the expected one goes through the same
+      const probe = document.createElement('div');
+      probe.style.setProperty('offset-path', `path("${d.trim()}")`);
+      const expected = probe.style.getPropertyValue('offset-path');
+      expect(expected).toContain('path(');
+      expect((el.querySelector('.net-dot') as HTMLElement).style.getPropertyValue('offset-path')).toBe(expected);
     }
   });
 

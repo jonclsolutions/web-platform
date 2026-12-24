@@ -59,8 +59,8 @@ describe('embed-height', () => {
     const root = doc.createElement('app-root');
     doc.body.appendChild(root);
     prepareEmbeddedDocument(doc);
-    expect(doc.documentElement.style.background).toContain('transparent');
-    expect(doc.body.style.background).toContain('transparent');
+    expect(doc.documentElement.style.backgroundColor).toBe('transparent');
+    expect(doc.body.style.backgroundColor).toBe('transparent');
     expect([root.style.marginTop, root.style.minHeight]).toEqual(['0px', '0px']);
     expect(() => prepareEmbeddedDocument(document.implementation.createHTMLDocument('x'))).not.toThrow();
   });
