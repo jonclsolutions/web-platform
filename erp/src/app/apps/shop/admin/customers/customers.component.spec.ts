@@ -313,14 +313,14 @@ describe('CustomersComponent', () => {
 
     /**
      * @description Order and payment states map to CSS classes; unknown states fall back to pending.
-     * @input  getStatusClass('shipped'), ('nope'); getPaymentStatusClass('cod'), ('nope')
-     * @output 'status-shipped', 'status-pending'; 'pay-cod', 'pay-pending'
+     * @input  statusLabel('shipped'), ('nope'); paymentLabel('cod'), ('nope')
+     * @output translated labels; an unknown state unchanged
      */
     it('maps order and payment states to classes', () => {
-      expect(component.getStatusClass('shipped')).toBe('status-shipped');
-      expect(component.getStatusClass('nope')).toBe('status-pending');
-      expect(component.getPaymentStatusClass('cod')).toBe('pay-cod');
-      expect(component.getPaymentStatusClass('nope')).toBe('pay-pending');
+      expect(component.statusLabel('shipped')).toBe('shop-orders.status_shipped');
+      expect(component.statusLabel('nope')).toBe('nope');
+      expect(component.paymentLabel('cod')).toBe('shop-orders.payment_status_cod');
+      expect(component.paymentLabel('nope')).toBe('nope');
     });
 
     /**

@@ -60,7 +60,7 @@ import { RecordActionsComponent } from '../../record-actions/record-actions.comp
     RecordActionsComponent
   ],
   templateUrl: './trash-table-builder.component.html',
-  styleUrls: ['../../../shared-styles/modal.css', '../table-style.css'],
+  styleUrls: ['../../../shared-styles/modal.css', '../table-style.css', '../../../shared-styles/badge.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TrashTableBuilderComponent implements OnDestroy, OnChanges {

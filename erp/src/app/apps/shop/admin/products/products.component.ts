@@ -40,6 +40,8 @@ import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
 import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
 import { HistoryFieldsMemo } from '../../../../admin/components/record-history/record-history';
 import { ShopCurrenciesService } from '../shared/shop-currencies.service';
+import { AdminIconComponent } from '../../../../admin/components/admin-icon/admin-icon.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 /** Image types the API takes for product and variant images (`mimes:jpeg,png,jpg,webp`). */
 export const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -50,7 +52,7 @@ export const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
+  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent],
   templateUrl: './products.component.html',
   styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', './products.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush

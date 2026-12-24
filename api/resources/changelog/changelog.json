@@ -1,6 +1,18 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The e-shop looks like the rest of the administration: line icons instead of emoji, the same form sections, buttons and coloured states; the categories have the usual Actions menu and icons on a phone."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "public",
+            "text": "Emoji were removed from the texts of the e-shop."
+        },
+        {
             "type": "added",
             "area": "shop",
             "part": "admin",

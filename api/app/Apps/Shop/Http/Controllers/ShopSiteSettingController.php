@@ -167,7 +167,7 @@ class ShopSiteSettingController extends Controller
                 ShopLog::class,
                 'unauthorized_maintenance_toggle_attempt',
                 'Shop',
-                "⚠️ UNAUTHORIZED attempt to toggle shop maintenance status by {$auth->user_email}. Incorrect password provided.",
+                "UNAUTHORIZED attempt to toggle shop maintenance status by {$auth->user_email}. Incorrect password provided.",
                 null,
                 'ShopSiteSetting'
             );

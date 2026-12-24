@@ -9,7 +9,7 @@
 
 <div class="orders-container">
   @if (errorMessage) {
-    <div class="error-banner">⚠️ {{ errorMessage }}</div>
+    <div class="error-banner">{{ errorMessage }}</div>
   }
 
   @if (!errorMessage) {
@@ -88,14 +88,14 @@
   <app-admin-modal size="lg" [heading]="t('detail_modal_title_prefix') + ' #' + selectedOrderForDetail.order_number" (dismissed)="closeDetailsModal()">
     <div class="detail-header-meta" modal-header-actions>
       <div class="detail-status-row">
-        <span class="badge" [ngClass]="'status-' + selectedOrderForDetail.status">
+        <span class="table-badge" [attr.data-tone]="statusTones[selectedOrderForDetail.status]">
           {{ getStatusLabel(selectedOrderForDetail.status) }}
         </span>
-        <span class="badge" [ngClass]="'payment-' + selectedOrderForDetail.payment_status">
+        <span class="table-badge" [attr.data-tone]="paymentTones[selectedOrderForDetail.payment_status]">
           {{ getPaymentStatusLabel(selectedOrderForDetail.payment_status) }}
         </span>
         @if (selectedOrderForDetail.coupon) {
-          <span class="badge badge-coupon">🎫 {{ selectedOrderForDetail.coupon.code }}</span>
+          <span class="table-badge">{{ selectedOrderForDetail.coupon.code }}</span>
         }
       </div>
       <div class="detail-modal-header-right">
@@ -142,7 +142,7 @@
 
           <div class="detail-card">
             <div class="detail-card-header">
-              <span class="detail-card-icon">👤</span>
+              <app-admin-icon class="detail-card-icon" name="user" [size]="15" />
               <span class="detail-card-title">{{ t('customer_card_title') }}</span>
             </div>
             <div class="detail-card-body">
@@ -197,7 +197,7 @@
 
           <div class="detail-card">
             <div class="detail-card-header">
-              <span class="detail-card-icon">🚚</span>
+              <app-admin-icon class="detail-card-icon" name="truck" [size]="15" />
               <span class="detail-card-title">{{ t('payment_shipping_card_title') }}</span>
             </div>
             <div class="detail-card-body">
@@ -243,7 +243,7 @@
 
           <div class="detail-card">
             <div class="detail-card-header">
-              <span class="detail-card-icon">📍</span>
+              <app-admin-icon class="detail-card-icon" name="home" [size]="15" />
               <span class="detail-card-title">{{ t('address_card_title') }}</span>
             </div>
             <div class="detail-card-body">
@@ -260,7 +260,7 @@
 
           <div class="detail-card">
             <div class="detail-card-header">
-              <span class="detail-card-icon">🕐</span>
+              <app-admin-icon class="detail-card-icon" name="clock" [size]="15" />
               <span class="detail-card-title">{{ t('metadata_card_title') }}</span>
             </div>
             <div class="detail-card-body">
@@ -328,7 +328,7 @@
         @if (getVisibleItems(selectedOrderForDetail).length > 0) {
           <div class="detail-card detail-card-full">
             <div class="detail-card-header">
-              <span class="detail-card-icon">📦</span>
+              <app-admin-icon class="detail-card-icon" name="box" [size]="15" />
               <span class="detail-card-title">{{ t('items_card_title') }}</span>
               <span class="detail-card-count">{{ getVisibleItems(selectedOrderForDetail).length }}</span>
             </div>
@@ -413,13 +413,13 @@
         <app-record-actions [actions]="recordActions" (action)="onRecordAction($event)" />
       }
       <button type="button" class="am-btn am-btn--secondary" (click)="closeDetailsModal()">{{ i18n.getValue('shared.close') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="openEditOrderForm(selectedOrderForDetail)">✏️ {{ t('btn_edit_label') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="openEditOrderForm(selectedOrderForDetail)">{{ t('btn_edit_label') }}</button>
     </ng-container>
   </app-admin-modal>
 }
 
 @if (showOrderForm && editingOrder) {
-  <app-admin-modal size="xl" [heading]="editingOrder.id ? ('✏️ ' + t('form_title_edit')) : ('➕ ' + t('form_title_new'))" (dismissed)="closeOrderForm()">
+  <app-admin-modal size="xl" [heading]="editingOrder.id ? t('form_title_edit') : t('form_title_new')" (dismissed)="closeOrderForm()">
     <form class="order-form">
       <!-- The order opens in this form - whoever edits it has to know that the buyer withdrew. -->
       @if (editingOrder.withdrawal_at) {
@@ -528,10 +528,10 @@
               }
             </select>
             @if (editingOrder.id && editingOrder.coupon_id) {
-              <div class="text-muted small mt-1">ℹ️ {{ t('coupon_locked_hint') }}</div>
+              <div class="text-muted small mt-1">{{ t('coupon_locked_hint') }}</div>
             }
             @if (editingOrder.coupon_id && !couponValidation.valid) {
-              <div class="coupon-error-msg">⚠️ {{ couponValidation.error }}</div>
+              <div class="coupon-error-msg">{{ couponValidation.error }}</div>
             }
           </div>
           <div class="form-group">
@@ -609,7 +609,7 @@
           <div class="order-item" [class.deleted]="item._delete">
             <div class="item-header">
               <h4>{{ t('item_number_prefix') }} {{ i + 1 }}</h4>
-              <button type="button" class="btn-icon danger" (click)="deleteOrderItem(i)">🗑️</button>
+              <button type="button" class="btn-icon danger" [title]="t('btn_delete')" [attr.aria-label]="t('btn_delete')" (click)="deleteOrderItem(i)"><app-admin-icon name="trash" [size]="15" /></button>
             </div>
             <div class="item-form">
               <div class="form-row-3">
@@ -645,7 +645,7 @@
         @if (editingOrder.coupon_id && couponValidation.valid && editingOrder.discount_amount > 0) {
           <div class="order-item coupon-row">
             <div class="item-header">
-              <h4>🎫 {{ t('applied_coupon_title') }}</h4>
+              <h4>{{ t('applied_coupon_title') }}</h4>
             </div>
             <div class="item-form">
               <div class="coupon-display-flex">
@@ -661,7 +661,7 @@
             </div>
           </div>
         }
-        <button type="button" class="btn btn-secondary" (click)="addOrderItem()">➕ {{ t('btn_add_item') }}</button>
+        <button type="button" class="am-btn am-btn--secondary" (click)="addOrderItem()"><app-icon name="plus" [size]="13" /> {{ t('btn_add_item') }}</button>
       </fieldset>
       <fieldset class="summary-section">
         <legend>{{ t('legend_price_summary') }}</legend>
@@ -717,7 +717,7 @@
       }
       <button type="button" class="am-btn am-btn--secondary" (click)="closeOrderForm()">{{ i18n.getValue('shared.cancel') }}</button>
       <button type="button" class="am-btn am-btn--primary" (click)="saveOrder()" [class.btn-warning]="editingOrder.coupon_id && !couponValidation.valid">
-        💾 {{ t('btn_save_order') }}
+        {{ t('btn_save_order') }}
       </button>
     </ng-container>
   </app-admin-modal>
@@ -743,7 +743,7 @@
     </form>
     <ng-container modal-footer>
       <button type="button" class="am-btn am-btn--secondary" [disabled]="unpaidSaving" (click)="closeUnpaidSettings()">{{ i18n.getValue('shared.cancel') }}</button>
-      <button type="submit" form="unpaid-orders-form" class="am-btn am-btn--primary" [disabled]="unpaidSaving || !!unpaidDeadlinesError()">💾 {{ t('unpaid_save') }}</button>
+      <button type="submit" form="unpaid-orders-form" class="am-btn am-btn--primary" [disabled]="unpaidSaving || !!unpaidDeadlinesError()">{{ t('unpaid_save') }}</button>
     </ng-container>
   </app-admin-modal>
 }

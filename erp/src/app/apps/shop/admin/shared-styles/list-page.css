@@ -32,15 +32,39 @@
   display: inline-block;
 }
 
+/* Sections of a form: a title and a thin line above - the same as the settings of the core. */
 fieldset {
-  border: 1px solid var(--color-sand-200);
-  border-radius: 14px;
-  padding: 16px;
-  margin-bottom: 15px;
-  background: var(--color-zinc-50);
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 12px;
+  border: 0;
 }
 
-legend { font-weight: 700; color: var(--color-zinc-600); padding: 0 8px; font-size: 0.9rem; }
+fieldset + fieldset { padding-top: 18px; border-top: 1px solid var(--color-zinc-100); }
+
+legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-zinc-900);
+}
+
+legend + * { clear: both; }
+
+input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 14px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 999px;
+  background: var(--color-zinc-100);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
 
 .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
 
@@ -61,12 +85,6 @@ legend { font-weight: 700; color: var(--color-zinc-600); padding: 0 8px; font-si
 }
 
 .btn-icon.danger:hover { background: var(--color-rose-100); border-color: var(--color-rose-700); }
-
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.btn-secondary:hover:not(:disabled) { background: var(--color-zinc-100); border-color: var(--color-zinc-300); }
-
-.summary-section { background: var(--color-zinc-50); border-color: var(--color-sand-200); }
 
 .summary-grid { display: flex; flex-direction: column; gap: 8px; max-width: 350px; margin-left: auto; }
 

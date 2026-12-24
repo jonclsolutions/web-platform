@@ -49,6 +49,8 @@ import { RecordAuthorshipComponent } from '../../../../admin/components/record-h
 import { FieldOptions, HistoryFieldsMemo } from '../../../../admin/components/record-history/record-history';
 import { BASE_CURRENCY, CurrencyPrices, amountIn } from '../shared/currency-prices';
 import { ShopCurrenciesService } from '../shared/shop-currencies.service';
+import { AdminIconComponent } from '../../../../admin/components/admin-icon/admin-icon.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 /** Deadlines of the unpaid bank transfers in days after the order (0 = off), API shop/settings/unpaid-orders. */
 export interface UnpaidDeadlines {
@@ -76,9 +78,9 @@ type TableMode = 'all' | 'pending_tasks' | 'trash';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [AdminDatePipe, RouterLink, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
+  imports: [AdminDatePipe, RouterLink, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent],
   templateUrl: './orders.component.html',
-  styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', './orders.component.css'],
+  styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', '../../../../admin/shared-styles/badge.css', './orders.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OrdersComponent extends BaseDataComponent<Order> implements OnInit, OnDestroy {
@@ -110,6 +112,9 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   paymentMethods: PaymentMethod[] = [];
   /** Currencies a new order can be in (the default one first). */
   currencies: string[] = [BASE_CURRENCY];
+  /** Tones of the state labels - the same as in the table. */
+  readonly statusTones = Config.ORDER_STATUS_TONES;
+  readonly paymentTones = Config.PAYMENT_STATUS_TONES;
   shippingMethods: ShippingMethod[] = [];
   coupons: Coupon[] = [];
   statusOptions: { value: string; label: string }[] = [];

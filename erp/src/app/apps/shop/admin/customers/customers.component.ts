@@ -25,13 +25,14 @@ import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { AdminModalComponent } from '../../../../admin/components/admin-modal/admin-modal.component';
+import { ORDER_STATUS_TONES, PAYMENT_STATUS_TONES, createPaymentStatusOptions, createStatusOptions } from '../orders/orders.config';
 
 @Component({
   selector: 'app-customers',
   standalone: true,
   imports: [CommonModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent],
   templateUrl: './customers.component.html',
-  styleUrl: './customers.component.css',
+  styleUrls: ['../../../../admin/shared-styles/badge.css', './customers.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CustomersComponent extends BaseDataComponent<any> implements Core.OnInit {
@@ -58,6 +59,9 @@ export class CustomersComponent extends BaseDataComponent<any> implements Core.O
   ordersTotalPages = 1;
   ordersTotalItems = 0;
   ordersPerPage = 10;
+  /** Tones of the state labels - the same as in the table of the orders. */
+  readonly statusTones = ORDER_STATUS_TONES;
+  readonly paymentTones = PAYMENT_STATUS_TONES;
   ordersExpandedId: number | null = null;
 
   override filters: Core.FilterParams = {
@@ -268,28 +272,14 @@ export class CustomersComponent extends BaseDataComponent<any> implements Core.O
     return Math.min(this.ordersCurrentPage * this.ordersPerPage, this.ordersTotalItems);
   }
 
-  getStatusClass(status: string): string {
-    const map: Record<string, string> = {
-      pending: 'status-pending',
-      confirmed: 'status-confirmed',
-      processing: 'status-processing',
-      shipped: 'status-shipped',
-      delivered: 'status-delivered',
-      returned: 'status-returned',
-      canceled: 'status-canceled',
-    };
-    return map[status] ?? 'status-pending';
+  /** @description State of an order in the language of the administration (the raw value when unknown). */
+  statusLabel(status: string): string {
+    return createStatusOptions(this.i18n).find(option => option.value === status)?.label ?? status;
   }
 
-  getPaymentStatusClass(status: string): string {
-    const map: Record<string, string> = {
-      pending: 'pay-pending',
-      paid: 'pay-paid',
-      failed: 'pay-failed',
-      refunded: 'pay-refunded',
-      cod: 'pay-cod',
-    };
-    return map[status] ?? 'pay-pending';
+  /** @description State of the payment of an order. */
+  paymentLabel(status: string): string {
+    return createPaymentStatusOptions(this.i18n).find(option => option.value === status)?.label ?? status;
   }
 
   /**

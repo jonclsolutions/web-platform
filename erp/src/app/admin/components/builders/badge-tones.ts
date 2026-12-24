@@ -7,7 +7,7 @@
  * @description Coloured labels ("badges") of the status / priority / severity columns of the
  *   admin tables (2026-11, review point 9). A column config maps every value to a TONE - what
  *   the value means for the person reading the table - never to a colour; the colours are in
- *   one place (table-style.css, soft pastel tones). Rule of the tones: danger = act now,
+ *   one place (shared-styles/badge.css, soft pastel tones). Rule of the tones: danger = act now,
  *   warning = waiting / in progress, success = done well, info = new, neutral = closed / no
  *   attention needed. The text of the label stays (the colour is only an extra hint - WCAG 1.4.1).
  * @usage In a column config: `{ key: 'priority', …, tones: IMPORTANCE_TONES }`; when the cell

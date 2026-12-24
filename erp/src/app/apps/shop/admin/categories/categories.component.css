@@ -7,34 +7,6 @@
     @description: Styles of the categories component.
 */
 
-.toolbar-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
-  padding: 0;
-  margin-bottom: 14px;
-  margin-top: 0;
-}
-
-.table-header {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--color-zinc-900);
-  letter-spacing: -0.01em;
-  display: flex;
-  align-items: center;
-}
-
-.toolbar-actions-in {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
 .layout-wrapper {
   display: grid;
   grid-template-columns: 1fr;
@@ -43,18 +15,30 @@
 }
 
 .layout-wrapper.has-panel {
-  grid-template-columns: 1fr 360px;
+  grid-template-columns: minmax(0, 1fr) 360px;
 }
 
+/* Beside the panel there is room only for the icons. */
+.has-panel .row-action { padding: 7px; }
+.has-panel .row-action-label { display: none; }
+
 .tree-wrapper {
-  border-radius: 18px !important;
-  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03) !important;
-  border-color: var(--color-sand-200) !important;
+  padding: 10px 12px;
+  border: 1px solid var(--color-sand-200);
+  border-radius: 18px;
+  background: var(--color-white);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
 }
+
+.tree-empty { padding: 40px 16px; text-align: center; color: var(--color-zinc-400); }
+
+.node-main { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
 
 .tree-list { list-style: none; padding: 0; margin: 0; }
 
 .tree-node-icon {
+  flex-shrink: 0;
+  color: var(--color-zinc-500);
   display: inline-flex;
   align-items: center;
 }
@@ -104,7 +88,7 @@
 }
 
 .node-name {
-  flex-grow: 1; font-size: 13px; font-weight: 500; color: var(--color-zinc-700);
+  font-size: 0.88rem; font-weight: 500; color: var(--color-zinc-700);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   min-width: 0;
 }
@@ -131,7 +115,6 @@
   border: 1px solid var(--color-zinc-200);
   border-radius: 999px;
   padding: 3px 9px;
-  margin-left: 6px;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s;
@@ -163,11 +146,33 @@
     transition: opacity 0.15s ease;
     pointer-events: none;
   }
-  .category-row:not(.is-editing):not(.is-new):hover .actions {
+  .category-row:not(.is-editing):not(.is-new):hover .actions,
+  .category-row .actions:focus-within {
     opacity: 1;
     pointer-events: auto;
   }
 }
+
+.row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 999px;
+  background: var(--color-white);
+  color: var(--color-zinc-700);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.row-action:hover { background: var(--color-zinc-100); }
+.row-action:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+.row-action--off { color: var(--color-rose-700); }
+.row-action--danger { border-color: var(--color-rose-200); color: var(--color-rose-700); }
+.row-action--danger:hover { background: var(--color-rose-50); }
 
 .product-panel {
   background: var(--color-white);
@@ -289,9 +294,9 @@
   gap: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: var(--color-emerald-700);
-  background: var(--color-emerald-50);
-  border: 1px solid var(--color-emerald-200);
+  color: var(--color-zinc-700);
+  background: var(--color-white);
+  border: 1px solid var(--color-zinc-200);
   border-radius: 999px;
   padding: 6px 12px;
   cursor: pointer;
@@ -300,10 +305,7 @@
   flex-shrink: 0;
 }
 
-.btn-add-product:hover {
-  background: var(--color-emerald-100);
-  border-color: var(--color-emerald-300);
-}
+.btn-add-product:hover { background: var(--color-zinc-100); }
 
 .add-product-section {
   padding: 11px 14px;
@@ -371,9 +373,9 @@
 .btn-item-add {
   font-size: 11px;
   font-weight: 700;
-  color: var(--color-emerald-700);
-  background: var(--color-emerald-50);
-  border: 1px solid var(--color-emerald-200);
+  color: var(--color-zinc-700);
+  background: var(--color-white);
+  border: 1px solid var(--color-zinc-200);
   border-radius: 999px;
   padding: 4px 11px;
   cursor: pointer;
@@ -381,9 +383,7 @@
   transition: all 0.1s;
 }
 
-.btn-item-add:hover {
-  background: var(--color-emerald-100);
-}
+.btn-item-add:hover { background: var(--color-zinc-100); }
 .product-list {
   flex: 1;
   overflow-y: auto;
@@ -541,35 +541,13 @@
 }
 
 @media (max-width: 767px) {
-  .toolbar-actions { flex-direction: column; align-items: flex-start; gap: 10px; }
-  .toolbar-actions-in { width: 100%; justify-content: flex-start; }
-
-  .category-row {
-    min-height: auto;
-    padding: 0.75rem 0.6rem;
-    gap: 8px;
-    align-items: flex-start;
-  }
-
-  .actions {
-    display: grid !important;
-    grid-template-columns: 1fr;
-    gap: 4px;
-    opacity: 1;
-    pointer-events: auto;
-    min-width: 80px;
-  }
-
-  .actions app-button-builder {
-    display: block;
-    width: 100%;
-  }
-
-  /* The history of a category on a phone only in its panel (the bar of the author) - a fifth
-     stacked button would make every row of the tree taller (audit 2026-12-03 2nd round #26). */
-  .actions app-button-builder.row-history {
-    display: none;
-  }
+    /* Name on the first line, the actions as icons under it. */
+  .category-row { flex-wrap: wrap; padding: 0.6rem; }
+  .node-main { flex-basis: calc(100% - 30px); }
+  .actions { flex-basis: 100%; gap: 8px; padding: 8px 0 0 22px; }
+  .category-row.is-editing .actions, .category-row.is-new .actions { display: none; }
+  .row-action { width: 38px; height: 38px; padding: 0; justify-content: center; }
+  .row-action-label, .row-action.row-history { display: none; }
 }
 
 .edit-wrapper {

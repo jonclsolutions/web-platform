@@ -504,8 +504,8 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Expand all / Collapse all expand or collapse all subcategories.",
-                "Main category adds a new top-level category.",
+                "Actions → Expand all / Collapse all expand or collapse all subcategories.",
+                "Add creates a new top-level category.",
                 "At a category: Subcategory (adds a subcategory), Edit (rename - Save / Cancel), Active / Inactive (switches the display in the e-shop) and Delete.",
                 "The products icon at a category shows the products in the category."
               ]

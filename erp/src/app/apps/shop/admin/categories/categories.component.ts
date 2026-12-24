@@ -28,6 +28,7 @@ import { BaseDataComponent } from '../../../../admin/components/base-data/base-d
 import { ResourceCacheService } from '../../../../core/services/resource-cache.service';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { RecordHistoryComponent } from '../../../../admin/components/record-history/record-history.component';
 
 /**
@@ -38,7 +39,7 @@ import { RecordHistoryComponent } from '../../../../admin/components/record-hist
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [CommonModule, FormsModule, SHARED_UI_BUILDERS, PageHeaderComponent, RecordAuthorshipComponent, RecordHistoryComponent],
+  imports: [CommonModule, FormsModule, SHARED_UI_BUILDERS, PageHeaderComponent, RecordAuthorshipComponent, RecordHistoryComponent, IconComponent],
   templateUrl: './categories.component.html',
   styleUrls: ['./categories.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush

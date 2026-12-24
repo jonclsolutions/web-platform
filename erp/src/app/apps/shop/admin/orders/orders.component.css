@@ -23,8 +23,7 @@
 }
 
 .coupon-row {
-  background-color: var(--color-emerald-50) !important;
-  border: 1px dashed var(--color-emerald-600) !important;
+  background: var(--color-zinc-50);
   margin-top: 10px;
 }
 
@@ -47,12 +46,6 @@
   color: var(--color-zinc-500);
 }
 
-.status-pending { background: var(--color-amber-50); color: var(--color-amber-800); }
-.status-delivered { background: var(--color-emerald-50); color: var(--color-emerald-700); }
-.status-canceled { background: var(--color-rose-50); color: var(--color-rose-700); }
-.payment-paid { background: var(--color-emerald-50); color: var(--color-emerald-700); border: 1px solid var(--color-emerald-200); }
-.payment-pending { background: var(--color-rose-50); color: var(--color-rose-700); border: 1px solid var(--color-rose-200); }
-
 .detail-header-meta {
   display: flex;
   align-items: center;
@@ -64,12 +57,6 @@
   display: flex;
   gap: 6px;
   align-items: center;
-}
-
-.detail-header-meta .badge-coupon {
-  background: var(--color-emerald-50);
-  color: var(--color-emerald-700);
-  border: 1px dashed var(--color-emerald-200);
 }
 
 .detail-header-meta .detail-modal-header-right { text-align: right; }
@@ -193,7 +180,8 @@
 }
 
 .modal-detail .detail-card-icon {
-  font-size: 1rem;
+  display: inline-flex;
+  color: var(--color-zinc-500);
 }
 
 .modal-detail .detail-card-title {
@@ -542,25 +530,8 @@
   font-size: 0.88rem;
 }
 
-.btn {
-  padding: 10px 18px;
-  border: none;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  font-family: inherit;
-}
-
 .am-btn--primary.btn-warning { background: var(--color-amber-600); }
 .am-btn--primary.btn-warning:hover:not(:disabled) { background: var(--color-amber-700); }
-
-.btn-secondary { background: var(--color-white); color: var(--color-zinc-700); border: 1px solid var(--color-zinc-200); }
 
 .summary-row label { font-weight: 500; color: var(--color-zinc-600); }
 .summary-row .vat { color: var(--color-zinc-500); }

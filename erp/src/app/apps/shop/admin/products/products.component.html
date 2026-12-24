@@ -9,7 +9,7 @@
 
 <div class="products-container">
   @if (errorMessage) {
-    <div class="error-banner">⚠️ {{ errorMessage }}</div>
+    <div class="error-banner">{{ errorMessage }}</div>
   }
 
   @if (!errorMessage) {
@@ -85,7 +85,7 @@
 </div>
 
 @if (showDetailsModal && selectedProductForDetail) {
-  <app-admin-modal size="lg" [padded]="false" [heading]="'📋 ' + t('details_modal_title_prefix') + ': ' + selectedProductForDetail.name" (dismissed)="closeDetailsModal()">
+  <app-admin-modal size="lg" [padded]="false" [heading]="t('details_modal_title_prefix') + ': ' + selectedProductForDetail.name" (dismissed)="closeDetailsModal()">
     <!-- Who created / changed the product last and its history (issue #82). -->
     <div class="detail-authorship">
       <app-record-authorship [item]="selectedProductForDetail" [recordName]="selectedProductForDetail.name"
@@ -100,7 +100,7 @@
             <div class="detail-categories-list">
               @for (cat of selectedProductForDetail.categories; track cat) {
                 <span class="cat-badge">
-                  📁 {{ cat.name }}
+                  {{ cat.name }}
                   @if (cat.id === selectedProductForDetail.category_id) {
                     <span class="text-xs opacity-60">({{ t('primary_suffix') }})</span>
                   }
@@ -228,13 +228,13 @@
           <div class="info-row">
             <label>{{ t('label_active') }}</label>
             <span [class.badge-yes]="selectedProductForDetail.is_active" [class.badge-no]="!selectedProductForDetail.is_active">
-              {{ selectedProductForDetail.is_active ? ('✓ ' + i18n.getValue('shared.yes')) : ('✗ ' + i18n.getValue('shared.no')) }}
+              {{ selectedProductForDetail.is_active ? i18n.getValue('shared.yes') : i18n.getValue('shared.no') }}
             </span>
           </div>
           <div class="info-row">
             <label>{{ t('label_featured') }}</label>
             <span [class.badge-yes]="selectedProductForDetail.is_featured" [class.badge-no]="!selectedProductForDetail.is_featured">
-              {{ selectedProductForDetail.is_featured ? ('⭐ ' + i18n.getValue('shared.yes')) : ('✗ ' + i18n.getValue('shared.no')) }}
+              {{ selectedProductForDetail.is_featured ? i18n.getValue('shared.yes') : i18n.getValue('shared.no') }}
             </span>
           </div>
           <div class="info-row">
@@ -254,13 +254,13 @@
         <app-record-actions [actions]="recordActions" (action)="onRecordAction($event)" />
       }
       <button type="button" class="am-btn am-btn--secondary" (click)="closeDetailsModal()">{{ i18n.getValue('shared.close') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="openEditProductForm(selectedProductForDetail)">✏️ {{ t('btn_edit_label') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="openEditProductForm(selectedProductForDetail)">{{ t('btn_edit_label') }}</button>
     </ng-container>
   </app-admin-modal>
 }
 
 @if (showProductForm && editingProduct) {
-  <app-admin-modal size="xl" [heading]="editingProduct.id ? ('✏️ ' + t('form_title_edit')) : ('➕ ' + t('form_title_new'))" (dismissed)="closeProductForm()">
+  <app-admin-modal size="xl" [heading]="editingProduct.id ? t('form_title_edit') : t('form_title_new')" (dismissed)="closeProductForm()">
     <form class="product-form">
 
       <fieldset>
@@ -272,10 +272,10 @@
             @for (cat of selectedFormCategories; track cat) {
               <div class="category-chip" [class.is-primary]="cat.id === editingProduct.category_id">
                 <span class="chip-title" (click)="setMainCategory(cat.id)" [title]="t('set_as_primary_title')">
-                  📁 {{ cat.name }}
+                  {{ cat.name }}
                   @if (cat.id === editingProduct.category_id) { <strong>({{ t('primary_suffix') }})</strong> }
                 </span>
-                <button type="button" class="chip-remove-btn" (click)="removeCategoryFromForm(cat.id)">✕</button>
+                <button type="button" class="chip-remove-btn" [attr.aria-label]="t('btn_delete')" (click)="removeCategoryFromForm(cat.id)"><app-icon name="x" [size]="12" /></button>
               </div>
             }
           </div>
@@ -360,7 +360,7 @@
       <fieldset>
         <legend>{{ t('legend_stock') }}</legend>
         @if (hasVariants(editingProduct)) {
-          <p class="note">⚠️ {{ t('note_stock_auto_calculated') }}</p>
+          <p class="note">{{ t('note_stock_auto_calculated') }}</p>
         }
         <div class="form-row-2">
           @if (!hasVariants(editingProduct)) {
@@ -399,13 +399,13 @@
         <app-record-actions [actions]="recordActions" (action)="onRecordAction($event)" />
       }
       <button type="button" class="am-btn am-btn--secondary" (click)="closeProductForm()">{{ i18n.getValue('shared.cancel') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="saveProduct()">💾 {{ i18n.getValue('shared.save') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="saveProduct()">{{ i18n.getValue('shared.save') }}</button>
     </ng-container>
   </app-admin-modal>
 }
 
 @if (showVariantsModal && editingProduct) {
-  <app-admin-modal size="lg" [heading]="'⚙️ ' + t('variants_modal_title_prefix') + ': ' + editingProduct.name" (dismissed)="closeVariantsModal()">
+  <app-admin-modal size="lg" [heading]="t('variants_modal_title_prefix') + ': ' + editingProduct.name" (dismissed)="closeVariantsModal()">
     @if (getVisibleVariants(editingProduct).length === 0) {
       <div class="empty-state">{{ t('empty_variants') }}</div>
     }
@@ -415,10 +415,10 @@
           <h4>{{ t('variant_number_prefix') }} {{ i + 1 }}</h4>
           <div class="variant-header-actions">
             @if (!variant._delete) {
-              <button type="button" class="btn-icon small" [title]="t('variant_images_title')"
-                (click)="editVariantImages(i, $event)">🖼️</button>
+              <button type="button" class="btn-icon small" [title]="t('variant_images_title')" [attr.aria-label]="t('variant_images_title')"
+                (click)="editVariantImages(i, $event)"><app-admin-icon name="image" [size]="15" /></button>
             }
-            <button type="button" class="btn-icon danger" (click)="deleteVariant(i)">🗑️</button>
+            <button type="button" class="btn-icon danger" [title]="t('btn_delete')" [attr.aria-label]="t('btn_delete')" (click)="deleteVariant(i)"><app-admin-icon name="trash" [size]="15" /></button>
           </div>
         </div>
         <div class="variant-form">
@@ -458,7 +458,7 @@
           </div>
 
           <div class="vat-calculator">
-            <h4>💰 {{ t('vat_calculator_title') }}</h4>
+            <h4>{{ t('vat_calculator_title') }}</h4>
             <div class="form-group" style="max-width:200px;margin-bottom:12px;">
               <label>{{ t('label_vat_rate_pct') }}</label>
               <input type="number" [(ngModel)]="variant.vat_rate" placeholder="21" min="0" max="100"
@@ -500,16 +500,16 @@
         </div>
       </div>
     }
-    <button type="button" class="btn btn-secondary" (click)="addVariant()">➕ {{ t('btn_add_variant') }}</button>
+    <button type="button" class="am-btn am-btn--secondary" (click)="addVariant()"><app-icon name="plus" [size]="13" /> {{ t('btn_add_variant') }}</button>
     <ng-container modal-footer>
       <button type="button" class="am-btn am-btn--secondary" (click)="closeVariantsModal()">{{ i18n.getValue('shared.close') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="saveProduct()">💾 {{ i18n.getValue('shared.save') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="saveProduct()">{{ i18n.getValue('shared.save') }}</button>
     </ng-container>
   </app-admin-modal>
 }
 
 @if (editingVariantIdx !== null && editingProduct?.variants?.[editingVariantIdx]) {
-  <app-admin-modal size="md" level="prompt" [heading]="'🖼️ ' + t('variant_images_modal_title_prefix') + ': ' + (currentEditingVariant?.variant_name ?? '')" (dismissed)="editingVariantIdx = null">
+  <app-admin-modal size="md" level="prompt" [heading]="t('variant_images_modal_title_prefix') + ': ' + (currentEditingVariant?.variant_name ?? '')" (dismissed)="editingVariantIdx = null">
     @if (editingVariantImages.length === 0) {
       <div class="empty-state">{{ t('empty_images') }}</div>
     }
@@ -530,7 +530,7 @@
           <div class="image-form-section">
             <div class="image-header">
               @if (image.image_path) { <span class="filename">{{ image.image_path }}</span> }
-              <button type="button" class="btn-icon danger" (click)="deleteVariantImage(i)">🗑️</button>
+              <button type="button" class="btn-icon danger" [title]="t('btn_delete')" [attr.aria-label]="t('btn_delete')" (click)="deleteVariantImage(i)"><app-admin-icon name="trash" [size]="15" /></button>
             </div>
             <div class="image-form">
               <div class="form-group">
@@ -556,16 +556,16 @@
         </div>
       </div>
     }
-    <button type="button" class="btn btn-secondary" (click)="addVariantImage()">➕ {{ t('btn_add_image') }}</button>
+    <button type="button" class="am-btn am-btn--secondary" (click)="addVariantImage()"><app-icon name="plus" [size]="13" /> {{ t('btn_add_image') }}</button>
     <ng-container modal-footer>
       <button type="button" class="am-btn am-btn--secondary" (click)="editingVariantIdx = null">{{ i18n.getValue('shared.cancel') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="saveVariantImages()">💾 {{ t('btn_save_images') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="saveVariantImages()">{{ t('btn_save_images') }}</button>
     </ng-container>
   </app-admin-modal>
 }
 
 @if (showImagesModal && editingProduct) {
-  <app-admin-modal size="md" [heading]="'🖼️ ' + t('images_modal_title_prefix') + ': ' + editingProduct.name" (dismissed)="closeImagesModal()">
+  <app-admin-modal size="md" [heading]="t('images_modal_title_prefix') + ': ' + editingProduct.name" (dismissed)="closeImagesModal()">
     @if (getVisibleImages(editingProduct).length === 0) {
       <div class="empty-state">{{ t('empty_images') }}</div>
     }
@@ -592,8 +592,8 @@
             <div class="image-form-section">
               <div class="image-header">
                 @if (image.image_path) { <span class="filename">{{ image.image_path }}</span> }
-                <button type="button" class="btn-icon danger" (click)="deleteImage(i)"
-                  [disabled]="!!image._delete">🗑️</button>
+                <button type="button" class="btn-icon danger" [title]="t('btn_delete')" [attr.aria-label]="t('btn_delete')" (click)="deleteImage(i)"
+                  [disabled]="!!image._delete"><app-admin-icon name="trash" [size]="15" /></button>
               </div>
               <div class="image-form">
                 <div class="form-group">
@@ -625,10 +625,10 @@
         }
       </div>
     }
-    <button type="button" class="btn btn-secondary" (click)="addImage()">➕ {{ t('btn_add_product_image') }}</button>
+    <button type="button" class="am-btn am-btn--secondary" (click)="addImage()"><app-icon name="plus" [size]="13" /> {{ t('btn_add_product_image') }}</button>
     <ng-container modal-footer>
       <button type="button" class="am-btn am-btn--secondary" (click)="closeImagesModal()">{{ i18n.getValue('shared.close') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="saveProduct()">💾 {{ t('btn_save_images') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="saveProduct()">{{ t('btn_save_images') }}</button>
     </ng-container>
   </app-admin-modal>
 }

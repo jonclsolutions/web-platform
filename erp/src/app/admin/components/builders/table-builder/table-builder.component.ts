@@ -101,7 +101,7 @@ export interface ImportEnumHint {
   standalone: true,
   imports: [CommonModule, FormsModule, ExportPopupBuilderComponent, ImportPopupBuilderComponent, IconComponent, UserAvatarComponent],
   templateUrl: './table-builder.component.html',
-  styleUrls: ['../table-style.css'],
+  styleUrls: ['../table-style.css', '../../../shared-styles/badge.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TableBuilderComponent implements OnDestroy, OnChanges {

@@ -508,8 +508,8 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Rozbalit vše / Sbalit vše rozbalí nebo sbalí všechny podkategorie.",
-                "Hlavní kategorie přidá novou kategorii nejvyšší úrovně.",
+                "Akce → Rozbalit vše / Sbalit vše rozbalí nebo sbalí všechny podkategorie.",
+                "Přidat vytvoří novou kategorii nejvyšší úrovně.",
                 "U kategorie: Podkategorie (přidá podkategorii), Upravit (přejmenuje - Uložit / Zrušit), Aktivní / Neaktivní (přepne zobrazení na e-shopu) a Smazat.",
                 "Ikonou produktů u kategorie zobrazíte produkty v kategorii."
               ]
