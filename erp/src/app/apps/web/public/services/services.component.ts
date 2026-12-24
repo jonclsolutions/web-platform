@@ -23,6 +23,7 @@ import { ScrollStep, ScrollStepsComponent } from './scroll-steps/scroll-steps.co
 import { ServicesMapComponent, ServiceItem } from './services-map/services-map.component';
 import { ServicesMoreComponent } from './services-more/services-more.component';
 import { WebIconName } from '../components/web-icon/web-icon.component';
+import { MISSING_TEXT } from '../../../../shared/utils/missing-text';
 
 /** Keys of the development steps (texts `services.steps.<key>_title` / `_text`), in order. */
 export const STEP_KEYS = ['analysis', 'design', 'development', 'integration', 'testing', 'launch', 'handover', 'support'] as const;
@@ -119,7 +120,9 @@ protected override onTranslationsLoaded(): void {
    * @description The services of the tree: the 4 project types of the scope table (name,
    *   description; "includes" = its rows that the type has - "label (value)" where it depends) and
    *   the system audit (texts of the consultation card, its button); the tags of each from
-   *   t.offer.tags[key] (what it is / platforms, taken from its description).
+   *   t.offer.tags[key] (what it is / platforms, taken from its description). The longer text and
+   *   the own list of a type (and of the audit) are t.offer.details[id] (`text`, `includes`) - the
+   *   short ones of the table / the consultation card are used where a language does not have them.
    * @returns The services in the order of the chips ([] while the texts are missing).
    */
   private buildOffer(): ServiceItem[] {
@@ -127,6 +130,15 @@ protected override onTranslationsLoaded(): void {
     const tags = (key: string): string[] => {
       const list = this.t?.offer?.tags?.[key];
       return Array.isArray(list) ? list.filter((tag: unknown): tag is string => typeof tag === 'string' && !!tag) : [];
+    };
+    const filled = (text: unknown): text is string =>
+      typeof text === 'string' && !!text.trim() && text !== MISSING_TEXT;
+    const details = (id: string): { text: string; includes: string[] } => {
+      const own = this.t?.offer?.details?.[id];
+      return {
+        text: filled(own?.text) ? own.text : '',
+        includes: Array.isArray(own?.includes) ? own.includes.filter(filled) : [],
+      };
     };
     const includes = (id: string) => features.flatMap(row => {
       const value = row.values?.[id];
@@ -139,15 +151,16 @@ protected override onTranslationsLoaded(): void {
         key: pkg.id,
         icon: OFFER_ICONS[pkg.id],
         name: pkg.name,
-        description: pkg.description ?? '',
-        includes: includes(pkg.id),
+        description: details(pkg.id).text || (pkg.description ?? ''),
+        includes: details(pkg.id).includes.length ? details(pkg.id).includes : includes(pkg.id),
         tags: tags(pkg.id),
       }));
     const audit = this.t?.consultation;
     if (audit?.audit_header) {
       items.push({
-        key: 'audit', icon: 'search', name: audit.audit_header, description: audit.audit_text ?? '',
-        includes: [], tags: tags('audit'), cta: { label: audit.audit_button ?? '', type: 'audit' },
+        key: 'audit', icon: 'search', name: audit.audit_header,
+        description: details('audit').text || (audit.audit_text ?? ''),
+        includes: details('audit').includes, tags: tags('audit'), cta: { label: audit.audit_button ?? '', type: 'audit' },
       });
     }
     return items;

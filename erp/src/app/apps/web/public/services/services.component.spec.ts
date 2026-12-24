@@ -19,6 +19,7 @@ import { WebMotionService } from '../motion/web-motion.service';
 import { FakeWebMotion } from '../motion/motion.testing';
 import { PublicPageContext, createPublicPageContext } from '../../../../../testing/public-test-helpers';
 import { PublicMediaService } from '../../../../public/media/public-media.service';
+import { MISSING_TEXT } from '../../../../shared/utils/missing-text';
 import { environment } from '../../../../../environments/environment';
 
 describe('ServicesComponent', () => {
@@ -102,6 +103,34 @@ describe('ServicesComponent', () => {
     const tree = el.querySelector('app-services-map')!;
     const steps = el.querySelector('app-scroll-steps')!;
     expect(tree.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  /**
+   * @description The own texts of a project type (t.offer.details) come before the short ones of
+   *   the scope table; a missing, empty or 'Cannot load text' one falls back to the table.
+   * @input web-app with its own text + list (one item empty); desktop with MISSING_TEXT only.
+   * @output web-app: own text, includes ['Accounts']; desktop: description and rows of the table;
+   *   the audit: own text and list.
+   */
+  it('prefers the own texts of a project type and falls back to the scope table', () => {
+    const page = fixture.componentInstance;
+    page.t = { ...page.t,
+      offer: { ...page.t.offer, details: {
+        'web-app': { text: 'Your daily system', includes: ['Accounts', ''] },
+        desktop: { text: MISSING_TEXT, includes: [MISSING_TEXT] },
+        audit: { text: 'A full check', includes: ['Security'] },
+      } },
+      pricing: {
+        packages: [{ id: 'web-app', name: 'Web app', description: 'Portal' }, { id: 'desktop', name: 'Desktop', description: 'Tool' }],
+        features: [{ key: 'code', label: 'Code', values: { 'web-app': true, desktop: true } }],
+      } };
+    (page as unknown as { onTranslationsLoaded(): void }).onTranslationsLoaded();
+    expect(page.offerItems[0].description).toBe('Your daily system');
+    expect(page.offerItems[0].includes).toEqual(['Accounts']);
+    expect(page.offerItems[1].description).toBe('Tool');
+    expect(page.offerItems[1].includes).toEqual(['Code']);
+    expect(page.offerItems[2].description).toBe('A full check');
+    expect(page.offerItems[2].includes).toEqual(['Security']);
   });
 
   /**

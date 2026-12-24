@@ -57,6 +57,7 @@
         <div class="smap-detail">
           <div class="smap-detail-main">
             <h3 class="smap-detail-title">{{ item.name }}</h3>
+            <!-- plain text: paragraphs are separated by an empty line (white-space: pre-line) -->
             <p class="smap-detail-text">{{ item.description }}</p>
             @if (item.tags.length) {
               <ul class="smap-tags">
@@ -74,13 +75,7 @@
             }
           </div>
           <div class="smap-detail-side">
-            @if (item.cta) {
-              <a class="smap-cta" routerLink="/contact" [queryParams]="{ type: item.cta.type }">
-                {{ item.cta.label }}
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-              </a>
-            } @else {
+            @if (item.includes.length) {
               <ul class="smap-includes">
                 @for (line of item.includes; track line) {
                   <li>
@@ -90,6 +85,13 @@
                   </li>
                 }
               </ul>
+            }
+            @if (item.cta) {
+              <a class="smap-cta" routerLink="/contact" [queryParams]="{ type: item.cta.type }">
+                {{ item.cta.label }}
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
             }
           </div>
         </div>

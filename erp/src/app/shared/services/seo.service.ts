@@ -9,12 +9,13 @@
  * hard-coded in index.html: meta description / author, the canonical URL and og:* of the current
  * page, the schema.org Organization JSON-LD block, the language versions of the page (hreflang +
  * x-default, 2026-11) and `robots: noindex` for pages search engines should not list (route data
- * SEO_NOINDEX_DATA: 404, maintenance). Updated on every navigation, language change, language
- * list and settings load.
+ * SEO_NOINDEX_DATA: 404, maintenance). The description is the text `seo.description` of the public
+ * module (what the company does), without it the tagline. Updated on every navigation, language
+ * change, language list, texts and settings load.
  * @dependencies
  * - PublicDataService: site settings cached at bootstrap (`siteSettingsValue$`).
- * - LocalizationService: current public language (tagline translation, og:locale) and the active
- *   languages of the area (hreflang).
+ * - LocalizationService: current public language (tagline translation, og:locale), the texts of the
+ *   module (`seo.description`) and the active languages of the area (hreflang).
  * - language-url / language-preference helpers: URL codes (`cz` → `cs`) and the x-default language.
  * - seo-route-data: SEO_NOINDEX_DATA route data key.
  * - Meta / DOCUMENT / Router: head tags, canonical link, current path.
@@ -73,7 +74,8 @@ export class SeoService {
       this.localizationService.currentLanguage$,
       navigation$,
       this.localizationService.languages$ ?? of([] as LangMeta[]),
-    ]).subscribe(([data, lang, url, languages]) => this.apply(data?.settings ?? null, lang, url, languages));
+      this.localizationService.currentTranslations$ ?? of(null),
+    ]).subscribe(([data, lang, url, languages, texts]) => this.apply(data?.settings ?? null, lang, url, languages, texts));
   }
 
   /**
@@ -82,8 +84,9 @@ export class SeoService {
    * @param lang Current public language code.
    * @param url Router URL of the page (query and fragment are dropped from the canonical URL).
    * @param languages Active languages of the area (hreflang alternates).
+   * @param texts Texts of the public module in the current language (null until loaded).
    */
-  private apply(settings: any, lang: string, url: string, languages: LangMeta[] = []): void {
+  private apply(settings: any, lang: string, url: string, languages: LangMeta[], texts: any): void {
     const origin = this.document.location.origin;
     const path = (url || '/').split(/[?#]/)[0];
     const pageUrl = origin + path;
@@ -101,7 +104,7 @@ export class SeoService {
     // the name customers know (else the registered name); the registered one is legalName below
     const name: string = companyDisplayName(settings);
     const legalName: string = typeof settings.company_name === 'string' ? settings.company_name.trim() : '';
-    const description = this.tagline(settings, lang);
+    const description = this.description(texts) || this.tagline(settings, lang);
     const logo = settings.logo_path ? origin + this.publicDataService.getStorageUrl(settings.logo_path) : '';
 
     this.setOrRemove({ name: 'description' }, description);
@@ -123,6 +126,18 @@ export class SeoService {
       ...(settings.contact_phone && { telephone: settings.contact_phone }),
       ...(settings.address && { address: settings.address }),
     });
+  }
+
+  /**
+   * @description Description of the site for search engines and link previews: the text
+   *   `seo.description` of the module - the tagline may be a slogan that does not say what the
+   *   company does.
+   * @param texts Texts of the public module in the current language.
+   * @returns The text, '' when the module has none (the tagline is used then).
+   */
+  private description(texts: any): string {
+    const text = texts?.seo?.description;
+    return typeof text === 'string' ? text.trim() : '';
   }
 
   /**

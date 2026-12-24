@@ -1,4 +1,7 @@
 {
+    "seo": {
+        "description": "Joncl Solutions entwickelt Websites, Onlineshops, CRM- und ERP-Systeme und weitere individuelle Software für Privatpersonen sowie kleine und mittlere Unternehmen."
+    },
     "web_maintenance": {
         "heading": "Wir verbessern unser System",
         "text": "Derzeit finden geplante Wartungsarbeiten statt, damit wir Ihnen ein noch besseres Erlebnis bieten können.",
@@ -148,6 +151,7 @@
                 "header": "Monitoring und Wartung",
                 "name": "Monitoring und Wartung der Anwendung",
                 "text": "Wenn Ihre Anwendung an unser Monitoring JS Servers angebunden ist, überwachen wir ihren Zustand rund um die Uhr und erfahren sofort von einem Problem.",
+                "price": "250 CZK pro Monat ohne MwSt. (302,50 CZK inkl. MwSt.)",
                 "points": [
                     "Nach jeder Statusprüfung sendet die Anwendung einen gesicherten Bericht an unser Monitoring",
                     "Meldet sich die Anwendung 30 Minuten nicht oder schlägt eine Prüfung fehl, erhalten wir eine Warnung",
@@ -280,7 +284,7 @@
                     "label": "Anbindung an externe Systeme",
                     "tooltip": "Verbindung mit ERP, Buchhaltung, Zahlungsgateway oder einer beliebigen API.",
                     "values": {
-                        "web-presentation": false,
+                        "web-presentation": "je nach Projekt",
                         "web-app": true,
                         "desktop": "je nach Projekt",
                         "mobile": true
@@ -312,7 +316,7 @@
                     "label": "Reporting und Statistiken",
                     "tooltip": "Übersichten und Diagramme auf Basis der Systemdaten zur Leistungsauswertung.",
                     "values": {
-                        "web-presentation": false,
+                        "web-presentation": "Anfragenübersicht",
                         "web-app": true,
                         "desktop": "je nach Projekt",
                         "mobile": false
@@ -324,7 +328,7 @@
                     "tooltip": "Technische Optimierung für Suchmaschinen wie Google.",
                     "values": {
                         "web-presentation": true,
-                        "web-app": "je nach Projekt",
+                        "web-app": "öffentliche Seiten",
                         "desktop": false,
                         "mobile": false
                     }
@@ -347,6 +351,72 @@
                         "web-app": true,
                         "desktop": true,
                         "mobile": true
+                    }
+                },
+                {
+                    "key": "languages",
+                    "label": "Mehrere Sprachversionen",
+                    "tooltip": "Jede Sprache hat eine eigene Adresse und Texte, die Sie in der Verwaltung bearbeiten.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "je nach Projekt",
+                        "mobile": "je nach Projekt"
+                    }
+                },
+                {
+                    "key": "protection",
+                    "label": "Schutz vor Angriffen und Bots",
+                    "tooltip": "Begrenzte Anmeldeversuche, geschützte Formulare und Protokoll der Sicherheitsereignisse.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "je nach Projekt",
+                        "mobile": "je nach Projekt"
+                    }
+                },
+                {
+                    "key": "change_log",
+                    "label": "Änderungsprotokoll",
+                    "tooltip": "In der Verwaltung sehen Sie, wer was wann geändert hat.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "je nach Projekt",
+                        "mobile": "je nach Projekt"
+                    }
+                },
+                {
+                    "key": "gdpr",
+                    "label": "Cookie-Leiste und DSGVO-Werkzeuge",
+                    "tooltip": "Protokoll der Einwilligungen, Verwaltung rechtlicher Dokumente und automatisches Löschen alter Daten.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "je nach Projekt",
+                        "mobile": "je nach Projekt"
+                    }
+                },
+                {
+                    "key": "deployment",
+                    "label": "Bereitstellung auf dem Server und verschlüsselte Verbindung",
+                    "tooltip": "Wir starten das System auf einem Server und richten HTTPS ein. Der Server wird separat bezahlt.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": false,
+                        "mobile": "je nach Projekt"
+                    }
+                },
+                {
+                    "key": "monitoring",
+                    "label": "Monitoring, Updates und Backups",
+                    "tooltip": "Optionale Leistung für Monitoring und Wartung. Sie wird monatlich bezahlt.",
+                    "values": {
+                        "web-presentation": "Zusatzleistung",
+                        "web-app": "Zusatzleistung",
+                        "desktop": "je nach Projekt",
+                        "mobile": "je nach Projekt"
                     }
                 }
             ]
@@ -511,15 +581,15 @@
             "sub": "Drei Bereiche, denen wir uns voll widmen. Details und Preise finden Sie auf der Seite Leistungen.",
             "c1": {
                 "title": "Websysteme und Anwendungen",
-                "text": "Am meisten freut uns der Moment, in dem aus einer Idee ein Werkzeug wird, das Menschen täglich nutzen und nicht mehr missen möchten."
+                "text": "Webpräsentationen, Onlineshops, Kundenportale und Firmensysteme wie CRM, ERP oder Lagerverwaltung. Wir bauen sie auf unserem eigenen Kern, daher haben sie von Anfang an eine Verwaltung, Rollen und Rechte, ein Änderungsprotokoll und Schutz vor Angriffen."
             },
             "c2": {
-                "title": "Systemaudit",
-                "text": "Wir schauen gern unter die Oberfläche. Ein unabhängiger Blick auf ein bestehendes System deckt oft Risiken und Einsparungen auf, die von innen nicht sichtbar sind."
+                "title": "Desktop-Systeme",
+                "text": "Programme für Windows, macOS und Linux, wenn der Browser nicht reicht: für die Arbeit ohne Internet, mit Dateien auf dem Computer oder mit angeschlossenen Geräten. Wir verbinden sie auch mit Ihrer Website, Datenbank oder einem anderen Programm."
             },
             "c3": {
-                "title": "Optimierung",
-                "text": "Eine langsame Anwendung oder ein unnötig komplizierter Ablauf lässt uns keine Ruhe. Wir suchen Stellen, an denen sich Zeit, Geld und Nerven sparen lassen."
+                "title": "Audit und Optimierung",
+                "text": "Wir prüfen das System, das Sie bereits nutzen: Bedienung, Funktionen und Sicherheit einschließlich Penetrationstests. Sie erhalten einen Bericht darüber, was in Ordnung ist, was besser werden sollte, warum und wie."
             }
         },
         "approach": {

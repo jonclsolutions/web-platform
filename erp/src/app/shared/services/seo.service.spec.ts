@@ -27,6 +27,7 @@ describe('SeoService', () => {
   let settings$: BehaviorSubject<any>;
   let lang$: BehaviorSubject<string>;
   let languages$: BehaviorSubject<any[]>;
+  let texts$: BehaviorSubject<any>;
   let events$: Subject<any>;
   let router: any;
   let service: SeoService;
@@ -49,12 +50,13 @@ describe('SeoService', () => {
     settings$ = new BehaviorSubject<any>(null);
     lang$ = new BehaviorSubject<string>('cz');
     languages$ = new BehaviorSubject<any[]>([]);
+    texts$ = new BehaviorSubject<any>(null);
     events$ = new Subject<any>();
     router = { url: '/home?x=1', events: events$, routerState: { snapshot: { root: { data: {}, firstChild: null } } } };
     TestBed.configureTestingModule({
       providers: [
         { provide: PublicDataService, useValue: { siteSettingsValue$: settings$, getStorageUrl: (p: string) => `/storage/${p}` } },
-        { provide: LocalizationService, useValue: { currentLanguage$: lang$, languages$ } },
+        { provide: LocalizationService, useValue: { currentLanguage$: lang$, languages$, currentTranslations$: texts$ } },
         { provide: Router, useValue: router },
       ]
     });
@@ -119,6 +121,27 @@ describe('SeoService', () => {
     events$.next(new NavigationEnd(1, '/about#team', '/about#team'));
     expect(document.head.querySelector('link[rel="canonical"]')!.getAttribute('href')).toBe(`${origin}/about`);
     expect(document.head.querySelectorAll('link[rel="canonical"]').length).toBe(1);
+  });
+
+  /**
+   * @description The description of the site comes from the texts of the module; without the text
+   *   (or with an empty one) the tagline is used.
+   * @input Settings with the tagline 'Slogan'; texts seo.description ' Weby na míru ', then '',
+   *   then no seo section.
+   * @output description, og:description and JSON-LD 'Weby na míru'; 'Slogan'; 'Slogan'.
+   */
+  it('takes the description from the texts, else the tagline', () => {
+    service.init();
+    settings$.next({ settings: { company_name: 'Acme', brand_tagline_i18n: { cz: 'Slogan' } } });
+    texts$.next({ seo: { description: ' Weby na míru ' } });
+    expect(content('name="description"')).toBe('Weby na míru');
+    expect(content('property="og:description"')).toBe('Weby na míru');
+    expect(jsonLd().description).toBe('Weby na míru');
+
+    texts$.next({ seo: { description: '' } });
+    expect(content('name="description"')).toBe('Slogan');
+    texts$.next({ home: {} });
+    expect(content('name="description"')).toBe('Slogan');
   });
 
   /**

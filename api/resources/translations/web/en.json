@@ -1,4 +1,7 @@
 {
+    "seo": {
+        "description": "Joncl Solutions builds websites, online shops, CRM and ERP systems and other custom software for individuals, small and medium-sized companies."
+    },
     "web_maintenance": {
         "heading": "We're improving the system",
         "text": "Scheduled maintenance is currently in progress so that we can offer you an even better experience.",
@@ -127,6 +130,68 @@
                 "desktop": ["Windows", "macOS", "Linux"],
                 "mobile": ["iOS", "Android", "Cross-platform"],
                 "audit": ["Risks", "Weak points", "Steps to improve"]
+            },
+            "details": {
+                "web-presentation": {
+                    "text": "A website where customers quickly find out what you offer, who it is for and how to contact you. It suits a company, a sole trader or a single campaign.\n\nFirst we go through what the website should say and who will visit it. We then design the pages, build the website and deploy it to a server. Inquiries from the form are in the administration, where you see at once which ones nobody has handled yet.\n\nAfter the launch you change texts, images and frequent questions yourself, without programming. A simple website takes about a week, one with more pages one to two weeks.",
+                    "includes": [
+                        "Pages as agreed, such as services, references, FAQ and contact",
+                        "Contact form with attachments, protected against bots",
+                        "Edit texts right in the page preview and change images in the administration",
+                        "Several language versions, each with its own address",
+                        "Sitemap and description for Google, link preview on social networks",
+                        "Cookie bar and a record of consents under the GDPR",
+                        "Layout for phones, tablets and computers",
+                        "Deployment to a server, documentation, manual and training"
+                    ]
+                },
+                "web-app": {
+                    "text": "A system your company works in every day: an online shop, records of customers and orders, a client portal or an internal system. It runs in the browser, so there is nothing to install and you can reach it from the office or your phone.\n\nWe start with how you work today: who enters what, who approves it and what is copied by hand. That gives us the features and roles. Sales then see their orders, the warehouse its stock and the management its overviews, and everyone works with the same data.\n\nMore features can be added later, when you need them. A smaller application takes one to two months, an online shop, CRM or ERP two months or more.",
+                    "includes": [
+                        "Accounts, roles and permissions: everyone sees only what they should",
+                        "Online shop with product variants, stock, coupons, delivery and payments",
+                        "Records of customers, orders or stock, based on how you work",
+                        "Search, filters, charts and data export to a spreadsheet",
+                        "Connection to a payment gateway, accounting and other programs with an API",
+                        "Automatic e-mails, such as an order confirmation",
+                        "Change log: who changed what and when",
+                        "Automated tests, documentation, manual and training"
+                    ]
+                },
+                "desktop": {
+                    "text": "A program installed on a computer. It pays off where a browser is not enough: when you work offline, with files on the disk or with a connected device.\n\nWe agree on which computers it will run, what data it will use and who will work with it. The data can stay only with you, or we connect the program to your website or database so that everyone sees the same thing.\n\nWe install the program, hand over a manual and show you how to use it. Development usually takes one to two months.",
+                    "includes": [
+                        "A version for Windows, macOS or Linux, depending on what you use",
+                        "Offline work if you need it",
+                        "Files and data processed right on the computer",
+                        "Connection to your website, database or another program",
+                        "Accounts and permissions when several people use the program",
+                        "Installation, documentation, manual and training"
+                    ]
+                },
+                "mobile": {
+                    "text": "An application for phones and tablets, for your customers or employees. Customers can, for example, order and follow their order, and a technician in the field records the work on the spot.\n\nIt can work on its own or share data with your website or company system. What you enter on the phone is visible to colleagues in the office. We build one application for iOS and Android, so you do not pay for two separate developments.\n\nWe also take care of publishing in the App Store and Google Play. Development usually takes one to two months. Allow extra time for the approval in the stores, which is up to Apple and Google.",
+                    "includes": [
+                        "One application for iOS and Android",
+                        "Connection to your website, online shop or database",
+                        "Sign-in with the same account as in your system",
+                        "Work without a signal and later data sync if you need it",
+                        "Camera, location or notifications as required",
+                        "Publishing in the App Store and Google Play",
+                        "Documentation, manual and training"
+                    ]
+                },
+                "audit": {
+                    "text": "A check of the system you already use. It helps when you do not know whether it is safe, why it is slow or whether it is worth developing further.\n\nWe try out the controls and features and use penetration tests to see how the system stands up to an attack. If you give us access, we check the code and the server too. We start the tests only with the written consent of the owner of the system and at an agreed time.\n\nYou get a report you will understand without knowing IT: what is fine, what to improve, why and how. We can then make the changes, or you give them to someone else. The price starts at CZK 6,049 incl. VAT.",
+                    "includes": [
+                        "Controls: whether users easily find what they need",
+                        "Features: whether they do what they should",
+                        "Security: sign-in, permissions and penetration tests",
+                        "Code and server, if you give us access",
+                        "Advice on whether to adjust the system or build it again",
+                        "Report with the test results and proposed changes"
+                    ]
+                }
             }
         },
         "more": {
@@ -148,6 +213,7 @@
                 "header": "Monitoring and maintenance",
                 "name": "Application monitoring and maintenance",
                 "text": "When your application is connected to our JS Servers monitoring, we watch its status around the clock and learn about a problem right away.",
+                "price": "CZK 250 per month excl. VAT (CZK 302.50 incl. VAT)",
                 "points": [
                     "After every status check the application sends a secured report to our monitoring",
                     "When the application is silent for 30 minutes or a check fails, we get an alert",
@@ -280,7 +346,7 @@
                     "label": "Integration with external systems",
                     "tooltip": "Connection to ERP, accounting, a payment gateway or any API.",
                     "values": {
-                        "web-presentation": false,
+                        "web-presentation": "depends on project",
                         "web-app": true,
                         "desktop": "depends on project",
                         "mobile": true
@@ -312,7 +378,7 @@
                     "label": "Reporting and statistics",
                     "tooltip": "Overviews and charts based on system data for evaluating performance.",
                     "values": {
-                        "web-presentation": false,
+                        "web-presentation": "inquiry overview",
                         "web-app": true,
                         "desktop": "depends on project",
                         "mobile": false
@@ -324,7 +390,7 @@
                     "tooltip": "Technical optimisation for search engines such as Google.",
                     "values": {
                         "web-presentation": true,
-                        "web-app": "depends on project",
+                        "web-app": "public pages",
                         "desktop": false,
                         "mobile": false
                     }
@@ -347,6 +413,72 @@
                         "web-app": true,
                         "desktop": true,
                         "mobile": true
+                    }
+                },
+                {
+                    "key": "languages",
+                    "label": "Several language versions",
+                    "tooltip": "Each language has its own address and texts you edit in the administration.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "depends on project",
+                        "mobile": "depends on project"
+                    }
+                },
+                {
+                    "key": "protection",
+                    "label": "Protection against attacks and bots",
+                    "tooltip": "Limited sign-in attempts, protected forms and a record of security events.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "depends on project",
+                        "mobile": "depends on project"
+                    }
+                },
+                {
+                    "key": "change_log",
+                    "label": "Change log",
+                    "tooltip": "The administration shows who changed what and when.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "depends on project",
+                        "mobile": "depends on project"
+                    }
+                },
+                {
+                    "key": "gdpr",
+                    "label": "Cookie bar and GDPR tools",
+                    "tooltip": "Record of consents, management of legal documents and automatic deletion of old data.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "depends on project",
+                        "mobile": "depends on project"
+                    }
+                },
+                {
+                    "key": "deployment",
+                    "label": "Server deployment and encrypted connection",
+                    "tooltip": "We launch the system on a server and set up HTTPS. The server itself is paid separately.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": false,
+                        "mobile": "depends on project"
+                    }
+                },
+                {
+                    "key": "monitoring",
+                    "label": "Monitoring, updates and backups",
+                    "tooltip": "The optional Monitoring and maintenance service. It is paid monthly.",
+                    "values": {
+                        "web-presentation": "optional service",
+                        "web-app": "optional service",
+                        "desktop": "depends on project",
+                        "mobile": "depends on project"
                     }
                 }
             ]
@@ -511,15 +643,15 @@
             "sub": "Three areas we give our full attention to. Details and prices are on the Services page.",
             "c1": {
                 "title": "Web systems and applications",
-                "text": "We love the moment an idea becomes a tool people use every day and never want to go back to the old way."
+                "text": "Websites, online shops, client portals and company systems such as a CRM, an ERP or stock records. We build them on our own core, so they have an administration, roles and permissions, a change log and protection against attacks from the start. You edit texts and images yourself and everyone in the company sees only what they should."
             },
             "c2": {
-                "title": "System audit",
-                "text": "We like to look beneath the surface. An independent view of an existing system often reveals risks and savings that cannot be seen from the inside."
+                "title": "Desktop systems",
+                "text": "Programs for Windows, macOS and Linux where a browser is not enough: when you work offline, with files on the computer or with a connected device. We can link them with your website, database or another program. They come with installation, documentation, a manual and training."
             },
             "c3": {
-                "title": "Optimisation",
-                "text": "A slow application or a needlessly complicated process won't leave us alone. We look for places to save time, money and nerves."
+                "title": "Audit and optimisation",
+                "text": "We go through the system you already use: its controls, features and security, including penetration tests. You get a report on what is fine, what to improve, why and how. For systems in PHP, C# or TypeScript we can also make the recommended changes, such as faster page loading or database work."
             }
         },
         "approach": {

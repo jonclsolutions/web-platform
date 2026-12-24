@@ -15,9 +15,9 @@ return [
     'is_web_active' => 1,
     // null = the maintenance page shows its own translated text (the admin writes one when switching off)
     'web_maintenance_message' => null,
-    'raw_request_email_title_i18n' => ['cz' => 'Vaše poptávka byla přijata', 'en' => 'Your request has been accepted'],
-    'raw_request_email_intro_i18n' => ['cz' => 'děkujeme za Vaši poptávku. Byla úspěšně přijata a náš tým se jí bude v nejbližší době věnovat.', 'en' => 'thank you for your request. It has been received and our team will look at it shortly.'],
-    'raw_request_email_outro_i18n' => ['cz' => 'V případě dotazů nás neváhejte kontaktovat.', 'en' => 'If you have any questions, do not hesitate to contact us.'],
+    'raw_request_email_title_i18n' => ['cz' => 'Přijali jsme vaši poptávku', 'en' => 'Your request has been accepted'],
+    'raw_request_email_intro_i18n' => ['cz' => 'děkujeme za poptávku. Projdeme ji a do 48 hodin se vám ozveme.', 'en' => 'thank you for your request. It has been received and our team will look at it shortly.'],
+    'raw_request_email_outro_i18n' => ['cz' => 'Kdybyste chtěli něco doplnit, napište nám nebo zavolejte.', 'en' => 'If you have any questions, do not hesitate to contact us.'],
     'raw_request_email_labels_i18n' => [
         // Czech = the default language: complete (the template is saved only so)
         'cz' => [
@@ -41,5 +41,5 @@ return [
             'label_date' => 'Date',
         ],
     ],
-    'raw_request_email_subject_i18n' => ['cz' => 'Vaše poptávka byla přijata', 'en' => 'Order information'],
+    'raw_request_email_subject_i18n' => ['cz' => 'Přijali jsme vaši poptávku', 'en' => 'Order information'],
 ];

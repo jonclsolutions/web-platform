@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "replace": {
+    "web_faq_items.answer_i18n": [
+      {
+        "old": "Od roku 2022. První web jsme klientovi předali o rok později.",
+        "new": "Software na zakázku vyvíjíme od roku 2022. První web jsme klientovi předali o rok později."
+      }
+    ]
+  },
+  "faq_new": []
+}

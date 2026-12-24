@@ -191,6 +191,7 @@
   margin: 0;
   font: 400 1rem/1.65 var(--ff-text);
   color: var(--text-lead);
+  white-space: pre-line;
 }
 
 .smap-tags {
@@ -240,7 +241,8 @@
 }
 .smap-includes svg { flex: none; margin-top: 2px; color: var(--accent); }
 
-.smap-detail-side { align-self: center; }
+.smap-detail-side { align-self: start; padding-top: 6px; }
+.smap-includes + .smap-cta { margin-top: 24px; }
 .smap-cta {
   display: inline-flex;
   align-items: center;

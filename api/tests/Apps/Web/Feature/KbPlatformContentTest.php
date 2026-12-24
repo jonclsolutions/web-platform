@@ -108,7 +108,7 @@ class KbPlatformContentTest extends TestCase
      * @description An untouched knowledge base is replaced by the release migration: introduction
      *   + 9 blocks with 4 sub-blocks, no image, only the texts of the web languages (cz, en).
      * @input Former content as created; the migration.
-     * @output 10 rows, 36 sub-blocks, no image; the intro 'Jak se o váš systém staráme';
+     * @output 10 rows, 36 sub-blocks, no image; the intro 'Co je součástí vašeho systému';
      *   texts with keys cz + en only.
      */
     public function test_migration_replaces_untouched_content(): void
@@ -119,14 +119,14 @@ class KbPlatformContentTest extends TestCase
         $this->assertSame(10, WebKbSection::count());
         $this->assertSame(36, WebKbItem::count());
         $intro = WebKbSection::where('is_intro', true)->first();
-        $this->assertSame('Jak se o váš systém staráme', $intro->heading_i18n['cz']);
+        $this->assertSame('Co je součástí vašeho systému', $intro->heading_i18n['cz']);
         $this->assertSame(['cz', 'en'], array_keys($intro->heading_i18n));
         $this->assertSame(['cz', 'en'], array_keys(WebKbItem::first()->text_i18n));
 
         $this->assertFalse(WebKbSection::whereNotNull('image_path')->exists());
 
         $data = $this->getJson('/api/public/web/knowledge-base')->assertOk()->json('data');
-        $this->assertSame('Monitoring – dohled nad systémem 24/7', $data[1]['heading']['cz']);
+        $this->assertSame('Nepřetržitý dohled', $data[1]['heading']['cz']);
         $this->assertNull($data[1]['image']);
     }
 

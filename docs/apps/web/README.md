@@ -24,6 +24,7 @@ a vložené prvky ostatních aplikací. Web obsluhuje kořen domény (`servesSit
 | Testy | `api/tests/Apps/Web`, specy vedle kódu v `erp/src/app/apps/web` |
 | Manuál administrace | `api/app/Apps/Web/Resources/knowledge-base` |
 | Obsah veřejné znalostní báze o provozu platformy (texty 5 jazyků) | `api/app/Apps/Web/Resources/kb-content` |
+| Přepis výchozích českých textů v databázi (12/2026, staré → nové znění) | `api/app/Apps/Web/Resources/text-updates` |
 
 ## Stránky
 

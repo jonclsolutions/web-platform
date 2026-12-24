@@ -101,6 +101,21 @@ describe('ServicesMapComponent', () => {
   });
 
   /**
+   * @description The audit with its own list shows the list and the button under it.
+   * @input the audit with two includes, chosen at first.
+   * @output 2 .smap-includes li followed by a.smap-cta.
+   */
+  it('shows the list of the audit above its button', () => {
+    const fixture = create(still());
+    fixture.componentRef.setInput('items', ITEMS.map(item => item.key === 'audit' ? { ...item, includes: ['Security', 'Report'] } : item));
+    fixture.componentInstance.choose('audit');
+    fixture.detectChanges();
+    const list = (fixture.nativeElement as HTMLElement).querySelector('.smap-includes')!;
+    expect(list.querySelectorAll('li').length).toBe(2);
+    expect(list.nextElementSibling?.classList).toContain('smap-cta');
+  });
+
+  /**
    * @description The link scrolls to the scope table.
    * @input a scope element; click on .smap-more.
    * @output scrollIntoView called once.

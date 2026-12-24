@@ -31,3 +31,27 @@
   texty. Před vydáním zazálohuj `storage/app/public/translations/`. (Od 2026-11 jsou základní texty
   repozitáře v `api/resources/translations`; `storage/app/public/translations` jsou runtime data,
   ne v gitu – plní je `translations:sync`, viz [docs/api/public-translations.md](../../api/public-translations.md).)
+- **České znění z 12/2026:** migrace `2026_12_22_100000_web_czech_texts_rewrite` přepíše výchozí
+  české texty FAQ, pozic, referencí, veřejné znalostní báze a potvrzovacího e-mailu poptávky (staré → nové
+  znění v `api/app/Apps/Web/Resources/text-updates/2026_12_22.json`) a přidá do FAQ čtyři otázky.
+  Změní jen text, který je pořád přesně ve starém výchozím znění; text upravený v administraci,
+  ostatní jazyky, obrázky a pořadí zůstanou (`WebTextUpdate`). Texty stránek mění `translations:sync`.
+  Ceny, podmínky a podporu doplňuje `2026_12_22_200000_web_prices_and_support_texts`
+  (`text-updates/2026_12_22_prices.json`).
+  Další otázky FAQ a jednu cenu s DPH v odpovědích doplňuje `2026_12_24_000000_web_faq_topics`
+  (`text-updates/2026_12_24.json`). Odpověď „Jak nahlásím chybu?“ odkazuje na `/helpdesk` – stránka musí
+  běžet dřív, než se web spustí.
+- **Ceny v textech** se uvádějí orientačně a vždy s DPH (web oslovuje i spotřebitele); ve FAQ jen s DPH, s pevnou
+  mezerou v čísle a před „Kč“. Jsou v `home.faq.a2`, `home.faq.a3`, `services.pricing.subheader`,
+  `services.more.care.price`, `services.consultation.audit_text` a ve FAQ (kategorie Vývoj, Ceny a Podpora) – při změně ceny nebo sazby DPH
+  uprav všechna místa.
+- **Popis pro vyhledávače** je text `seo.description` (Texty webu → Popis pro vyhledávače); když
+  chybí, použije se slogan z údajů firmy (`SeoService`).
+- **Strom služeb** (Služby → Co pro vás vyvineme): popis a seznam každého typu projektu jsou
+  `services.offer.details.<typ>.text` a `.includes`. Když je jazyk nemá, použije se krátký popis a řádky
+  tabulky rozsahu (`services.pricing`). Název typu je společný s tabulkou. Audit má vlastní text i seznam
+  v `details.audit` (včetně ceny), kratší text karty Poraďte se s námi je `services.consultation.audit_text`.
+  Odstavce se oddělují prázdným řádkem.
+- **Tabulka rozsahu** (`services.pricing.features`): nový řádek přidej do všech jazyků. Buňka je `true` (ano),
+  `false` (ne), nebo krátký text. `translations:sync` porovnává seznam jako celek: když je v administraci
+  upravená jediná buňka nebo popisek tabulky, zůstane celá tabulka ve znění serveru a nové řádky se nepřidají.

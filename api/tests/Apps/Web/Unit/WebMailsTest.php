@@ -30,7 +30,7 @@ class WebMailsTest extends TestCase
      *   subject without settings - never English) plus the topic, and lists the request data and
      *   attachment names.
      * @input Raw request 'Website redesign' with attachment brief.pdf, no site settings.
-     * @output Subject 'Vaše poptávka byla přijata – Website redesign'; HTML contains e-mail,
+     * @output Subject 'Přijali jsme vaši poptávku – Website redesign'; HTML contains e-mail,
      *   description and brief.pdf; no attachments on the mail itself.
      */
     public function test_raw_request_confirmation(): void
@@ -41,7 +41,7 @@ class WebMailsTest extends TestCase
         $mail = new WebRawRequestCommissionReceived($request->load('attachments'));
         $html = $mail->render();
 
-        $mail->assertHasSubject('Vaše poptávka byla přijata – Website redesign');
+        $mail->assertHasSubject('Přijali jsme vaši poptávku – Website redesign');
         $this->assertStringContainsString('client@example.com', $html);
         $this->assertStringContainsString('We need a new website.', $html);
         $this->assertStringContainsString('brief.pdf', $html);
@@ -69,17 +69,17 @@ class WebMailsTest extends TestCase
 
         try {
             $mail = new WebRawRequestCommissionReceived($this->rawRequest(['thema' => 'new_project', 'lang' => 'en']));
-            $mail->assertHasSubject('Vaše poptávka byla přijata – New project / inquiry');
+            $mail->assertHasSubject('Přijali jsme vaši poptávku – New project / inquiry');
             $html = $mail->render();
             $this->assertStringContainsString('New project / inquiry', $html);
             $this->assertStringNotContainsString('new_project', $html);
 
             (new WebRawRequestCommissionReceived($this->rawRequest(['thema' => 'support', 'lang' => 'en'])))
-                ->assertHasSubject('Vaše poptávka byla přijata – Podpora');
+                ->assertHasSubject('Přijali jsme vaši poptávku – Podpora');
             (new WebRawRequestCommissionReceived($this->rawRequest(['thema' => 'careers'])))
-                ->assertHasSubject('Vaše poptávka byla přijata – careers');
+                ->assertHasSubject('Přijali jsme vaši poptávku – careers');
             (new WebRawRequestCommissionReceived($this->rawRequest()))
-                ->assertHasSubject('Vaše poptávka byla přijata – Website redesign');
+                ->assertHasSubject('Přijali jsme vaši poptávku – Website redesign');
         } finally {
             $this->app->useStoragePath($original);
             array_map('unlink', glob("{$storage}/app/public/translations/web/*.json"));

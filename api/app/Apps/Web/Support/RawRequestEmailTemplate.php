@@ -31,10 +31,10 @@ class RawRequestEmailTemplate extends I18nEmailTemplate
      *   migration of 2026-11 filled the empty Czech texts with these.
      */
     public const DEFAULTS = [
-        'subject'           => 'Vaše poptávka byla přijata',
-        'title'             => 'Vaše poptávka byla přijata',
-        'intro'             => 'děkujeme za Vaši poptávku. Byla úspěšně přijata a náš tým se jí bude v nejbližší době věnovat.',
-        'outro'             => 'V případě dotazů nás neváhejte kontaktovat.',
+        'subject'           => 'Přijali jsme vaši poptávku',
+        'title'             => 'Přijali jsme vaši poptávku',
+        'intro'             => 'děkujeme za poptávku. Projdeme ji a do 48 hodin se vám ozveme.',
+        'outro'             => 'Kdybyste chtěli něco doplnit, napište nám nebo zavolejte.',
         'greeting'          => 'Dobrý den,',
         'summary_header'    => 'Rekapitulace poptávky',
         'label_thema'       => 'Téma',

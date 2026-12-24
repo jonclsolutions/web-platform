@@ -1,0 +1,615 @@
+{
+  "format": 1,
+  "replace": {
+    "web_faq_items.answer_i18n": [
+      {
+        "old": "Jsme softwarová společnost specializující se na vývoj webových, desktopových, mobilních aplikací a AI řešení.",
+        "new": "Vyvíjíme software na míru. Nejčastěji webové prezentace, e-shopy a firemní systémy, jako jsou CRM, ERP nebo interní evidence. Děláme také desktopové a mobilní aplikace, audit systémů a napojení na umělou inteligenci."
+      },
+      {
+        "old": "Na trhu působíme 4 roky.",
+        "new": "Od roku 2022. První web jsme klientovi předali o rok později."
+      },
+      {
+        "old": "Primárně komunikujeme v češtině a angličtině.",
+        "new": "Česky a anglicky."
+      },
+      {
+        "old": "Ano, rádi se ujmeme jak malých, tak rozsáhlých projektů.",
+        "new": "Ano. Postavíme jednoduchý web pro jednotlivce i systém pro střední firmu."
+      },
+      {
+        "old": "Ano, první konzultaci poskytujeme bezplatně.",
+        "new": "Ano. Trvá 15 až 20 minut, většinou po telefonu nebo přes Google Meet. Řekneme vám, co můžeme nabídnout a jak bychom postupovali. K ničemu vás to nezavazuje."
+      },
+      {
+        "old": "Pro frontend pracujeme primárně s Angular a TypeScriptem, pro backend s C#, PHP nebo Node.js.",
+        "new": "To, co vidíte na obrazovce, stavíme v Angularu, serverovou část v PHP a Laravelu. Data ukládáme do databáze PostgreSQL nebo MariaDB. Systém běží v Dockeru, takže se dá přenést i na jiný server."
+      },
+      {
+        "old": "Ano, vyvíjíme nativní i cross-platform mobilní aplikace.",
+        "new": "Ano, pro iOS i Android. Rozsah a cenu určíme podle toho, co má aplikace umět."
+      },
+      {
+        "old": "Desktopové aplikace vyvíjíme převážně v C# (WPF, WinForms, MAUI), C++ nebo Pythonu.",
+        "new": "Stejně jako u webu. Sepíšeme požadavky, rozdělíme práci na milníky a jejich stav vidíte v projektovém portálu. Desktopové aplikace píšeme hlavně v C#."
+      },
+      {
+        "old": "Ano, implementujeme AI řešení jak do nových, tak stávajících systémů.",
+        "new": "Ano. Do systému umíme přidat třeba asistenta, který sleduje skladové zásoby, upozorní na to, co dochází, a pomáhá s dotazy k datům. Záznamy sám nevytváří ani nemaže."
+      },
+      {
+        "old": "Dodržujeme standardy čistého kódu, code review a automatizované testy.",
+        "new": "Změny prověřují automatické testy a kód po sobě v týmu kontrolujeme. Před spuštěním systém projdeme i ručně."
+      },
+      {
+        "old": "Délka závisí na rozsahu, obvykle 2-6 týdnů pro jednodušší projekty.",
+        "new": "Jednoduchá webová prezentace zabere zhruba týden, vícestránkový web jeden až dva týdny. Složitější web nebo aplikace trvá měsíc až dva. U e-shopů, CRM a ERP počítejte se dvěma měsíci a víc. Přesný termín určíme podle zadání."
+      },
+      {
+        "old": "Ceny stanovujeme individuálně podle rozsahu a složitosti.",
+        "new": "Podle rozsahu a požadavků. Po úvodní konzultaci připravíme nabídku s pevnou cenou a tu zapíšeme do smlouvy."
+      },
+      {
+        "old": "Ceny se pohybují od nižších tisíc až po desítky tisíc korun.",
+        "new": "Orientačně začíná webová prezentace na 9 999 Kč (12 099 Kč s DPH), vícestránkový web na 15 000 Kč (18 150 Kč s DPH), menší e-shop na 20 000 Kč (24 200 Kč s DPH) a větší e-shop, CRM nebo ERP na 30 000 Kč (36 300 Kč s DPH). Přesnou cenu určíme podle zadání."
+      },
+      {
+        "old": "Nabízíme oba modely podle typu spolupráce.",
+        "new": "Pracujeme za pevnou cenu, kterou znáte předem."
+      },
+      {
+        "old": "Ne, veškeré náklady transparentně uvádíme v nabídce.",
+        "new": "Ne. Všechny částky jsou ve smlouvě. Když nám práce zabere víc času, než jsme čekali, cena se kvůli tomu nezvedne."
+      },
+      {
+        "old": "Fakturujeme zálohu při zahájení a zbytek po dokončení projektu.",
+        "new": "Zálohu neplatíte, cenu uhradíte po dokončení projektu. Ve smlouvě je i to, jak se vyrovnáme, kdybyste spolupráci ukončili dřív. Projdeme to spolu ještě před podpisem."
+      },
+      {
+        "old": "Začínáme úvodní konzultací, analýzou a podpisem smlouvy.",
+        "new": "Napíšete nám nebo zavoláte, probereme zadání a podepíšeme smlouvu. Potom dostanete přístup do projektového portálu a začneme s vývojem. Nový projekt bereme, jen když na něj máme kapacitu, takže nemusíte čekat ve frontě."
+      },
+      {
+        "old": "Přes e-mail, videohovory nebo jakákoliv služba, která vám vyhovuje.",
+        "new": "Hlavně přes projektový portál. Po každém milníku vám napíšeme, co je nového, a zeptáme se na to, co je potřeba rozhodnout. Vedoucímu projektu můžete i zavolat nebo napsat e-mail, kontakt najdete v portálu."
+      },
+      {
+        "old": "Ano, máte přístup ke sdílenému projektovému prostoru.",
+        "new": "Ano. V projektovém portálu vidíte milníky a jejich stav. Sledovat ho nemusíte, slouží vám pro přehled a snadnější domluvu."
+      },
+      {
+        "old": "Ano, pracujeme agilní metodikou rozdělenou do sprintů.",
+        "new": "Projekt rozdělíme na milníky. Když některý dokončíme, označíme ho v projektovém portálu a dáme vám vědět."
+      },
+      {
+        "old": "Samozřejmě, dohodu o mlčenlivosti podepisujeme před zahájením.",
+        "new": "Ano, stačí nám říct. Dohodu o mlčenlivosti podepíšeme dřív, než nám předáte důvěrné podklady."
+      },
+      {
+        "old": "Ano, od záruční doby až po dlouhodobé servisní smlouvy.",
+        "new": "Ano. Chyby v našem kódu opravíme zdarma. Na přání se staráme i o server, aktualizace a zálohy."
+      },
+      {
+        "old": "Kritické problémy do 24h, standardní do 48h.",
+        "new": "Obvykle do 48 hodin. Chyby, které zastaví provoz, řešíme přednostně."
+      },
+      {
+        "old": "Ano, v rámci servisních balíčků.",
+        "new": "Ano, pokud si objednáte monitoring. Hlídáme, jestli server běží a jestli použité knihovny nemají známé bezpečnostní chyby, a instalujeme nové verze."
+      },
+      {
+        "old": "Provedeme analýzu a připravíme nabídku na rozšíření.",
+        "new": "Napište nám, co chcete přidat. Úpravu naceníme předem pevnou cenou, stejně jako nový projekt."
+      },
+      {
+        "old": "Ano, ke každému projektu zajistíme dokumentaci a školení.",
+        "new": "Ano, je v ceně. Dostanete návod k obsluze a technickou dokumentaci a ukážeme vám, jak se systémem pracovat."
+      },
+      {
+        "old": "E-mailem, přes helpdesk nebo telefonicky.",
+        "new": "E-mailem nebo telefonicky. Pomůže nám, když popíšete, co jste dělali a co se stalo, ideálně se snímkem obrazovky."
+      }
+    ],
+    "web_faq_items.question_i18n": [
+      {
+        "old": "Pracujete agilně?",
+        "new": "Jak práci na projektu plánujete?"
+      }
+    ],
+    "web_references.description_i18n": [
+      {
+        "old": "Navrhli jsme a vyvinuli kompletní, moderní e-shop na míru, který se zaměřuje na zdravé produkty. Důraz jsme kladli na rychlé načítání, přehledný nákupní proces a jednoduchou správu pro majitele – bez omezení krabicových řešení.",
+        "new": "E-shop na míru se zdravými produkty. Zákazník v něm snadno najde zboží a objedná i z mobilu, majitel spravuje nabídku a objednávky v jedné administraci."
+      },
+      {
+        "old": "Vytvořili jsme přehledné a moderní webové stránky pro vzdělávací instituci, které slouží jako hlavní komunikační portál pro studenty, rodiče a učitele. Všechny klíčové informace jsou na jednom místě a obsah spravuje škola sama.",
+        "new": "Nový web školy, na kterém studenti, rodiče i učitelé najdou informace na jednom místě. Obsah si škola spravuje sama."
+      }
+    ],
+    "web_references.result_i18n": [
+      {
+        "old": "Zákazníci nakupují rychle a bez komplikací na jakémkoli zařízení a majitel spravuje celý obchod z jedné administrace bez nutnosti zásahu vývojáře.",
+        "new": "Obchod má moderní vzhled, funguje na mobilu i počítači a majitel ho spravuje sám, bez vývojáře."
+      },
+      {
+        "old": "Komunikace školy s rodiči a studenty se zjednodušila – rozvrhy, akce i materiály jsou dostupné online na jednom místě.",
+        "new": "Škola má modernější web, na kterém informuje rodiče a studenty o rozvrzích, akcích i studijních materiálech."
+      }
+    ],
+    "web_reference_features.text_i18n": [
+      {
+        "old": "Košík a objednávkový proces optimalizovaný pro mobil",
+        "new": "Košík a objednávka přizpůsobené mobilu"
+      },
+      {
+        "old": "Redakční systém pro správu obsahu bez technických znalostí",
+        "new": "Správa obsahu bez technických znalostí"
+      },
+      {
+        "old": "Responzivní zobrazení a přístupnost dle WCAG",
+        "new": "Zobrazení přizpůsobené mobilu, tabletu i počítači"
+      }
+    ],
+    "web_jobs.type_i18n": [
+      {
+        "old": "Plný úvazek",
+        "new": "Spolupráce na IČO"
+      }
+    ],
+    "web_jobs.location_i18n": [
+      {
+        "old": "Praha / Remote",
+        "new": "Práce z domova"
+      }
+    ],
+    "web_jobs.summary_i18n": [
+      {
+        "old": "Tvorba UI designu z domova s prostorem pro kreativitu. Hledáme spolehlivé parťáky se znalostí webové filozofie.",
+        "new": "Návrhy obrazovek pro weby a webové aplikace. Pracujete z domova a čas si rozvrhnete sami."
+      },
+      {
+        "old": "Sjednávání nabídek s vysokou mírou samostatnosti. Ideální pro komunikativní lidi se znalostí sociálních sítí.",
+        "new": "Hledání nových klientů a domlouvání zakázek. Pracujete z domova a čas si rozvrhnete sami."
+      }
+    ],
+    "web_job_sections.body_i18n": [
+      {
+        "old": "Aktuálně otevíráme prostor pro kreativního grafika se zaměřením na UI, který má vášeň pro čistou estetiku a moderní vizuální styl. Tato role je ideální pro studenty (VŠ i SŠ technického směru), kteří hledají maximální flexibilitu a chtějí realizovat své grafické nápady plně v režimu home-office.",
+        "new": "Hledáme grafika nebo grafičku se zaměřením na uživatelská rozhraní. Spolupracujeme na IČO, pracujete z domova a čas si rozvrhnete sami."
+      },
+      {
+        "old": "• Kompletní vizuální návrh uživatelských rozhraní v nástrojích jako Figma, Adobe XD nebo Photoshop.\n• Převádění projektové dokumentace a skic do čistých, moderních a přehledných grafických výstupů.\n• Práce s barvami, typografií a kompozicí tak, aby byl web nejen krásný, ale i funkční.\n• Příprava grafických podkladů pro následný vývoj.",
+        "new": "• Navrhovat obrazovky webů a aplikací, například ve Figmě, Adobe XD nebo Photoshopu.\n• Převádět zadání a skici do hotových návrhů.\n• Volit barvy, písmo a rozvržení tak, aby se web dobře používal.\n• Připravovat podklady pro vývojáře."
+      },
+      {
+        "old": "• Věk 18+ a studium nebo absolvování technické SŠ/VŠ (se zájmem o IT a design).\n• Pokročilou znalost práce ve Figmě nebo Photoshopu a cit pro detail.\n• Základní povědomí o webové filozofii (jak se prvky na webu chovají).\n• Spolehlivost a schopnost samostatně tvořit v domluvených termínech.",
+        "new": "• Dobrou znalost Figmy nebo Photoshopu a cit pro detail.\n• Představu o tom, jak se prvky na webu chovají.\n• Spolehlivost a samostatnost v domluvených termínech.\n• Oprávnění podnikat (IČO)."
+      },
+      {
+        "old": "• Flexibilní spolupráce na DPP s možností plné práce z domova (home-office).\n• Volný pracovní rozvrh, který si plně přizpůsobíte svým časovým možnostem.",
+        "new": "• Práci z domova.\n• Volný rozvrh, čas si řídíte sami."
+      },
+      {
+        "old": "Hledáme energického a samostatného kolegu pro Business Development, který nám pomůže identifikovat nové obchodní příležitosti a rozšiřovat naše klientské portfolio. Pokud máte vynikající komunikační dovednosti a baví vás propojovat technická řešení s potřebami klientů, hledáme právě vás.",
+        "new": "Hledáme obchodníka nebo obchodnici, kteří nám pomůžou najít nové klienty a domluvit s nimi zakázku. Spolupracujeme na IČO, pracujete z domova a čas si rozvrhnete sami."
+      },
+      {
+        "old": "• Aktivní vyhledávání nových klientských segmentů a navazování prvotních obchodních kontaktů.\n• Profesionální sjednávání nabídek a prezentace našich služeb jako moderního technologického partnera.\n• Budování vztahů s klíčovými klienty a partnery.",
+        "new": "• Vyhledávat nové klienty a navazovat s nimi první kontakt.\n• Představovat naše služby a domlouvat nabídky.\n• Udržovat vztahy s klienty a partnery."
+      },
+      {
+        "old": "• Věk 18+ a reprezentativní vystupování v online i osobní komunikaci.\n• Vysoká míra vnitřní disciplíny, samostatnosti a schopnost efektivního self-managementu.\n• Znalost prostředí sociálních sítí jako nástroje pro moderní obchod je velkou výhodou.\n• Schopnost jasně a srozumitelně interpretovat i složitější technická řešení.",
+        "new": "• Příjemné vystupování online i osobně.\n• Samostatnost a spolehlivost.\n• Schopnost srozumitelně vysvětlit i technické věci.\n• Oprávnění podnikat (IČO).\n• Znalost sociálních sítí je výhodou."
+      }
+    ],
+    "web_job_sections.heading_i18n": [
+      {
+        "old": "Klíčové odpovědnosti:",
+        "new": "Co budete dělat"
+      },
+      {
+        "old": "Co od vás vyžadujeme:",
+        "new": "Co od vás potřebujeme"
+      },
+      {
+        "old": "Na co se můžete těšit:",
+        "new": "Co nabízíme"
+      },
+      {
+        "old": "Vaše hlavní úkoly:",
+        "new": "Co budete dělat"
+      },
+      {
+        "old": "Očekávaný profil kandidáta:",
+        "new": "Co od vás potřebujeme"
+      }
+    ],
+    "web_site_settings.raw_request_email_subject_i18n": [
+      {
+        "old": "Vaše poptávka byla přijata",
+        "new": "Přijali jsme vaši poptávku"
+      }
+    ],
+    "web_site_settings.raw_request_email_title_i18n": [
+      {
+        "old": "Vaše poptávka byla přijata",
+        "new": "Přijali jsme vaši poptávku"
+      }
+    ],
+    "web_site_settings.raw_request_email_intro_i18n": [
+      {
+        "old": "děkujeme za Vaši poptávku. Byla úspěšně přijata a náš tým se jí bude v nejbližší době věnovat.",
+        "new": "děkujeme za poptávku. Projdeme ji a do 48 hodin se vám ozveme."
+      }
+    ],
+    "web_site_settings.raw_request_email_outro_i18n": [
+      {
+        "old": "V případě dotazů nás neváhejte kontaktovat.",
+        "new": "Kdybyste chtěli něco doplnit, napište nám nebo zavolejte."
+      }
+    ],
+    "web_kb_sections.heading_i18n": [
+      {
+        "old": "Jak se o váš systém staráme",
+        "new": "Co je součástí vašeho systému"
+      },
+      {
+        "old": "Monitoring – dohled nad systémem 24/7",
+        "new": "Nepřetržitý dohled"
+      },
+      {
+        "old": "Kontroly zranitelností",
+        "new": "Kontrola slabých míst"
+      },
+      {
+        "old": "Bezpečnostní monitoring",
+        "new": "Ochrana před útoky"
+      },
+      {
+        "old": "Osobní údaje a GDPR v praxi",
+        "new": "Osobní údaje a GDPR"
+      },
+      {
+        "old": "Server a infrastruktura",
+        "new": "Server"
+      }
+    ],
+    "web_kb_sections.text_i18n": [
+      {
+        "old": "Tady najdete konkrétně, co běží na pozadí každé instalace naší platformy – jak systém hlídáme, aktualizujeme, zálohujeme a chráníme. Žádné obecné sliby, jen to, co opravdu děláme a co si můžete ověřit v administraci.",
+        "new": "Tady se dočtete, co mají systémy od nás společného a jak se o ně staráme: jak hlídáme jejich provoz, aktualizujeme je, zálohujeme a chráníme. Nemusíte rozumět IT. Většinu z toho si můžete sami ověřit v administraci."
+      },
+      {
+        "old": "Každá instalace se sama kontroluje každých 10 minut. Výsledek vidíte v administraci (Core → Stav systému) a o problému se dozvíme dřív, než ho začnou řešit vaši zákazníci.",
+        "new": "Systém se každých 10 minut sám zkontroluje. Výsledek vidíte v administraci (Core → Stav systému), takže se o problému obvykle dozvíte dřív než vaši zákazníci."
+      },
+      {
+        "old": "Software, který se neaktualizuje, stárne a slábne. Aktualizace proto neřešíme nárazově, ale mají pevný rytmus – na serveru, v knihovnách aplikace i ve vydáních nových verzí.",
+        "new": "Starší verze programů mívají známé chyby, které jde zneužít. Proto pravidelně aktualizujeme server, použité knihovny i samotnou aplikaci."
+      },
+      {
+        "old": "Zranitelnosti hledáme dřív, než je najde někdo jiný. Každá změna kódu i každý server procházejí automatickými kontrolami.",
+        "new": "Slabá místa v zabezpečení hledáme průběžně. Automatickými kontrolami prochází každá změna aplikace i každý server."
+      },
+      {
+        "old": "Data jsou to nejcennější, co v systému máte. Zálohujeme automaticky každý den a každou zálohu hlídáme.",
+        "new": "Databáze i nahrané soubory se zálohují automaticky každou noc. Systém hlídá i to, jestli záloha opravdu vznikla."
+      },
+      {
+        "old": "Systém zaznamenává, kdo a jak se ho pokouší zneužít. Podezřelou aktivitu vidíte v administraci (Core → Bezpečnostní monitoring).",
+        "new": "Systém zapisuje pokusy o zneužití a umí na ně upozornit. Najdete je v administraci (Core → Bezpečnostní monitoring)."
+      },
+      {
+        "old": "Administrace je klíčem k celému systému. Proto má přihlášení několik stupňů a každý účet smí jen to, co skutečně potřebuje.",
+        "new": "V administraci spravujete celý systém. Přihlášení je proto chráněné v několika krocích a každý účet smí jen to, co potřebuje."
+      },
+      {
+        "old": "V systému je vždy dohledatelné, kdo co udělal a kdy. Pomáhá to při řešení chyb, nejasností i auditů.",
+        "new": "V systému dohledáte, kdo co udělal a kdy. Hodí se to, když hledáte chybu nebo si potřebujete něco vyjasnit s kolegy."
+      },
+      {
+        "old": "Ochrana osobních údajů není jen text v zásadách – je zabudovaná do toho, jak systém s daty pracuje.",
+        "new": "S osobními údaji systém pracuje podle GDPR, tedy evropských pravidel jejich ochrany. Část povinností za vás hlídá sám."
+      },
+      {
+        "old": "Každý klient má vlastní server s oddělenou instalací. Jednotlivé části systému běží odděleně a do internetu je otevřené jen to nejnutnější.",
+        "new": "Každý klient má vlastní server s výkonem podle svého projektu. Z internetu je přístupné jen to, co web potřebuje ke svému chodu."
+      }
+    ],
+    "web_kb_items.text_i18n": [
+      {
+        "old": "Databáze, fronta úloh, plánovač, místo na disku, stáří zálohy, platnost HTTPS certifikátu, odesílání e-mailů, běžící kontejnery i čekající bezpečnostní aktualizace serveru. Každá kontrola má jasné limity pro varování a chybu.",
+        "new": "Systém ověřuje například to, jestli funguje databáze, odcházejí e-maily, je dost místa na disku, vznikla záloha a platí zabezpečení webu. Každá kontrola pozná, kdy stačí varování a kdy jde o chybu."
+      },
+      {
+        "old": "Když kontrola začne selhávat, správce dostane e-mail, a další, jakmile zase funguje. Nedoručený e-mail se zkouší znovu, takže se žádné upozornění neztratí.",
+        "new": "Když některá kontrola selže, správce dostane e-mail. Další přijde, jakmile je všechno zase v pořádku. Pokud se e-mail nepodaří doručit, systém ho pošle znovu."
+      },
+      {
+        "old": "Kdyby se zastavil plánovač, který kontroly spouští, převezme je fronta úloh. Výpadek samotného dohledu se tak nahlásí nejpozději do 35 minut.",
+        "new": "Kdyby se kontroly přestaly spouštět, převezme je jiná část systému. Výpadek dohledu se tak nahlásí nejpozději do 35 minut."
+      },
+      {
+        "old": "Každý server po kontrole posílá podepsané hlášení na naši centrálu, kde máme stav všech instalací na jednom místě. Hlášení neobsahuje osobní údaje ani hesla.",
+        "new": "Připojené servery nám po každé kontrole posílají zabezpečené hlášení, takže jejich stav vidíme na jednom místě. Hlášení neobsahuje osobní údaje ani hesla."
+      },
+      {
+        "old": "Operační systém serveru si bezpečnostní aktualizace instaluje sám každý den. Pokud je potřeba restart, proběhne v noci ve 4:30, kdy je provoz nejnižší.",
+        "new": "Server si bezpečnostní opravy instaluje sám každý den. Pokud potřebuje restart, proběhne ve 4:30 ráno, kdy web používá nejméně lidí."
+      },
+      {
+        "old": "Každé pondělí automaticky hledáme nové verze všech knihoven aplikace, serverových obrazů i nástrojů pro sestavení. Každou aktualizaci před nasazením projdou automatické testy.",
+        "new": "Knihovny jsou hotové části kódu, ze kterých se skládá každá aplikace. Každé pondělí automaticky hledáme jejich nové verze a před nasazením je prověří testy."
+      },
+      {
+        "old": "Každá nová verze má vlastní číslo a seznam změn, který najdete přímo v administraci (Core → Verze). Vždy víte, co se změnilo a kdy.",
+        "new": "Nová verze aplikace má číslo a popis změn. Najdete ho v administraci (Core → Verze), takže vždy zjistíte, co se změnilo a kdy."
+      },
+      {
+        "old": "Před každým vydáním se automaticky vytvoří záloha. Pokud cokoli selže, systém se sám vrátí na předchozí verzi i s databází. Přerušení při vydání trvá obvykle desítky sekund.",
+        "new": "Před každým vydáním nové verze vznikne záloha. Pokud vydání selže, systém se sám vrátí k předchozí verzi i s daty. Web je během vydání nedostupný obvykle jen desítky sekund."
+      },
+      {
+        "old": "Každé pondělí a po každé změně knihoven porovnáváme použité balíčky s databázemi známých zranitelností. Kritický nebo závažný nález zastaví další vydání, dokud není opravený.",
+        "new": "Každé pondělí a po každé změně porovnáme použité knihovny s databázemi známých bezpečnostních chyb. Závažný nález zastaví další vydání, dokud ho neopravíme."
+      },
+      {
+        "old": "Před každým vydáním proběhnou všechny testy serverové části i rozhraní, včetně testů oprávnění a odolnosti proti neplatným vstupům. Bez úspěšných testů se nic nenasadí.",
+        "new": "Před vydáním nové verze testy ověří, že všechno funguje a že se nikdo nedostane k tomu, k čemu nemá oprávnění. Dokud testy neprojdou, nic nevydáme."
+      },
+      {
+        "old": "Po vydání a pravidelně ověřujeme firewall, přihlášení na server jen klíčem, platnost certifikátu, bezpečnostní hlavičky a to, že skryté soubory jako konfigurace nejsou z internetu dostupné.",
+        "new": "Po vydání a potom pravidelně ověřujeme, že server pouští dovnitř jen toho, koho má, platí jeho zabezpečení a soubory s nastavením nejsou vidět z internetu."
+      },
+      {
+        "old": "Nástroje pro sestavení i základní obrazy serveru jsou připnuté na přesnou verzi. Nic se tak nezmění potichu bez naší kontroly.",
+        "new": "Přesně určujeme, které verze nástrojů se při sestavení aplikace použijí. Nová verze se do systému nedostane, dokud ji neschválíme."
+      },
+      {
+        "old": "Ve 2:40 se zálohuje celá databáze i nahrané soubory. Každá záloha má kontrolní součet SHA-256, takže při obnově poznáme, že je nepoškozená.",
+        "new": "Ve 2:40 se uloží celá databáze a všechny nahrané soubory. Každá záloha má kontrolní otisk, podle kterého při obnově poznáme, že není poškozená."
+      },
+      {
+        "old": "Před nasazením nové verze vzniká další záloha. Kdyby vydání selhalo, data se vrátí do stavu těsně před ním.",
+        "new": "Další záloha vzniká těsně před vydáním nové verze. Kdyby se vydání nepovedlo, data vrátíme do stavu před ním."
+      },
+      {
+        "old": "Zálohy se mohou automaticky kopírovat i na oddělený záložní server, kam je povolený jen zápis do jedné složky. Ztráta nebo napadení hlavního serveru tak nezničí i zálohy.",
+        "new": "Zálohy se mohou kopírovat i na oddělený server. O data pak nepřijdete, ani kdyby byl hlavní server zničený nebo napadený."
+      },
+      {
+        "old": "Pokud je nejnovější záloha starší než 26 hodin, Stav systému hlásí chybu. Zálohy uchováváme 14 dní – obsahují osobní údaje, a proto je nedržíme déle, než je potřeba.",
+        "new": "Když je poslední záloha starší než 26 hodin, systém nahlásí chybu. Zálohy starší než 14 dní mažeme, protože obsahují osobní údaje a nemáme je držet déle, než je potřeba."
+      },
+      {
+        "old": "Zapisujeme neúspěšná přihlášení, pokusy o vložení škodlivého kódu, skenování serveru i známé útočné nástroje. Tisíce pokusů jednoho útočníka se sloučí do několika přehledných záznamů.",
+        "new": "Zapisujeme neúspěšná přihlášení, pokusy vložit škodlivý kód i automatické hledání slabých míst. Když jeden útočník zkouší totéž tisíckrát, uvidíte jen několik přehledných záznamů."
+      },
+      {
+        "old": "Při kritické události, například pokusu o uhodnutí hesla nebo zneužití přihlášení, odejde správci e-mail. Stejně tak když jedna adresa opakovaně zkouší vložit útočný kód.",
+        "new": "Když se někdo snaží uhodnout heslo nebo opakovaně zkouší vložit škodlivý kód, správce dostane e-mail."
+      },
+      {
+        "old": "Kontaktní a další veřejné formuláře chrání neviditelná kontrola proti robotům, past na roboty a limity odeslání. Skuteční návštěvníci nic navíc neklikají.",
+        "new": "Kontaktní a další veřejné formuláře rozpoznají většinu robotů a omezují počet odeslání. Návštěvníky to obvykle nezdržuje."
+      },
+      {
+        "old": "Odkud IP adresa pochází, určujeme z databáze uložené přímo na našem serveru – adresy nikam neodcházejí. Záznamy se po nastavené lhůtě samy mažou.",
+        "new": "Zemi, ze které se někdo připojuje, zjistíme přímo na vašem serveru, bez cizí služby. Záznamy se po nastavené době samy smažou."
+      },
+      {
+        "old": "Kromě hesla lze vyžadovat jednorázový kód z e-mailu. Pro správce systému je dvoufaktorové ověření povinné.",
+        "new": "Kromě hesla může systém chtít i jednorázový kód z e-mailu. Pro správce systému je to povinné."
+      },
+      {
+        "old": "U každého účtu nastavíte, které části administrace vidí a co v nich smí měnit. Nikdo nemůže přidělit víc oprávnění, než má sám.",
+        "new": "U každého účtu nastavíte, co v administraci vidí a co smí měnit. Nikdo nemůže přidělit jinému víc, než smí sám."
+      },
+      {
+        "old": "Přidání správce, změna pravidel přístupu nebo vysypání koše vyžadují znovu zadat heslo. Ukradené přihlášení samo o sobě tyto kroky neumožní.",
+        "new": "Přidání správce, změna pravidel přístupu nebo vysypání koše vyžadují znovu zadat heslo. Pokud necháte počítač odemčený, nikdo cizí to za vás neudělá."
+      },
+      {
+        "old": "Přihlášení vyprší po nečinnosti a nejpozději po 30 dnech. Změna hesla nebo e-mailu odhlásí ostatní zařízení a přístup lze omezit jen na e-mailové adresy vaší firmy.",
+        "new": "Systém vás odhlásí po delší nečinnosti a nejpozději po 30 dnech. Změna hesla nebo e-mailu odhlásí ostatní zařízení. Přihlášení můžete omezit jen na firemní e-maily."
+      },
+      {
+        "old": "Každá změna v administraci se zapisuje do logu své části systému – kdo, co a kdy. Hesla a přístupové klíče se do logu nikdy nedostanou.",
+        "new": "Každá změna v administraci se zapíše. Hesla a přístupové klíče se do záznamu nikdy nedostanou."
+      },
+      {
+        "old": "U záznamů vidíte, kdo je vytvořil a kdo je naposledy upravil, včetně historie jejich změn.",
+        "new": "U záznamů vidíte, kdo je vytvořil, kdo je naposledy upravil a jak se postupně měnily."
+      },
+      {
+        "old": "Smazaný záznam se nejdřív přesune do koše, odkud ho lze obnovit. Definitivně zmizí až po vysypání koše.",
+        "new": "Smazaný záznam můžete z koše vrátit. Definitivně zmizí až po jeho vysypání."
+      },
+      {
+        "old": "Nástěnky administrace ukazují přihlášení, změny a chyby za zvolené období až po celou historii. Neobvyklé dění je tak vidět na první pohled.",
+        "new": "Nástěnka ukazuje přihlášení, změny a chyby za období, které si zvolíte. Neobvyklého dění si tak všimnete rychle."
+      },
+      {
+        "old": "Systém běží na serveru v České republice. Data, zálohy i bezpečnostní záznamy zůstávají v Evropské unii.",
+        "new": "Servery máme u českého poskytovatele Forpsi. Data, zálohy i bezpečnostní záznamy zůstávají v Evropské unii."
+      },
+      {
+        "old": "Žádosti o práci se mažou po 6 měsících, poptávky po 2 letech a záznamy souhlasu s cookies po 3 letech. Lhůty si můžete upravit v administraci.",
+        "new": "Žádosti o práci se mažou po 6 měsících, poptávky po 2 letech a záznamy o souhlasu s cookies po 3 letech. Dobu si můžete v administraci upravit."
+      },
+      {
+        "old": "Každé rozhodnutí návštěvníka o cookies se uloží jako doklad – s verzí a kategoriemi, ale bez IP adresy.",
+        "new": "Systém uloží, co návštěvník u cookies povolil a které znění pravidel přitom viděl. IP adresu k tomu neukládá."
+      },
+      {
+        "old": "Nahrané fotky se na serveru překódují a zahodí se z nich metadata, například poloha GPS nebo typ zařízení.",
+        "new": "Z nahraných fotek systém odstraní skryté údaje, například místo pořízení nebo typ telefonu."
+      },
+      {
+        "old": "Web, aplikace, fronta úloh, plánovač, databáze a cache běží každá ve vlastním kontejneru. Databáze nemá do internetu žádný port.",
+        "new": "Web, aplikace i databáze běží odděleně. Do databáze se z internetu přímo připojit nedá."
+      },
+      {
+        "old": "Zvenku jsou otevřené jen porty pro web a zabezpečený vzdálený přístup. Na server se lze přihlásit jen kryptografickým klíčem a opakované pokusy se automaticky blokují.",
+        "new": "Zvenku je otevřený jen web a zabezpečený přístup pro naši správu. Na server se přihlásíme pouze s kryptografickým klíčem a opakované pokusy cizích lidí se samy zablokují."
+      },
+      {
+        "old": "Certifikát pro šifrované spojení se vydává i obnovuje sám. Stav systému upozorní, kdyby do jeho vypršení zbývalo méně než 21 dní.",
+        "new": "Spojení mezi návštěvníkem a webem je šifrované (HTTPS). Potřebný certifikát se obnovuje sám a systém upozorní, kdyby mu do konce platnosti zbývalo méně než 21 dní."
+      },
+      {
+        "old": "Server omezuje počet spojení z jedné adresy a ukončí příliš dlouho čekající požadavky. Jeden útočník tak web ostatním nezahltí.",
+        "new": "Server omezuje počet spojení z jedné adresy a ukončuje požadavky, které trvají příliš dlouho. Jeden útočník tak web ostatním jen tak nezablokuje."
+      }
+    ],
+    "web_kb_items.title_i18n": [
+      {
+        "old": "Hlídač, který hlídá hlídače",
+        "new": "Hlídá se i samotný dohled"
+      },
+      {
+        "old": "Centrální přehled všech serverů",
+        "new": "Přehled všech serverů"
+      },
+      {
+        "old": "Bezpečnostní záplaty serveru každý den",
+        "new": "Bezpečnostní opravy serveru každý den"
+      },
+      {
+        "old": "Vydání s čísly a poznámkami",
+        "new": "Každá verze má svůj seznam změn"
+      },
+      {
+        "old": "Nasazení s pojistkou",
+        "new": "Návrat, když se něco nepovede"
+      },
+      {
+        "old": "Týdenní audit závislostí",
+        "new": "Kontrola známých chyb každý týden"
+      },
+      {
+        "old": "Více než 3 700 automatických testů",
+        "new": "Přes 3 700 automatických testů"
+      },
+      {
+        "old": "Pevné verze nástrojů",
+        "new": "Žádné změny bez našeho vědomí"
+      },
+      {
+        "old": "Každou noc úplná záloha",
+        "new": "Úplná záloha každou noc"
+      },
+      {
+        "old": "Záloha navíc před každou změnou",
+        "new": "Záloha před každou novou verzí"
+      },
+      {
+        "old": "Kopie mimo server",
+        "new": "Kopie na jiném serveru"
+      },
+      {
+        "old": "Hlídané stáří a lhůta 14 dní",
+        "new": "Zálohy uchováváme 14 dní"
+      },
+      {
+        "old": "Pokusy o průnik pod dohledem",
+        "new": "Záznam podezřelých pokusů"
+      },
+      {
+        "old": "Okamžité upozornění",
+        "new": "Upozornění na vážnou událost"
+      },
+      {
+        "old": "Formuláře chráněné neviditelně",
+        "new": "Formuláře chráněné před roboty"
+      },
+      {
+        "old": "Žádná data třetím stranám",
+        "new": "Adresy útočníků nikomu neposíláme"
+      },
+      {
+        "old": "Dvoufaktorové ověření",
+        "new": "Ověření ve dvou krocích"
+      },
+      {
+        "old": "Potvrzení heslem u citlivých akcí",
+        "new": "Heslo znovu u citlivých kroků"
+      },
+      {
+        "old": "Hlídané relace",
+        "new": "Automatické odhlášení"
+      },
+      {
+        "old": "Log každé akce",
+        "new": "Kdo, co a kdy"
+      },
+      {
+        "old": "Historie každého záznamu",
+        "new": "Historie u každého záznamu"
+      },
+      {
+        "old": "Koš místo okamžitého smazání",
+        "new": "Smazané věci jdou nejdřív do koše"
+      },
+      {
+        "old": "Přehledné nástěnky",
+        "new": "Přehled na jedné stránce"
+      },
+      {
+        "old": "Data na serveru v EU",
+        "new": "Data zůstávají v Evropské unii"
+      },
+      {
+        "old": "Automatické mazání po lhůtách",
+        "new": "Staré údaje se samy mažou"
+      },
+      {
+        "old": "Doložitelný souhlas s cookies",
+        "new": "Doklad o souhlasu s cookies"
+      },
+      {
+        "old": "Soubory bez skrytých metadat",
+        "new": "Fotky bez skrytých údajů"
+      },
+      {
+        "old": "Oddělené kontejnery",
+        "new": "Oddělené části systému"
+      },
+      {
+        "old": "Uzavřený firewall",
+        "new": "Zavřené dveře pro cizí"
+      },
+      {
+        "old": "HTTPS automaticky",
+        "new": "Šifrované připojení"
+      },
+      {
+        "old": "Odolnost proti zahlcení",
+        "new": "Ochrana před zahlcením"
+      }
+    ]
+  },
+  "faq_new": [
+    {
+      "category": "Vývoj",
+      "question": "Co obsahuje audit systému?",
+      "answer": "Prověříme ovládání, funkce a zabezpečení včetně penetračních testů. Když nám dáte přístup ke kódu nebo serveru, zkontrolujeme i jejich stav. Dostanete zprávu s výsledky testů: co funguje, co zlepšit, proč a jak. Cena začíná na 4 999 Kč bez DPH (6 049 Kč s DPH)."
+    },
+    {
+      "category": "Ceny",
+      "question": "Kolik stojí provoz po spuštění?",
+      "answer": "Server platíte jednou ročně podle toho, kolik stojí u poskytovatele. Výkon volíme podle projektu a cena se může změnit, když ji změní poskytovatel. Monitoring a údržba jsou volitelné a jejich cenu vám řekneme předem. Server obvykle vedeme my, na přání ho zařídíme na vaše jméno."
+    },
+    {
+      "category": "Spolupráce",
+      "question": "Dostanu zdrojový kód a můžu později změnit dodavatele?",
+      "answer": "Ano. Po dokončení projektu vám předáme kód, data i dokumentaci a pokračovat můžete s kýmkoli. Pokud budete chtít změnit dodavatele už během vývoje, řídí se vyrovnání za odvedenou práci smlouvou."
+    },
+    {
+      "category": "Podpora",
+      "question": "Převezmete systém po jiném dodavateli?",
+      "answer": "Pokud je napsaný v PHP, C# nebo TypeScriptu, většinou ano. Nejdřív ho projdeme a řekneme vám, jestli se vyplatí ho upravit, nebo postavit znovu."
+    }
+  ]
+}

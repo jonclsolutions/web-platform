@@ -1,7 +1,10 @@
 {
+    "seo": {
+        "description": "Joncl Solutions vyvíjí webové prezentace, e-shopy, CRM a ERP systémy a další software na míru pro jednotlivce, malé a střední firmy v celé České republice."
+    },
     "web_maintenance": {
-        "heading": "Vylepšujeme systém",
-        "text": "Právě probíhá plánovaná údržba, abychom vám mohli nabídnout ještě lepší zážitek.",
+        "heading": "Web právě upravujeme",
+        "text": "Probíhá plánovaná údržba. Web bude brzy zase dostupný.",
         "sub_text": "Zkuste to prosím za chvíli znovu.",
         "admin_login": "Přihlášení administrátora",
         "language": "Jazyk"
@@ -38,7 +41,7 @@
         "services": "Služby",
         "contact": "Kontakt",
         "references": "Projekty",
-        "references_full": "Realizované projekty",
+        "references_full": "Projekty",
         "faq": "FAQ",
         "faq_full": "Často kladené otázky",
         "about-us": "O nás",
@@ -47,16 +50,16 @@
         "login_btn": "Přihlásit"
     },
     "projects": {
-        "header_1": "Poslední dokončené projekty",
+        "header_1": "Projekty",
         "table_header_title": "Název projektu",
         "table_header_duration": "Doba plnění",
         "table_header_client": "Zadavatel",
         "more_button_prompt": "Chcete vidět více?",
         "more_button_link_text": "Celý seznam zde",
         "hero_eyebrow": "Portfolio & realizace",
-        "hero_sub": "Přehled projektů, na kterých jsme pracovali. Každý projekt je pro nás výzvou i příběhem.",
-        "stat_1_num": "10+",
-        "stat_1_label": "dokončených projektů",
+        "hero_sub": "Weby a systémy, které jsme postavili pro klienty. V detailu zjistíte, co umí a na čem běží.",
+        "stat_1_num": "3",
+        "stat_1_label": "projekty pro klienty",
         "stat_2_num": "4",
         "stat_2_label": "roky ve vývoji",
         "stat_3_num": "4",
@@ -72,23 +75,23 @@
         "sidebar_archive_text": "Tato stránka zobrazuje výběr. Kompletní archiv projektů najdete na externím portálu.",
         "sidebar_archive_btn": "Celý archiv projektů",
         "cta_1_eyebrow": "Zaujal vás náš přístup?",
-        "cta_1_text": "Podívejte se na naše služby a zjistěte, jak vám můžeme pomoci.",
+        "cta_1_text": "Podívejte se, co pro vás můžeme vyvinout.",
         "cta_1_btn": "Naše služby",
         "cta_2_eyebrow": "Připraveni začít?",
-        "cta_2_text": "Kontaktujte nás a probereme váš projekt.",
-        "cta_2_btn": "Kontaktovat nás",
+        "cta_2_text": "Popište nám svůj projekt. Úvodní konzultace je zdarma.",
+        "cta_2_btn": "Poslat poptávku",
         "label_features": "Klíčové funkce",
         "label_role": "Naše role",
         "label_stack": "Technologie",
         "label_result": "Výsledek",
-        "read_case": "Přečíst případovou studii",
-        "back_to_list": "Všechny realizace",
-        "label_challenge": "Výzva",
+        "read_case": "Detail projektu",
+        "back_to_list": "Všechny projekty",
+        "label_challenge": "Zadání",
         "label_solution": "Řešení",
         "label_client": "Klient",
         "label_year": "Rok",
         "not_found_heading": "Projekt jsme nenašli",
-        "not_found_text": "Odkaz je možná starý nebo projekt už není zveřejněný. Podívejte se na ostatní realizace."
+        "not_found_text": "Odkaz je možná starý, nebo už projekt není zveřejněný. Podívejte se na ostatní projekty."
     },
     "footer": {
         "group_offer": "Nabídka",
@@ -107,8 +110,8 @@
     },
     "services": {
         "header_1_text": "Vývoj softwaru na míru",
-        "hero_sub": "Tvoříme webové, desktopové a mobilní aplikace přesně podle vašich potřeb.",
-        "hero_cta": "Nezávazná poptávka",
+        "hero_sub": "Nejčastěji stavíme weby, e-shopy a firemní systémy. Podle zadání vyvíjíme i desktopové a mobilní aplikace.",
+        "hero_cta": "Poslat poptávku",
         "hero_more": "Jak pracujeme",
         "devices": {
             "label": "Zařízení",
@@ -117,23 +120,85 @@
             "desktop": "Desktop"
         },
         "offer": {
-            "header": "Co pro vás vyvíjíme",
-            "lead": "Weby, webové systémy, desktopové a mobilní aplikace – a audit toho, co už máte.",
+            "header": "Co pro vás vyvineme",
+            "lead": "Vyberte typ projektu a podívejte se, co obsahuje. Prověříme i systém, který už máte.",
             "hub": "Naše služby",
-            "more": "Co projekt zahrnuje",
+            "more": "Co je součástí projektu",
             "tags": {
                 "web-presentation": ["Firemní web", "Landing page", "Portfolio"],
-                "web-app": ["E-shop", "Portál", "CRM", "Interní systém"],
+                "web-app": ["E-shop", "CRM a ERP", "Portál", "Interní evidence"],
                 "desktop": ["Windows", "macOS", "Linux"],
                 "mobile": ["iOS", "Android", "Cross-platform"],
-                "audit": ["Rizika", "Slabá místa", "Kroky ke zlepšení"]
+                "audit": ["Ovládání", "Zabezpečení", "Zpráva s doporučeními"]
+            },
+            "details": {
+                "web-presentation": {
+                    "text": "Web, na kterém zákazník během chvíle zjistí, co nabízíte, pro koho to je a jak vás kontaktovat. Hodí se pro firmu, živnostníka i jednu konkrétní kampaň.\n\nNejdřív spolu projdeme, co má web říkat a kdo na něj přijde. Podle toho navrhneme stránky, web postavíme a nasadíme na server. Poptávky z formuláře najdete v administraci a hned uvidíte, které ještě nikdo nevyřídil.\n\nPo spuštění si texty, obrázky i časté otázky měníte sami, bez programování. Jednoduchou prezentaci připravíme zhruba za týden, vícestránkový web za jeden až dva týdny.",
+                    "includes": [
+                        "Stránky podle domluvy, třeba služby, reference, časté otázky a kontakt",
+                        "Kontaktní formulář s přílohami, chráněný před roboty",
+                        "Texty upravíte přímo v náhledu stránky, obrázky vyměníte v administraci",
+                        "Více jazykových verzí, každá s vlastní adresou",
+                        "Mapa webu a popis pro Google, náhled odkazu na sociálních sítích",
+                        "Cookie lišta a záznam souhlasů podle GDPR",
+                        "Zobrazení přizpůsobené mobilu, tabletu i počítači",
+                        "Nasazení na server, dokumentace, návod a zaškolení"
+                    ]
+                },
+                "web-app": {
+                    "text": "Systém, ve kterém vaše firma každý den pracuje: e-shop, evidence zákazníků a zakázek, klientský portál nebo interní systém. Běží v prohlížeči, takže nic neinstalujete a dostanete se k němu z kanceláře i z telefonu.\n\nZačneme tím, jak dnes pracujete: kdo co zadává, kdo to schvaluje a co se opisuje ručně. Podle toho určíme funkce a role. Obchodník pak vidí své zakázky, skladník zásoby a vedení přehledy, a všichni pracují se stejnými daty.\n\nDalší funkce můžeme přidat i později, až je budete potřebovat. Menší aplikace trvá měsíc až dva, e-shop, CRM nebo ERP dva měsíce a déle.",
+                    "includes": [
+                        "Účty, role a oprávnění: každý vidí jen to, co má",
+                        "E-shop s variantami zboží, skladem, kupóny, dopravou a platbami",
+                        "Evidence zákazníků, zakázek nebo skladu podle toho, jak pracujete",
+                        "Vyhledávání, filtry, grafy a export dat do tabulky",
+                        "Napojení na platební bránu, účetnictví a další programy přes API",
+                        "Automatické e-maily, třeba potvrzení objednávky",
+                        "Záznam změn: kdo co upravil a kdy",
+                        "Automatické testy, dokumentace, návod a zaškolení"
+                    ]
+                },
+                "desktop": {
+                    "text": "Program, který se instaluje do počítače. Vyplatí se tam, kde prohlížeč nestačí: když pracujete bez internetu, se soubory na disku nebo s připojeným zařízením.\n\nDomluvíme se, na jakých počítačích poběží, s jakými daty bude pracovat a kdo ho bude používat. Data můžou zůstat jen u vás, nebo program propojíme s vaším webem či databází, aby všichni viděli totéž.\n\nProgram vám nainstalujeme, předáme k němu návod a ukážeme, jak s ním pracovat. Vývoj trvá obvykle měsíc až dva.",
+                    "includes": [
+                        "Verze pro Windows, macOS nebo Linux podle toho, co používáte",
+                        "Práce bez internetu, pokud ji potřebujete",
+                        "Zpracování souborů a dat přímo v počítači",
+                        "Napojení na váš web, databázi nebo jiný program",
+                        "Účty a oprávnění, když program používá víc lidí",
+                        "Instalace, dokumentace, návod a zaškolení"
+                    ]
+                },
+                "mobile": {
+                    "text": "Aplikace do telefonu a tabletu pro vaše zákazníky nebo zaměstnance. Zákazník v ní může třeba objednávat a sledovat stav zakázky, technik v terénu zapíše práci rovnou na místě.\n\nMůže fungovat sama, nebo pracovat se stejnými daty jako váš web či firemní systém. Co zapíšete v telefonu, uvidí kolegové v kanceláři. Pro iOS i Android stavíme jednu aplikaci, takže neplatíte dva oddělené vývoje.\n\nPostaráme se i o zveřejnění v App Store a Google Play. Vývoj trvá obvykle měsíc až dva. K tomu počítejte se schválením v obchodech, jehož délku určují Apple a Google.",
+                    "includes": [
+                        "Jedna aplikace pro iOS i Android",
+                        "Napojení na váš web, e-shop nebo databázi",
+                        "Přihlášení stejným účtem jako do vašeho systému",
+                        "Práce bez signálu a pozdější srovnání dat, pokud ji potřebujete",
+                        "Fotoaparát, poloha nebo upozornění podle zadání",
+                        "Zveřejnění v App Store a Google Play",
+                        "Dokumentace, návod a zaškolení"
+                    ]
+                },
+                "audit": {
+                    "text": "Kontrola systému, který už používáte. Hodí se, když nevíte, jestli je bezpečný, proč je pomalý nebo jestli se vyplatí ho dál rozvíjet.\n\nVyzkoušíme ovládání a funkce a penetračními testy ověříme, jak systém odolá útoku. Když nám dáte přístup, zkontrolujeme i kód a server. Testy spustíme až s písemným souhlasem vlastníka systému a v době, na které se domluvíme.\n\nDostanete zprávu, které porozumíte i bez znalosti IT: co je v pořádku, co zlepšit, proč a jak. Úpravy pak můžeme udělat my, nebo je zadáte někomu jinému. Cena začíná na 6 049 Kč s DPH.",
+                    "includes": [
+                        "Ovládání: jestli uživatel snadno najde, co potřebuje",
+                        "Funkce: jestli dělají to, co mají",
+                        "Zabezpečení: přihlašování, oprávnění a penetrační testy",
+                        "Kód a server, pokud nám k nim dáte přístup",
+                        "Doporučení, jestli systém upravit, nebo postavit znovu",
+                        "Zpráva s výsledky testů a návrhem úprav"
+                    ]
+                }
             }
         },
         "more": {
             "proof": {
                 "header": "Ukázky naší práce",
-                "lead": "Vybrané realizované projekty – další najdete v sekci Realizace.",
-                "all": "Všechny realizace",
+                "lead": "Vybrali jsme několik projektů. Další najdete na stránce Projekty.",
+                "all": "Všechny projekty",
                 "quotes": []
             },
             "prices": {
@@ -147,13 +212,14 @@
             "care": {
                 "header": "Monitoring a údržba",
                 "name": "Monitoring a údržba aplikace",
-                "text": "Když je vaše aplikace připojená k našemu monitoringu JS Servery, hlídáme její stav nepřetržitě a o problému se dozvíme hned.",
+                "text": "Za pevnou měsíční cenu hlídáme provoz vašeho systému a udržujeme ho aktuální. Připojíme ho k našemu monitoringu JS Servery, který pravidelně ověřuje, že server běží a všechno funguje.",
+                "price": "250 Kč měsíčně bez DPH (302,50 Kč s DPH)",
                 "points": [
-                    "Po každé kontrole stavu pošle aplikace zabezpečené hlášení do našeho monitoringu",
-                    "Když se aplikace 30 minut neozve nebo některá kontrola selže, dostaneme upozornění",
-                    "Přehled stavu za posledních 7 dní",
-                    "Údržba a aktualizace aplikace",
-                    "Jen technická data – k vašemu serveru se nepřipojujeme"
+                    "Systém sám kontroluje svůj stav a výsledek nám posílá zabezpečeným hlášením.",
+                    "Když se 30 minut neozve nebo některá kontrola selže, dostaneme upozornění.",
+                    "Databáze i nahrané soubory se každou noc zálohují. Zálohy uchováváme 14 dní.",
+                    "Aktualizujeme aplikaci, PHP, použité knihovny i server a sledujeme známé bezpečnostní chyby.",
+                    "Hlášení obsahují jen technické údaje, žádná data vašich zákazníků."
                 ],
                 "button": "Domluvit monitoring"
             },
@@ -162,13 +228,13 @@
                 "items": []
             },
             "team": {
-                "header": "S kým a na čem pracujete",
-                "text": "Kdo jsme a jak pracujeme, najdete na stránce O nás. Stavíme na ověřených technologiích s dlouhodobou podporou.",
+                "header": "Kdo a na čem váš projekt staví",
+                "text": "Používáme technologie, které mají dlouhodobou podporu a zná je hodně vývojářů. Systém po nás proto může převzít i někdo jiný. Jak jsme začali a pro koho pracujeme, najdete na stránce O nás.",
                 "button": "O nás",
                 "tech_label": "Technologie",
                 "layers": {
                     "ui": "Rozhraní",
-                    "backend": "Backend a API",
+                    "backend": "Serverová část",
                     "data": "Data",
                     "ops": "Provoz a platformy",
                     "monitoring": "Monitoring"
@@ -178,37 +244,37 @@
                 "own": "vlastní řešení"
             }
         },
-        "info_header": "Software, který odpovídá vašemu byznysu",
+        "info_header": "Software podle toho, jak pracujete",
         "info_header_2": "Jak probíhá vývoj softwaru",
-        "show_projects_header": "Nahlédněte do dokončených projektů.",
-        "show_contact_header": "Nebo nás kontaktujte",
-        "projects_button_text": "Realizované projekty",
-        "contact_button_text": "Kontakt",
-        "service_main_text": "Vyvíjíme software na míru pro firmy, které potřebují víc než hotové řešení z police. Webové aplikace a systémy, desktopové nástroje pro Windows, macOS nebo Linux, mobilní aplikace pro iOS a Android — vždy postavené na vlastním kódu, přizpůsobené vašim procesům a navržené tak, aby rostly s vaším podnikáním.\n\nNezáleží na tom, zda jde o interní firemní systém, zákaznický portál, e-shop nebo komplexní CRM. Každý projekt začíná analýzou vašich skutečných potřeb, ne šablonou. Výsledek je řešení, které funguje přesně tam, kde ho potřebujete — ať už v prohlížeči, na desktopu nebo v kapse.",
+        "show_projects_header": "Podívejte se, co už jsme postavili.",
+        "show_contact_header": "Máte hotové zadání, nebo zatím jen nápad?",
+        "projects_button_text": "Projekty",
+        "contact_button_text": "Poslat poptávku",
+        "service_main_text": "Vyvíjíme webové prezentace, e-shopy a systémy, ve kterých si firma vede zákazníky, objednávky, sklad nebo interní evidenci (CRM a ERP). Kromě webu děláme i desktopové aplikace pro Windows, macOS a Linux a mobilní aplikace pro iOS a Android.\n\nWeby a webové systémy stavíme na vlastní platformě. Administrace, uživatelské účty a zabezpečení jsou v ní hotové a vyzkoušené, takže se na projektu můžeme věnovat hlavně tomu, co je jiné právě u vás. Cizí šablony nepoužíváme. Do systému umíme zapojit i umělou inteligenci, třeba asistenta, který sleduje skladové zásoby a upozorní na to, co dochází.",
         "steps": {
-            "lead": "Od prvního rozhovoru po podporu po spuštění – stejný postup u webové, desktopové i mobilní aplikace.",
+            "lead": "Osm kroků od úvodní konzultace po provoz systému.",
             "analysis_title": "Konzultace a analýza",
-            "analysis_text": "Začínáme rozhovorem: jak dnes pracujete, co vás brzdí a čeho chcete dosáhnout. Z toho sepíšeme požadavky a doporučíme, jaké řešení dává smysl – web, desktop, mobilní aplikace nebo jejich kombinace.",
+            "analysis_text": "Zeptáme se, jak dnes pracujete, co vás zdržuje a co má nový systém změnit. Úvodní konzultace trvá 15 až 20 minut, je zdarma a k ničemu vás nezavazuje. Potom sepíšeme požadavky a doporučíme řešení.",
             "design_title": "Návrh řešení",
-            "design_text": "Navrhneme architekturu, datový model a podobu obrazovek. Předem uvidíte, jak bude systém fungovat, a dostanete plán etap s odhadem.",
-            "development_title": "Vývoj po etapách",
-            "development_text": "Vyvíjíme po menších celcích a průběžně vám je ukazujeme. Stav, milníky i komunikaci sledujete v projektovém portálu a připomínky zapracujeme hned, ne až na konci projektu.",
+            "design_text": "Navrhneme obrazovky a strukturu dat a rozdělíme projekt na milníky. Ještě před začátkem vývoje víte, co bude systém umět, kolik bude stát a kdy má být hotový.",
+            "development_title": "Vývoj po milnících",
+            "development_text": "Milníky a jejich stav vidíte v projektovém portálu. Po každém dokončeném vám napíšeme, co je nového, a zeptáme se na to, co potřebujeme rozhodnout. Čím dřív odpovíte, tím rychleji pokračujeme.",
             "integration_title": "Napojení na vaše systémy",
-            "integration_text": "Propojíme nový software s tím, co už používáte – účetnictví, ERP, platební brány, e-mailing nebo jiná API. Data se nepřepisují ručně.",
+            "integration_text": "Nový software propojíme s tím, co už používáte. Pracovali jsme s platební bránou Stripe a se službami Google. Napojit jde i další programy, které umí předávat data přes API.",
             "testing_title": "Testování a bezpečnost",
-            "testing_text": "Každou část ověřujeme automatickými testy a kontrolou bezpečnosti. S osobními údaji zacházíme podle GDPR od prvního návrhu.",
+            "testing_text": "Systém prověřují automatické testy a před spuštěním ho projdeme i ručně. Kontrolujeme také zabezpečení a zacházení s osobními údaji podle GDPR.",
             "launch_title": "Nasazení a spuštění",
-            "launch_text": "Řešení nasadíme na server, do obchodu s aplikacemi nebo k vašim uživatelům, převedeme stávající data a spuštění pohlídáme.",
+            "launch_text": "Aplikaci nasadíme na server nebo do obchodu s aplikacemi, nastavíme šifrované připojení a na spuštění dohlédneme. Pokud přecházíte ze staršího systému, domluvíme se i na převodu dat.",
             "handover_title": "Předání a zaškolení",
-            "handover_text": "Dostanete dokumentaci a návod k obsluze. Vás i vaše kolegy zaškolíme, aby systém zvládli používat i spravovat sami.",
+            "handover_text": "Dostanete technickou dokumentaci, návod k obsluze a zdrojový kód svého řešení. Ukážeme vám, jak se systémem pracovat, abyste ho zvládli spravovat sami.",
             "support_title": "Podpora a další rozvoj",
-            "support_text": "Po spuštění nezmizíme. Hlídáme provoz, chystáme aktualizace a pomáháme s dalšími funkcemi, jak vaše firma roste – požadavky nám zadáte v projektovém portálu."
+            "support_text": "Po spuštění nezmizíme. Chyby v našem kódu opravíme zdarma, i když se objeví až po letech. O server, aktualizace a zálohy se postará služba Monitoring a údržba. Další funkce doplníme, až je budete potřebovat."
         },
         "pricing": {
             "eyebrow": "Co projekt zahrnuje",
-            "header": "Rozsah spolupráce",
-            "subheader": "Každý projekt je individuální — tabulka níže ukazuje, co různé typy projektů typicky zahrnují a v čem se liší. Konkrétní rozsah a cenu vždy řešíme individuálně po konzultaci.",
-            "note": "Tabulka je orientační. Skutečný rozsah každého projektu se stanovuje individuálně na základě vašich požadavků.",
+            "header": "Co je součástí projektu",
+            "subheader": "Tabulka ukazuje, co jednotlivé typy projektů obvykle obsahují. Rozsah a pevnou cenu domluvíme podle vašich požadavků. Pro představu: vývoj webové prezentace začíná na 9 999 Kč bez DPH (12 099 Kč s DPH). Server pro malý web stojí zhruba 1 200 Kč ročně bez DPH (1 452 Kč s DPH).",
+            "note": "Tabulka je orientační. Přesný rozsah i cena jsou vždy ve smlouvě.",
             "packages": [
                 {
                     "id": "web-presentation",
@@ -218,24 +284,24 @@
                 {
                     "id": "web-app",
                     "name": "Webová aplikace",
-                    "description": "E-shop, portál, CRM, interní systém",
+                    "description": "E-shop, CRM, ERP, portál, interní systém",
                     "highlight": true
                 },
                 {
                     "id": "desktop",
-                    "name": "Desktop aplikace",
+                    "name": "Desktopová aplikace",
                     "description": "Nástroj pro Windows, macOS nebo Linux"
                 },
                 {
                     "id": "mobile",
                     "name": "Mobilní aplikace",
-                    "description": "iOS, Android nebo cross-platform"
+                    "description": "Aplikace pro iOS a Android"
                 }
             ],
             "features": [
                 {
                     "key": "custom_code",
-                    "label": "Vlastní kód (bez šablon)",
+                    "label": "Vlastní řešení bez cizích šablon",
                     "values": {
                         "web-presentation": true,
                         "web-app": true,
@@ -245,7 +311,7 @@
                 },
                 {
                     "key": "responsive",
-                    "label": "Responzivní design",
+                    "label": "Přizpůsobení mobilu a tabletu",
                     "values": {
                         "web-presentation": true,
                         "web-app": true,
@@ -256,7 +322,7 @@
                 {
                     "key": "cms",
                     "label": "Administrace obsahu",
-                    "tooltip": "Vlastní rozhraní pro správu textů, obrázků a dalšího obsahu bez nutnosti programování.",
+                    "tooltip": "Texty, obrázky a další obsah upravujete sami, bez programování.",
                     "values": {
                         "web-presentation": true,
                         "web-app": true,
@@ -267,9 +333,9 @@
                 {
                     "key": "roles",
                     "label": "Uživatelské role a oprávnění",
-                    "tooltip": "Různí uživatelé mají různá práva — kdo může co vidět nebo upravovat.",
+                    "tooltip": "U každého účtu nastavíte, co smí vidět a co upravovat.",
                     "values": {
-                        "web-presentation": false,
+                        "web-presentation": true,
                         "web-app": true,
                         "desktop": true,
                         "mobile": "dle projektu"
@@ -278,9 +344,9 @@
                 {
                     "key": "api",
                     "label": "Napojení na externí systémy",
-                    "tooltip": "Propojení s ERP, účetnictvím, platební bránou nebo libovolným API.",
+                    "tooltip": "Propojení s platební bránou, účetnictvím nebo jiným programem, který umí předávat data přes API.",
                     "values": {
-                        "web-presentation": false,
+                        "web-presentation": "dle projektu",
                         "web-app": true,
                         "desktop": "dle projektu",
                         "mobile": true
@@ -289,7 +355,7 @@
                 {
                     "key": "offline",
                     "label": "Offline režim",
-                    "tooltip": "Aplikace funguje i bez připojení k internetu, data se synchronizují po obnovení připojení.",
+                    "tooltip": "Aplikace funguje i bez internetu. Data se srovnají, jakmile se připojení obnoví.",
                     "values": {
                         "web-presentation": false,
                         "web-app": false,
@@ -310,9 +376,9 @@
                 {
                     "key": "reporting",
                     "label": "Reporting a statistiky",
-                    "tooltip": "Přehledy a grafy nad daty systému pro vyhodnocování výkonu.",
+                    "tooltip": "Přehledy a grafy z dat, která v systému máte.",
                     "values": {
-                        "web-presentation": false,
+                        "web-presentation": "přehled poptávek",
                         "web-app": true,
                         "desktop": "dle projektu",
                         "mobile": false
@@ -321,17 +387,17 @@
                 {
                     "key": "seo",
                     "label": "SEO optimalizace",
-                    "tooltip": "Technická optimalizace pro vyhledávače jako Google.",
+                    "tooltip": "Technické nastavení webu, aby ho Google a další vyhledávače správně přečetly.",
                     "values": {
                         "web-presentation": true,
-                        "web-app": "dle projektu",
+                        "web-app": "veřejné stránky",
                         "desktop": false,
                         "mobile": false
                     }
                 },
                 {
                     "key": "documentation",
-                    "label": "Technická dokumentace + manuál",
+                    "label": "Technická dokumentace a návod",
                     "values": {
                         "web-presentation": true,
                         "web-app": true,
@@ -341,12 +407,78 @@
                 },
                 {
                     "key": "support",
-                    "label": "Podpora a údržba po spuštění",
+                    "label": "Oprava chyb po spuštění",
                     "values": {
                         "web-presentation": true,
                         "web-app": true,
                         "desktop": true,
                         "mobile": true
+                    }
+                },
+                {
+                    "key": "languages",
+                    "label": "Více jazykových verzí",
+                    "tooltip": "Každý jazyk má vlastní adresu a texty, které upravíte v administraci.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "dle projektu",
+                        "mobile": "dle projektu"
+                    }
+                },
+                {
+                    "key": "protection",
+                    "label": "Ochrana proti útokům a robotům",
+                    "tooltip": "Omezení počtu pokusů o přihlášení, ochrana formulářů a záznam bezpečnostních událostí.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "dle projektu",
+                        "mobile": "dle projektu"
+                    }
+                },
+                {
+                    "key": "change_log",
+                    "label": "Záznam změn",
+                    "tooltip": "V administraci dohledáte, kdo co upravil a kdy.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "dle projektu",
+                        "mobile": "dle projektu"
+                    }
+                },
+                {
+                    "key": "gdpr",
+                    "label": "Cookie lišta a nástroje pro GDPR",
+                    "tooltip": "Záznam souhlasů, správa právních dokumentů a automatické mazání starých údajů.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": "dle projektu",
+                        "mobile": "dle projektu"
+                    }
+                },
+                {
+                    "key": "deployment",
+                    "label": "Nasazení na server a šifrované připojení",
+                    "tooltip": "Systém spustíme na serveru a nastavíme HTTPS. Samotný server se platí zvlášť.",
+                    "values": {
+                        "web-presentation": true,
+                        "web-app": true,
+                        "desktop": false,
+                        "mobile": "dle projektu"
+                    }
+                },
+                {
+                    "key": "monitoring",
+                    "label": "Monitoring, aktualizace a zálohy",
+                    "tooltip": "Volitelná služba Monitoring a údržba. Platí se měsíčně.",
+                    "values": {
+                        "web-presentation": "služba navíc",
+                        "web-app": "služba navíc",
+                        "desktop": "dle projektu",
+                        "mobile": "dle projektu"
                     }
                 }
             ]
@@ -355,102 +487,102 @@
             "eyebrow": "Nezávazně",
             "header": "Poraďte se s námi",
             "free_header": "Konzultace zdarma",
-            "free_text": "Řešíte, jakým směrem posunout své podnikání online? Probereme spolu vaši situaci a společně najdeme řešení, které dává smysl — bez závazků a bez tlaku na objednávku.",
-            "free_button": "Navrhněte termín",
+            "free_text": "Za 15 až 20 minut probereme, co potřebujete, a řekneme vám, jak by se to dalo řešit. Spojíme se po telefonu nebo přes Google Meet. K ničemu vás to nezavazuje.",
+            "free_button": "Domluvit konzultaci",
             "audit_header": "Audit systému",
-            "audit_text": "Máte web, e-shop nebo aplikaci, která už neodpovídá vašim potřebám, ale nejste si jistí proč? Projdeme systém do hloubky a připravíme přehlednou zprávu s riziky, slabými místy a konkrétními kroky ke zlepšení.",
-            "audit_button": "Poptávka od 4999 Kč"
+            "audit_text": "Chcete vědět, v jakém stavu je váš web, e-shop nebo aplikace? Projdeme ovládání, funkce a zabezpečení včetně penetračních testů. Pokud nám dáte přístup, prověříme i kód a server. Dostanete zprávu o tom, co funguje, co zlepšit, proč a jak. Cena začíná na 4 999 Kč bez DPH (6 049 Kč s DPH).",
+            "audit_button": "Poptat audit"
         },
         "colab": {
             "colab_procces_header": "Průběh spolupráce",
             "lead": "Od prvního kontaktu po přístup do projektového portálu.",
             "item_1": {
                 "header": "První kontakt",
-                "text": "Napíšete nám nebo zavoláte. Zjistíme základní představu o projektu a domluvíme další postup."
+                "text": "Napište nám nebo zavolejte. Stačí obecně popsat, co potřebujete vyvinout, čeho se to týká a do kdy. Odpovíme do 48 hodin."
             },
             "item_2": {
                 "header": "Vyplnění poptávky",
-                "text": "Zašleme vám strukturovaný dotazník. Pomůže nám pochopit rozsah, cíle a specifika projektu ještě před schůzkou."
+                "text": "Většinou vám potom pošleme odkaz na formulář. Požadavky tak budou zapsané na jednom místě a my podle nich připravíme plán."
             },
             "item_3": {
-                "header": "Schůzka a strategie",
-                "text": "Sejdeme se osobně nebo online. Probereme projekt do hloubky — technologie, rozsah, časový rámec a cenu."
+                "header": "Upřesnění zadání",
+                "text": "Projdeme funkce, termín a cenu, nejčastěji po telefonu nebo přes Google Meet. Osobně se scházíme, když to projekt vyžaduje."
             },
             "item_4": {
                 "header": "Podpis smlouvy",
-                "text": "Odsouhlasíme podmínky spolupráce a podepíšeme smlouvu. Tím projekt oficiálně začíná."
+                "text": "Smlouvu podepisujeme u každé zakázky, i u malé. Najdete v ní rozsah, termín a pevnou cenu. Zálohu neplatíte. Když spolupráci ukončíte dřív, zaplatíte jen poměrnou část ceny za hotovou práci."
             },
             "item_5": {
                 "header": "Přístup do projektového portálu",
-                "text": "Získáte přístup do vaší projektové sekce, kde průběžně sledujete stav vývoje, milníky a komunikaci s týmem."
+                "text": "V portálu vidíte, co je hotové a na čem se pracuje. Najdete v něm i kontakt na vedoucího projektu a můžete mu tam rovnou napsat."
             },
             "next_hint": "Začíná vývoj"
         }
     },
     "home": {
-        "knowlegde_base_btn": "Znalostní báze",
+        "knowlegde_base_btn": "Centrum nápovědy",
         "sys_features": {
-            "header": "Co obsahují naše systémy",
-            "lead": "Každý systém stavíme s důrazem na bezpečnost, výkon a dlouhodobou udržitelnost. Tady je co dostanete jako standard.",
+            "header": "Co je v každém systému",
+            "lead": "Na tomhle základu stavíme každý web a webový systém. Administrace, účty s oprávněními, zabezpečení, dokumentace i zaškolení jsou v ceně.",
             "hub": "Váš systém",
-            "hub_note": "Vše v základu",
+            "hub_note": "Společný základ",
             "demo_video_label": "Ukázka administračního rozhraní",
-            "demo_video_placeholder": "Video bude brzy k dispozici",
+            "demo_video_placeholder": "Ukázka administrace",
             "demo_video_expand": "Zvětšit video",
             "demo_video_close": "Zavřít",
             "seo": {
-                "label": "Logování",
-                "desc": "Každá akce ve všech částech systému je zaznamenána pro případný audit nebo analýzu."
+                "label": "Záznam změn",
+                "desc": "Systém si pamatuje, kdo co změnil a kdy. Když něco nesedí, snadno to dohledáte."
             },
             "auth": {
-                "label": "Autentizace a role",
-                "desc": "Při každém přihlášení proběhne řada bezpečnostních kontrol. Správa uživatelů a přístupových oprávnění je součástí každého systému."
+                "label": "Přihlašování a role",
+                "desc": "Každý má vlastní účet a dostane se jen k tomu, co potřebuje. Práva nastavujete sami."
             },
             "middleware": {
-                "label": "Administrační rozhraní",
-                "desc": "Vlastní admin panel pro správu obsahu, uživatelů a nastavení bez nutnosti znalosti programování."
+                "label": "Vlastní administrace",
+                "desc": "Texty, obrázky, uživatele i nastavení měníte sami. Programovat kvůli tomu nemusíte."
             },
             "attack_protection": {
                 "label": "Ochrana proti útokům",
-                "desc": "Prevence SQL injection, XSS, CSRF a dalších běžných bezpečnostních hrozeb je součástí každého projektu."
+                "desc": "Systém odmítá škodlivé požadavky, brání hádání hesel a podezřelé pokusy zapisuje."
             },
             "documentation": {
-                "label": "Technická dokumentace",
-                "desc": "Každý projekt předáváme s technickou dokumentací a uživatelským manuálem jako standard."
+                "label": "Dokumentace a návod",
+                "desc": "Ke každému projektu dostanete technickou dokumentaci a návod, jak systém ovládat."
             },
             "integrations": {
-                "label": "Integrace API",
-                "desc": "Napojení na ERP, účetnictví, platební brány nebo libovolné externí systémy a služby."
+                "label": "Napojení na další služby",
+                "desc": "Systém umíme propojit s platební bránou, službami Google a dalšími programy."
             },
             "responsive": {
-                "label": "Responzivní design",
-                "desc": "Plná funkčnost na počítači, tabletu i mobilu. Žádné kompromisy na menších obrazovkách."
+                "label": "Mobil, tablet i počítač",
+                "desc": "Web i administrace se přizpůsobí obrazovce, takže je používáte i z telefonu."
             },
             "support": {
                 "label": "Podpora po spuštění",
-                "desc": "Technická podpora a údržba i po předání projektu. Nejsme firma, která zmizí po odevzdání."
+                "desc": "Chyby v našem kódu opravíme zdarma. Server, aktualizace a zálohy hlídá služba Monitoring a údržba."
             }
         },
         "hero": {
-            "heading": "Jsme IT společnost,\nkterá staví digitální produkty",
-            "lead": "Navrhujeme, vyvíjíme a nasazujeme webové, desktopové i mobilní aplikace – od prvního nápadu až po ostrý provoz.",
-            "cta_primary": "Kontakt",
+            "heading": "Webové systémy na míru.\nBezpečné a zdokumentované.",
+            "lead": "Navrhneme, postavíme a spustíme web, e-shop nebo firemní systém podle toho, jak pracujete. Vyvíjíme i desktopové a mobilní aplikace.",
+            "cta_primary": "Poslat poptávku",
             "cta_secondary": "Naše služby",
-            "stat_1_num": "4 roky",
-            "stat_1_label": "na trhu",
-            "stat_2_num": "10+",
-            "stat_2_label": "dokončených projektů"
+            "stat_1_num": "Od 2022",
+            "stat_1_label": "vyvíjíme software",
+            "stat_2_num": "6",
+            "stat_2_label": "vlastních aplikací"
         },
         "faq": {
             "heading": "Než napíšete, možná už tu je odpověď",
             "q1": "Jak dlouho trvá vývoj typického projektu?",
-            "a1": "Záleží na rozsahu — jednodušší weby zvládneme za pár týdnů, komplexnější aplikace obvykle trvají 2–4 měsíce. Přesný odhad dostanete po nezávazné konzultaci.",
-            "q2": "Kolik stojí vývoj webové nebo mobilní aplikace?",
-            "a2": "Cena se odvíjí od rozsahu a použitých technologií. Orientační ceník najdete na stránce Služby, konkrétní nabídku připravíme na míru po konzultaci zdarma.",
+            "a1": "Jednoduchá webová prezentace zabere zhruba týden, vícestránkový web jeden až dva týdny. Složitější web nebo aplikace trvá měsíc až dva. U e-shopů, CRM a ERP počítejte se dvěma měsíci a víc. Přesný termín určíme podle zadání.",
+            "q2": "Kolik stojí vývoj webu nebo aplikace?",
+            "a2": "Orientačně začíná vývoj webové prezentace na 9 999 Kč, vícestránkového webu na 15 000 Kč, menšího e-shopu na 20 000 Kč a většího e-shopu, CRM nebo ERP na 30 000 Kč bez DPH. S DPH je to 12 099, 18 150, 24 200 a 36 300 Kč. Přesnou cenu určíme podle zadání a ve smlouvě je pevná. Server se platí zvlášť, u malého webu zhruba 1 200 Kč ročně bez DPH (1 452 Kč s DPH).",
             "q3": "Poskytujete podporu i po dokončení projektu?",
-            "a3": "Ano, po nasazení nabízíme servisní podporu a další rozvoj podle domluvy — od drobných úprav až po dlouhodobou spolupráci.",
+            "a3": "Ano. Chyby v našem kódu opravíme zdarma a bez časového omezení. O server, aktualizace a zálohy se postaráme ve službě Monitoring a údržba za 250 Kč měsíčně bez DPH (302,50 Kč s DPH).",
             "q4": "Umíte pracovat i s naším stávajícím systémem?",
-            "a4": "Ano, běžně navazujeme na existující řešení, propojujeme systémy přes API a postupně je modernizujeme, aniž by musel provoz stát.",
+            "a4": "Ano, pokud je napsaný v technologiích, které používáme, hlavně v PHP, C# nebo TypeScriptu. Nejdřív ho projdeme a řekneme vám, jestli se vyplatí systém upravit, nebo postavit znovu.",
             "more_link": "Zobrazit všechny otázky"
         },
         "stats_projects_text": "Tým",
@@ -460,46 +592,46 @@
         "stats_solutions_text": "Řešení",
         "stats_solutions_count": "∞",
         "about": {
-            "story_heading": "Stavíme software, který vaší firmě opravdu pomáhá růst",
-            "story_text": "Nejsme agentura, která vám jen postaví web a pak zmizí. Věnujeme se vývoji na míru napříč weby, desktopovými i mobilními aplikacemi a řešeními postavenými na umělé inteligenci - vždy s důrazem na to, aby výsledek reálně řešil váš konkrétní problém, ne aby jen dobře vypadal v prezentaci. Od prvního rozhovoru přes návrh architektury až po nasazení a dlouhodobou podporu jsme s vámi po celou dobu jako jeden tým.",
-            "story_heading_2": "Řešení, která s vámi porostou i za pár let",
-            "story_text_2": "Stavíme na ověřených technologiích a čistém kódu, takže se aplikace dá snadno rozšiřovat a udržovat. Každý projekt dostane dokumentaci, automatické testy a bezpečnostní kontroly. Po spuštění sledujeme výkon, chystáme aktualizace a pomáháme s dalším rozvojem - vaše řešení tak zůstane rychlé, bezpečné a připravené na nové potřeby firmy.",
+            "story_heading": "Software, který vám ubere práci",
+            "story_text": "Stavíme weby, e-shopy a firemní systémy pro jednotlivce, malé i střední firmy. Nejdřív zjistíme, jak pracujete a kde ztrácíte čas, a teprve potom navrhneme řešení. Cenu znáte předem a ve smlouvě je pevná. Po podpisu dostanete přístup do projektového portálu, kde vidíte, co je hotové a na čem se právě pracuje.",
+            "story_heading_2": "Vlastní jádro, které dál rozvíjíme",
+            "story_text_2": "Weby a systémy stavíme na společném jádru, které sami vyvíjíme a průběžně testujeme. Obsahuje přihlašování, role a oprávnění, záznam změn, ochranu proti útokům a sledování bezpečnosti. Takový základ se za pár týdnů od nuly postavit nedá. Vy ho dostanete hotový a my se můžeme věnovat funkcím, které potřebujete právě vy. Systém jde později rozšiřovat, aniž by se musel stavět znovu.",
             "heading": "Vývoj na míru,\nod nápadu po nasazení",
             "lead": "Nejsme agentura šablon. Každý projekt stavíme od základu — přesně tak, jak to váš byznys potřebuje."
         },
         "tech_stack": {
             "heading": "Technologie, na kterých stavíme",
-            "lead": "Moderní a ověřené nástroje s dlouhodobou podporou – váš projekt nebude záviset na technologii, která za dva roky zmizí.",
+            "lead": "Používáme nástroje, které mají dlouhodobou podporu a zná je hodně vývojářů. Váš systém proto nezávisí jen na nás.",
             "sr_list_label": "Používané technologie"
         },
         "cta": {
             "references": {
-                "text": "Podívejte se na realizované projekty a inspirujte se.",
-                "btn": "Naše realizace"
+                "text": "Podívejte se na weby a systémy, které jsme už postavili.",
+                "btn": "Prohlédnout projekty"
             },
             "contact": {
-                "text": "Kontaktujte nás a probereme váš projekt zdarma.",
-                "btn": "Kontaktovat nás"
+                "text": "Napište nám, co potřebujete. Úvodní konzultace je zdarma.",
+                "btn": "Poslat poptávku"
             }
         }
     },
     "about_us": {
         "header": "O nás",
-        "hero_sub": "Jsme JonclSolutions – softwarová firma, která vznikla z chuti dělat software poctivě. Tady je náš příběh, co nás baví a pro koho pracujeme.",
+        "hero_sub": "V Joncl Solutions vyvíjíme software pro jednotlivce, malé a střední firmy. Tady se dočtete, jak jsme začali, co děláme a pro koho.",
         "story": {
-            "heading": "Proč jsme vznikli",
-            "p1": "JonclSolutions jsme založili v roce 2022 s jednoduchou myšlenkou: software má lidem práci ulehčovat, ne přidávat. Příliš často jsme viděli systémy, kterým nikdo nerozuměl, a dodavatele, kteří po předání zmizeli.",
-            "p2": "Proto to děláme jinak. Vyvíjíme i vlastní systémy a produkty a každý postup si na nich ověříme dřív, než ho nabídneme klientům. Ke každé spolupráci přistupujeme, jako by šlo o náš vlastní projekt."
+            "heading": "Jak to začalo",
+            "p1": "Za Joncl Solutions stojí vývojář Jonáš Bučina. Programovat začal pro zábavu a od roku 2022 vyvíjel software na zakázku ve firmě, kde tehdy působil. V roce 2025 se pustil do vlastní administrace. Stala se společným jádrem, na kterém postupně vzniklo šest dalších aplikací.",
+            "p2": "Prvním předaným projektem byl web pro kavárnu a prodejnu zdravých produktů. Dnes na projektech pracuje celý tým a vedle zakázek rozvíjíme i vlastní aplikace, například e-shop, projektový portál a monitoring serverů. Co se na nich osvědčí, použijeme i u klientů."
         },
         "stats": {
-            "heading": "JonclSolutions v číslech",
+            "heading": "Joncl Solutions v číslech",
             "s1": {
-                "num": "4",
-                "label": "roky na trhu"
+                "num": "2022",
+                "label": "začátek vývoje na zakázku"
             },
             "s2": {
                 "num": "3",
-                "label": "dokončené projekty"
+                "label": "projekty pro klienty"
             },
             "s3": {
                 "num": "6",
@@ -507,47 +639,47 @@
             }
         },
         "services": {
-            "heading": "Co nás baví",
-            "sub": "Tři oblasti, kterým se věnujeme naplno. Podrobnosti a ceny najdete na stránce Služby.",
+            "heading": "Co děláme",
+            "sub": "Tři oblasti, kterým se věnujeme nejvíc. Podrobnosti najdete na stránce Služby.",
             "c1": {
                 "title": "Webové systémy a aplikace",
-                "text": "Nejvíc nás baví chvíle, kdy se z nápadu stane nástroj, který lidé používají každý den a ke starému řešení se už vrátit nechtějí."
+                "text": "Webové prezentace, e-shopy, klientské portály a firemní systémy, třeba CRM, ERP nebo evidence skladu. Stavíme je na vlastním jádru, takže mají od začátku administraci, role a oprávnění, záznam změn a ochranu proti útokům. Texty a obrázky si upravíte sami a každý ve firmě vidí jen to, co má."
             },
             "c2": {
-                "title": "Audit systémů",
-                "text": "Rádi se díváme pod povrch. Nezávislý pohled na existující systém často odhalí rizika i úspory, které zevnitř nejsou vidět."
+                "title": "Desktopové systémy",
+                "text": "Programy pro Windows, macOS a Linux tam, kde prohlížeč nestačí: když pracujete bez internetu, se soubory v počítači nebo s připojeným zařízením. Umíme je propojit s vaším webem, databází nebo jiným programem. Dostanete k nim instalaci, dokumentaci, návod a zaškolení."
             },
             "c3": {
-                "title": "Optimalizace",
-                "text": "Pomalá aplikace nebo zbytečně složitý proces nás nenechají v klidu. Hledáme místa, kde jde ušetřit čas, peníze i nervy."
+                "title": "Audit a optimalizace",
+                "text": "Projdeme systém, který už používáte: ovládání, funkce a zabezpečení včetně penetračních testů. Dostanete zprávu o tom, co je v pořádku, co zlepšit, proč a jak. U systémů v PHP, C# nebo TypeScriptu doporučené úpravy rovnou i uděláme, třeba zrychlíme načítání stránek nebo práci s databází."
             }
         },
         "approach": {
             "heading": "Pro koho pracujeme",
-            "sub": "Nejlépe si rozumíme s lidmi a firmami, které hledají partnera, ne jen dodavatele.",
+            "sub": "Stejně rádi postavíme web pro jednotlivce jako systém pro střední firmu. Záleží nám na dobré komunikaci, protože na ní stojí termín i výsledek.",
             "a1": {
                 "title": "Jednotlivci",
-                "text": "Máte nápad nebo potřebujete vlastní web či aplikaci? Provedeme vás celým procesem srozumitelně a bez technického žargonu.",
+                "text": "Máte nápad nebo potřebujete vlastní web či aplikaci? Provedeme vás celým projektem a všechno vysvětlíme bez odborných výrazů.",
                 "chip_1": "Nápad",
                 "chip_2": "Web / aplikace"
             },
             "a2": {
                 "title": "Malé firmy",
-                "text": "Pomůžeme zautomatizovat rutinu a dostat firmu online tak, aby se systém dal snadno spravovat i bez IT oddělení.",
+                "text": "Převedeme do systému to, co dnes hlídáte v tabulkách nebo na papíře. Zvládnete ho ovládat i bez IT oddělení.",
                 "chip_1": "Rutina",
                 "chip_2": "Automatizace",
                 "chip_3": "Online"
             },
             "a3": {
                 "title": "Střední firmy",
-                "text": "Navrhneme systémy, které propojí oddělení, data i nástroje, a doplníme váš tým tam, kde nestačí kapacita.",
+                "text": "Postavíme systém, ve kterém oddělení pracují se stejnými daty a každý vidí jen to, co potřebuje ke své práci.",
                 "chip_1": "Oddělení",
                 "chip_2": "Data",
                 "chip_3": "Nástroje"
             },
             "a4": {
                 "title": "Firmy s hotovým systémem",
-                "text": "Převezmeme existující řešení, zjistíme, jak na tom je, a postupně ho zlepšíme – bez nutnosti začínat od nuly.",
+                "text": "Projdeme, co už máte, a řekneme vám, co se vyplatí upravit a co raději postavit znovu.",
                 "chip_1": "Audit",
                 "chip_2": "Zlepšení"
             }
@@ -556,36 +688,36 @@
             "heading": "Naše cesta",
             "m1": {
                 "year": "2022",
-                "title": "Vznik JonclSolutions",
-                "text": "Začali jsme s jasným cílem: vyvíjet software, který firmám šetří čas a práci."
+                "title": "Vývoj na zakázku",
+                "text": "Z programování pro zábavu se stala práce na softwaru pro klienty."
             },
             "m2": {
-                "year": "2023",
-                "title": "První dodaný software",
-                "text": "Předali jsme klientovi první systém a ověřili si, že náš přístup funguje v praxi."
+                "year": "2025",
+                "title": "Vlastní jádro a aplikace",
+                "text": "Začal vývoj administrace, na které postupně vzniklo šest dalších aplikací."
             },
             "m3": {
-                "year": "2025",
+                "year": "2026",
                 "title": "Spuštění webu",
-                "text": "Představili jsme se online – na vlastní platformě, na které běží i tento web."
+                "text": "Joncl Solutions má vlastní web s nabídkou služeb a ukázkami projektů."
             },
             "m4": {
-                "year": "Dnes",
-                "title": "Vlastní systémy a projekty",
-                "text": "Rozvíjíme vlastní produkty a pomáháme klientům s jejich systémy."
+                "year": "2027",
+                "title": "Samostatná společnost",
+                "text": "Připravujeme založení vlastní společnosti s ručením omezeným."
             }
         },
         "cta": {
-            "ref_text": "Podívejte se na realizované projekty a inspirujte se.",
-            "ref_btn": "Naše realizace",
-            "contact_text": "Kontaktujte nás a probereme váš projekt zdarma.",
-            "contact_btn": "Kontaktovat nás"
+            "ref_text": "Podívejte se na weby a systémy, které jsme už postavili.",
+            "ref_btn": "Prohlédnout projekty",
+            "contact_text": "Napište nám, co potřebujete. Úvodní konzultace je zdarma.",
+            "contact_btn": "Poslat poptávku"
         }
     },
     "jobs": {
         "list_hero_eyebrow": "Kariéra",
         "list_header_1": "Kariéra",
-        "list_hero_sub": "Hledáme nadšené lidi, kteří chtějí tvořit produkty, na které budou hrdí.",
+        "list_hero_sub": "Hledáme lidi ke spolupráci na IČO. Pracujete z domova a čas si rozvrhnete sami.",
         "list_section_label": "Otevřené pozice",
         "list_cta_eyebrow": "Nenašli jste shodu?",
         "list_write_us_prompt": "Napište nám",
@@ -623,7 +755,7 @@
         "form_error_generic": "Omlouváme se, přihlášku se nepodařilo odeslat. Zkuste to prosím později.",
         "success_title": "Děkujeme!",
         "success_text_before": "Vaše přihláška na pozici",
-        "success_text_after": "byla odeslána. Budeme vás kontaktovat co nejdříve.",
+        "success_text_after": "byla odeslána. Brzy se vám ozveme.",
         "success_back_btn": "Zpět na výpis pozic",
         "form_first_name_pattern_error": "Jméno nesmí obsahovat čísla ani speciální znaky.",
         "form_last_name_pattern_error": "Příjmení nesmí obsahovat čísla ani speciální znaky.",
@@ -657,8 +789,8 @@
             "hub": "Náš tým",
             "form": "Napsat zprávu"
         },
-        "brand_headline": "Pojďme\nspolupracovat.",
-        "brand_sub": "Rádi si vyslechneme váš nápad — od prvního hovoru po spuštění produktu.",
+        "brand_headline": "Popište nám\nsvůj projekt.",
+        "brand_sub": "Stačí pár vět o tom, co potřebujete vyvinout, čeho se to týká a do kdy to má být. Odpovíme do 48 hodin.",
         "form_title": "Poptávkový formulář",
         "card_title": "Napište nám",
         "attachment_add": "Přidat přílohu",
@@ -681,7 +813,7 @@
         "placeholders": {
             "email": "vas@email.cz",
             "phone": "+420 123 456 789",
-            "message": "Popište váš projekt — čím více detailů, tím přesnější nabídku připravíme."
+            "message": "Co potřebujete vyvinout, čeho se to týká a kdy to má být hotové?"
         },
         "errors": {
             "subject_required": "Vyberte prosím téma zprávy.",
@@ -708,12 +840,12 @@
         },
         "thank_you": {
             "title": "Děkujeme!",
-            "text": "Vaši zprávu jsme obdrželi. Obvykle odpovídáme do 48 hodin — nejpozději v příštím pracovním dni."
+            "text": "Vaši zprávu jsme dostali. Ozveme se vám do 48 hodin."
         }
     },
     "not_found": {
         "header": "Stránka nenalezena",
-        "text": "Tady nic není, ale naše domovská stránka toho nabízí hodně.",
+        "text": "Stránka neexistuje, nebo jsme ji přesunuli. Zkuste začít na úvodní stránce.",
         "button": "Zpět na hlavní stránku"
     },
     "privacy_policy": {
@@ -775,8 +907,8 @@
     "knowledge-base": {
         "knowledge-base_footer": "Centrum nápovědy",
         "cta": {
-            "text": "Pokud vám něco není jasné nebo chcete probrat detaily konkrétně pro váš projekt, rádi se s vámi spojíme.",
-            "btn": "Kontaktujte nás"
+            "text": "Něco není jasné, nebo chcete vědět, jak to bude u vašeho projektu? Napište nám.",
+            "btn": "Napsat nám"
         }
     },
     "language_suggestion": {

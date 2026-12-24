@@ -8,7 +8,7 @@
  *   service tree with a detail): a lime chip "Our services" branches by dashed lines into a chip
  *   per service (web presentation, web application, desktop and mobile application, system
  *   audit); a branch leads from the chosen chip into a panel with its detail (description,
- *   tags, what the project includes - from the scope table - or the audit button). Web
+ *   tags, what the project includes, for the audit also its button). Web
  *   application is open by default. Narrow: the chips under the hub as a tree, the panel right
  *   under the chosen chip.
  * @dependencies WebMotionService, WebIconComponent, RouterLink
@@ -28,11 +28,11 @@ export interface ServiceItem {
   icon: WebIconName;
   name: string;
   description: string;
-  /** What the project includes (scope table rows; '(by project)' where it depends). */
+  /** What the project includes (own list, else the scope table rows; '(by project)' where it depends). */
   includes: string[];
   /** Short tags under the description (what it is / platforms). */
   tags: string[];
-  /** Button instead of the list (audit): label + contact topic. */
+  /** Button under the list (audit): label + contact topic. */
   cta?: { label: string; type: string };
 }
 

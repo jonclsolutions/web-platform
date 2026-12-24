@@ -1,6 +1,66 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website: the service tree explains each type of project in detail (what it is for, how it goes, what the client gets), the system audit has its own text and list."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website FAQ: four new questions (editing content, integrations, moving data, security and GDPR), prices shown once incl. VAT and answers in line with the Services page. Answers edited in the administration stay."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website: What we do on About us now presents web systems, desktop systems and audit with optimisation, with specific texts and new illustrations."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website: the second action of the home page hero (Our services) is a text link with an arrow instead of an outlined button."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website: the scope table on Services matches the platform - six new rows (language versions, protection, change log, GDPR tools, deployment, monitoring) and corrected cells for reporting, integrations and SEO."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website: each project type of the service tree (Services) has its own description and list of what it contains, editable apart from the scope table; a language without these texts shows the short ones of the table."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website: the history on About us, the home page and in the FAQ - custom development since 2022, own core and applications since 2025, the website in 2026, an own company in preparation for 2027."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website: the price of the service Monitoring and maintenance and of the server, a share of the price for finished work when the cooperation ends early, and free fixes of our own code without a time limit (Services, home page, FAQ, help center)."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Website: new Czech texts on every page, the FAQ, projects, open positions and the help center - plain language, approximate prices with and without VAT, no promises we cannot keep. Texts edited in the administration stay as they are."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Website: search engines and link previews show a sentence about what the company does (Website texts → Description for search engines) instead of the slogan; without the text the slogan is used as before."
+        },
+        {
             "type": "security",
             "area": "surveys",
             "part": "public",

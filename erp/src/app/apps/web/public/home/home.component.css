@@ -167,6 +167,28 @@
     margin-bottom: 44px;
 }
 
+/* Second action of the hero: a plain text link with an arrow (no outline), as tall as the button. */
+.hero-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font: 600 1rem/1.2 var(--ff-text);
+    color: var(--text);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+.hero-link svg { flex: none; transition: transform 0.2s ease; }
+.hero-link:hover { color: var(--accent); }
+.hero-link:hover svg { transform: translateX(3px); }
+.hero-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+    .hero-link, .hero-link svg { transition: none; }
+    .hero-link:hover svg { transform: none; }
+}
+
 .hero-stats {
     display: flex;
     align-items: center;

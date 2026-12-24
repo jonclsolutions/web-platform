@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "replace": {
+    "web_faq_items.answer_i18n": [
+      {
+        "old": "Orientačně začíná webová prezentace na 9 999 Kč (12 099 Kč s DPH), vícestránkový web na 15 000 Kč (18 150 Kč s DPH), menší e-shop na 20 000 Kč (24 200 Kč s DPH) a větší e-shop, CRM nebo ERP na 30 000 Kč (36 300 Kč s DPH). Přesnou cenu určíme podle zadání.",
+        "new": "Orientačně začíná vývoj webové prezentace na 9 999 Kč (12 099 Kč s DPH), vícestránkového webu na 15 000 Kč (18 150 Kč s DPH), menšího e-shopu na 20 000 Kč (24 200 Kč s DPH) a většího e-shopu, CRM nebo ERP na 30 000 Kč (36 300 Kč s DPH). Přesnou cenu určíme podle zadání. Server se platí zvlášť, u malého webu zhruba 1 200 Kč ročně (1 452 Kč s DPH)."
+      },
+      {
+        "old": "Ne. Všechny částky jsou ve smlouvě. Když nám práce zabere víc času, než jsme čekali, cena se kvůli tomu nezvedne.",
+        "new": "Ne. Všechny částky včetně roční platby za server jsou ve smlouvě. Když nám práce zabere víc času, než jsme čekali, cena se kvůli tomu nezvedne."
+      },
+      {
+        "old": "Zálohu neplatíte, cenu uhradíte po dokončení projektu. Ve smlouvě je i to, jak se vyrovnáme, kdybyste spolupráci ukončili dřív. Projdeme to spolu ještě před podpisem.",
+        "new": "Zálohu neplatíte, cenu uhradíte po dokončení projektu. Když spolupráci ukončíte dřív, zaplatíte jen poměrnou část ceny za práci, která je hotová. Je-li hotová třetina projektu, zaplatíte třetinu."
+      },
+      {
+        "old": "Ano. Chyby v našem kódu opravíme zdarma. Na přání se staráme i o server, aktualizace a zálohy.",
+        "new": "Ano. Chyby v našem kódu opravíme zdarma a bez časového omezení. Neplatí to pro chyby, které vznikly zásahem někoho jiného. O server, aktualizace a zálohy se postaráme ve službě Monitoring a údržba."
+      },
+      {
+        "old": "Ano, pokud si objednáte monitoring. Hlídáme, jestli server běží a jestli použité knihovny nemají známé bezpečnostní chyby, a instalujeme nové verze.",
+        "new": "Ano, ve službě Monitoring a údržba za 250 Kč měsíčně (302,50 Kč s DPH). Hlídáme provoz serveru, zálohy a známé bezpečnostní chyby a aktualizujeme aplikaci, PHP, použité knihovny i server."
+      },
+      {
+        "old": "Server platíte jednou ročně podle toho, kolik stojí u poskytovatele. Výkon volíme podle projektu a cena se může změnit, když ji změní poskytovatel. Monitoring a údržba jsou volitelné a jejich cenu vám řekneme předem. Server obvykle vedeme my, na přání ho zařídíme na vaše jméno.",
+        "new": "Server pro malý web stojí zhruba 1 200 Kč ročně (1 452 Kč s DPH). Větší systém potřebuje výkonnější server, a ten je dražší. Cena se může změnit, když ji změní poskytovatel. K tomu si můžete objednat službu Monitoring a údržba za 250 Kč měsíčně (302,50 Kč s DPH). Server obvykle vedeme my, na přání ho zařídíme na vaše jméno."
+      },
+      {
+        "old": "Ano. Po dokončení projektu vám předáme kód, data i dokumentaci a pokračovat můžete s kýmkoli. Pokud budete chtít změnit dodavatele už během vývoje, řídí se vyrovnání za odvedenou práci smlouvou.",
+        "new": "Ano. Po dokončení projektu vám předáme kód, data i dokumentaci a pokračovat můžete s kýmkoli. Když dodavatele změníte už během vývoje, zaplatíte jen poměrnou část ceny za hotovou práci."
+      }
+    ],
+    "web_kb_sections.text_i18n": [
+      {
+        "old": "Tady se dočtete, co mají systémy od nás společného a jak se o ně staráme: jak hlídáme jejich provoz, aktualizujeme je, zálohujeme a chráníme. Nemusíte rozumět IT. Většinu z toho si můžete sami ověřit v administraci.",
+        "new": "Tady se dočtete, co mají systémy od nás společného a jak je chráníme. Dohled z naší strany, aktualizace a zálohy zajišťujeme ve službě Monitoring a údržba. Nemusíte rozumět IT. Většinu z toho si můžete sami ověřit v administraci."
+      },
+      {
+        "old": "Starší verze programů mívají známé chyby, které jde zneužít. Proto pravidelně aktualizujeme server, použité knihovny i samotnou aplikaci.",
+        "new": "Starší verze programů mívají známé chyby, které jde zneužít. Ve službě Monitoring a údržba proto pravidelně aktualizujeme server, použité knihovny i samotnou aplikaci."
+      }
+    ]
+  },
+  "faq_new": []
+}
