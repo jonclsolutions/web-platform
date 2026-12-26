@@ -422,6 +422,10 @@
           </div>
         </div>
 
+        @if (invoices.canView && selectedOrderForDetail.invoices) {
+          <app-order-invoices [order]="selectedOrderForDetail" (changed)="reloadDetail()" />
+        }
+
         @if (selectedOrderForDetail.sources?.length) {
           <div class="detail-card detail-card-full">
             <div class="detail-card-header">

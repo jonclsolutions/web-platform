@@ -85,6 +85,8 @@ jiné aplikace – e-shop běží dál na `/shop`, jen na něj hlavička ani pat
   `docker compose exec app php artisan web:kb-platform-content` (zeptá se, `--force` bez otázky;
   zapíše se do logu webu). Texty se uloží jen v jazycích webu. Když se změní provoz (např. čas
   noční zálohy), uprav `content.json` i texty na webu.
+- Obrázky referencí a bloků znalostní báze: soubor nad limit API (5 MB) nabídne administrace zmenšit v prohlížeči
+  (`core/services/image-files.service.ts`, společné s e-shopem).
 
 ## Další dokumenty
 

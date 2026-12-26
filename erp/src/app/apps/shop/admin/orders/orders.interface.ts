@@ -9,6 +9,8 @@
  * @dependencies None (plain types).
  */
 
+import type { ShopInvoice } from '../shared/shop-invoices.service';
+
 import { CurrencyPrices } from '../shared/currency-prices';
 
 export interface Order {
@@ -89,6 +91,9 @@ export interface Order {
   partly_sent?: boolean;
   /** Parcels of an order sent in more parts, the oldest first (only in the detail). */
   shipments?: OrderShipment[];
+  /** Issued documents and what issuing by hand would add (null = nothing is missing). */
+  invoices?: ShopInvoice[];
+  invoice_missing?: 'invoice' | 'credit' | null;
   cancel_reason?: string | null;
   /** When the customer canceled the order on its page. */
   canceled_by_buyer_at?: string | null;

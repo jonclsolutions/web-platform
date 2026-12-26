@@ -10,7 +10,7 @@
  * @dependencies apps.registry
  */
 
-import { APPS, appById, hasApp, INSTALLED_APPS } from './apps.registry';
+import { APPS, appById, appRouteTables, hasApp, INSTALLED_APPS } from './apps.registry';
 import { requiresApps } from '../../testing/requires-apps';
 
 describe('apps.registry', () => {
@@ -35,7 +35,7 @@ describe('apps.registry', () => {
    * @output Name key module_<id>; tab permission view-…; non-empty sidebar and admin routes with
    *   the default redirect first; adminI18n; a manifest with a public area has public routes.
    */
-  it('describes every application', () => {
+  it('describes every application', async () => {
     expect(new Set(APPS.map(app => app.id)).size).toBe(APPS.length);
     expect(new Set(APPS.map(app => app.tabPermission)).size).toBe(APPS.length);
     for (const app of APPS) {
@@ -45,12 +45,23 @@ describe('apps.registry', () => {
       expect(app.icon).withContext(app.id).toBeTruthy();
       expect(app.color).withContext(app.id).toBeTruthy();
       expect(app.nav.length).withContext(app.id).toBeGreaterThan(0);
-      expect(app.adminRoutes[0]).withContext(app.id).toEqual(jasmine.objectContaining({ path: '', pathMatch: 'full' }));
+      expect((await app.adminRoutes())[0]).withContext(app.id).toEqual(jasmine.objectContaining({ path: '', pathMatch: 'full' }));
       expect(app.adminI18n).withContext(app.id).toBeTrue();
       if (app.publicArea) {
         expect(app.publicRoutes?.length).withContext(app.id).toBeGreaterThan(0);
       }
     }
+  });
+
+  /**
+   * @description The admin gets the route tables in the order of the registry.
+   * @input appRouteTables().
+   * @output The ids of the registry, each with its table.
+   */
+  it('loads the admin routes of all applications', async () => {
+    const tables = await appRouteTables();
+    expect(tables.map(table => table.id)).toEqual([...INSTALLED_APPS]);
+    expect(tables.every(table => table.routes.length > 1)).toBeTrue();
   });
 
   /**

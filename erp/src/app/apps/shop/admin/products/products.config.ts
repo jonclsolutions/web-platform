@@ -20,6 +20,7 @@ export function createToolbarButtons(i18n: AdminLocalizationService): Core.Butto
     { action: 'toggleFilters', label: i18n.getValue(`${SECTION}.toolbar_filters`), icon: '', class: 'btn-filter', isActive: false },
     { action: 'handleCreateFormOpened', label: i18n.getValue(`${SECTION}.toolbar_create_record`), icon: '', class: 'btn-create', showIf: true, permission: 'shop-products-create' },
     { action: 'exportActiveTable', label: i18n.getValue(`${SECTION}.toolbar_export_data`), icon: '', class: 'btn-export', showIf: true },
+    { action: 'openTransfer', label: i18n.getValue(`${SECTION}.toolbar_transfer`), icon: 'export', class: 'btn-export', showIf: true },
     { action: 'openGraphBuilder', label: i18n.getValue(`${SECTION}.toolbar_generate_reports`), icon: '', class: 'btn-neutral', showIf: true, permission: 'shop-view-reports' },
     { action: 'toggleTrash', label: i18n.getValue(`${SECTION}.toolbar_show_trash`), icon: '', class: 'btn-trash', permission: 'view-deleted' },
   ];
@@ -31,6 +32,7 @@ export function createProductButtons(i18n: AdminLocalizationService): Core.Table
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_edit`), isActive: true, type: 'neutral_button', action: 'edit', permission: 'shop-products-update', icon: 'edit' },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_variants`), isActive: true, type: 'neutral_button', action: 'custom_prod_var', permission: 'shop-products-update', icon: 'settings' },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_images`), isActive: true, type: 'neutral_button', action: 'custom_prod_img', permission: 'shop-products-update', icon: 'image' },
+    { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_extras`), isActive: true, type: 'neutral_button', action: 'custom_prod_extras', permission: 'shop-products-update', icon: 'link' },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_copy`), isActive: true, type: 'neutral_button', action: 'custom_prod_copy', permission: 'shop-products-create', icon: 'copy' },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_delete`), isActive: true, type: 'delete_button', action: 'delete', permission: 'shop-products-delete', icon: 'delete' },
   ];

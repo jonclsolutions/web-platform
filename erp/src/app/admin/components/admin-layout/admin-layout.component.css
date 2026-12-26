@@ -616,7 +616,7 @@
   border: 2px solid transparent;
   border-radius: 999px;
 }
-.admin-nav::-webkit-scrollbar-thumb:hover { background-color: var(--text-dim, var(--color-zinc-400)); }
+.admin-nav::-webkit-scrollbar-thumb:hover { background-color: var(--text-dim, var(--color-zinc-500)); }
 .admin-nav::-webkit-scrollbar-button { display: none; }
 
 /* Skupiny */

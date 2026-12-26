@@ -1,0 +1,19 @@
+/*
+    @file: order-invoices.component.css
+    @path: /src/app/apps/shop/admin/orders/order-invoices/order-invoices.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Rows of the documents in the detail of an order.
+*/
+:host { display: block; }
+
+.order-invoice { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--color-zinc-100); font-size: 0.86rem; line-height: 1.5; }
+
+.order-invoice-text { min-width: 0; flex: 1 1 260px; }
+
+.order-invoice-sent { display: block; font-size: 0.78rem; color: var(--color-zinc-600); }
+
+.order-invoice-actions, .order-invoice-issue { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.order-invoice-issue { padding-top: 12px; }

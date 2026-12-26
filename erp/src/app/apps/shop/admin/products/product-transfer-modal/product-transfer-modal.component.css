@@ -1,0 +1,41 @@
+/*
+    @file: product-transfer-modal.component.css
+    @path: /src/app/apps/shop/admin/products/product-transfer-modal/product-transfer-modal.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of the import and export of the goods: the two parts, the counts, the rows with changes and mistakes.
+*/
+.transfer { display: grid; gap: 22px; }
+
+.transfer h3 { margin: 0 0 4px; font-size: 0.95rem; font-weight: 700; color: var(--color-zinc-900); }
+
+.transfer section > .am-btn { margin-top: 10px; }
+
+.transfer-text { margin: 0; font-size: 0.9rem; line-height: 1.6; }
+
+.transfer-file { display: grid; gap: 6px; margin-top: 10px; font-size: 0.85rem; font-weight: 600; }
+
+.transfer-file input { min-width: 0; max-width: 100%; padding: 10px; border: 1px dashed var(--color-zinc-300); border-radius: 10px; font: inherit; font-weight: 400; }
+
+.transfer-counts { margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+.transfer-counts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 10px 12px; border: 1px solid var(--color-zinc-200); border-radius: 12px; }
+
+.transfer-counts dt { font-size: 0.75rem; color: var(--color-zinc-600); }
+
+.transfer-counts dd { margin: 0; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.transfer-counts .transfer-bad dd { color: var(--color-rose-700); }
+
+.transfer-rows { list-style: none; margin: 8px 0 0; padding: 0; font-size: 0.84rem; line-height: 1.5; overflow-wrap: anywhere; }
+
+.transfer-rows li { padding: 8px 0; border-top: 1px solid var(--color-zinc-100); }
+
+.transfer-rows li > span { display: block; color: var(--color-zinc-700); }
+
+.transfer-tag { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--color-zinc-100); font-size: 0.72rem; font-weight: 500; }
+
+@media (max-width: 520px) {
+  .transfer-counts { grid-template-columns: 1fr 1fr; }
+}

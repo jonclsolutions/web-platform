@@ -1,0 +1,37 @@
+<!--
+    @file: order-invoices.component.html
+    @path: /src/app/apps/shop/admin/orders/order-invoices/order-invoices.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Card with the documents of an order: number, kind, day, amount, PDF, sending; the buttons that issue them.
+    @dependencies: order-invoices.component.ts, orders.component.css (cards of the detail)
+-->
+<div class="modal-detail"><div class="detail-card">
+  <div class="detail-card-header">
+    <app-admin-icon class="detail-card-icon" name="file-text" [size]="15" />
+    <span class="detail-card-title">{{ t('order_title') }}</span>
+  </div>
+  <div class="detail-card-body">
+    @for (invoice of order.invoices; track invoice.id) {
+      <div class="order-invoice">
+        <div class="order-invoice-text">
+          <strong>{{ invoice.number }}</strong> {{ t('kind_' + invoice.kind) }}, {{ invoice.issued_on | adminDate:'date' }}, {{ invoices.amount(invoice) }}
+          <span class="order-invoice-sent">@if (invoice.sent_at) { {{ t('sent_on') }} {{ invoice.sent_at | adminDate:'datetime' }} } @else { {{ t('not_sent') }} }</span>
+        </div>
+        <div class="order-invoice-actions">
+          <button type="button" class="am-btn am-btn--secondary" [attr.aria-label]="t('btn_pdf') + ' ' + invoice.number" (click)="invoices.download(invoice)">{{ t('btn_pdf') }}</button>
+          @if (invoices.canUpdate) { <button type="button" class="am-btn am-btn--secondary" [disabled]="busy" [attr.aria-label]="t('btn_send') + ' ' + invoice.number" (click)="send(invoice)">{{ t('btn_send') }}</button> }
+        </div>
+      </div>
+    } @empty {
+      <span class="detail-empty">{{ t('order_none') }}</span>
+    }
+    @if (invoices.canUpdate) {
+      <div class="order-invoice-issue">
+        @if (order.invoice_missing) { <button type="button" class="am-btn am-btn--secondary" [disabled]="busy" (click)="issue()">{{ t('issue_' + order.invoice_missing) }}</button> }
+        @if (order.invoices?.length) { <button type="button" class="am-btn am-btn--secondary" [disabled]="busy" (click)="issueAgain()">{{ t('again_button') }}</button> }
+      </div>
+    }
+  </div>
+</div></div>

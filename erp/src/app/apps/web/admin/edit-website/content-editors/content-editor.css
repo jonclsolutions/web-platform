@@ -288,7 +288,7 @@
 
 .ce-entry-meta {
   font-size: 0.74rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   white-space: nowrap;
 }
 
@@ -510,7 +510,7 @@
 
 .ce-field-hint {
   font-size: 0.72rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
 }
 
 .ce-row {
@@ -585,7 +585,7 @@
   padding: 8px;
   text-align: center;
   font-size: 0.76rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   background: var(--color-white);
   border-style: dashed;
 }

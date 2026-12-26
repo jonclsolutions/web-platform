@@ -119,20 +119,47 @@ final class OrderTotals
             $full[$rate] = ($full[$rate] ?? 0) + (float) $line['total'];
         }
         krsort($paid, SORT_NUMERIC);
-        $weights = array_sum($paid) > 0 ? $paid : $full;
-        $sum = array_sum($weights);
-        $left = round($extras, 2);
-        $last = array_key_last($paid);
+        $shares = self::split($extras, array_sum($paid) > 0 ? $paid : $full);
 
         $result = [];
         foreach ($paid as $rate => $goods) {
-            $share = $rate === $last ? $left : round($sum > 0 ? $extras * $weights[$rate] / $sum : 0, 2);
-            $left = round($left - $share, 2);
-            $price = round($goods + $share, 2);
-            $vat = round($price * (float) $rate / (100 + (float) $rate), 2);
-            $result[] = ['rate' => (float) $rate, 'base' => round($price - $vat, 2), 'vat' => $vat];
+            $result[] = ['rate' => (float) $rate] + self::inside($goods + $shares[$rate], (float) $rate);
         }
 
         return $result;
+    }
+
+    /**
+     * @description Splits an amount by weights; the rest of the rounding goes to the last one.
+     * @param float $amount Amount to split.
+     * @param array<array-key, float> $weights Weights by key.
+     * @return array<array-key, float> Shares by the same keys, together exactly the amount.
+     */
+    public static function split(float $amount, array $weights): array
+    {
+        $sum = array_sum($weights);
+        $left = round($amount, 2);
+        $last = array_key_last($weights);
+        $shares = [];
+        foreach ($weights as $key => $weight) {
+            $shares[$key] = $key === $last ? $left : round($sum != 0 ? $amount * $weight / $sum : 0, 2);
+            $left = round($left - $shares[$key], 2);
+        }
+
+        return $shares;
+    }
+
+    /**
+     * @description VAT inside a price.
+     * @param float $price Price with VAT.
+     * @param float $rate Rate in percent.
+     * @return array{base: float, vat: float}
+     */
+    public static function inside(float $price, float $rate): array
+    {
+        $price = round($price, 2);
+        $vat = round($price * $rate / (100 + $rate), 2);
+
+        return ['base' => round($price - $vat, 2), 'vat' => $vat];
     }
 }

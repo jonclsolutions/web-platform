@@ -60,8 +60,34 @@ describe('ShopPublicService', () => {
 
     let detail: any;
     service.getProductDetail('mug').subscribe(d => (detail = d));
-    http.expectOne(`${API}/products/mug?lang=en`).flush({ data: { id: 1 }, meta: { pickup_stores: [{ id: 5 }] } });
-    expect(detail).toEqual({ id: 1, pickup_stores: [{ id: 5 }] });
+    http.expectOne(`${API}/products/mug?lang=en`).flush({ data: { id: 1 }, meta: { pickup_stores: [{ id: 5 }], related: [{ id: 6 }] } });
+    expect(detail).toEqual({ id: 1, pickup_stores: [{ id: 5 }], parameters: [], downloads: [], related: [{ id: 6 }], reviews: null });
+    expect(service.productFileUrl(1, 7)).toBe(`${API}/products/1/files/7?lang=en`);
+
+    let reviews: any;
+    service.getReviews(1, 2).subscribe(r => (reviews = r));
+    http.expectOne(`${API}/products/1/reviews?page=2`).flush({ data: [{ id: 3 }], meta: { current_page: 2, last_page: 3 } });
+    expect(reviews).toEqual({ reviews: [{ id: 3 }], more: true });
+    service.sendReview('2026', 'secret', { product_id: 1, name: 'Mug', rating: 4, author: ' ', content: ' Good ' }).subscribe();
+    const review = http.expectOne(`${API}/orders/2026/review`);
+    expect(review.request.body).toEqual({ key: 'secret', product_id: 1, rating: 4, author: null, content: 'Good' });
+    review.flush({ data: {} });
+
+    let token: any; let cart: any;
+    service.askReminder('eva@example.com', [{ product_id: 1, product_variant_id: null, quantity: 2, product_name: 'Mug' } as any], 'old').subscribe(r => (token = r));
+    const ask = http.expectOne(`${API}/cart-reminders`);
+    expect(ask.request.body).toEqual({ email: 'eva@example.com', consent: true, items: [{ product_id: 1, product_variant_id: null, quantity: 2 }], replaces: 'old', lang: 'en' });
+    ask.flush({ data: { token: 'new', confirmed: false } });
+    let confirmed: any;
+    service.confirmReminder('link').subscribe(r => (confirmed = r));
+    const click = http.expectOne(`${API}/cart-reminders/confirm`);
+    expect(click.request.body).toEqual({ token: 'link' });
+    click.flush({ data: { confirmed: true } });
+    service.getReminderCart('new').subscribe(r => (cart = r));
+    http.expectOne(`${API}/cart-reminders/cart`).flush({ data: [{ product_id: 1 }] });
+    service.forgetReminder('new').subscribe();
+    http.expectOne(`${API}/cart-reminders/forget`).flush(null);
+    expect([token, confirmed, cart]).toEqual([{ token: 'new', confirmed: false }, true, [{ product_id: 1 }]]);
 
     let quote: any; let created: any;
     service.getQuote({ items: [], coupon_code: 'SAVE' }).subscribe(r => (quote = r));
@@ -87,6 +113,13 @@ describe('ShopPublicService', () => {
     expect(paid.request.body).toEqual({ key: 'secret' });
     paid.flush({ data: { url: 'https://pay.example' } });
     expect(address).toBe('https://pay.example');
+
+    let pdf: Blob | undefined;
+    service.getInvoice('O-1', 'secret', 7).subscribe(r => (pdf = r));
+    const file = http.expectOne(`${API}/orders/O-1/invoices/7`);
+    expect([file.request.method, file.request.body, file.request.responseType]).toEqual(['POST', { key: 'secret' }, 'blob']);
+    file.flush(new Blob(['x']));
+    expect(pdf!.size).toBe(1);
   });
 
   /**

@@ -22,6 +22,8 @@ use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Services\OrderSources;
 use App\Apps\Shop\Support\Stock;
 use App\Apps\Shop\Support\StockPlaces;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Apps\Shop\Support\ShopFixtures;
 use Tests\Support\CommonFixtures;
 use Tests\TestCase;
@@ -298,5 +300,77 @@ class WarehouseTest extends TestCase
         $this->assertSame([0, 0], array_values(StockPlaces::of($variant->product_id, $variant->id, 0)));
         Stock::restoreVariant($variant->fresh());
         $this->assertSame([4, 2], array_values(StockPlaces::of($variant->product_id, $variant->id, (int) $variant->fresh()->stock_quantity)));
+    }
+
+    /**
+     * @description Closing a place never opens the others to its staff.
+     * @input An account that works only in the store; then also in another one.
+     * @output SHOP_WAREHOUSE_STAFF; closed.
+     */
+    public function test_the_only_place_of_an_account_stays(): void
+    {
+        $clerk = $this->userWith(['view-eshop']);
+        $this->store->users()->attach($clerk->id);
+        $this->deleteJson("/api/shop/warehouses/{$this->store->id}")->assertStatus(422)->assertJsonPath('error_code', 'SHOP_WAREHOUSE_STAFF');
+        ShopWarehouse::create(['name' => 'Ostrava', 'type' => 'store'])->users()->attach($clerk->id);
+        $this->deleteJson("/api/shop/warehouses/{$this->store->id}")->assertNoContent();
+    }
+
+    /**
+     * @description Pieces changed in the form or in the table of the goods by an account of the store belong to the store.
+     * @input 5 pieces in the main warehouse and 3 in the store; +2, −4 and −9 in the form, −1 in a table; new goods with 6 pieces.
+     * @output The main warehouse keeps 5; more than the store has is refused; the new goods lie in the store.
+     */
+    public function test_staff_change_only_their_place(): void
+    {
+        Storage::fake('local');
+        $product = $this->goods(5, 3, ['sku' => 'H-1']);
+        $clerk = $this->userWith(['view-eshop', 'shop-products-view', 'shop-products-update', 'shop-products-create']);
+        $this->store->users()->attach($clerk->id);
+        $this->signIn($clerk);
+        $change = fn (int $pieces) => $this->putJson("/api/shop/products/{$product->id}", ['name' => $product->name, 'category_id' => $product->category_id, 'stock_change' => $pieces, 'prices' => ['vat_rate' => 21, 'price_eur_with_vat' => 121]]);
+        $change(2)->assertOk();
+        $change(-4)->assertOk();
+        $change(-9)->assertStatus(422);
+        $this->assertSame([5, 1], $this->lies($product->refresh()));
+
+        $csv = "SKU;Název;Cena EUR;DPH %;Kusy\nH-1;;;;5\nN-1;Nový;10;21;6\n";
+        $token = $this->post('/api/shop/products/import', ['file' => UploadedFile::fake()->createWithContent('zbozi.csv', $csv)], ['Accept' => 'application/json'])->assertOk()->json('data.import_token');
+        $this->postJson('/api/shop/products/import/commit', ['import_token' => $token])->assertOk()->assertJsonPath('data', ['created' => 1, 'updated' => 1, 'skipped' => 0]);
+        $this->assertSame([5, 0], $this->lies($product->refresh()));
+        $this->assertSame([0, 6], $this->lies(ShopProduct::where('sku', 'N-1')->first()));
+    }
+
+    /**
+     * @description An account of the store with the right to move goods between all places; without it only from the store.
+     * @input Goods of the main warehouse; the account without the right, with it, and with it alone (no right to change the stock); a receipt of goods the store has never had.
+     * @output 422 and an empty offer; moved, the goods and all places are seen; a receipt is refused; the goods are offered for the receipt.
+     */
+    public function test_moving_between_all_places(): void
+    {
+        $mug = $this->goods(5, 0, ['name' => 'Hrnek', 'sku' => 'H-1']);
+        $main = ShopWarehouse::main()->id;
+        $move = ['from' => $main, 'to' => $this->store->id, 'items' => [['product_id' => $mug->id, 'pieces' => 2]]];
+        $offered = fn (string $purpose, int $place) => array_column($this->getJson("/api/shop/stock?purpose={$purpose}&warehouse_id={$place}&search=hrnek")->assertOk()->json('data'), 'available');
+        $as = function (array $permissions): void {
+            $clerk = $this->userWith(['view-eshop', 'shop-stock-view', ...$permissions]);
+            $this->store->users()->attach($clerk->id);
+            $this->signIn($clerk);
+        };
+
+        $as(['shop-stock-update']);
+        $this->postJson('/api/shop/stock/transfers', $move)->assertStatus(422)->assertJsonValidationErrors(['from']);
+        $this->assertSame([[], [0]], [$offered('transfer', $main), $offered('receipt', $this->store->id)]);
+        $this->getJson("/api/shop/stock/item?product_id={$mug->id}")->assertOk()->assertJsonCount(1, 'data.places');
+
+        $as(['shop-stock-transfers']);
+        $this->assertSame([5], $offered('transfer', $main));
+        $this->postJson('/api/shop/stock/transfers', $move)->assertCreated();
+        $this->assertSame([3, 2], $this->lies($mug));
+        $this->getJson("/api/shop/stock/item?product_id={$mug->id}")->assertOk()->assertJsonCount(2, 'data.places');
+        $this->postJson('/api/shop/stock/movements', ['reason' => 'receipt', 'warehouse_id' => $this->store->id, 'items' => [['product_id' => $mug->id, 'pieces' => 1]]])->assertForbidden();
+
+        $as([]);
+        $this->postJson('/api/shop/stock/transfers', $move)->assertForbidden();
     }
 }

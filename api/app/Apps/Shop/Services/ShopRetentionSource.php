@@ -15,6 +15,7 @@
 namespace App\Apps\Shop\Services;
 
 use App\Apps\Shop\ShopApp;
+use App\Apps\Shop\Models\ShopCartReminder;
 use App\Apps\Shop\Models\ShopCustomer;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopComplaint;
@@ -42,6 +43,9 @@ final class ShopRetentionSource implements RetentionSource
     /** @description Data key of all the other orders, by the end of the year they are from. */
     public const ORDERS = 'shop_orders';
 
+    /** @description Data key of the reminders of unfinished purchases, by their last change (sending). */
+    public const CART_REMINDERS = 'shop_cart_reminders';
+
     /** @description Data key of the customers without an order with personal data, by their last change. */
     public const CUSTOMERS = 'shop_customers';
 
@@ -51,7 +55,7 @@ final class ShopRetentionSource implements RetentionSource
      */
     public function defaults(): array
     {
-        return [self::WITHDRAWALS => self::DEFAULT_DAYS, self::COMPLAINTS => self::DEFAULT_DAYS, self::UNPAID_ORDERS => 180, self::ORDERS => 3650, self::CUSTOMERS => 365];
+        return [self::WITHDRAWALS => self::DEFAULT_DAYS, self::COMPLAINTS => self::DEFAULT_DAYS, self::UNPAID_ORDERS => 180, self::ORDERS => 3650, self::CUSTOMERS => 365, self::CART_REMINDERS => 30];
     }
 
     /**
@@ -65,8 +69,11 @@ final class ShopRetentionSource implements RetentionSource
             self::COMPLAINTS    => ShopComplaint::where('status', ShopComplaint::RESOLVED)->where('resolved_at', '<', $cutoff)->delete(),
             self::UNPAID_ORDERS => $this->eraseOrders(ShopOrder::erasable()->neverPaid()->where('updated_at', '<', $cutoff)),
             // The periods of the law run from the end of the year; 3 days for the leap years in ten years of 365 days.
-            self::ORDERS        => $this->eraseOrders(ShopOrder::erasable()->where('created_at', '<', $cutoff->copy()->subDays(3)->setTimezone(config('app.display_timezone'))->startOfYear()->utc())),
+            self::ORDERS        => $this->eraseOrders(ShopOrder::erasable()->where('created_at', '<', ($year = $cutoff->copy()->subDays(3)->setTimezone(config('app.display_timezone'))->startOfYear())->copy()->utc())
+                // A document issued in a later year is kept from that year.
+                ->whereDoesntHave('invoices', fn ($invoices) => $invoices->where('issued_on', '>=', $year->toDateString()))),
             self::CUSTOMERS     => $this->eraseCustomers($cutoff),
+            self::CART_REMINDERS => ShopCartReminder::where('updated_at', '<', $cutoff)->delete(),
             default             => throw new InvalidArgumentException("Unknown e-shop retention key: {$key}"),
         };
     }

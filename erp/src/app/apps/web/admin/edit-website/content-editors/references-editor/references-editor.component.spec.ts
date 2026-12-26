@@ -15,7 +15,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
-import { REFERENCE_IMAGE_MAX_BYTES, ReferencesEditorComponent } from './references-editor.component';
+import { ReferencesEditorComponent } from './references-editor.component';
+import { IMAGE_FILE_MAX_BYTES } from '../../../../../../core/services/image-files.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../../../../testing/admin-test-helpers';
 
 describe('ReferencesEditorComponent', () => {
@@ -121,30 +122,32 @@ describe('ReferencesEditorComponent', () => {
 
   /**
    * @description The image of a saved reference: uploaded at once (FormData `image`), refused in
-   *   the browser when of another type or too big, removed at once; it does not make the editor
+   *   the browser when of another type or too big and not to be shrunk, removed at once; it does not make the editor
    *   dirty and survives a discard. A new reference has no upload.
    * @input Upload a PNG to reference 2; a GIF; a too big JPG; remove the image of reference 1;
    *   discard; open a new reference.
-   * @output upload('web/references/2/image') once, image URL of the answer; 2 warnings; delete
+   * @output upload('web/references/2/image') once, image URL of the answer; a warning and a question; delete
    *   ('web/references/1/image'), URL null; not dirty; after discard the URLs stay; the new
    *   reference shows the "save first" hint and no file input.
    */
-  it('uploads and removes the image of a saved reference', () => {
+  it('uploads and removes the image of a saved reference', async () => {
     const [first, second] = component.entries;
     (ctx.dataHandler as any).upload.and.returnValue(of({ image: 'references/2-new.webp' }));
-    component.onImageSelected(second, fileEvent(new File(['x'], 'a.png', { type: 'image/png' })));
+    await component.onImageSelected(second, fileEvent(new File(['x'], 'a.png', { type: 'image/png' })));
     const [url, form] = (ctx.dataHandler as any).upload.calls.mostRecent().args;
     expect(url).toBe('web/references/2/image');
     expect((form as FormData).get('image')).toEqual(jasmine.any(File));
     expect(component.imageUrl(second)).toBe('/storage/references/2-new.webp');
 
-    component.onImageSelected(second, fileEvent(new File(['x'], 'a.gif', { type: 'image/gif' })));
+    await component.onImageSelected(second, fileEvent(new File(['x'], 'a.gif', { type: 'image/gif' })));
+    ctx.confirm.open.and.returnValue(Promise.resolve(false)); // the large one is not to be shrunk
     const big = new File(['x'], 'b.jpg', { type: 'image/jpeg' });
-    Object.defineProperty(big, 'size', { value: REFERENCE_IMAGE_MAX_BYTES + 1 });
-    component.onImageSelected(second, fileEvent(big));
+    Object.defineProperty(big, 'size', { value: IMAGE_FILE_MAX_BYTES + 1 });
+    await component.onImageSelected(second, fileEvent(big));
     expect((ctx.dataHandler as any).upload).toHaveBeenCalledTimes(1);
-    expect(ctx.alert.open).toHaveBeenCalledWith('web-content-editor.refs_image_error_title', 'web-content-editor.refs_image_error_type', 'warning');
-    expect(ctx.alert.open).toHaveBeenCalledWith('web-content-editor.refs_image_error_title', 'web-content-editor.refs_image_error_size', 'warning');
+    expect(ctx.alert.open).toHaveBeenCalledWith('image-files.type_title', 'image-files.type_message', 'warning');
+    expect(ctx.confirm.open).toHaveBeenCalledTimes(1);
+    expect(component.imageBusy).toBeNull();
 
     (ctx.dataHandler as any).delete.and.returnValue(of({ image: null }));
     component.removeImage(first);
@@ -170,7 +173,7 @@ describe('ReferencesEditorComponent', () => {
    * @output canUpdate false; no primary button, no add button, no file input; inputs readonly;
    *   no upload request.
    */
-  it('is read-only without the update permission', () => {
+  it('is read-only without the update permission', async () => {
     fixture.destroy();
     ctx.permissions.granted = new Set(['web-edit-website-view']);
     create();
@@ -182,7 +185,7 @@ describe('ReferencesEditorComponent', () => {
     expect(el.querySelector('.ce-add-btn')).toBeNull();
     expect(el.querySelector('input[type=file]')).toBeNull();
     expect((el.querySelector('.ce-entry-body input.ce-input') as HTMLInputElement).readOnly).toBeTrue();
-    component.onImageSelected(component.entries[0], fileEvent(new File(['x'], 'a.png', { type: 'image/png' })));
+    await component.onImageSelected(component.entries[0], fileEvent(new File(['x'], 'a.png', { type: 'image/png' })));
     expect((ctx.dataHandler as any).upload).not.toHaveBeenCalled();
   });
 

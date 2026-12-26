@@ -28,13 +28,13 @@ přehledy a log.
 
 | Administrace (`/admin/shop/…`) | Veřejně |
 |---|---|
-| `dashboard`, `kind` (typ e-shopu: zapnuté části, plátce DPH), `welcome-page`, `products`, `categories`, `attributes` (vlastnosti variant), `stock` (stav skladu, příjem, opravy), `stock-movements`, `purchase-orders` (objednávky u dodavatelů), `stocktakes` (inventury), `warehouses` (sklady a prodejny), `orders`, `withdrawals`, `complaints` (reklamace), `customers`, `suppliers`, `shipping-methods`, `payment-methods`, `sales-settings` (měny, DPH podle země), `coupons`, `edit-eshop` (texty), `logs` | `/shop`, `/shop/catalog`, `/shop/products/:slugOrId`, `/shop/cart`, `/shop/checkout`, `/shop/order/:number` (stránka objednávky pro zákazníka, i při údržbě), `/shop/withdrawal` (odstoupení od smlouvy, i při údržbě), `/shop/maintenance` (s jazykem v adrese) |
+| `dashboard`, `kind` (typ e-shopu: zapnuté části, plátce DPH), `welcome-page`, `products`, `categories`, `attributes` (vlastnosti variant), `stock` (stav skladu, příjem, opravy), `stock-movements`, `purchase-orders` (objednávky u dodavatelů), `stocktakes` (inventury), `warehouses` (sklady a prodejny), `orders`, `invoices` (faktury), `withdrawals`, `complaints` (reklamace), `customers`, `suppliers`, `shipping-methods`, `payment-methods`, `sales-settings` (měny, DPH podle země), `coupons`, `edit-eshop` (texty), `logs` | `/shop`, `/shop/catalog`, `/shop/products/:slugOrId`, `/shop/cart`, `/shop/checkout`, `/shop/order/:number` (stránka objednávky pro zákazníka, i při údržbě), `/shop/withdrawal` (odstoupení od smlouvy, i při údržbě), `/shop/maintenance` (s jazykem v adrese) |
 
 ## API, data, oprávnění
 
 - API: `shop/…` (administrace), `shop/public/…` a `shop/checkout/…` (výloha, pokladna, kupóny).
 - Tabulky `shop_*`: produkty (ceny, varianty, obrázky, kategorie), objednávky a položky,
-  platby a jejich log, zákazníci, kupóny, dodavatelé, doprava, platební metody, odstoupení od smlouvy, reklamace, skladové pohyby, objednávky u dodavatelů, inventury, nastavení, log.
+  platby a jejich log, zákazníci, kupóny, dodavatelé, doprava, platební metody, odstoupení od smlouvy, reklamace, skladové pohyby, objednávky u dodavatelů, inventury, faktury, nastavení, log.
 - Oprávnění: `view-eshop` (záložka), `shop-view-dashboard`, `shop-view-reports`,
   `shop-view-logs`, `shop-set-maintenance-mode`, `shop-<stránka>-view|create|update|delete`
   (produkty, kategorie, zákazníci, objednávky, dodavatelé, doprava, kupóny), platební metody
@@ -131,11 +131,12 @@ přehledy a log.
 - **Přístupnost** (WCAG 2.1 AA): pole mají popisky a propojené chyby (`aria-describedby`), po chybě se kurzor přesune do prvního špatného pole.
 - **Překlady zboží:** český text je ve svém sloupci, ostatní jazyky ve sloupci `translations` (pole → jazyk → text, `HasTranslations`; produkty,
   varianty, kategorie, doprava, platby). Veřejné API bere jazyk z `lang` (`Support/ShopLanguage`), co chybí, vrátí česky. Řádek objednávky má české
-  názvy a `buyer_*_name` v jazyce objednávky. Chybějící překlady nebrání zapnutí jazyka, jen je hlásí `shop_products_untranslated`.
+  názvy a `buyer_*_name` v jazyce objednávky. Texty e-shopu samotné se dodávají česky a anglicky: `resources/translations/shop/{cz,en}.json`,
+  názvy stránek (`page_titles.php`) a e-maily objednávek (`ShopOrderEmailTemplate::DEFAULTS`, `ENGLISH`). Nový text se píše do obou jazyků (hlídají testy). Chybějící překlady nebrání zapnutí jazyka, jen je hlásí `shop_products_untranslated`.
 - **Výloha:** nabízí se jen `ShopProduct::onSale()` (aktivní, s cenou, v kategorii, která je i se všemi nadřazenými zapnutá) – stejně v katalogu,
   detailu, pokladně i sitemapě. Cena v katalogu, filtr i řazení používají jeden výraz `Support/ListPrice` (nejnižší cena variant skladem).
   Výběr v katalogu je v adrese (`?search=&category=&sort=&page=`). Údaje produktu pro vyhledávače: `SeoService.describePage()`.
-- Obrázky produktu, varianty a kategorie: soubor nad limit API (5 MB) nabídne administrace zmenšit v prohlížeči (`shared/shop-image-files.service.ts`,
+- Obrázky produktu, varianty a kategorie: soubor nad limit API (5 MB) nabídne administrace zmenšit v prohlížeči (`core/services/image-files.service.ts`,
   `shared/utils/shrink-image.ts`: do 2400 px, bez metadat, originál do 50 MB). Bez souhlasu se nic nevloží; limit API se nemění.
 - Úprava produktu: jeden formulář se záložkami (základní údaje, varianty, obrázky) a jedním uložením. Slug bez hodnoty tvoří API
   (`ShopProduct::uniqueSlug()`), cenu bez DPH dopočítá `filterPriceData()`. Soubory obrázků se mažou až po potvrzení transakce; smazaná
@@ -211,7 +212,7 @@ přehledy a log.
   počtu, takže se může dál prodávat; rozdíly se zapíšou až uzavřením jako pohyb `inventory`. Otevřená smí být jen jedna.
 - Nezaplacené objednávky (`shop:unpaid-orders`): převod ve dnech, platba online v hodinách, dobírka a hotovost nikdy.
 - Napojení na core (`ShopApp`): údržba, retence, kalendář, upozornění, historie záznamů,
-  texty po jazycích, sitemap, plánované úlohy `shop:unpaid-orders` (nezaplacené objednávky) a `shop:sync-payments` (nedokončené platby kartou), `shop:convert-images` (převod starších fotek zboží).
+  texty po jazycích, sitemap, plánované úlohy `shop:unpaid-orders` (nezaplacené objednávky) `shop:sync-payments` (nedokončené platby kartou), `shop:invoices` (doklady, každých 5 minut), `shop:low-stock` (e-mail o docházejícím zboží, 7:00), `shop:cart-reminders` (připomínky nedokončených nákupů, každých 30 minut), `shop:convert-images` (převod starších fotek zboží).
 - **Osobní údaje** (`ShopRetentionSource`): objednávka se nikdy nemaže, `ShopOrder::anonymize()` z ní odstraní osobní údaje – zrušené nezaplacené
   (`shop_unpaid_orders`, 180 dní), ostatní (`shop_orders`, 10 let od konce roku). Zákazník bez objednávky s osobními údaji se smaže nebo
   anonymizuje (`shop_customers`, 365 dní), vyřízená odstoupení a reklamace se mažou (`shop_withdrawals`, `shop_complaints`, 3 roky). Po výmazu zákazníka přijdou vyřízené
@@ -235,6 +236,50 @@ přehledy a log.
   a zůstane tak i po registraci k DPH. Texty pro neplátce mají klíč s koncovkou `_no_vat`, e-mail `label_total_no_vat`.
 - Nová část: konstanta a stránky v `ShopFeatures`, `app.page` u rout, `ShopFeaturesService`, texty `shop-kind.feature_*`, `adminPage` v manuálu.
 
+- **Nové části jsou po instalaci i po aktualizaci vypnuté:** `ShopFeatures::OFF_AT_FIRST` a migrace, která je přidá do uložené volby `switched_off`.
+
+### Import a export produktů
+
+- Část `transfers`. `GET shop/products/export?lang`, `POST shop/products/import` (kontrola, nic neuloží) a `POST shop/products/import/commit` (`import_token`), dočasný soubor
+  hlídá `HandlesImportBatches`. Tabulku čte a píše `Support/ProductTable` (UTF-8 i Windows-1250, středník, čárka, tabulátor), pravidla a zápis má `Services/ProductTransfer`.
+- Prázdná buňka ani chybějící sloupec nic nemění. Kusy se mění o rozdíl proti sloupci Kusy při exportu, vždy přes `Stock` (pohyb `correction`). Každý řádek je vlastní transakce.
+- Nová vlastnost produktu: sloupec v `ProductTransfer::columns()`, `valuesOf()`, zápis v `create()` / `update()`, nadpis v `ProductTable::HEADINGS`, text `shop-transfer.field_*`.
+
+### Oblíbené zboží a připomínka nedokončeného nákupu
+
+- Část `favorites`: `FavoritesService` drží ids v `localStorage` (`shop_favorites`, nejvýš 50), stránka `/shop/favorites` je načte přes `shop/public/products?ids=`. Server o nich neví.
+- Část `cart-reminders`: políčko `checkout-reminder` (nikdy předem zaškrtnuté) pošle adresu a košík na `shop/public/cart-reminders`, tabulka `shop_cart_reminders` má jeden řádek na adresu a z tajemství odkazu jen SHA-256.
+- Přání platí až po potvrzení z e-mailu (`ShopCartReminderConfirmMail`, odkaz `/shop/cart#confirm=`, `cart-reminders/confirm`, `confirmed_at`). Tajemství potvrzení je jen v e-mailu, stránka ho nezná.
+  Změna košíku ze stejné stránky potvrzení nechá, jiná stránka nebo adresa chce nové. Nejvýš 3 žádosti denně na adresu a 10 za hodinu z jedné IP adresy.
+- `shop:cart-reminders` (každých 30 minut, `Services/CartReminders`) pošle po 24 hodinách jeden `ShopCartReminderMail`; košík starší než 72 hodin smaže bez odeslání. Objednávka, odškrtnutí a výmaz zákazníka řádek smažou hned,
+  odeslaný smaže retence `shop_cart_reminders` (30 dní). Před odesláním se ověří, že na adresu od souhlasu nevznikla objednávka.
+- Tajemství přání drží záložka prohlížeče v `sessionStorage` (`shop_cart_reminder`), po obnovení stránky je políčko zaškrtnuté a jde odškrtnout. Pokladna ho s objednávkou smaže.
+- Odkazy vedou na `/shop/cart#reminder=` a `#forget=`; tajemství za `#` se neposílá serveru ani do logů.
+- Podmínky § 7 zákona č. 480/2004 Sb.: předchozí souhlas, označení obchodního sdělení, odesílatel a snadné odmítnutí.
+
+### Hodnocení a recenze
+
+- Část `reviews`, tabulka `shop_reviews`, pravidla má `Services/Reviews`. Píše se jen na stránce doručené objednávky (`POST shop/public/orders/{number}/review`, bez `rating` se hodnocení stáhne),
+  jedno na objednávku a produkt. Napsané hodnocení jde měnit a mazat i po vrácení zboží. Řádek bez `order_id` se nikdy nezobrazí.
+- Katalog a detail dostanou `reviews: {average, count}`, texty stránkuje `shop/public/products/{id}/reviews`. Administrace umí jen zobrazit a smazat.
+- Věta o ověřování (`reviews.verified`) je povinná podle § 5a odst. 5 zákona č. 634/1992 Sb.
+- Anonymizace zákazníka i objednávky hodnocení maže, export osobních údajů je obsahuje.
+
+### Parametry, soubory a související zboží
+
+- Tři části `parameters`, `downloads`, `related` (bez vlastních stránek), jedno okno `product-extras-modal`. `GET|PUT shop/products/{id}/extras` (formulář se soubory, uloží se celé okno;
+  co nepřijde, se odstraní, vypnutá část zůstane beze změny; `edit_version` z načtení chrání před přepsáním cizí změny, 409 `SHOP_PRODUCT_CHANGED`), pravidla a zápis má `Services/ProductExtras`.
+- Tabulky `shop_product_parameters`, `shop_product_files` (překlady jako ostatní texty zboží, historie u produktu) a `shop_product_related`.
+- Soubory leží na soukromém disku ve složce `shop/product_files`, typ se kontroluje podle obsahu i přípony. Vydává je jen API jako stažení (`shop/public/products/{id}/files/{file}`), a to pro zboží v prodeji a zapnutou část.
+- Veřejný detail zboží je vrací v `meta` (`parameters`, `downloads`, `related` = karty katalogu).
+
+### Přehledy zboží a e-mail o docházejícím zboží
+
+- Část `reports`, `Services/GoodsReport`: `GET shop/reports/best?from&to` (zaplacené objednávky mimo `LOST_STATES`, bez vrácených kusů, měny zvlášť), `idle?days` a `value`
+  (jen s `shop-costs-view`; počítá dnešní nákupní a běžnou cenu, u položky objednávky se nákupní cena neukládá).
+- `shop:low-stock` (denně v 7:00, `Services/LowStockWatch`) pošle `Mail/ShopLowStock` na `shop_site_settings.low_stock_email`, prázdné = vypnuto. `low_stock_told` drží zboží, o kterém už e-mail odešel;
+  po doplnění z něj vypadne a při dalším poklesu se ohlásí znovu. Nákupní cena 0 se v přehledech bere jako nevyplněná (formulář ukládá prázdnou cenu jako nulu).
+
 ### Sklady a prodejny
 
 - Část `warehouses` (`ShopFeatures`), bez vlastní volby je vypnutá a potřebuje část `stock`. Tabulka `shop_warehouses`; hlavní sklad (`is_main`)
@@ -245,6 +290,8 @@ přehledy a log.
 - Sklad mění jen `Support/Stock`: `change()` s `warehouse_id` v detailech, bez něj přidává do hlavního a ubírá popořadě ze všech; `transfer()` přesouvá.
 - Odkud se bere objednávka: `Services/OrderSources` (`propose()` = první místo, které má vše, jinak co nejméně zásilek). `shop_order_item_sources` drží kusy
   řádku čekající mimo hlavní sklad; mizí odesláním v zásilce, uvolněním a vrácením. `OrderParcels` píše zásilku zvlášť za každé místo.
+- Přesuny: ze svého skladu s `shop-stock-update`, mezi všemi s `shop-stock-transfers` (`WarehouseAccess::movesAnywhere()`). Výběr zboží posílá `purpose=receipt|transfer`: příjem nabízí celý katalog,
+  přesun jen zboží z místa, odkud se bere.
 - `StockOverview::query($warehouse)`: `false` = všechno, `null` = hlavní sklad, číslo = jiný.
 - Osobní odběr: prodejny s `pickup` nabízí `Services/PickupStores` (pokladna `pickup_stores` v nabídce ceny, detail zboží v `meta`; jen je / není, bez počtu kusů).
   Objednávka má `pickup_warehouse_id` a v `pickup_point` jméno s adresou tak, jak byly. Zboží se bere nejdřív z prodejny; krok Připraveno k vyzvednutí
@@ -253,6 +300,32 @@ přehledy a log.
 - Zaměstnanci jen svých skladů: `shop_warehouse_users`, `Support/WarehouseAccess`; objednávky, inventury a objednávky u dodavatelů hlídá middleware
   `LimitToWarehouses` (404), seznamy `ShopOrder::scopeInWarehouses()` a `WarehouseChoice::narrow()`. Účet bez skladu a sysadmin vidí vše.
 - Ve formulářích `app-warehouse-select` a `ShopWarehousesService` (sloupec a filtr seznamů); s jedním skladem se neukážou.
+
+### Faktury a daňové doklady
+
+- Část `invoices` (`ShopFeatures`), po instalaci zapnutá stránka, ale vypnuté vystavování. Oprávnění `shop-invoices-view|update`. Nastavení
+  `shop_site_settings.invoicing` (`Support/InvoiceSettings::DEFAULTS`), `invoicing_from` = od kdy se vystavuje samo.
+- **`shop_invoices` se nikdy nemění ani nemaže** (hlídá `ShopInvoice::booted()`). V `data` je kopie všeho, co je na dokladu vytištěné, PDF se kreslí až
+  při stažení nebo odeslání. Druhy: `invoice`, `payment` (doklad k přijaté platbě), `credit` (opravný doklad).
+- Každý doklad říká, co **přidává** k předchozím, takže jejich součet je vždy to, co má zákazník opravdu zaplatit. `Services/Invoicing::follow($orderId)`
+  porovná doklady s objednávkou a vystaví rozdíl; jde ho volat kdykoliv a kolikrát chcete. Volá ho uložení objednávky (`Invoicing::WATCHED`) po dokončení transakce
+  a `shop:invoices`. Ručně `byHand()`, s `again` zruší dosavadní doklady a vystaví nové.
+- Obsah skládá `InvoiceContent` (zboží s cenou před slevou `shop_order_items.regular_price`, kupón, doprava, poplatek, zaokrouhlení, DPH podle sazeb jako v objednávce),
+  texty `Support/InvoiceTexts` (cz, ostatní jazyky en), vzhled `Resources/views/pdf/invoice.blade.php`.
+- PDF: `Support/InvoicePdf` (dompdf) bez vzdálených souborů, JavaScriptu a PHP v šabloně; písma si ukládá do `storage/framework/cache/pdf`.
+- Posílání: `InvoiceDelivery::with()` přiloží neodeslané doklady k e-mailu o průběhu objednávky, zbytek pošle `shop:invoices` po 5 minutách (`ShopInvoiceMail`).
+- Číslo = předpona + rok + pořadí, řada `invoice:{druh}:{rok}` v `NumberSeries`. Bez povinných údajů firmy (`InvoiceSettings::missing()`) se nevystaví nic:
+  422 `SHOP_INVOICE_INCOMPLETE`, u automatického vystavování upozornění `shop_invoices_blocked`.
+- **Kurzy** (`Support/ExchangeRates`, tabulka `shop_exchange_rates`): řádek = kurz použitý pro daný den. Dnešní drží připravený `shop:invoices` z veřejného seznamu
+  ČNB (server potřebuje přístup na `www.cnb.cz`, neposílá se nic než datum), po vyhlášení ho jednou přepíše. Uložení objednávky banku nikdy nevolá: chybí-li kurz,
+  doklad počká (`RateMissing`) a vystaví ho plánovaná úloha. Částky v Kč jsou v `data.czk`; opravný doklad je bere kurzem opravovaných (`InvoiceMoney::ofCorrection()`).
+- **ISDOC 6.0.2** (`Support/InvoiceIsdoc`): každý druh dokladu test ověřuje proti schématu Ministerstva vnitra (`tests/Apps/Shop/fixtures`).
+- Export: `GET shop/invoices/export?from&to&content=csv|isdoc|all` (`Services/InvoiceExport`, limity `LIMITS`).
+- **Napojení na účetní program** (`Services/Accounting`) je jen připravené, žádný program napojený není a nic se nikam neposílá. Nový program = třída s rozhraním
+  `AccountingConnector`, řádek v `Accounting::CONNECTORS` a volba `accounting` v okně nastavení. `shop:invoices` pak předává doklady od zapnutí
+  (`accounting_from`) popořadě, po chybě skončí a zkusí to znovu; hotové mají `accounted_at`. Klíče k cizímu API nepatří do `invoicing` (jde do prohlížeče),
+  ale do šifrovaného sloupce.
+- Uchování: objednávka s dokladem se anonymizuje až 10 let od konce roku posledního dokladu (`ShopInvoice::anonymizeOf()`).
 
 ## Další dokumenty
 

@@ -5,16 +5,18 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Czech texts of the e-shop order confirmation e-mail (shop_site_settings
+ * @description Czech and English texts of the e-shop order confirmation e-mail (shop_site_settings
  *   `order_email_*_i18n`, ShopOrderEmailTemplate) - part of the default settings row
  *   (data/shop_site_settings.php) and filled into an existing row by the migration
  *   2026_11_14_000000_shop_order_confirmation_email (texts added later: by their own migration,
  *   e.g. 2026_11_21_000003_shop_unpaid_orders). The reminder / cancellation e-mails of an unpaid
  *   order use them too. Editable in the admin (E-shop orders →
- *   Edit confirmation e-mail); other languages fall back to them.
+ *   Edit confirmation e-mail); other languages fall back to them. The English ones: ShopOrderEmailTemplate::ENGLISH.
  */
 
-return [
+use App\Apps\Shop\Support\ShopOrderEmailTemplate;
+
+$texts = [
     'order_email_subject_i18n' => ['cz' => 'Potvrzení objednávky'],
     'order_email_title_i18n'   => ['cz' => 'Děkujeme za Vaši objednávku'],
     'order_email_intro_i18n'   => ['cz' => 'potvrzujeme přijetí Vaší objednávky. Její rekapitulaci najdete níže; jakmile ji odešleme, dáme Vám vědět.'],
@@ -82,6 +84,8 @@ return [
         'cancellation_intro' => 'Vaši objednávku jsme zrušili. Pokud jste ji už zaplatili, peníze Vám vrátíme.',
         'refunded_subject' => 'Vrátili jsme peníze za objednávku',
         'refunded_intro' => 'peníze za Vaši objednávku jsme odeslali zpět. Připsání na účet může trvat několik pracovních dnů.',
+        'invoice_subject' => 'Doklady k objednávce',
+        'invoice_intro' => 'v příloze Vám posíláme doklady k Vaší objednávce. Najdete je také na stránce objednávky.',
         'label_tracking' => 'Číslo zásilky',
         'tracking_link' => 'Sledovat zásilku',
         'label_reason' => 'Důvod',
@@ -120,3 +124,12 @@ return [
         'terms_effective' => 'Znění účinné od',
     ]],
 ];
+
+// The English texts of the release; other languages are translated in the admin.
+$english = ShopOrderEmailTemplate::ENGLISH;
+foreach (ShopOrderEmailTemplate::FLAT as $key) {
+    $texts["order_email_{$key}_i18n"]['en'] = $english[$key];
+}
+$texts['order_email_labels_i18n']['en'] = array_diff_key($english, array_flip(ShopOrderEmailTemplate::FLAT));
+
+return $texts;

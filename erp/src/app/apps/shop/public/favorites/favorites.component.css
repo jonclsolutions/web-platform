@@ -1,0 +1,50 @@
+/*
+    @file: favorites.component.css
+    @path: /src/app/apps/shop/public/favorites/favorites.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page of the favourite goods.
+    @dependencies: admin/shared-styles/theme.css (tokens)
+*/
+
+.favorites {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 15px 1.5rem 3rem;
+  color: var(--text-main);
+}
+
+.favorites h1 {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+.favorites p {
+  margin: 0 0 1rem;
+}
+
+.favorites-note {
+  color: var(--text-dim);
+}
+
+.favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+  margin-bottom: 1.5rem;
+}
+
+.favorites a,
+.favorites button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

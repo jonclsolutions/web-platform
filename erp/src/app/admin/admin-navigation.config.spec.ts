@@ -13,21 +13,23 @@
  *   `projects/:id/:section`, the templates `projects/templates`) is no menu item - it requires the
  *   permission of its parent page.
  * @dependencies
- * - ADMIN_ROUTES (admin-routing.module.ts), admin-navigation.config, apps.registry.
+ * - adminRoutes(), loadAdmin() (admin-routing.module.ts), admin-navigation.config, apps.registry.
  */
 
-import { Route } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 
-import { ADMIN_ROUTES } from './admin-routing.module';
+import { adminRoutes, loadAdmin } from './admin-routing.module';
 import { ACCOUNT_PAGES, CORE_MODULE, adminModules, navOf, pagesOf, tabPermissionOf } from './admin-navigation.config';
-import { APPS, hasApp } from '../apps/apps.registry';
+import { APPS, appRouteTables, hasApp } from '../apps/apps.registry';
 import { sysadminGuard } from '../core/auth/guards/sysadmin.guard';
 import { useAllCorePages } from '../../testing/core-pages';
 
 describe('admin navigation config', () => {
   useAllCorePages();
+  let routes: Routes;
+  beforeAll(async () => { routes = adminRoutes(await appRouteTables()); });
   /** Children of the admin layout route. */
-  const layoutChildren = (): Route[] => ADMIN_ROUTES.find(route => route.path === '')!.children!;
+  const layoutChildren = (): Route[] => routes.find(route => route.path === '')!.children!;
   /** Page routes (with a component) of one module of the route table. */
   const routesOf = (module: string): Route[] =>
     (layoutChildren().find(route => route.path === module)?.children ?? []).filter(route => !!route.component || !!route.loadComponent);
@@ -39,16 +41,28 @@ describe('admin navigation config', () => {
    * @output ['core', …ids of the registry]; view-core + the tab permission of every manifest; a
    *   route `<id>` with the route table of the manifest for every application.
    */
-  it('mounts the core and every application', () => {
+  it('mounts the core and every application', async () => {
     expect(adminModules()).toEqual([CORE_MODULE, ...APPS.map(app => app.id)]);
     expect(adminModules().map(tabPermissionOf)).toEqual(['view-core', ...APPS.map(app => app.tabPermission)]);
     for (const app of APPS) {
       const route = layoutChildren().find(r => r.path === app.id);
-      expect(route?.children).withContext(app.id).toBe(app.adminRoutes);
+      expect(route?.children).withContext(app.id).toBe(await app.adminRoutes());
       expect(navOf(app.id).length).withContext(`${app.id} sidebar`).toBeGreaterThan(0);
     }
     expect(tabPermissionOf('nope')).toBeNull();
     expect(navOf('nope')).toEqual([]);
+  });
+
+  /**
+   * @description The router gets the admin only when it is opened, with the pages of the help topics of all modules.
+   * @input loadAdmin().
+   * @output One route without a path with the manual and the layout; help pages of the core and of every application.
+   */
+  it('loads the admin with the help pages', async () => {
+    const [admin, ...others] = await loadAdmin();
+    expect([admin.path, others.length, admin.children!.map(route => route.path)]).toEqual(['', 0, ['intranet', '']]);
+    const pages = (admin.providers![0] as { useValue: { module: string }[] }).useValue;
+    expect(new Set(pages.map(page => page.module))).toEqual(new Set(adminModules()));
   });
 
   /**

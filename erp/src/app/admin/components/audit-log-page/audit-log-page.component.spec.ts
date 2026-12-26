@@ -11,7 +11,7 @@
  *   the common types of the core, the label fallback, filters of the day, the readable detail with
  *   its links, "deleted account #id" for people and the export by pages with its real size.
  * @dependencies
- * - src/testing/admin-test-helpers.ts (all admin doubles), ADMIN_ROUTES (route tables).
+ * - src/testing/admin-test-helpers.ts (all admin doubles), adminRoutes() (route tables).
  */
 
 import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@angular/core/testing';
@@ -23,7 +23,8 @@ import {
   AUDIT_LOG_COMMON_EVENT_TYPES, AUDIT_LOG_COMMON_MODULES, AUDIT_LOG_ROUTE_DATA, AuditLogPageConfig, auditLogLabel,
   auditLogLabelKey, changeLines,
 } from './audit-log-page.config';
-import { ADMIN_ROUTES } from '../../admin-routing.module';
+import { adminRoutes } from '../../admin-routing.module';
+import { appRouteTables } from '../../../apps/apps.registry';
 import { AdminTestContext, createAdminTestContext } from '../../../../testing/admin-test-helpers';
 
 describe('AuditLogPageComponent', () => {
@@ -239,18 +240,18 @@ describe('AuditLogPageComponent', () => {
    * @description Every route of the admin showing this page (core and installed applications)
    *   carries a complete configuration whose report permission is the permission of the route
    *   ('' for a sysadmin-only page without a permission).
-   * @input  page routes of ADMIN_ROUTES with data.auditLog
+   * @input  page routes of the admin with data.auditLog
    * @output core/logs and at least one more; endpoint, section, event types and modules set;
    *   reportPermission = data.permission ('' without one)
    */
-  it('is configured on every log route of the admin', () => {
+  it('is configured on every log route of the admin', async () => {
     const pages: { path: string; data: Route['data'] }[] = [];
     const collect = (routes: Route[], prefix: string) => routes.forEach(route => {
       const path = [prefix, route.path].filter(Boolean).join('/');
       if (route.data?.[AUDIT_LOG_ROUTE_DATA]) pages.push({ path, data: route.data });
       if (route.children) collect(route.children, path);
     });
-    collect(ADMIN_ROUTES, '');
+    collect(adminRoutes(await appRouteTables()), '');
     expect(pages.map(p => p.path)).toContain('core/logs');
     expect(pages.length).toBeGreaterThan(1);
     for (const { path, data } of pages) {

@@ -33,12 +33,14 @@ import { FormsModule } from '@angular/forms';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { ShopFeaturesService } from '../shared/shop-features.service';
 import { ShopWarehousesService } from '../shared/shop-warehouses.service';
+import { ShopInvoicesService } from '../shared/shop-invoices.service';
 import { formState, mayDiscard } from '../shared/unsaved';
 import * as Config from './orders.config';
 import { RowButton, RowButtonItems } from '../../../../admin/components/builders/row-button-builder/row-button';
 import { Order, OrderItem, OrderFormOptions, OrderSource, OrderItemChoice, OrderPayment, OrderShipment, OrderQuote, Product, VatRow, PaymentMethod, ShippingMethod, Coupon } from './';
 import { allowsPayment, orderItemChoices, orderItemKey, canReceiveReturn, orderStepKey, sentPieces } from './orders.models';
 import { OrderRefundModalComponent } from './order-refund-modal/order-refund-modal.component';
+import { OrderInvoicesComponent } from './order-invoices/order-invoices.component';
 import { OrderStepModalComponent } from './order-step-modal/order-step-modal.component';
 import { OrderParcelModalComponent } from './order-parcel-modal/order-parcel-modal.component';
 import { OrderSourceModalComponent } from './order-source-modal/order-source-modal.component';
@@ -109,7 +111,7 @@ type TableMode = 'all' | 'pending_tasks' | 'trash';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [AsksUnsavedDirective, AdminDatePipe, RouterLink, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent, OrderReturnModalComponent, OrderStepModalComponent, OrderParcelModalComponent, OrderSourceModalComponent, OrderBulkStepModalComponent, OrderPackingModalComponent, ComplaintFormModalComponent, OrderRefundModalComponent, GoodsPickerComponent],
+  imports: [AsksUnsavedDirective, AdminDatePipe, RouterLink, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent, OrderReturnModalComponent, OrderStepModalComponent, OrderParcelModalComponent, OrderSourceModalComponent, OrderBulkStepModalComponent, OrderPackingModalComponent, ComplaintFormModalComponent, OrderRefundModalComponent, OrderInvoicesComponent, GoodsPickerComponent],
   templateUrl: './orders.component.html',
   styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', '../../../../admin/shared-styles/badge.css', './orders.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -522,6 +524,8 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       { key: 'cancellation_intro', sample: '', preview: false, multiline: true },
       { key: 'refunded_subject', sample: '', preview: false },
       { key: 'refunded_intro', sample: '', preview: false, multiline: true },
+      { key: 'invoice_subject', sample: '', preview: false },
+      { key: 'invoice_intro', sample: '', preview: false, multiline: true },
       { key: 'label_tracking', sample: '', preview: false },
       { key: 'tracking_link', sample: '', preview: false },
       { key: 'label_reason', sample: '', preview: false },
@@ -1432,6 +1436,14 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       this.refreshData();
     }
     this.cd.markForCheck();
+  }
+
+  /** Issued documents of the orders (the card of the detail). */
+  readonly invoices = inject(ShopInvoicesService);
+
+  /** @description Loads the shown order again after its document was issued or sent. */
+  reloadDetail(): void {
+    this.dataHandler.get<Order>(`shop/orders/${this.selectedOrderForDetail!.id}`).pipe(Core.takeUntil(this.destroy$)).subscribe(order => this.stepDone(order));
   }
 
   /** @description Name of a state on the way of the order; goods for the pickup in the store are ready, not sent. */

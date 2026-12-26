@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use App\Apps\Shop\Jobs\CloseOnlinePayments;
+use App\Apps\Shop\Services\Invoicing;
 use App\Apps\Shop\Services\OrderProgress;
 use App\Apps\Shop\Services\UnpaidOrders;
 use App\Apps\Shop\Support\NumberSeries;
@@ -223,6 +224,12 @@ class ShopOrder extends Model
     public function withdrawals(): HasMany
     {
         return $this->hasMany(ShopWithdrawal::class, 'order_id')->orderBy('id');
+    }
+
+    /** @description Issued documents, the oldest first (Invoicing). */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(ShopInvoice::class, 'order_id')->orderBy('id');
     }
 
     /** @description Complaints about the goods of this order (oldest first). */
@@ -501,6 +508,12 @@ class ShopOrder extends Model
                 $close($order);
             }
         });
+        // The documents of the order follow its money and states, once everything about the change is stored.
+        static::saved(function (self $order): void {
+            if ($order->wasRecentlyCreated || $order->wasChanged(Invoicing::WATCHED)) {
+                DB::afterCommit(fn () => Invoicing::follow($order->id));
+            }
+        });
         static::deleted(fn (self $order) => $order->isForceDeleting() ? null : $close($order));
     }
 
@@ -580,7 +593,7 @@ class ShopOrder extends Model
     public function mustBeKept(): bool
     {
         return $this->paid_at !== null || $this->shipped_at !== null || in_array($this->payment_status, ['paid', 'refunded'], true)
-            || in_array($this->status, ['shipped', 'delivered', 'returned'], true)
+            || in_array($this->status, ['shipped', 'delivered', 'returned'], true) || ($this->invoices_exists ?? $this->invoices()->exists())
             || ($this->shipments_exists ?? $this->shipments()->exists());
     }
 
@@ -769,7 +782,7 @@ class ShopOrder extends Model
      */
     public function scopeNeverPaid($query)
     {
-        return $query->where('status', 'canceled')->whereNull('paid_at')->whereNotIn('payment_status', ['paid', 'refunded'])
+        return $query->where('status', 'canceled')->whereNull('paid_at')->whereNotIn('payment_status', ['paid', 'refunded'])->whereDoesntHave('invoices')
             ->whereDoesntHave('payments', fn ($payments) => $payments->whereNotNull('paid_at'));
     }
 
@@ -798,6 +811,8 @@ class ShopOrder extends Model
                 'customer_first_name' => 'Anonymized', 'customer_last_name' => 'customer',
             ])->save());
             $this->shipments()->update(['tracking_number' => null]);
+            ShopInvoice::anonymizeOf($this->id);
+            ShopReview::where('order_id', $this->id)->delete();
             $payments = $this->payments()->pluck('id');
             DB::table('shop_payments')->whereIn('id', $payments)->update(['gateway_response' => null]);
             DB::table('shop_payment_logs')->whereIn('payment_id', $payments)->update(['gateway_response' => null]);

@@ -34,6 +34,13 @@ return [
     ],
     [
         'area' => 'shop',
+        'page_key' => 'favorites',
+        'route_path' => '/shop/favorites',
+        'title_i18n' => ['cz' => 'Oblíbené zboží | Company name', 'en' => 'Favourite goods | Company name'],
+        'sort_order' => 35,
+    ],
+    [
+        'area' => 'shop',
         'page_key' => 'checkout',
         'route_path' => '/shop/checkout',
         'title_i18n' => ['cz' => 'Pokladna | Company name', 'en' => 'Checkout | Company name'],

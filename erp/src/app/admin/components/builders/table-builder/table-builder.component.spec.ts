@@ -720,9 +720,9 @@ describe('TableBuilderComponent', () => {
   });
   describe('remaining actions and exports', () => {
     /**
-     * @description Every other row action emits its own event; unknown actions only warn.
+     * @description Every other row action emits its own event; one the table does not know goes to the page.
      * @input handleAction with generate_form, resend_activation, custom_prod_var, custom_prod_img, customer_orders, anonymize, unknown.
-     * @output Each event emitted once with the row; console.warn for 'unknown'.
+     * @output Each event emitted once with the row; customActionTriggered for 'unknown'.
      */
     it('emits the remaining row action events', fakeAsync(() => {
       const got: string[] = [];
@@ -734,12 +734,13 @@ describe('TableBuilderComponent', () => {
       component.anonymizeRequested.subscribe(() => got.push('anonymize'));
       component.personalDataExportRequested.subscribe(() => got.push('export_personal_data'));
       component.mergeRequested.subscribe(() => got.push('merge'));
-      spyOn(console, 'warn');
+      const custom = jasmine.createSpy('custom');
+      component.customActionTriggered.subscribe(custom);
       ['generate_form', 'resend_activation', 'custom_prod_var', 'custom_prod_img', 'customer_orders', 'anonymize', 'export_personal_data', 'merge', 'unknown']
         .forEach((action, i) => component.handleAction({ id: 10 + i }, action));
       tick(600);
       expect(got).toEqual(['generate_form', 'resend_activation', 'custom_prod_var', 'custom_prod_img', 'customer_orders', 'anonymize', 'export_personal_data', 'merge']);
-      expect(console.warn).toHaveBeenCalledWith('Unknown action type:', 'unknown');
+      expect(custom).toHaveBeenCalledOnceWith({ item: jasmine.anything(), action: 'unknown' });
     }));
 
     /**

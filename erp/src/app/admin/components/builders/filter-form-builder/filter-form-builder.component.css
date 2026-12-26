@@ -95,7 +95,7 @@
 }
 
 .filter-input::placeholder {
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
 }
 
 .filter-input:focus,
@@ -115,7 +115,7 @@
 
 .filter-search-icon {
   justify-self: center;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
 }
 
 .filter-global-search {

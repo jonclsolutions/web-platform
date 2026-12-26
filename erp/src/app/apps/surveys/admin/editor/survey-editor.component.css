@@ -461,7 +461,7 @@ a.sv-link { text-decoration: underline; }
   height: 26px;
   margin-left: -4px;
   border-radius: 6px;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   cursor: grab;
   touch-action: none;
 }

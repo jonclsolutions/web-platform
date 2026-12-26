@@ -12,6 +12,7 @@
 
 namespace App\Apps\Shop\Models;
 
+use App\Apps\Shop\Services\CartReminders;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -200,6 +201,7 @@ class ShopCustomer extends Model
      */
     public function anonymize(): void
     {
+        CartReminders::done($this->email);
         RecordHistory::withoutRecording(fn () => $this->forceFill([
             'email'       => "customer-{$this->id}@" . self::ANONYMIZED_EMAIL_DOMAIN,
             'first_name'  => 'Anonymized',
@@ -221,6 +223,8 @@ class ShopCustomer extends Model
         // stays until the shop settles it (then the retention deletes it).
         ShopWithdrawal::where('status', ShopWithdrawal::STATUS_RESOLVED)
             ->whereIn('order_id', ShopOrder::withTrashed()->where('customer_id', $this->id)->select('id'))->delete();
+        // What the person wrote about the goods, with the shown name.
+        ShopReview::whereIn('order_id', ShopOrder::withTrashed()->where('customer_id', $this->id)->select('id'))->delete();
         ShopOrder::dropExtraContact();
         ShopComplaint::dropExtraContact();
         RecordHistory::forget($this);

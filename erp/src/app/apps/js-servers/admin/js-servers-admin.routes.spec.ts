@@ -16,7 +16,7 @@ import { appById } from '../../apps.registry';
 import { sysadminGuard } from '../../../core/auth/guards/sysadmin.guard';
 
 describe('JS_SERVERS_ADMIN_ROUTES', () => {
-  const routes = () => appById('js-servers')!.adminRoutes;
+  const routes = () => appById('js-servers')!.adminRoutes();
 
   /**
    * @description '' redirects to servers; servers, servers/:id, settings and logs use the sysadmin
@@ -27,8 +27,9 @@ describe('JS_SERVERS_ADMIN_ROUTES', () => {
    *   AuditLogPageComponent.
    */
   it('lets only the sysadmin in and loads the pages', async () => {
-    expect(routes()[0]).toEqual(jasmine.objectContaining({ path: '', redirectTo: 'servers' }));
-    const pages = routes().slice(1);
+    const all = await routes();
+    expect(all[0]).toEqual(jasmine.objectContaining({ path: '', redirectTo: 'servers' }));
+    const pages = all.slice(1);
     expect(pages.map(route => route.path)).toEqual(['servers', 'servers/:id', 'settings', 'logs']);
     const loaded: Type<unknown>[] = [];
     for (const route of pages) {

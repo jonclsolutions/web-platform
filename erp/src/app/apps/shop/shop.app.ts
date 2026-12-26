@@ -9,7 +9,6 @@
  */
 
 import type { AppManifest } from '../app-manifest';
-import { SHOP_ADMIN_ROUTES } from './admin/shop-admin.routes';
 import { SHOP_PUBLIC_ROUTES, SHOP_PUBLIC_AREA } from './public/shop-public.routes';
 
 export const SHOP_APP: AppManifest = {
@@ -26,6 +25,7 @@ export const SHOP_APP: AppManifest = {
       items: [
         { path: 'welcome-page', permission: 'shop-welcome-page-view', labelKey: 'nav_welcome', keywords: ['vítejte', 'úvod', 'welcome'], icon: 'home' },
         { path: 'dashboard', permission: 'shop-view-dashboard', labelKey: 'nav_shop_dashboard', keywords: ['nástěnka', 'tržby', 'prodeje', 'statistiky', 'dashboard', 'revenue', 'sales'], icon: 'bar-chart' },
+        { path: 'reports', permission: 'shop-view-reports', labelKey: 'nav_shop_reports', keywords: ['nejprodávanější', 'ležáky', 'hodnota skladu', 'marže', 'reporty', 'best sellers', 'idle stock', 'stock value', 'margin', 'reports'], icon: 'activity' },
         { path: 'kind', permission: 'shop-sales-settings-view', labelKey: 'nav_shop_kind', keywords: ['typ e-shopu', 'jednotlivec', 'živnostník', 'osvč', 'firma', 'neplátce dph', 'zapnout funkce', 'vypnout funkce', 'kind of the shop', 'features', 'sole trader', 'vat payer'], icon: 'layout' },
       ],
     },
@@ -52,7 +52,8 @@ export const SHOP_APP: AppManifest = {
     {
       key: 'shop-transactions', labelKey: 'nav_group_transactions',
       items: [
-        { path: 'orders', permission: 'shop-orders-view', labelKey: 'nav_orders', keywords: ['objednávky', 'nákupy', 'faktury', 'stav objednávky', 'orders', 'purchases', 'invoices'], icon: 'credit-card' },
+        { path: 'orders', permission: 'shop-orders-view', labelKey: 'nav_orders', keywords: ['objednávky', 'nákupy', 'stav objednávky', 'orders', 'purchases'], icon: 'credit-card' },
+        { path: 'invoices', permission: 'shop-invoices-view', labelKey: 'nav_invoices', keywords: ['faktury', 'fakturace', 'daňové doklady', 'dobropis', 'opravný doklad', 'dph', 'účetnictví', 'invoices', 'invoicing', 'tax documents', 'credit notes'], icon: 'file-text' },
         { path: 'withdrawals', permission: 'shop-orders-view', labelKey: 'nav_withdrawals', keywords: ['odstoupení od smlouvy', 'vrácení zboží', 'vrácení peněz', 'withdrawal', 'returns', 'refund'], icon: 'file-lines' },
         { path: 'complaints', permission: 'shop-orders-view', labelKey: 'nav_complaints', keywords: ['reklamace', 'vady zboží', 'záruka', 'reklamační protokol', 'complaints', 'claims', 'warranty', 'defects'], icon: 'alert' },
         { path: 'coupons', permission: 'shop-coupons-view', labelKey: 'nav_coupons', keywords: ['slevy', 'kupóny', 'slevové kódy', 'akce', 'coupons', 'discounts', 'vouchers'], icon: 'check-square' },
@@ -62,6 +63,7 @@ export const SHOP_APP: AppManifest = {
       key: 'shop-customers', labelKey: 'nav_group_customers',
       items: [
         { path: 'customers', permission: 'shop-customers-view', labelKey: 'nav_customers', keywords: ['zákazníci', 'kupující', 'klienti', 'customers', 'buyers'], icon: 'users' },
+        { path: 'reviews', permission: 'shop-reviews-view', labelKey: 'nav_shop_reviews', keywords: ['recenze', 'hodnocení', 'hvězdičky', 'reviews', 'ratings', 'stars'], icon: 'star' },
       ],
     },
     {
@@ -91,7 +93,7 @@ export const SHOP_APP: AppManifest = {
   logsPage: 'logs',
   // the window "Jazyky" of the texts of the e-shop (which central languages the e-shop offers)
   languagesPage: 'edit-eshop',
-  adminRoutes: SHOP_ADMIN_ROUTES,
+  adminRoutes: () => import('./admin/shop-admin.routes').then(m => m.SHOP_ADMIN_ROUTES),
   publicArea: SHOP_PUBLIC_AREA,
   publicRoutes: SHOP_PUBLIC_ROUTES,
 };

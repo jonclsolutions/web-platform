@@ -26,7 +26,7 @@
   margin: 0;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-dim, var(--color-zinc-400));
+  color: var(--text-dim, var(--color-zinc-500));
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -94,9 +94,9 @@
 .dtr-delta { font-weight: 700; color: var(--text-muted, var(--color-zinc-500)); }
 .dtr-delta--good { color: var(--color-emerald-700); }
 .dtr-delta--bad { color: var(--color-rose-700); }
-.dtr-total { color: var(--text-dim, var(--color-zinc-400)); }
+.dtr-total { color: var(--text-dim, var(--color-zinc-500)); }
 .dtr-spark { width: 100%; height: 20px; margin-top: auto; padding-top: 4px; overflow: visible; }
-.dtr-spark polyline { fill: none; stroke: var(--text-dim, var(--color-zinc-400)); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.dtr-spark polyline { fill: none; stroke: var(--text-dim, var(--color-zinc-500)); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .dtr-node--on .dtr-spark polyline { stroke: var(--text, var(--color-zinc-900)); }
 
 /*

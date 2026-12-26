@@ -41,10 +41,12 @@ describe('ProductDetailComponent', () => {
   /** Creates the page; the route starts with slug 'mug'. */
   function create(detail: any = simple): void {
     localStorage.removeItem('shop_cart');
-    shop = jasmine.createSpyObj('ShopPublicService', ['getProductDetail']);
+    shop = jasmine.createSpyObj('ShopPublicService', ['getProductDetail', 'productFileUrl', 'getReviews']);
+    shop.getReviews.and.returnValue(of({ reviews: [], more: false }));
+    shop.productFileUrl.and.callFake((product: number, file: number) => `files/${product}/${file}`);
     shop.getProductDetail.and.callFake(() => (typeof detail === 'function' ? detail() : of(detail)));
     params$ = new BehaviorSubject(convertToParamMap({ slugOrId: 'mug' }));
-    const ctx = createPublicPageContext({ translations: { product_detail: t } });
+    const ctx = createPublicPageContext({ translations: { product_detail: t, product_card: {} } });
     TestBed.configureTestingModule({
       imports: [ProductDetailComponent],
       providers: [...ctx.providers, { provide: ShopPublicService, useValue: shop }, { provide: ActivatedRoute, useValue: { paramMap: params$ } }]
@@ -90,6 +92,26 @@ describe('ProductDetailComponent', () => {
     expect(router.navigate).toHaveBeenCalledOnceWith(['/shop/products', 'red-mug'], { replaceUrl: true, queryParamsHandling: 'preserve', preserveFragment: true });
     params$.next(convertToParamMap({ slugOrId: 'red-mug' }));
     expect(shop.getProductDetail).toHaveBeenCalledTimes(1);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Parameters, files, reviews and related goods are shown only when the goods have some.
+   * @input Goods without them; with two parameters, a file of 1.2 MB, one related product and reviews.
+   * @output No section; a list, a link with the type and the size, a card of the catalogue, the average with the section of the reviews.
+   */
+  it('shows parameters, files, reviews and related goods', fakeAsync(() => {
+    create();
+    const all = (selector: string) => [...fixture.nativeElement.querySelectorAll(selector)] as HTMLElement[];
+    expect(all('.product-parameters, .product-files, .product-related').length).toBe(0);
+    TestBed.resetTestingModule();
+    create({ ...simple, parameters: [{ name: 'Material', value: 'cotton' }, { name: 'Size', value: '1 l' }], downloads: [{ id: 7, name: 'Care', type: 'pdf', size: 1258291 }], related: [{ id: 5, name: 'Cup', slug: 'cup', prices: {} }], reviews: { average: 4, count: 3 } });
+    expect(all('.product-parameters dt').map(e => e.textContent)).toEqual(['Material', 'Size']);
+    expect(all('.product-files a')[0].getAttribute('href')).toBe('files/1/7');
+    expect(all('.product-files span')[0].textContent).toMatch(/PDF, 1[.,]2 MB/);
+    expect(all('.product-related app-product-builder').length).toBe(1);
+    expect(all('.product-rating')[0].textContent).toContain('4');
+    expect(all('app-product-reviews').length).toBe(1);
     discardPeriodicTasks();
   }));
 

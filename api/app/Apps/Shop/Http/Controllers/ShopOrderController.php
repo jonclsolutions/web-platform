@@ -84,7 +84,7 @@ class ShopOrderController extends Controller
     private const FOUND_GOODS = 20;
 
     /** @description What the detail of an order needs. */
-    private const DETAIL = ['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items.soldProduct', 'items.soldVariant', 'withdrawals', 'complaints', 'payments.refunds', 'shipments.items'];
+    private const DETAIL = ['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items.soldProduct', 'items.soldVariant', 'withdrawals', 'complaints', 'payments.refunds', 'shipments.items', 'invoices'];
 
     /**
      * @description Fields the orders may be filtered by with the conditions of the filter builder
@@ -314,6 +314,7 @@ class ShopOrderController extends Controller
                     ...ShopOrderItem::namesOf($product, $variant, $order->lang),
                     'quantity'           => $quantity,
                     'unit_price'         => $itemData['unit_price'],
+                    'regular_price'      => ShopOrderItem::regularPriceOf($product, $variant, $order->currency, (float) $itemData['unit_price']),
                     'total_price'        => $quantity * (float) $itemData['unit_price'],
                     'vat_rate'           => $vatRate,
                 ]);
@@ -916,6 +917,7 @@ class ShopOrderController extends Controller
                     ...ShopOrderItem::namesOf($product, $variant, $order->lang),
                     'quantity' => $quantity,
                     'unit_price' => $itemData['unit_price'],
+                    'regular_price' => ShopOrderItem::regularPriceOf($product, $variant, $order->currency, (float) $itemData['unit_price']),
                     'total_price' => $quantity * $itemData['unit_price'],
                     'vat_rate' => CountryVat::ofOrder($order)->rate(ShopOrderItem::catalogueVatRate($product->id, $variantId, $itemData['vat_rate'] ?? null)),
                 ]);

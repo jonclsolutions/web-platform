@@ -119,7 +119,7 @@
   border: none;
   border-radius: 999px;
   background: transparent;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }

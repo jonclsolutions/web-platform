@@ -32,12 +32,15 @@
     <fieldset class="kind-card" [disabled]="!canUpdate">
       <legend>{{ t('features_title') }}</legend>
       <p class="kind-hint">{{ t('features_hint') }}</p>
-      @for (feature of k.features; track feature.key) {
-        <label class="kind-feature">
-          <input type="checkbox" [name]="'feature-' + feature.key" [checked]="feature.on" (change)="toggle(feature.key)">
-          <span><strong>{{ t('feature_' + feature.key) }}</strong><span class="kind-text">{{ t('feature_' + feature.key + (feature.on ? '_text' : '_off')) }}</span>
-            @if (usesOf(feature); as uses) { <span class="kind-uses">{{ uses }}</span> }</span>
-        </label>
+      @for (group of groups(); track group.name) {
+        <h3 class="kind-group">{{ t('group_' + group.name) }}</h3>
+        @for (feature of group.features; track feature.key) {
+          <label class="kind-feature">
+            <input type="checkbox" [name]="'feature-' + feature.key" [checked]="feature.on" (change)="toggle(feature.key)">
+            <span><strong>{{ t('feature_' + feature.key) }}</strong><span class="kind-text">{{ t('feature_' + feature.key + (feature.on ? '_text' : '_off')) }}</span>
+              @if (usesOf(feature); as uses) { <span class="kind-uses">{{ uses }}</span> }</span>
+          </label>
+        }
       }
     </fieldset>
 

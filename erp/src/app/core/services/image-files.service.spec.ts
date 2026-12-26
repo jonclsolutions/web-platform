@@ -1,21 +1,21 @@
 /**
- * @file shop-image-files.service.spec.ts
- * @path src/app/apps/shop/admin/shared/shop-image-files.service.spec.ts
+ * @file image-files.service.spec.ts
+ * @path src/app/core/services/image-files.service.spec.ts
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Unit tests of ShopImageFilesService: files taken as they are, the question about a large one, refused files.
+ * @description Unit tests of ImageFilesService: files taken as they are, the question about a large one, refused files.
  * @dependencies src/testing/admin-test-helpers.ts
  */
 
 import { TestBed } from '@angular/core/testing';
 
-import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
-import { SHOP_IMAGE_MAX_BYTES, SHOP_IMAGE_SOURCE_BYTES, ShopImageFilesService } from './shop-image-files.service';
+import { AdminTestContext, createAdminTestContext } from '../../../testing/admin-test-helpers';
+import { IMAGE_FILE_MAX_BYTES, IMAGE_FILE_SOURCE_BYTES, ImageFilesService } from './image-files.service';
 
-describe('ShopImageFilesService', () => {
+describe('ImageFilesService', () => {
   let ctx: AdminTestContext;
-  let service: ShopImageFilesService;
+  let service: ImageFilesService;
 
   /** A file input with one chosen file of a (pretended) size. */
   const input = (size: number, content: BlobPart = 'x', type = 'image/png'): HTMLInputElement => {
@@ -33,7 +33,7 @@ describe('ShopImageFilesService', () => {
   beforeEach(() => {
     ctx = createAdminTestContext();
     TestBed.configureTestingModule({ providers: ctx.providers });
-    service = TestBed.inject(ShopImageFilesService);
+    service = TestBed.inject(ImageFilesService);
   });
 
   /**
@@ -43,7 +43,7 @@ describe('ShopImageFilesService', () => {
    */
   it('takes a file within the limit', async () => {
     expect(await service.take({ files: [], value: '' } as unknown as HTMLInputElement)).toBeNull();
-    const chosen = input(SHOP_IMAGE_MAX_BYTES);
+    const chosen = input(IMAGE_FILE_MAX_BYTES);
     expect(await service.take(chosen)).toBe(chosen.files![0]);
     expect(chosen.value).not.toBe('');
     expect(ctx.confirm.open).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe('ShopImageFilesService', () => {
    */
   it('asks before it shrinks a large file', async () => {
     ctx.confirm.open.and.returnValue(Promise.resolve(false));
-    const declined = input(SHOP_IMAGE_MAX_BYTES + 1, await png());
+    const declined = input(IMAGE_FILE_MAX_BYTES + 1, await png());
     expect(await service.take(declined)).toBeNull();
     expect(declined.value).toBe('');
     expect(ctx.alert.open).not.toHaveBeenCalled();
@@ -68,8 +68,8 @@ describe('ShopImageFilesService', () => {
     expect(service.busy).toBeTrue();
     const copy = await taken;
     expect([copy!.name, copy!.type, service.busy]).toEqual(['a.webp', 'image/webp', false]);
-    expect(ctx.confirm.open.calls.mostRecent().args[0]).toBe('shop-image.shrink_title');
-    expect(ctx.alert.open).toHaveBeenCalledOnceWith('shop-image.shrunk_title', 'shop-image.shrunk_message', 'success');
+    expect(ctx.confirm.open.calls.mostRecent().args[0]).toBe('image-files.shrink_title');
+    expect(ctx.alert.open).toHaveBeenCalledOnceWith('image-files.shrunk_title', 'image-files.shrunk_message', 'success');
   });
 
   /**
@@ -79,10 +79,10 @@ describe('ShopImageFilesService', () => {
    */
   it('refuses what cannot be used', async () => {
     ctx.confirm.open.and.returnValue(Promise.resolve(true));
-    for (const [chosen, reason] of [[input(10, 'x', 'application/pdf'), 'type'], [input(SHOP_IMAGE_SOURCE_BYTES + 1), 'too_large'], [input(6 * 1024 * 1024), 'failed']] as const) {
+    for (const [chosen, reason] of [[input(10, 'x', 'application/pdf'), 'type'], [input(IMAGE_FILE_SOURCE_BYTES + 1), 'too_large'], [input(6 * 1024 * 1024), 'failed']] as const) {
       expect(await service.take(chosen)).toBeNull();
       expect(chosen.value).toBe('');
-      expect(ctx.alert.open.calls.mostRecent().args).toEqual([`shop-image.${reason}_title`, `shop-image.${reason}_message`, 'warning']);
+      expect(ctx.alert.open.calls.mostRecent().args).toEqual([`image-files.${reason}_title`, `image-files.${reason}_message`, 'warning']);
     }
     expect(ctx.confirm.open).toHaveBeenCalledTimes(1);
     expect(service.busy).toBeFalse();

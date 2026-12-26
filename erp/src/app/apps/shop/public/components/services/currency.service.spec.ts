@@ -41,6 +41,7 @@ describe('CurrencyService', () => {
     service.load();
     expect(api.get).toHaveBeenCalledOnceWith('shop/public/settings');
     expect([service.current(), service.chosen()]).toEqual(['CZK', null]);
+    expect([service.favorites(), service.cartReminders()]).toEqual([false, false]);
     service.choose('USD');
     expect(service.current()).toBe('CZK');
     service.choose('EUR');
@@ -64,5 +65,15 @@ describe('CurrencyService', () => {
     failing.load();
     expect(api.get).toHaveBeenCalledTimes(2);
     expect(console.error).toHaveBeenCalledTimes(2);
+  });
+
+  /** @description The checkout learns whether invoices come by e-mail. @input an answer without the key; with it @output false; true */
+  it('knows whether invoices come by e-mail', () => {
+    let service = create(of({ currencies: ['CZK'] }));
+    service.load();
+    expect(service.invoicesByEmail()).toBeFalse();
+    service = create(of({ currencies: ['CZK'], invoices_by_email: true }));
+    service.load();
+    expect(service.invoicesByEmail()).toBeTrue();
   });
 });

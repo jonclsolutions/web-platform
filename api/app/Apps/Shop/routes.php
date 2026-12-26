@@ -30,14 +30,20 @@ use App\Apps\Shop\Http\Controllers\ShopLogController;
 use App\Apps\Shop\Http\Controllers\ShopOrderController;
 use App\Apps\Shop\Http\Controllers\ShopPaymentMethodController;
 use App\Apps\Shop\Http\Controllers\ShopProductController;
+use App\Apps\Shop\Http\Controllers\ShopProductTransferController;
 use App\Apps\Shop\Http\Controllers\ShopPublicController;
 use App\Apps\Shop\Http\Controllers\ShopPublicOrderController;
 use App\Apps\Shop\Http\Controllers\ShopPurchaseOrderController;
+use App\Apps\Shop\Http\Controllers\ShopProductExtraController;
+use App\Apps\Shop\Http\Controllers\ShopReportController;
+use App\Apps\Shop\Http\Controllers\ShopCartReminderController;
+use App\Apps\Shop\Http\Controllers\ShopReviewController;
 use App\Apps\Shop\Http\Controllers\ShopShippingMethodController;
 use App\Apps\Shop\Http\Controllers\ShopSiteSettingController;
 use App\Apps\Shop\Http\Controllers\ShopStockController;
 use App\Apps\Shop\Http\Controllers\ShopStocktakeController;
 use App\Apps\Shop\Http\Controllers\ShopStripeWebhookController;
+use App\Apps\Shop\Http\Controllers\ShopInvoiceController;
 use App\Apps\Shop\Http\Controllers\ShopManufacturerController;
 use App\Apps\Shop\Http\Controllers\ShopSupplierController;
 use App\Apps\Shop\Http\Controllers\ShopWithdrawalController;
@@ -59,12 +65,24 @@ Route::prefix('shop/public')->group(function () {
     Route::post('withdrawals', [ShopWithdrawalController::class, 'store'])
         ->middleware(['throttle:public-form', 'public.form:shop_withdrawal,email']);
 
+    // Reminder of an unfinished purchase: the wish of the customer, its confirmation from the mailbox, taking it back, the cart of the link.
+    Route::post('cart-reminders', [ShopCartReminderController::class, 'store'])->middleware('throttle:20,10,shop-cart-reminder');
+    Route::post('cart-reminders/confirm', [ShopCartReminderController::class, 'confirm'])->middleware('throttle:30,1,shop-cart-reminder-link');
+    Route::post('cart-reminders/forget', [ShopCartReminderController::class, 'forget'])->middleware('throttle:30,1,shop-cart-reminder-link');
+    Route::post('cart-reminders/cart', [ShopCartReminderController::class, 'cart'])->middleware('throttle:30,1,shop-cart-reminder-link');
+
     // An order for its buyer by the key of the link - also in maintenance, the goods are already ordered.
     Route::post('orders/{number}', [ShopPublicOrderController::class, 'show'])->where('number', '[A-Za-z0-9-]{1,50}')
         ->middleware('throttle:30,1,shop-order-page');
     // Opens the payment page of the gateway for the same order.
     Route::post('orders/{number}/pay', [ShopPublicOrderController::class, 'pay'])->where('number', '[A-Za-z0-9-]{1,50}')
         ->middleware('throttle:10,1,shop-order-pay');
+    // A document of the order as a PDF.
+    Route::post('orders/{number}/invoices/{invoice}', [ShopPublicOrderController::class, 'invoice'])->where('number', '[A-Za-z0-9-]{1,50}')->whereNumber('invoice')
+        ->middleware('throttle:20,1,shop-order-invoice');
+    // The buyer reviews the goods he has received.
+    Route::post('orders/{number}/review', [ShopPublicOrderController::class, 'review'])->where('number', '[A-Za-z0-9-]{1,50}')
+        ->middleware('throttle:20,1,shop-order-review');
     // The buyer cancels an order that is not being prepared yet, or chooses another payment of an unpaid one.
     Route::post('orders/{number}/cancel', [ShopPublicOrderController::class, 'cancel'])->where('number', '[A-Za-z0-9-]{1,50}')
         ->middleware('throttle:10,1,shop-order-change');
@@ -76,6 +94,8 @@ Route::prefix('shop/public')->group(function () {
     Route::middleware(['shop.active', 'throttle:120,1,public-shop-content'])->group(function () {
         Route::get('products', [ShopProductController::class, 'publicIndex']);
         Route::get('products/{slugOrId}', [ShopProductController::class, 'publicShow']);
+        Route::get('products/{id}/files/{file}', [ShopProductExtraController::class, 'publicFile'])->whereNumber(['id', 'file']);
+        Route::get('products/{id}/reviews', [ShopReviewController::class, 'publicIndex'])->whereNumber('id');
         Route::get('products/{id}/check-stock', [ShopPublicController::class, 'checkStock'])
             ->middleware('throttle:15,1,shop-check-stock');
         Route::get('categories', [ShopCategoryController::class, 'publicIndex']);
@@ -206,7 +226,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
             Route::get('/item', [ShopStockController::class, 'item'])->middleware('permission:shop-stock-view');
             Route::get('/movements', [ShopStockController::class, 'movements'])->middleware('permission:shop-stock-view');
             Route::post('/movements', [ShopStockController::class, 'store'])->middleware('permission:shop-stock-update');
-            Route::post('/transfers', [ShopStockController::class, 'transfer'])->middleware(['app.page:shop,warehouses', 'permission:shop-stock-update']);
+            Route::post('/transfers', [ShopStockController::class, 'transfer'])->middleware(['app.page:shop,warehouses', 'permission:shop-stock-update|shop-stock-transfers']);
         });
 
         // Warehouses and stores (E-shop → Warehouses and stores).
@@ -221,9 +241,28 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
             Route::post('/{id}/restore', [ShopWarehouseController::class, 'restore'])->whereNumber('id')->middleware('permission:shop-warehouses-update');
         });
 
+        // Reviews of the goods
+        Route::prefix('reviews')->middleware('app.page:shop,reviews')->group(function () {
+            Route::get('/', [ShopReviewController::class, 'index'])->middleware('permission:shop-reviews-view');
+            Route::get('/{id}', [ShopReviewController::class, 'show'])->whereNumber('id')->middleware('permission:shop-reviews-view');
+            Route::delete('/{id}', [ShopReviewController::class, 'destroy'])->whereNumber('id')->middleware('permission:shop-reviews-delete');
+        });
+
+        // Overviews of the goods
+        Route::prefix('reports')->middleware(['app.page:shop,reports', 'permission:shop-view-reports', 'throttle:60,1,shop-reports'])->group(function () {
+            Route::get('/best', [ShopReportController::class, 'best']);
+            Route::get('/idle', [ShopReportController::class, 'idle']);
+            Route::get('/value', [ShopReportController::class, 'value'])->middleware('permission:shop-costs-view');
+        });
+
         // Products
         Route::prefix('products')->group(function () {
-            // No bulk delete / import for this resource yet.
+            // Before /{id}: the goods in a table.
+            Route::middleware('app.page:shop,transfers')->group(function () {
+                Route::get('/export', [ShopProductTransferController::class, 'export'])->middleware(['permission:shop-products-view', 'throttle:10,1,shop-products-export']);
+                Route::post('/import', [ShopProductTransferController::class, 'check'])->middleware(['permission:shop-products-update', 'throttle:20,1,shop-products-import']);
+                Route::post('/import/commit', [ShopProductTransferController::class, 'commit'])->middleware(['permission:shop-products-update', 'throttle:10,1,shop-products-import-commit']);
+            });
             Route::patch('/{id}/category',     [ShopProductController::class, 'updateCategory'])
                 ->middleware('permission:shop-products-update');
             Route::get('/{id}',                [ShopProductController::class, 'show'])
@@ -237,6 +276,10 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
             Route::delete('/force-delete-all', [ShopProductController::class, 'forceDeleteAllTrashed'])
                 ->middleware('permission:shop-products-delete');
         });
+        // Related goods, parameters and files
+        Route::get('products/{id}/extras', [ShopProductExtraController::class, 'show'])->whereNumber('id')->middleware('permission:shop-products-view');
+        Route::put('products/{id}/extras', [ShopProductExtraController::class, 'update'])->whereNumber('id')->middleware('permission:shop-products-update');
+        Route::get('products/{id}/files/{file}', [ShopProductExtraController::class, 'file'])->whereNumber(['id', 'file'])->middleware('permission:shop-products-view');
         Route::get('products',        [ShopProductController::class, 'index'])
             ->middleware('permission:shop-products-view');
         Route::post('products',       [ShopProductController::class, 'store'])
@@ -284,8 +327,23 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
         Route::get('dashboard/recent-orders', [ShopDashboardController::class, 'recentOrders'])
             ->middleware(['permission:shop-orders-view', 'throttle:60,1,shop-dashboard-orders']);
 
+        // Invoices (E-shop → Invoices); an issued document cannot be changed or deleted.
+        Route::prefix('invoices')->middleware('app.page:shop,invoices')->group(function () {
+            Route::get('/', [ShopInvoiceController::class, 'index'])->middleware('permission:shop-invoices-view');
+            Route::get('/settings', [ShopInvoiceController::class, 'settings'])->middleware('permission:shop-invoices-view');
+            Route::put('/settings', [ShopInvoiceController::class, 'updateSettings'])->middleware('permission:shop-invoices-update');
+            Route::get('/sample', [ShopInvoiceController::class, 'sample'])->middleware(['permission:shop-invoices-view', 'throttle:30,1,shop-invoice-pdf']);
+            Route::get('/export', [ShopInvoiceController::class, 'export'])->middleware(['permission:shop-invoices-view', 'throttle:10,1,shop-invoice-export']);
+            Route::get('/{id}', [ShopInvoiceController::class, 'show'])->whereNumber('id')->middleware('permission:shop-invoices-view');
+            Route::get('/{id}/pdf', [ShopInvoiceController::class, 'pdf'])->whereNumber('id')->middleware(['permission:shop-invoices-view', 'throttle:60,1,shop-invoice-pdf']);
+            Route::post('/{id}/send', [ShopInvoiceController::class, 'send'])->whereNumber('id')->middleware(['permission:shop-invoices-update', 'throttle:30,1,shop-invoice-send']);
+        });
+
         // Orders
         Route::prefix('orders')->middleware(LimitToWarehouses::class . ':order')->group(function () {
+            // Issues the missing document of an order.
+            Route::post('/{id}/invoices',      [ShopInvoiceController::class, 'issue'])->whereNumber('id')
+                ->middleware(['app.page:shop,invoices', 'permission:shop-invoices-update']);
             // No bulk delete for this resource yet.
             // Price of the edited order for the form (nothing is stored).
             Route::post('/quote',              [ShopOrderController::class, 'quote'])

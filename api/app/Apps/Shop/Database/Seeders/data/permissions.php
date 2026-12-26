@@ -37,6 +37,7 @@ return [
     ['permission_key' => 'shop-orders-delete', 'description' => 'Delete / restore an e-shop order from the trash', 'module' => 'shop'],
     ['permission_key' => 'shop-stock-view', 'description' => 'View the stock, its movements and stock-takings', 'module' => 'shop'],
     ['permission_key' => 'shop-stock-update', 'description' => 'Receive goods, correct the stock and do the stock-taking', 'module' => 'shop'],
+    ['permission_key' => 'shop-stock-transfers', 'description' => 'Move goods between all warehouses and stores, also of an account limited to some of them', 'module' => 'shop'],
     ['permission_key' => 'shop-warehouses-update', 'description' => 'Create, change and close the warehouses and stores of the e-shop', 'module' => 'shop'],
     ['permission_key' => 'shop-purchases-view', 'description' => 'View the orders of goods at the suppliers', 'module' => 'shop'],
     ['permission_key' => 'shop-purchases-update', 'description' => 'Create, change, close and delete the orders of goods at the suppliers', 'module' => 'shop'],
@@ -58,5 +59,9 @@ return [
     ['permission_key' => 'shop-edit-eshop-update', 'description' => 'Edit the public e-shop texts (translations, languages)', 'module' => 'shop'],
     ['permission_key' => 'shop-sales-settings-view', 'description' => 'View the sale settings of the e-shop (currencies, VAT by country)', 'module' => 'shop'],
     ['permission_key' => 'shop-sales-settings-update', 'description' => 'Change the sale settings of the e-shop (currencies, VAT by country)', 'module' => 'shop'],
+    ['permission_key' => 'shop-invoices-view', 'description' => 'View and download the invoices of the e-shop', 'module' => 'shop'],
+    ['permission_key' => 'shop-invoices-update', 'description' => 'Issue the invoices of the e-shop, send them and change their settings', 'module' => 'shop'],
+    ['permission_key' => 'shop-reviews-view', 'description' => 'View the reviews of the goods in the e-shop', 'module' => 'shop'],
+    ['permission_key' => 'shop-reviews-delete', 'description' => 'Delete the reviews of the goods in the e-shop', 'module' => 'shop'],
     ['permission_key' => 'shop-welcome-page-view', 'description' => 'View the welcome page of the e-shop section', 'module' => 'shop'],
 ];

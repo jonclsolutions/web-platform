@@ -43,6 +43,7 @@ final class ProductCopy
                 $copy->save();
                 $copy->syncCategories($product->categories()->pluck('shop_categories.id')->all(), $product->category_id);
                 self::copyPrices($product->id, null, $copy->id, null);
+                ProductExtras::copy($product->id, $copy->id);
                 $variants = [];
                 foreach ($product->variants()->orderBy('id')->get() as $variant) {
                     $row = $variant->replicate(['stock_quantity', 'ean', 'supplier_code', ...Authorship::COLUMNS]);

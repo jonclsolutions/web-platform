@@ -68,6 +68,19 @@ describe('StockComponent', () => {
   });
 
   /**
+   * @description Goods can be moved between warehouses without the right to receive them.
+   * @input  granted shop-stock-view and shop-stock-transfers; both actions
+   * @output only the transfer opens
+   */
+  it('moves goods with a permission of its own', async () => {
+    await setup(['shop-stock-view', 'shop-stock-transfers']);
+    component.handleToolbarAction('openReceipt');
+    expect(component.receiptMode).toBeNull();
+    component.handleToolbarAction('openTransfer');
+    expect(component.receiptMode).toBe('transfer');
+  });
+
+  /**
    * @description A row opens the window of the item; closing after a change loads the list again.
    * @input  render, openItem(), closeWindows(false), closeWindows(true)
    * @output shop/stock sorted by the name; window shown and closed; refresh only after the change

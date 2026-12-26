@@ -13,7 +13,6 @@
  */
 
 import type { AppManifest } from '../app-manifest';
-import { JS_CREATOR_ADMIN_ROUTES } from './admin/js-creator-admin.routes';
 
 export const JS_CREATOR_APP: AppManifest = {
   id: 'js-creator',
@@ -48,5 +47,5 @@ export const JS_CREATOR_APP: AppManifest = {
     },
   ],
   logsPage: 'logs',
-  adminRoutes: JS_CREATOR_ADMIN_ROUTES,
+  adminRoutes: () => import('./admin/js-creator-admin.routes').then(m => m.JS_CREATOR_ADMIN_ROUTES),
 };

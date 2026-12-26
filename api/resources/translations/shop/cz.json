@@ -13,6 +13,7 @@
     "header": {
         "logo_alt": "Logo společnosti",
         "cart_aria": "Nákupní košík",
+        "favorites_aria": "Oblíbené zboží",
         "categories": "Kategorie",
         "all_goods": "Všechno zboží",
         "search": "Hledat zboží",
@@ -78,7 +79,8 @@
         "detail_button": "Detail",
         "price_from": "od {price}",
         "sale_badge": "Sleva {percent} %",
-        "lowest_price": "Nejnižší cena za 30 dní před slevou: {price}"
+        "lowest_price": "Nejnižší cena za 30 dní před slevou: {price}",
+        "rating_label": "Hodnocení {value} z 5"
     },
     "product_detail": {
         "featured_badge": "Tip",
@@ -113,6 +115,11 @@
         "go_to_cart": "Jít na košík ({count})",
         "description_heading": "Popis",
         "specification_tab": "Podrobný popis",
+        "parameters_heading": "Parametry",
+        "downloads_heading": "Soubory ke stažení",
+        "related_heading": "Související zboží",
+        "rating_label": "Hodnocení {value} z 5",
+        "rating_count": "Počet hodnocení: {count}",
         "gpsr_heading": "Bezpečnost výrobku",
         "gpsr_model": "Typ nebo model",
         "gpsr_manufacturer": "Výrobce",
@@ -147,6 +154,12 @@
         "title": "Nákupní košík",
         "empty_text": "Košík je zatím prázdný.",
         "empty_button": "Prohlédnout nabídku",
+        "reminder_back": "Zboží je zpátky v košíku.",
+        "reminder_gone": "Odkaz už neplatí, nebo zboží neprodáváme.",
+        "reminder_confirmed": "Hotovo. Když nákup nedokončíte, za den vám ho připomeneme.",
+        "reminder_expired": "Odkaz už neplatí. O připomínku můžete v pokladně požádat znovu.",
+        "reminder_forgotten": "Vaši e-mailovou adresu pro připomínky jsme smazali.",
+        "reminder_failed": "Nepodařilo se to. Otevřete prosím odkaz z e-mailu znovu.",
         "per_unit": "/ ks",
         "quantity_aria": "Počet kusů",
         "quantity_less": "Ubrat kus",
@@ -172,6 +185,18 @@
         "removed_text": "Odebráno z košíku: {name}",
         "removed_undo": "Vrátit zpět",
         "quantity_limit": "Nejvíc {count} ks"
+    },
+    "favorites": {
+        "heading": "Oblíbené zboží",
+        "note": "Seznam je uložený jen v tomto prohlížeči.",
+        "button": "Přidat do oblíbených",
+        "added": "V oblíbených",
+        "empty": "Zatím tu nic není. U zboží klikněte na srdíčko.",
+        "to_catalog": "Prohlédnout nabídku",
+        "gone": "Zboží, které už nenabízíme: {count}.",
+        "forget_gone": "Odebrat ze seznamu",
+        "load_failed": "Oblíbené zboží se nepodařilo načíst.",
+        "retry": "Zkusit znovu"
     },
     "checkout": {
         "title": "Pokladna",
@@ -208,6 +233,10 @@
             "pickup_point": "Výdejní místo *",
             "store": "Kde si zboží vyzvednete *"
         },
+        "reminder_label": "Když nákup nedokončím, připomeňte mi ho e-mailem.",
+        "reminder_note": "Nejdřív vám pošleme e-mail k potvrzení. Připomínka pak přijde nejvýš jedna, za den. Volbu můžete zrušit tady i v ní a adresu smažeme.",
+        "reminder_waiting": "Připomínka začne platit, až ji potvrdíte odkazem v e-mailu.",
+        "reminder_confirmed": "Připomínka je potvrzená.",
         "placeholders": {
             "email": "vas@email.cz",
             "phone": "+420 777 111 222",
@@ -329,7 +358,8 @@
             "email_limit": "Na tuto e-mailovou adresu jsme v poslední době přijali už několik objednávek. Další můžete odeslat později, případně nás kontaktujte."
         },
         "shipping_none_for_country": "Do zvolené země zatím nedoručujeme. Vyberte prosím jinou zemi.",
-        "shipping_none_for_weight": "Tak těžkou zásilku žádný dopravce nevezme. Rozdělte prosím nákup, nebo nám napište."
+        "shipping_none_for_weight": "Tak těžkou zásilku žádný dopravce nevezme. Rozdělte prosím nákup, nebo nám napište.",
+        "invoice_note": "Odesláním objednávky souhlasíte, že vám fakturu pošleme elektronicky na váš e-mail."
     },
     "order": {
         "title": "Objednávka",
@@ -433,7 +463,36 @@
         "missing_text": "Odkaz není úplný, nebo už neplatí. Otevřete ho prosím znovu z e-mailu k objednávce, případně nám napište.",
         "failed_title": "Objednávku teď nejde načíst",
         "failed_text": "Zkuste to prosím za chvíli znovu.",
-        "retry_button": "Zkusit znovu"
+        "retry_button": "Zkusit znovu",
+        "invoices_heading": "Doklady",
+        "invoice_download": "Stáhnout PDF",
+        "invoice_failed": "Doklad se nepodařilo stáhnout. Zkuste to prosím znovu."
+    },
+    "reviews": {
+        "heading": "Hodnocení zákazníků",
+        "count": "Počet hodnocení: {count}",
+        "out_of": "{value} z 5",
+        "verified": "Hodnotit může jen ten, kdo zboží v tomto e-shopu koupil. Formulář je pouze na stránce jeho doručené objednávky, jinudy hodnocení přidat nejde.",
+        "no_name": "Zákazník beze jména",
+        "more": "Zobrazit další",
+        "load_failed": "Hodnocení se nepodařilo načíst.",
+        "retry": "Zkusit znovu",
+        "write_heading": "Hodnocení zboží",
+        "write_note": "Hodnocení uvidí všichni návštěvníci e-shopu u zboží. Kdykoli ho tu změníte nebo smažete.",
+        "write": "Ohodnotit",
+        "change": "Změnit",
+        "delete": "Smazat",
+        "delete_question": "Smazat hodnocení natrvalo?",
+        "delete_confirm": "Ano, smazat",
+        "delete_keep": "Ponechat",
+        "your_rating": "Vaše hodnocení:",
+        "text_label": "Vaše zkušenost (nepovinné)",
+        "name_label": "Jméno u hodnocení (nepovinné)",
+        "publish": "Zveřejnit hodnocení",
+        "cancel": "Zrušit",
+        "notice_saved": "Děkujeme, hodnocení je zveřejněné.",
+        "notice_deleted": "Hodnocení je smazané.",
+        "notice_failed": "Nepodařilo se to uložit. Zkuste to prosím znovu."
     },
     "legal_guarantee": {
         "guarantee_alt": "Oznámení EU o zákonné záruce za soulad zboží se smlouvou",

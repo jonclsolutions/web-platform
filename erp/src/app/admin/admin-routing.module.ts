@@ -8,7 +8,6 @@
  *   application (/admin/<id>/…, the route tables of their manifests - apps.registry.ts), all inside
  *   AdminLayoutComponent with role-based access control.
  * @dependencies
- * - RouterModule: Core Angular routing service.
  * - AuthGuard: Authentication middleware ensuring restricted access to administrative routes.
  * - AdminLayoutComponent: Main wrapper layout for the admin section.
  * - unsavedTextsGuard: pages with unsaved edits ask before they are left (company profile, roles,
@@ -16,8 +15,7 @@
  * - corePageGuard: the optional core pages exist only when the repository has them (core-pages.ts).
  */
 
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { AdminLayoutComponent } from './components/admin-layout/admin-layout.component';
 import { ADMIN_ERROR_PAGE_KEY, AuthGuard } from '../core/auth/guards/auth.guard';
 import { sysadminGuard } from '../core/auth/guards/sysadmin.guard';
@@ -48,9 +46,11 @@ import { SystemStatusComponent } from './core-pages/system-status/system-status.
 import { AdminErrorPageComponent } from './error-pages/admin-error-page.component';
 import { AppsComponent } from './core-pages/apps/apps.component';
 import { ReleasesComponent } from './core-pages/releases/releases.component';
-import { APPS } from '../apps/apps.registry';
+import { AppRouteTable, appRouteTables } from '../apps/apps.registry';
+
 /**
  * @description Defines the navigation hierarchy and access permissions for the administration interface.
+ * @param tables The loaded route tables of the installed applications (appRouteTables()).
  * @usage Acts as the master route table for the admin module. Adding a page only needs a new
  *        route with `data: { permission: '<key>' }` (several keys separated by `|` mean "any of them")
  *        and `help: '<knowledge base page id>'` - the help button ("?", PageHelpComponent) in the
@@ -62,7 +62,7 @@ import { APPS } from '../apps/apps.registry';
  *       A user without the permission is redirected to the first page they can open; the order
  *       of the routes below is therefore also the order of preference for that fallback.
  */
-export const ADMIN_ROUTES: Routes = [
+export const adminRoutes = (tables: AppRouteTable[]): Routes => [
   // 📘 INTERNAL MANUAL - own full-screen layout (no admin layout). MUST come before the admin
   // layout route below: its '**' child (404 page) would otherwise catch /admin/intranet/... first.
   {
@@ -132,7 +132,7 @@ export const ADMIN_ROUTES: Routes = [
       // 🧱 APPLICATIONS - the admin pages of every installed application below /admin/<id>/
       // (their manifests, apps.registry.ts; each page lazy-loaded). `data.app` = the application;
       // appAccessGuard: switched off in the installation = back to the start, sysadmin-only = 403.
-      ...APPS.map(app => ({ path: app.id, data: { app: app.id }, canActivate: [appAccessGuard], children: app.adminRoutes })),
+      ...tables.map(app => ({ path: app.id, data: { app: app.id }, canActivate: [appAccessGuard], children: app.routes })),
 
       // ⛔ ERROR PAGES of the admin (inside the layout, no permission needed - see AuthGuard).
       // 403: target of AuthGuard.denyAccess() for an existing page the user may not open.
@@ -143,10 +143,12 @@ export const ADMIN_ROUTES: Routes = [
   }
 ];
 
-@NgModule({
-  imports: [RouterModule.forChild(ADMIN_ROUTES)],
-  exports: [RouterModule],
-  // the admin pages of the help topics - the manual links its pages to them ("Otevřít stránku")
-  providers: [{ provide: ADMIN_HELP_PAGES, useFactory: () => helpPagesOf(ADMIN_ROUTES) }]
-})
-export class AdminRoutingModule { }
+/**
+ * @description The whole admin for the router: the tables of the applications first, then the routes with everything that reads them.
+ * @returns One route without a path; its provider gives the admin pages of the help topics to the manual ("Otevřít stránku").
+ * @usage `loadChildren` of the path `admin` (app.routes.ts).
+ */
+export async function loadAdmin(): Promise<Routes> {
+  const routes = adminRoutes(await appRouteTables());
+  return [{ path: '', providers: [{ provide: ADMIN_HELP_PAGES, useValue: helpPagesOf(routes) }], children: routes }];
+}

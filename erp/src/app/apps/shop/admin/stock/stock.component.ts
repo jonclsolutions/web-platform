@@ -65,7 +65,7 @@ export class StockComponent extends BaseDataComponent<any> implements Core.OnIni
       this.columns = Config.createStockColumns(this.i18n);
       this.filterColumns = warehouses.withFilter(Config.createStockFilterColumns(this.i18n));
       this.detailsColumns = Config.createStockDetailsColumns(this.i18n);
-      this.toolbarButtons = Config.createStockToolbarButtons(this.i18n, this.canUpdate, places.length > 0);
+      this.toolbarButtons = Config.createStockToolbarButtons(this.i18n, this.canUpdate, this.canTransfer && places.length > 0);
       this.cd.markForCheck();
     });
   }
@@ -73,6 +73,11 @@ export class StockComponent extends BaseDataComponent<any> implements Core.OnIni
   /** @description Whether the admin may enter movements. */
   get canUpdate(): boolean {
     return this.permissionService.hasPermission('shop-stock-update');
+  }
+
+  /** @description Whether the admin may move goods between warehouses. */
+  get canTransfer(): boolean {
+    return this.canUpdate || this.permissionService.hasPermission('shop-stock-transfers');
   }
 
   /** @description Text of the section of the page. */
@@ -89,7 +94,7 @@ export class StockComponent extends BaseDataComponent<any> implements Core.OnIni
   override handleToolbarAction(action: string): void {
     if (action === 'toggleFilters') this.toggleFilters();
     else if (action === 'exportActiveTable') this.exportActiveTable();
-    else if ((action === 'openReceipt' || action === 'openTransfer') && this.canUpdate) {
+    else if ((action === 'openReceipt' && this.canUpdate) || (action === 'openTransfer' && this.canTransfer)) {
       this.receiptMode = action === 'openReceipt' ? 'receipt' : 'transfer';
       this.cd.markForCheck();
     }

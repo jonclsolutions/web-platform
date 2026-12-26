@@ -273,7 +273,7 @@ const OUTSIDE_SLICE_LABELS_PLUGIN = {
     ctx.textBaseline = 'middle';
 
     pending.forEach(p => {
-      const color = colors[p.index] ?? tokenColor('--color-zinc-500', '#71717a');
+      const color = colors[p.index] ?? tokenColor('--color-zinc-500', '#6b6b74');
 
       ctx.strokeStyle = color;
       ctx.lineWidth = 1.5;
@@ -1305,7 +1305,7 @@ export class GraphBuilderComponent implements OnInit, OnChanges, OnDestroy, Afte
   private categoryPalette(count: number): string[] {
     // The neutral ones follow the colour mode (black turns light in the dark mode), the rest stays.
     const base = [tokenColor('--color-zinc-900', '#18181b'), '#4338ca', '#be123c', '#b45309', '#0f766e', '#6366f1',
-      tokenColor('--color-zinc-500', '#71717a'), '#fb7185', '#a5b4fc', tokenColor('--color-zinc-400', '#a1a1aa'),
+      tokenColor('--color-zinc-500', '#6b6b74'), '#fb7185', '#a5b4fc', tokenColor('--color-zinc-400', '#a1a1aa'),
       tokenColor('--color-zinc-300', '#d4d4d8'), tokenColor('--color-zinc-600', '#52525b')];
     return Array.from({ length: count }, (_, i) => base[i % base.length]);
   }

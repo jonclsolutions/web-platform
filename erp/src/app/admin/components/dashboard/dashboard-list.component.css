@@ -63,7 +63,7 @@
 .dls-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dls-name { font-size: 0.9rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dls-text, .dls-meta { font-size: 0.8rem; color: var(--text-muted, var(--color-zinc-500)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dls-meta { color: var(--text-dim, var(--color-zinc-400)); }
+.dls-meta { color: var(--text-dim, var(--color-zinc-500)); }
 .dls-aside { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /*

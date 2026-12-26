@@ -262,7 +262,7 @@ class ProjectPortalPublicAuditTest extends TestCase
      *   and client-visible messages only (VP-10); paging of older messages takes 1-100 (VP-27).
      * @input Thread A 'Logo' (customer 'blue please', admin 'ok', internal 'secret plan'), thread B
      *   'Invoice'; GET threads; ?q=blue; ?q=Invo; ?q=secret; older messages with limit -5 / 0.
-     * @output no `messages` key, unread counts; [A]; [B]; []; 1 message each (has_more true).
+     * @output no `messages` key, B before A (threads of the same second by the newer one), unread counts; [A]; [B]; []; 1 message each (has_more true).
      */
     public function test_thread_list_and_paging(): void
     {
@@ -274,7 +274,7 @@ class ProjectPortalPublicAuditTest extends TestCase
         foreach ($list as $thread) {
             $this->assertArrayNotHasKey('messages', $thread);
         }
-        $this->assertSame([1, 0], array_column($list, 'unread_count'));
+        $this->assertSame(['Invoice' => 0, 'Logo' => 1], array_column($list, 'unread_count', 'subject'));
         $subjects = fn (string $q) => array_column($this->portal('GET', '/threads?q=' . urlencode($q))->json('data'), 'subject');
         $this->assertSame(['Logo'], $subjects('blue'));
         $this->assertSame(['Invoice'], $subjects('Invo'));

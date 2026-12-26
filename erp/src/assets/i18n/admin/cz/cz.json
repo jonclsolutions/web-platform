@@ -2730,5 +2730,21 @@
     "leave_cancel": "Zůstat",
     "editor_panel_read_only": "Obrázek nebo video stránky. Můžete ho jen prohlížet.",
     "editor_unknown": "Toto místo stránky se v administraci nedá upravit."
+  },
+  "image-files": {
+    "hint": "JPG, PNG nebo WebP do 5 MB. Větší obrázek vám nabídneme zmenšit.",
+    "shrinking": "Zmenšuji obrázek…",
+    "shrink_title": "Obrázek je větší než 5 MB",
+    "shrink_message": "Obrázek má {size} a nahrát jde nejvýš 5 MB. Můžeme ho teď zmenšit. Kvalita se mírně sníží, soubor ve vašem počítači zůstane beze změny. Souhlasíte?",
+    "shrink_confirm": "Zmenšit a použít",
+    "shrink_cancel": "Nepoužít",
+    "shrunk_title": "Obrázek je zmenšený",
+    "shrunk_message": "Z {size} na {new_size}.",
+    "type_title": "Nepodporovaný formát",
+    "type_message": "Obrázek musí být ve formátu JPG, PNG nebo WebP.",
+    "too_large_title": "Příliš velký soubor",
+    "too_large_message": "Obrázek má {size}. Zmenšit umíme soubory do 50 MB, větší prosím zmenšete ve svém počítači.",
+    "failed_title": "Obrázek se nepodařilo zmenšit",
+    "failed_message": "Soubor může být poškozený nebo má příliš velké rozměry. Zkuste ho zmenšit ve svém počítači nebo vyberte jiný."
   }
 }

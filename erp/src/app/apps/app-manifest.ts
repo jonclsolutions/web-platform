@@ -70,8 +70,9 @@ export interface AppManifest {
   sysadminOnly?: boolean;
   /** Sidebar of its admin; the first page the user may open is its landing page. */
   nav: AdminNavGroup[];
-  /** Routes below `/admin/<id>/` (pages lazy-loaded with `loadComponent`, `data.permission` + `data.help`). */
-  adminRoutes: Routes;
+  /** Loads the routes below `/admin/<id>/` (pages lazy-loaded with `loadComponent`, `data.permission` + `data.help`). A dynamic
+   *  import: the visitors of the public pages never download them, the admin loads all tables when it opens (loadAdmin()). */
+  adminRoutes: () => Promise<Routes>;
   /** Public area of its public pages (also in the data of its layout route) - the bootstrap
    *  loads the texts of the area of the first URL before the first render. */
   publicArea?: PublicArea;

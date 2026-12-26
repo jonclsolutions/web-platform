@@ -129,7 +129,7 @@ class ShopWarehouseController extends Controller
      * @description Closes a warehouse (to the trash), or deletes it for good (`force_delete`).
      * @param Request $request {force_delete?}.
      * @param int $id Id.
-     * @return JsonResponse 204 | 404 | 422 SHOP_WAREHOUSE_MAIN, SHOP_WAREHOUSE_USED, SHOP_WAREHOUSE_HISTORY.
+     * @return JsonResponse 204 | 404 | 422 SHOP_WAREHOUSE_MAIN, SHOP_WAREHOUSE_USED, SHOP_WAREHOUSE_STAFF, SHOP_WAREHOUSE_HISTORY.
      */
     public function destroy(Request $request, int $id): JsonResponse
     {
@@ -141,6 +141,10 @@ class ShopWarehouseController extends Controller
             }
             if ($warehouse->isUsed()) {
                 throw Refusal::because('SHOP_WAREHOUSE_USED', 'id', 'There are goods, waiting orders or open documents in the warehouse.');
+            }
+            // An account without a place sees all of them - closing one must not open the others to its staff.
+            if (!$warehouse->trashed() && $warehouse->isOnlyPlaceOfSomebody()) {
+                throw Refusal::because('SHOP_WAREHOUSE_STAFF', 'id', 'Some accounts work only here; without it they would see all the warehouses.');
             }
             if ($force && $warehouse->hasHistory()) {
                 throw Refusal::because('SHOP_WAREHOUSE_HISTORY', 'id', 'The books of the stock name the warehouse.');

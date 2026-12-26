@@ -13,11 +13,14 @@
 
 namespace App\Apps\Shop\Services;
 
+use App\Apps\Shop\Models\ShopCartReminder;
 use App\Apps\Shop\Models\ShopComplaint;
 use App\Apps\Shop\Models\ShopCustomer;
+use App\Apps\Shop\Models\ShopInvoice;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopOrderItem;
 use App\Apps\Shop\Models\ShopPayment;
+use App\Apps\Shop\Models\ShopReview;
 use App\Apps\Shop\Models\ShopShipment;
 use App\Apps\Shop\Models\ShopWithdrawal;
 use App\Support\Time\AppTime;
@@ -37,14 +40,15 @@ final class CustomerDataExport
     /**
      * @description The export as an array for JSON.
      * @param ShopCustomer $customer The customer (from the trash too).
-     * @return array{exported_at: ?string, customer: array<string, mixed>, orders: array<int, array<string, mixed>>}
+     * @return array{exported_at: ?string, customer: array<string, mixed>, cart_reminder: ?array<string, mixed>, orders: array<int, array<string, mixed>>}
      */
     public static function of(ShopCustomer $customer): array
     {
         return [
             'exported_at' => AppTime::api(now()),
             'customer'    => $customer->only(self::CUSTOMER) + ['other_emails' => $customer->emails()->pluck('email')->all()] + ['created_at' => AppTime::api($customer->created_at), 'updated_at' => AppTime::api($customer->updated_at)],
-            'orders'      => $customer->orders()->withTrashed()->with(['items', 'payments', 'withdrawals', 'complaints', 'shipments', 'paymentMethod', 'shippingMethod'])->orderBy('id')->get()
+            'cart_reminder' => ($reminder = ShopCartReminder::where('email', mb_strtolower((string) $customer->email))->first()) ? ['items' => $reminder->items, 'consent_at' => AppTime::api($reminder->consent_at), 'confirmed_at' => AppTime::api($reminder->confirmed_at), 'sent_at' => AppTime::api($reminder->sent_at)] : null,
+            'orders'      => $customer->orders()->withTrashed()->with(['items', 'payments', 'withdrawals', 'complaints', 'shipments', 'invoices', 'paymentMethod', 'shippingMethod'])->orderBy('id')->get()
                 ->map(fn (ShopOrder $order) => self::order($order))->all(),
         ];
     }
@@ -67,6 +71,8 @@ final class CustomerDataExport
             'items'           => $order->items->map(fn (ShopOrderItem $item) => $item->only(['product_name', 'variant_name', 'quantity', 'unit_price', 'total_price', 'vat_rate']))->all(),
             'payments'        => $order->payments->map(fn (ShopPayment $payment) => $payment->only(['gateway_provider', 'gateway_transaction_id', 'amount', 'currency', 'status', 'refunded_amount'])
                 + ['created_at' => AppTime::api($payment->created_at), 'paid_at' => AppTime::api($payment->paid_at)])->all(),
+            'invoices'        => $order->invoices->map(fn (ShopInvoice $invoice) => ['number' => $invoice->number, 'kind' => $invoice->kind, 'issued_on' => $invoice->issued_on->toDateString(), 'total' => (float) $invoice->total, 'customer' => $invoice->data['buyer']])->all(),
+            'reviews'         => ShopReview::where('order_id', $order->id)->with('product')->get()->map(fn (ShopReview $review) => ['product' => $review->product?->name] + $review->only(['rating', 'author', 'content']) + ['created_at' => AppTime::api($review->created_at)])->all(),
             'parcels'         => $order->shipments->map(fn (ShopShipment $parcel) => ['sent_at' => AppTime::api($parcel->created_at), 'tracking_number' => $parcel->tracking_number])->all(),
             'withdrawals'     => $order->withdrawals->map(fn (ShopWithdrawal $withdrawal) => $withdrawal->only(['name', 'email', 'scope', 'status', 'note'])
                 + ['created_at' => AppTime::api($withdrawal->created_at), 'resolved_at' => AppTime::api($withdrawal->resolved_at)])->all(),

@@ -247,13 +247,13 @@ describe('OrdersComponent', () => {
       expect(component.showOrderForm).toBeTrue();
       expect(component.showGraphBuilder).toBeTrue();
       expect(component.showEmailTemplateModal).toBeTrue();
-      expect(component.emailTemplateRows.length).toBe(96);
+      expect(component.emailTemplateRows.length).toBe(98);
       expect(component.emailTemplateRows.find(r => r.key === 'reminder_subject')).toEqual({ key: 'reminder_subject', sample: '', preview: false, section: 'email_tpl_section_unpaid' });
       expect(component.emailTemplateRows.filter(r => r.preview === false).map(r => r.key))
         .toEqual(['payment_details_header', 'reminder_subject', 'label_pay_by', 'reminder_intro', 'canceled_subject', 'canceled_intro', 'updated_subject', 'updated_intro', 'label_amount_due',
           'withdrawal_link', 'withdrawal_subject', 'withdrawal_intro', 'withdrawal_statement', 'label_withdrawal_scope', 'withdrawal_scope_all', 'label_withdrawal_name', 'label_withdrawal_sent_at',
           'paid_subject', 'paid_intro', 'shipped_subject', 'shipped_intro', 'shipped_part_subject', 'shipped_part_intro', 'label_parcel_goods', 'ready_subject', 'ready_intro', 'cancellation_subject', 'cancellation_intro', 'refunded_subject', 'refunded_intro',
-          'label_tracking', 'tracking_link', 'label_reason', 'label_refund', 'qr_text', 'qr_alt', 'order_page_link',
+          'invoice_subject', 'invoice_intro', 'label_tracking', 'tracking_link', 'label_reason', 'label_refund', 'qr_text', 'qr_alt', 'order_page_link',
           'complaint_received_subject', 'complaint_received_intro', 'complaint_resolved_subject', 'complaint_resolved_intro', 'label_complaint_number', 'label_complaint_received', 'label_complaint_description', 'label_complaint_demand', 'label_complaint_due', 'label_complaint_resolved', 'label_complaint_resolution', 'label_complaint_repair_days', 'label_complaint_statement', 'label_complaint_reason', 'complaint_repair', 'complaint_replacement', 'complaint_discount', 'complaint_refund', 'complaint_rejected',
           'form_heading', 'form_note', 'form_addressee', 'form_statement', 'form_dates', 'form_name', 'form_address', 'form_date', 'form_signature', 'form_footnote', 'terms_full_heading', 'terms_effective']);
       expect(component.emailTemplateRows.find(r => r.key === 'label_company_ids')?.sample).toBe('12345678 / CZ12345678');

@@ -14,6 +14,7 @@
  *   manifest in api/config/apps.php).
  */
 
+import type { Routes } from '@angular/router';
 import type { AppId, AppManifest } from './app-manifest';
 import { WEB_APP } from './web/web.app';
 import { SHOP_APP } from './shop/shop.app';
@@ -35,6 +36,17 @@ export const APPS: readonly AppManifest[] = [
   BOOKING_APP,
   SURVEYS_APP,
 ];
+
+/** The admin routes of one application. */
+export interface AppRouteTable { id: AppId; routes: Routes }
+
+/**
+ * @description Loads the admin routes of all installed applications; the public pages never need them.
+ * @returns The tables in the order of the registry.
+ */
+export function appRouteTables(): Promise<AppRouteTable[]> {
+  return Promise.all(APPS.map(async app => ({ id: app.id, routes: await app.adminRoutes() })));
+}
 
 /** Ids of the installed applications. */
 export const INSTALLED_APPS: readonly AppId[] = APPS.map(app => app.id);

@@ -167,27 +167,35 @@ abstract class I18nEmailTemplate
      */
     public static function completeDefaults(object $settings): bool
     {
-        $primary = MissingTranslations::PRIMARY;
-        $missing = static::missingDefaults($settings);
+        return static::completeLanguage($settings, MissingTranslations::PRIMARY, static::DEFAULTS);
+    }
+
+    /**
+     * @description Fills the empty texts of one language; the filled ones stay.
+     * @param object $settings Settings row - changed in place.
+     * @param string $lang Language code.
+     * @param array<string, string> $defaults Texts by the keys of DEFAULTS; a key without a text stays missing.
+     * @return bool Something was filled in.
+     */
+    public static function completeLanguage(object $settings, string $lang, array $defaults): bool
+    {
+        $missing = array_values(array_intersect(static::missingIn($settings, $lang), array_keys($defaults)));
         if ($missing === []) {
             return false;
         }
         $labelsColumn = static::PREFIX . '_labels_i18n';
         $labels = static::textMap($settings->{$labelsColumn} ?? null);
-        $czLabels = static::textMap($labels[$primary] ?? null);
+        $own = static::textMap($labels[$lang] ?? null);
         foreach ($missing as $key) {
             if (in_array($key, self::FLAT, true)) {
                 $column = static::PREFIX . "_{$key}_i18n";
-                $texts = static::textMap($settings->{$column} ?? null);
-                $texts[$primary] = static::DEFAULTS[$key];
-                $settings->{$column} = $texts;
+                $settings->{$column} = [$lang => $defaults[$key]] + static::textMap($settings->{$column} ?? null);
             } else {
-                $czLabels[$key] = static::DEFAULTS[$key];
+                $own[$key] = $defaults[$key];
             }
         }
         if (array_diff($missing, self::FLAT) !== []) {
-            $labels[$primary] = $czLabels;
-            $settings->{$labelsColumn} = $labels;
+            $settings->{$labelsColumn} = array_replace($labels, [$lang => $own]);
         }
 
         return true;

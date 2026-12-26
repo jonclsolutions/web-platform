@@ -19,7 +19,7 @@ import { environment } from '../../../../../../environments/environment';
 import { LocalizationService } from '../../../../../shared/services/localization.service';
 import { CurrencyService } from './currency.service';
 import { CartQuote, QuoteRequest } from '../interfaces/cart-quote.interface';
-import { PublicOrder } from '../interfaces/public-order.interface';
+import { OrderReview, PublicOrder } from '../interfaces/public-order.interface';
 import { ApiEnvelope, ApiPage } from '../../../../../shared/interfaces/api-envelope';
 
 /** An attribute the goods of the catalogue can be filtered by. */
@@ -103,12 +103,65 @@ export class ShopPublicService {
   }
 
   /**
-   * @description Fetches detailed information for a specific product, with the stores it can be picked up in (`pickup_stores`).
+   * @description Fetches detailed information for a specific product, with the stores it can be picked up in (`pickup_stores`), its parameters, files
+   *   (`downloads`) and related goods; [] = none, or the e-shop does not use them. `reviews` = their average, null = none.
    * @param slugOrId Identifier used to look up the product.
    */
   getProductDetail(slugOrId: string | number): Observable<any> {
-    return this.http.get<ApiEnvelope<any> & { meta?: { pickup_stores?: unknown[] } }>(`${this.apiUrl}/products/${slugOrId}`, { params: this.forVisitor() })
-      .pipe(map(r => ({ ...r.data, pickup_stores: r.meta?.pickup_stores ?? [] })), catchError(this.handleError));
+    return this.http.get<ApiEnvelope<any> & { meta?: { pickup_stores?: unknown[]; parameters?: unknown[]; downloads?: unknown[]; related?: unknown[]; reviews?: { average: number; count: number } } }>(`${this.apiUrl}/products/${slugOrId}`, { params: this.forVisitor() })
+      .pipe(map(r => ({ ...r.data, pickup_stores: r.meta?.pickup_stores ?? [], parameters: r.meta?.parameters ?? [], downloads: r.meta?.downloads ?? [], related: r.meta?.related ?? [], reviews: r.meta?.reviews ?? null })), catchError(this.handleError));
+  }
+
+  /**
+   * @description Reviews of a product, newest first.
+   * @param product Product id.
+   * @param page Page from 1.
+   */
+  getReviews(product: number, page: number): Observable<{ reviews: { id: number; rating: number; author: string | null; content: string | null; created_at: string }[]; more: boolean }> {
+    return this.http.get<any>(`${this.apiUrl}/products/${product}/reviews`, { params: { page } }).pipe(map(r => ({ reviews: r.data ?? [], more: (r.meta?.current_page ?? 1) < (r.meta?.last_page ?? 1) })));
+  }
+
+  /**
+   * @description Asks for one reminder of the unfinished purchase.
+   * @param email Address.
+   * @param items The cart.
+   * @param replaces Secret of the last answer - its address is forgotten.
+   * @returns Secret to take the wish back and whether the owner of the mailbox has confirmed the wish.
+   */
+  askReminder(email: string, items: { product_id: number; product_variant_id: number | null; quantity: number }[], replaces: string | null): Observable<{ token: string; confirmed: boolean }> {
+    const cart = items.map(item => ({ product_id: Number(item.product_id), product_variant_id: item.product_variant_id ? Number(item.product_variant_id) : null, quantity: Number(item.quantity) }));
+    return this.http.post<ApiEnvelope<{ token: string; confirmed: boolean }>>(`${this.apiUrl}/cart-reminders`, { email, consent: true, items: cart, replaces, lang: this.localizationService.getCurrentLanguage() }).pipe(map(r => r.data));
+  }
+
+  /** @description Confirms a reminder by the link of the e-mail, false = the link does not work any more. */
+  confirmReminder(token: string): Observable<boolean> {
+    return this.http.post<ApiEnvelope<{ confirmed: boolean }>>(`${this.apiUrl}/cart-reminders/confirm`, { token }).pipe(map(r => r.data.confirmed));
+  }
+
+  /** @description Deletes the address of a reminder. */
+  forgetReminder(token: string): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/cart-reminders/forget`, { token });
+  }
+
+  /** @description The cart of the link of a reminder, [] = the link does not work any more. */
+  getReminderCart(token: string): Observable<{ product_id: number; product_variant_id: number | null; quantity: number }[]> {
+    return this.http.post<ApiEnvelope<{ product_id: number; product_variant_id: number | null; quantity: number }[]>>(`${this.apiUrl}/cart-reminders/cart`, { token }).pipe(map(r => r.data ?? []));
+  }
+
+  /**
+   * @description Publishes, changes or takes back (`rating` null) the review of goods of an order.
+   * @param number Order number.
+   * @param key Secret of the link.
+   * @param review The review.
+   */
+  sendReview(number: string, key: string, review: OrderReview): Observable<PublicOrder> {
+    const { product_id, rating, author, content } = review;
+    return this.http.post<ApiEnvelope<PublicOrder>>(`${this.apiUrl}/orders/${encodeURIComponent(number)}/review`, { key, product_id, rating, author: author?.trim() || null, content: content?.trim() || null }).pipe(map(r => r.data));
+  }
+
+  /** @description Address of a file of a product; the browser downloads it with its name in the language of the page. */
+  productFileUrl(product: number, file: number): string {
+    return `${this.apiUrl}/products/${product}/files/${file}?lang=${encodeURIComponent(this.localizationService.getCurrentLanguage())}`;
   }
 
   /**
@@ -159,6 +212,16 @@ export class ShopPublicService {
   changeOrder(number: string, key: string, paymentMethodId: number | null): Observable<PublicOrder> {
     const [what, body] = paymentMethodId === null ? ['cancel', { key }] : ['payment-method', { key, payment_method_id: paymentMethodId }];
     return this.http.post<ApiEnvelope<PublicOrder>>(`${this.apiUrl}/orders/${encodeURIComponent(number)}/${what}`, body).pipe(map(r => r.data));
+  }
+
+  /**
+   * @description The PDF of a document of an order.
+   * @param number Order number.
+   * @param key Secret of the link.
+   * @param invoice Document id.
+   */
+  getInvoice(number: string, key: string, invoice: number): Observable<Blob> {
+    return this.http.post(`${this.apiUrl}/orders/${encodeURIComponent(number)}/invoices/${invoice}`, { key }, { responseType: 'blob' });
   }
 
   /**

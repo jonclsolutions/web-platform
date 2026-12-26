@@ -9,7 +9,6 @@
  */
 
 import type { AppManifest } from '../app-manifest';
-import { PROJECT_PORTAL_ADMIN_ROUTES } from './admin/project-portal-admin.routes';
 import { PROJECT_PORTAL_PUBLIC_ROUTES } from './public/project-portal-public.routes';
 
 export const PROJECT_PORTAL_APP: AppManifest = {
@@ -54,6 +53,6 @@ export const PROJECT_PORTAL_APP: AppManifest = {
   logsPage: 'logs',
   // Security events of the portal API (sign-in to a project, its session, the form of a lead).
   securityEventTypes: ['project_login_failed', 'project_login_invalid_token', 'project_session_invalid', 'sales_lead_token_invalid'],
-  adminRoutes: PROJECT_PORTAL_ADMIN_ROUTES,
+  adminRoutes: () => import('./admin/project-portal-admin.routes').then(m => m.PROJECT_PORTAL_ADMIN_ROUTES),
   publicRoutes: PROJECT_PORTAL_PUBLIC_ROUTES,
 };

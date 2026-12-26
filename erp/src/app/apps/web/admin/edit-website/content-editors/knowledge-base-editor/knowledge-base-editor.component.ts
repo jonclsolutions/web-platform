@@ -20,8 +20,8 @@
  * @dependencies
  * - I18nContentEditorBase (languages, save / discard, missing translations).
  * - RowButtonBuilderComponent: the language tabs.
- * - PublicDataService (URL of the image on the public storage), AlertDialogService.
- * - REFERENCE_IMAGE_TYPES / REFERENCE_IMAGE_MAX_BYTES (same image limits as the references).
+ * - PublicDataService (URL of the image on the public storage).
+ * - ImageFilesService (type of the chosen image, a file over 5 MB shrunk when the user agrees).
  */
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
@@ -32,9 +32,8 @@ import { StickyBarDirective } from '../../../../../../shared/directives/sticky-b
 import { I18nContentEditorBase } from '../i18n-content-editor.base';
 import { CheckedText, KbItemDraft, KbSectionDraft } from '../content-editor.model';
 import { PublicDataService } from '../../../../../../shared/services/public-data.service';
-import { AlertDialogService } from '../../../../../../core/services/alert-dialog.service';
+import { IMAGE_FILE_TYPES, ImageFilesService } from '../../../../../../core/services/image-files.service';
 import { RowButtonBuilderComponent } from '../../../../../../admin/components/builders/row-button-builder/row-button-builder.component';
-import { REFERENCE_IMAGE_MAX_BYTES, REFERENCE_IMAGE_TYPES } from '../references-editor/references-editor.component';
 
 @Component({
   selector: 'app-knowledge-base-editor',
@@ -48,7 +47,7 @@ export class KnowledgeBaseEditorComponent extends I18nContentEditorBase<KbSectio
   protected readonly endpoint = 'web/knowledge-base';
   protected readonly payloadKey = 'sections';
 
-  readonly imageAccept = REFERENCE_IMAGE_TYPES.join(',');
+  readonly imageAccept = IMAGE_FILE_TYPES.join(',');
 
   /** Same limits as the API (WebKnowledgeBaseController). */
   readonly MAX_HEADING = 150;
@@ -64,7 +63,7 @@ export class KnowledgeBaseEditorComponent extends I18nContentEditorBase<KbSectio
   imageBusy: number | null = null;
 
   private readonly publicData = inject(PublicDataService);
-  private readonly alerts = inject(AlertDialogService);
+  private readonly imageFiles = inject(ImageFilesService);
 
   /** @description The introduction (always the first entry). */
   get intro(): KbSectionDraft | undefined {
@@ -214,23 +213,20 @@ export class KnowledgeBaseEditorComponent extends I18nContentEditorBase<KbSectio
    * @param block The block.
    * @param event Change event of the file input.
    */
-  onImageSelected(block: KbSectionDraft, event: Event): void {
+  async onImageSelected(block: KbSectionDraft, event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file || block.id === null || block.is_intro || !this.canUpdate) return;
-    if (!REFERENCE_IMAGE_TYPES.includes(file.type)) {
-      this.alerts.open(this.strings.kb_image_error_title, this.strings.kb_image_error_type, 'warning');
-      return;
-    }
-    if (file.size > REFERENCE_IMAGE_MAX_BYTES) {
-      this.alerts.open(this.strings.kb_image_error_title, this.strings.kb_image_error_size, 'warning');
-      return;
-    }
+    const id = block.id;
+    if (id === null || block.is_intro || !this.canUpdate) return;
+    this.imageBusy = id;
+    const file = await this.imageFiles.take(input);
+    input.value = ''; // the same file can be chosen again
+    this.imageBusy = null;
+    this.cd.markForCheck();
+    if (!file) return;
 
     const formData = new FormData();
     formData.append('image', file);
-    this.runImage(block.id, this.dataHandler.upload<{ image: string | null }>(`web/knowledge-base/${block.id}/image`, formData));
+    this.runImage(id, this.dataHandler.upload<{ image: string | null }>(`web/knowledge-base/${id}/image`, formData));
   }
 
   /**

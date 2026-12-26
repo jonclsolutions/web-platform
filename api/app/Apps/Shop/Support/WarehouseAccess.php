@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\DB;
 
 final class WarehouseAccess
 {
+    /** @var string Permission to move goods between all places. */
+    public const MOVES = 'shop-stock-transfers';
+
     /**
      * @description Ids of the warehouses of the account; read once per request.
      * @param Request $request The request.
@@ -62,6 +65,28 @@ final class WarehouseAccess
     public static function references(Request $request): ?array
     {
         return self::ids($request) === null ? null : self::places($request)->map(fn (ShopWarehouse $place) => $place->reference())->values()->all();
+    }
+
+    /**
+     * @description Whether the account may move goods also from the places it does not work in.
+     * @param Request $request The request.
+     * @return bool
+     */
+    public static function movesAnywhere(Request $request): bool
+    {
+        return self::ids($request) === null || in_array(self::MOVES, $request->user()?->permissions ?? [], true);
+    }
+
+    /**
+     * @description Where pieces changed outside the stock pages (the form and the table of the goods) belong.
+     * @param Request $request The request.
+     * @return array{warehouse_id?: int|null} Details for Stock::change(): the first place of a limited account; [] = the usual order of the places.
+     */
+    public static function home(Request $request): array
+    {
+        $mine = self::references($request);
+
+        return $mine ? ['warehouse_id' => $mine[0]] : [];
     }
 
     /**

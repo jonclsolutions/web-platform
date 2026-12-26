@@ -234,7 +234,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-dim, var(--color-zinc-400));
+  color: var(--text-dim, var(--color-zinc-500));
   border-bottom: 1px solid var(--border, var(--color-sand-200));
 }
 
@@ -451,9 +451,9 @@ button.cal-chip {
 
 .cal-tag--overdue { background: var(--color-rose-50); color: var(--color-rose-600); }
 
-.cal-arrow { color: var(--text-dim, var(--color-zinc-400)); flex-shrink: 0; }
+.cal-arrow { color: var(--text-dim, var(--color-zinc-500)); flex-shrink: 0; }
 
-.cal-empty { margin: 0; padding: 28px 0; text-align: center; font-size: 0.85rem; color: var(--text-dim, var(--color-zinc-400)); }
+.cal-empty { margin: 0; padding: 28px 0; text-align: center; font-size: 0.85rem; color: var(--text-dim, var(--color-zinc-500)); }
 .cal-empty--small { padding: 6px 0 2px; text-align: left; }
 
 /*
@@ -599,7 +599,7 @@ button.cal-chip {
 .cal-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .cal-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .cal-label { font-size: 0.8rem; font-weight: 600; }
-.cal-field-hint { font-size: 0.72rem; color: var(--text-dim, var(--color-zinc-400)); }
+.cal-field-hint { font-size: 0.72rem; color: var(--text-dim, var(--color-zinc-500)); }
 .cal-field-error { font-size: 0.76rem; color: var(--color-rose-600); }
 
 .cal-input {

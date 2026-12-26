@@ -23,6 +23,8 @@ use App\Apps\Shop\Mail\ShopNewOrder;
 use App\Apps\Shop\Mail\ShopOrderConfirmation;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopOrder;
+use App\Apps\Shop\Models\ShopPaymentMethod;
+use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use Illuminate\Support\Facades\File;
@@ -366,10 +368,11 @@ class OrderConfirmationEmailTest extends TestCase
 
         $settings = ShopSiteSetting::sole();
         $this->assertSame([false, 'Inventory'], [$settings->is_shop_active, $settings->maintenance_message]);
-        $this->assertSame(['cz' => 'Potvrzení objednávky'], $settings->order_email_subject_i18n);
-        $texts = ShopOrderEmailTemplate::forLang('en');
+        $this->assertSame('Potvrzení objednávky', $settings->order_email_subject_i18n['cz']);
+        $texts = ShopOrderEmailTemplate::forLang('de');
         $this->assertSame('Celkem k úhradě vč. DPH', $texts['labels']['label_total']);
         $this->assertSame('Obchodní podmínky', $texts['labels']['terms_link']);
+        $this->assertSame('Total to pay incl. VAT', ShopOrderEmailTemplate::forLang('en')['labels']['label_total']);
 
         ShopSiteSetting::query()->delete();
         $migration->down();
@@ -432,7 +435,7 @@ class OrderConfirmationEmailTest extends TestCase
         $settings = $this->getJson('/api/shop/settings/sales')->assertOk()->assertJsonPath('data.new_order_email', null)->json('data');
         $send = fn (?string $email) => $this->putJson('/api/shop/settings/sales', ['currencies' => $settings['currencies'], 'default_currency' => $settings['default_currency'], 'new_order_email' => $email]);
         $send('nobody')->assertStatus(422);
-        $send('orders@example.com')->assertOk()->assertJsonPath('data.new_order_email', 'orders@example.com');
+        $send('orders@example.com')->assertOk()->assertJsonPath('data.new_order_email', 'orders@example.com')->assertJsonPath('data.low_stock_email', null);
         $this->travel(61)->seconds();
         $number = $this->checkout()->assertCreated()->json('data.order_number');
         $id = ShopOrder::where('order_number', $number)->value('id');
@@ -474,5 +477,51 @@ class OrderConfirmationEmailTest extends TestCase
         $this->postJson('/api/shop/orders', $body(['lang' => 'xx']))->assertStatus(422)->assertJsonValidationErrors(['lang']);
         $this->putJson("/api/shop/orders/{$data['id']}", ['lang' => 'cz'])->assertOk()->assertJsonPath('data.lang', 'cz');
         $this->assertSame('Hrnek', $item->fresh()->buyerName());
+    }
+
+    /**
+     * @description English texts come with the release; the ones of the administrator stay.
+     * @input An e-shop with an own English greeting and nothing else in English; the migration twice.
+     * @output The greeting kept, nothing missing in English, the Czech texts untouched.
+     */
+    public function test_english_texts_come_with_the_release(): void
+    {
+        ShopSiteSetting::query()->delete();
+        $settings = ShopSiteSetting::create(['is_shop_active' => true, 'order_email_subject_i18n' => ['cz' => 'Můj předmět'], 'order_email_labels_i18n' => ['cz' => ['greeting' => 'Ahoj'], 'en' => ['greeting' => 'Hi there', 'terms_link' => ' ']]]);
+        $migration = require base_path('app/Apps/Shop/Database/Migrations/2027_01_02_000001_shop_order_email_english.php');
+        $migration->up();
+        $migration->up();
+        $settings->refresh();
+        $this->assertSame([], ShopOrderEmailTemplate::missingIn($settings, 'en'));
+        $this->assertSame(['Hi there', 'Terms and conditions'], [$settings->order_email_labels_i18n['en']['greeting'], $settings->order_email_labels_i18n['en']['terms_link']]);
+        $this->assertSame([['greeting' => 'Ahoj'], 'Můj předmět'], [$settings->order_email_labels_i18n['cz'], $settings->order_email_subject_i18n['cz']]);
+        $this->assertSame(array_keys(ShopOrderEmailTemplate::DEFAULTS), array_keys(ShopOrderEmailTemplate::ENGLISH));
+    }
+
+    /**
+     * @description The payment and shipping methods of the installation get their English texts.
+     * @input Default cash and card, a renamed cash on delivery, a default pickup with an own English name; the migration twice.
+     * @output English of the untouched ones; nothing for the renamed name; the own English name kept.
+     */
+    public function test_default_methods_get_english_texts(): void
+    {
+        $data = fn (string $file) => collect(require base_path("app/Apps/Shop/Database/Seeders/data/{$file}.php"))->keyBy('code');
+        $payments = $data('shop_payment_methods');
+        ShopPaymentMethod::query()->forceDelete();
+        ShopShippingMethod::query()->forceDelete();
+        foreach (['cash', 'stripe_card', 'cash_on_delivery'] as $code) {
+            ShopPaymentMethod::create(array_diff_key($payments[$code], array_flip(['image', 'default_image', 'translations'])) + ['price' => 0]);
+        }
+        ShopPaymentMethod::where('code', 'cash_on_delivery')->update(['name' => 'Dobírka PPL']);
+        ShopShippingMethod::create(['translations' => ['name' => ['en' => 'Our store']]] + $data('shop_shipping_methods')['local_pickup']);
+
+        $migration = require base_path('app/Apps/Shop/Database/Migrations/2027_01_02_000002_shop_default_methods_english.php');
+        $migration->up();
+        $migration->up();
+
+        $english = fn (string $code, string $field) => ShopPaymentMethod::where('code', $code)->sole()->translations[$field]['en'] ?? null;
+        $this->assertSame(['Cash on personal pickup', 'Card payment online', null], [$english('cash', 'name'), $english('stripe_card', 'name'), $english('cash_on_delivery', 'name')]);
+        $this->assertStringContainsString('courier', $english('cash_on_delivery', 'description'));
+        $this->assertSame(['Our store', 'You pick up the order in person at our store. Free of charge.'], [ShopShippingMethod::sole()->textIn('name', 'en'), ShopShippingMethod::sole()->textIn('description', 'en')]);
     }
 }

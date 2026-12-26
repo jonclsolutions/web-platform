@@ -96,12 +96,12 @@ class ShopSettingTest extends TestCase
     public function test_public_status_and_settings(): void
     {
         $this->getJson('/api/shop/public/status')->assertExactJson(['data' => ['is_shop_active' => true, 'maintenance_message' => null, 'show_footer_copyright' => true, 'accessibility_statement' => false]]);
-        $this->getJson('/api/shop/public/settings')->assertExactJson(['data' => ['is_shop_active' => true, 'maintenance_message' => null, 'currencies' => ['EUR'], 'max_per_item' => null, 'vat_payer' => true, 'coupons' => true]]);
+        $this->getJson('/api/shop/public/settings')->assertExactJson(['data' => ['is_shop_active' => true, 'maintenance_message' => null, 'currencies' => ['EUR'], 'max_per_item' => null, 'vat_payer' => true, 'coupons' => true, 'favorites' => false, 'cart_reminders' => false, 'invoices_by_email' => false]]);
 
         $settings = ShopSiteSetting::create(['is_shop_active' => false, 'maintenance_message' => 'Inventory']);
 
         $this->getJson('/api/shop/public/status')->assertExactJson(['data' => ['is_shop_active' => false, 'maintenance_message' => 'Inventory', 'show_footer_copyright' => true, 'accessibility_statement' => false]]);
-        $this->getJson('/api/shop/public/settings')->assertExactJson(['data' => ['is_shop_active' => false, 'maintenance_message' => 'Inventory', 'currencies' => ['EUR'], 'max_per_item' => null, 'vat_payer' => true, 'coupons' => true]]);
+        $this->getJson('/api/shop/public/settings')->assertExactJson(['data' => ['is_shop_active' => false, 'maintenance_message' => 'Inventory', 'currencies' => ['EUR'], 'max_per_item' => null, 'vat_payer' => true, 'coupons' => true, 'favorites' => false, 'cart_reminders' => false, 'invoices_by_email' => false]]);
 
         $settings->update(['is_shop_active' => true]);
         $this->getJson('/api/shop/public/status')->assertJsonPath('data.maintenance_message', null);

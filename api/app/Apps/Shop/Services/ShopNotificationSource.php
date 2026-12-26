@@ -27,6 +27,7 @@ use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Shop\Models\ShopWithdrawal;
 use App\Apps\Shop\Support\OrderDocuments;
 use App\Apps\Shop\Support\ShopLanguage;
+use App\Apps\Shop\Support\InvoiceSettings;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Apps\Shop\Support\Currencies;
 use App\Http\Controllers\Api\TranslationController;
@@ -80,6 +81,10 @@ final class ShopNotificationSource implements NotificationSource
         // Nobody can order without the published terms and privacy policy.
         if ($context->can('shop-orders-view')) {
             $kinds[] = $context->attention('shop_orders_blocked', '/admin/core/edit-legal', OrderDocuments::arePublished() ? 0 : 1);
+        }
+        // Invoices are switched on, but nothing can be issued: the shop would find out only from the customers.
+        if ($context->can('shop-invoices-view')) {
+            $kinds[] = $context->attention('shop_invoices_blocked', '/admin/shop/invoices', InvoiceSettings::current()->isBlocked() ? 1 : 0);
         }
         if ($context->can('shop-orders-update')) {
             $settings = ShopSiteSetting::first();

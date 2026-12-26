@@ -504,7 +504,7 @@
               <label for="product-stock">{{ t('label_stock_pcs') }}</label>
               <input id="product-stock" type="number" [(ngModel)]="editingProduct.stock_quantity" name="stock_quantity" min="0" step="1">
               @if (editingProduct.id) {
-                <p class="form-hint">{{ t(places.length ? 'hint_stock_places' : 'hint_stock_change') }}</p>
+                <p class="form-hint">{{ stockHint }}</p>
               }
             </div>
           }
@@ -676,7 +676,7 @@
               <input [id]="'variant-stock-' + i" type="number" [(ngModel)]="variant.stock_quantity" placeholder="0" min="0" step="1"
                 [disabled]="!!variant._delete">
               @if (variant.id) {
-                <p class="form-hint">{{ t(places.length ? 'hint_stock_places' : 'hint_stock_change') }}</p>
+                <p class="form-hint">{{ stockHint }}</p>
               }
             </div>
             <div class="form-group">
@@ -769,7 +769,7 @@
                   <label [for]="'product-image-file-' + i">{{ t('label_file') }}</label>
                   <input [id]="'product-image-file-' + i" type="file" [accept]="imageAccept" (change)="onFileSelected($event, i)"
                     [disabled]="image._delete" class="file-input">
-                  <p class="form-hint">{{ i18n.getValue(imageFiles.busy ? 'shop-image.shrinking' : 'shop-image.hint') }}</p>
+                  <p class="form-hint">{{ i18n.getValue(imageFiles.busy ? 'image-files.shrinking' : 'image-files.hint') }}</p>
                 </div>
                 <div class="form-row-2">
                   <div class="form-group">
@@ -836,7 +836,7 @@
                 <label [for]="'product-vimage-file-' + i">{{ t('label_file') }}</label>
                 <input [id]="'product-vimage-file-' + i" type="file" [accept]="imageAccept" (change)="onVariantImageFileSelected($event, i)"
                   [disabled]="image._delete" class="file-input">
-                <p class="form-hint">{{ i18n.getValue(imageFiles.busy ? 'shop-image.shrinking' : 'shop-image.hint') }}</p>
+                <p class="form-hint">{{ i18n.getValue(imageFiles.busy ? 'image-files.shrinking' : 'image-files.hint') }}</p>
               </div>
               <div class="form-row-2">
                 <div class="form-group">
@@ -875,4 +875,12 @@
 
 @if (editedAttribute) {
   <app-attribute-modal [attribute]="editedAttribute === 'new' ? null : editedAttribute" (closed)="attributeClosed($event)" />
+}
+
+@if (showTransfer) {
+  <app-product-transfer-modal (changed)="refreshData()" (closed)="showTransfer = false" />
+}
+
+@if (extrasOf; as product) {
+  <app-product-extras-modal [product]="product" (closed)="extrasOf = null" />
 }

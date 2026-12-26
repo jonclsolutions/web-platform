@@ -54,6 +54,14 @@ export const SHOP_PUBLIC_ROUTES: Routes = [
         canActivate: [shopMaintenanceGuard],
         loadComponent: () => import('./cart/cart.component').then(m => m.CartComponent)
       },
+      // Only the goods of this browser - nothing for search engines.
+      {
+        path: 'favorites',
+        title: 'shop.favorites',
+        data: { [SEO_NOINDEX_DATA]: true },
+        canActivate: [shopMaintenanceGuard],
+        loadComponent: () => import('./favorites/favorites.component').then(m => m.FavoritesComponent)
+      },
       {
         path: 'checkout',
         title: 'shop.checkout',

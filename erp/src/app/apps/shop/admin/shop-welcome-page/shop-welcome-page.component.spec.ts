@@ -44,22 +44,22 @@ describe('ShopWelcomePageComponent', () => {
   });
 
   /**
-   * @description With all permissions all 21 cards are shown, in menu order.
+   * @description With all permissions all 24 cards are shown, in menu order.
    * @input  granted 'all'
-   * @output 21 links, first '/admin/shop/kind', last '/admin/shop/logs'
+   * @output 24 links, first '/admin/shop/kind', last '/admin/shop/logs'
    */
   it('shows every card to a user with all permissions', async () => {
     await setup('all');
     const links = cardLinks();
-    expect(links.length).toBe(21);
+    expect(links.length).toBe(24);
     expect(links[0]).toBe('/admin/shop/kind');
-    expect(links[20]).toBe('/admin/shop/logs');
+    expect(links[23]).toBe('/admin/shop/logs');
   });
 
   /**
    * @description Pages the e-shop has switched off have no card.
    * @input suppliers and coupons off.
-   * @output 19 links without them.
+   * @output 22 links without them.
    */
   it('leaves out the cards of switched-off parts', async () => {
     ctx = createAdminTestContext({ granted: 'all' });
@@ -67,7 +67,7 @@ describe('ShopWelcomePageComponent', () => {
     await TestBed.configureTestingModule({ imports: [ShopWelcomePageComponent], providers: ctx.providers }).compileComponents();
     fixture = TestBed.createComponent(ShopWelcomePageComponent);
     fixture.detectChanges();
-    expect(cardLinks().length).toBe(19);
+    expect(cardLinks().length).toBe(22);
     expect(cardLinks()).not.toContain('/admin/shop/suppliers');
   });
 

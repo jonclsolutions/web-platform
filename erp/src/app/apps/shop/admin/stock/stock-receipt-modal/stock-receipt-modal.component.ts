@@ -78,6 +78,8 @@ export class StockReceiptModalComponent implements OnInit {
   readonly i18n = inject(AdminLocalizationService);
   /** Whether the person sees the purchase prices. */
   private readonly mayCosts = inject(PermissionService).hasPermission('shop-costs-view');
+  /** Goods may be moved also from the places the account does not work in. */
+  readonly movesAnywhere = inject(PermissionService).hasPermission('shop-stock-transfers');
   private readonly dataHandler = inject(DataHandler);
   private readonly warehouses = inject(ShopWarehousesService);
   private readonly alert = inject(AlertDialogService);
@@ -111,9 +113,15 @@ export class StockReceiptModalComponent implements OnInit {
     return this.mode === 'transfer' && this.fromId === this.warehouseId;
   }
 
-  /** @description Goods of the picker for a typed text; of a transfer with the pieces in the place they are taken from. */
+  /** @description Which goods are offered: of a transfer the ones in the place they are taken from, of a receipt all. */
+  private get offer(): string {
+    const place = this.mode === 'transfer' ? this.fromId : this.warehouseId;
+    return `&purpose=${this.mode}${place ? `&warehouse_id=${place}` : ''}`;
+  }
+
+  /** @description Goods of the picker for a typed text with the pieces in the place. */
   readonly searchGoods = (text: string): Observable<ReceiptGoods[]> =>
-    this.dataHandler.getInBackground<StockItem[]>(`shop/stock?per_page=${OFFERED}&search=${encodeURIComponent(text)}${this.fromId ? `&warehouse_id=${this.fromId}` : ''}`)
+    this.dataHandler.getInBackground<StockItem[]>(`shop/stock?per_page=${OFFERED}${this.offer}&search=${encodeURIComponent(text)}`)
       .pipe(map(items => items.map(item => ({ item, label: this.labelOf(item), note: this.t('picker_pieces').replace('{pieces}', String(item.available)) }))));
 
   /** @description Name of the goods with the code. */
@@ -143,12 +151,13 @@ export class StockReceiptModalComponent implements OnInit {
 
   /** @description A read code is looked up once; the next reading of it needs no request. */
   scan(code: string): void {
-    const known = this.codes.get(code);
+    const key = `${this.fromId ?? ''}:${code}`; // another place has other goods
+    const known = this.codes.get(key);
     if (known !== undefined) { this.addScanned(code, known); return; }
-    this.dataHandler.getInBackground<StockItem[]>(`shop/stock?per_page=2&code=${encodeURIComponent(code)}`).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.dataHandler.getInBackground<StockItem[]>(`shop/stock?per_page=2${this.offer}&code=${encodeURIComponent(code)}`).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: items => {
         const item = findByCode(items, code);
-        this.codes.set(code, item);
+        this.codes.set(key, item);
         this.addScanned(code, item);
       },
       error: () => this.addScanned(code, null),

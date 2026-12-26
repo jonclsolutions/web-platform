@@ -1,0 +1,192 @@
+/*
+    @file: reports.component.css
+    @path: /src/app/apps/shop/admin/reports/reports.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page of the overviews of the goods: the choice, the sums and the table, which turns into cards on a phone.
+    @dependencies: admin/shared-styles/theme.css (tokens)
+*/
+
+.reports {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 1080px;
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  font-family: var(--ff);
+  color: var(--text);
+}
+
+.reports-hint,
+.reports-warning,
+.reports-empty {
+  margin: 0;
+  max-width: 720px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.reports-hint {
+  color: var(--text-muted);
+}
+
+.reports-warning {
+  padding: 10px 14px;
+  border: 1px solid var(--color-amber-600);
+  border-radius: 10px;
+}
+
+.reports-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.reports-choice label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.reports-choice input,
+.reports-choice select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.reports-sums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+}
+
+.reports-sums div {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.reports-sums dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.reports-sums dd {
+  margin: 4px 0 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.reports-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.reports-table th,
+.reports-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.reports-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.reports-table thead th {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.reports-table tbody th {
+  font-weight: 600;
+}
+
+.reports-table td {
+  white-space: nowrap;
+}
+
+.reports-table span {
+  display: block;
+  font-family: inherit;
+  font-weight: 400;
+}
+
+.reports-table th span {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.reports-loss {
+  color: var(--color-rose-600);
+}
+
+.reports-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 640px) {
+  .reports-table,
+  .reports-table tbody,
+  .reports-table tr,
+  .reports-table tbody th {
+    display: block;
+  }
+
+  .reports-table thead {
+    display: none;
+  }
+
+  .reports-table tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .reports-table tbody th,
+  .reports-table td {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .reports-table td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 12px;
+  }
+
+  .reports-table td::before {
+    content: attr(data-label);
+    margin-right: auto;
+    color: var(--text-muted);
+  }
+}

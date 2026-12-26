@@ -6,7 +6,7 @@
  * @created 2026
  * @description The admin pages of the help topics (`data.help` of the admin routes): which page
  *   of the administration a page of the manual describes - the manual offers "Otevřít stránku v
- *   administraci". Collected from the admin routes by AdminRoutingModule (ADMIN_HELP_PAGES), so
+ *   administraci". Collected from the admin routes by loadAdmin() (ADMIN_HELP_PAGES), so
  *   the manual never imports the routes itself (no import cycle).
  * @dependencies Angular Router (Routes), core-pages.ts (a switched-off core page is left out).
  */
@@ -29,7 +29,7 @@ export interface AdminHelpPage {
   permission: string | null;
 }
 
-/** The admin pages of the help topics (provided by AdminRoutingModule; empty elsewhere). */
+/** The admin pages of the help topics (provided by loadAdmin(); empty elsewhere). */
 export const ADMIN_HELP_PAGES = new InjectionToken<readonly AdminHelpPage[]>('ADMIN_HELP_PAGES', {
   factory: () => [],
 });
@@ -37,7 +37,7 @@ export const ADMIN_HELP_PAGES = new InjectionToken<readonly AdminHelpPage[]>('AD
 /**
  * @description Collects the admin pages with a help topic: the children of the module routes
  *   (`core`, every application) below the layout route of the admin.
- * @param routes ADMIN_ROUTES.
+ * @param routes adminRoutes() of admin-routing.module.ts.
  * @returns Pages in route order; a path with a parameter (`:id`), without a help topic or of a
  *   switched-off core page is left out.
  */

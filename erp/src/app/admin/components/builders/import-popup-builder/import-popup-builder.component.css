@@ -35,7 +35,7 @@
 }
 .import-format-label { font-size: 0.88rem; font-weight: 700; color: var(--color-zinc-900); }
 .import-format-desc { font-size: 0.72rem; color: var(--color-zinc-500); margin-top: 1px; }
-.import-format-ext { font-size: 0.68rem; font-weight: 600; color: var(--color-zinc-400); flex-shrink: 0; }
+.import-format-ext { font-size: 0.68rem; font-weight: 600; color: var(--color-zinc-500); flex-shrink: 0; }
 
 .import-body {
   display: flex;
@@ -199,7 +199,7 @@
 .import-enum-hints-title {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-dim, var(--color-zinc-400));
+  color: var(--text-dim, var(--color-zinc-500));
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }

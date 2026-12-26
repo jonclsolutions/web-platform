@@ -37,7 +37,34 @@ final class ShopFeatures
     /** @description More warehouses and stores; without it all goods are in the main one. */
     public const WAREHOUSES = 'warehouses';
 
-    /** @var array<string, array<int, string>> Feature => its admin pages. */
+    /** @description Invoices issued by the e-shop; without them the documents are made in another program. */
+    public const INVOICES = 'invoices';
+
+    /** @description Export and import of the goods in a table. */
+    public const TRANSFERS = 'transfers';
+
+    /** @description Overviews of the goods: best-selling, idle, value of the stock. */
+    public const REPORTS = 'reports';
+
+    /** @description Goods offered with other goods. */
+    public const RELATED = 'related';
+
+    /** @description Table of parameters of the goods. */
+    public const PARAMETERS = 'parameters';
+
+    /** @description Files for the customers at the goods (instructions, data sheets). */
+    public const DOWNLOADS = 'downloads';
+
+    /** @description Reviews of the goods written by the buyers. */
+    public const REVIEWS = 'reviews';
+
+    /** @description Favourite goods, kept in the browser of the visitor. */
+    public const FAVORITES = 'favorites';
+
+    /** @description Reminder of an unfinished purchase for who asked for it. */
+    public const CART_REMINDERS = 'cart-reminders';
+
+    /** @var array<string, array<int, string>> Feature => its admin pages; a part without a page of its own has its key, for the forms and the endpoints. */
     public const PAGES = [
         self::VARIANTS      => ['attributes'],
         self::SUPPLIERS     => ['suppliers', 'purchase-orders'],
@@ -45,19 +72,28 @@ final class ShopFeatures
         self::MANUFACTURERS => ['manufacturers'],
         self::COUPONS       => ['coupons'],
         self::WAREHOUSES    => ['warehouses'],
+        self::INVOICES      => ['invoices'],
+        self::TRANSFERS     => ['transfers'],
+        self::REPORTS       => ['reports'],
+        self::RELATED       => ['related'],
+        self::PARAMETERS    => ['parameters'],
+        self::DOWNLOADS     => ['downloads'],
+        self::REVIEWS       => ['reviews'],
+        self::FAVORITES     => ['favorites'],
+        self::CART_REMINDERS => ['cart-reminders'],
     ];
 
     /** @var array<string, string> Feature => the one it cannot be without. */
     public const NEEDS = [self::WAREHOUSES => self::STOCK];
 
     /** @var array<int, string> Off until somebody chooses the kind of the e-shop. */
-    public const OFF_AT_FIRST = [self::WAREHOUSES];
+    public const OFF_AT_FIRST = [self::WAREHOUSES, self::TRANSFERS, self::REPORTS, self::RELATED, self::PARAMETERS, self::DOWNLOADS, self::REVIEWS, self::FAVORITES, self::CART_REMINDERS];
 
     /** @var array<string, array<int, string>> Kind of the e-shop => what it has on; the administrator may change every part. */
     public const PRESETS = [
-        'maker'    => [self::VARIANTS],
-        'retailer' => [self::VARIANTS, self::SUPPLIERS, self::STOCK, self::MANUFACTURERS, self::COUPONS],
-        'company'  => [self::VARIANTS, self::SUPPLIERS, self::STOCK, self::MANUFACTURERS, self::COUPONS, self::WAREHOUSES],
+        'maker'    => [self::VARIANTS, self::INVOICES],
+        'retailer' => [self::VARIANTS, self::SUPPLIERS, self::STOCK, self::MANUFACTURERS, self::COUPONS, self::INVOICES, self::TRANSFERS, self::REPORTS, self::RELATED, self::PARAMETERS, self::DOWNLOADS, self::REVIEWS, self::FAVORITES],
+        'company'  => [self::VARIANTS, self::SUPPLIERS, self::STOCK, self::MANUFACTURERS, self::COUPONS, self::WAREHOUSES, self::INVOICES, self::TRANSFERS, self::REPORTS, self::RELATED, self::PARAMETERS, self::DOWNLOADS, self::REVIEWS, self::FAVORITES],
     ];
 
     /**

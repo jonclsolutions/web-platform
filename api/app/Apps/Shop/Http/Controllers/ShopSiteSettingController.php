@@ -25,6 +25,7 @@ use App\Apps\Shop\Services\SalesAbroad;
 use App\Apps\Shop\Services\UnpaidOrders;
 use App\Apps\Shop\Support\CountryVat;
 use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Support\InvoiceSettings;
 use App\Apps\Shop\Support\Refusal;
 use App\Apps\Shop\Support\ShopFeatures;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
@@ -97,6 +98,11 @@ class ShopSiteSettingController extends Controller
             // Whether the prices are with VAT, and whether there is a field for a discount code.
             'vat_payer'           => (bool) ($settings->is_vat_payer ?? true),
             'coupons'             => ShopFeatures::on(ShopFeatures::COUPONS),
+            'favorites'           => ShopFeatures::on(ShopFeatures::FAVORITES),
+            // The checkout offers a reminder of an unfinished purchase.
+            'cart_reminders'      => ShopFeatures::on(ShopFeatures::CART_REMINDERS),
+            // The customer gets the invoice by e-mail (the checkout says so).
+            'invoices_by_email'   => ($invoices = new InvoiceSettings($settings))->isAutomatic() && $invoices->sends(),
         ]);
     }
 
@@ -119,13 +125,14 @@ class ShopSiteSettingController extends Controller
             'sales_abroad'         => SalesAbroad::overview(),
             'max_per_item'         => ShopSiteSetting::first()?->max_per_item,
             'new_order_email'      => ShopSiteSetting::first()?->new_order_email,
+            'low_stock_email'      => ShopSiteSetting::first()?->low_stock_email,
         ]);
     }
 
     /**
      * @description Saves the settings of the sale. Prices already filled in for a currency that is switched off stay
      *   stored; orders keep their currency.
-     * @param Request $request {currencies (at least one), default_currency (one of them), oss_enabled?, vat_rates? (CountryVat::rules()), max_per_item?: null = no limit, new_order_email?: null = no e-mail}.
+     * @param Request $request {currencies (at least one), default_currency (one of them), oss_enabled?, vat_rates? (CountryVat::rules()), max_per_item?: null = no limit, new_order_email?, low_stock_email?: null = no e-mail}.
      * @return JsonResponse 200 showSales() | 422.
      */
     public function updateSales(Request $request): JsonResponse
@@ -138,6 +145,7 @@ class ShopSiteSettingController extends Controller
             'oss_enabled'      => ['sometimes', 'boolean', Rule::when(!(ShopSiteSetting::first()->is_vat_payer ?? true), 'declined')],
             'max_per_item'     => 'sometimes|nullable|integer|min:1|max:10000',
             'new_order_email'  => 'sometimes|nullable|email|max:150',
+            'low_stock_email'  => 'sometimes|nullable|email|max:150',
             ...CountryVat::rules('vat_rates'),
         ]);
         $settings = ShopSiteSetting::first() ?? new ShopSiteSetting(['is_shop_active' => true]);

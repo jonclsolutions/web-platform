@@ -54,7 +54,7 @@
   margin: 8px 0 0;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--text-dim, var(--color-zinc-400));
+  color: var(--text-dim, var(--color-zinc-500));
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -81,7 +81,7 @@
 .dac-action--warn { color: var(--color-rose-700); }
 .dac-action--error { color: var(--color-amber-700); }
 .dac-desc, .dac-meta { font-size: 0.8rem; color: var(--text-muted, var(--color-zinc-500)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dac-meta { display: flex; gap: 6px; color: var(--text-dim, var(--color-zinc-400)); }
+.dac-meta { display: flex; gap: 6px; color: var(--text-dim, var(--color-zinc-500)); }
 .dac-time { font-size: 0.8rem; font-weight: 600; color: var(--text-muted, var(--color-zinc-500)); font-variant-numeric: tabular-nums; }
 
 /*

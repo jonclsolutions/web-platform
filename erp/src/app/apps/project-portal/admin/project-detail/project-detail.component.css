@@ -450,7 +450,7 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.pd-cp-description--empty { font-style: italic; color: var(--color-zinc-400); }
+.pd-cp-description--empty { font-style: italic; color: var(--color-zinc-500); }
 
 .pd-cp-controls { display: flex; align-items: center; gap: 6px; }
 .pd-cp-action { flex-shrink: 0; width: 30px; height: 30px; }

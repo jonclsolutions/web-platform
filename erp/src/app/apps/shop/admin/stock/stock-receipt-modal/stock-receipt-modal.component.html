@@ -11,7 +11,7 @@
   <form id="stock-receipt-form" (ngSubmit)="save()">
     @if (mode === 'transfer') {
       <div class="form-row-2">
-        <app-warehouse-select fieldId="transfer-from" [label]="t('label_from')" [(value)]="fromId" />
+        <app-warehouse-select fieldId="transfer-from" [everywhere]="movesAnywhere" [label]="t('label_from')" [(value)]="fromId" />
         <app-warehouse-select fieldId="transfer-to" [everywhere]="true" [label]="t('label_to')" [(value)]="warehouseId" />
       </div>
       @if (samePlace) { <p class="stock-hint stock-hint--error" role="alert">{{ t('error_same_place') }}</p> }

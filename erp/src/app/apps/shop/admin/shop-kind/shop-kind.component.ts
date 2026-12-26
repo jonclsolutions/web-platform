@@ -40,6 +40,13 @@ export interface ShopKind {
   vat_payer: boolean;
 }
 
+/** Headings of the list of the parts; a part that is in none of them is shown with the last one. */
+const GROUPS: Record<string, string[]> = {
+  goods: ['variants', 'manufacturers', 'parameters', 'downloads', 'related', 'transfers'],
+  stock: ['stock', 'warehouses', 'suppliers', 'reports'],
+  sale: ['coupons', 'invoices', 'reviews', 'favorites', 'cart-reminders']
+};
+
 /** Endpoint of the page. */
 export const SHOP_KIND_URL = 'shop/settings/kind';
 
@@ -69,6 +76,13 @@ export class ShopKindComponent implements OnInit {
   readonly saving = signal(false);
   /** Names of the ready kinds. */
   readonly presetNames = computed(() => Object.keys(this.kind()?.presets ?? {}));
+  /** The parts under their headings. */
+  readonly groups = computed(() => {
+    const features = this.kind()?.features ?? [];
+    const names = Object.keys(GROUPS);
+    const groupOf = (key: string) => names.find(name => GROUPS[name].includes(key)) ?? names[names.length - 1];
+    return names.map(name => ({ name, features: features.filter(feature => groupOf(feature.key) === name).sort((a, b) => GROUPS[name].indexOf(a.key) - GROUPS[name].indexOf(b.key)) })).filter(group => group.features.length);
+  });
   /** The ready kind the chosen parts are the same as, null = a choice of one's own. */
   readonly chosenPreset = computed(() => {
     const kind = this.kind();

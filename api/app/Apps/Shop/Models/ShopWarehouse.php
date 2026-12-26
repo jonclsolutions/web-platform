@@ -97,6 +97,17 @@ class ShopWarehouse extends Model
             ->contains(fn (string $table) => DB::table($table)->where('warehouse_id', $this->id)->exists()) || ShopOrder::withTrashed()->where('pickup_warehouse_id', $this->id)->exists();
     }
 
+    /**
+     * @description Whether some account is limited to this place and to no other open one.
+     * @return bool
+     */
+    public function isOnlyPlaceOfSomebody(): bool
+    {
+        return DB::table('shop_warehouse_users as u')->where('u.warehouse_id', $this->id)
+            ->whereNotExists(fn ($other) => $other->selectRaw('1')->from('shop_warehouse_users as o')->join('shop_warehouses as w', 'w.id', '=', 'o.warehouse_id')
+                ->whereColumn('o.user_id', 'u.user_id')->where('o.warehouse_id', '<>', $this->id)->whereNull('w.deleted_at'))->exists();
+    }
+
     /** @description Accounts that take care only of the places they are in. */
     public function users(): BelongsToMany
     {

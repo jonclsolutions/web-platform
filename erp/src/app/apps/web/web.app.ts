@@ -9,7 +9,6 @@
  */
 
 import type { AppManifest } from '../app-manifest';
-import { WEB_ADMIN_ROUTES } from './admin/web-admin.routes';
 import { WEB_PUBLIC_FALLBACK_ROUTES, WEB_PUBLIC_ROUTES, WEB_PUBLIC_AREA } from './public/web-public.routes';
 
 export const WEB_APP: AppManifest = {
@@ -59,7 +58,7 @@ export const WEB_APP: AppManifest = {
   logsPage: 'logs',
   // the window "Jazyky" of the texts of the web (which central languages the website offers)
   languagesPage: 'edit-website',
-  adminRoutes: WEB_ADMIN_ROUTES,
+  adminRoutes: () => import('./admin/web-admin.routes').then(m => m.WEB_ADMIN_ROUTES),
   publicArea: WEB_PUBLIC_AREA,
   publicRoutes: WEB_PUBLIC_ROUTES,
   publicFallbackRoutes: WEB_PUBLIC_FALLBACK_ROUTES,

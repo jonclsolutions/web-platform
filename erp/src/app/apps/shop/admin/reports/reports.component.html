@@ -1,0 +1,100 @@
+<!--
+    @file: reports.component.html
+    @path: /src/app/apps/shop/admin/reports/reports.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page of the overviews of the goods: tabs, the choice of the period, the sums and the table (cards on a phone).
+    @dependencies: reports.component.ts, PageHeaderComponent, RowButtonBuilderComponent
+-->
+<app-page-header [title]="t('page_title')" [subtitle]="t('page_subtitle')" />
+
+<app-row-button-builder kind="tabs" [stretch]="true" [items]="tabs" [active]="kind()" [ariaLabel]="t('page_title')" (selected)="open($any($event))" />
+
+<section class="reports">
+  <p class="reports-hint">{{ t('hint_' + kind()) }}</p>
+
+  @switch (kind()) {
+    @case ('best') {
+      <form class="reports-choice" (ngSubmit)="load()">
+        <button type="button" class="am-btn am-btn--secondary" (click)="choose(0)">{{ t('this_month') }}</button>
+        <button type="button" class="am-btn am-btn--secondary" (click)="choose(-1)">{{ t('last_month') }}</button>
+        <label>{{ t('from') }}<input type="date" name="from" required [(ngModel)]="period.from"></label>
+        <label>{{ t('to') }}<input type="date" name="to" required [min]="period.from" [(ngModel)]="period.to"></label>
+        <button type="submit" class="am-btn am-btn--primary" [disabled]="!valid">{{ t('show') }}</button>
+      </form>
+    }
+    @case ('idle') {
+      <div class="reports-choice">
+        <label>{{ t('days') }}
+          <select name="days" [(ngModel)]="days" (ngModelChange)="load()">
+            @for (option of idleDays; track option) { <option [ngValue]="option">{{ t('days_' + option) }}</option> }
+          </select>
+        </label>
+      </div>
+    }
+    @case ('value') {
+      @if (total(); as sum) {
+        <dl class="reports-sums">
+          <div><dt>{{ t('sum_pieces') }}</dt><dd>{{ number(sum.pieces) }}</dd></div>
+          <div><dt>{{ t('sum_value') }}</dt><dd>{{ money(sum.value) }}</dd></div>
+          <div><dt>{{ t('sum_sale') }}</dt><dd>{{ money(sum.sale_value) }}</dd></div>
+        </dl>
+        @if (sum.without_cost) { <p class="reports-warning">{{ t('without_cost').replace('{count}', '' + sum.without_cost) }}</p> }
+      }
+    }
+  }
+
+  @if (failed()) {
+    <p class="reports-warning" role="alert">{{ t('load_failed') }}</p>
+  } @else if (rows() === null) {
+    <p class="reports-hint" role="status">{{ t('loading') }}</p>
+  } @else if (!rows()!.length) {
+    <p class="reports-empty" role="status">{{ t('empty_' + kind()) }}</p>
+  } @else {
+    <table class="reports-table">
+      <caption class="reports-hidden">{{ t('tab_' + kind()) }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t('col_goods') }}</th>
+          <th scope="col">{{ t('col_pieces_' + kind()) }}</th>
+          @if (kind() === 'best') { <th scope="col">{{ t('col_revenue') }}</th> }
+          @if (kind() === 'idle') {
+            <th scope="col">{{ t('col_last_sold') }}</th>
+            @if (seesCosts) { <th scope="col">{{ t('col_value') }}</th> }
+          }
+          @if (kind() === 'value') {
+            <th scope="col">{{ t('col_cost') }}</th>
+            <th scope="col">{{ t('col_price') }}</th>
+            <th scope="col">{{ t('col_margin') }}</th>
+            <th scope="col">{{ t('col_value') }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of shown(); track $index) {
+          <tr>
+            <th scope="row">{{ row.name }}@if (row.variant) { <span>{{ row.variant }}</span> }</th>
+            <td [attr.data-label]="t('col_pieces_' + kind())">{{ number(row.pieces) }}</td>
+            @if (kind() === 'best') {
+              <td [attr.data-label]="t('col_revenue')">@for (amount of revenue(row); track amount) { <span>{{ amount }}</span> }</td>
+            }
+            @if (kind() === 'idle') {
+              <td [attr.data-label]="t('col_last_sold')">{{ day(row.last_sold) }}</td>
+              @if (seesCosts) { <td [attr.data-label]="t('col_value')">{{ money(row.value) }}</td> }
+            }
+            @if (kind() === 'value') {
+              <td [attr.data-label]="t('col_cost')">{{ money(row.cost) }}</td>
+              <td [attr.data-label]="t('col_price')">{{ money(row.price) }}</td>
+              <td [attr.data-label]="t('col_margin')" [class.reports-loss]="(row.margin ?? 0) < 0">{{ margin(row) }}</td>
+              <td [attr.data-label]="t('col_value')">{{ money(row.value) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (rows()!.length > limit()) {
+      <button type="button" class="am-btn am-btn--secondary" (click)="more()">{{ t('more').replace('{count}', '' + (rows()!.length - limit())) }}</button>
+    }
+  }
+</section>

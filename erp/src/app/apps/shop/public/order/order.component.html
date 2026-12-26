@@ -147,6 +147,23 @@
       </dl>
     </section>
 
+    @if (o.invoices?.length) {
+      <section class="card">
+        <h2>{{ t?.invoices_heading }}</h2>
+        <ul class="invoices">
+          @for (invoice of o.invoices; track invoice.id) {
+            <li>
+              <span>{{ invoice.title }} <strong>{{ invoice.number }}</strong>, {{ day(invoice.issued_on) }}</span>
+              <button type="button" class="btn-text" [disabled]="loadingInvoice() !== null" [attr.aria-label]="t?.invoice_download + ' ' + invoice.number" (click)="downloadInvoice(invoice)">{{ t?.invoice_download }}</button>
+            </li>
+          }
+        </ul>
+        @if (invoiceFailed()) { <p class="notice" role="alert">{{ t?.invoice_failed }}</p> }
+      </section>
+    }
+
+    @if (o.reviews?.length) { <app-order-reviews [number]="number" [key]="key" [goods]="o.reviews!" (changed)="order.set($event)" /> }
+
     <section class="card">
       <h2>{{ t?.delivery_heading }}</h2>
       <p>{{ o.shipping_method }}</p>

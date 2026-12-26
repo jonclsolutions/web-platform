@@ -1,0 +1,102 @@
+<!--
+    @file: invoice-settings-modal.component.html
+    @path: /src/app/apps/shop/admin/invoices/invoice-settings-modal/invoice-settings-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window with the settings of the invoices: automatic or by hand, when, sending, numbers, what is printed, exchange rates.
+    @dependencies: invoice-settings-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal asksUnsaved #frame size="md" [heading]="t('settings_heading')" [closeDisabled]="saving()" (dismissed)="closed.emit()">
+  @if (answer(); as a) {
+    <form id="invoice-settings-form" class="invoice-settings" (ngSubmit)="save()">
+      @if (a.missing.length) {
+        <div class="invoice-missing" role="note">
+          @if (missingInProfile(a); as missing) { <p>{{ t('missing_text') }} {{ missing }}. <a routerLink="/admin/core/settings">{{ t('missing_link') }}</a></p> }
+          @if (a.missing.includes('register')) { <p>{{ t('missing_register') }}</p> }
+        </div>
+      }
+
+      <fieldset [disabled]="!invoices.canUpdate">
+        <legend>{{ t('issue_title') }}</legend>
+        <label class="receipt-check"><input type="checkbox" name="auto" [(ngModel)]="a.settings.auto"> {{ t('auto_label') }}</label>
+        <p class="stock-hint">{{ t('auto_hint') }}</p>
+        @for (timing of timings(a); track timing) {
+          <label class="invoice-choice">
+            <input type="radio" name="timing" [value]="timing" [(ngModel)]="a.settings.timing">
+            <span><strong>{{ timingText(a, timing) }}@if (timing === null) { <span class="invoice-tag">{{ t('recommended') }}</span> }</strong>{{ timingText(a, timing, '_text') }}</span>
+          </label>
+        }
+        <label class="receipt-check"><input type="checkbox" name="send" [(ngModel)]="a.settings.send"> {{ t('send_label') }}</label>
+      </fieldset>
+
+      <fieldset [disabled]="!invoices.canUpdate">
+        <legend>{{ t('print_title') }}</legend>
+        <div class="form-group">
+          <label for="invoice-register">{{ t('register_label') }}</label>
+          <input id="invoice-register" type="text" name="register" maxlength="300" autocomplete="off" aria-describedby="invoice-register-hint" [(ngModel)]="a.settings.register">
+          <p id="invoice-register-hint" class="stock-hint">{{ t('register_hint') }}</p>
+        </div>
+        <div class="invoice-pair">
+          <div class="form-group">
+            <label for="invoice-due">{{ t('due_label') }}</label>
+            <input id="invoice-due" type="number" name="due_days" min="0" max="365" step="1" required [(ngModel)]="a.settings.due_days">
+          </div>
+          <div class="form-group">
+            <label for="invoice-by">{{ t('issued_by_label') }}</label>
+            <input id="invoice-by" type="text" name="issued_by" maxlength="100" autocomplete="off" [(ngModel)]="a.settings.issued_by">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="invoice-note">{{ t('note_label') }}</label>
+          <textarea id="invoice-note" name="note" rows="2" maxlength="1000" [(ngModel)]="a.settings.note"></textarea>
+        </div>
+        <label class="receipt-check"><input type="checkbox" name="show_logo" [(ngModel)]="a.settings.show_logo"> {{ t('logo_label') }}</label>
+      </fieldset>
+
+      <fieldset [disabled]="!invoices.canUpdate">
+        <legend>{{ t('numbers_title') }}</legend>
+        <p class="stock-hint">{{ t('numbers_hint') }}</p>
+        @for (kind of shownKinds(a); track kind) {
+          <div class="invoice-series">
+            <strong>{{ t('kind_' + kind) }}</strong>
+            <div class="invoice-pair">
+              <div class="form-group">
+                <label [for]="'invoice-prefix-' + kind">{{ t('prefix_label') }}</label>
+                <input [id]="'invoice-prefix-' + kind" type="text" [name]="'prefix_' + kind" maxlength="10" required autocomplete="off" [(ngModel)]="a.settings.prefixes[kind]" [attr.aria-invalid]="!prefixesValid(a)">
+              </div>
+              <div class="form-group">
+                <label [for]="'invoice-next-' + kind">{{ t('next_label') }}</label>
+                <input [id]="'invoice-next-' + kind" type="number" [name]="'next_' + kind" min="1" max="99999999" step="1" required [(ngModel)]="a.next[kind]">
+              </div>
+            </div>
+            <p class="stock-hint">{{ t('example_label') }} {{ example(a, kind) }}</p>
+          </div>
+        }
+        @if (!prefixesValid(a)) { <p class="stock-hint stock-hint--error" role="alert">{{ t('prefix_error') }}</p> }
+        <div class="form-group">
+          <label for="invoice-digits">{{ t('digits_label') }}</label>
+          <input id="invoice-digits" type="number" name="digits" min="3" max="8" step="1" required [(ngModel)]="a.settings.digits">
+        </div>
+      </fieldset>
+
+      @if (a.rates.length) {
+        <fieldset>
+          <legend>{{ t('rates_title') }}</legend>
+          <p class="stock-hint">{{ t('rates_hint') }}</p>
+          @for (rate of a.rates; track rate.currency) { <p class="invoice-rate">{{ t('rate_label').replace('{currency}', rate.currency) }}: {{ rateText(rate) }}</p> }
+        </fieldset>
+      }
+      <p class="stock-hint">{{ t('settings_note') }}</p>
+    </form>
+  } @else {
+    <p class="stock-hint" role="status">{{ i18n.getValue('shared.loading') }}</p>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" (click)="invoices.downloadSample()">{{ t('sample_button') }}</button>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving()" (click)="frame.requestClose()">{{ i18n.getValue(invoices.canUpdate ? 'shared.cancel' : 'shared.close') }}</button>
+    @if (invoices.canUpdate) {
+      <button type="submit" form="invoice-settings-form" class="am-btn am-btn--primary" [disabled]="saving() || !answer()">{{ i18n.getValue('shared.save') }}</button>
+    }
+  </ng-container>
+</app-admin-modal>

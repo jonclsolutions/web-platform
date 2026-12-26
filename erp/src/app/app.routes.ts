@@ -9,7 +9,7 @@
  *   the lazy-loaded admin, then the public catch-all routes of the applications.
  * @dependencies
  * - APPS (apps.registry.ts): publicRoutes / publicFallbackRoutes of every application.
- * - AdminRoutingModule: Loads the protected administrative section.
+ * - loadAdmin (admin-routing.module.ts): the protected administrative section with the admin routes of the applications.
  * @note `title` values are page keys for PageTitleStrategy, not display texts. Without any
  *   application with a catch-all route an unknown URL leads to the admin (its 404 page).
  */
@@ -46,7 +46,7 @@ export const routes: Routes = [
       import('./admin/auth/activate-account/activate-account.component')
         .then(m => m.ActivateAccountComponent)
   },
-  { path: 'admin', title: 'admin.panel', loadChildren: () => import('./admin/admin-routing.module').then(m => m.AdminRoutingModule) },
+  { path: 'admin', title: 'admin.panel', loadChildren: () => import('./admin/admin-routing.module').then(m => m.loadAdmin()) },
 
   // --- CATCH-ALL ROUTES OF THE APPLICATIONS (e.g. the 404 of the public web) - MUST STAY LAST ---
   ...APPS.flatMap(app => app.publicFallbackRoutes ?? []),

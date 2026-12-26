@@ -13,6 +13,7 @@
 
 namespace App\Apps\Shop;
 
+use App\Apps\Shop\Console\CartRemindersCommand;
 use App\Apps\Shop\Console\DemoShopDataCommand;
 use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Services\ShopDashboardSource;
@@ -33,6 +34,8 @@ use App\Apps\Shop\Support\ShopFeatures;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Apps\Shop\Database\Seeders\ShopBaseDataSeeder;
 use App\Apps\Shop\Console\ConvertImagesCommand;
+use App\Apps\Shop\Console\InvoicesCommand;
+use App\Apps\Shop\Console\LowStockCommand;
 use App\Apps\Shop\Console\SyncPaymentsCommand;
 use App\Apps\Shop\Console\UnpaidOrdersCommand;
 use Illuminate\Console\Scheduling\Schedule;
@@ -45,7 +48,9 @@ use App\Apps\Shop\Models\ShopManufacturer;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopOrderItem;
 use App\Apps\Shop\Models\ShopPaymentMethod;
+use App\Apps\Shop\Models\ShopProductFile;
 use App\Apps\Shop\Models\ShopProductImage;
+use App\Apps\Shop\Models\ShopProductParameter;
 use App\Apps\Shop\Models\ShopProductPrice;
 use App\Apps\Shop\Models\ShopProductVariant;
 use App\Apps\Shop\Models\ShopShippingMethod;
@@ -90,7 +95,7 @@ final class ShopApp extends AppManifest
     /** @description See AppManifest::commands(). */
     public function commands(): array
     {
-        return [UnpaidOrdersCommand::class, SyncPaymentsCommand::class, ConvertImagesCommand::class, DemoShopDataCommand::class];
+        return [UnpaidOrdersCommand::class, SyncPaymentsCommand::class, InvoicesCommand::class, LowStockCommand::class, CartRemindersCommand::class, ConvertImagesCommand::class, DemoShopDataCommand::class];
     }
 
     /**
@@ -108,6 +113,21 @@ final class ShopApp extends AppManifest
             ->everyTenMinutes()
             ->withoutOverlapping()
             ->runInBackground();
+        // Documents that did not go with an e-mail about the order, or could not be issued at once.
+        $schedule->command(InvoicesCommand::class)
+            ->everyFiveMinutes()
+            ->withoutOverlapping()
+            ->runInBackground();
+        // Goods that are running out, for the morning; nothing is sent until the shop fills in an address.
+        $schedule->command(LowStockCommand::class)
+            ->dailyAt('7:00')
+            ->withoutOverlapping()
+            ->runInBackground();
+        // Reminders of unfinished purchases the customers asked for.
+        $schedule->command(CartRemindersCommand::class)
+            ->everyThirtyMinutes()
+            ->withoutOverlapping()
+            ->runInBackground();
         // Photos stored before the conversion existed; nothing to do once all are converted.
         $schedule->command(ConvertImagesCommand::class)
             ->dailyAt('3:40')
@@ -122,8 +142,8 @@ final class ShopApp extends AppManifest
     }
 
     /**
-     * @description See AppManifest::historyModels() - products (with their variants, prices and
-     *   images), orders (with their items), customers, categories, attributes, manufacturers, warehouses, suppliers, coupons, shipping and
+     * @description See AppManifest::historyModels() - products (with their variants, prices,
+     *   images, parameters and files), orders (with their items), customers, categories, attributes, manufacturers, warehouses, suppliers, coupons, shipping and
      *   payment methods (issue #82).
      * @return array<string, HistoryType>
      */
@@ -134,6 +154,8 @@ final class ShopApp extends AppManifest
             'shop_product_variant' => HistoryType::part(ShopProductVariant::class),
             'shop_product_price'   => HistoryType::part(ShopProductPrice::class, ['cost_price_eur' => PurchasePrices::PERMISSION]),
             'shop_product_image'   => HistoryType::part(ShopProductImage::class),
+            'shop_product_parameter' => HistoryType::part(ShopProductParameter::class),
+            'shop_product_file'    => HistoryType::part(ShopProductFile::class),
             'shop_order'           => HistoryType::record(ShopOrder::class, 'shop-orders-view'),
             'shop_order_item'      => HistoryType::part(ShopOrderItem::class),
             'shop_customer'        => HistoryType::record(ShopCustomer::class, 'shop-customers-view'),
@@ -227,7 +249,7 @@ final class ShopApp extends AppManifest
     public function languageDeleted(string $code): void
     {
         ShopOrderEmailTemplate::forget(strtolower($code));
-        foreach ([ShopProduct::class, ShopProductVariant::class, ShopAttribute::class, ShopAttributeValue::class, ShopCategory::class, ShopShippingMethod::class, ShopPaymentMethod::class] as $model) {
+        foreach ([ShopProduct::class, ShopProductVariant::class, ShopProductParameter::class, ShopProductFile::class, ShopAttribute::class, ShopAttributeValue::class, ShopCategory::class, ShopShippingMethod::class, ShopPaymentMethod::class] as $model) {
             $model::forgetLanguage(strtolower($code));
         }
     }

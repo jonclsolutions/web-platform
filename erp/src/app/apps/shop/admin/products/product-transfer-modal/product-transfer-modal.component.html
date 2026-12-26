@@ -1,0 +1,80 @@
+<!--
+    @file: product-transfer-modal.component.html
+    @path: /src/app/apps/shop/admin/products/product-transfer-modal/product-transfer-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Import and export of the goods: download and upload, what would change, what was done.
+    @dependencies: product-transfer-modal.component.ts, AdminModalComponent
+-->
+<app-admin-modal #frame size="md" [heading]="t('heading')" [closeDisabled]="busy()" (dismissed)="closed.emit()">
+  @if (result(); as done) {
+    <p class="transfer-text" role="status">{{ text('done_text', $any(done)) }}</p>
+  } @else if (check(); as c) {
+    <div class="transfer">
+      <dl class="transfer-counts">
+        <div><dt>{{ t('count_update') }}</dt><dd>{{ c.counts.update }}</dd></div>
+        <div><dt>{{ t('count_create') }}</dt><dd>{{ c.counts.create }}</dd></div>
+        <div><dt>{{ t('count_same') }}</dt><dd>{{ c.counts.same }}</dd></div>
+        <div [class.transfer-bad]="c.counts.error"><dt>{{ t('count_error') }}</dt><dd>{{ c.counts.error }}</dd></div>
+      </dl>
+      @if (c.ignored.length) { <p class="stock-hint">{{ text('ignored_text', { columns: c.ignored.join(', ') }) }}</p> }
+      @if (c.wrong.length) {
+        <section>
+          <h3>{{ t('wrong_title') }}</h3>
+          <p class="stock-hint">{{ t('wrong_text') }}</p>
+          <ul class="transfer-rows">
+            @for (row of c.wrong; track row.row) {
+              <li><strong>{{ text('row_label', { row: row.row }) }}@if (row.name) {: {{ row.name }}}</strong>
+                @for (problem of row.problems; track problem.field) { <span>{{ field(problem.field) }}: {{ t('problem_' + problem.code) }}</span> }</li>
+            }
+          </ul>
+          @if (c.counts.error > c.wrong.length) { <p class="stock-hint">{{ text('more_text', { count: c.counts.error - c.wrong.length }) }}</p> }
+        </section>
+      }
+      @if (c.changed.length) {
+        <section>
+          <h3>{{ t('changed_title') }}</h3>
+          <ul class="transfer-rows">
+            @for (row of c.changed; track row.row) {
+              <li><strong>{{ row.name }}@if (row.action === 'create') { <span class="transfer-tag">{{ t('tag_new') }}</span> }</strong>
+                @for (change of row.changes; track change.field) { <span>{{ field(change.field) }}: @if (row.action === 'update') { {{ value(change.from) }} → }{{ value(change.to) }}</span> }</li>
+            }
+          </ul>
+          @if (c.counts.create + c.counts.update > c.changed.length) { <p class="stock-hint">{{ text('more_text', { count: c.counts.create + c.counts.update - c.changed.length }) }}</p> }
+        </section>
+      } @else {
+        <p class="transfer-text">{{ t('nothing_text') }}</p>
+      }
+    </div>
+  } @else {
+    <div class="transfer">
+      <section>
+        <h3>{{ t('export_title') }}</h3>
+        <p class="stock-hint">{{ t('export_text') }}</p>
+        <button type="button" class="am-btn am-btn--secondary" [disabled]="busy()" (click)="download()">{{ t('export_button') }}</button>
+      </section>
+      @if (canImport) {
+        <section>
+          <h3>{{ t('import_title') }}</h3>
+          <p class="stock-hint">{{ t('import_text') }}</p>
+          <label class="transfer-file">
+            <span>{{ t('import_label') }}</span>
+            <input type="file" accept=".csv,text/csv" [disabled]="busy()" (change)="choose($event)">
+          </label>
+        </section>
+      }
+    </div>
+  }
+  <p class="stock-hint" role="status">@if (busy()) { {{ t('busy_text') }} }</p>
+  <ng-container modal-footer>
+    @if (result()) {
+      <button type="button" class="am-btn am-btn--primary" (click)="closed.emit()">{{ i18n.getValue('shared.close') }}</button>
+    } @else if (check(); as c) {
+      <button type="button" class="am-btn am-btn--secondary" [disabled]="busy()" (click)="check.set(null)">{{ t('back_button') }}</button>
+      <button type="button" class="am-btn am-btn--primary" [disabled]="busy() || !(c.counts.create + c.counts.update)" (click)="confirm()">{{ text('confirm_button', { count: c.counts.create + c.counts.update }) }}</button>
+    } @else {
+      <button type="button" class="am-btn am-btn--secondary" [disabled]="busy()" (click)="closed.emit()">{{ i18n.getValue('shared.close') }}</button>
+    }
+  </ng-container>
+</app-admin-modal>

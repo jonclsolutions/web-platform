@@ -29,6 +29,12 @@ export class CurrencyService {
   readonly withVat = signal(true);
   /** The e-shop has discount coupons. */
   readonly coupons = signal(true);
+  /** The customer gets the invoice by e-mail. */
+  readonly invoicesByEmail = signal(false);
+  /** The e-shop uses favourite goods. */
+  readonly favorites = signal(false);
+  /** The checkout offers a reminder of an unfinished purchase. */
+  readonly cartReminders = signal(false);
   /** Choice of the visitor (null = none, the API uses the default one). */
   readonly chosen = signal<string | null>(CurrencyService.stored());
   /** Currency the prices are in (null until the offer is known and nothing was chosen). */
@@ -38,7 +44,7 @@ export class CurrencyService {
   load(): void {
     if (this.loaded) return;
     this.loaded = true;
-    this.api.get<{ currencies?: string[]; max_per_item?: number | null; vat_payer?: boolean; coupons?: boolean }>('shop/public/settings').subscribe({
+    this.api.get<{ currencies?: string[]; max_per_item?: number | null; vat_payer?: boolean; coupons?: boolean; invoices_by_email?: boolean; favorites?: boolean; cart_reminders?: boolean }>('shop/public/settings').subscribe({
       next: answer => {
         const offered = answer?.currencies ?? [];
         if (this.chosen() && !offered.includes(this.chosen()!)) this.remember(null);
@@ -46,6 +52,9 @@ export class CurrencyService {
         this.maxPerItem.set(answer?.max_per_item ?? null);
         this.withVat.set(answer?.vat_payer ?? true);
         this.coupons.set(answer?.coupons ?? true);
+        this.invoicesByEmail.set(answer?.invoices_by_email ?? false);
+        this.favorites.set(answer?.favorites ?? false);
+        this.cartReminders.set(answer?.cart_reminders ?? false);
       },
       error: error => {
         this.loaded = false;

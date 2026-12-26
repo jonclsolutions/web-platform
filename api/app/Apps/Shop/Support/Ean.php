@@ -103,7 +103,7 @@ final class Ean
      * @param int|null $productId Goods that may have it.
      * @return bool
      */
-    private static function isTaken(string $code, ?int $productId): bool
+    public static function isTaken(string $code, ?int $productId): bool
     {
         return ShopProduct::where('ean', $code)->whereKeyNot($productId ?? 0)->exists()
             || ShopProductVariant::where('ean', $code)->where('product_id', '!=', $productId ?? 0)->whereHas('product')->exists();

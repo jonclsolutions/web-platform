@@ -95,7 +95,7 @@ text-align: center;
 width: 48px !important;
 padding: 8px 2px;
 font-size: 0.68rem;
-color: var(--color-zinc-400);
+color: var(--color-zinc-500);
 white-space: nowrap;
 }
 
@@ -179,7 +179,7 @@ td a:hover {
 border-bottom-color: var(--color-zinc-900);
 }
 .no-data-msg {
-color: var(--color-zinc-400);
+color: var(--color-zinc-500);
 padding: 28px !important;
 text-align: center;
 }
@@ -359,7 +359,7 @@ color: var(--text, var(--color-zinc-900));
 .table-card-date {
 flex-shrink: 0;
 font-size: 0.74rem;
-color: var(--text-dim, var(--color-zinc-400));
+color: var(--text-dim, var(--color-zinc-500));
 font-variant-numeric: tabular-nums;
 white-space: nowrap;
 }
@@ -389,7 +389,7 @@ font-size: 0.8rem;
 color: var(--text-muted, var(--color-zinc-500));
 }
 
-.table-card-meta-label { color: var(--text-dim, var(--color-zinc-400)); }
+.table-card-meta-label { color: var(--text-dim, var(--color-zinc-500)); }
 
 /* Window of a deleted record (trash on a phone): its values as label / value rows. */
 .trash-record {
@@ -408,7 +408,7 @@ align-items: baseline;
 
 .trash-record-row dt {
 font-size: 0.78rem;
-color: var(--text-dim, var(--color-zinc-400));
+color: var(--text-dim, var(--color-zinc-500));
 }
 
 .trash-record-row dd {
@@ -424,7 +424,7 @@ margin: 0;
 padding: 24px 12px;
 text-align: center;
 font-size: 0.85rem;
-color: var(--text-dim, var(--color-zinc-400));
+color: var(--text-dim, var(--color-zinc-500));
 }
 
 /*
@@ -467,7 +467,7 @@ padding: 0;
 border-radius: 999px;
 border: 1px solid transparent;
 background: transparent;
-color: var(--text-dim, var(--color-zinc-400));
+color: var(--text-dim, var(--color-zinc-500));
 cursor: pointer;
 transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
@@ -535,7 +535,7 @@ transform: rotate(180deg);
 
 .table-last-updated {
 font-size: 0.78rem;
-color: var(--text-dim, var(--color-zinc-400));
+color: var(--text-dim, var(--color-zinc-500));
 margin-left: 4px;
 white-space: nowrap;
 }

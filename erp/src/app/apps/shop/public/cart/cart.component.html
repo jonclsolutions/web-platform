@@ -10,6 +10,8 @@
 <div class="product-detail-container">
   <h1 class="cart-title">{{ t?.title }}</h1>
 
+  @if (linkNotice(); as notice) { <p class="cart-removed" role="status">{{ t?.['reminder_' + notice] }}</p> }
+
   @if (removed(); as gone) {
     <p class="cart-removed" role="status">
       <span>{{ t?.removed_text?.replace('{name}', gone.item.product_name) }}</span>

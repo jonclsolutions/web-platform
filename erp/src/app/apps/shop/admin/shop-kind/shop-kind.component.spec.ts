@@ -101,4 +101,16 @@ describe('ShopKindComponent', () => {
     create(throwError(() => new Error('500')));
     expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('shop-kind.load_failed');
   });
+
+  /**
+   * @description The parts are under their headings; one without a place in them does not get lost.
+   * @input Variants, suppliers, coupons and an unknown part.
+   * @output Three headings; the unknown one is with the last.
+   */
+  it('groups the parts', () => {
+    create(of({ ...stored(), features: [...stored().features, { key: 'new-part', on: false, uses: 0 }] }));
+    expect(page.groups().map(group => [group.name, group.features.map(feature => feature.key)])).toEqual([['goods', ['variants']], ['stock', ['suppliers']], ['sale', ['new-part', 'coupons']]]);
+    expect(fixture.nativeElement.querySelectorAll('h3.kind-group').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.kind-feature').length).toBe(4);
+  });
 });

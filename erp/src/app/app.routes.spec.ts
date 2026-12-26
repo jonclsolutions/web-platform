@@ -152,7 +152,7 @@ describe('app routes', () => {
    * @description Every lazy route of the table loads its component / module (catches a broken
    *   import path, e.g. after the 404 page moved to public/not-found).
    * @input Every loadComponent / loadChildren of the table (nested included).
-   * @output Each resolves to a defined class.
+   * @output Each resolves to a defined class, the admin to its routes.
    */
   it('loads every lazy page', async () => {
     requiresApps('web', 'shop', 'project-portal');
@@ -165,7 +165,8 @@ describe('app routes', () => {
     collect(routes);
     expect(loaders.length).toBeGreaterThan(20);
     for (const load of loaders) {
-      expect(typeof await load()).toBe('function');
+      const loaded = await load();
+      expect(typeof loaded === 'function' || Array.isArray(loaded)).toBeTrue();
     }
   });
 });

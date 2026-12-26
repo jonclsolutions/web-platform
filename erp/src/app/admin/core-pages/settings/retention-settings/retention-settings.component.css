@@ -53,7 +53,7 @@
 .rs-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rs-row-title { font-size: 0.88rem; font-weight: 600; color: var(--color-zinc-900); }
 .rs-row-hint { font-size: 0.78rem; color: var(--color-zinc-500); }
-.rs-row-last { font-size: 0.74rem; color: var(--color-zinc-400); }
+.rs-row-last { font-size: 0.74rem; color: var(--color-zinc-500); }
 .rs-row-value { flex-shrink: 0; }
 
 .rs-select {

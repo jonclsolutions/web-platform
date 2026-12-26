@@ -16,6 +16,7 @@ namespace App\Apps\Shop\Mail;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopShipment;
 use App\Apps\Shop\Models\ShopShipmentItem;
+use App\Apps\Shop\Services\InvoiceDelivery;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Support\Mail\CompanyContactInfo;
 use Illuminate\Bus\Queueable;
@@ -36,12 +37,14 @@ class ShopOrderProgress extends Mailable
      * @param string $kind Prefix of the texts: paid, shipped, shipped_part, ready, cancellation, refunded.
      * @param float|null $refund Returned amount (refunded), null = the whole order.
      * @param ShopShipment|null $parcel Parcel of an order sent in more parts, null = the whole order.
+     * @param array<int, int> $invoices Ids of the documents that go with it.
      */
     public function __construct(
         public ShopOrder $order,
         public string $kind,
         public ?float $refund = null,
-        public ?ShopShipment $parcel = null
+        public ?ShopShipment $parcel = null,
+        public array $invoices = []
     ) {}
 
     /**
@@ -94,12 +97,12 @@ class ShopOrderProgress extends Mailable
     }
 
     /**
-     * @description No attachments.
-     * @return array
+     * @description The documents of the order as PDF.
+     * @return array<int, \Illuminate\Mail\Mailables\Attachment>
      */
     public function attachments(): array
     {
-        return [];
+        return InvoiceDelivery::attachments($this->invoices);
     }
 
     /**

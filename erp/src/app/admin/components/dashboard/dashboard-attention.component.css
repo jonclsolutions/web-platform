@@ -88,7 +88,7 @@
 .dat-item:hover { transform: translateY(-1px); }
 .dat-item:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
 .dat-count { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.dat-arrow { margin-left: auto; color: var(--text-dim, var(--color-zinc-400)); }
+.dat-arrow { margin-left: auto; color: var(--text-dim, var(--color-zinc-500)); }
 
 .dat-item--danger { border-color: var(--color-rose-200); background: var(--color-rose-50); }
 .dat-item--danger .dat-count { color: var(--color-rose-700); }

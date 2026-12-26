@@ -15,6 +15,8 @@
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { FavoriteButtonComponent } from '../../favorite-button/favorite-button.component';
+import { RatingStarsComponent } from '../../rating-stars/rating-stars.component';
 import { unitPrice } from '../../unit-price';
 import { BasePublicComponent } from '../../../../../../public/base-public.component';
 
@@ -26,7 +28,7 @@ import { BasePublicComponent } from '../../../../../../public/base-public.compon
 @Component({
   selector: 'app-product-builder',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, RatingStarsComponent, FavoriteButtonComponent],
   templateUrl: './product-builder.component.html',
   styleUrls: ['../../../shared-styles/theme.css', './product-builder.component.css'],
 })
@@ -35,6 +37,12 @@ export class ProductBuilderComponent extends BasePublicComponent {
 
   /** The product data object containing metadata, prices, and image arrays */
   @Input() product: any;
+
+  /** @description Average of the reviews ("4,6"). */
+  get average(): string {
+    const language = this.localizationService.getCurrentLanguage();
+    return new Intl.NumberFormat(language === 'cz' ? 'cs-CZ' : language).format(this.product?.reviews?.average ?? 0);
+  }
 
   /**
    * @description Address of the product detail (route `shop/products/:slugOrId`; the language

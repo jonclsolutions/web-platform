@@ -57,7 +57,7 @@ describe('SalesSettingsComponent', () => {
 
   /**
    * @description Saving sends the settings, says so and loads the currencies of the forms again.
-   * @input CZK added, at most 5 pieces, the address for new orders, save().
+   * @input CZK added, at most 5 pieces, the address for new orders and for goods running out, save().
    * @output PUT shop/settings/sales; success message; shop/settings/currencies loaded.
    */
   it('saves the settings', () => {
@@ -66,8 +66,9 @@ describe('SalesSettingsComponent', () => {
     page.toggle('CZK');
     page.settings()!.max_per_item = 5;
     page.settings()!.new_order_email = ' orders@example.com ';
+    page.settings()!.low_stock_email = ' stock@example.com ';
     page.save();
-    expect(data.put).toHaveBeenCalledOnceWith('shop/settings/sales', { currencies: ['EUR', 'CZK'], default_currency: 'EUR', oss_enabled: false, vat_rates: vat.vat_rates, max_per_item: 5, new_order_email: 'orders@example.com' });
+    expect(data.put).toHaveBeenCalledOnceWith('shop/settings/sales', { currencies: ['EUR', 'CZK'], default_currency: 'EUR', oss_enabled: false, vat_rates: vat.vat_rates, max_per_item: 5, new_order_email: 'orders@example.com', low_stock_email: 'stock@example.com' });
     expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'shop-sales-settings.saved_message', 'success');
     expect(data.getInBackground).toHaveBeenCalledWith('shop/settings/currencies');
   });

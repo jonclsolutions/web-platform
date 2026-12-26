@@ -202,6 +202,8 @@ export class TableBuilderComponent implements OnDestroy, OnChanges {
   @Output() openImagesModal = new EventEmitter<any>();
   @Output() openVariantsModal = new EventEmitter<any>();
   @Output() customerOrdersOpened = new EventEmitter<any>();
+  /** Row action the table does not know - the page runs it itself. */
+  @Output() customActionTriggered = new EventEmitter<{ item: any; action: string }>();
   /** Row action 'anonymize' (GDPR erasure that keeps the orders, shop customers - finding #22). */
   @Output() anonymizeRequested = new EventEmitter<any>();
   /** Row action 'export_personal_data' (GDPR access request). */
@@ -625,7 +627,8 @@ get importEnumHints(): ImportEnumHint[] {
           case 'anonymize': this.anonymizeRequested.emit(item); break;
           case 'export_personal_data': this.personalDataExportRequested.emit(item); break;
           case 'merge': this.mergeRequested.emit(item); break;
-          default: console.warn('Unknown action type:', buttonAction);
+          // Actions only one page has (e.g. the PDF of an invoice).
+          default: this.customActionTriggered.emit({ item, action: buttonAction });
         }
         this.cd.markForCheck();
       } finally {

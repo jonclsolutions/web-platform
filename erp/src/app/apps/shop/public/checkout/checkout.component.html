@@ -97,6 +97,8 @@
               </div>
             </div>
 
+            <app-checkout-reminder [email]="formData.email" />
+
             <!-- Buying on a company (U-03): the company name and IČO are required then, DIČ optional. -->
             <label class="terms-checkbox-label company-toggle">
               <input type="checkbox" class="terms-checkbox" [(ngModel)]="formData.isCompany" name="isCompany" (change)="toggleCompany()">
@@ -477,6 +479,7 @@
               <strong>{{ formatPrice(q.totals.final_amount) }}</strong>
             </p>
           }
+          @if (invoicesByEmail() && t?.invoice_note) { <p class="invoice-note">{{ t.invoice_note }}</p> }
           <!-- The label must say that the order obliges to pay (§ 1826a of the Czech Civil Code, Directive 2011/83/EU Art. 8(2)). -->
           <button
             type="button"

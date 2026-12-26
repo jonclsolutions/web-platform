@@ -12,7 +12,6 @@
  */
 
 import type { AppManifest } from '../app-manifest';
-import { JS_SERVERS_ADMIN_ROUTES } from './admin/js-servers-admin.routes';
 
 export const JS_SERVERS_APP: AppManifest = {
   id: 'js-servers',
@@ -40,5 +39,5 @@ export const JS_SERVERS_APP: AppManifest = {
     },
   ],
   logsPage: 'logs',
-  adminRoutes: JS_SERVERS_ADMIN_ROUTES,
+  adminRoutes: () => import('./admin/js-servers-admin.routes').then(m => m.JS_SERVERS_ADMIN_ROUTES),
 };

@@ -17,7 +17,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { KnowledgeBaseEditorComponent } from './knowledge-base-editor.component';
-import { REFERENCE_IMAGE_MAX_BYTES } from '../references-editor/references-editor.component';
+import { IMAGE_FILE_MAX_BYTES } from '../../../../../../core/services/image-files.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../../../../testing/admin-test-helpers';
 
 describe('KnowledgeBaseEditorComponent', () => {
@@ -137,33 +137,36 @@ describe('KnowledgeBaseEditorComponent', () => {
 
   /**
    * @description The image of a saved block: uploaded at once (FormData `image`), refused in the
-   *   browser when not JPG / PNG / WebP (e.g. a video) or too big, removed at once; never for the
+   *   browser when not JPG / PNG / WebP (e.g. a video) or too big and not to be shrunk, removed at once; never for the
    *   introduction or a new block; it does not make the editor dirty.
    * @input Upload a WebP to block 5; an MP4; a GIF; a too big PNG; upload to the introduction;
    *   remove the image of block 2; open a new block.
-   * @output upload('web/knowledge-base/5/image') once, URL of the answer; 3 warnings; no upload for
+   * @output upload('web/knowledge-base/5/image') once, URL of the answer; 2 warnings and a question; no upload for
    *   the introduction; delete('web/knowledge-base/2/image'), URL null; not dirty; the new block
    *   shows the "save first" hint and no file input.
    */
-  it('uploads and removes the image of a saved block', () => {
+  it('uploads and removes the image of a saved block', async () => {
     const [intro, emails, security] = component.entries;
     (ctx.dataHandler as any).upload.and.returnValue(of({ image: 'knowledge-base/5-new.webp' }));
-    component.onImageSelected(emails, fileEvent(new File(['x'], 'a.webp', { type: 'image/webp' })));
+    await component.onImageSelected(emails, fileEvent(new File(['x'], 'a.webp', { type: 'image/webp' })));
     const [url, form] = (ctx.dataHandler as any).upload.calls.mostRecent().args;
     expect(url).toBe('web/knowledge-base/5/image');
     expect((form as FormData).get('image')).toEqual(jasmine.any(File));
     expect(component.imageUrl(emails)).toBe('/storage/knowledge-base/5-new.webp');
 
-    component.onImageSelected(emails, fileEvent(new File(['x'], 'clip.mp4', { type: 'video/mp4' })));
-    component.onImageSelected(emails, fileEvent(new File(['x'], 'a.gif', { type: 'image/gif' })));
+    await component.onImageSelected(emails, fileEvent(new File(['x'], 'clip.mp4', { type: 'video/mp4' })));
+    await component.onImageSelected(emails, fileEvent(new File(['x'], 'a.gif', { type: 'image/gif' })));
+    ctx.confirm.open.and.returnValue(Promise.resolve(false)); // the large one is not to be shrunk
     const big = new File(['x'], 'b.png', { type: 'image/png' });
-    Object.defineProperty(big, 'size', { value: REFERENCE_IMAGE_MAX_BYTES + 1 });
-    component.onImageSelected(emails, fileEvent(big));
-    component.onImageSelected(intro, fileEvent(new File(['x'], 'a.png', { type: 'image/png' })));
+    Object.defineProperty(big, 'size', { value: IMAGE_FILE_MAX_BYTES + 1 });
+    await component.onImageSelected(emails, fileEvent(big));
+    await component.onImageSelected(intro, fileEvent(new File(['x'], 'a.png', { type: 'image/png' })));
     expect((ctx.dataHandler as any).upload).toHaveBeenCalledTimes(1);
     expect((ctx.alert.open as jasmine.Spy).calls.allArgs().map(args => args[1])).toEqual([
-      'web-content-editor.kb_image_error_type', 'web-content-editor.kb_image_error_type', 'web-content-editor.kb_image_error_size',
+      'image-files.type_message', 'image-files.type_message',
     ]);
+    expect(ctx.confirm.open).toHaveBeenCalledTimes(1);
+    expect(component.imageBusy).toBeNull();
 
     (ctx.dataHandler as any).delete.and.returnValue(of({ image: null }));
     component.removeImage(security);
@@ -183,7 +186,7 @@ describe('KnowledgeBaseEditorComponent', () => {
    * @input Only the view permission; expand a block; try an upload.
    * @output no save / add buttons, no file input; the introduction heading readonly; no upload.
    */
-  it('is read-only without the update permission', () => {
+  it('is read-only without the update permission', async () => {
     fixture.destroy();
     ctx.permissions.granted = new Set(['web-edit-website-view']);
     create();
@@ -195,7 +198,7 @@ describe('KnowledgeBaseEditorComponent', () => {
     expect(el.querySelector('.ce-add-btn')).toBeNull();
     expect(el.querySelector('input[type=file]')).toBeNull();
     expect((el.querySelector('.ce-card-body > .ce-subentry input.ce-input') as HTMLInputElement).readOnly).toBeTrue();
-    component.onImageSelected(component.entries[2], fileEvent(new File(['x'], 'a.png', { type: 'image/png' })));
+    await component.onImageSelected(component.entries[2], fileEvent(new File(['x'], 'a.png', { type: 'image/png' })));
     expect((ctx.dataHandler as any).upload).not.toHaveBeenCalled();
   });
 });

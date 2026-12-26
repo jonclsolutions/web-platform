@@ -58,7 +58,7 @@ class ShopKindTest extends TestCase
     /**
      * @description The page: what is on, the ready kinds, permissions, input.
      * @input Nothing stored; a maker; an unknown part; a user who may only view; without a permission.
-     * @output Everything on but the warehouses; saved, logged and answered; 422; 403 ×2.
+     * @output Everything on but the parts that start off; saved, logged and answered; 422; 403 ×2.
      */
     public function test_page(): void
     {
@@ -66,7 +66,7 @@ class ShopKindTest extends TestCase
         $this->signIn($this->userWith(self::ALL));
         $json = $this->getJson(self::URL)->assertOk()->assertJsonPath('data.vat_payer', true)->json('data');
         $this->assertSame(array_keys(ShopFeatures::PAGES), array_column($json['features'], 'key'));
-        $this->assertSame(['warehouses'], array_values(array_column(array_filter($json['features'], fn ($part) => !$part['on']), 'key')));
+        $this->assertSame(ShopFeatures::OFF_AT_FIRST, array_values(array_column(array_filter($json['features'], fn ($part) => !$part['on']), 'key')));
         foreach ($json['presets'] as $parts) {
             $this->assertSame([], array_diff($parts, array_keys(ShopFeatures::PAGES)));
         }

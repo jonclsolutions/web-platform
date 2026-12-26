@@ -1,0 +1,39 @@
+<!--
+    @file: invoice-export-modal.component.html
+    @path: /src/app/apps/shop/admin/invoices/invoice-export-modal/invoice-export-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of the export for the accountant: the period and what to put in.
+    @dependencies: invoice-export-modal.component.ts, AdminModalComponent, invoice-settings-modal.component.css (choices, pairs)
+-->
+<app-admin-modal #frame size="sm" [heading]="t('export_heading')" [closeDisabled]="running()" (dismissed)="closed.emit()">
+  <form id="invoice-export-form" class="invoice-settings" (ngSubmit)="save()">
+    <p class="stock-hint">{{ t('export_text') }}</p>
+    <div class="invoice-months">
+      <button type="button" class="am-btn am-btn--secondary" (click)="choose(-1)">{{ t('export_last_month') }}</button>
+      <button type="button" class="am-btn am-btn--secondary" (click)="choose(0)">{{ t('export_this_month') }}</button>
+    </div>
+    <div class="invoice-pair">
+      <div class="form-group">
+        <label for="export-from">{{ t('export_from') }}</label>
+        <input id="export-from" type="date" name="from" required [(ngModel)]="period.from">
+      </div>
+      <div class="form-group">
+        <label for="export-to">{{ t('export_to') }}</label>
+        <input id="export-to" type="date" name="to" required [min]="period.from" [(ngModel)]="period.to">
+      </div>
+    </div>
+    @for (choice of contents; track choice) {
+      <label class="invoice-choice">
+        <input type="radio" name="content" [value]="choice" [(ngModel)]="content">
+        <span><strong>{{ t('export_' + choice) }}</strong>{{ t('export_' + choice + '_text') }}</span>
+      </label>
+    }
+    <p class="stock-hint" role="status">@if (running()) { {{ t('export_running') }} }</p>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="running()" (click)="frame.requestClose()">{{ i18n.getValue('shared.cancel') }}</button>
+    <button type="submit" form="invoice-export-form" class="am-btn am-btn--primary" [disabled]="running() || !valid">{{ t('export_button') }}</button>
+  </ng-container>
+</app-admin-modal>

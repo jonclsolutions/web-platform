@@ -23,7 +23,7 @@
   --accent: var(--color-zinc-900);
   --text: var(--color-zinc-900);
   --text-muted: var(--color-zinc-500);
-  --text-dim: var(--color-zinc-400);
+  --text-dim: var(--color-zinc-500);
   --success: var(--color-emerald-600);
   --success-dim: var(--color-emerald-50);
   --ff: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;

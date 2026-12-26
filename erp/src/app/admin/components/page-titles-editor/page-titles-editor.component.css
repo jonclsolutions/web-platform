@@ -262,7 +262,7 @@
 .pt-row-path {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -297,7 +297,7 @@
   color: var(--color-zinc-600);
 }
 
-.pt-input::placeholder { color: var(--color-zinc-400); }
+.pt-input::placeholder { color: var(--color-zinc-500); }
 
 .pt-counter {
   position: absolute;
@@ -306,7 +306,7 @@
   transform: translateY(-50%);
   font-size: 0.7rem;
   font-weight: 600;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }

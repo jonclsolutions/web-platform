@@ -106,7 +106,7 @@ class Project extends Model
 
     public function threads(): HasMany
     {
-        return $this->hasMany(ProjectThread::class, 'project_id')->orderByDesc('last_message_at');
+        return $this->hasMany(ProjectThread::class, 'project_id')->orderByDesc('last_message_at')->orderByDesc('id');
     }
 
     /**

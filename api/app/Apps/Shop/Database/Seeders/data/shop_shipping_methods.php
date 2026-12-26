@@ -15,6 +15,7 @@ return [
     [
         'code' => 'local_pickup', 'name' => 'Osobní odběr na prodejně',
         'description' => 'Objednávku si vyzvednete osobně na naší prodejně. Zdarma.',
+        'translations' => ['name' => ['en' => 'Personal pickup at the store'], 'description' => ['en' => 'You pick up the order in person at our store. Free of charge.']],
         'shipping_type' => 'store', 'base_price' => 0, 'free_shipping_threshold' => null, 'max_weight' => null,
         'requires_pickup_point' => false, 'is_active' => true, 'sort_order' => 1,
     ],

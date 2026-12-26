@@ -11,6 +11,7 @@
 namespace App\Apps\Shop\Http\Controllers;
 
 use App\Apps\Shop\Models\ShopWarehouse;
+use App\Apps\Shop\Services\CartReminders;
 use App\Apps\Shop\Services\OrderStock;
 use App\Apps\Shop\Services\PickupStores;
 use App\Http\Controllers\Controller;
@@ -315,6 +316,7 @@ class ShopCheckoutController extends Controller
                     ...ShopOrderItem::namesOf($product, $variant, $language),
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
+                    'regular_price' => ShopOrderItem::regularPriceOf($product, $variant, $currency, $line['unit_price']),
                     'total_price' => $line['total'],
                     'vat_rate' => $line['vat_rate'],
                     'discount_amount' => $discounts[$i],
@@ -325,6 +327,7 @@ class ShopCheckoutController extends Controller
             DB::commit();
 
             $customer->recalculateTotalSpent();
+            CartReminders::done($order->customer_email);
 
             $order->load(['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items']);
 

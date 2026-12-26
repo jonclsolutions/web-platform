@@ -76,7 +76,11 @@ export interface PublicOrder {
   pickup_point: string | null;
   /** Store of the shop the goods are picked up in. */
   pickup_store?: { name: string; opening_hours: string | null; phone: string | null } | null;
+  /** Issued documents, the PDF is loaded by its id. */
+  invoices?: { id: number; number: string; title: string; issued_on: string }[];
   customer_note: string | null;
+  /** Goods the buyer can review now, with what he has written. */
+  reviews?: OrderReview[];
   /** When the buyer withdrew from the contract online. */
   withdrawal_at: string | null;
   /** Other payments the buyer can choose now, with the price of the whole order. */
@@ -87,3 +91,6 @@ export interface PublicOrder {
   /** Secret of the page of the order (`meta.order_key`). */
   order_key?: string;
 }
+
+/** Goods of a delivered order and their review; `rating` null = not reviewed. */
+export interface OrderReview { product_id: number; name: string; rating: number | null; author: string | null; content: string | null }

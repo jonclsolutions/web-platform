@@ -214,7 +214,7 @@
         <button type="button" class="am-btn am-btn--secondary" (click)="imageInput.click()">{{ t(shownImage ? 'image_change' : 'image_choose') }}</button>
         @if (shownImage) { <button type="button" class="am-btn am-btn--secondary" (click)="setImage(null)">{{ t('image_remove') }}</button> }
       </div>
-      <p id="category-image-hint">{{ imageFiles.busy ? i18n.getValue('shop-image.shrinking') : t('hint_image') }}</p>
+      <p id="category-image-hint">{{ imageFiles.busy ? i18n.getValue('image-files.shrinking') : t('hint_image') }}</p>
 
       <label for="category-parent">{{ t('label_parent') }}</label>
       <select id="category-parent" name="parent_id" [(ngModel)]="edited.parent_id" (ngModelChange)="onParentChange()">

@@ -15,7 +15,7 @@
  * - Config.create* factory functions: i18n-aware definitions.
  * - AdminModalComponent: the frame of the product popups (detail, form, variants, variant images, images).
  * @note Product and variant images: JPG / PNG / WebP up to 5 MB, checked when the file is chosen; a larger one is
- *   shrunk in the browser when the user agrees (ShopImageFilesService).
+ *   shrunk in the browser when the user agrees (ImageFilesService).
  */
 
 import { Component, ChangeDetectionStrategy, OnInit, OnDestroy, inject } from '@angular/core';
@@ -37,6 +37,8 @@ import { TableButtons } from '../../../../shared/interfaces/table-buttons';
 import { RowButtonBuilderComponent } from '../../../../admin/components/builders/row-button-builder/row-button-builder.component';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
 import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
+import { ProductExtrasModalComponent } from './product-extras-modal/product-extras-modal.component';
+import { ProductTransferModalComponent } from './product-transfer-modal/product-transfer-modal.component';
 import * as Config from './products.config';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { AdminModalComponent } from '../../../../admin/components/admin-modal/admin-modal.component';
@@ -45,7 +47,7 @@ import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
 import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
 import { HistoryFieldsMemo } from '../../../../admin/components/record-history/record-history';
 import { ShopCurrenciesService } from '../shared/shop-currencies.service';
-import { SHOP_IMAGE_TYPES, ShopImageFilesService } from '../shared/shop-image-files.service';
+import { IMAGE_FILE_TYPES, ImageFilesService } from '../../../../core/services/image-files.service';
 import { ShopFeaturesService } from '../shared/shop-features.service';
 import { ShopWarehousesService, Warehouse } from '../shared/shop-warehouses.service';
 import { AdminIconComponent } from '../../../../admin/components/admin-icon/admin-icon.component';
@@ -70,16 +72,16 @@ type ProductTab = 'basic' | 'variants' | 'images' | 'translations';
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent, RowButtonBuilderComponent, TranslationFieldsComponent, VariantAttributesComponent, AttributeModalComponent],
+  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent, RowButtonBuilderComponent, TranslationFieldsComponent, VariantAttributesComponent, AttributeModalComponent, ProductTransferModalComponent, ProductExtrasModalComponent],
   templateUrl: './products.component.html',
   styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', './products.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProductsComponent extends BaseDataComponent<Product> implements OnInit, OnDestroy {
   /** `accept` of the image inputs - only the types the API takes. */
-  readonly imageAccept = SHOP_IMAGE_TYPES.join(',');
+  readonly imageAccept = IMAGE_FILE_TYPES.join(',');
   /** Check and shrinking of the chosen image files; saving waits while it is busy. */
-  readonly imageFiles = inject(ShopImageFilesService);
+  readonly imageFiles = inject(ImageFilesService);
 
   /** Labels / choices of the fields for the history of a product (issue #82). */
   readonly historyFields = new HistoryFieldsMemo();
@@ -101,6 +103,13 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
   /** @description Warehouses the goods may lie in, [] = one only. */
   get places(): Warehouse[] {
     return this.warehouses.places;
+  }
+
+  /** @description What a changed number of pieces does, by the places the account works with. */
+  get stockHint(): string {
+    if (!this.places.length) return this.t('hint_stock_change');
+    const mine = this.warehouses.mine;
+    return mine.length && mine.length < this.places.length ? this.t('hint_stock_mine').replace('{place}', mine[0].name) : this.t('hint_stock_places');
   }
 
   /** @description Text of the page; of a seller who is no VAT payer the one without "with VAT" when there is one (`<key>_no_vat`). */
@@ -163,6 +172,11 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
   graphColumns: GraphColumnOption[] = [];
 
+  /** The window with the import and export of the goods is open. */
+  showTransfer = false;
+  /** Product whose parameters, files and related goods are open. */
+  extrasOf: { id: number; name: string } | null = null;
+
   /** Shown currencies that need a price of their own. */
   currencies: string[] = [];
 
@@ -182,8 +196,9 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       this.vatPayer = vatPayer;
       this.tableCaption = this.t('table_header');
       this.toolbarButtons = Config.createToolbarButtons(this.i18n).map(btn =>
-        btn.permission && !this.permissionService.hasPermission(btn.permission) ? { ...btn, showIf: false } : btn);
-      this.buttons = Config.createProductButtons(this.i18n).filter(button => button.action !== 'custom_prod_var' || this.features.on('attributes'));
+        (btn.permission && !this.permissionService.hasPermission(btn.permission)) || (btn.action === 'openTransfer' && !this.features.on('transfers')) ? { ...btn, showIf: false } : btn);
+      this.buttons = Config.createProductButtons(this.i18n).filter(button => (button.action !== 'custom_prod_var' || this.features.on('attributes'))
+        && (button.action !== 'custom_prod_extras' || (['parameters', 'downloads', 'related'] as const).some(part => this.features.on(part))));
       this.productColumns = Config.createProductColumns(this.i18n);
       this.trashProductColumns = Config.createTrashProductColumns(this.i18n);
       this.filterColumns = Config.createFilterColumns(this.i18n)
@@ -233,6 +248,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       toggleTrash:            () => this.toggleTrash(),
       openGraphBuilder: () => this.openGraphBuilder(),
       exportActiveTable:      () => this.exportActiveTable(),
+      openTransfer:           () => { this.showTransfer = true; this.cd.markForCheck(); },
     };
     actions[action]?.();
   }
@@ -1142,7 +1158,15 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       return;
     }
     if (product?.id && action === 'custom_prod_copy') { void this.copyProduct(product); return; }
+    // Over the open window - what is entered in the form stays there.
+    if (product?.id && action === 'custom_prod_extras') { this.openExtras(product); return; }
     super.onRecordAction(action);
+  }
+
+  /** @description Opens the parameters, files and related goods of a product. */
+  openExtras(product: Product): void {
+    this.extrasOf = { id: product.id!, name: product.name };
+    this.cd.markForCheck();
   }
 
   /** @description Makes a copy of the product and opens it - it is switched off until somebody finishes it. */

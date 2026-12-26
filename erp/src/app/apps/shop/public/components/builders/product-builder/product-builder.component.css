@@ -71,6 +71,14 @@
 
 .badge-overlay { display: flex; gap: 6px; }
 
+/* Above the link of the title that covers the whole card. */
+.card-favorite {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+}
+
 .badge.featured, .badge.sale {
   background: var(--bg-dark);
   color: var(--bg-main);
@@ -146,6 +154,15 @@
 .stock-badge.in-stock { color: var(--success); }
 .stock-badge.low-stock { color: var(--warning); }
 .stock-badge.out-of-stock { color: var(--danger); }
+
+.product-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
 
 /* --- FOOTER & PRICE --- */
 .product-footer {

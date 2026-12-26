@@ -21,7 +21,8 @@
  * @dependencies
  * - RowButtonBuilderComponent: the language tabs.
  * - I18nContentEditorBase (languages, save / discard, missing translations).
- * - PublicDataService (URL of the image on the public storage), AlertDialogService.
+ * - PublicDataService (URL of the image on the public storage).
+ * - ImageFilesService (type of the chosen image, a file over 5 MB shrunk when the user agrees).
  */
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
@@ -32,14 +33,8 @@ import { StickyBarDirective } from '../../../../../../shared/directives/sticky-b
 import { I18nContentEditorBase } from '../i18n-content-editor.base';
 import { CheckedText, ReferenceDraft, ReferenceFeatureDraft, ReferenceStackDraft } from '../content-editor.model';
 import { PublicDataService } from '../../../../../../shared/services/public-data.service';
-import { AlertDialogService } from '../../../../../../core/services/alert-dialog.service';
+import { IMAGE_FILE_TYPES, ImageFilesService } from '../../../../../../core/services/image-files.service';
 import { RowButtonBuilderComponent } from '../../../../../../admin/components/builders/row-button-builder/row-button-builder.component';
-
-/** @description Accepted image types (WebReferenceController: mimes jpg, jpeg, png, webp). */
-export const REFERENCE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
-/** @description Largest accepted image (WebReferenceController: max 5120 kB). */
-export const REFERENCE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 /** @description Allowed URL of a case study - same rule as the API (WebReferenceController::SLUG_PATTERN). */
 export const REFERENCE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -56,7 +51,7 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
   protected readonly endpoint = 'web/references';
   protected readonly payloadKey = 'references';
 
-  readonly imageAccept = REFERENCE_IMAGE_TYPES.join(',');
+  readonly imageAccept = IMAGE_FILE_TYPES.join(',');
 
   /** Same limits as the API (WebReferenceController). */
   /** Highlighted references at most (the API refuses more - WebReferenceController::MAX_FEATURED). */
@@ -80,7 +75,7 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
   imageBusy: number | null = null;
 
   private readonly publicData = inject(PublicDataService);
-  private readonly alerts = inject(AlertDialogService);
+  private readonly imageFiles = inject(ImageFilesService);
 
   protected fromApi(rows: any[]): ReferenceDraft[] {
     return rows.map(row => {
@@ -284,23 +279,20 @@ export class ReferencesEditorComponent extends I18nContentEditorBase<ReferenceDr
    * @param reference The reference.
    * @param event Change event of the file input.
    */
-  onImageSelected(reference: ReferenceDraft, event: Event): void {
+  async onImageSelected(reference: ReferenceDraft, event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file || reference.id === null || !this.canUpdate) return;
-    if (!REFERENCE_IMAGE_TYPES.includes(file.type)) {
-      this.alerts.open(this.strings.refs_image_error_title, this.strings.refs_image_error_type, 'warning');
-      return;
-    }
-    if (file.size > REFERENCE_IMAGE_MAX_BYTES) {
-      this.alerts.open(this.strings.refs_image_error_title, this.strings.refs_image_error_size, 'warning');
-      return;
-    }
+    const id = reference.id;
+    if (id === null || !this.canUpdate) return;
+    this.imageBusy = id;
+    const file = await this.imageFiles.take(input);
+    input.value = ''; // the same file can be chosen again
+    this.imageBusy = null;
+    this.cd.markForCheck();
+    if (!file) return;
 
     const formData = new FormData();
     formData.append('image', file);
-    this.runImage(reference.id, this.dataHandler.upload<{ image: string | null }>(`web/references/${reference.id}/image`, formData));
+    this.runImage(id, this.dataHandler.upload<{ image: string | null }>(`web/references/${id}/image`, formData));
   }
 
   /**

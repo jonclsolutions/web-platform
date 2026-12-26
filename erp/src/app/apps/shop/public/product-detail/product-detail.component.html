@@ -57,6 +57,9 @@
             <a [routerLink]="['/shop']">{{ t?.breadcrumb_shop }}</a> / @if (product()?.category?.is_active) { <a [routerLink]="['/shop']" [queryParams]="{ category: product()?.category?.slug }">{{ product()?.category?.name }}</a> } @else { <span>{{ product()?.category?.name }}</span> }
           </nav>
           <h1 class="product-name">{{ product()?.name }}</h1>
+          @if (product()?.reviews; as reviews) {
+            <p class="product-rating"><app-rating-stars [value]="reviews.average" [label]="t?.rating_label?.replace('{value}', average())" /> {{ average() }} <a [routerLink]="[]" fragment="reviews" queryParamsHandling="preserve">{{ t?.rating_count?.replace('{count}', '' + reviews.count) }}</a></p>
+          }
           <div class="product-meta">
             <span class="product-stock" [class.in-stock]="isAvailable()" [class.low-stock]="currentStock() > 0 && currentStock() < 5">
               {{ currentStock() >= 5 ? t?.stock_many : currentStock() > 0 ? t?.stock_few?.replace('{count}', '' + currentStock()) : t?.stock_unavailable }}
@@ -177,6 +180,7 @@
             <a routerLink="/shop/cart" class="btn-view-cart">
               {{ t?.go_to_cart?.replace('{count}', '' + cartService.cartCount()) }}
             </a>
+            <app-favorite-button [product]="product().id" [name]="product().name" [showText]="true" />
           </div>
 
           <app-legal-guarantee />
@@ -199,10 +203,33 @@
       </div>
     </div>
 
+    @if (product()?.parameters?.length) {
+      <section class="product-safety product-parameters" aria-labelledby="parameters-heading">
+        <h2 id="parameters-heading" class="tab-header">{{ t?.parameters_heading }}</h2>
+        <dl>
+          @for (row of product().parameters; track $index) {
+            <dt>{{ row.name }}</dt>
+            <dd>{{ row.value }}</dd>
+          }
+        </dl>
+      </section>
+    }
+
+    @if (product()?.downloads?.length) {
+      <section class="product-safety" aria-labelledby="downloads-heading">
+        <h2 id="downloads-heading" class="tab-header">{{ t?.downloads_heading }}</h2>
+        <ul class="product-files">
+          @for (file of product().downloads; track file.id) {
+            <li><a [href]="fileUrl(file.id)" download>{{ file.name }}</a> <span>({{ fileNote(file) }})</span></li>
+          }
+        </ul>
+      </section>
+    }
+
     <!-- Safety data of the goods (Regulation (EU) 2023/988, Article 19). -->
     @if (hasSafetyData()) {
       <section class="product-safety" aria-labelledby="safety-heading">
-        <h2 id="safety-heading">{{ t?.gpsr_heading }}</h2>
+        <h2 id="safety-heading" class="tab-header">{{ t?.gpsr_heading }}</h2>
         <dl>
           @if (product().model_type) {
             <dt>{{ t?.gpsr_model }}</dt>
@@ -221,6 +248,19 @@
             <dd class="product-description">{{ product().safety_info }}</dd>
           }
         </dl>
+      </section>
+    }
+
+    @if (product()?.reviews; as reviews) { <app-product-reviews [product]="product().id" [summary]="reviews" /> }
+
+    @if (product()?.related?.length) {
+      <section class="product-related" aria-labelledby="related-heading">
+        <h2 id="related-heading" class="tab-header">{{ t?.related_heading }}</h2>
+        <div class="related-grid">
+          @for (goods of product().related; track goods.id) {
+            <app-product-builder [product]="goods" />
+          }
+        </div>
       </section>
     }
   </div>

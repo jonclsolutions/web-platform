@@ -13,12 +13,14 @@
 
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { combineLatest, fromEvent } from 'rxjs';
+import { combineLatest, fromEvent, finalize } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { countryName } from '../../shared/delivery-countries';
 import { PublicOrder } from '../components/interfaces/public-order.interface';
+import { OrderReviewsComponent } from './order-reviews/order-reviews.component';
 import { ShopPublicService } from '../components/services/public-data.service';
+import { saveBlob } from '../../../../shared/utils/save-blob';
 
 /** Way of an order as the buyer sees it: the states of the shop that belong to each step. */
 const WAY: { key: string; states: string[] }[] = [
@@ -36,7 +38,7 @@ const WAY: { key: string; states: string[] }[] = [
 @Component({
   selector: 'app-shop-order',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, OrderReviewsComponent],
   templateUrl: './order.component.html',
   styleUrls: ['../shared-styles/theme.css', './order.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -66,8 +68,8 @@ export class OrderComponent extends BasePublicComponent {
   readonly changing = signal(false);
   /** What the change ended with: canceled / another payment / it is not possible any more / the shop did not answer. */
   readonly changeNotice = signal<'' | 'cancel_done' | 'payment_done' | 'not_possible' | 'not_saved'>('');
-  private number = '';
-  private key = '';
+  number = '';
+  key = '';
   /** The payment page opens by itself right after the checkout. */
   private payAtOnce = false;
 
@@ -160,6 +162,21 @@ export class OrderComponent extends BasePublicComponent {
         if (error?.status === 409) this.load();
         this.focusNotice();
       },
+    });
+  }
+
+  /** Document being loaded, and whether the last one could not be. */
+  readonly loadingInvoice = signal<number | null>(null);
+  readonly invoiceFailed = signal(false);
+
+  /** @description Saves the PDF of a document. */
+  downloadInvoice(invoice: { id: number; number: string }): void {
+    if (this.loadingInvoice() !== null) return;
+    this.loadingInvoice.set(invoice.id);
+    this.invoiceFailed.set(false);
+    this.shop.getInvoice(this.number, this.key, invoice.id).pipe(finalize(() => this.loadingInvoice.set(null)), takeUntil(this.destroy$)).subscribe({
+      next: blob => saveBlob(blob, `${invoice.number.replace(/[^A-Za-z0-9_-]+/g, '-')}.pdf`),
+      error: () => this.invoiceFailed.set(true),
     });
   }
 

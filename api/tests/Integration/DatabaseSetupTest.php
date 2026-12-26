@@ -426,7 +426,7 @@ class DatabaseSetupTest extends TestCase
         $sysadmin = CoreRole::where('role_name', 'sysadmin')->firstOrFail();
         $this->assertTrue($sysadmin->isProtected());
         $this->assertSame(count($expected), $sysadmin->permissions()->count());
-        $this->assertSame(42, DB::table('legal_page_titles')->count());
+        $this->assertSame(43, DB::table('legal_page_titles')->count());
         $this->assertTrue(DB::table('legal_page_titles')->where(['area' => 'web', 'page_key' => 'not-found'])->exists());
         $this->assertSame('/projects/login/:token', DB::table('legal_page_titles')->where(['area' => 'project-portal', 'page_key' => 'login'])->value('route_path'));
         $this->assertSame('/booking/cancel/:token', DB::table('legal_page_titles')->where(['area' => 'booking', 'page_key' => 'cancel'])->value('route_path'));
@@ -435,7 +435,7 @@ class DatabaseSetupTest extends TestCase
         $this->assertTrue(WebSiteSetting::firstOrFail()->is_web_active);
         $this->assertSame('Your request has been accepted', WebSiteSetting::firstOrFail()->raw_request_email_title_i18n['en']);
         $this->assertTrue(ShopSiteSetting::firstOrFail()->is_shop_active);
-        $this->assertSame(['cz' => 'Potvrzení objednávky'], ShopSiteSetting::firstOrFail()->order_email_subject_i18n);
+        $this->assertSame(['cz' => 'Potvrzení objednávky', 'en' => 'Order confirmation'], ShopSiteSetting::firstOrFail()->order_email_subject_i18n);
         $this->assertSame('Celkem k úhradě vč. DPH', ShopSiteSetting::firstOrFail()->order_email_labels_i18n['cz']['label_total']);
 
         $payments = ShopPaymentMethod::orderBy('sort_order')->get();
@@ -557,7 +557,7 @@ class DatabaseSetupTest extends TestCase
         $role = CoreRole::where('role_name', 'sysadmin')->firstOrFail();
         $this->assertSame(count(BaseDataSeeder::permissions()), $role->permissions()->count());
         $this->assertSame(count(BaseDataSeeder::permissions()), CorePermission::count());
-        $this->assertSame(42, DB::table('legal_page_titles')->count());
+        $this->assertSame(43, DB::table('legal_page_titles')->count());
         $this->assertSame(1, WebSiteSetting::count());
         $this->assertSame(1, ProjectPortalSetting::count());
         $this->assertSame(1, BookingSetting::count());

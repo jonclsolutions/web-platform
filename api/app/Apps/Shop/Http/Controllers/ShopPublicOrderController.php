@@ -20,13 +20,16 @@ use App\Apps\Shop\Http\Resources\PublicOrderResource;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Services\BuyerOrder;
 use App\Apps\Shop\Services\OnlinePayments;
+use App\Apps\Shop\Services\Reviews;
+use App\Apps\Shop\Support\InvoicePdf;
 use App\Apps\Shop\Support\StripeException;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
- * @description POST /api/shop/public/orders/{number}, /pay, /cancel and /payment-method.
+ * @description POST /api/shop/public/orders/{number}, /pay, /cancel, /payment-method, /review and /invoices/{id}.
  */
 class ShopPublicOrderController extends Controller
 {
@@ -112,6 +115,44 @@ class ShopPublicOrderController extends Controller
             !$buyer->changePayment($order, (int) $data['payment_method_id']) => response()->json(['message' => 'The payment cannot be changed to this one now.'], 409),
             default => $this->answer($order->fresh()),
         };
+    }
+
+    /**
+     * @description The buyer writes a review of goods of the order, changes it, or takes it back (Reviews).
+     * @param Request $request {key, product_id, rating?: 1 - 5, null = take it back, author?, content?}.
+     * @param string $number Order number.
+     * @return JsonResponse 200 the order | 404 | 409 the goods cannot be reviewed (not delivered, not in the order, switched off) | 422.
+     */
+    public function review(Request $request, string $number): JsonResponse
+    {
+        $data = $request->validate(['product_id' => 'required|integer', 'rating' => 'nullable|integer|between:1,5', 'author' => 'nullable|string|max:60', 'content' => 'nullable|string|max:2000']);
+        $order = $this->orderOf($request, $number);
+        if (!$order) {
+            return response()->json(['message' => 'Order not found.'], 404);
+        }
+        if (empty($data['rating'])) {
+            Reviews::takeBack($order, (int) $data['product_id']);
+        } elseif (!Reviews::write($order, (int) $data['product_id'], $data)) {
+            return response()->json(['message' => 'The goods cannot be reviewed.'], 409);
+        }
+
+        return $this->answer($order->fresh());
+    }
+
+    /**
+     * @description A document of the order as a PDF.
+     * @param Request $request {key}: the secret of the link.
+     * @param string $number Order number.
+     * @param int $invoice Document id.
+     * @return Response|JsonResponse 200 application/pdf | 404.
+     */
+    public function invoice(Request $request, string $number, int $invoice): Response|JsonResponse
+    {
+        $document = $this->orderOf($request, $number)?->invoices()->find($invoice);
+
+        return $document
+            ? ShopInvoiceController::file(InvoicePdf::render($document), $document->fileName())
+            : response()->json(['message' => 'Document not found.'], 404);
     }
 
     /**

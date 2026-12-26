@@ -1,32 +1,32 @@
 /**
- * @file shop-image-files.service.ts
- * @path src/app/apps/shop/admin/shared/shop-image-files.service.ts
+ * @file image-files.service.ts
+ * @path src/app/core/services/image-files.service.ts
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description Image files chosen in the forms of the e-shop (product, variant, category): the type is checked and a file over the limit of the API is offered to
+ * @description Image files chosen in the forms of the admin: the type is checked and a file over the limit of the API is offered to
  *   be shrunk in the browser - only after the user agrees.
- * @dependencies shrinkImage, ConfirmDialogService, AlertDialogService, AdminLocalizationService (section shop-image)
+ * @dependencies shrinkImage, ConfirmDialogService, AlertDialogService, AdminLocalizationService (section image-files)
  */
 
 import { Injectable, inject } from '@angular/core';
 
-import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
-import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
-import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
-import { shrinkImage } from '../../../../shared/utils/shrink-image';
+import { AdminLocalizationService } from './admin-localization.service';
+import { AlertDialogService } from './alert-dialog.service';
+import { ConfirmDialogService } from './confirm-dialog.service';
+import { shrinkImage } from '../../shared/utils/shrink-image';
 
 /** Image types the API takes (`mimes:jpeg,png,jpg,webp`). */
-export const SHOP_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const IMAGE_FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Largest image the API takes (`max:5120` kB). */
-export const SHOP_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const IMAGE_FILE_MAX_BYTES = 5 * 1024 * 1024;
 
 /** Largest file that is offered to be shrunk - protects the memory of the browser. */
-export const SHOP_IMAGE_SOURCE_BYTES = 50 * 1024 * 1024;
+export const IMAGE_FILE_SOURCE_BYTES = 50 * 1024 * 1024;
 
 @Injectable({ providedIn: 'root' })
-export class ShopImageFilesService {
+export class ImageFilesService {
   private readonly i18n = inject(AdminLocalizationService);
   private readonly alert = inject(AlertDialogService);
   private readonly confirm = inject(ConfirmDialogService);
@@ -49,13 +49,13 @@ export class ShopImageFilesService {
 
   /** @description The file itself, its smaller copy, or null with the reason shown. */
   private async accepted(file: File): Promise<File | null> {
-    if (!SHOP_IMAGE_TYPES.includes(file.type)) return this.refuse('type_title', 'type_message');
-    if (file.size <= SHOP_IMAGE_MAX_BYTES) return file;
-    if (file.size > SHOP_IMAGE_SOURCE_BYTES) return this.refuse('too_large_title', 'too_large_message', file);
+    if (!IMAGE_FILE_TYPES.includes(file.type)) return this.refuse('type_title', 'type_message');
+    if (file.size <= IMAGE_FILE_MAX_BYTES) return file;
+    if (file.size > IMAGE_FILE_SOURCE_BYTES) return this.refuse('too_large_title', 'too_large_message', file);
     const agreed = await this.confirm.open(this.text('shrink_title'), this.text('shrink_message', file.size), { confirm: this.text('shrink_confirm'), cancel: this.text('shrink_cancel') });
     if (!agreed) return null;
     this.busy = true;
-    const copy = await shrinkImage(file, SHOP_IMAGE_MAX_BYTES).finally(() => { this.busy = false; });
+    const copy = await shrinkImage(file, IMAGE_FILE_MAX_BYTES).finally(() => { this.busy = false; });
     if (!copy) return this.refuse('failed_title', 'failed_message');
     this.alert.open(this.text('shrunk_title'), this.text('shrunk_message', file.size, copy.size), 'success');
     return copy;
@@ -69,7 +69,7 @@ export class ShopImageFilesService {
 
   /** @description Text with the sizes: {size} = of the file, {new_size} = of the copy. */
   private text(key: string, size = 0, newSize = 0): string {
-    return this.i18n.getValue(`shop-image.${key}`).replace('{size}', this.size(size)).replace('{new_size}', this.size(newSize));
+    return this.i18n.getValue(`image-files.${key}`).replace('{size}', this.size(size)).replace('{new_size}', this.size(newSize));
   }
 
   /** @description A size for people in the language of the admin, e.g. "8,2 MB" or "640 kB"; a file over the limit never looks as if it were within it. */

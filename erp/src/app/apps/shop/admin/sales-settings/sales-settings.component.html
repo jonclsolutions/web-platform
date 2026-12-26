@@ -104,6 +104,15 @@
       </label>
     </fieldset>
 
+    <fieldset class="sales-card" [disabled]="!canUpdate">
+      <legend>{{ t('low_stock_title') }}</legend>
+      <p class="sales-hint" id="low-stock-hint">{{ t('low_stock_hint') }}</p>
+      <label class="sales-field">
+        <span>{{ t('new_order_label') }}</span>
+        <input type="email" name="low_stock_email" maxlength="150" autocomplete="off" aria-describedby="low-stock-hint" [(ngModel)]="s.low_stock_email" [disabled]="!canUpdate">
+      </label>
+    </fieldset>
+
     @if (canUpdate) {
       <button type="submit" class="am-btn am-btn--primary" [disabled]="saving()">{{ i18n.getValue('shared.save') }}</button>
     }

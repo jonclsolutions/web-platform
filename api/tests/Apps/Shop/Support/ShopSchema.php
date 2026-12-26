@@ -397,6 +397,27 @@ final class ShopSchema
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_30_000001_shop_kind_and_vat_payer.php'))->up();
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_30_000002_shop_warehouses.php'))->up();
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_30_000003_shop_pickup_stores_and_staff.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_31_000001_shop_invoices.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_31_000002_shop_invoice_accounting.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2027_01_01_000002_shop_reports_and_low_stock_email.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2027_01_01_000003_shop_product_extras.php'))->up();
+
+        // Reviews: the prepared table of the baseline, then the migration itself.
+        Schema::create('shop_reviews', function (Blueprint $t) {
+            $t->increments('id');
+            $t->unsignedInteger('product_id');
+            $t->unsignedInteger('customer_id')->nullable();
+            $t->tinyInteger('rating');
+            $t->string('title', 100)->nullable();
+            $t->text('content')->nullable();
+            $t->boolean('is_approved')->default(false);
+            $t->timestamps();
+            $t->timestamp('deleted_at')->nullable();
+            $t->foreign('product_id')->references('id')->on('shop_products')->cascadeOnDelete();
+        });
+        (require base_path('app/Apps/Shop/Database/Migrations/2027_01_01_000004_shop_reviews_of_buyers.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2027_01_01_000005_shop_favorites_and_cart_reminders.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2027_01_01_000006_shop_cart_reminder_confirmation.php'))->up();
 
         // Withdrawals from the contract: the migration itself (2026_12_24_000002_create_shop_withdrawals).
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000002_create_shop_withdrawals.php'))->up();

@@ -50,7 +50,7 @@
 .group-title {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   margin-bottom: 14px;
@@ -149,7 +149,7 @@
 .action_button:disabled {
   background: var(--color-zinc-200);
   border-color: var(--color-zinc-200);
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   cursor: not-allowed;
 }
 

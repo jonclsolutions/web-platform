@@ -1,0 +1,25 @@
+<!--
+    @file: product-reviews.component.html
+    @path: /src/app/apps/shop/public/product-detail/product-reviews/product-reviews.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Average of the reviews, how they are verified and the reviews.
+    @dependencies: product-reviews.component.ts, RatingStarsComponent
+-->
+<section id="reviews" class="reviews" aria-labelledby="reviews-heading">
+  <h2 id="reviews-heading">{{ t?.heading }}</h2>
+  <p class="reviews-average"><app-rating-stars [value]="summary().average" [label]="outOf(summary().average)" /> <strong aria-hidden="true">{{ outOf(summary().average) }}</strong> <span>{{ t?.count?.replace('{count}', '' + summary().count) }}</span></p>
+  <!-- Section 5a (5) of the Czech Act No. 634/1992 Coll. -->
+  <p class="reviews-note">{{ t?.verified }}</p>
+  <ul>
+    @for (review of reviews(); track review.id) {
+      <li>
+        <p><app-rating-stars [value]="review.rating" [label]="outOf(review.rating)" /> <strong>{{ review.author || t?.no_name }}</strong> <span>{{ day(review.created_at) }}</span></p>
+        @if (review.content) { <p class="reviews-text">{{ review.content }}</p> }
+      </li>
+    }
+  </ul>
+  @if (state() === 'failed') { <p role="alert">{{ t?.load_failed }}</p> }
+  @if (hasMore() || state() === 'failed') { <button type="button" [disabled]="state() === 'loading'" (click)="load()">{{ state() === 'failed' ? t?.retry : t?.more }}</button> }
+</section>

@@ -55,12 +55,12 @@
 
 .graph-date-row { display: flex; gap: 8px; }
 .graph-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-.graph-field-label { font-size: 0.64rem; font-weight: 700; color: var(--color-zinc-400); }
+.graph-field-label { font-size: 0.64rem; font-weight: 700; color: var(--color-zinc-500); }
 .graph-date-input {
   width: 100%; padding: 6px 7px; border-radius: 8px; border: 1px solid var(--color-zinc-300);
   font-size: 0.76rem; font-family: inherit; color: var(--color-zinc-900);
 }
-.graph-field-hint { display: block; font-size: 0.66rem; color: var(--color-zinc-400); margin-top: 4px; }
+.graph-field-hint { display: block; font-size: 0.66rem; color: var(--color-zinc-500); margin-top: 4px; }
 
 .graph-columns-toggle-all {
   border: none; background: transparent; color: var(--color-zinc-900); font-size: 0.68rem; font-weight: 700;
@@ -76,7 +76,7 @@
 .graph-col-checkbox { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--color-zinc-900); cursor: pointer; min-width: 0; }
 .graph-col-checkbox input { accent-color: var(--color-zinc-900); cursor: pointer; flex-shrink: 0; }
 .graph-col-checkbox span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.graph-col-badge { font-size: 0.6rem; font-weight: 700; color: var(--color-zinc-400); flex-shrink: 0; white-space: nowrap; }
+.graph-col-badge { font-size: 0.6rem; font-weight: 700; color: var(--color-zinc-500); flex-shrink: 0; white-space: nowrap; }
 
 .graph-col-select {
   width: 100%; margin-top: 8px; padding: 5px 6px; border-radius: 8px; border: 1px solid var(--color-zinc-300);
@@ -100,7 +100,7 @@
 .graph-value-filter-item:hover { background: var(--color-zinc-100); }
 .graph-value-filter-item input { accent-color: var(--color-zinc-900); cursor: pointer; flex-shrink: 0; }
 .graph-value-filter-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.graph-value-filter-count { font-size: 0.62rem; font-weight: 700; color: var(--color-zinc-400); flex-shrink: 0; }
+.graph-value-filter-count { font-size: 0.62rem; font-weight: 700; color: var(--color-zinc-500); flex-shrink: 0; }
 
 /* ══════════════════════════════════════════════════════════════════════
    MAIN AREA - compact topbar + report body
@@ -118,7 +118,7 @@
 
 .graph-empty-state {
   height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 10px; color: var(--color-zinc-400); font-size: 0.9rem; text-align: center; padding: 0 20px;
+  gap: 10px; color: var(--color-zinc-500); font-size: 0.9rem; text-align: center; padding: 0 20px;
 }
 .graph-spinner {
   width: 22px; height: 22px; border: 3px solid var(--color-zinc-200); border-top-color: var(--color-zinc-900);

@@ -18,6 +18,7 @@ namespace Tests\Unit\Core;
 
 use App\Console\Commands\SyncTranslationsCommand;
 use App\Support\I18n\TranslationSeedMerger;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -322,6 +323,28 @@ class TranslationSyncTest extends TestCase
             $merge = TranslationSeedMerger::merge($data, $data, $data);
             $this->assertSame($data, $merge['data'], $file);
             $this->assertSame([0, 0, 0, 0], [$merge['added'], $merge['updated'], $merge['removed'], $merge['kept']], $file);
+        }
+    }
+
+    /**
+     * @description English of the release is complete in every module: a missing text would show "Cannot load text" to the visitor.
+     * @input cz.json and en.json of every module in resources/translations.
+     * @output The same keys as the Czech file, no empty text and the same {placeholders}.
+     */
+    public function test_repository_english_is_complete(): void
+    {
+        foreach (File::directories(SyncTranslationsCommand::defaultSeed()) as $module) {
+            $czech = Arr::dot(json_decode(File::get("{$module}/cz.json"), true));
+            $texts = Arr::dot(json_decode(File::get($file = "{$module}/en.json"), true));
+            // Plural forms differ by language: English has no "few" and "many".
+            $needed = array_filter($czech, fn (string $key) => !preg_match('/_(few|many)$/', $key), ARRAY_FILTER_USE_KEY);
+            $this->assertSame([], array_keys(array_diff_key($needed, $texts)), "{$file}: missing");
+            $this->assertSame([], array_keys(array_diff_key($texts, $czech)), "{$file}: not in Czech");
+            foreach (array_intersect_key($czech, $texts) as $key => $text) {
+                $marks = fn ($value) => collect(is_string($value) && preg_match_all('/\{\w+\}/', $value, $m) ? $m[0] : [])->sort()->values()->all();
+                $this->assertSame($marks($text), $marks($texts[$key]), "{$file}: {$key}");
+                $this->assertTrue(!is_string($text) || trim($text) === '' || trim((string) $texts[$key]) !== '', "{$file}: {$key} is empty");
+            }
         }
     }
 }

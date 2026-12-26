@@ -31,12 +31,15 @@ use App\Apps\Shop\Http\Requests\ShopProduct\StoreShopProductRequest;
 use App\Apps\Shop\Http\Requests\ShopProduct\UpdateShopProductRequest;
 use App\Apps\Shop\Services\PickupStores;
 use App\Apps\Shop\Services\ProductCopy;
+use App\Apps\Shop\Services\ProductExtras;
 use App\Apps\Shop\Services\ProductImages;
+use App\Apps\Shop\Services\Reviews;
 use App\Apps\Shop\Support\Ean;
 use App\Support\Media\MediaFileException;
 use App\Apps\Shop\Support\InsufficientStockException;
 use App\Apps\Shop\Support\ShopFeatures;
 use App\Apps\Shop\Support\ShopLanguage;
+use App\Apps\Shop\Support\WarehouseAccess;
 use App\Apps\Shop\Support\WordSearch;
 use App\Apps\Shop\Support\Stock;
 use App\Traits\LogsActivity;
@@ -244,7 +247,7 @@ class ShopProductController extends Controller
                 $this->storeVariants($product, $request->input('variants', []), $request);
                 $this->syncProductStock($product);
             } else {
-                Stock::change($product->id, null, (int) ($validated['stock_quantity'] ?? 0), ShopStockMovement::OPENING);
+                Stock::change($product->id, null, (int) ($validated['stock_quantity'] ?? 0), ShopStockMovement::OPENING, WarehouseAccess::home($request));
             }
             DB::commit();
             $this->deleteFiles($this->oldFiles);
@@ -504,12 +507,14 @@ class ShopProductController extends Controller
     private function deleteForGood(ShopProduct $product): void
     {
         $files = ShopProductImage::where('product_id', $product->id)->pluck('image_path')->all();
+        $downloads = ProductExtras::paths($product->id);
         DB::transaction(function () use ($product): void {
             $product->variants()->withTrashed()->get()->each(fn (ShopProductVariant $variant) => $variant->forceDelete());
             $product->prices()->delete();
             $product->forceDelete();
         });
         $this->deleteFiles($files);
+        ProductExtras::deleteFiles($downloads);
     }
 
     /**
@@ -570,7 +575,7 @@ class ShopProductController extends Controller
     /**
      * @description Goods of the e-shop (ShopProduct::onSale()): search in the names, descriptions and codes (variants too), a category
      *   with everything under it, the price from - to and sorting by the shown price (ListPrice).
-     * @param Request $request {search?, category?: address or id, price_from?, price_to?, sort_by?: created_at|name|price, sort_direction?, currency?, per_page?}
+     * @param Request $request {ids?: "3,7", search?, category?: address or id, price_from?, price_to?, sort_by?: created_at|name|price, sort_direction?, currency?, per_page?}
      * @return JsonResponse Page of the products with `list_price` and `price_from`.
      */
     public function publicIndex(Request $request): JsonResponse
@@ -581,6 +586,10 @@ class ShopProductController extends Controller
         ListPrice::select($query, $currency);
         $price = ListPrice::sql($query, $currency);
 
+        // Favourite goods of the visitor.
+        if ($request->filled('ids')) {
+            $query->whereKey($this->idsOf($request, 'ids'));
+        }
         if ($ids = $this->chosenValues($request)) {
             $values = ShopAttributeValue::whereKey($ids)->get();
             // Unknown values find nothing, not everything.
@@ -604,14 +613,47 @@ class ShopProductController extends Controller
         }
 
         $products = $query->paginate($perPage);
-        // Discount of the shown (lowest) price - it may be the one of a variant.
-        $products->getCollection()->load('variants.prices')->each(fn (ShopProduct $product) => $product->setAttribute('list_contents', $product->shownContents($currency))->setAttribute('list_sale', $product->shownDiscount($currency))->unsetRelation('variants'));
+        $this->asCards($products->getCollection(), $currency);
 
         // The present address of the asked category: a link may hold an older one, or one of a category that is gone (null).
         $asked = RequestText::of($request, 'category');
         $category = $asked === '' ? null : ShopCategory::bySlugOrId($asked);
 
         return $this->respondPaginated($products, ShopProductResource::class, $asked === '' ? [] : ['category' => $category && in_array($category->id, ShopCategory::shownIds(), true) ? $category->slug : null]);
+    }
+
+    /**
+     * @description Adds what a card of the catalogue shows: the discount and the contents of the shown (lowest) price - it may be the one of a variant - and the average of the reviews.
+     * @param \Illuminate\Database\Eloquent\Collection $products Goods with ListPrice::select().
+     * @param string $currency Currency.
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    private function asCards($products, string $currency)
+    {
+        $reviews = Reviews::summary($products->modelKeys());
+
+        return $products->load('variants.prices')->each(fn (ShopProduct $product) => $product->setAttribute('list_contents', $product->shownContents($currency))->setAttribute('list_sale', $product->shownDiscount($currency))
+            ->setAttribute('list_reviews', $reviews[$product->id] ?? null)->unsetRelation('variants'));
+    }
+
+    /**
+     * @description Related goods that are offered now, as cards of the catalogue in the order of the administrator.
+     * @param Request $request {currency?, lang?}.
+     * @param int $productId Product.
+     * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection|null Null = none.
+     */
+    private function relatedCards(Request $request, int $productId)
+    {
+        $ids = ProductExtras::relatedIds($productId);
+        if (!$ids) {
+            return null;
+        }
+        $currency = Currencies::of($request);
+        $query = $this->offered($request)->whereKey($ids)->with(['primaryImage', 'category', 'categories', 'prices']);
+        ListPrice::select($query, $currency);
+        $cards = $this->asCards($query->get(), $currency)->sortBy(fn (ShopProduct $product) => array_search($product->id, $ids, true))->values();
+
+        return $cards->isEmpty() ? null : ShopProductResource::collection($cards);
     }
 
     /**
@@ -708,7 +750,18 @@ class ShopProductController extends Controller
      */
     private function chosenValues(Request $request): array
     {
-        $ids = array_filter(explode(',', RequestText::of($request, 'values')), fn (string $id) => ctype_digit($id) && strlen($id) < 10);
+        return $this->idsOf($request, 'values');
+    }
+
+    /**
+     * @description Ids of a list ("3,7") of a request.
+     * @param Request $request Request.
+     * @param string $field Its name.
+     * @return array<int, int> At most 50.
+     */
+    private function idsOf(Request $request, string $field): array
+    {
+        $ids = array_filter(explode(',', RequestText::of($request, $field)), fn (string $id) => ctype_digit($id) && strlen($id) < 10);
 
         return array_slice(array_values(array_unique(array_map('intval', $ids))), 0, 50);
     }
@@ -754,10 +807,11 @@ class ShopProductController extends Controller
 
     /**
      * @description Detail of goods on sale by its address, else by its id (a book "1984" is found by its address first), else by an address it had before.
+     * @param Request $request {currency?, lang?}.
      * @param string $slugOrId Address or id.
-     * @return JsonResponse 200 | 404 unknown or not on sale.
+     * @return JsonResponse 200 with `meta` {pickup_stores?, parameters?, downloads?, related?, reviews?: {average, count}} | 404 unknown or not on sale.
      */
-    public function publicShow($slugOrId): JsonResponse
+    public function publicShow(Request $request, $slugOrId): JsonResponse
     {
         $query = fn () => ShopProduct::onSale()->with([
             'category', 'categories', 'prices', 'manufacturer',
@@ -773,10 +827,12 @@ class ShopProductController extends Controller
             return response()->json(['message' => 'Product not found or not active.'], 404);
         }
 
-        // Stores with the pickup and whether the goods are there (only when the e-shop has some).
-        $stores = PickupStores::forProduct($product);
-
-        return $this->respond(new ShopProductResource($product), 200, $stores ? ['pickup_stores' => $stores] : []);
+        // Only what the e-shop uses and the goods have; stores = the ones with the pickup and whether the goods are there.
+        return $this->respond(new ShopProductResource($product), 200, array_filter([
+            'pickup_stores' => PickupStores::forProduct($product),
+            'related'       => $this->relatedCards($request, $product->id),
+            'reviews'       => Reviews::summary([$product->id])[$product->id] ?? null,
+        ]) + ProductExtras::shown($product, ShopLanguage::of($request)));
     }
 
     /**
@@ -857,12 +913,13 @@ class ShopProductController extends Controller
     private function changeStock(ShopProduct $product, array $validated): void
     {
         $variantIds = $product->variants()->pluck('id')->all();
+        $place = WarehouseAccess::home(request());
         if (!$variantIds) {
-            Stock::change($product->id, null, (int) ($validated['stock_change'] ?? 0), ShopStockMovement::CORRECTION);
+            Stock::change($product->id, null, (int) ($validated['stock_change'] ?? 0), ShopStockMovement::CORRECTION, $place);
         }
         foreach ($validated['variants'] ?? [] as $variant) {
             if (in_array((int) ($variant['id'] ?? 0), $variantIds, true)) {
-                Stock::change($product->id, (int) $variant['id'], (int) ($variant['stock_change'] ?? 0), ShopStockMovement::CORRECTION);
+                Stock::change($product->id, (int) $variant['id'], (int) ($variant['stock_change'] ?? 0), ShopStockMovement::CORRECTION, $place);
             }
         }
     }
@@ -964,7 +1021,7 @@ class ShopProductController extends Controller
                 'unit_quantity'     => $variantData['unit_quantity'] ?? null,
                 'translations'      => $variantData['translations'] ?? null,
             ]);
-            Stock::change($product->id, $variant->id, (int) ($variantData['stock_quantity'] ?? 0), ShopStockMovement::OPENING);
+            Stock::change($product->id, $variant->id, (int) ($variantData['stock_quantity'] ?? 0), ShopStockMovement::OPENING, WarehouseAccess::home($request ?? request()));
 
             if (isset($variantData['prices']) && is_array($variantData['prices'])) {
                 $prices = $this->filterPriceData($variantData['prices']);

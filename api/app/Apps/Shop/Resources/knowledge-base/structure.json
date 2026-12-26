@@ -43,6 +43,14 @@
       "devNote": "Shop DashboardComponent (apps/shop/admin/dashboard) = ModuleDashboardComponent (module 'shop', appId 'shop', log SHOP_AUDIT_LOG) + DashboardListComponent of the latest orders in the slot [dashboardBottom] (GET shop/dashboard/recent-orders - ShopDashboardController: 8 newest orders, only number, buyer name, states, amount, time - no contact of the buyer (GDPR); throttle shop-dashboard-orders; DataHandler.getInBackground; only with shop-orders-view). Route 'shop/dashboard', permission 'shop-view-dashboard'. Data: ShopDashboardSource - revenue (TrendRange::sumSeries of final_amount of ShopDashboardSource::revenueOrders(): paid, not canceled / returned; unit money EUR), orders (filter order_status), avg_order (DashboardContext::average), lost_orders, customers (+ total); changes / log_entries / errors (changes = ShopLog::changeEvents(): shared + payment, auto_cancel, anonymize). Attention: orders_open (preset open), low_stock (preset low_stock), texts_missing, errors_recent. Demo data: php artisan demo:shop (orders DEMO-, no payment method)."
     },
     {
+      "id": "shop-reports",
+      "group": "shop",
+      "order": 27,
+      "permission": "shop-view-reports",
+      "adminPage": "reports",
+      "devNote": "ReportsComponent, route 'shop/reports', permission 'shop-view-reports' (value of the stock and purchase prices 'shop-costs-view'), part 'reports' of ShopFeatures. API shop/reports/best|idle|value (Services/GoodsReport)."
+    },
+    {
       "id": "shop-products",
       "group": "shop",
       "order": 28,
@@ -51,7 +59,8 @@
       "sections": {
         "edit": "shop-products-create|shop-products-update",
         "variants": "shop-products-update",
-        "images": "shop-products-update"
+        "images": "shop-products-update",
+        "extras": "shop-products-update"
       }
     },
     {
@@ -77,6 +86,14 @@
         "create": "shop-orders-create",
         "email": "shop-orders-update"
       }
+    },
+    {
+      "id": "shop-invoices",
+      "group": "shop",
+      "order": 30,
+      "permission": "shop-invoices-view",
+      "adminPage": "invoices",
+      "devNote": "InvoicesComponent, route 'shop/invoices', permission 'shop-invoices-view' (settings, issuing and sending 'shop-invoices-update'), part 'invoices' of ShopFeatures. API shop/invoices, shop/orders/{id}/invoices. Issuing: Services/Invoicing, content: InvoiceContent, PDF: Support/InvoicePdf (dompdf), sending: InvoiceDelivery, scheduler shop:invoices. Rates: Support/ExchangeRates; ISDOC: Support/InvoiceIsdoc; export: Services/InvoiceExport; handover: Services/Accounting."
     },
     {
       "id": "shop-withdrawals",
@@ -107,7 +124,7 @@
       "devNote": "WarehousesComponent, route 'shop/warehouses', permission 'shop-stock-view' (changes 'shop-warehouses-update'), part 'warehouses' of ShopFeatures. API shop/warehouses, shop/stock/transfers. Pieces by the place: Support/StockPlaces (warehouse_id NULL = the main one), where an order takes the goods: Services/OrderSources.",
       "sections": {
         "edit": "shop-warehouses-update",
-        "move": "shop-stock-update"
+        "move": "shop-stock-update|shop-stock-transfers"
       }
     },
     {
@@ -162,6 +179,14 @@
         "anonymize": "shop-customers-delete",
         "merge": "shop-delete-permanently"
       }
+    },
+    {
+      "id": "shop-reviews",
+      "group": "shop",
+      "order": 31,
+      "permission": "shop-reviews-view",
+      "adminPage": "reviews",
+      "devNote": "ReviewsComponent, route 'shop/reviews', permission 'shop-reviews-view' (deleting 'shop-reviews-delete'), part 'reviews' of ShopFeatures. API shop/reviews, shop/public/products/{id}/reviews, shop/public/orders/{number}/review (Services/Reviews)."
     },
     {
       "id": "shop-shipping-methods",

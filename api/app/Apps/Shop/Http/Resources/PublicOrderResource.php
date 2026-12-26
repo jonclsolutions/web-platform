@@ -12,6 +12,7 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Apps\Shop\Models\ShopInvoice;
 use App\Apps\Shop\Models\ShopShipment;
 use App\Apps\Shop\Models\ShopShipmentItem;
 use App\Apps\Shop\Models\ShopOrderItem;
@@ -21,7 +22,9 @@ use App\Apps\Shop\Services\OnlinePayments;
 use App\Apps\Shop\Services\OrderProgress;
 use App\Apps\Shop\Services\OrderStock;
 use App\Apps\Shop\Services\PickupStores;
+use App\Apps\Shop\Services\Reviews;
 use App\Apps\Shop\Services\UnpaidOrders;
+use App\Apps\Shop\Support\InvoiceTexts;
 use App\Apps\Shop\Support\PaymentQr;
 use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
@@ -107,12 +110,18 @@ class PublicOrderResource extends JsonResource
             'name'            => $contact['full_name'],
             'company'         => $contact['company'],
             // {address, city, postal_code, country}: where the goods go (null = picked up in the shop), and the address of the document when it is another one.
+            // Issued documents; the PDF is at orders/{number}/invoices/{id}.
+            'invoices'        => $this->invoices->map(fn (ShopInvoice $invoice) => [
+                'id' => $invoice->id, 'number' => $invoice->number, 'title' => InvoiceTexts::title($invoice->kind, $invoice->data['without_vat'], $this->lang), 'issued_on' => $invoice->issued_on->toDateString(),
+            ])->all(),
             'delivery'        => $addresses['delivery'],
             'billing'         => $addresses['billing'],
             'pickup_point'    => $this->pickup_point,
             // Store of the shop as it is now: opening hours and phone.
             'pickup_store'    => $this->pickupWarehouse ? PickupStores::card($this->pickupWarehouse) : null,
             'customer_note'   => $this->customer_note,
+            // Goods the buyer can review now, with what he has written; [] = not yet, or the e-shop has no reviews.
+            'reviews'         => Reviews::ofOrder($this->resource),
             'withdrawal_at'   => AppTime::api($this->withdrawals->first()?->created_at),
         ];
     }

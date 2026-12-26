@@ -18,6 +18,7 @@ import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@ang
 import { Subject, of, throwError } from 'rxjs';
 
 import { ProductsComponent } from './products.component';
+import { ShopWarehousesService } from '../shared/shop-warehouses.service';
 import { LoadingService } from '../../../../core/services/loading.service';
 import { AdminTestContext, createAdminTestContext, paginated } from '../../../../../testing/admin-test-helpers';
 
@@ -86,13 +87,13 @@ describe('ProductsComponent', () => {
     /**
      * @description The configuration is built from the 'shop-products' translations.
      * @input  component created
-     * @output caption; row buttons details / edit / variants / images / copy / delete with permissions; 10 form fields; filters incl. price range, low stock and sort-only columns
+     * @output caption; row buttons details / edit / variants / images / extras / copy / delete with permissions; 10 form fields; filters incl. price range, low stock and sort-only columns
      */
     it('builds the configuration from translations', () => {
       expect(component.tableCaption).toBe('shop-products.table_header');
       expect(component.buttons.map(b => [b.action, b.permission])).toEqual([
         ['details', undefined], ['edit', 'shop-products-update'], ['custom_prod_var', 'shop-products-update'],
-        ['custom_prod_img', 'shop-products-update'], ['custom_prod_copy', 'shop-products-create'], ['delete', 'shop-products-delete']
+        ['custom_prod_img', 'shop-products-update'], ['custom_prod_extras', 'shop-products-update'], ['custom_prod_copy', 'shop-products-create'], ['delete', 'shop-products-delete']
       ]);
       expect(component.formFields.map(f => f.column_name)).toEqual(['name', 'sku', 'category_id', 'supplier_id', 'price_eur', 'cost_price_eur', 'stock_quantity', 'description', 'is_active', 'is_featured']);
       expect(component.filterColumns.map(c => c.key)).toEqual(['category_id', 'supplier_id', 'manufacturer_id', 'name', 'sku', 'price', 'stock_quantity',
@@ -116,6 +117,22 @@ describe('ProductsComponent', () => {
       expect(t['triggerImport']).toBeUndefined();
       expect(t['exportActiveTable'].showIf).toBeTrue();
       expect(t['toggleFilters'].showIf).toBeUndefined();
+    });
+
+    /**
+     * @description The hint at the pieces says where the change belongs.
+     * @input  One warehouse; two of them; an account that works only in the second one.
+     * @output The common hint; the one about the main warehouse; the name of the place.
+     */
+    it('says where changed pieces belong', () => {
+      expect(component.stockHint).toBe('shop-products.hint_stock_change');
+      const places = [{ id: 1, name: 'Main', type: 'warehouse', is_main: true, address: null, pickup: false }, { id: 2, name: 'Brno', type: 'store', is_main: false, address: null, pickup: true }];
+      const show = (mine?: boolean) => (TestBed.inject(ShopWarehousesService) as any).loadedPlaces.next(places.map(place => ({ ...place, mine: place.id === 2 || mine })));
+      show(true);
+      expect(component.stockHint).toBe('shop-products.hint_stock_places');
+      show(false);
+      ctx.i18n.getValue.and.returnValue('In {place}');
+      expect(component.stockHint).toBe('In Brno');
     });
 
     /**
@@ -490,7 +507,7 @@ describe('ProductsComponent', () => {
       component.editingVariantImages = [{ image_path: '', alt_text: '', is_primary: false, sort_order: 0 }];
       const [image, variantImage] = [component.editingProduct.images[0], component.editingVariantImages[0]];
       await component.onFileSelected({ target: { files: [new File(['x'], 'a.gif', { type: 'image/gif' })], value: 'x' } }, 0);
-      expect(ctx.alert.open).toHaveBeenCalledWith('shop-image.type_title', 'shop-image.type_message', 'warning');
+      expect(ctx.alert.open).toHaveBeenCalledWith('image-files.type_title', 'image-files.type_message', 'warning');
       await component.onFileSelected({ target: { files: [] } }, 0);
       expect(image.image_path).toBe('');
       await component.onFileSelected(fileInput(1024), 0);
@@ -1048,7 +1065,7 @@ describe('ProductsComponent', () => {
    * @description Variants and Images in the detail open the form of the product on that part; the form itself has them as tabs, so only
    *   the other actions stay in its footer.
    * @input record 5 with its detail open; custom_prod_img; the actions of the form; closeRecordView()
-   * @output the detail closed and the form asked for the images; only delete; closed
+   * @output the detail closed and the form asked for the images; extras and delete; closed
    */
   it('opens variants and images of the open product', () => {
     const page = component as any;
@@ -1058,8 +1075,12 @@ describe('ProductsComponent', () => {
     component.onRecordAction('custom_prod_img');
     expect(page.showDetailsModal).toBeFalse();
     expect(open).toHaveBeenCalledWith({ id: 5 } as any, undefined, 'images');
-    spyOnProperty(page, 'recordActions').and.returnValue([{ action: 'custom_prod_var' }, { action: 'custom_prod_img' }, { action: 'delete' }]);
-    expect(component.formActions.map(button => button.action)).toEqual(['delete']);
+    page.recordItem = { id: 5, name: 'Mug' };
+    component.onRecordAction('custom_prod_extras');
+    expect(component.extrasOf).toEqual({ id: 5, name: 'Mug' });
+    component.extrasOf = null;
+    spyOnProperty(page, 'recordActions').and.returnValue([{ action: 'custom_prod_var' }, { action: 'custom_prod_img' }, { action: 'custom_prod_extras' }, { action: 'delete' }]);
+    expect(component.formActions.map(button => button.action)).toEqual(['custom_prod_extras', 'delete']);
     page.showProductForm = true;
     expect(page.isRecordViewOpen()).toBeTrue();
     page.closeRecordView();

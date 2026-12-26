@@ -59,6 +59,13 @@
         </select>
       }
 
+      @if (currencies.favorites()) {
+        <a routerLink="/shop/favorites" class="cart-trigger" [attr.aria-label]="t?.favorites_aria + (favorites.count() ? ': ' + favorites.count() : '')">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5C5.5 15.5 3 12.3 3 8.9A4.9 4.9 0 0 1 7.9 4c1.7 0 3.2.8 4.1 2.2A4.9 4.9 0 0 1 16.1 4 4.9 4.9 0 0 1 21 8.9c0 3.4-2.5 6.6-9 11.6z"/></svg>
+          @if (favorites.count() > 0) { <span class="cart-dot" aria-hidden="true">{{ favorites.count() }}</span> }
+        </a>
+      }
+
       <button type="button" class="cart-trigger" (click)="openCart()" [attr.aria-label]="cartService.totalQuantity() > 0 ? t?.cart_aria + ': ' + cartService.totalQuantity() : t?.cart_aria">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
         @if (cartService.totalQuantity() > 0) {

@@ -282,7 +282,7 @@ final class OrderProgress
                 default                              => 'shipped',
             };
         }
-        Mail::to($email)->queue(new ShopOrderProgress($order, $kind, $refund, $parcel));
+        InvoiceDelivery::with($order, fn (array $invoices) => Mail::to($email)->queue(new ShopOrderProgress($order, $kind, $refund, $parcel, $invoices)));
 
         return true;
     }

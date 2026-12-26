@@ -10,7 +10,7 @@
  *   home, re-render on a language change. Plus the routing: an unknown /admin address and the
  *   forbidden address open this page as the last children of the admin layout.
  * @dependencies
- * - createI18nStub (texts = keys); ActivatedRoute / Location stubs; ADMIN_ROUTES.
+ * - createI18nStub (texts = keys); ActivatedRoute / Location stubs; adminRoutes().
  */
 
 import { TestBed } from '@angular/core/testing';
@@ -19,7 +19,7 @@ import { Location } from '@angular/common';
 
 import { AdminErrorPageComponent } from './admin-error-page.component';
 import { AdminLocalizationService } from '../../core/services/admin-localization.service';
-import { ADMIN_ROUTES } from '../admin-routing.module';
+import { adminRoutes } from '../admin-routing.module';
 import { I18nStub, createI18nStub } from '../../../testing/admin-test-helpers';
 
 describe('AdminErrorPageComponent', () => {
@@ -130,7 +130,8 @@ describe('AdminErrorPageComponent', () => {
 });
 
 describe('admin routes - error pages', () => {
-  const layout = ADMIN_ROUTES.find(route => route.path === '')!;
+  const routes = adminRoutes([]); // the pages of the applications do not matter here
+  const layout = routes.find(route => route.path === '')!;
   const layoutChildren = layout.children!;
 
   /**
@@ -154,12 +155,12 @@ describe('admin routes - error pages', () => {
    * @description The internal manual has its own layout and must come BEFORE the admin layout,
    *   otherwise the layout's '**' (404) catches /admin/intranet/knowledge-base (the "?" icon of
    *   the header opened the 404 page).
-   * @input ADMIN_ROUTES.
+   * @input The routes of the admin.
    * @output 'intranet' first, the layout ('') after it; the manual guarded too.
    */
   it('matches the knowledge base before the 404 of the admin layout', () => {
-    expect(ADMIN_ROUTES.map(route => route.path)).toEqual(['intranet', '']);
-    expect(ADMIN_ROUTES[0].canActivate?.length).toBe(1);
-    expect(ADMIN_ROUTES[0].children![0].path).toBe('knowledge-base');
+    expect(routes.map(route => route.path)).toEqual(['intranet', '']);
+    expect(routes[0].canActivate?.length).toBe(1);
+    expect(routes[0].children![0].path).toBe('knowledge-base');
   });
 });

@@ -316,7 +316,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Nothing is deleted by it. When you switch a part on again later, you find everything that was there."
+              "content": "Data of a part that is off stay stored, and when you switch it on again you find everything that was there. Waiting [purchase reminders](kb:shop-buyer#extras) are the exception, they are deleted."
             }
           ]
         },
@@ -336,7 +336,7 @@
                 },
                 {
                   "title": "A shop that buys goods",
-                  "text": "Manufacturers, suppliers and orders at them, stock records with stock-taking and discount coupons are on too."
+                  "text": "Manufacturers, suppliers and orders at them, stock records with stock-taking, discount coupons, overviews, import and export, parameters, files, related goods, reviews and favourites are on too. Switch the purchase reminder on by itself, it belongs into your documents first."
                 },
                 {
                   "title": "A company with more warehouses or stores",
@@ -377,6 +377,42 @@
                 {
                   "title": "Discount coupons",
                   "text": "There is no field for a discount code at the checkout and codes sent out earlier do not work."
+                },
+                {
+                  "title": "Invoices",
+                  "text": "The page Invoices and the documents in the orders disappear and no new ones are issued. The issued ones stay stored. Good when you invoice in another program."
+                },
+                {
+                  "title": "Import and export of products",
+                  "text": "Import and export disappears from the menu Actions of the products. It is off after the installation."
+                },
+                {
+                  "title": "Overviews of goods",
+                  "text": "[Overviews of goods](kb:shop-reports) disappear from the menu. They are off after the installation."
+                },
+                {
+                  "title": "Related goods",
+                  "text": "The offer of other products disappears from the page of the goods. They are off after the installation."
+                },
+                {
+                  "title": "Parameters of goods",
+                  "text": "The table of parameters is not shown at the goods. They are off after the installation."
+                },
+                {
+                  "title": "Files to download",
+                  "text": "The files cannot be downloaded, not even by an old link. They are off after the installation."
+                },
+                {
+                  "title": "Ratings and reviews",
+                  "text": "[Reviews of goods](kb:shop-reviews), the stars in the catalogue and the form on the page of the order disappear. Written reviews stay stored. They are off after the installation."
+                },
+                {
+                  "title": "Favourite goods",
+                  "text": "The hearts and the page of the [favourites](kb:shop-buyer#extras) disappear. The lists in the browsers of the customers stay. They are off after the installation."
+                },
+                {
+                  "title": "Reminder of an unfinished purchase",
+                  "text": "The box in the checkout disappears and waiting reminders are deleted without sending. More in [Favourites and the reminder](kb:shop-buyer#extras). It is off after the installation."
                 },
                 {
                   "title": "More warehouses and stores",
@@ -429,7 +465,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The customer sees the name, the seat, the company ID and the contact in the footer, in the e-mails and in the legal documents. A sole trader fills them in the [Company profile](kb:settings) as well, including the entry in the trade register."
+              "content": "The customer sees the name, the seat, the company ID and the contact in the footer, in the e-mails and in the legal documents. A sole trader fills them in the [Company profile](kb:settings) as well. The entry in the register is filled in in the [Invoice settings](kb:shop-invoices#start)."
             },
             {
               "type": "alert",
@@ -805,6 +841,10 @@
                   "text": "Publish the terms and conditions and the privacy policy."
                 },
                 {
+                  "title": "No invoices are issued: company data or the exchange rate are missing",
+                  "text": "Open Invoices, Actions, Invoice settings. It says what to fill in. The rate of the bank is loaded by itself as soon as it is available. The documents of the last 14 days are then issued by themselves."
+                },
+                {
                   "title": "Empty texts of the order e-mails",
                   "text": "Fill them in at E-shop orders, Actions, Edit order e-mails."
                 },
@@ -914,7 +954,7 @@
                 "For a sale its percentage, the lowest price of the 30 days before it and the day it ends.",
                 "The choice of a variant; a sold out one is marked and cannot be bought.",
                 "The number of pieces - at most what is in stock or what you allow in Sale settings.",
-                "The description, the full description and the part on the safety of the product with the manufacturer and warnings.",
+                "The description, the full description and the part on the safety of the product with the manufacturer and warnings. If you have them switched on, also parameters, files to download and related goods.",
                 "The EU notice on the legal guarantee once you upload it in E-shop texts, tab Media."
               ]
             }
@@ -969,7 +1009,44 @@
           ]
         },
         {
-          "heading": "05. Page of the order",
+          "key": "extras",
+          "heading": "05. Favourite goods and the reminder",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Two parts you switch on in the [Kind of the e-shop](kb:shop-kind#parts). The customer needs no account for them."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Favourite goods",
+                  "text": "A heart on the card and in the detail of the goods. The icon in the header opens the list, which holds 50 products. It is stored only in the browser of the customer and is not seen on another device. You do not see it at all."
+                },
+                {
+                  "title": "Reminder of the purchase",
+                  "text": "Below the e-mail in the checkout there is an unticked box. Who ticks it gets an e-mail asking for a confirmation. When they click the link in it and do not finish the order, one reminder with the goods of the cart comes 24 hours later. Its link puts the goods into the cart on another device too. The box stays ticked after a reload of the page and unticking deletes the address at once."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "No reminder is sent when the customer has not confirmed it within three days, has ordered meanwhile, has unticked the box, or nothing of the cart is in stock any more. An address gets at most one in 30 days."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The reminder is a commercial message and cannot be sent without a consent (Section 7 of the Czech Act No. 480/2004 Coll.). That is why the box must not be ticked in advance and the reminder is marked so. The confirmation by the link shows that the owner of the mailbox gave the consent and not somebody else. Do not use the addresses for anything else."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Before you switch them on, add both to your documents: the reminder to the privacy policy (the e-mail and the content of the cart, based on consent, deleted 30 days after sending) and the list of favourites to the cookies policy (storage of the browser). The time is changed in [Legal documents, tab Data retention](kb:edit-legal)."
+            }
+          ]
+        },
+        {
+          "heading": "06. Page of the order",
           "blocks": [
             {
               "type": "text",
@@ -980,11 +1057,13 @@
               "ordered": false,
               "items": [
                 "see the state of the order, the parcel number and the link to its tracking,",
+                "downloads the invoices and other documents,",
                 "pay by card, copy the details of the transfer or read the QR code,",
                 "choose another payment while it is not paid and you do not prepare the goods yet,",
                 "pay the difference when the price of a paid order went up,",
                 "cancel the order while it is Received or Confirmed,",
-                "withdraw from the contract."
+                "withdraw from the contract,",
+                "rates the delivered goods, if you have [reviews](kb:shop-reviews) switched on."
               ]
             },
             {
@@ -995,7 +1074,7 @@
           ]
         },
         {
-          "heading": "06. Withdrawal from the contract",
+          "heading": "07. Withdrawal from the contract",
           "blocks": [
             {
               "type": "text",
@@ -1005,7 +1084,7 @@
         },
         {
           "key": "emails",
-          "heading": "07. E-mails the customer gets",
+          "heading": "08. E-mails the customer gets",
           "blocks": [
             {
               "type": "grid",
@@ -1021,6 +1100,10 @@
                 {
                   "title": "Sent, a part sent, ready to be picked up",
                   "text": "With the step Sent or Ready to be picked up, by the tick. It has the parcel number."
+                },
+                {
+                  "title": "The invoice and other documents",
+                  "text": "Attached to the e-mail Paid or Sent. When there is none, by itself in a few minutes. Only if you switch it on in the [Invoice settings](kb:shop-invoices#start)."
                 },
                 {
                   "title": "Canceled",
@@ -1064,7 +1147,7 @@
           ]
         },
         {
-          "heading": "08. Where to change what",
+          "heading": "09. Where to change what",
           "blocks": [
             {
               "type": "grid",
@@ -1384,6 +1467,102 @@
         }
       ]
     },
+    "shop-reports": {
+      "navLabel": "Overviews of goods",
+      "header": "Overviews of goods - best-selling, idle, stock value",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Three overviews that tell you what to order again, what to discount and how much money lies in the stock. Switch them on at the page [Kind of the e-shop](kb:shop-kind)."
+            }
+          ]
+        },
+        {
+          "heading": "01. Best-selling",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Choose a month or your own period. The list is sorted by the number of sold pieces."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Paid orders created in the period count, without canceled and returned ones.",
+                "Pieces the customer returned are taken off.",
+                "Revenue is with VAT after discounts and without shipping. If you sell in more currencies, each has its own amount."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Idle goods",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Goods you have in stock and nobody has bought for the chosen time (30 days to a year). On top is what has never been sold or not for the longest time."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Goods added after the chosen time began are not in the list. They have not had the time to sell yet."
+            }
+          ]
+        },
+        {
+          "heading": "03. Stock value and margin",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Pieces",
+                  "text": "Everything that lies in the stock, also the pieces set aside for orders."
+                },
+                {
+                  "title": "Stock value",
+                  "text": "The number of pieces times today's purchase price without VAT."
+                },
+                {
+                  "title": "Margin per piece",
+                  "text": "The regular sale price without VAT minus the purchase price, its share of the sale price in brackets. A negative one is red. For a seller without VAT it is counted from the whole sale price."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Goods without a purchase price (empty or zero) are missing in the value of the stock, the page says how many there are. Fill the purchase price in at the [product](kb:shop-products)."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "It is an overview for you, not an accounting valuation of the stock. It counts with today's purchase price, not with the prices of single purchases."
+            }
+          ]
+        },
+        {
+          "heading": "04. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Best-selling and idle goods",
+                  "text": "shop-view-reports"
+                },
+                {
+                  "title": "Stock value, margins and purchase prices",
+                  "text": "shop-costs-view as well"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "shop-products": {
       "navLabel": "Products",
       "header": "Products - the e-shop catalogue",
@@ -1667,7 +1846,93 @@
           ]
         },
         {
-          "heading": "07. Deleting and the trash",
+          "key": "extras",
+          "heading": "07. Extras: parameters, files and related goods",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Three more parts, each switched on by itself in the [Kind of the e-shop](kb:shop-kind#parts). Open them by the button Extras at the bottom left of the window of the product (on a phone in the menu More). What is not switched on is offered neither to the customer nor to you."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Parameters",
+                  "text": "A table at the goods, for example Material – 100% cotton. At most 50 rows, the arrows change their order."
+                },
+                {
+                  "title": "Files to download",
+                  "text": "Instructions or a data sheet as PDF, JPG, PNG or ZIP up to 20 MB, at most 10, 100 MB in one save. Write the name as the customer should see it."
+                },
+                {
+                  "title": "Related goods",
+                  "text": "At most 12 products shown at the bottom of the page of the goods. The customer sees only the ones on sale. The link works only from this product, add it to the other one too if you want."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "If the e-shop has more languages, translate the names and values at the bottom of the window. A copy of a product takes over the parameters and related goods, not the files. When somebody else changed the extras meanwhile, saving is refused so that their work is not lost."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Every visitor can download the files. Put no prices of suppliers and no personal data into them. Switching the part off deletes nothing, the files are only not available any more."
+            }
+          ]
+        },
+        {
+          "key": "transfer",
+          "heading": "08. Import and export in a table",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "You can change products, prices and pieces all at once in Excel or a similar program. Switch it on in the [Kind of the e-shop](kb:shop-kind#parts), part Import and export of products. It is then in the menu Actions."
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Download the table. It has a row for every product and the rows of its variants below.",
+                "Change what you need and save the file as CSV.",
+                "Upload it. The e-shop shows what will change and where a mistake is. It has stored nothing yet.",
+                "Confirm Save the changes. Rows with a mistake are skipped."
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "An empty cell",
+                  "text": "Changes nothing. Neither does a column you delete from the table."
+                },
+                {
+                  "title": "A new product",
+                  "text": "A row without an ID with a name, a price and a VAT rate (a seller without VAT has no VAT column in the table). It goes on sale only with a category and yes in the column On sale. A new variant cannot be made by the table."
+                },
+                {
+                  "title": "Pieces",
+                  "text": "Rewrite only the column Pieces and leave Pieces at the export alone. Goods sold between the download and the upload are then not added back."
+                },
+                {
+                  "title": "Category, manufacturer, supplier",
+                  "text": "They must already be in the e-shop. Write a subcategory in full, for example Clothes > Shirts."
+                },
+                {
+                  "title": "Purchase prices",
+                  "text": "Only who may see the purchase prices sees and changes the column."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Stored changes cannot be taken back by one click. Download the table before a large change and keep it as a backup."
+            }
+          ]
+        },
+        {
+          "heading": "09. Deleting and the trash",
           "blocks": [
             {
               "type": "text",
@@ -1676,7 +1941,7 @@
           ]
         },
         {
-          "heading": "08. Who may do what",
+          "heading": "10. Who may do what",
           "blocks": [
             {
               "type": "grid",
@@ -1710,7 +1975,7 @@
           ]
         },
         {
-          "heading": "09. In the calendar",
+          "heading": "11. In the calendar",
           "blocks": [
             {
               "type": "list",
@@ -1972,6 +2237,10 @@
                 {
                   "title": "Metadata",
                   "text": "Order number, when it was created and last edited, the consent with the terms and conditions (when the customer agreed and to which wording - the date of their last change; the fingerprint of the text on mouse-over), the coupon used, the message of the customer from the checkout, the reason of a cancellation or Canceled by the customer, the payment reminder sent and the internal note (the customer never sees it)."
+                },
+                {
+                  "title": "Documents",
+                  "text": "The invoice, the document of a received payment and corrections: downloading, sending to the customer and issuing by hand. More in [Invoices](kb:shop-invoices)."
                 },
                 {
                   "title": "Order items",
@@ -2318,6 +2587,10 @@
                   "text": "The e-mails about receiving and settling a complaint and their labels."
                 },
                 {
+                  "title": "Documents",
+                  "text": "The subject and the opening message of the e-mail an invoice leaves with by itself."
+                },
+                {
                   "title": "Closing message",
                   "text": "Thanks and contact."
                 }
@@ -2473,6 +2746,263 @@
               "ordered": false,
               "items": [
                 "Waiting for you: E-shop orders to process - orders in the state Received, Confirmed or Processing. A click opens the order list filtered to them."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-invoices": {
+      "navLabel": "Invoices",
+      "header": "Invoices and tax documents",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The e-shop issues an invoice for every order, sends it to the customer and keeps it with the order. It lists the goods, discounts and coupons, the shipping and the VAT."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "After the installation the invoices are off. Switch them on in the menu Actions, Invoice settings."
+            }
+          ]
+        },
+        {
+          "key": "start",
+          "heading": "01. Before you start",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Fill in the name, the address and the company ID in the [Company profile](kb:settings), a VAT payer the VAT ID too.",
+                "Check in the Kind of the e-shop whether you are a [VAT payer](kb:shop-kind#vat).",
+                "Fill in the entry in the register in the Invoice settings, for example \"A person registered in the trade register\".",
+                "Save and click Download a sample. Show it to your accountant.",
+                "Tick Issue the documents automatically and save."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Documents are issued automatically for orders made since then. For an older one you issue the invoice by a button in its detail."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Automatic issuing cannot be switched on while something required is missing. When you delete it later, the documents stop being issued and the orange dot in the menu says so."
+            }
+          ]
+        },
+        {
+          "key": "when",
+          "heading": "02. When the documents are issued",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Document for the payment, invoice when sent",
+                  "text": "Recommended for a VAT payer. A payment in advance gets a document of the received payment, and the invoice issued when the goods are sent takes it off. Cash on delivery and payment in the store have the invoice only."
+                },
+                {
+                  "title": "One invoice after the payment",
+                  "text": "Recommended for a seller without VAT. With cash on delivery and payment in the store it is issued when the goods are sent or handed over. Customers charged the VAT of their country get it this way from a VAT payer too."
+                },
+                {
+                  "title": "One invoice when sent",
+                  "text": "With a pickup in the store when the goods are handed over."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Why two documents?",
+              "content": "The Czech VAT Act makes a VAT payer declare the tax of a received payment and issue a document of it within 15 days. Ask your accountant whether a single invoice is enough for you."
+            }
+          ]
+        },
+        {
+          "key": "credit",
+          "heading": "03. Corrections",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "An issued document can be neither changed nor deleted. When the order changes, the e-shop puts the difference right by another document:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "when an order that has a document is canceled,",
+                "when money is returned, all of it or a part,",
+                "when the price or the items change."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "If the customer needs to add a company ID or correct the address, change the order and click Issue again with new data in its detail. The present documents are canceled by a correction and a new invoice is issued."
+            }
+          ]
+        },
+        {
+          "key": "send",
+          "heading": "04. How the customer gets it",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "It comes as a PDF with the next e-mail about the order (Paid, Sent). When there is none, it is sent by itself in a few minutes.",
+                "The customer can also download it on the page of the order.",
+                "Send it again by the button Send to the customer in the detail of the document or of the order."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The document is in Czech for an order in Czech, otherwise in English. The text of its own e-mail can be changed in [E-mails of the order](kb:shop-orders#email). When you switch the sending on later, documents issued before are not sent in an e-mail of their own any more, send them by the button."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The law asks for the agreement of the customer with an electronic invoice. The checkout therefore says above the order button that the invoice comes by e-mail."
+            }
+          ]
+        },
+        {
+          "key": "content",
+          "heading": "05. What is on the document",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Goods",
+                  "text": "Name, variant, pieces, price of one without VAT, the rate and the total. Goods in a sale also show the price before it."
+                },
+                {
+                  "title": "Discounts",
+                  "text": "A discount coupon has a line with its code and the discount."
+                },
+                {
+                  "title": "Shipping and payment",
+                  "text": "Price of the shipping, the fee of the payment and the rounding."
+                },
+                {
+                  "title": "VAT",
+                  "text": "The base and the tax by rate. A seller without VAT has a sentence saying so instead."
+                },
+                {
+                  "title": "To pay",
+                  "text": "If there is something to pay: the due date, the bank account and the variable symbol."
+                },
+                {
+                  "title": "Your data",
+                  "text": "Logo, company, entry in the register and your own note of the settings."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "numbers",
+          "heading": "06. Numbers",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "A number is made of the prefix, the year and the order, for example FV20260001. Invoices, documents of payments and corrections have a series each, and the order starts from one every year."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "If you move from another program during the year, set Next in the series to the number that should follow, or choose another prefix. The order can only be raised."
+            }
+          ]
+        },
+        {
+          "key": "rates",
+          "heading": "07. Selling in another currency",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "If you sell with the Czech VAT in euros or another currency, the tax must be on the document in Czech crowns too. The e-shop converts it by itself and prints the rate with its day."
+            },
+            {
+              "type": "text",
+              "content": "The rate of the Czech National Bank valid for the day of the payment or of the delivery is used. The bank publishes it on working days about 14:30; until then, at weekends and on holidays the last published one is valid. It is downloaded by itself."
+            },
+            {
+              "type": "text",
+              "content": "A correction always uses the rate of the document it corrects."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "When the rate cannot be loaded, the document waits and is issued by itself as soon as the rate comes. The order is not held up. If it takes longer, the orange dot in the menu says so."
+            }
+          ]
+        },
+        {
+          "key": "accounting",
+          "heading": "08. Handing over to the accountant",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Download the documents of a period in the menu Actions, Export for the accountant. The day of the issue decides."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "A table",
+                  "text": "A CSV file for Excel: one line for a document, the base and the VAT by rate, the amounts in Czech crowns. Corrections are negative, so the columns can be summed."
+                },
+                {
+                  "title": "ISDOC files",
+                  "text": "The Czech format of electronic invoices. The accountant loads it into a program that supports it and does not have to type the documents in."
+                },
+                {
+                  "title": "PDF",
+                  "text": "The same documents the customers got. At most 150 at once."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The documents hold data of the customers. Have a data processing agreement with an external accountant and name the accountant in the privacy policy."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The e-shop sends the documents to no accountant by itself, you download the export and pass it on. A connection to an accounting program is prepared, but no program is connected yet. Before you rely on the export, try to load a few documents with the accountant, a correction among them."
+            }
+          ]
+        },
+        {
+          "heading": "09. Keeping and personal data",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The documents are kept with the order for 10 years from the end of the year the last of them was issued in. The personal data of the customer are then erased from them by themselves. An earlier erasure asked for by the customer does not touch them, because the law orders to keep them."
+            }
+          ]
+        },
+        {
+          "heading": "10. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Viewing and downloading",
+                  "text": "shop-invoices-view"
+                },
+                {
+                  "title": "Issuing, sending and settings",
+                  "text": "shop-invoices-update"
+                }
               ]
             }
           ]
@@ -2767,7 +3297,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Only goods for sale can be moved. Pieces that already belong to orders wait where they are to be sent from."
+              "content": "Only goods for sale can be moved, and an employee limited to one warehouse takes them only from it, unless they may move goods between all of them. Pieces that already belong to orders wait where they are to be sent from."
             }
           ]
         },
@@ -2851,12 +3381,12 @@
             },
             {
               "type": "text",
-              "content": "They send only the goods of their warehouse. They can move goods to another one too. Whoever is not chosen anywhere sees everything, and so does the system administrator (sysadmin)."
+              "content": "They send only the goods of their warehouse and can move them to another one too. With the permission shop-stock-transfers they move goods between all warehouses in both directions and see how many pieces are where. When they change the number of pieces at the product or in the table of an import, it changes only in their warehouse. Whoever is not chosen anywhere sees everything, and so does the system administrator (sysadmin)."
             },
             {
               "type": "alert",
               "variant": "warning",
-              "content": "The limit applies to the stock, orders, stock-takings and purchase orders. Hide customers, complaints or revenue by taking the permissions away in [Roles and permissions](kb:edit-roles)."
+              "content": "The limit applies to the stock, orders, stock-takings and purchase orders. The list of products, overviews of goods, reviews, customers, complaints and revenue are seen whole. Hide them by taking the permissions away in [Roles and permissions](kb:edit-roles)."
             }
           ]
         },
@@ -2879,7 +3409,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Only an empty warehouse can be closed: no order waits there, no goods from a supplier are coming and no stock-taking is in progress. Move the goods first. A closed warehouse is in the trash; if it is written in movements or documents, it stays there for good."
+              "content": "Only an empty warehouse can be closed: no order waits there, no goods from a supplier are coming and no stock-taking is in progress. Move the goods first. The only place of an employee cannot be closed either, because without a place they would see all the warehouses. Add them to another place first in the field Who works here, or take them away. A closed warehouse is in the trash; if it is written in movements or documents, it stays there for good."
             },
             {
               "type": "alert",
@@ -2905,6 +3435,10 @@
                 {
                   "title": "Moving and receiving goods",
                   "text": "shop-stock-update"
+                },
+                {
+                  "title": "Moving between all warehouses",
+                  "text": "shop-stock-transfers"
                 }
               ]
             }
@@ -3456,6 +3990,105 @@
         }
       ]
     },
+    "shop-reviews": {
+      "navLabel": "Reviews of goods",
+      "header": "Reviews of goods - what customers say",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Customers rate the goods they bought from you; here you see the reviews and can delete them. Switch them on at the page [Kind of the e-shop](kb:shop-kind)."
+            }
+          ]
+        },
+        {
+          "heading": "01. How a review is made",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "You mark the order as Delivered.",
+                "The page of the order, where the button of every e-mail leads, shows the customer the part Reviews of goods.",
+                "The customer chooses 1 to 5 stars. The text and the name are optional.",
+                "The review appears at the goods at once. The customer can change or delete it at the same place any time."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Every product of an order can be rated once. There is no other way to add a review, not even from the administration, so they always come from real buyers. A customer who sends the goods back writes no new review, but can still change or delete the earlier one."
+            }
+          ]
+        },
+        {
+          "heading": "02. Where the customer sees them",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "In the catalogue the stars and the number of reviews.",
+                "In the detail of the goods the average and below the description the reviews from the newest one.",
+                "Goods without a review have no stars."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. What the law wants",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "An e-shop that shows reviews has to say whether and how it makes sure they come from real customers (Section 5a (5) of the Czech Consumer Protection Act). The sentence is written at the reviews. You can change it in the [Texts of the e-shop](kb:edit-eshop), but it has to be true."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Do not delete a review only because it is negative. Deleting negative reviews distorts the picture of the goods, which the law forbids. You can delete vulgar text, personal data of others, advertising or text that is not about the goods."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Add the reviews to your privacy policy: which data you publish (the name the customer chooses, and the text) and that the customer can delete them any time."
+            }
+          ]
+        },
+        {
+          "heading": "04. Deleting and personal data",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Delete a review in its detail or by selecting it in the table. It cannot be undone.",
+                "A review cannot be edited, it is the opinion of the customer.",
+                "Erasing the personal data of a customer also deletes the reviews. They are in the export of the data too."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "05. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Viewing",
+                  "text": "shop-reviews-view"
+                },
+                {
+                  "title": "Deleting",
+                  "text": "shop-reviews-delete"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "shop-shipping-methods": {
       "navLabel": "Shipping methods",
       "header": "Shipping methods",
@@ -3736,7 +4369,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Here you choose the currencies customers can buy in and whose VAT is charged for sales to the other EU countries. At the bottom you also set how many pieces of one item a customer can put into an order (empty = as many as are in stock) and the e-mail that gets a message about every new order (empty = nothing is sent)."
+              "content": "Here you choose the currencies customers can buy in and whose VAT is charged for sales to the other EU countries. At the bottom you also set how many pieces of one item a customer can put into an order (empty = as many as are in stock) the e-mail that gets a message about every new order, and the e-mail that gets the list of goods that are newly running out in the morning (empty = nothing is sent)."
             }
           ]
         },
@@ -4331,7 +4964,7 @@
                 "The table with the readable path of a text (for example Checkout › Field labels › First name) and the exact key under it, search (by the readable path too), the statistics line and the Missing toggle.",
                 "Downloading and uploading JSON for a translator.",
                 "Save (with the count of the changes) stores the changed texts of the current language. Texts saved meanwhile by someone else are not overwritten without asking (Overwrite / Do not save). Leaving the page with unsaved edits (menu, Back) asks first; on a phone the Save button is in the bar at the bottom.",
-                "After an update of the application new texts of the Czech version are added by themselves and texts you have not edited are updated. Texts edited here stay as they are. In other languages the new texts show as missing (filter of missing ones) and texts the application no longer uses are removed. An orange dot at this page in the menu and a banner above the languages on this page show that texts are missing in the active languages: how many are missing in which language and a button that opens the language with only its missing texts. The dot and the banner disappear once the texts are filled.",
+                "English comes ready: all texts of the e-shop, the page titles, the e-mails of orders and the default payment methods and personal pickup. It is active once you add it to the languages of the e-shop and switch it on; until then customers do not see the English version. You translate products, categories and your own shipping methods on their pages. After an update of the application new texts of the Czech and English versions are added by themselves and texts you have not edited are updated. Texts edited here stay as they are. In other languages the new texts show as missing (filter of missing ones) and texts the application no longer uses are removed. An orange dot at this page in the menu and a banner above the languages on this page show that texts are missing in the active languages: how many are missing in which language and a button that opens the language with only its missing texts. The dot and the banner disappear once the texts are filled.",
                 "The copyright line of the e-shop footer is the text footer.copyright_text ({year} = current year), edited here in every language. The option Show the copyright in the footer above the list of texts hides it in every language (saved at once); a hidden text is not counted as missing."
               ]
             },

@@ -166,7 +166,7 @@
 .sec-chart-label {
   margin-top: 6px;
   font-size: 0.62rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   white-space: nowrap;
 }
 /* A longer period shows every fifth date (the place stays, the columns keep their width). */

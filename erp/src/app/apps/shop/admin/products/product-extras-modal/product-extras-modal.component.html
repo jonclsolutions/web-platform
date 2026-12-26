@@ -1,0 +1,104 @@
+<!--
+    @file: product-extras-modal.component.html
+    @path: /src/app/apps/shop/admin/products/product-extras-modal/product-extras-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of the parameters, files and related goods of a product: the lists with their order and the texts in the other languages.
+    @dependencies: product-extras-modal.component.ts, attribute-modal.component.css (rows with their order)
+-->
+<app-admin-modal asksUnsaved #frame size="lg" [heading]="t('title').replace('{name}', product.name)" [closeDisabled]="saving" (dismissed)="closed.emit()">
+  @if (!extras) {
+    <p class="stock-hint" role="status">{{ t('loading') }}</p>
+  } @else {
+    <form id="product-extras-form" (ngSubmit)="save()">
+      @if (features.on('parameters')) {
+        <fieldset>
+          <legend>{{ t('legend_parameters') }}</legend>
+          @if (!extras.parameters.length) { <p class="stock-hint">{{ t('no_parameters') }}</p> }
+          <ol class="attribute-values">
+            @for (row of extras.parameters; track row) {
+              <li class="extras-parameter">
+                <input type="text" maxlength="100" autocomplete="off" [name]="'parameter-name-' + $index" [placeholder]="t('placeholder_name')" [attr.aria-label]="t('label_name') + ' ' + ($index + 1)" [disabled]="!canSave" [(ngModel)]="row.name">
+                <input type="text" maxlength="500" autocomplete="off" [name]="'parameter-value-' + $index" [placeholder]="t('placeholder_value')" [attr.aria-label]="t('label_value') + ' ' + ($index + 1)" [disabled]="!canSave" [(ngModel)]="row.value">
+                <span class="extras-tools">@if (canSave) {
+                <button type="button" class="attribute-move" [disabled]="$first" [attr.aria-label]="t('move_up') + ': ' + row.name" [title]="t('move_up')" (click)="move(extras.parameters, $index, -1)"><span aria-hidden="true">&uarr;</span></button>
+                <button type="button" class="attribute-move" [disabled]="$last" [attr.aria-label]="t('move_down') + ': ' + row.name" [title]="t('move_down')" (click)="move(extras.parameters, $index, 1)"><span aria-hidden="true">&darr;</span></button>
+                <button type="button" class="attribute-move attribute-move--remove" [attr.aria-label]="t('remove') + ': ' + row.name" [title]="t('remove')" (click)="extras.parameters.splice($index, 1)"><app-icon name="x" [size]="13" /></button>
+              }</span>
+              </li>
+            }
+          </ol>
+          @if (canSave) { <button type="button" class="am-btn am-btn--secondary" [disabled]="extras.parameters.length >= limits.parameters" (click)="addParameter()">{{ t('btn_add_parameter') }}</button> }
+        </fieldset>
+      }
+
+      @if (features.on('downloads')) {
+        <fieldset>
+          <legend>{{ t('legend_downloads') }}</legend>
+          @if (!extras.downloads.length) { <p class="stock-hint">{{ t('no_downloads') }}</p> }
+          <ol class="attribute-values">
+            @for (row of extras.downloads; track row) {
+              <li class="extras-file">
+                <input type="text" maxlength="150" autocomplete="off" [name]="'file-name-' + $index" [attr.aria-label]="t('label_file_name') + ' ' + ($index + 1)" [disabled]="!canSave" [(ngModel)]="row.name">
+                <span class="extras-note">{{ row.type.toUpperCase() }}, {{ size(row.size) }} @if (row.id) { <button type="button" class="extras-link" [attr.aria-label]="t('download') + ': ' + row.name" (click)="download(row)">{{ t('download') }}</button> } @else { · {{ t('new_file') }} }</span>
+                <span class="extras-tools">@if (canSave) {
+                <button type="button" class="attribute-move" [disabled]="$first" [attr.aria-label]="t('move_up') + ': ' + row.name" [title]="t('move_up')" (click)="move(extras.downloads, $index, -1)"><span aria-hidden="true">&uarr;</span></button>
+                <button type="button" class="attribute-move" [disabled]="$last" [attr.aria-label]="t('move_down') + ': ' + row.name" [title]="t('move_down')" (click)="move(extras.downloads, $index, 1)"><span aria-hidden="true">&darr;</span></button>
+                <button type="button" class="attribute-move attribute-move--remove" [attr.aria-label]="t('remove') + ': ' + row.name" [title]="t('remove')" (click)="extras.downloads.splice($index, 1)"><app-icon name="x" [size]="13" /></button>
+              }</span>
+              </li>
+            }
+          </ol>
+          @if (canSave && extras.downloads.length < limits.downloads) {
+            <div class="form-group">
+              <label for="extras-file">{{ t('label_add_file') }}</label>
+              <input id="extras-file" type="file" [accept]="accept" aria-describedby="extras-file-hint" (change)="addFile($event)">
+              <p id="extras-file-hint" class="stock-hint">{{ t('hint_file') }}</p>
+              @if (fileProblem) { <p class="stock-hint stock-hint--error" role="alert">{{ fileProblem }}</p> }
+            </div>
+          }
+        </fieldset>
+      }
+
+      @if (features.on('related')) {
+        <fieldset>
+          <legend>{{ t('legend_related') }}</legend>
+          <p class="stock-hint">{{ t(extras.related.length ? 'hint_related' : 'no_related') }}</p>
+          <ol class="attribute-values">
+            @for (goods of extras.related; track goods.id) {
+              <li>
+                <span class="extras-goods">{{ labelOf(goods) }} @if (!goods.is_active) { <small>{{ t('not_on_sale') }}</small> }</span>
+                @if (canSave) {
+                <button type="button" class="attribute-move" [disabled]="$first" [attr.aria-label]="t('move_up') + ': ' + goods.name" [title]="t('move_up')" (click)="move(extras.related, $index, -1)"><span aria-hidden="true">&uarr;</span></button>
+                <button type="button" class="attribute-move" [disabled]="$last" [attr.aria-label]="t('move_down') + ': ' + goods.name" [title]="t('move_down')" (click)="move(extras.related, $index, 1)"><span aria-hidden="true">&darr;</span></button>
+                <button type="button" class="attribute-move attribute-move--remove" [attr.aria-label]="t('remove') + ': ' + goods.name" [title]="t('remove')" (click)="extras.related.splice($index, 1)"><app-icon name="x" [size]="13" /></button>
+              }
+              </li>
+            }
+          </ol>
+          @if (canSave && extras.related.length < limits.related) {
+            <div class="form-group">
+              <label for="extras-related">{{ t('label_add_related') }}</label>
+              <app-goods-picker fieldId="extras-related" [search]="searchGoods" (picked)="relate($event)" />
+            </div>
+          }
+        </fieldset>
+      }
+
+      @if (languages.length && translated.length) {
+        <fieldset>
+          <legend>{{ i18n.getValue('shop-translations.tab') }}</legend>
+          <app-row-button-builder kind="tabs" size="sm" [items]="languageTabs" [active]="translationLang" [ariaLabel]="i18n.getValue('shop-translations.languages')" (selected)="translationLang = $event" />
+          @for (item of translated; track item.row) {
+            <app-translation-fields [idPrefix]="item.id" [lang]="translationLang" [fields]="item.fields" [texts]="item.row.translations" (textsChange)="item.row.translations = $event" />
+          }
+        </fieldset>
+      }
+    </form>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="frame.requestClose()">{{ i18n.getValue(canSave ? 'shared.cancel' : 'shared.close') }}</button>
+    @if (canSave) { <button type="submit" form="product-extras-form" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ i18n.getValue('shared.save') }}</button> }
+  </ng-container>
+</app-admin-modal>

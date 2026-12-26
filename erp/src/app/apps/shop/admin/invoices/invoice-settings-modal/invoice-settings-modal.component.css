@@ -1,0 +1,41 @@
+/*
+    @file: invoice-settings-modal.component.css
+    @path: /src/app/apps/shop/admin/invoices/invoice-settings-modal/invoice-settings-modal.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window with the settings of the invoices: the parts, the choices with a text, the series of the numbers and the note about missing data.
+*/
+.invoice-settings { display: grid; gap: 18px; }
+
+.invoice-settings fieldset { min-width: 0; margin: 0; padding: 14px 16px; border: 1px solid var(--color-zinc-200); border-radius: 12px; display: grid; gap: 12px; }
+
+.invoice-settings legend { padding: 0 6px; font-weight: 600; font-size: 0.9rem; }
+
+.invoice-settings .stock-hint { margin: 0; }
+
+.invoice-choice { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; font-size: 0.85rem; line-height: 1.5; cursor: pointer; }
+
+.invoice-choice strong { display: block; }
+
+.invoice-choice input { margin-top: 4px; }
+
+.invoice-tag { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--color-zinc-100); font-size: 0.72rem; font-weight: 500; }
+
+.invoice-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.invoice-rate { margin: 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+.invoice-series { display: grid; gap: 8px; }
+
+.invoice-months { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.invoice-missing { padding: 12px 14px; border: 1px solid var(--color-amber-300, #fcd34d); border-radius: 12px; background: var(--color-amber-50, #fffbeb); font-size: 0.85rem; line-height: 1.5; }
+
+.invoice-missing p { margin: 0; }
+
+.invoice-missing p + p { margin-top: 6px; }
+
+@media (max-width: 520px) {
+  fieldset > .invoice-pair { grid-template-columns: 1fr; }
+}

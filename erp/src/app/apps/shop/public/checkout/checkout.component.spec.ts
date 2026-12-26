@@ -384,6 +384,7 @@ describe('CheckoutComponent', () => {
     create();
     Object.assign(page.formData, { email: 'eva@x.cz', city: 'Brno', agreeToTerms: true });
     fixture.nativeElement.querySelector('#checkout-email').dispatchEvent(new Event('input', { bubbles: true }));
+    sessionStorage.setItem('shop_cart_reminder', 'x');
     const stored = sessionStorage.getItem('shop_checkout_form')!;
     expect(stored).not.toContain('agreeToTerms');
     TestBed.resetTestingModule();
@@ -393,7 +394,7 @@ describe('CheckoutComponent', () => {
     shop.createOrder.and.returnValue(of({ order_number: 'O-9' }));
     solve();
     page.simulatePayment();
-    expect(sessionStorage.getItem('shop_checkout_form')).toBeNull();
+    expect([sessionStorage.getItem('shop_checkout_form'), sessionStorage.getItem('shop_cart_reminder')]).toEqual([null, null]);
     sessionStorage.setItem('shop_checkout_form', '{broken');
     TestBed.resetTestingModule();
     create(true, undefined, true);
@@ -781,5 +782,15 @@ describe('CheckoutComponent', () => {
     expect(page.formatPrice(100).replace(/\s/g, ' ')).toBe('100 Kč');
     expect([cart.currency(), page.priceChange()]).toEqual(['CZK', null]);
     localStorage.removeItem('shop_currency');
+  });
+
+  /** @description The buyer is told that the invoice is electronic. @input invoices by e-mail off, on @output no note; the note by the order button */
+  it('says that the invoice comes by e-mail', () => {
+    create();
+    expect(fixture.nativeElement.querySelector('.invoice-note')).toBeNull();
+    page.t = { ...page.t, invoice_note: 'The invoice comes by e-mail' };
+    TestBed.inject(CurrencyService).invoicesByEmail.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.invoice-note')?.textContent).toBe('The invoice comes by e-mail');
   });
 });

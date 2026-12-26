@@ -58,14 +58,17 @@ class ShopStockController extends Controller
 
     /**
      * @description Overview of the stock; preset `low_stock` = goods on sale to be ordered.
-     * @param Request $request warehouse_id (only the goods of one place; the main one shows everything), search (word by word), code (exactly this EAN or SKU - a scanner), conditions, sorting, paging, no_pagination (export).
+     * @param Request $request warehouse_id (only the goods of one place; the main one shows everything), search (word by word), code (exactly this EAN or SKU - a scanner), conditions, sorting, paging, no_pagination (export),
+     *   purpose = receipt (the goods are chosen from the whole catalogue) | transfer (also a place of somebody else for who may move goods anywhere).
      * @return JsonResponse Rows of row().
      */
     public function index(Request $request): JsonResponse
     {
-        $warehouse = WarehouseChoice::of($request);
+        $purpose = $request->input('purpose');
+        $warehouse = WarehouseChoice::of($request, $purpose === 'transfer' && WarehouseAccess::movesAnywhere($request));
         $query = StockOverview::query($warehouse);
-        if ($warehouse) {
+        // A receipt also brings goods the place has never had.
+        if ($warehouse && $purpose !== 'receipt') {
             StockOverview::present($query, $warehouse);
         }
         WordSearch::apply($query, RequestText::of($request, 'search'), function ($places, string $word) {
@@ -223,14 +226,15 @@ class ShopStockController extends Controller
     }
 
     /**
-     * @description What lies in the single places the account works with.
+     * @description What lies in the single places the account works with, or moves goods between.
      * @param Request $request The request.
      * @param ShopProduct $row Row of StockOverview.
      * @return array<int, array{id: int, name: string, available: int, reserved: int}> [] = the e-shop has only the main warehouse.
      */
     private function placesOf(Request $request, ShopProduct $row): array
     {
-        $places = WarehouseAccess::places($request);
+        // Who moves goods between all places has to know where they are.
+        $places = WarehouseAccess::movesAnywhere($request) ? ShopWarehouse::places() : WarehouseAccess::places($request);
 
         return ShopWarehouse::places()->count() < 2 ? [] : $places->map(function (ShopWarehouse $place) use ($row) {
             $there = StockOverview::row((int) $row->product_id, $row->variant_id === null ? null : (int) $row->variant_id, $place->reference());

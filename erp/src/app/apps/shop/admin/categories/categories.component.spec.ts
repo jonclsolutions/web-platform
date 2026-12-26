@@ -315,7 +315,7 @@ describe('CategoriesComponent', () => {
       const choose = (file: File) => { component.onImageChosen({ target: { files: [file], value: 'x' } } as unknown as Event); tick(); };
       component.startEdit(node(3)!);
       choose(new File(['x'], 'a.txt', { type: 'text/plain' }));
-      expect(ctx.alert.open).toHaveBeenCalledWith('shop-image.type_title', 'shop-image.type_message', 'warning');
+      expect(ctx.alert.open).toHaveBeenCalledWith('image-files.type_title', 'image-files.type_message', 'warning');
       expect(component.shownImage).toBeNull();
       choose(new File(['x'], 'a.png', { type: 'image/png' }));
       expect(component.shownImage).toMatch(/^blob:/);

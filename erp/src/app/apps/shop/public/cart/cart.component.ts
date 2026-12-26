@@ -11,8 +11,10 @@ import { Component, ElementRef, inject, signal, ChangeDetectionStrategy } from '
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, RouterLink } from '@angular/router';
 import { BasePublicComponent } from '../../../../public/base-public.component';
-import { takeUntil } from 'rxjs/operators';
+import { forkJoin, of } from 'rxjs';
+import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
 import { CurrencyService } from '../components/services/currency.service';
+import { ShopPublicService } from '../components/services/public-data.service';
 import { CartChange, CartService, CartItem } from '../components/services/cart.service';
 
 @Component({
@@ -34,12 +36,51 @@ export class CartComponent extends BasePublicComponent {
   /** The last removed item - it can be put back. */
   readonly removed = signal<{ item: CartItem; index: number } | null>(null);
   public cartService = inject(CartService);
+  /** What the link of a reminder e-mail did: the cart is back / the link does not work / the wish is confirmed / it cannot be any more / the address is deleted / it could not be done. */
+  readonly linkNotice = signal<'' | 'back' | 'gone' | 'confirmed' | 'expired' | 'forgotten' | 'failed'>('');
+  private readonly shop = inject(ShopPublicService);
   /** What changed since the goods were put into the cart. */
   readonly changes = signal<CartChange[]>([]);
 
   /** @description The prices and the stock of now, before the customer decides by them. */
   protected override onInit(): void {
+    this.openLink();
     this.cartService.refresh().pipe(takeUntil(this.destroy$)).subscribe(changes => this.changes.set(changes));
+  }
+
+  /**
+   * @description Links of the reminder e-mails: `#confirm=` confirms the wish, `#reminder=` puts its goods into an empty cart (another device), `#forget=` deletes the address.
+   *   The secret does not stay in the address of the page.
+   */
+  private openLink(): void {
+    const [, what, token] = /^#(reminder|confirm|forget)=([A-Za-z0-9]{40})$/.exec(this.location.hash) ?? [];
+    if (!token) return;
+    globalThis.history.replaceState(globalThis.history.state, '', this.location.pathname + this.location.search);
+    if (what === 'forget') {
+      this.shop.forgetReminder(token).pipe(takeUntil(this.destroy$)).subscribe({ next: () => this.linkNotice.set('forgotten'), error: () => this.linkNotice.set('failed') });
+    } else if (what === 'confirm') {
+      this.shop.confirmReminder(token).pipe(takeUntil(this.destroy$)).subscribe({ next: confirmed => this.linkNotice.set(confirmed ? 'confirmed' : 'expired'), error: () => this.linkNotice.set('failed') });
+    } else if (!this.cartService.cartCount()) {
+      this.shop.getReminderCart(token).pipe(
+        // Goods that are not sold any more are left out.
+        switchMap(items => (items.length ? forkJoin(items.map(item => this.shop.getProductDetail(item.product_id).pipe(map(product => ({ item, product })), catchError(() => of(null))))) : of([]))),
+        takeUntil(this.destroy$)
+      ).subscribe({
+        next: found => {
+          for (const goods of found) {
+            const variant = goods?.item.product_variant_id ? goods.product.variants?.find((one: any) => one.id === goods.item.product_variant_id) : null;
+            if (goods && (variant || !goods.item.product_variant_id)) this.cartService.addItem(goods.product, variant, goods.item.quantity);
+          }
+          this.linkNotice.set(this.cartService.cartCount() ? 'back' : 'gone');
+        },
+        error: () => this.linkNotice.set('failed')
+      });
+    }
+  }
+
+  /** @description Address of the page (a test gives another one). */
+  protected get location(): { hash: string; pathname: string; search: string } {
+    return globalThis.location;
   }
 
   /** @description Sentence about a change. */

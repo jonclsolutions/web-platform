@@ -511,14 +511,12 @@
 /* --- SAFETY DATA --- */
 .product-safety {
   border-top: 1px solid var(--border);
-  padding: 2rem 0;
+  padding: 0 0 2rem;
   color: var(--text-main);
 }
 
 .product-safety h2 {
-  margin: 0 0 1rem;
-  font-size: 1rem;
-  font-weight: 700;
+  margin: 0 0 1.5rem;
 }
 
 .product-safety dl {
@@ -542,6 +540,48 @@
 .product-safety a {
   color: inherit;
   text-decoration: underline;
+}
+
+.product-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+}
+
+.product-rating a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.product-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+}
+
+.product-files li {
+  padding: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+
+.product-files span {
+  margin-left: 0.35rem;
+  color: var(--text-dim);
+}
+
+.product-related {
+  border-top: 1px solid var(--border);
+}
+
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+  padding: 1rem 0 2rem;
 }
 
 @media (max-width: 600px) {

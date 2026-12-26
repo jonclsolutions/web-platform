@@ -242,7 +242,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
 }
 
 .apps-diag dd {

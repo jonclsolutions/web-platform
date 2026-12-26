@@ -21,6 +21,7 @@ import { CartService } from '../services/cart.service';
 import { PublicDataService } from '../../../../../shared/services/public-data.service';
 import { LocalizationService } from '../../../../../shared/services/localization.service';
 import { CurrencyService } from '../services/currency.service';
+import { FavoritesService } from '../services/favorites.service';
 import { ShopPublicService } from '../services/public-data.service';
 
 /**
@@ -45,6 +46,8 @@ export class ShopHeaderComponent implements OnInit, OnDestroy {
 
   /** Currencies offered to the visitor. */
   readonly currencies = inject(CurrencyService);
+
+  readonly favorites = inject(FavoritesService);
 
   /** The catalogue is shown. */
   inCatalog = false;

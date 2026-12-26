@@ -55,12 +55,12 @@ class RetentionSourcesTest extends TestCase
      * @description The e-shop deletes the settled withdrawals and its audit log and erases old orders and customers
      *   (Tests\Apps\Shop\Feature\PersonalDataTest).
      * @input ShopRetentionSource.
-     * @output The four periods, a clean-up with nothing to do, auditLogModels [ShopLog].
+     * @output The six periods, a clean-up with nothing to do, auditLogModels [ShopLog].
      */
     public function test_shop_source_contributes_withdrawals_and_its_log(): void
     {
         $source = new ShopRetentionSource();
-        $this->assertSame(['shop_withdrawals' => 1095, 'shop_complaints' => 1095, 'shop_unpaid_orders' => 180, 'shop_orders' => 3650, 'shop_customers' => 365], $source->defaults());
+        $this->assertSame(['shop_withdrawals' => 1095, 'shop_complaints' => 1095, 'shop_unpaid_orders' => 180, 'shop_orders' => 3650, 'shop_customers' => 365, 'shop_cart_reminders' => 30], $source->defaults());
         $this->assertSame(['shop_order_contacts' => 0, 'shop_complaint_contacts' => 0], $source->cleanUp());
         $this->assertSame([ShopLog::class], $source->auditLogModels());
     }

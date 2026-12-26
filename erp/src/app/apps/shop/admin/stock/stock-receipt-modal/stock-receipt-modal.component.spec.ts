@@ -53,7 +53,7 @@ describe('StockReceiptModalComponent', () => {
     expect(search).not.toHaveBeenCalled();
     let found: any[] = [];
     component.searchGoods('a b').subscribe(goods => found = goods);
-    expect(search).toHaveBeenCalledOnceWith('shop/stock?per_page=20&search=a%20b');
+    expect(search).toHaveBeenCalledOnceWith('shop/stock?per_page=20&purpose=receipt&search=a%20b');
     expect(found.map(c => c.label)).toEqual(['Lamp (L1)', 'Mug – Blue']);
     component.choose(component.lines[0], found[0]);
     expect(component.nameOf(component.lines[0])).toBe('Lamp (L1)');
@@ -128,6 +128,26 @@ describe('StockReceiptModalComponent', () => {
   });
 
   /**
+   * @description An account of one place takes goods only from it, unless it may move them between all places.
+   * @input Two places, one of them of the account; all permissions; only the change of the stock.
+   * @output Both offered; its own one.
+   */
+  it('takes goods from a foreign place only with the permission', () => {
+    const service = { mine: [], places: [], places$: of([{ id: 1, name: 'Main', is_main: true, mine: false }, { id: 5, name: 'Brno', is_main: false, mine: true }]) };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [StockReceiptModalComponent], providers: [...ctx.providers, { provide: ShopWarehousesService, useValue: service }] });
+    const offered = () => {
+      const other = TestBed.createComponent(StockReceiptModalComponent);
+      other.componentRef.setInput('mode', 'transfer');
+      other.detectChanges();
+      return [...other.nativeElement.querySelectorAll('#transfer-from option')].map((option: any) => option.textContent.trim());
+    };
+    expect(offered()).toEqual(['Main', 'Brno']);
+    ctx.permissions.granted = new Set(['shop-stock-update']);
+    expect(offered()).toEqual(['Brno']);
+  });
+
+  /**
    * @description A transfer starts with the main warehouse and the first other place, looks for the goods there and needs two different places.
    * @input Two places; the lamp, 2 pcs; the same place twice; save.
    * @output The search with warehouse_id; not valid; POST shop/stock/transfers without prices; a refusal says how many pieces there are.
@@ -139,7 +159,13 @@ describe('StockReceiptModalComponent', () => {
     component.ngOnInit();
     expect([component.fromId, component.warehouseId, component.seesCosts]).toEqual([1, 5, false]);
     component.searchGoods('lamp').subscribe(goods => component.choose(component.lines[0], goods[0]));
-    expect((ctx.dataHandler as any).getInBackground).toHaveBeenCalledWith('shop/stock?per_page=20&search=lamp&warehouse_id=1');
+    expect((ctx.dataHandler as any).getInBackground).toHaveBeenCalledWith('shop/stock?per_page=20&purpose=transfer&warehouse_id=1&search=lamp');
+    // A code is looked up again when the goods are taken from another place.
+    component.scan('l1');
+    component.fromId = 5;
+    component.scan('l1');
+    expect((ctx.dataHandler as any).getInBackground.calls.mostRecent().args[0]).toBe('shop/stock?per_page=2&purpose=transfer&warehouse_id=5&code=l1');
+    component.fromId = 1;
     component.lines[0].pieces = 2;
     component.warehouseId = 1;
     expect(component.valid).toBeFalse();

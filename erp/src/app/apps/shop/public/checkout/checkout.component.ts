@@ -18,6 +18,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { CheckoutReminderComponent, REMINDER_STORAGE_KEY } from './checkout-reminder/checkout-reminder.component';
 import { CartItem, CartService } from '../components/services/cart.service';
 import { CurrencyService } from '../components/services/currency.service';
 import { LegalGuaranteeComponent } from '../components/legal-guarantee/legal-guarantee.component';
@@ -48,7 +49,7 @@ const KEPT_FIELDS = ['email', 'phone', 'firstName', 'lastName', 'address', 'city
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [FormsModule, RouterLink, CaptchaComponent, LegalGuaranteeComponent],
+  imports: [FormsModule, RouterLink, CaptchaComponent, LegalGuaranteeComponent, CheckoutReminderComponent],
   templateUrl: './checkout.component.html',
   styleUrls: ['../shared-styles/theme.css', './checkout.component.css']
 })
@@ -77,6 +78,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   private readonly currencies = inject(CurrencyService);
   /** The e-shop has discount coupons. */
   readonly coupons = this.currencies.coupons;
+  /** The invoice comes by e-mail - the buyer has to know (and agree by ordering) that it is electronic. */
+  readonly invoicesByEmail = this.currencies.invoicesByEmail;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   shippingMethods = signal<ShippingMethod[]>([]);
@@ -219,6 +222,7 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   private forgetForm(): void {
     try {
       sessionStorage.removeItem(FORM_STORAGE_KEY);
+      sessionStorage.removeItem(REMINDER_STORAGE_KEY); // the next purchase needs a new consent
     } catch { /* nothing is stored there */ }
   }
 

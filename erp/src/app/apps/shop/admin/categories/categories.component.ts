@@ -34,7 +34,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { RecordHistoryComponent } from '../../../../admin/components/record-history/record-history.component';
 import { RowButton, RowButtonLanguage, languageRowButtons } from '../../../../admin/components/builders/row-button-builder/row-button';
 import { RowButtonBuilderComponent } from '../../../../admin/components/builders/row-button-builder/row-button-builder.component';
-import { ShopImageFilesService } from '../shared/shop-image-files.service';
+import { ImageFilesService } from '../../../../core/services/image-files.service';
 import { ShopLanguagesService } from '../shared/shop-languages.service';
 import { TranslationFieldsComponent } from '../shared/translation-fields/translation-fields.component';
 import { TranslatedField, Translations, missingTexts } from '../shared/translations';
@@ -320,7 +320,7 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
   }
 
   /** Check and shrinking of the chosen image; saving waits while it is busy. */
-  readonly imageFiles = inject(ShopImageFilesService);
+  readonly imageFiles = inject(ImageFilesService);
 
   /** The edited category had an image when the form was opened. */
   private hadImage = false;

@@ -6,7 +6,7 @@
  * @created 2026
  * @description Unit tests of the optional core pages: a switched-off page has no menu item, no
  *   address (the 404 page of the admin) and no link of the manual; everything else stays.
- * @dependencies core-pages.ts, corePageGuard, admin-navigation.config, ADMIN_ROUTES, helpPagesOf.
+ * @dependencies core-pages.ts, corePageGuard, admin-navigation.config, adminRoutes(), helpPagesOf.
  */
 
 import { Component } from '@angular/core';
@@ -16,7 +16,7 @@ import { Route, Router, provideRouter } from '@angular/router';
 import { CORE_PAGES, CORE_PAGE_KEY, CorePage, hasCorePage } from './core-pages';
 import { corePageGuard } from '../auth/guards/core-page.guard';
 import { CORE_MODULE, CORE_NAV, navOf, pagesOf } from '../../admin/admin-navigation.config';
-import { ADMIN_ROUTES } from '../../admin/admin-routing.module';
+import { adminRoutes } from '../../admin/admin-routing.module';
 import { helpPagesOf } from '../../admin/intranet/knowledge-base/kb-links/admin-help-pages';
 import { switchCorePage, useAllCorePages } from '../../../testing/core-pages';
 
@@ -55,16 +55,17 @@ describe('optional core pages', () => {
   /**
    * @description Each optional page has the guard and its key in the route table of the admin, and
    *   the manual offers its address only when the page is on.
-   * @input ADMIN_ROUTES; the help pages with each page off.
+   * @input The routes of the core; the help pages with each page off.
    * @output canMatch [corePageGuard] + data.corePage; no help page of the switched-off page.
    */
   it('guards the routes and the links of the manual', () => {
-    const core = ADMIN_ROUTES.find(route => route.path === '')!.children!.find(route => route.path === CORE_MODULE)!.children!;
+    const routes = adminRoutes([]);
+    const core = routes.find(route => route.path === '')!.children!.find(route => route.path === CORE_MODULE)!.children!;
     for (const page of PAGES) {
       const route = core.find((entry: Route) => entry.path === page)!;
       expect(route.canMatch).withContext(page).toEqual([corePageGuard]);
       expect(route.data?.[CORE_PAGE_KEY]).withContext(page).toBe(page);
-      const offered = () => helpPagesOf(ADMIN_ROUTES).some(entry => entry.url === `/admin/core/${page}`);
+      const offered = () => helpPagesOf(routes).some(entry => entry.url === `/admin/core/${page}`);
       expect(offered()).withContext(page).toBeTrue();
       switchCorePage(page, false);
       expect(offered()).withContext(page).toBeFalse();

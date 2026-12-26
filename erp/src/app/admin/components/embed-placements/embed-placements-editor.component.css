@@ -38,7 +38,7 @@
   padding: 10px 12px; border-radius: 12px; border: 1px solid var(--color-zinc-200); background: var(--color-zinc-50);
 }
 .ep-page-name { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--color-zinc-500); }
-.ep-empty { margin: 0; font-size: 0.8rem; color: var(--color-zinc-400); }
+.ep-empty { margin: 0; font-size: 0.8rem; color: var(--color-zinc-500); }
 
 .ep-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ep-row {
@@ -46,7 +46,7 @@
   padding: 6px 8px; border-radius: 9px; background: var(--color-white); border: 1px solid var(--color-zinc-200);
 }
 .ep-row-label { min-width: 0; font-size: 0.84rem; overflow-wrap: anywhere; }
-.ep-row--gone .ep-row-label { color: var(--color-zinc-400); text-decoration: line-through; }
+.ep-row--gone .ep-row-label { color: var(--color-zinc-500); text-decoration: line-through; }
 .ep-gone { display: block; font-size: 0.72rem; color: var(--color-amber-700); text-decoration: none; }
 .ep-row-actions { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 

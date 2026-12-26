@@ -13,7 +13,7 @@ import { Injectable, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 
 /** A part of the e-shop that can be switched off, named by its main admin page (API ShopFeatures::PAGES). */
-export type ShopFeaturePage = 'attributes' | 'suppliers' | 'stock' | 'manufacturers' | 'coupons' | 'warehouses';
+export type ShopFeaturePage = 'attributes' | 'suppliers' | 'stock' | 'manufacturers' | 'coupons' | 'warehouses' | 'invoices' | 'transfers' | 'reports' | 'related' | 'parameters' | 'downloads' | 'reviews' | 'favorites' | 'cart-reminders';
 
 @Injectable({ providedIn: 'root' })
 export class ShopFeaturesService {

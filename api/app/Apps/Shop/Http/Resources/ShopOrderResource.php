@@ -19,6 +19,7 @@ use App\Apps\Shop\Support\BillingAddress;
 use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Apps\Shop\Services\Invoicing;
 use App\Apps\Shop\Services\OrderProgress;
 use App\Http\Resources\Concerns\WithAuthorship;
 use App\Models\User;
@@ -114,6 +115,9 @@ class ShopOrderResource extends JsonResource
                 'store_pickup'       => $this->when($this->relationLoaded('shippingMethod'), fn () => OrderProgress::isStorePickup($this->resource)),
                 'paid_at_handover'   => $this->when($this->relationLoaded('paymentMethod'), fn () => OrderProgress::isPaidAtHandover($this->resource)),
                 'must_be_kept'       => $this->mustBeKept(),
+                // Issued documents and what issuing by hand would add (only in the detail).
+                'invoices'           => $this->whenLoaded('invoices', fn () => ShopInvoiceResource::collection($this->invoices)),
+                'invoice_missing'    => $this->when($this->relationLoaded('invoices') && $this->relationLoaded('items') && !$this->anonymized_at, fn () => Invoicing::missingFor($this->resource)),
                 // Online payments of the order (only in its detail), newest first.
                 'payments'           => $this->whenLoaded('payments', fn () => ShopPaymentResource::collection($this->payments->reverse()->values())),
             ]),

@@ -40,13 +40,14 @@ final class WarehouseChoice
     /**
      * @description The chosen warehouse of the overview of the stock.
      * @param Request $request {warehouse_id?}.
+     * @param bool $everywhere Also a place the account does not work in (goods are moved from there).
      * @return int|null|false NULL = the main one, false = all; a limited account always gets one of its places.
      */
-    public static function of(Request $request): int|null|false
+    public static function of(Request $request, bool $everywhere = false): int|null|false
     {
         $id = $request->query('warehouse_id');
         $place = is_numeric($id) ? ShopWarehouse::withTrashed()->find((int) $id) : null;
-        if ($place && WarehouseAccess::allows($request, $place->reference())) {
+        if ($place && ($everywhere || WarehouseAccess::allows($request, $place->reference()))) {
             return $place->reference();
         }
 

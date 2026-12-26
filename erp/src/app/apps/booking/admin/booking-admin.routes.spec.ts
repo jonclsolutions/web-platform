@@ -17,7 +17,7 @@ import { unsavedTextsGuard } from '../../../admin/components/translation-editor/
 import { BOOKING_AUDIT_LOG } from './booking-logs.config';
 
 describe('BOOKING_ADMIN_ROUTES', () => {
-  const routes = () => appById('booking')!.adminRoutes!;
+  const routes = () => appById('booking')!.adminRoutes();
 
   /**
    * @description '' redirects to the dashboard; each page has its permission, manual page and
@@ -28,8 +28,9 @@ describe('BOOKING_ADMIN_ROUTES', () => {
    *   and texts/editor; auditLog.
    */
   it('protects and loads the pages', async () => {
-    expect(routes()[0]).toEqual(jasmine.objectContaining({ path: '', redirectTo: 'dashboard' }));
-    const pages = routes().slice(1);
+    const all = await routes();
+    expect(all[0]).toEqual(jasmine.objectContaining({ path: '', redirectTo: 'dashboard' }));
+    const pages = all.slice(1);
     expect(pages.map(route => route.path)).toEqual(['dashboard', 'reservations', 'events', 'events/:id', 'texts', 'texts/editor', 'settings', 'logs']);
     expect(pages.map(route => route.data?.['permission'])).toEqual([
       'booking-view-dashboard', 'booking-reservations-view', 'booking-events-manage', 'booking-events-manage', 'booking-settings-view', 'booking-settings-view', 'booking-settings-view', 'booking-view-logs',
@@ -54,11 +55,11 @@ describe('BOOKING_ADMIN_ROUTES', () => {
    * @input appById('booking').
    * @output id, colour, maintenance fields; the menu paths are routes of the application.
    */
-  it('describes the application for the core', () => {
+  it('describes the application for the core', async () => {
     const app = appById('booking')!;
     expect([app.id, app.color, app.tabPermission, app.logsPage]).toEqual(['booking', 'amber', 'view-booking', 'logs']);
     expect(app.maintenance).toEqual(jasmine.objectContaining({ endpoint: 'booking/maintenance', activeField: 'is_booking_active', permission: 'booking-set-maintenance-mode' }));
-    const paths = routes().map(route => route.path);
+    const paths = (await routes()).map(route => route.path);
     for (const item of app.nav.flatMap(group => group.items)) {
       expect(paths).toContain(item.path);
     }

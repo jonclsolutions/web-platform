@@ -36,6 +36,8 @@ export interface SalesSettings {
   max_per_item: number | null;
   /** Address the shop is told about a new order at, null = it is not told. */
   new_order_email: string | null;
+  /** Address the shop is told about goods that are running out at, null = it is not told. */
+  low_stock_email: string | null;
   /** False = the seller is no VAT payer, OSS is not offered. */
   vat_payer?: boolean;
   sales_abroad: { limit: number; years: { year: number; amounts: Record<string, number> }[] };
@@ -152,7 +154,7 @@ export class SalesSettingsComponent implements OnInit {
     this.saving.set(true);
     this.dataHandler.put<SalesSettings>(SALES_SETTINGS_URL, {
       currencies: settings.currencies, default_currency: settings.default_currency, oss_enabled: settings.oss_enabled, vat_rates: settings.vat_rates, max_per_item: settings.max_per_item || null,
-      new_order_email: settings.new_order_email?.trim() || null
+      new_order_email: settings.new_order_email?.trim() || null, low_stock_email: settings.low_stock_email?.trim() || null
     })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({

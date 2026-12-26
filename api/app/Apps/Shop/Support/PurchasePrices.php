@@ -1,12 +1,13 @@
 <?php
 
 /**
- * @file app/Apps/Shop/Support/PurchasePrices.php
- * @path Who sees and changes the purchase prices of the goods (a trade secret). Orders of goods at the suppliers have their own permission and always show the prices in them.
+ * @file PurchasePrices.php
+ * @path app/Apps/Shop/Support/PurchasePrices.php
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description AccountAuthority
+ * @description Who sees and changes the purchase prices of the goods (a trade secret). Orders of goods at the suppliers have their own permission and always show the prices in them.
+ * @dependencies AccountAuthority
  */
 
 namespace App\Apps\Shop\Support;

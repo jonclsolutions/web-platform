@@ -110,7 +110,7 @@
 .email-tpl-hint {
   margin: 12px 0 0;
   font-size: 12px;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
 }
 
 .email-tpl-section-label {
@@ -118,7 +118,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   margin: 24px 0 12px;
   padding-top: 16px;
   border-top: 1px dashed var(--color-sand-200);
@@ -144,7 +144,7 @@
 
 .email-tpl-label-hint {
   font-weight: 400;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   text-transform: none;
   letter-spacing: normal;
   font-size: 11px;

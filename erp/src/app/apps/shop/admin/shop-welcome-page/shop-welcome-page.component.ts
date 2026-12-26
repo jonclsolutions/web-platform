@@ -51,9 +51,11 @@ export class ShopWelcomePageComponent {
    */
   readonly quickLinks: QuickLinkCard[] = ([
     { icon: 'kind', titleKey: 'card_kind_title', descKey: 'card_kind_desc', route: '/admin/shop/kind', permission: 'shop-sales-settings-view' },
+    { icon: 'reports', titleKey: 'card_reports_title', descKey: 'card_reports_desc', route: '/admin/shop/reports', permission: 'shop-view-reports' },
     { icon: 'products', titleKey: 'card_products_title', descKey: 'card_products_desc', route: '/admin/shop/products', permission: 'shop-products-view' },
     { icon: 'categories', titleKey: 'card_categories_title', descKey: 'card_categories_desc', route: '/admin/shop/categories', permission: 'shop-categories-view' },
     { icon: 'orders', titleKey: 'card_orders_title', descKey: 'card_orders_desc', route: '/admin/shop/orders', permission: 'shop-orders-view' },
+    { icon: 'invoices', titleKey: 'card_invoices_title', descKey: 'card_invoices_desc', route: '/admin/shop/invoices', permission: 'shop-invoices-view' },
     { icon: 'withdrawals', titleKey: 'card_withdrawals_title', descKey: 'card_withdrawals_desc', route: '/admin/shop/withdrawals', permission: 'shop-orders-view' },
     { icon: 'complaints', titleKey: 'card_complaints_title', descKey: 'card_complaints_desc', route: '/admin/shop/complaints', permission: 'shop-orders-view' },
     { icon: 'stock', titleKey: 'card_stock_title', descKey: 'card_stock_desc', route: '/admin/shop/stock', permission: 'shop-stock-view' },
@@ -62,6 +64,7 @@ export class ShopWelcomePageComponent {
     { icon: 'stocktakes', titleKey: 'card_stocktakes_title', descKey: 'card_stocktakes_desc', route: '/admin/shop/stocktakes', permission: 'shop-stock-view' },
     { icon: 'warehouses', titleKey: 'card_warehouses_title', descKey: 'card_warehouses_desc', route: '/admin/shop/warehouses', permission: 'shop-stock-view' },
     { icon: 'customers', titleKey: 'card_customers_title', descKey: 'card_customers_desc', route: '/admin/shop/customers', permission: 'shop-customers-view' },
+    { icon: 'reviews', titleKey: 'card_reviews_title', descKey: 'card_reviews_desc', route: '/admin/shop/reviews', permission: 'shop-reviews-view' },
     { icon: 'shipping', titleKey: 'card_shipping_title', descKey: 'card_shipping_desc', route: '/admin/shop/shipping-methods', permission: 'shop-shipping-methods-view' },
     { icon: 'payment', titleKey: 'card_payment_title', descKey: 'card_payment_desc', route: '/admin/shop/payment-methods', permission: 'shop-payment-methods-view' },
     { icon: 'settings', titleKey: 'card_sales_settings_title', descKey: 'card_sales_settings_desc', route: '/admin/shop/sales-settings', permission: 'shop-sales-settings-view' },

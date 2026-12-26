@@ -2729,5 +2729,21 @@
     "leave_cancel": "Stay",
     "editor_panel_read_only": "An image or a video of the page. You can only view it.",
     "editor_unknown": "This place of the page cannot be edited in the administration."
+  },
+  "image-files": {
+    "hint": "JPG, PNG or WebP up to 5 MB. We offer to shrink a larger image.",
+    "shrinking": "Shrinking the image…",
+    "shrink_title": "The image is over 5 MB",
+    "shrink_message": "The image has {size} and at most 5 MB can be uploaded. We can shrink it now. The quality gets slightly lower, the file in your computer stays as it is. Do you agree?",
+    "shrink_confirm": "Shrink and use",
+    "shrink_cancel": "Do not use",
+    "shrunk_title": "The image was shrunk",
+    "shrunk_message": "From {size} to {new_size}.",
+    "type_title": "Unsupported format",
+    "type_message": "The image must be a JPG, PNG or WebP file.",
+    "too_large_title": "File too large",
+    "too_large_message": "The image has {size}. We can shrink files up to 50 MB, please make a larger one smaller in your computer.",
+    "failed_title": "The image could not be shrunk",
+    "failed_message": "The file may be damaged or its dimensions are too large. Try to shrink it in your computer or choose another one."
   }
 }

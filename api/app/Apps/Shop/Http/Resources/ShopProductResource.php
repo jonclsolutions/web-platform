@@ -122,6 +122,8 @@ class ShopProductResource extends JsonResource
             'unit_code'         => $this->unit_code,
             'unit_quantity'     => array_key_exists('list_contents', $this->resource->getAttributes()) ? $this->list_contents : $this->unit_quantity,
             'list_sale'         => $this->when(array_key_exists('list_sale', $this->resource->getAttributes()), fn () => $this->list_sale),
+            // {average, count}, only goods with some reviews.
+            'reviews'           => $this->when((bool) $this->resource->getAttribute('list_reviews'), fn () => $this->list_reviews),
             // Safety data of the goods (Regulation (EU) 2023/988, Article 19)
             'manufacturer'      => new ShopManufacturerResource($this->whenLoaded('manufacturer')),
             'model_type'        => $this->model_type,

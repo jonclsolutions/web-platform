@@ -20,12 +20,12 @@ const STATE_TONES: BadgeTones = { sold_out: 'danger', low: 'warning', ok: 'succe
 /** Text of the section. */
 const tr = (i18n: AdminLocalizationService, key: string) => i18n.getValue(`${SECTION}.${key}`);
 
-/** @description Actions of the page: receipt and transfer between warehouses (their permission), filters, export. */
-export function createStockToolbarButtons(i18n: AdminLocalizationService, canUpdate: boolean, morePlaces = false): Core.Button[] {
+/** @description Actions of the page: receipt and transfer between warehouses (their permissions), filters, export. */
+export function createStockToolbarButtons(i18n: AdminLocalizationService, canUpdate: boolean, canTransfer = false): Core.Button[] {
   return [
     { action: 'toggleFilters', label: tr(i18n, 'toolbar_filters'), icon: '', class: 'btn-filter', isActive: false },
     { action: 'openReceipt', label: tr(i18n, 'toolbar_receipt'), icon: '', class: 'btn-neutral', showIf: canUpdate },
-    { action: 'openTransfer', label: tr(i18n, 'toolbar_transfer'), icon: '', class: 'btn-neutral', showIf: canUpdate && morePlaces },
+    { action: 'openTransfer', label: tr(i18n, 'toolbar_transfer'), icon: '', class: 'btn-neutral', showIf: canTransfer },
     { action: 'exportActiveTable', label: tr(i18n, 'toolbar_export_data'), icon: '', class: 'btn-export', showIf: true },
   ];
 }

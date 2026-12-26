@@ -29,7 +29,7 @@
 /* Right side of the header: the actions, under them the state of the application. */
 .cd-header-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 
-.cd-last-updated { font-size: 0.78rem; color: var(--text-dim, var(--color-zinc-400)); }
+.cd-last-updated { font-size: 0.78rem; color: var(--text-dim, var(--color-zinc-500)); }
 
 .cd-refresh-btn {
   display: inline-flex;

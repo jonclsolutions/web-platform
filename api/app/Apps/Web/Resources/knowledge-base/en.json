@@ -957,7 +957,7 @@
                 },
                 {
                   "title": "Image",
-                  "text": "JPG, PNG or WebP up to 5 MB; on the website it is on the right next to the key features."
+                  "text": "JPG, PNG or WebP up to 5 MB, the admin shrinks a larger file (up to 50 MB) when you agree; on the website it is on the right next to the key features."
                 },
                 {
                   "title": "Show on the website",
@@ -1000,7 +1000,7 @@
                 },
                 {
                   "label": "Image at the end of the block",
-                  "text": "One optional JPG, PNG or WebP image up to 5 MB. Videos or other files cannot be uploaded.",
+                  "text": "One optional JPG, PNG or WebP image up to 5 MB, the admin shrinks a larger file (up to 50 MB) when you agree. Videos or other files cannot be uploaded.",
                   "active": false
                 },
                 {

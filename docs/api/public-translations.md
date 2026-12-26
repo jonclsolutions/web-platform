@@ -23,9 +23,11 @@ v administraci (**Web → Texty webu**, **E-shop → Texty e-shopu**, **JS Rezer
 ```
 api/resources/translations/
 ├── languages.json      centrální jazyky (kód, název, vlajka) + které z nich každý modul nabízí / má zapnuté
-├── web/cz.json         texty veřejného webu – primární jazyk
-├── shop/cz.json        texty e-shopu – primární jazyk
-└── booking/            texty veřejných stránek rezervací – cz.json (primární) a en.json
+├── web/                texty veřejného webu – cz.json (primární), en.json (kompletní), de, fr, pl
+├── shop/               texty e-shopu – cz.json (primární) a en.json (kompletní; e-shop nabízí jen
+│                       češtinu, angličtinu si klient přidá a zapne)
+├── surveys/            texty veřejných dotazníků – cz.json a en.json
+└── booking/            texty veřejných stránek rezervací – cz.json a en.json
                         (nový modul nabízí češtinu a angličtinu – obě se dodávají kompletní)
 ```
 
@@ -57,15 +59,16 @@ smazat), jeho soubor je ten v `api/resources/translations` a je referencí pro k
 
 - editor ukazuje klíče `cz.json` pro každý jazyk; klíč, který v jiném jazyce chybí nebo je
   prázdný, je oranžově označený jako chybějící (počítadlo „Chybí“);
-- další jazyky (např. `de.json`, `sk.json`, `en.json`) vytváří klient v administraci a existují
-  jen na serveru – v repozitáři nejsou.
+- angličtina (`en.json`) se dodává kompletní u každého modulu; hlídá to `TranslationSyncTest`;
+- jazyky, které v repozitáři nejsou (např. `sk.json`), vytváří klient v administraci a existují
+  jen na serveru.
 
 ## Co udělá release (translations:sync)
 
 `api/app/Console/Commands/SyncTranslationsCommand.php`, pravidla slučování v
 `api/app/Support/I18n/TranslationSeedMerger.php`.
 
-**Primární jazyk (`cz.json`)** – třícestné sloučení textů serveru, nového seedu a seedu, který
+**Jazyky z repozitáře (`cz.json`, `en.json`, …)** – třícestné sloučení textů serveru, nového seedu a seedu, který
 použil předchozí release (uložený na serveru v `storage/app/private/translation-seed/`, nikdy
 veřejný):
 
@@ -80,7 +83,7 @@ veřejný):
 „Upravený klientem“ = hodnota na serveru se liší od seedu předchozího releasu. Text klienta
 shodný s výchozím se počítá jako neupravený a sleduje další releasy.
 
-**Další jazyky klienta (`de.json`, …)**
+**Jazyky klienta, které v repozitáři nejsou (`sk.json`, …)**
 
 - jejich překlady se nikdy nemění;
 - klíče, které primární jazyk už nemá, se odeberou (aplikace je nepoužívá);
@@ -117,10 +120,10 @@ samotné češtiny). Neaktivní jazyky se nepočítají (návštěvníci se na n
 
 ## Práce s klíči
 
-- **Přidat text:** přidej klíč do `api/resources/translations/web/cz.json` nebo `shop/cz.json`
+- **Přidat text:** přidej klíč do `cz.json` a `en.json` modulu v `api/resources/translations`
   (ručně – lokální editor zapisuje do runtime textů, ne sem), v šabloně ho použij s náhradou
   (`t?.checkout?.alerts?.email_limit ?? …`), commitni. Release ho přidá na každý server; klienti
-  ho uvidí jako chybějící ve svých dalších jazycích (oranžové číslo v menu).
+  ho uvidí jako chybějící ve svých vlastních jazycích (oranžové číslo v menu).
 - **Změnit výchozí text:** změň ho v `cz.json`. Klienti, kteří ho nikdy neupravili, dostanou nový
   text; vlastní znění klienta zůstane.
 - **Přejmenovat klíč** = odebrat starý + přidat nový. Nový klíč dostane tvůj výchozí text; úprava

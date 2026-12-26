@@ -1,0 +1,26 @@
+<!--
+    @file: favorites.component.html
+    @path: /src/app/apps/shop/public/favorites/favorites.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Heading, the cards and what to do when there are none.
+    @dependencies: favorites.component.ts, ProductBuilderComponent
+-->
+<div class="favorites" [attr.aria-busy]="state() === 'loading'">
+  <h1>{{ t?.heading }}</h1>
+  <p class="favorites-note">{{ t?.note }}</p>
+  @if (state() === 'failed') {
+    <p role="alert">{{ t?.load_failed }}</p>
+    <button type="button" (click)="load()">{{ t?.retry }}</button>
+  } @else {
+    @if (gone()) { <p role="status">{{ t?.gone?.replace('{count}', '' + gone()) }} <button type="button" (click)="forgetGone()">{{ t?.forget_gone }}</button></p> }
+    <div class="favorites-grid">
+      @for (product of goods(); track product.id) { <app-product-builder [product]="product" /> }
+    </div>
+    @if (state() === 'shown' && !goods().length && !gone()) {
+      <p role="status">{{ t?.empty }}</p>
+      <a routerLink="/shop/catalog">{{ t?.to_catalog }}</a>
+    }
+  }
+</div>

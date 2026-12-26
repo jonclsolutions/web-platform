@@ -168,7 +168,7 @@
 .ws-logo-placeholder-icon { font-size: 1.8rem; opacity: 0.3; }
 .ws-logo-placeholder-text {
   font-size: 0.72rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   text-align: center;
 }
 .ws-logo-controls {
@@ -190,7 +190,7 @@
 }
 .ws-logo-filesize {
   font-size: 0.74rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
 }
 .ws-logo-stored {
   font-size: 0.82rem;
@@ -199,7 +199,7 @@
 }
 .ws-logo-none {
   font-size: 0.8rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   font-style: italic;
 }
 .ws-logo-buttons {
@@ -345,12 +345,12 @@
   cursor: pointer;
 }
 .ws-field--off .ws-label {
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
 }
 .ws-field--off .ws-input,
 .ws-field--off .ws-textarea {
   background: var(--color-zinc-50);
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   text-decoration: line-through;
   border-style: dashed;
   cursor: not-allowed;
@@ -456,7 +456,7 @@
 .ws-social-list { display: flex; flex-direction: column; }
 .ws-social-empty {
   padding: 24px 20px;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   font-size: 0.85rem;
   text-align: center;
   font-style: normal;

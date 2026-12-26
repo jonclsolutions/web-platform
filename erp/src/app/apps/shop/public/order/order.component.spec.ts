@@ -24,7 +24,7 @@ describe('OrderComponent', () => {
   let query: BehaviorSubject<any>;
   let router: jasmine.SpyObj<Router>;
   let left: jasmine.Spy;
-  const texts = {
+  const texts: any = {
     title: 'Order', partly_sent_text: 'A part is coming', billing_heading: 'Billing', loading: 'Loading', missing_title: 'Not found', failed_title: 'Try later', retry_button: 'Retry', due_more_label: 'To be paid extra', due_less_label: 'We return', withdrawal_link: 'Withdraw', pay_card_button: 'Pay by card', pay_opening: 'Opening', pay_not_finished: 'Not paid', pay_not_opened: 'Try the payment later', payment_processing: 'Bank works', placed_title: 'Thank you', qr_alt: 'QR payment', withdrawn_text: 'You withdrew on', cancel_button: 'Cancel it', cancel_question: 'Really?', cancel_confirm: 'Yes', cancel_keep: 'No', cancel_money_text: 'Money goes back', change_not_possible: 'Too late', change_not_saved: 'Later', change_cancel_done: 'It is canceled', change_payment_done: 'Payment changed', due_text: 'Still to pay', payment_change_button: 'Another payment', payment_keep_button: 'Keep it',
     way: { received: 'Received', preparing: 'Preparing', on_the_way: 'On the way', ready: 'Ready', delivered: 'Delivered', picked_up: 'Picked up' },
     states: { pending: 'We have it', shipped: 'It is coming', ready: 'Pick it up', canceled: 'Canceled' }, payment: { iban: 'IBAN' }, payment_states: { pending: 'Waiting', paid: 'Paid', cod: 'You pay on delivery' },
@@ -39,7 +39,7 @@ describe('OrderComponent', () => {
   const open = (key: string | null, answer: any, payment: string | null = null) => {
     query = new BehaviorSubject(convertToParamMap(payment ? { payment } : {}));
     fragment = new BehaviorSubject<string | null>(key);
-    shop = jasmine.createSpyObj('ShopPublicService', ['getOrder', 'payOrder', 'changeOrder']);
+    shop = jasmine.createSpyObj('ShopPublicService', ['getOrder', 'payOrder', 'changeOrder', 'getInvoice']);
     shop.getOrder.and.returnValue(answer);
     const ctx = createPublicPageContext({ translations: { order: texts } });
     TestBed.configureTestingModule({
@@ -324,5 +324,30 @@ describe('OrderComponent', () => {
     fixture.detectChanges();
     expect(shop.changeOrder).toHaveBeenCalledOnceWith('2026120001', 'k', 7);
     expect([text().includes('Cash'), choices().length, page.asking()]).toEqual([true, 0, '']);
+  });
+
+  /**
+   * @description Documents of the order can be saved; a failure is said on the page.
+   * @input  an order without documents; with one; an error
+   * @output no card; getInvoice with the key of the link, the PDF named by the number; the message
+   */
+  it('saves the documents of the order', () => {
+    open('secret', of(order()));
+    expect(text()).not.toContain('Documents');
+    TestBed.resetTestingModule();
+    texts.invoices_heading = 'Documents';
+    texts.invoice_failed = 'Try to save it later';
+    open('secret', of(order({ invoices: [{ id: 7, number: 'FV/1', title: 'Invoice', issued_on: '2026-12-26' }] })));
+    expect(text()).toContain('Documents');
+    const names: string[] = [];
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { names.push(this.download); });
+    shop.getInvoice.and.returnValue(of(new Blob(['x'])));
+    fixture.nativeElement.querySelector('.invoices button').click();
+    expect(shop.getInvoice).toHaveBeenCalledOnceWith('2026120001', 'secret', 7);
+    expect([names, page.loadingInvoice()]).toEqual([['FV-1.pdf'], null]);
+    shop.getInvoice.and.returnValue(throwError(() => ({ status: 500 })));
+    page.downloadInvoice({ id: 7, number: 'FV/1' });
+    fixture.detectChanges();
+    expect(text()).toContain('Try to save it later');
   });
 });

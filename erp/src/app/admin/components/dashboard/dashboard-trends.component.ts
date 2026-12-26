@@ -574,7 +574,7 @@ export class DashboardTrendsComponent implements OnInit, OnChanges, OnDestroy {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const grid = tokenColor('--color-zinc-200', '#e4e4e7');
-    const text = tokenColor('--color-zinc-500', '#71717a');
+    const text = tokenColor('--color-zinc-500', '#6b6b74');
     this.chart = new Chart(ctx, {
       type: 'line',
       data: { labels, datasets },

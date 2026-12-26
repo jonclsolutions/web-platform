@@ -13,7 +13,6 @@
  */
 
 import type { AppManifest } from '../app-manifest';
-import { SURVEYS_ADMIN_ROUTES } from './admin/surveys-admin.routes';
 import { SURVEYS_PUBLIC_AREA, SURVEYS_PUBLIC_ROUTES } from './public/surveys-public.routes';
 
 export const SURVEYS_APP: AppManifest = {
@@ -47,7 +46,7 @@ export const SURVEYS_APP: AppManifest = {
   missingPartLinks: {
     surveys_questions: '/admin/surveys/surveys',
   },
-  adminRoutes: SURVEYS_ADMIN_ROUTES,
+  adminRoutes: () => import('./admin/surveys-admin.routes').then(m => m.SURVEYS_ADMIN_ROUTES),
   // the public survey pages (/<language>/survey/…) - their texts are the module `surveys`
   publicArea: SURVEYS_PUBLIC_AREA,
   publicRoutes: SURVEYS_PUBLIC_ROUTES,

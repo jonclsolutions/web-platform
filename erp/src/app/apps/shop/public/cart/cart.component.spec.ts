@@ -12,10 +12,11 @@
 
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { CartComponent } from './cart.component';
 import { CurrencyService } from '../components/services/currency.service';
+import { ShopPublicService } from '../components/services/public-data.service';
 import { CartChange, CartService } from '../components/services/cart.service';
 import { PublicPageContext, createPublicPageContext } from '../../../../../testing/public-test-helpers';
 import { SHOP_PUBLIC_AREA } from '../shop-public.routes';
@@ -42,6 +43,46 @@ describe('CartComponent', () => {
     fixture.detectChanges();
   }
   afterEach(() => localStorage.removeItem('shop_cart'));
+
+  /**
+   * @description Links of the reminder e-mail; the secret leaves the address of the page.
+   * @input `#forget=` with a cart; `#confirm=` that works and that does not; `#reminder=` with a cart; with an empty one: a mug, a cup without its variant, goods that are gone; a link that does not work.
+   * @output the address deleted; both said; the present cart stays; only the mug is back; the cart stays empty with the text.
+   */
+  it('opens the links of the reminder', () => {
+    const secret = 'a'.repeat(40);
+    const mug = { id: 1, name: 'Mug', slug: 'mug', stock_quantity: 3, prices: { price_with_vat: 12.1, vat_rate: 21 } };
+    create();
+    const shop = TestBed.inject(ShopPublicService);
+    const forget = spyOn(shop, 'forgetReminder').and.returnValue(of(undefined));
+    const load = spyOn(shop, 'getReminderCart').and.returnValue(of([{ product_id: 1, product_variant_id: null, quantity: 2 }, { product_id: 2, product_variant_id: 9, quantity: 1 }, { product_id: 3, product_variant_id: null, quantity: 1 }]));
+    spyOn(shop, 'getProductDetail').and.callFake((id: any) => (id === 3 ? throwError(() => ({ status: 404 })) : of({ ...mug, id, variants: [] })));
+    const hash = spyOnProperty(page as any, 'location').and.returnValue({ hash: `#forget=${secret}`, pathname: globalThis.location.pathname, search: globalThis.location.search });
+    const replace = spyOn(globalThis.history, 'replaceState');
+    (page as any).openLink();
+    expect(forget).toHaveBeenCalledOnceWith(secret);
+    expect([page.linkNotice(), replace.calls.count()]).toEqual(['forgotten', 1]);
+
+    const confirm = spyOn(shop, 'confirmReminder').and.returnValue(of(true));
+    hash.and.returnValue({ hash: `#confirm=${secret}`, pathname: '/', search: '' });
+    (page as any).openLink();
+    expect([confirm.calls.mostRecent().args[0], page.linkNotice()]).toEqual([secret, 'confirmed']);
+    confirm.and.returnValue(of(false));
+    (page as any).openLink();
+    expect(page.linkNotice()).toBe('expired');
+
+    hash.and.returnValue({ hash: `#reminder=${secret}`, pathname: '/', search: '' });
+    (page as any).openLink();
+    expect(load).not.toHaveBeenCalled();
+    cart.removeItem('1_novariant');
+    (page as any).openLink();
+    expect(cart.cartItems().map(item => [item.product_id, item.quantity])).toEqual([[1, 2]]);
+    expect(page.linkNotice()).toBe('back');
+    cart.removeItem('1_novariant');
+    load.and.returnValue(of([]));
+    (page as any).openLink();
+    expect(page.linkNotice()).toBe('gone');
+  });
 
   /**
    * @description A seller who is no VAT payer: no row without VAT and the total does not speak about VAT.

@@ -36,7 +36,7 @@ testů. Skutečné stránky se staví na tomto základu.
 | Manuál (KB) | `Resources/knowledge-base/{structure,cz,en}.json` | slučuje `KnowledgeBase` |
 | Testy API | `api/tests/Apps/<App>/` (`Support/<App>Schema.php`, `Feature/<App>LogTest.php`) | `api/phpunit.xml`, sada `<App>` |
 | Manifest frontendu | `erp/src/app/apps/<id>/<id>.app.ts` | `apps.registry.ts`, `AppId` v `app-manifest.ts` |
-| Stránky administrace | `admin/<id>-admin.routes.ts`, `admin/<id>-logs.config.ts` (core `AuditLogPageComponent`) | manifest `adminRoutes`, `nav` |
+| Stránky administrace | `admin/<id>-admin.routes.ts`, `admin/<id>-logs.config.ts` (core `AuditLogPageComponent`) | manifest `adminRoutes` (dynamický import: `() => import('./admin/<id>-admin.routes').then(m => m.<ID>_ADMIN_ROUTES)`, návštěvník webu je nestahuje), `nav` |
 | Texty administrace | `admin/i18n/{cz,en}.json` (název, popis, menu, editor rolí, kalendář, skupina manuálu, popisy oprávnění, popisky logu) | manifest `adminI18n` |
 | Spouštěče testů | `tests/unit_tests/api/run_<app>.sh`, `tests/unit_tests/erp/run_<app>_admin.sh` | – |
 | Dokumentace | `docs/apps/<id>/README.md` (přehled aplikace – doplň ho) | řádek v `docs/README.md` přidáš ručně |

@@ -89,7 +89,7 @@
 .custom-input:disabled {
   background-color: var(--color-zinc-50);
   cursor: not-allowed;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
 }
 
 .textarea {

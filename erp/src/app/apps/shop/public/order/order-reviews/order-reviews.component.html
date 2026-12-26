@@ -1,0 +1,51 @@
+<!--
+    @file: order-reviews.component.html
+    @path: /src/app/apps/shop/public/order/order-reviews/order-reviews.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Goods of the order with their review, and the form of the opened one.
+    @dependencies: order-reviews.component.ts, order.component.css (card, notices, buttons)
+-->
+<section class="card" aria-labelledby="order-reviews-heading">
+  <h2 id="order-reviews-heading">{{ t?.write_heading }}</h2>
+  <p class="note">{{ t?.write_note }}</p>
+  @if (notice()) { <p class="notice" [class.notice--done]="notice() !== 'failed'" [attr.role]="notice() === 'failed' ? 'alert' : 'status'">{{ t?.['notice_' + notice()] }}</p> }
+  <ul class="review-list">
+    @for (item of goods(); track item.product_id) {
+      <li>
+        @if (edited()?.product_id === item.product_id) {
+          <form (ngSubmit)="save()">
+            <fieldset class="review-stars">
+              <legend>{{ item.name }}</legend>
+              @for (value of values; track value) {
+                <label [class.on]="value <= (edited()!.rating ?? 0)">
+                  <input type="radio" name="rating" [value]="value" [checked]="edited()!.rating === value" (change)="rate(value)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="star" /></svg>
+                  <span class="review-hidden">{{ outOf(value) }}</span>
+                </label>
+              }
+            </fieldset>
+            <label class="review-field">{{ t?.text_label }}<textarea name="content" rows="4" maxlength="2000" [(ngModel)]="edited()!.content"></textarea></label>
+            <label class="review-field">{{ t?.name_label }}<input type="text" name="author" maxlength="60" autocomplete="off" [(ngModel)]="edited()!.author"></label>
+            <button type="submit" class="btn-main" [disabled]="saving() || !edited()!.rating">{{ t?.publish }}</button>
+            <button type="button" class="btn-text" [disabled]="saving()" (click)="edited.set(null)">{{ t?.cancel }}</button>
+          </form>
+        } @else {
+          <span class="review-goods">{{ item.name }}@if (item.rating) { <small>{{ t?.your_rating }} {{ outOf(item.rating) }}</small> }</span>
+          <span>
+            <button type="button" class="btn-text" [disabled]="saving()" [attr.aria-label]="(item.rating ? t?.change : t?.write) + ': ' + item.name" (click)="edit(item)">{{ item.rating ? t?.change : t?.write }}</button>
+            @if (item.rating) { <button type="button" class="btn-text" [disabled]="saving()" [attr.aria-label]="t?.delete + ': ' + item.name" (click)="asked.set(item.product_id)">{{ t?.delete }}</button> }
+          </span>
+          @if (asked() === item.product_id) {
+            <div class="notice review-question" role="group" [attr.aria-label]="t?.delete + ': ' + item.name">
+              <p role="alert">{{ t?.delete_question }}</p>
+              <button type="button" class="btn-text" [disabled]="saving()" (click)="remove(item)">{{ t?.delete_confirm }}</button>
+              <button type="button" class="btn-text" [disabled]="saving()" (click)="asked.set(null)">{{ t?.delete_keep }}</button>
+            </div>
+          }
+        }
+      </li>
+    }
+  </ul>
+</section>

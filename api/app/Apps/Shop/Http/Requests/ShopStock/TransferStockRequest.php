@@ -12,6 +12,7 @@
 
 namespace App\Apps\Shop\Http\Requests\ShopStock;
 
+use App\Apps\Shop\Support\WarehouseAccess;
 use App\Apps\Shop\Support\WarehouseChoice;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -29,7 +30,8 @@ class TransferStockRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'from'               => ['required', ...WarehouseChoice::rules($this)],
+            // Only from an own place, unless the account may move goods between all of them.
+            'from'               => ['required', ...(WarehouseAccess::movesAnywhere($this) ? WarehouseChoice::anyRules() : WarehouseChoice::rules($this))],
             // The goods may go to a place somebody else takes care of.
             'to'                 => ['required', 'different:from', ...WarehouseChoice::anyRules()],
             'document'           => 'nullable|string|max:100',

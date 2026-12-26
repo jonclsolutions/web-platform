@@ -20,12 +20,16 @@ import { CommonModule } from '@angular/common';
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
 import { CurrencyService } from '../components/services/currency.service';
 import { unitPrice } from '../components/unit-price';
+import { ProductBuilderComponent } from '../components/builders/product-builder/product-builder.component';
+import { FavoriteButtonComponent } from '../components/favorite-button/favorite-button.component';
+import { RatingStarsComponent } from '../components/rating-stars/rating-stars.component';
+import { ProductReviewsComponent } from './product-reviews/product-reviews.component';
 import { LegalGuaranteeComponent } from '../components/legal-guarantee/legal-guarantee.component';
 
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [RouterModule, CommonModule, LegalGuaranteeComponent],
+  imports: [RouterModule, CommonModule, LegalGuaranteeComponent, ProductBuilderComponent, ProductReviewsComponent, RatingStarsComponent, FavoriteButtonComponent],
   templateUrl: './product-detail.component.html',
   styleUrls: ['../shared-styles/theme.css', '../shared-styles/quantity.css', './product-detail.component.css'],
 })
@@ -170,6 +174,7 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
       jsonLd: {
         '@type': 'Product', name: product.name, ...(description && { description }), ...(image && { image }), ...(product.sku && { sku: product.sku }), ...(product.ean && !product.variants?.length && { gtin: product.ean }),
         ...(product.manufacturer?.name && { manufacturer: { '@type': 'Organization', name: product.manufacturer.name } }),
+        ...(product.reviews && { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.reviews.average, reviewCount: product.reviews.count } }),
         ...(prices.length && { offers: Math.min(...prices) === Math.max(...prices)
           ? { '@type': 'Offer', price: prices[0], priceCurrency: product.prices?.currency, availability }
           : { '@type': 'AggregateOffer', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length, priceCurrency: product.prices?.currency, availability } }),
@@ -294,6 +299,28 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
     return (this.t?.image_label ?? '{name} {number}').replace('{name}', name ?? '').replace('{number}', String(index + 1));
   }
 
+  /** @description Address of a file of the shown product. */
+  fileUrl(file: number): string {
+    return this.shopService.productFileUrl(this.product().id, file);
+  }
+
+  /** @description Average of the reviews ("4,6"). */
+  average(): string {
+    return new Intl.NumberFormat(this.pageLocale()).format(this.product()?.reviews?.average ?? 0);
+  }
+
+  /** @description Type and size of a file ("PDF, 1,2 MB"). */
+  fileNote(file: { type: string; size: number }): string {
+    const [value, unit] = file.size >= 1048576 ? [file.size / 1048576, 'MB'] : [Math.max(file.size / 1024, 0.1), 'kB'];
+    return `${file.type.toUpperCase()}, ${new Intl.NumberFormat(this.pageLocale(), { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)} ${unit}`;
+  }
+
+  /** @description Locale of the language of the page. */
+  private pageLocale(): string {
+    const language = this.localizationService.getCurrentLanguage();
+    return language === 'cz' ? 'cs-CZ' : language === 'en' ? 'en-GB' : language;
+  }
+
   setActiveImage(url: string): void {
     this.activeImage.set(url);
   }
@@ -312,7 +339,7 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
 
   /** @description The last day of a sale in the language of the page. */
   saleDay(day: string): string {
-    return new Date(`${day}T12:00:00`).toLocaleDateString(this.localizationService.getCurrentLanguage() === 'cz' ? 'cs-CZ' : this.localizationService.getCurrentLanguage() === 'en' ? 'en-GB' : this.localizationService.getCurrentLanguage(), { day: 'numeric', month: 'numeric', year: 'numeric' });
+    return new Date(`${day}T12:00:00`).toLocaleDateString(this.pageLocale(), { day: 'numeric', month: 'numeric', year: 'numeric' });
   }
 
   getFormattedPrice(value: number): string {

@@ -12,7 +12,6 @@
  */
 
 import type { AppManifest } from '../app-manifest';
-import { BOOKING_ADMIN_ROUTES } from './admin/booking-admin.routes';
 import { BOOKING_PUBLIC_AREA, BOOKING_PUBLIC_ROUTES } from './public/booking-public.routes';
 
 export const BOOKING_APP: AppManifest = {
@@ -58,7 +57,7 @@ export const BOOKING_APP: AppManifest = {
     booking_pause: '/admin/booking/settings',
     booking_email: '/admin/booking/settings?tab=emails&email-template={lang}',
   },
-  adminRoutes: BOOKING_ADMIN_ROUTES,
+  adminRoutes: () => import('./admin/booking-admin.routes').then(m => m.BOOKING_ADMIN_ROUTES),
   // the public reservation pages (/<language>/booking/…) - their texts are the module `booking`
   publicArea: BOOKING_PUBLIC_AREA,
   publicRoutes: BOOKING_PUBLIC_ROUTES,

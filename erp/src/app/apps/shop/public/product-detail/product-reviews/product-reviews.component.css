@@ -1,0 +1,93 @@
+/*
+    @file: product-reviews.component.css
+    @path: /src/app/apps/shop/public/product-detail/product-reviews/product-reviews.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Reviews of the goods.
+    @dependencies: admin/shared-styles/theme.css (tokens)
+*/
+
+.reviews {
+  padding: 0 0 2rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-main);
+}
+
+/* The same heading as the other parts of the detail (.tab-header). */
+.reviews h2 {
+  position: relative;
+  width: fit-content;
+  margin: 0 0 1.5rem;
+  padding: 1.2rem 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.reviews h2::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 40px;
+  height: 2px;
+  background: var(--border-dark);
+}
+
+.reviews p {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.reviews .reviews-average,
+.reviews li > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+.reviews-average strong {
+  font-size: 1.1rem;
+}
+
+.reviews span,
+.reviews .reviews-note {
+  color: var(--text-dim);
+}
+
+.reviews .reviews-note {
+  max-width: 46rem;
+  font-size: 0.85rem;
+}
+
+.reviews ul {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviews li {
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.reviews .reviews-text {
+  max-width: 46rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.reviews button {
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 1px solid var(--border-dark);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

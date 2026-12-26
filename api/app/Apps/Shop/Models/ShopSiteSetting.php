@@ -47,6 +47,10 @@ class ShopSiteSetting extends Model
         // Parts of the e-shop that are not used (ShopFeatures) and whether the seller is a VAT payer.
         'switched_off',
         'is_vat_payer',
+        // Invoices (InvoiceSettings) and since when they are issued by themselves.
+        'invoicing',
+        'invoicing_from',
+        'accounting_from',
         // VAT of the country of the customer and its rates (CountryVat).
         'oss_enabled',
         'vat_rates',
@@ -54,6 +58,8 @@ class ShopSiteSetting extends Model
         'max_per_item',
         // Where the shop is told about a new order (null = nowhere).
         'new_order_email',
+        'low_stock_email',
+        'low_stock_told',
         // Unpaid bank-transfer orders (UnpaidOrders, audit B-04): days after the order, 0 = off.
         'unpaid_reminder_days',
         'unpaid_cancel_days',
@@ -79,6 +85,10 @@ class ShopSiteSetting extends Model
         'currencies' => 'array',
         'switched_off' => 'array',
         'is_vat_payer' => 'boolean',
+        'invoicing' => 'array',
+        'low_stock_told' => 'array',
+        'invoicing_from' => 'datetime',
+        'accounting_from' => 'datetime',
         'oss_enabled' => 'boolean',
         'vat_rates' => 'array',
         'max_per_item' => 'integer',

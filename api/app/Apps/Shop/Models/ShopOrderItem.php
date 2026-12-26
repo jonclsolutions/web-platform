@@ -64,6 +64,8 @@ class ShopOrderItem extends Model
         'restocked_quantity',
         'discarded_quantity',
         'unit_price',
+        // Price of one piece before the sale (null = it was in none).
+        'regular_price',
         'total_price',
         'vat_rate',
         'discount_amount',
@@ -75,6 +77,7 @@ class ShopOrderItem extends Model
      */
     protected $casts = [
         'unit_price' => 'decimal:2',
+        'regular_price' => 'decimal:2',
         'total_price' => 'decimal:2',
         'vat_rate' => 'decimal:2',
         'discount_amount' => 'decimal:2',
@@ -148,6 +151,22 @@ class ShopOrderItem extends Model
             'buyer_product_name' => $name === $names['product_name'] ? null : $name,
             'buyer_variant_name' => $variantName === $names['variant_name'] ? null : $variantName,
         ];
+    }
+
+    /**
+     * @description Price of the goods before their present sale.
+     * @param ShopProduct $product The goods.
+     * @param ShopProductVariant|null $variant Their variant.
+     * @param string $currency Currency of the order.
+     * @param float $unit Price they are sold for.
+     * @return float|null Null = they are in no sale, or not sold cheaper.
+     */
+    public static function regularPriceOf(ShopProduct $product, ?ShopProductVariant $variant, string $currency, float $unit): ?float
+    {
+        $prices = $variant?->prices?->withVatIn($currency) === null ? $product->prices : $variant->prices;
+        $regular = $prices?->saleIn($currency) === null ? null : $prices->regularIn($currency);
+
+        return $regular !== null && $regular > $unit ? $regular : null;
     }
 
     /**

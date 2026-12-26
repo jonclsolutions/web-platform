@@ -1,6 +1,186 @@
 {
     "unreleased": [
         {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "English names and descriptions of the default payment methods and of the personal pickup; methods you have renamed stay as they are."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Better readable grey text in the administration (the clock in the header, subtitles, labels of cards, hints): contrast at least 4.5 : 1 in the light and dark mode."
+        },
+        {
+            "type": "fixed",
+            "area": "project-portal",
+            "part": "admin",
+            "text": "Threads of a project with messages of the same second keep a stable order, the newer first."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The e-shop in English: all its texts, page titles and e-mails of orders come translated. Customers see it after you add English to the languages of the e-shop and switch it on; texts you have already written stay."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "public",
+            "text": "Faster first load: the pages of the administration are no longer a part of what every visitor of the website downloads (19 kB less)."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Warehouses: a permission to move goods between all warehouses and stores, also for accounts that work only in some of them. They see how many pieces are where."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Receipt of goods: an account of one warehouse can choose also goods that have never been there; the scanner looks for goods of a transfer in the warehouse they are taken from."
+        },
+        {
+            "type": "security",
+            "area": "shop",
+            "part": "public",
+            "text": "Purchase reminder: it is sent only after the customer confirms it by a link in an e-mail, so nobody can order it for a foreign address. At most 3 such e-mails a day go to one address."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Invoices: an invoice paid in advance no longer shows only 0; the list and the order say of which price it is the rest after the payment document."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Invoices: when sending by e-mail is switched on later, documents issued before are no longer sent to the customers all at once."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Warehouses: a place that is the only one of an account cannot be closed (the account would see all of them) and pieces changed by such an account at the product or by an import stay in its place."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Overviews of goods: goods with an empty (zero) purchase price no longer show a margin of 100 % and are counted as goods without a price."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "Reviews: the buyer can delete or change the review also after sending the goods back; deleting asks first."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "Purchase reminder: the box stays ticked after a reload, so the consent can be taken back, and no reminder comes after a finished order."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Extras of a product: two people no longer overwrite each other's changes; the window says when the files together are too big."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A seller without VAT has no VAT column in the table of products and no mention of VAT in the overviews; the parts in the Kind of the e-shop are in groups and the ready kinds say what they switch on."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Favourite goods: a heart on the goods and a page with the list, stored only in the browser of the visitor."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Reminder of an unfinished purchase: who ticks it in the checkout gets one e-mail a day later. The links in it put the goods back into the cart or delete the address."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Favourite goods and the reminder of an unfinished purchase are two new parts in the Kind of the e-shop, off until they are switched on."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Reviews of goods: the customer rates delivered goods on the page of the order and can change or delete the review. Stars in the catalogue, the average and texts at the goods, with a note on how the reviews are verified."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Page Reviews of goods with deleting. The part is off until it is switched on in the Kind of the e-shop."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Extras of products: a table of parameters, files to download and related goods, with translations. Each of the three parts is switched on by itself in the Kind of the e-shop."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The page of a product can show parameters, files to download and related goods."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Overviews of goods: best-selling goods of a period, goods nobody buys, the value of the stock and margins. Purchase prices only for accounts that may see them. The part is off until it is switched on in the Kind of the e-shop."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Optional e-mail about goods that are running out: every morning only what has newly fallen to its warning level. Fill in the address in the Sale settings."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Import and export of products in a table: names, prices, pieces, categories and more at once. The import first shows what will change and which rows are wrong. The part is off until it is switched on in the Kind of the e-shop."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Invoices in another currency state the VAT in Czech crowns by the daily rate of the Czech National Bank. Export for the accountant: a table, ISDOC files and PDF of a period."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Invoices: issued by themselves for new orders with discounts, coupons and VAT, sent to the customer as a PDF. A VAT payer also documents received payments; refunds, cancellations and changed prices get a correction. Timing, numbers and texts can be set."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The customer gets the invoice by e-mail and can download it on the page of the order. The checkout says that the invoice is electronic."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "admin",
+            "text": "Choosing an image over 5 MB for a reference or a block of the website knowledge base asks whether to shrink it instead of refusing it."
+        },
+        {
             "type": "changed",
             "area": "shop",
             "part": "admin",

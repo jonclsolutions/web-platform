@@ -24,6 +24,7 @@
     }
 
   </div>
+  @if (product?.id) { <app-favorite-button class="card-favorite" [product]="product.id" [name]="product.name" /> }
 
   <div class="product-info">
     <div class="info-top">
@@ -31,6 +32,10 @@
       <h2 class="product-title">
         <a class="product-title-link" [routerLink]="productLink">{{ product?.name }}</a>
       </h2>
+
+      @if (product?.reviews; as reviews) {
+        <p class="product-rating"><app-rating-stars [value]="reviews.average" [label]="t?.rating_label?.replace('{value}', average)" /> <span aria-hidden="true">{{ average }}</span> ({{ reviews.count }})</p>
+      }
 
       <div class="product-stock">
         <span class="stock-badge" [ngClass]="{

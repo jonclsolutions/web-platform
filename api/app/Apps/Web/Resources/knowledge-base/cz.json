@@ -957,7 +957,7 @@
                 },
                 {
                   "title": "Obrázek",
-                  "text": "JPG, PNG nebo WebP do 5 MB; na webu je vpravo vedle klíčových funkcí."
+                  "text": "JPG, PNG nebo WebP do 5 MB, větší soubor (do 50 MB) administrace po vašem souhlasu zmenší; na webu je vpravo vedle klíčových funkcí."
                 },
                 {
                   "title": "Zobrazit na webu",
@@ -1000,7 +1000,7 @@
                 },
                 {
                   "label": "Obrázek na konci bloku",
-                  "text": "Jeden volitelný obrázek JPG, PNG nebo WebP do 5 MB. Video ani jiné soubory nahrát nejde.",
+                  "text": "Jeden volitelný obrázek JPG, PNG nebo WebP do 5 MB, větší soubor (do 50 MB) administrace po vašem souhlasu zmenší. Video ani jiné soubory nahrát nejde.",
                   "active": false
                 },
                 {

@@ -61,7 +61,7 @@ describe('admin search pages', () => {
       'logy webu': '/admin/web/logs', 'kalendář': '/admin/core/calendar', 'verze': '/admin/core/releases',
       'údržba': '/admin/core/apps', 'gdpr': '/admin/core/edit-legal', 'obchodní podmínky': '/admin/core/edit-legal',
       'ičo': '/admin/core/settings', 'firma': '/admin/core/settings', 'bezpečnost': '/admin/core/security-events',
-      'zákazníci': '/admin/shop/customers', 'zakaznik': '/admin/shop/customers', 'faktury': '/admin/shop/orders',
+      'zákazníci': '/admin/shop/customers', 'zakaznik': '/admin/shop/customers', 'faktury': '/admin/shop/invoices', 'ležáky': '/admin/shop/reports', 'recenze': '/admin/shop/reviews',
       'doprava': '/admin/shop/shipping-methods', 'slevy': '/admin/shop/coupons', 'zboží': '/admin/shop/products',
       'platby': '/admin/shop/payment-methods', 'dodavatelé': '/admin/shop/suppliers', 'výrobci': '/admin/shop/manufacturers', 'velikosti': '/admin/shop/attributes',
       'poptávky': '/admin/web/user-request', 'životopisy': '/admin/web/job-applications', 'uchazeči': '/admin/web/job-applications',
@@ -85,7 +85,7 @@ describe('admin search pages', () => {
   it('finds the right page for English queries in both languages', () => {
     const expected: Record<string, string> = {
       'languages': '/admin/core/languages', 'password': '/admin/core/personal-info', 'permissions': '/admin/core/edit-roles',
-      'customers': '/admin/shop/customers', 'shipping': '/admin/shop/shipping-methods', 'invoices': '/admin/shop/orders',
+      'customers': '/admin/shop/customers', 'shipping': '/admin/shop/shipping-methods', 'invoices': '/admin/shop/invoices',
       'legal': '/admin/core/edit-legal', 'security': '/admin/core/security-events',
     };
     for (const [query, url] of ofInstalled(expected)) {
