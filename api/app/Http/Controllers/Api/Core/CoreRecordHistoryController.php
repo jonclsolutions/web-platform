@@ -83,7 +83,7 @@ class CoreRecordHistoryController extends Controller
 
         $request->attributes->set('record_history_batches', $this->batchSizes($page->items()));
         $request->attributes->set('record_history_logged', $this->loggedRequests($page->items(), RecordHistory::appOf($type)));
-        $request->attributes->set('record_history_hidden_fields', $this->hiddenFields($user, $definition));
+        $request->attributes->set('record_history_hidden_fields', $this->hiddenFields($user));
 
         return $this->respondPaginated($page, CoreRecordHistoryResource::class, [
             'type'    => $type,
@@ -110,19 +110,18 @@ class CoreRecordHistoryController extends Controller
     }
 
     /**
-     * @description Fields of the record whose values the account may not read (HistoryType::$restricted).
+     * @description Fields whose values the account may not read (HistoryType::$restricted), of the records and of their parts.
      * @param User $user Signed-in admin.
-     * @param HistoryType $definition The type.
-     * @return array<int, string>
+     * @return array<string, array<int, string>> Type => fields.
      */
-    private function hiddenFields(User $user, HistoryType $definition): array
+    private function hiddenFields(User $user): array
     {
         if (AccountAuthority::isSysadmin($user)) {
             return [];
         }
         $permissions = $user->permissions ?? [];
 
-        return array_keys(array_filter($definition->restricted, fn (string $permission) => !in_array($permission, $permissions, true)));
+        return array_map(fn (HistoryType $type) => array_keys(array_filter($type->restricted, fn (string $permission) => !in_array($permission, $permissions, true))), RecordHistory::types());
     }
 
     /**

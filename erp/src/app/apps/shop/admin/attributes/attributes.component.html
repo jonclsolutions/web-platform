@@ -1,0 +1,74 @@
+<!--
+    @file: attributes.component.html
+    @path: /src/app/apps/shop/admin/attributes/attributes.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: List of the attributes with their values; a row opens the window of the attribute.
+    @dependencies: attributes.component.ts
+-->
+
+<div class="attributes-container">
+  @if (errorMessage) {
+    <div class="error-banner">
+      <app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}
+    </div>
+  }
+
+  @if (!errorMessage) {
+    <div>
+      <app-page-header [title]="t('table_header')">
+        <app-action-menu-builder
+          [filterCount]="activeFilterCount" [filtersOpen]="isFilterVisible"
+          [configs]="toolbarButtons"
+          [triggerLabel]="t('toolbar_action_trigger')"
+          (actionTriggered)="handleToolbarAction($event)">
+        </app-action-menu-builder>
+      </app-page-header>
+      <div class="main-content-layout">
+        <div class="filter-side-panel" [class.active]="isFilterVisible">
+          <app-filter-form-builder
+            [filterColumns]="filterColumns"
+            [initialFilters]="filters"
+            (closed)="toggleFilters()"
+            (filtersApplied)="applyFilters($event)"
+            (filtersCleared)="clearFilters()">
+          </app-filter-form-builder>
+        </div>
+        <div class="table-and-pagination-container">
+          <app-table-builder [footer]="tablePager" #activeTable
+            [openOnRowClick]="true"
+            (rowOpened)="open($event)"
+            [buttons]="buttons"
+            [data]="data"
+            [columns]="columns"
+            [currentFilters]="filters"
+            [detailsColumns]="detailsColumns"
+            [exportRowMap]="exportRowMap"
+            [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
+            (refreshRequested)="forceFullRefresh(filters)"
+            [isFullWidth]="isTableFullWidth"
+            [tableCaption]="tableCaption"
+            [apiEndpoint]="apiEndpoint"
+            (viewDetailsOpened)="open($event)">
+          </app-table-builder>
+          <!-- Paging in the one-row footer of the table. -->
+          <ng-template #tablePager>
+            <app-pagination-buttons-builder layout="inline"
+              [currentPage]="currentPage"
+              [totalPages]="totalPages"
+              [totalItems]="totalItems"
+              [itemsPerPage]="itemsPerPage"
+              (pageChange)="handlePageChange($event)"
+              (itemsPerPageChange)="handleItemsPerPageChange($event)">
+            </app-pagination-buttons-builder>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+@if (opened) {
+  <app-attribute-modal [attribute]="opened === 'new' ? null : opened" (closed)="close($event)" />
+}

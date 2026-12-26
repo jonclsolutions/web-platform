@@ -1,0 +1,40 @@
+/*
+    @file: translation-fields.component.css
+    @path: /src/app/apps/shop/admin/shared/translation-fields/translation-fields.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Texts of a record in one language: the Czech text above each field.
+    @usage: .translation-source
+*/
+/* A block: the title of a group before it floats, the fields have to clear it. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.form-group { margin: 0; }
+
+.translation-source {
+  max-height: 8.5em;
+  margin: 0 0 2px;
+  overflow-y: auto;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--color-zinc-500);
+}
+
+.form-group input, .form-group textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  background: var(--color-white);
+  font-family: inherit;
+  font-size: 0.88rem;
+}

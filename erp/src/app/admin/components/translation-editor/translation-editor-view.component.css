@@ -135,7 +135,7 @@
   padding-left: 16px;
   flex-shrink: 0;
   font-size: 0.8rem;
-  color: var(--text-dim);
+  color: var(--color-zinc-500);
   white-space: nowrap;
 }
 
@@ -144,7 +144,7 @@
   color: var(--text);
 }
 
-.ew-stats-line-ok strong { color: var(--success); }
+.ew-stats-line-ok strong { color: var(--color-emerald-700); }
 
 .ew-stats-line-warn,
 .ew-stats-line-warn strong { color: var(--warn); }

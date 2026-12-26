@@ -1,5 +1,943 @@
 {
   "pages": {
+    "shop-start": {
+      "navLabel": "Setting the e-shop up",
+      "header": "Setting the e-shop up - the first settings step by step",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The way for somebody who sets the e-shop up for the first time. Take the steps in this order: each builds on the one before and its link leads to the chapter that describes it in full. At the end there is a trial order, the reasons why goods are not shown and a glossary."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The daily work with a finished e-shop is in [Daily work and common situations](kb:shop-work), the view of the buyer in [The e-shop from the side of the buyer](kb:shop-buyer)."
+            }
+          ]
+        },
+        {
+          "heading": "01. What to prepare",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Data of the company: business name, address, company ID, VAT ID, contact e-mail and phone, logo.",
+                "The text of the terms and conditions and of the privacy policy. Without them the checkout accepts no order.",
+                "The account number or IBAN for bank transfers, and an account at Stripe if you want to take cards.",
+                "The price list of the carrier: price, surcharge for cash on delivery, the highest weight and the countries of delivery.",
+                "For every product its name, description, photos, price with VAT, VAT rate, number of pieces, weight with the packaging and the manufacturer with an address.",
+                "From your accountant: whether you are a VAT payer, the rates of your goods and whether you sell to other EU countries through the OSS scheme."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. The settings one by one",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Switch the maintenance on",
+                  "text": "The e-shop is on after the installation. Until it is ready, switch it off in [Applications](kb:apps) or on the [E-shop dashboard](kb:shop-dashboard). Customers see the maintenance page, the administration keeps running.",
+                  "active": true
+                },
+                {
+                  "label": "Data of the company",
+                  "text": "[Company profile](kb:settings): name, address, company ID, VAT ID, contact and logo. The footer, the e-mails, the QR payment and the legal documents take them from there.",
+                  "active": false
+                },
+                {
+                  "label": "Legal documents",
+                  "text": "[Legal documents](kb:edit-legal): fill in and publish the terms and conditions and the privacy policy. A draft is not enough, the customer sees only a published version.",
+                  "active": false
+                },
+                {
+                  "label": "Currencies and VAT",
+                  "text": "[Sale settings](kb:shop-sales-settings): the currencies you offer, whose VAT you charge and the e-mail that gets a message about a new order.",
+                  "active": false
+                },
+                {
+                  "label": "Shipping",
+                  "text": "[Shipping methods](kb:shop-shipping-methods): after the installation there is only the pickup in the store. Add the carriers, prices, countries and weight. Without a store, switch the pickup off.",
+                  "active": false
+                },
+                {
+                  "label": "Payments",
+                  "text": "[Payment methods](kb:shop-payment-methods): only cash at the pickup is on. Fill in the account for transfers, the Stripe keys for cards and the fee of cash on delivery, then switch the payments on.",
+                  "active": false
+                },
+                {
+                  "label": "Categories",
+                  "text": "[Categories](kb:shop-categories): make the tree customers will look for the goods by. An active product needs at least one.",
+                  "active": false
+                },
+                {
+                  "label": "Registers",
+                  "text": "[Manufacturers](kb:shop-manufacturers) and [Suppliers](kb:shop-suppliers). If you sell more versions of one product, add the [Attributes of variants](kb:shop-attributes) too, for example Colour and Size.",
+                  "active": false
+                },
+                {
+                  "label": "Goods",
+                  "text": "[Products](kb:shop-products): add the goods with the price, pieces, photos and manufacturer and switch them on (Active).",
+                  "active": false
+                },
+                {
+                  "label": "Texts and languages",
+                  "text": "[E-shop texts](kb:edit-eshop): go through the texts and page titles, add another language if you want. In the tab Media upload the official EU notice on the legal guarantee.",
+                  "active": false
+                },
+                {
+                  "label": "E-mails",
+                  "text": "[Order e-mails](kb:shop-orders#email): check the texts the customer gets, and the deadlines of [unpaid orders](kb:shop-orders#unpaid).",
+                  "active": false
+                },
+                {
+                  "label": "Trial and opening",
+                  "text": "End the maintenance, make a trial order by the [next chapter](#trial) and only then tell people about the e-shop.",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "trial",
+          "heading": "03. A trial order",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Go through the whole purchase as a customer, best on a computer and on a phone. Try the card with the test keys of Stripe, no money is sent with them."
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Find goods in the catalogue, put them into the cart and enter your own e-mail at the checkout.",
+                "Check that the checkout offers the shipping and payments you want and that the shipping price and VAT are right.",
+                "Order and open the confirmation e-mail. Check the data of the company, the payment details and the link to the order.",
+                "In the administration take the order through the steps Paid, Start preparing, Sent and Handed over. For every step whose e-mail you leave ticked, the customer should get a message.",
+                "Make a second order and cancel it from the page of the order to see what a customer can do alone.",
+                "Cancel the trial orders at the end. Goods you have not sent return to the stock by themselves, sent ones by the button Receive a return. For paid ones use the step Money returned, so that they do not stay among the orders to settle."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Before the opening replace the test keys of Stripe by the live ones. In the detail of the Online card payment the Mode of the gateway should be Live, not Test (no money)."
+            }
+          ]
+        },
+        {
+          "key": "not-shown",
+          "heading": "04. Why goods or a payment are not shown",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Goods are not in the catalogue",
+                  "text": "They must be Active, have a price and at least one active category. All the categories above it must be active too. The products icon of a category shows what is in it."
+                },
+                {
+                  "title": "Goods are missing in one currency only",
+                  "text": "They have no price in it. Prices are not converted by an exchange rate, fill it in at the product."
+                },
+                {
+                  "title": "Goods are in the catalogue but cannot be bought",
+                  "text": "They are sold out. Add pieces by a receipt in [Stock](kb:shop-stock)."
+                },
+                {
+                  "title": "A shipping method is not offered",
+                  "text": "It is not active, does not deliver to the chosen country, has no price in the chosen currency, or the goods are heavier than its highest weight."
+                },
+                {
+                  "title": "A payment is not offered",
+                  "text": "It is not active, does not apply to the chosen currency, or does not go with the shipping: cash only with a pickup in the store, cash on delivery only with a shipping that supports it."
+                },
+                {
+                  "title": "The checkout accepts no orders",
+                  "text": "The terms and conditions or the privacy policy are not published. An amber dot in the menu warns about it."
+                },
+                {
+                  "title": "A language cannot be switched on",
+                  "text": "Something is missing in it. The window Languages in E-shop texts shows what and links to the place where you fill it in."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "05. Who needs to see what",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Give everybody only what they need for their work. Set the permissions in [Roles and permissions](kb:edit-roles). The permission view-eshop opens the e-shop; without it the tab E-shop is not shown."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Settles orders",
+                  "text": "shop-orders-view and shop-orders-update; for orders by phone shop-orders-create. Returning money to a card has its own permission shop-payments-refund."
+                },
+                {
+                  "title": "Works in the warehouse",
+                  "text": "shop-stock-view and shop-stock-update for receipts and stock-takings, shop-purchases-view and shop-purchases-update for the orders at suppliers."
+                },
+                {
+                  "title": "Takes care of the goods",
+                  "text": "shop-products-…, shop-categories-… and shop-suppliers-…; purchase prices are seen only with shop-costs-view."
+                },
+                {
+                  "title": "Runs the e-shop",
+                  "text": "Also shipping, payments, coupons, sale settings, texts, customers, logs, charts (shop-view-reports) and the maintenance mode (shop-set-maintenance-mode)."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Give deleting for good, anonymising and merging customers (shop-delete-permanently) to as few people as possible. It cannot be undone."
+            }
+          ]
+        },
+        {
+          "key": "terms",
+          "heading": "06. Glossary",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Variant",
+                  "text": "One version of the goods, for example a T-shirt Black - M. Each has its own pieces and may have its own price."
+                },
+                {
+                  "title": "SKU",
+                  "text": "Your own code of the goods. It is unique in the whole e-shop and you find the goods by it, on documents too."
+                },
+                {
+                  "title": "EAN",
+                  "text": "The number under the bar code on the packaging. The scanner in the warehouse reads it and the customer finds the goods by it."
+                },
+                {
+                  "title": "Slug (address)",
+                  "text": "The end of the address of a page, for example blue-t-shirt. When empty, the system makes it from the name."
+                },
+                {
+                  "title": "Price with VAT",
+                  "text": "The price the customer pays. In the e-shop you always enter this one, the price without VAT is calculated."
+                },
+                {
+                  "title": "Unit price",
+                  "text": "The price converted to a unit, for example per 100 ml, so that packages of different sizes can be compared."
+                },
+                {
+                  "title": "Warning threshold",
+                  "text": "The number of pieces at which the e-shop warns you that the goods are running out."
+                },
+                {
+                  "title": "Cash on delivery",
+                  "text": "The customer pays the carrier when taking the goods over. The carrier sends you the money later."
+                },
+                {
+                  "title": "Pickup point",
+                  "text": "A branch or a parcel box of the carrier where the customer collects the parcel. A pickup in the store is right at your shop."
+                },
+                {
+                  "title": "Variable symbol",
+                  "text": "A number that tells you on the account which order a payment belongs to."
+                },
+                {
+                  "title": "IBAN and SWIFT / BIC",
+                  "text": "The international form of the account number and the code of the bank. Customers from abroad need them."
+                },
+                {
+                  "title": "Stripe",
+                  "text": "The payment gateway through which the customer pays by card. It sends the money to your account."
+                },
+                {
+                  "title": "Webhook",
+                  "text": "An automatic message Stripe sends to the e-shop when a payment goes through. Without it the e-shop learns about the payment later."
+                },
+                {
+                  "title": "OSS",
+                  "text": "One Stop Shop: a scheme in which you pay the VAT of sales to the other EU countries at one tax office."
+                },
+                {
+                  "title": "Withdrawal from the contract",
+                  "text": "The right of a consumer to return goods bought at a distance within 14 days without giving a reason."
+                },
+                {
+                  "title": "Complaint",
+                  "text": "The customer reports a defect of the goods. It differs from a withdrawal and has another period."
+                },
+                {
+                  "title": "GPSR",
+                  "text": "The EU regulation on the safety of products. Because of it the goods must show the manufacturer and a contact."
+                },
+                {
+                  "title": "Anonymisation",
+                  "text": "Removing the personal data of a customer for good. The orders stay as accounting documents."
+                },
+                {
+                  "title": "Trash",
+                  "text": "Deleted records that can be restored. They are gone only after they are deleted permanently."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-work": {
+      "navLabel": "Daily work and common situations",
+      "header": "Daily work and common situations",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "What to do in the e-shop every day, how to take an order from its receipt to the delivery and how to solve situations that come again and again. Find your situation and follow the advice."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "When you do not find it here, try the field Search above the list of chapters. It searches the whole manual, for example “return” or “shipping”."
+            }
+          ]
+        },
+        {
+          "heading": "01. What to do every day",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Open the dashboard",
+                  "text": "The button Needs attention on the [E-shop dashboard](kb:shop-dashboard) shows what waits. Every item leads right to its list.",
+                  "active": true
+                },
+                {
+                  "label": "Enter the transfers that came",
+                  "text": "Compare the bank account with the orders awaiting payment and use the step Paid for the paid ones. Card payments are entered by the system.",
+                  "active": false
+                },
+                {
+                  "label": "Pick the goods",
+                  "text": "In [E-shop orders](kb:shop-orders) tick the orders and choose Pick and pack in the bulk actions. You print the list of goods and the packing slips.",
+                  "active": false
+                },
+                {
+                  "label": "Send the parcels",
+                  "text": "The step Sent stores the parcel number and the customer gets an e-mail with the link to the tracking.",
+                  "active": false
+                },
+                {
+                  "label": "Settle returns and complaints",
+                  "text": "Go through [Withdrawals](kb:shop-withdrawals) and [Complaints](kb:shop-complaints). Both have a period set by law, the system watches it.",
+                  "active": false
+                },
+                {
+                  "label": "Order more goods",
+                  "text": "The notification at Products shows what is running out. Order it in [Purchase orders](kb:shop-purchase-orders).",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. The way of an order by its payment",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Bank transfer",
+                  "text": "Wait for the money, then Paid, Start preparing, Sent and Handed over. The system reminds of an unpaid order after 3 days and cancels it after 7 days unless you change the deadlines. Do not confirm it in advance: a confirmed order is neither reminded nor canceled."
+                },
+                {
+                  "title": "Card online",
+                  "text": "After the payment the order is Paid and Confirmed by itself. Go on by Start preparing. An unpaid one is canceled after 24 hours."
+                },
+                {
+                  "title": "Cash on delivery",
+                  "text": "Do not wait for the money: Start preparing and Sent. Once the customer takes the parcel over, choose Handed over. The ticked box The customer paid at the handover marks the order as paid."
+                },
+                {
+                  "title": "Cash at the pickup",
+                  "text": "Start preparing, then Ready to be picked up (the customer gets an e-mail) and Handed over when you give the goods out. Enter the sale into your cash register too."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "When to choose Start preparing",
+              "content": "From this step on the customer can neither cancel the order nor change its payment. Use it at the moment you really start to prepare the goods."
+            }
+          ]
+        },
+        {
+          "key": "orders",
+          "heading": "03. What to do when… payments and orders",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "A transfer has not come",
+                  "text": "Do nothing, the system reminds the customer and then cancels the order. It does not cancel a confirmed order, it only reports it: write to the customer, or cancel it."
+                },
+                {
+                  "title": "The customer paid another amount",
+                  "text": "With a transfer agree on the rest or a refund and only then use Paid. With a card the notification Online payments to settle shows another amount."
+                },
+                {
+                  "title": "A card payment failed",
+                  "text": "The customer repeats it on the page of the order by Pay by card, or chooses another payment there. No new order is needed."
+                },
+                {
+                  "title": "The customer wants to change the order",
+                  "text": "Until it is sent, open it, choose Edit and change the items, the address or the shipping. E-mail the changed order to the customer by the box at the bottom of the form."
+                },
+                {
+                  "title": "The price of a paid order differs after a change",
+                  "text": "The system says how much is missing or left over. The customer pays the rest on the page of the order, a refund is entered by the step Difference returned."
+                },
+                {
+                  "title": "The customer wants to cancel the order",
+                  "text": "The customer cancels it alone on the page of the order while it is Received or Confirmed. Later use the step Cancel the order and return the money paid."
+                },
+                {
+                  "title": "A wrong address",
+                  "text": "Before sending correct it in the form of the order. After that the change does not redirect the parcel, talk to the carrier."
+                },
+                {
+                  "title": "The customer orders by phone",
+                  "text": "The button Add makes an order for the customer. To send the confirmation, tick it at the bottom."
+                },
+                {
+                  "title": "The customer got no e-mail",
+                  "text": "Check the address in the order and an error of the sending in [E-shop logs](kb:shop-logs). Correct the address, save and let the changed order be sent. The customer should look into the spam folder too."
+                },
+                {
+                  "title": "The customer lost the link to the order",
+                  "text": "Send the e-mail with the order again: open it, choose Edit, tick the sending and save."
+                },
+                {
+                  "title": "The customer disputes the payment at the bank",
+                  "text": "The notification Online payments to settle shows the dispute. Answer in Stripe by the date stated there and attach the proof of sending."
+                },
+                {
+                  "title": "The order is done but still reported",
+                  "text": "There is money left to settle. Return it, enter the extra payment, or choose the step Money settled."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "goods",
+          "heading": "04. What to do when… stock and goods",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "The goods are really not on the shelf",
+                  "text": "Send the order in parts, change the goods in it by agreement with the customer, or cancel it. Then correct the count in [Stock](kb:shop-stock)."
+                },
+                {
+                  "title": "Goods came from a supplier",
+                  "text": "If you had them ordered in the e-shop, open the purchase order and choose Receive goods. Otherwise use Receive goods in Stock."
+                },
+                {
+                  "title": "A piece broke or got lost",
+                  "text": "Click the row in Stock and choose the reason Damaged or Missing with a note."
+                },
+                {
+                  "title": "The counts of more items do not fit",
+                  "text": "Do a [stock-taking](kb:shop-stocktakes), even of one category only. You can go on selling."
+                },
+                {
+                  "title": "You do not know why a count changed",
+                  "text": "[Stock movements](kb:shop-stock-movements) show every change: when, why and who entered it."
+                },
+                {
+                  "title": "Goods should be cheaper for a few days",
+                  "text": "Fill in the Sale price and its days at the product. A discount by a code or on the whole purchase is a [coupon](kb:coupons)."
+                },
+                {
+                  "title": "You do not want to sell the goods any more",
+                  "text": "Switch them off (Active). Deleting removes them from the list of products as well, orders keep them."
+                },
+                {
+                  "title": "You close for a holiday",
+                  "text": "Switch the [maintenance mode](kb:apps) on with a text of your own. Customers still get to the page of their order and to the withdrawal from the contract."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "returns",
+          "heading": "05. What to do when… returns and complaints",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "The customer withdrew online",
+                  "text": "Open it in [Withdrawals](kb:shop-withdrawals). Wait for the goods, use Receive a return in the order, then Money returned, and mark the withdrawal as Settled."
+                },
+                {
+                  "title": "The customer withdrew by e-mail or letter",
+                  "text": "It counts the same as the form and the money is due in the same period. The e-shop does not record it: write it into the internal note of the order and go on in the order the same way."
+                },
+                {
+                  "title": "Only a part of the goods came back",
+                  "text": "In Receive a return enter only the returned pieces and in the step Money returned only their price."
+                },
+                {
+                  "title": "A parcel came back unclaimed",
+                  "text": "Use Receive a return and let it set the state Returned. If the order was paid, settle the money."
+                },
+                {
+                  "title": "The returned goods are damaged",
+                  "text": "Enter them as Damaged in Receive a return. They do not go back on sale."
+                },
+                {
+                  "title": "The goods have a defect",
+                  "text": "That is a [complaint](kb:shop-complaints), not a return. Enter it from the detail of the order by the button Enter a complaint; you have 30 days for it."
+                },
+                {
+                  "title": "You return money of a card payment",
+                  "text": "The step Money returned sends it right to the card and asks for your password. For a transfer and cash you send it yourself and the step only records it."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "customers",
+          "heading": "06. What to do when… the customer and the data",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "The customer asks what you know",
+                  "text": "In the window of the customer choose More, Export data (GDPR). First make sure that it is really the customer who asks."
+                },
+                {
+                  "title": "The customer wants the data deleted",
+                  "text": "In the window of the customer choose More, Anonymise. The orders stay as accounting documents."
+                },
+                {
+                  "title": "The customer is in the list twice",
+                  "text": "The second order came from another e-mail. Open the record that should stay and choose More, Merge with another record."
+                },
+                {
+                  "title": "A coupon does not work",
+                  "text": "The checkout tells the customer why. The reasons are in the chapter [Discount coupons](kb:coupons#refused)."
+                },
+                {
+                  "title": "The customer cannot sign in",
+                  "text": "The e-shop has no customer accounts or passwords. The link of the e-mail leads to the order."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "messages",
+          "heading": "07. What the messages of the checkout mean",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "We accept no orders now",
+                  "text": "The terms and conditions or the privacy policy are not published. Publish them in [Legal documents](kb:edit-legal)."
+                },
+                {
+                  "title": "We do not deliver to the chosen country yet",
+                  "text": "No active shipping method delivers there. Add the country in [Shipping methods](kb:shop-shipping-methods)."
+                },
+                {
+                  "title": "No carrier takes such a heavy parcel",
+                  "text": "The goods are heavier than the highest weight of all shipping methods to the country."
+                },
+                {
+                  "title": "No payment for the chosen shipping",
+                  "text": "Switch on a payment that goes with the shipping, or allow cash on delivery at the shipping."
+                },
+                {
+                  "title": "The price has changed",
+                  "text": "You changed a price, a discount or the shipping since the goods were put into the cart. The customer confirms the new price and orders."
+                },
+                {
+                  "title": "Only a few pieces are left",
+                  "text": "Somebody was faster. The customer lowers the number in the cart."
+                },
+                {
+                  "title": "We have received several orders from this address",
+                  "text": "A protection against robots: at most 3 orders an hour and 10 a day from one e-mail address. Enter another one by hand."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "notifications",
+          "heading": "08. Notifications in the menu and what to do",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "A red number means new records and disappears when you open the page. An amber dot is work that waits and disappears only once it is done. Point at it to see what it is about. Only those with the permission to the page see a notification."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "New e-shop orders",
+                  "text": "An order came. Check it and start to process it."
+                },
+                {
+                  "title": "New withdrawals from the contract",
+                  "text": "The customer wants to return the goods. Do not send them, or wait for the return."
+                },
+                {
+                  "title": "Complaints whose period ends",
+                  "text": "7 days or less are left. Settle the complaint and send the confirmation to the customer."
+                },
+                {
+                  "title": "Withdrawals whose period for the refund ends",
+                  "text": "Return the money in the order and mark the withdrawal as Settled."
+                },
+                {
+                  "title": "Online payments to settle",
+                  "text": "A card payment the system cannot assign, or a dispute at the bank. The detail of the order says what to do."
+                },
+                {
+                  "title": "Confirmed orders whose payment has not come",
+                  "text": "Write to the customer, or cancel the order. It holds your goods."
+                },
+                {
+                  "title": "Sent orders whose money has not come",
+                  "text": "For cash on delivery check the statement of the carrier. When the money has come, enter the step Paid."
+                },
+                {
+                  "title": "Paid orders with a difference or a cancellation to settle",
+                  "text": "Money is to be returned or received. Do it in the overview of the order."
+                },
+                {
+                  "title": "The e-shop accepts no orders: the terms or the privacy policy are not published",
+                  "text": "Publish the terms and conditions and the privacy policy."
+                },
+                {
+                  "title": "Empty texts of the order e-mails",
+                  "text": "Fill them in at E-shop orders, Actions, Edit order e-mails."
+                },
+                {
+                  "title": "Late goods from suppliers",
+                  "text": "Ask the supplier and enter a new date, or choose The rest will not come."
+                },
+                {
+                  "title": "Products below the stock limit",
+                  "text": "The goods are running out. Order more."
+                },
+                {
+                  "title": "Products without a manufacturer",
+                  "text": "Choose the manufacturer at the product, or tick that the regulation does not apply to it."
+                },
+                {
+                  "title": "Pieces returned to a deleted variant",
+                  "text": "Restore the variant in the product, then write the pieces off if needed."
+                },
+                {
+                  "title": "Variants without a price in a currency",
+                  "text": "They are sold for the price of the product. Fill in their price."
+                },
+                {
+                  "title": "Products without a translation",
+                  "text": "The customer sees them in Czech in that language. Translate them in the tab Translations."
+                },
+                {
+                  "title": "Missing e-shop texts",
+                  "text": "Fill them in at [E-shop texts](kb:edit-eshop), tab Translations. Otherwise the customer sees “Cannot load text”."
+                },
+                {
+                  "title": "Missing e-shop page titles",
+                  "text": "Fill them in at E-shop texts, tab Page titles."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The [calendar](kb:calendar) shows the dates of complaints, refunds and coupons too."
+            }
+          ]
+        }
+      ]
+    },
+    "shop-buyer": {
+      "navLabel": "The e-shop from the side of the buyer",
+      "header": "The e-shop from the side of the buyer - from the catalogue to the e-mails",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The e-shop from the other side: what the customer sees, can do alone and which e-mails arrive. Useful when you advise a customer by phone or look for the place where something is changed."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Customers buy without registering. They have no account or password and return to their order by the link of the e-mail."
+            }
+          ]
+        },
+        {
+          "heading": "01. Header and catalogue",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Header",
+                  "text": "Logo, categories, search, contact, choice of the currency (only when you offer more) and the cart with the number of pieces."
+                },
+                {
+                  "title": "Categories",
+                  "text": "Tiles above the goods and a list in the filter. A category shows the goods of its subcategories too."
+                },
+                {
+                  "title": "Search",
+                  "text": "Searches in the name, code, EAN, variants and description. Goods with the word in the name or code come first."
+                },
+                {
+                  "title": "Filters and order",
+                  "text": "Price from - to, attributes of variants (for example Colour) and the order by the newest, name or price."
+                },
+                {
+                  "title": "Card of the goods",
+                  "text": "Image, name, price (“from” when the variants differ), a badge of featured goods, the discount and the stock. From 5 pieces on the exact number is not shown."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Detail of the goods",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Images of the goods and of the variants, the price with and without VAT and the unit price when filled in.",
+                "For a sale its percentage, the lowest price of the 30 days before it and the day it ends.",
+                "The choice of a variant; a sold out one is marked and cannot be bought.",
+                "The number of pieces - at most what is in stock or what you allow in Sale settings.",
+                "The description, the full description and the part on the safety of the product with the manufacturer and warnings.",
+                "The EU notice on the legal guarantee once you upload it in E-shop texts, tab Media."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Cart",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The browser of the customer remembers the cart, so the goods stay in it after the page is closed. The pieces are not reserved by it, only an order takes them out of the stock. When a price changes or the goods run out meanwhile, the cart says so. Goods that cannot be bought have to be removed before going on."
+            }
+          ]
+        },
+        {
+          "heading": "04. Checkout",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Contact",
+                  "text": "E-mail, phone, name and, for a purchase of a company, its company ID and VAT ID.",
+                  "active": true
+                },
+                {
+                  "label": "Country and shipping",
+                  "text": "Only methods that deliver to the country and take the weight are offered. The checkout also shows how much is missing for free shipping.",
+                  "active": false
+                },
+                {
+                  "label": "Address",
+                  "text": "Not needed for a pickup in the store. For a pickup point the customer writes the branch of the carrier.",
+                  "active": false
+                },
+                {
+                  "label": "Payment and coupon",
+                  "text": "Only payments that go with the shipping and the currency. The discount code has its own field.",
+                  "active": false
+                },
+                {
+                  "label": "Consent and order",
+                  "text": "A summary with VAT, the consent with the terms and conditions and the button that says the order is binding and must be paid.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The messages of the checkout are explained in [What the messages of the checkout mean](kb:shop-work#messages)."
+            }
+          ]
+        },
+        {
+          "heading": "05. Page of the order",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "It opens right after ordering and a button in every e-mail leads to it. The customer can:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "see the state of the order, the parcel number and the link to its tracking,",
+                "pay by card, copy the details of the transfer or read the QR code,",
+                "choose another payment while it is not paid and you do not prepare the goods yet,",
+                "pay the difference when the price of a paid order went up,",
+                "cancel the order while it is Received or Confirmed,",
+                "withdraw from the contract."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Only somebody with the complete link sees the page. It works during maintenance of the e-shop too and is valid for 24 months."
+            }
+          ]
+        },
+        {
+          "heading": "06. Withdrawal from the contract",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The form is in the footer of every e-shop page, in the confirmation e-mail and on the page of the order. The customer fills in the order number, name and e-mail, chooses the whole order or a part and gets a confirmation at once. Settling it is described in [Withdrawals](kb:shop-withdrawals)."
+            }
+          ]
+        },
+        {
+          "key": "emails",
+          "heading": "07. E-mails the customer gets",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Order confirmation",
+                  "text": "Right after ordering, always. For an order made by hand only when you tick it."
+                },
+                {
+                  "title": "Paid",
+                  "text": "For a card by itself once the payment goes through. For a transfer when you leave the e-mail ticked at the step Paid."
+                },
+                {
+                  "title": "Sent, a part sent, ready to be picked up",
+                  "text": "With the step Sent or Ready to be picked up, by the tick. It has the parcel number."
+                },
+                {
+                  "title": "Canceled",
+                  "text": "With the step Cancel the order by the tick, with the reason. After a cancellation by the customer always."
+                },
+                {
+                  "title": "Money returned",
+                  "text": "With the step Money returned, by the tick."
+                },
+                {
+                  "title": "Changed order",
+                  "text": "After your change when you tick it, and always when the customer changes the payment."
+                },
+                {
+                  "title": "Payment reminder",
+                  "text": "By itself, once, for an unpaid transfer (after 3 days unless you change it)."
+                },
+                {
+                  "title": "Cancellation of an unpaid order",
+                  "text": "By itself, after the deadline."
+                },
+                {
+                  "title": "Confirmation of a withdrawal",
+                  "text": "By itself, right after the form is sent."
+                },
+                {
+                  "title": "Complaint received and settled",
+                  "text": "When you leave the sending ticked in the window of the complaint."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The steps Confirm, Start preparing and Handed over send no e-mail. Edit the texts of all e-mails in [E-shop orders, chapter Order e-mails](kb:shop-orders#email). The customer gets them in the language of the order."
+            },
+            {
+              "type": "note",
+              "highlight": "E-mails for you",
+              "content": "A message about a new order, a cancellation by the customer and an automatic cancellation goes to the address in [Sale settings](kb:shop-sales-settings). After the installation the field is empty and nothing is sent."
+            }
+          ]
+        },
+        {
+          "heading": "08. Where to change what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Name, price, description and images of the goods",
+                  "text": "[Products](kb:shop-products)"
+                },
+                {
+                  "title": "Texts of buttons, headings and messages",
+                  "text": "[E-shop texts](kb:edit-eshop)"
+                },
+                {
+                  "title": "Logo, contact and address",
+                  "text": "[Company profile](kb:settings)"
+                },
+                {
+                  "title": "Terms and privacy policy",
+                  "text": "[Legal documents](kb:edit-legal)"
+                },
+                {
+                  "title": "Shipping methods and prices",
+                  "text": "[Shipping methods](kb:shop-shipping-methods)"
+                },
+                {
+                  "title": "Payments and the account number",
+                  "text": "[Payment methods](kb:shop-payment-methods)"
+                },
+                {
+                  "title": "Currencies and the most pieces",
+                  "text": "[Sale settings](kb:shop-sales-settings)"
+                },
+                {
+                  "title": "Texts of the e-mails",
+                  "text": "[E-shop orders](kb:shop-orders#email)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "shop-welcome-page": {
       "navLabel": "E-shop welcome page",
       "header": "Welcome page of the E-shop application",
@@ -9,6 +947,11 @@
             {
               "type": "lead",
               "content": "The signpost of the E-shop application. It opens after switching to the E-shop in the header and its cards show all parts of the e-shop management."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "New to the e-shop? Go through [Setting the e-shop up](kb:shop-start). What to do every day and how to solve common situations is in [Daily work](kb:shop-work), the view of the buyer in [The e-shop from the side of the buyer](kb:shop-buyer)."
             }
           ]
         },
@@ -20,7 +963,7 @@
               "cards": [
                 {
                   "title": "Products",
-                  "text": "The product catalogue, variants and images."
+                  "text": "The product catalogue, variants, prices and images."
                 },
                 {
                   "title": "Categories",
@@ -29,6 +972,30 @@
                 {
                   "title": "E-shop orders",
                   "text": "Customer orders, their statuses and payments."
+                },
+                {
+                  "title": "Withdrawals from the contract",
+                  "text": "Withdrawals customers sent online and settling them."
+                },
+                {
+                  "title": "Complaints",
+                  "text": "Defects of the goods, the period and the confirmations for the customer."
+                },
+                {
+                  "title": "Stock",
+                  "text": "How many pieces are for sale, receipts, corrections and write-offs."
+                },
+                {
+                  "title": "Stock movements",
+                  "text": "Every change of the stock: when, why and who entered it."
+                },
+                {
+                  "title": "Purchase orders",
+                  "text": "What to order, what is on the way and receiving goods."
+                },
+                {
+                  "title": "Stock-taking",
+                  "text": "Counting the goods and writing the differences."
                 },
                 {
                   "title": "Customers",
@@ -43,12 +1010,20 @@
                   "text": "Payment methods offered at checkout."
                 },
                 {
-                  "title": "Suppliers",
-                  "text": "The register of product suppliers."
+                  "title": "Sale settings",
+                  "text": "Currencies, VAT by country, the most pieces and the e-mail about a new order."
                 },
                 {
-                  "title": "Sale settings",
-                  "text": "Currencies and VAT by the country of the customer."
+                  "title": "Attributes of variants",
+                  "text": "Colours, sizes and other attributes the variants differ in."
+                },
+                {
+                  "title": "Manufacturers",
+                  "text": "Manufacturers of the goods and responsible persons in the EU."
+                },
+                {
+                  "title": "Suppliers",
+                  "text": "The register of suppliers you buy from."
                 },
                 {
                   "title": "Discount coupons",
@@ -66,7 +1041,7 @@
             },
             {
               "type": "text",
-              "content": "A card is shown only for a page you have permission for. The same pages are in the left menu in the groups Catalog, Transactions, Customers, Logistics, Content and System."
+              "content": "A card is shown only for a page you have permission for. The same pages are in the left menu in the groups Overview, Catalog, Transactions, Stock, Customers, Logistics, Content and System."
             }
           ]
         },
@@ -86,8 +1061,8 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "All prices in the e-shop are in euros (EUR).",
-                "Names and descriptions of products, categories, shipping and payment methods are entered once and are the same in all languages of the e-shop. Only the texts of the e-shop pages are translated (E-shop texts).",
+                "The basic price is always in euros (EUR). Switch other currencies on in [Sale settings](kb:shop-sales-settings) and fill in the prices by hand, nothing is converted by an exchange rate.",
+                "Translate the names and descriptions of goods, categories, attributes, shipping and payments right in their forms, the texts of the pages in E-shop texts. The customer sees goods without a translation in Czech.",
                 "Customers have no account or password in the e-shop - they buy without registering."
               ]
             }
@@ -141,7 +1116,10 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Orders to process - orders in the state Pending, Confirmed or Processing (page [E-shop orders](/admin/shop/orders) with the preset Orders to process).",
+                "Orders to process - received (Pending on the dashboard), confirmed and processed orders (page [E-shop orders](/admin/shop/orders) with the preset Orders to process).",
+                "Confirmed orders without a payment - you accepted them, but the transfer or online payment has not come within the deadline of the [unpaid orders](kb:shop-orders#unpaid). They are not cancelled by themselves and still hold the goods.",
+                "Sent orders without the money - the goods left, but no money is entered: cash on delivery and cash after 14 days, the others 7 days after sending (change the days at the orders in Actions → Unpaid orders).",
+                "Paid orders with money to settle - an extra payment is due after a change of the price, you should return a difference, or the order is canceled or returned and the money has not left yet.",
                 "Products low in stock - active products with stock at or under their warning level (page [Products](/admin/shop/products)).",
                 "Texts missing in a language - texts and titles of the e-shop missing in an active language (only with the permission to edit the E-shop texts).",
                 "Errors in the log in the last 24 hours - errors written to the log of the application; the link opens E-shop logs with the errors only."
@@ -161,7 +1139,7 @@
               "cards": [
                 {
                   "title": "Sales",
-                  "text": "Revenue - the final amounts of the paid orders that were not canceled or returned (shipped but not yet delivered ones too); Orders - all new orders, with the filter Order state; Average order - revenue / the number of those orders; Canceled and returned - orders that ended without a sale. All by the day of the order."
+                  "text": "Revenue - the money received for the paid orders, less what was returned, that were not canceled or returned (shipped but not yet delivered ones too); Orders - all new orders, with the filter Order state; Average order - revenue / the number of those orders; Canceled and returned - orders that ended without a sale. All by the day of the order."
                 },
                 {
                   "title": "Customers",
@@ -221,7 +1199,7 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Sales, Latest orders and Orders to process - permission to E-shop orders.",
+                "Sales, Latest orders, Orders to process and orders with missing money - permission to E-shop orders.",
                 "New customers - permission to Customers; Products low in stock - to Products.",
                 "Texts missing in a language - permission to edit the E-shop texts.",
                 "The Operation metrics, the errors of the log and Latest actions - permission to the E-shop logs.",
@@ -250,7 +1228,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "A product is shown in the e-shop only when it is Active and has at least one active category."
+              "content": "A product is shown in the e-shop only when it is Active, has a price and at least one active category (all categories above it must be active too). A category also shows the goods of its subcategories. The catalogue shows the lowest price of the variants in stock, with \"from\" when the prices differ. The search shows first the goods with the word in the name or the code, then the goods with such a variant, and last those that have it only in the description. Joining words in the query do no harm."
             }
           ]
         },
@@ -261,8 +1239,8 @@
               "type": "grid",
               "cards": [
                 {
-                  "title": "ID, Product, SKU",
-                  "text": "Number, name and stock code of the product."
+                  "title": "ID, Image, Product, SKU",
+                  "text": "Number, main image, name and stock code of the product."
                 },
                 {
                   "title": "Price EUR",
@@ -274,13 +1252,46 @@
                 },
                 {
                   "title": "Row actions",
-                  "text": "Click a row to open the product; Variants, Images and Delete are at the bottom left of the window."
+                  "text": "Click a row to open the product. The form has the tabs Basic data, Variants and Images, with more languages also Translations; everything is saved at once."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Product filters (conditions Field · Operator · Value): category, supplier, name, code, price and stock (= > ≥ < ≤, e.g. Price ≥ 100 and Price ≤ 500), active and featured; search in all columns and the quick choice Low stock. The product details show the categories (with the main one), supplier, prices, stock and warning threshold, variants, images and status."
+              "content": "Product filters (conditions Field · Operator · Value): category (with its subcategories), supplier, name, code, price and stock (= > ≥ < ≤, e.g. Price ≥ 100 and Price ≤ 500), active and featured; search in all columns and the quick choice Low stock. The product details show the categories (with the main one), supplier, prices, stock and warning threshold, variants, images and status."
+            },
+            {
+              "type": "text",
+              "content": "The notifications in the menu and on the dashboard open ready lists:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Products with low stock",
+                  "text": "The product or one of its variants fell to its warning threshold."
+                },
+                {
+                  "title": "Active products without a manufacturer",
+                  "text": "The data required by the rules on product safety are missing."
+                },
+                {
+                  "title": "Variants without a price in a currency",
+                  "text": "They are sold for the price of the product there although their price in euros differs."
+                },
+                {
+                  "title": "Goods on sale without a translation",
+                  "text": "The customer sees them in Czech in another language of the e-shop."
+                },
+                {
+                  "title": "Products with pieces at a deleted variant",
+                  "text": "Pieces came back to a variant that is gone. Restore it, then write them off if needed."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The export, charts and trash are in the Actions menu and work [as in the other tables](kb:introductions). The button [History](kb:record-history) shows who changed the product and when."
             }
           ]
         },
@@ -292,8 +1303,8 @@
               "type": "flow",
               "steps": [
                 {
-                  "label": "Add record / Edit",
-                  "text": "Add a new product in the Actions menu, edit an existing one by clicking its row.",
+                  "label": "Add / Edit",
+                  "text": "Add a new product by the button Add above the table, edit an existing one by clicking its row.",
                   "active": true
                 },
                 {
@@ -303,12 +1314,17 @@
                 },
                 {
                   "label": "Slug",
-                  "text": "Part of the product address on the website. When empty, the system creates it from the name.",
+                  "text": "Part of the product address on the website. When empty, the system creates it from the name without accents (Káva = kava) and adds a number when it is taken. After a change of the slug the old links go on working, they lead to the new address.",
                   "active": false
                 },
                 {
                   "label": "SKU *",
                   "text": "A unique stock code, for example APPLE-I15P-BLK.",
+                  "active": false
+                },
+                {
+                  "label": "EAN",
+                  "text": "The number below the bar code on the package (8, 12, 13 or 14 digits). The system checks its last digit and refuses a code other goods have. For a product with variants enter it at each variant. The goods are found by the EAN in the administration, in the catalogue and by a scanner in the stock.",
                   "active": false
                 },
                 {
@@ -323,17 +1339,32 @@
                 },
                 {
                   "label": "Supplier",
-                  "text": "Optional - from the Suppliers register.",
+                  "text": "Optional - from the page Suppliers. With it you fill in the Code of the supplier, the Smallest quantity (pcs) and the Delivery time (days). Purchase orders use them, the customer does not see them. A variant can have its own code of the supplier.",
+                  "active": false
+                },
+                {
+                  "label": "Product safety",
+                  "text": "Manufacturer (from the page Manufacturers), type or model and warnings, for example \"Not suitable for children under 3 years\". The customer sees them in the detail of the product, the EU rules on product safety require them. For goods the rules do not apply to, tick it.",
                   "active": false
                 },
                 {
                   "label": "Pricing",
-                  "text": "Selling price in EUR incl. VAT (required, greater than 0), the VAT rate (%) and the purchase price (for your records; the customer does not see it). The price without VAT is calculated. The currencies switched on in the Sale settings have fields of their own - you fill in the price by hand, without it the product is not sold in that currency.",
+                  "text": "Selling price in EUR incl. VAT (required, greater than 0), the VAT rate (%) and the purchase price (for your records; the customer does not see it). The price without VAT is calculated. The currencies switched on in the Sale settings have fields of their own - you fill in the price by hand, without it the product is not sold in that currency. Only people with the permission for purchase prices see and change the purchase price.",
+                  "active": false
+                },
+                {
+                  "label": "Sale",
+                  "text": "The sale price (in every currency switched on) and the days Valid from and Valid to (both included, empty = at once and without an end). The e-shop finds the lowest price of the 30 days before the sale, shows it by the price and counts the percentage from it, as Section 12a of the Czech Consumer Protection Act requires. When the goods were as cheap in that time, it announces no discount. After saving you see below the field what the customer is told. Prices are recorded since this feature was installed, so check the lowest price during the first month. A variant with its own price has its own sale price.",
                   "active": false
                 },
                 {
                   "label": "Stock",
-                  "text": "Stock (pcs) - how many pieces should be in stock (only for a product without variants). The difference from the number you opened the product with is saved, so pieces sold meanwhile are neither lost nor returned. Warning threshold (pcs) - when stock drops to this value, the product appears in Low stock and in the calendar. For a product with variants the stock is calculated automatically as the sum of the variants.",
+                  "text": "Stock (pcs) - how many pieces should be in stock (only for a product without variants). The difference from the number you opened the product with is saved, so pieces sold meanwhile are neither lost nor returned. Warning threshold (pcs) - when stock drops to this value, the product appears in Low stock and in the calendar. For a product with variants the stock is calculated automatically as the sum of the variants. Weight (kg) - one piece with its packaging; the checkout offers shipping with a weight limit by it, a variant can have its own.",
+                  "active": false
+                },
+                {
+                  "label": "Unit price",
+                  "text": "Optional. For packed goods (food, cosmetics, cleaning products) choose the unit in Convert the price to and enter the contents of the package. The e-shop then shows for example the price of 100 ml in the catalogue and in the detail. A variant may have its own contents. The non-food goods that must have it are listed in the Czech Decree No. 291/2024 Coll.",
                   "active": false
                 },
                 {
@@ -343,7 +1374,12 @@
                 },
                 {
                   "label": "Save",
-                  "text": "The product is saved; on an error the system lists what is missing (name, SKU, price, category).",
+                  "text": "The product is saved; on an error the system lists what is missing (name, SKU, price, category). When somebody else changed it meanwhile, saving is refused so that their change is not lost. A form with unsaved changes closes only after a confirmation.",
+                  "active": false
+                },
+                {
+                  "label": "Make a copy",
+                  "text": "The button at the bottom left of the window of the product (on a phone in the menu More). The new product has the same texts, prices, variants and images; it is switched off and has no pieces, EAN codes and sale. The SKU gets a number. Edit it and switch it on.",
                   "active": false
                 }
               ]
@@ -356,15 +1392,20 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Variants are versions of one product, for example “Black - M”. The Variants button at the bottom left of the product window opens their editor."
+              "content": "Variants are versions of one product, for example “Black - M”. They have a tab of their own in the product form. With variants the selling price of the product can stay empty, the lowest price of the variants is taken."
             },
             {
               "type": "flow",
               "steps": [
                 {
+                  "label": "Attributes",
+                  "text": "Tick what the variants differ in (three attributes at most). Tick the values and create all variants at once with the price of the product by the button Create the missing variants; add the stock and save. Create a missing attribute right here by New attribute, more values by Edit the values.",
+                  "active": true
+                },
+                {
                   "label": "Add variant",
                   "text": "Creates a new variant row.",
-                  "active": true
+                  "active": false
                 },
                 {
                   "label": "Variant name",
@@ -372,8 +1413,13 @@
                   "active": false
                 },
                 {
-                  "label": "Attribute and value",
-                  "text": "Up to two pairs, for example Colour = Black, Size = M.",
+                  "label": "Values of the attributes",
+                  "text": "Choose a value of each attribute for every variant, for example Colour Black and Size M.",
+                  "active": false
+                },
+                {
+                  "label": "Prices and more data",
+                  "text": "A variant can have its own price in other currencies, sale price, EAN, weight, contents of the package and code of the supplier. What you leave empty is taken from the product; an empty field Warn at (pcs) means only when it is sold out.",
                   "active": false
                 },
                 {
@@ -388,7 +1434,7 @@
                 },
                 {
                   "label": "Stock (pcs)",
-                  "text": "How many pieces of the variant should be in stock. For a saved variant the difference from the number at opening is saved - pieces sold meanwhile are subtracted. The product stock is the sum of the variants.",
+                  "text": "How many pieces of the variant should be in stock. For a saved variant the difference from the number at opening is saved - pieces sold meanwhile are subtracted. The product stock is the sum of the variants. Next to it a variant can have its own number of pieces at which it is reported; empty = only when it is sold out.",
                   "active": false
                 },
                 {
@@ -400,7 +1446,11 @@
             },
             {
               "type": "text",
-              "content": "Delete a variant with the bin icon (after a confirmation)."
+              "content": "Delete a variant with the bin icon (after a confirmation) and by saving. Deleted variants are listed below the others; Restore brings a variant back at once with its price, images and pieces. Pieces of a deleted variant are taken off the stock and come back by the restoration; both are in the stock movements."
+            },
+            {
+              "type": "text",
+              "content": "When you add a variant to a product that has none, the form divides the pieces of the product among the new variants: the first one gets all of them and you adjust it. If orders wait for the product, you choose the variant that takes them over. Pieces you do not divide are written off after a confirmation. When pieces come back to a deleted variant, the menu tells you."
             }
           ]
         },
@@ -412,8 +1462,8 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "The Images button at the bottom left of the product window opens the image editor.",
-                "Add product image adds a row: choose the File (JPG, PNG or WebP up to 5 MB; any other file is refused and a stored image gets the extension of its real content), fill in the Alt text (a description of the image for blind users and search engines) and the Sort order.",
+                "Images have a tab of their own in the product form, 10 at most. Images of the variants do not count.",
+                "Add product image adds a row: choose the File (JPG, PNG or WebP up to 5 MB). The system stores it as WebP up to 1600 px and removes the data about the place and the phone, so nobody learns where the photo was taken. Then fill in the Alt text (a description of the image for blind users and search engines) and the Sort order.",
                 "Mark the primary image - it is the main preview of the product in the catalogue.",
                 "Save saves the changes - the alt text, the order and the primary image also without uploading the file again. Delete an image with the bin icon."
               ]
@@ -421,31 +1471,43 @@
           ]
         },
         {
-          "heading": "05. Stock and orders",
+          "key": "translations",
+          "heading": "05. Translations",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The tab Translations is there when the e-shop has another language than Czech. Choose a language; every text shows its Czech wording. The name, the descriptions, the safety information and the names of the variants can be translated. What is not translated, the customer sees in Czech. The menu reports goods on sale without a translation. An order keeps the Czech name with what the customer saw below it."
+            }
+          ]
+        },
+        {
+          "heading": "06. Stock and orders",
           "blocks": [
             {
               "type": "list",
               "ordered": false,
               "items": [
+                "You find every change of the stock in Stock movements; enter receipts from a supplier and write-offs on the page Stock.",
                 "An order takes the goods out of stock right when it is created.",
-                "Canceling or returning an order puts the pieces back; reopening takes them out again.",
-                "Deleting an order for good puts the pieces back only when the order has not been sent yet.",
+                "Canceling an order that has not left yet puts the pieces back; reopening takes them out again. The pieces of a shipped order come back only by receiving the return.",
+                "An order in the trash holds no pieces; restoring takes them again and is refused when they are not in stock any more.",
+                "Deleting a shipped or delivered order puts nothing back - the goods are gone.",
                 "More pieces than are in stock cannot be ordered, neither at the checkout nor in the administration - the stock never goes below zero."
               ]
             }
           ]
         },
         {
-          "heading": "06. Deleting and the trash",
+          "heading": "07. Deleting and the trash",
           "blocks": [
             {
               "type": "text",
-              "content": "Delete moves a product to the trash (it disappears from the e-shop). In the trash you restore it or delete it permanently. Orders that contained the product stay unchanged."
+              "content": "Delete moves a product to the trash (it disappears from the e-shop). In the trash you restore it or delete it permanently. When other goods have got its EAN meanwhile, it comes back without the code and the system says so. A product that is in an order cannot be deleted permanently and stays in the trash - also when you empty it. Orders stay unchanged. Deleting for good and emptying the trash have their own permission in the whole e-shop and are confirmed by the password."
             }
           ]
         },
         {
-          "heading": "07. Who may do what",
+          "heading": "08. Who may do what",
           "blocks": [
             {
               "type": "grid",
@@ -465,13 +1527,21 @@
                 {
                   "title": "Deleting and restoring",
                   "text": "shop-products-delete"
+                },
+                {
+                  "title": "Deleting for good",
+                  "text": "shop-delete-permanently"
+                },
+                {
+                  "title": "Purchase prices",
+                  "text": "shop-costs-view"
                 }
               ]
             }
           ]
         },
         {
-          "heading": "08. In the calendar",
+          "heading": "09. In the calendar",
           "blocks": [
             {
               "type": "list",
@@ -492,7 +1562,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Categories form the tree customers browse the catalogue by. A main category can have subcategories (for example Clothing → T-shirts). On this page you create, rename, switch on and off and delete categories and assign products to them."
+              "content": "Categories form the tree customers browse the catalogue by. A main category can have subcategories (for example Clothing → T-shirts). On this page you create, edit and order categories, switch them on and off, delete them and assign products to them."
             }
           ]
         },
@@ -505,15 +1575,19 @@
               "ordered": false,
               "items": [
                 "Actions → Expand all / Collapse all expand or collapse all subcategories.",
-                "Add creates a new top-level category.",
-                "At a category: Subcategory (adds a subcategory), Edit (rename - Save / Cancel), Active / Inactive (switches the display in the e-shop) and Delete.",
+                "Main category creates a new top-level category.",
+                "At a category: Subcategory (adds a subcategory), Edit (name, address, description, image, parent category and order - At the beginning, or after a chosen category), Active / Inactive (switches the display in the e-shop) and Delete. After a change of the address the old links lead to the new one.",
                 "The products icon at a category shows the products in the category."
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Inactive categories and subcategories of an inactive category are not shown in the e-shop. A name must be unique and must not be empty."
+              "content": "Inactive categories and subcategories of an inactive category are not shown in the e-shop. Goods without another active category disappear with them and cannot be bought - the system tells how many before you switch it off. A name can be only once on a level. The customer sees the description above the goods of the chosen category. The image is on the tile of the category above the goods; the tiles appear once at least one category of the level has an image. The system makes it smaller and removes the data about the place and the phone from it. The address is in the link to the category; when empty, the system creates it from the name."
+            },
+            {
+              "type": "text",
+              "content": "The name and the description of a category are translated at the bottom of its form."
             }
           ]
         },
@@ -527,12 +1601,12 @@
               "items": [
                 "Open the products of the category. You see the list with the name, SKU and status (Active / Inactive) and the number of products; Search product… narrows the list.",
                 "Add product opens a search of products not yet in the category; Add puts the product in.",
-                "The icon Remove from category (after a confirmation) takes the product out of the category - the product itself is not deleted."
+                "The icon Remove from category (after a confirmation) takes the product out of the category - the product itself is not deleted. Without its last category it is switched off though; the system warns you."
               ]
             },
             {
               "type": "text",
-              "content": "A product can be in several categories; the main category is set at the product (page Products)."
+              "content": "A product can be in several categories; adding it to another one does not change the main category, you set that at the product (page Products)."
             }
           ]
         },
@@ -545,7 +1619,7 @@
               "ordered": false,
               "items": [
                 "A category with subcategories cannot be deleted - delete the subcategories first.",
-                "A category with assigned products cannot be deleted - move or delete the products first.",
+                "A category with assigned products cannot be deleted - move or delete the products first. When its products are only in the trash, the system warns you: after a restoration they will have no category and will be switched off.",
                 "Deletion after a confirmation is permanent."
               ]
             }
@@ -587,12 +1661,17 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "On this page you handle customer orders: check the content, change the order and payment status, edit items and the address, create orders manually and edit the confirmation e-mail the customer receives after ordering."
+              "content": "On this page you handle customer orders: check the content, move an order from its receipt to the delivery, return money, edit items and the address, create orders manually and edit the e-mails the customer receives."
             },
             {
               "type": "alert",
               "variant": "info",
               "content": "Orders to process are shown in the calendar in the panel Waiting for you and on the e-shop dashboard."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Advice for concrete situations (a transfer has not come, a wrong address, an unclaimed parcel…) is in [Daily work and common situations](kb:shop-work#orders)."
             }
           ]
         },
@@ -604,7 +1683,7 @@
               "steps": [
                 {
                   "label": "Cart and checkout",
-                  "text": "In the e-shop the customer puts goods into the cart and at checkout fills in the contact, the delivery address with the country, the shipping method (only those delivering to the chosen country) and the payment method and possibly a discount coupon and a note to the order. Buying on a company, they tick Buying on a company and fill in the company name and the company ID (required) and the VAT ID.",
+                  "text": "In the e-shop the customer puts goods into the cart and at checkout fills in the contact, the country, the shipping method (only those delivering to the chosen country), the delivery address (not for in-store pickup, only a company gives it for its document) and the payment method and possibly a discount coupon and a note to the order. Buying on a company, they tick Buying on a company and fill in the company name and the company ID (required) and the VAT ID. When the document needs another address, the customer ticks The billing address is not the delivery address and fills it in. Its country also gives the shape of the company number.",
                   "active": true
                 },
                 {
@@ -624,7 +1703,7 @@
                 },
                 {
                   "label": "Confirmation",
-                  "text": "The customer receives a confirmation e-mail in the language of the e-shop they ordered in ([chapter 07](#email)).",
+                  "text": "The customer receives a confirmation e-mail in the language of the e-shop they ordered in ([chapter 09](#email)).",
                   "active": false
                 }
               ]
@@ -632,7 +1711,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Card payments through a payment gateway are not connected yet. Check bank transfers on the bank account and change the payment status manually ([chapter 04](#chapter-04))."
+              "content": "Orders are possible only with the terms and conditions and the privacy policy published ([Core → Legal documents](/admin/core/edit-legal)). Without them the checkout accepts no orders and the menu shows a notification. The system records a card payment itself by the confirmation of the payment gateway and confirms the order at once. Check bank transfers on the bank account and change the payment status manually ([chapter 04](#chapter-04))."
             }
           ]
         },
@@ -648,7 +1727,7 @@
                 },
                 {
                   "title": "To process",
-                  "text": "Only orders in the statuses Received, Confirmed, Processing and Shipped."
+                  "text": "Only orders in the statuses Received, Confirmed and Processing - the same ones the dashboard and the calendar count."
                 },
                 {
                   "title": "Trash",
@@ -658,7 +1737,36 @@
             },
             {
               "type": "text",
-              "content": "Columns: ID, Order number, Customer, Status, Payment, Total, Created. Order filters (conditions Field · Operator · Value): status and payment status (e.g. Status = Done or Cancelled), total (= > ≥ < ≤), the day of creation and payment, order number, customer e-mail, ID; search in all columns."
+              "content": "Columns: ID, Order number, Customer, Status, Payment, Shipping, Total, Created. Order filters (conditions Field · Operator · Value): status and payment status (e.g. Status = Delivered or Canceled), total (= > ≥ < ≤), the shipping and payment method, the day of creation and payment, order number, customer e-mail, ID. The search finds an order by the number, name, e-mail, phone, address, number of the parcel and name of the goods; the order of the words does not matter."
+            },
+            {
+              "type": "text",
+              "content": "The notifications in the menu and on the dashboard open more lists:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Confirmed orders without a payment",
+                  "text": "You accepted them, but the money has not come within the deadline."
+                },
+                {
+                  "title": "Sent orders without the money",
+                  "text": "The goods left, no money is entered."
+                },
+                {
+                  "title": "Paid orders with money to settle",
+                  "text": "An extra payment, a difference to return, or a canceled or returned order whose money has not left yet."
+                },
+                {
+                  "title": "Online payments to settle",
+                  "text": "Card payments the system cannot assign and disputes at the bank."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The badge Withdrawn says that the customer withdrew from the contract. The export, charts and trash are in the Actions menu and work [as in the other tables](kb:introductions)."
             }
           ]
         },
@@ -674,15 +1782,23 @@
                 },
                 {
                   "title": "Payment & shipping",
-                  "text": "Payment and shipping method, shipping price, when it was paid, shipped and delivered."
+                  "text": "Payment and shipping method, shipping price, the parcel number with the link to its tracking, when it was paid, shipped and delivered."
+                },
+                {
+                  "title": "Online payment",
+                  "text": "Only for a card payment: Waiting for payment, Being verified by the bank, Paid, Not finished or Failed, the link Open in Stripe, the returned money and, with test keys, a note that there is no real money. The payment has to be settled means that the order had already been canceled or paid, the amount differs, or the customer disputes the payment at the bank; the text below says what to do."
+                },
+                {
+                  "title": "Parcels",
+                  "text": "Only for an order sent in parts: when each parcel left, what is in it and its number. The button Edit changes the number or removes a parcel entered by mistake (The parcel did not leave)."
                 },
                 {
                   "title": "Delivery address",
-                  "text": "Where the goods go."
+                  "text": "Where the goods go. The billing address is below it, only when it is another one."
                 },
                 {
                   "title": "Metadata",
-                  "text": "Order number, when it was created and last edited, the consent with the terms and conditions (when the customer agreed and to which wording - the date of their last change; the fingerprint of the text on mouse-over), the coupon used and the note."
+                  "text": "Order number, when it was created and last edited, the consent with the terms and conditions (when the customer agreed and to which wording - the date of their last change; the fingerprint of the text on mouse-over), the coupon used, the message of the customer from the checkout, the reason of a cancellation or Canceled by the customer, the payment reminder sent and the internal note (the customer never sees it)."
                 },
                 {
                   "title": "Order items",
@@ -693,6 +1809,10 @@
             {
               "type": "text",
               "content": "A canceled order shows the bar “This order has been canceled” in its details, a returned one “Goods from this order have been returned”."
+            },
+            {
+              "type": "text",
+              "content": "The details also show the complaints and the withdrawal of the order and the buttons Enter a complaint (for a sent or delivered order), Packing slip and Receive a return."
             }
           ]
         },
@@ -700,6 +1820,10 @@
           "key": "chapter-04",
           "heading": "04. Order and payment statuses",
           "blocks": [
+            {
+              "type": "text",
+              "content": "An order goes through these states:"
+            },
             {
               "type": "flow",
               "steps": [
@@ -735,40 +1859,167 @@
               "cards": [
                 {
                   "title": "Canceled",
-                  "text": "The order will not go ahead - the pieces go back to stock."
+                  "text": "The order will not go ahead. Pieces that have not left yet go back to stock and the use of the coupon is freed."
                 },
                 {
                   "title": "Returned",
-                  "text": "The customer returned the goods - the pieces go back to stock."
+                  "text": "The customer returned the goods. You put the pieces back by Receive a return in the window of the order: for every item enter how many go to the stock and how many are damaged. A return can be received in parts."
                 },
                 {
                   "title": "Payment status",
-                  "text": "Awaiting payment, Paid, Payment failed, Refunded, Cash on delivery, Unpaid."
+                  "text": "Awaiting payment, Paid, Payment failed, Refunded, Cash on delivery, Unpaid. For cash on delivery and cash the list shows Pays on delivery."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "You move an order on by the buttons in its overview (a click on the row); only the steps that make sense now are offered. At every step you choose whether the customer gets an e-mail. To move more orders at once, select them in the list and choose Change the state in the bulk actions. Orders that cannot do the step stay as they are and the window lists them. Cancelling and refunding are done one by one."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Paid",
+                  "text": "The money arrived. The date of the payment is stored. An e-mail if you choose it."
+                },
+                {
+                  "title": "Confirm, Start preparing",
+                  "text": "You accept the order and prepare it. Nothing is sent to the customer."
+                },
+                {
+                  "title": "Sent",
+                  "text": "Enter the parcel number. The e-mail contains the number and the link to the tracking when the shipping method has its Tracking URL. When the customer has withdrawn from the contract, you have to confirm the sending; such an order is never sent by a bulk action."
+                },
+                {
+                  "title": "Ready to be picked up",
+                  "text": "The name of the step Sent for a pickup in the store. The customer gets an e-mail that the goods are ready."
+                },
+                {
+                  "title": "Handed over",
+                  "text": "The customer took the goods over; the 14 days to withdraw run from this day. For cash on delivery and cash the ticked box The customer paid at the handover marks the order as paid."
+                },
+                {
+                  "title": "Cancel the order",
+                  "text": "Enter the reason, the customer sees it in the e-mail. Pieces that have not left go back to the stock."
+                },
+                {
+                  "title": "Money returned",
+                  "text": "For a card payment it returns the money right to the card of the customer, all or a part, and asks for your password. For a transfer and cash it only stores that you sent the money back yourself."
+                },
+                {
+                  "title": "Extra payment received, Difference returned",
+                  "text": "After a change of the price of a paid order it records that the money is settled. For a card it returns the difference right to the card."
+                },
+                {
+                  "title": "Money settled",
+                  "text": "For a canceled or returned order of which you keep a part of the money. The order leaves the list of those to settle."
                 }
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "A manual status change sends no e-mail to the customer automatically. Inform them about shipping or cancelation yourself. The exception is the automatic cancellation of an unpaid bank transfer ([chapter 08](#unpaid))."
+              "content": "Changing the status in the form Edit order is only for correcting a mistake - nothing is sent to the customer. The dates of the payment, sending and delivery are filled in or removed by the status."
+            },
+            {
+              "type": "text",
+              "content": "A paid or sent order is moved to the trash only from its detail after a confirmation. An order must have at least one item; only pieces that have come back can be taken off an item of a sent order."
+            }
+          ]
+        },
+        {
+          "key": "refund",
+          "heading": "05. Returning the money",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Return it by the step Money returned in the overview of the order, for a card with your password and the permission shop-payments-refund.",
+                "You can return it in parts. The order stays Paid until everything is returned, and every refund is in the details with the name of who made it.",
+                "The goods do not go back to the stock by it, use Receive a return for that.",
+                "A refund made directly in Stripe gets to the order by itself.",
+                "For a transfer and cash you send the money yourself, the system only records that it left."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "If you return a part of the money and lower the price of the order only after that, the returned amount counts towards the difference. If it was for something else (a complaint, for example), untick it at the price in the form. A canceled or returned order that stayed paid is among the orders to settle until you return the money or choose the step Money settled."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "When the customer disputes the payment at the bank, the notification Online payments to settle shows it. Answer in Stripe by the date stated there."
+            }
+          ]
+        },
+        {
+          "key": "packing",
+          "heading": "06. Picking, packing slips and sending in parts",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Prepare more orders at once:"
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Tick the orders in the list and choose Pick and pack in the bulk actions.",
+                "The window ticks the ones you can pack. Orders that are not paid or that the customer withdrew from stay unticked with the reason. The same goes for orders that wait for the difference. When you send an order without its money in bulk, the result lists it.",
+                "Print the list shows how many pieces to take from the shelf and which orders they belong to.",
+                "Packing slips print one page for the parcel of every order, in the language of the order and without prices. One slip can be printed from the detail of an order as well, for a sent parcel in its window Edit."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "When sending, you can check the goods by a code scanner (EAN or SKU). The window warns of goods that do not belong to the parcel and of a piece too many. Once you start the check, only a complete parcel can be sent, or a part of it by the button Send only the read ones. The check is optional."
+            },
+            {
+              "type": "text",
+              "content": "When you do not have all the goods, send the order in parts:"
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "In the step Sent tick Only a part of the goods is sent and enter the pieces.",
+                "The list shows the order as Partly sent and it stays among the ones to be processed. Send the rest by another step Sent.",
+                "Each parcel has its number and its e-mail. The price of the order does not change; with cash on delivery divide the amount between the parcels yourself.",
+                "When you cancel the rest, only the pieces that have not left return to the stock. Return the money for them to the customer."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Remove a parcel entered by mistake in the details of the order: Parcels, Edit, The parcel did not leave. Orders picked up in the store are not handed over in parts."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "For an order sent in parts the 14 days for a withdrawal run from the receipt of the last piece (Section 1829(2) of the Czech Civil Code). Set Delivered only when the customer has received the last parcel."
             }
           ]
         },
         {
           "key": "edit",
-          "heading": "05. Editing an order",
+          "heading": "07. Editing an order",
           "blocks": [
             {
               "type": "flow",
               "steps": [
                 {
                   "label": "Edit",
-                  "text": "The Edit button opens the form Edit order.",
+                  "text": "Click an order and choose Edit in its overview. When somebody else changed the order meanwhile, saving is refused so that their change is not lost.",
                   "active": true
                 },
                 {
                   "label": "Currency",
                   "text": "You choose the currency only for a new order (the ones switched on are offered); the prices of goods, shipping and the coupon are loaded in it. A finished order keeps its currency.",
+                  "active": false
+                },
+                {
+                  "label": "Language of the e-mails",
+                  "text": "The customer gets all e-mails about the order in this language. A new order takes the language of their last order, otherwise Czech; you can choose another one.",
                   "active": false
                 },
                 {
@@ -778,17 +2029,17 @@
                 },
                 {
                   "label": "Order statuses",
-                  "text": "Order status and payment status.",
+                  "text": "Order status and payment status. It corrects a mistake, nothing is sent to the customer. The system asks about an unusual change: a return to an earlier state, opening a canceled order, canceling a sent one, a return of an unsent one, sending an unpaid one, a change of a recorded payment, a new price of a paid order and another address of a sent parcel.",
                   "active": false
                 },
                 {
                   "label": "Delivery address",
-                  "text": "Street and number, city, postal code, country.",
+                  "text": "Street and number, city, postal code, country. Below it you can tick another billing address and fill it in.",
                   "active": false
                 },
                 {
                   "label": "Order items",
-                  "text": "Product (for a product with variants its variant), quantity and unit price (incl. VAT) - the price and VAT are filled in from the catalogue, you can change the price. Add item adds a row, the bin icon removes an item. The product of a saved item cannot be changed: remove it and add a new one.",
+                  "text": "Goods are found by the name, variant, SKU or EAN (for a product with variants you choose the variant), quantity and unit price (incl. VAT) - the price and VAT are filled in from the catalogue, you can change the price. Add item adds a row, the bin icon removes an item. The product of a saved item cannot be changed: remove it and add a new one.",
                   "active": false
                 },
                 {
@@ -814,6 +2065,10 @@
               "items": [
                 "The coupon of an existing order cannot be changed.",
                 "The agreed price holds: changing the status, the address or the note does not change the amounts, even when the shipping costs more today or the coupon is no longer valid. After a change of the items the discount follows the rule of the time of the order; the shipping price and the fee are read again only for another shipping or payment method.",
+                "A new price of a paid order: the system tells how much the customer should pay extra or how much you should return, and saves it only after you confirm. The list then shows Extra payment due or Difference to return. When the money is settled, use Extra payment received or Difference returned in the overview of the order. For a card payment the difference goes right back to the card. On the page of the order the customer sees Still to pay and can pay the difference at once (by card, by transfer, also with the QR code). When saving, you can e-mail the changed order to the customer; it is ticked in advance when the price has changed.",
+                "On the page of the order (link in the e-mail) the customer can cancel the order while it is Received or Confirmed. The goods go back to the stock, the coupon can be used again and a card payment is returned at once. Return a paid transfer yourself: the order stays among the paid ones with money to settle. As soon as you start to prepare the goods, use the step Start preparing, then the customer cannot cancel it any more.",
+                "The customer of an unpaid received order can choose another payment on the same page, for example a transfer instead of a card. The price changes by the fee of the new payment and the time to pay by card starts again. The same goes for a confirmed order you have not started to prepare. The changed order with the new payment details is e-mailed to the customer.",
+                "Only shipping and payment methods that are switched on and possible together are offered (as in the checkout). An older order keeps its method even when you have switched it off since.",
                 "The total = goods - discount + shipping + payment fee. The discount is never higher than the price of the goods it applies to. The amounts in the form are calculated by the system the same way as when saving, including the VAT by rate - the shipping and the fee are split between the rates by the price of the goods."
               ]
             }
@@ -821,21 +2076,21 @@
         },
         {
           "key": "create",
-          "heading": "06. Creating an order manually",
+          "heading": "08. Creating an order manually",
           "blocks": [
             {
               "type": "text",
-              "content": "Create an order received outside the e-shop (phone, e-mail) with Add record in the Actions menu. You fill in the same form as when editing and can choose a valid discount coupon (the system says when it is inactive, not started, expired, used up or the order is below the minimum value). The goods are taken out of stock. The order needs at least one item and a complete address."
+              "content": "Create an order received outside the e-shop (phone, e-mail) with the button Add above the table. You fill in the same form as when editing and can choose a valid discount coupon (the system says when it is inactive, not started, expired, used up or the order is below the minimum value). The goods are taken out of stock. The order needs at least one item and a complete address, in-store pickup needs no address. The phone is stored with the country code. The form offers only shipping to the country of the order and the limits of a coupon apply as in the checkout. The customer gets the confirmation by e-mail only when you tick it at the bottom."
             }
           ]
         },
         {
           "key": "email",
-          "heading": "07. Order e-mails",
+          "heading": "09. Order e-mails",
           "blocks": [
             {
               "type": "text",
-              "content": "In the Actions menu choose Edit order e-mails. The confirmation e-mail confirms the concluded contract and the customer receives it right after ordering. The summary (goods, prices, shipping, payment, address) is added by the system. The same window holds the texts of the payment reminder and of the cancellation of an unpaid order ([chapter 08](#unpaid))."
+              "content": "In the Actions menu choose Edit order e-mails. The confirmation e-mail confirms the concluded contract and the customer receives it right after ordering. The summary (goods, prices, shipping, payment, address) is added by the system. The same window holds the texts of the e-mails about the course of the order (paid, sent, ready for pickup, canceled, money returned), of the payment reminder and of the cancellation of an unpaid order ([chapter 10](#unpaid))."
             },
             {
               "type": "grid",
@@ -858,7 +2113,7 @@
                 },
                 {
                   "title": "Unpaid bank transfer",
-                  "text": "Subject and intro message of the payment reminder, the Pay by label and the subject and intro message of the cancellation. The order number is added to the subject. These texts are not in the live preview."
+                  "text": "Subject and intro message of the payment reminder, the Pay by label and the subject and intro message of the cancellation. The order number is added to the subject. These texts are not in the live preview. Next to them are the texts Changed order: subject, intro message and the label of the difference to pay."
                 },
                 {
                   "title": "Right of withdrawal",
@@ -869,6 +2124,18 @@
                   "text": "The text of the link to the terms and conditions of the e-shop."
                 },
                 {
+                  "title": "Course of the order",
+                  "text": "Paid, Sent, A part sent, Ready to be picked up, Canceled by the shop and Money returned: the subject and intro message of each e-mail and the button to track the parcel. They are sent when you leave them ticked at the step."
+                },
+                {
+                  "title": "Model form and the terms",
+                  "text": "Labels of the model withdrawal form and the heading of the whole terms at the end of the confirmation."
+                },
+                {
+                  "title": "Confirmations of a complaint",
+                  "text": "The e-mails about receiving and settling a complaint and their labels."
+                },
+                {
                   "title": "Closing message",
                   "text": "Thanks and contact."
                 }
@@ -877,16 +2144,20 @@
             {
               "type": "text",
               "content": "The text is filled in for every language of the e-shop; Czech is the default language and must be filled in completely (otherwise the texts cannot be saved), an empty field of another language uses the Czech text - empty fields are marked orange, every language shows their number and while something is missing, a dot is shown at the Actions menu and in the menu - orange, grey when only a switched off language lacks texts. The live preview shows a simplified e-mail with sample data. Saving requires the permission to edit orders."
+            },
+            {
+              "type": "text",
+              "content": "When each e-mail is sent is summed up in [E-mails the customer gets](kb:shop-buyer#emails)."
             }
           ]
         },
         {
           "key": "unpaid",
-          "heading": "08. Unpaid orders",
+          "heading": "10. Unpaid orders",
           "blocks": [
             {
               "type": "text",
-              "content": "Orders paid by bank transfer that are Received and wait for the payment are watched by the system itself (every hour)."
+              "content": "The system itself watches the unpaid orders in the state Received, every hour. A bank transfer:"
             },
             {
               "type": "flow",
@@ -905,21 +2176,81 @@
             },
             {
               "type": "text",
-              "content": "Set the deadlines in the Actions menu → Unpaid orders (whole days 0-60, 0 = off, the reminder must come before the cancellation). Orders you confirmed, marked as paid or cancelled are never changed - so mark a paid order in time. Orders created before this feature was introduced are neither reminded nor cancelled. The sent reminder is shown in the order details, every step is in the E-shop log."
+              "content": "An online card payment that did not arrive or failed is cancelled already after the set number of hours (default 24), without a reminder - unfinished purchases would hold the goods otherwise. Before the system cancels an order it closes its payment page; whoever paid at the last moment has the order paid. Cash on delivery and cash at the pickup are never cancelled automatically."
+            },
+            {
+              "type": "text",
+              "content": "Set the deadlines in the Actions menu → Unpaid orders:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Payment reminder after (days)",
+                  "text": "0 to 60 days from the order, 0 = off. The reminder must come before the cancellation."
+                },
+                {
+                  "title": "Cancel the order after (days)",
+                  "text": "0 to 60 days from the order, 0 = off."
+                },
+                {
+                  "title": "Cancel an unpaid online payment after (hours)",
+                  "text": "0 to 168 hours, 0 = off."
+                },
+                {
+                  "title": "Report a sent cash on delivery order without the money after (days)",
+                  "text": "14 days from the sending by default, cash too. 0 = never."
+                },
+                {
+                  "title": "Report any other sent order without the money after (days)",
+                  "text": "7 days from the sending by default. 0 = never."
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Orders you confirmed, marked as paid or cancelled are never changed. So mark a paid transfer in time by the step Paid.",
+                "Confirmed orders whose money has not come within the deadline and sent orders without the money are only reported in the menu and on the dashboard.",
+                "When the customer changes the payment, the deadlines start again on that day.",
+                "Orders created before this feature was introduced are neither reminded nor cancelled.",
+                "The sent reminder is shown in the order details, every step is in the E-shop log.",
+                "If you have filled in the e-mail for new orders in Sale settings, it also gets a message about an order canceled automatically."
+              ]
             }
           ]
         },
         {
-          "heading": "09. Deleting and the trash",
+          "heading": "11. Page of the order for the customer",
           "blocks": [
             {
               "type": "text",
-              "content": "Delete moves an order to the trash; its pieces stay taken out so it can be restored. Deleting it for good puts back only the pieces of an order that has not been sent yet (Received, Confirmed, Processing) - the goods of a shipped or delivered order are gone. Orders are accounting documents - delete only ones created by mistake. Orders are not deleted automatically, not even by retention."
+              "content": "Right after ordering the customer sees the page of the order; a button in every e-mail leads to it as well. It shows the state, the parcel number with the link to its tracking (for an order sent in parts all its parcels with their contents), the goods and prices, the delivery and - for an unpaid transfer - the payment details with a Copy button. An unpaid card payment has the button Pay by card, so a failed payment is repeated without a new order. The customer can also withdraw from the contract from there. No account or password is needed and the page works during maintenance of the e-shop too."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The confirmation e-mail contains the whole terms and conditions the customer agreed to and the model withdrawal form of the Czech Government Regulation No. 29/2023 Coll. The customer keeps them even when you change the terms on the web later. Companies (a purchase with a company ID) get the terms only, they have no consumer right of withdrawal. Check that the terms describe the withdrawal for goods: who pays for the return, where to send it and the exceptions."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Only the complete link of the e-mail opens the page (the secret key is behind the character #). The link works for 24 months from the order and stops working when the order is deleted or the customer is anonymised. The internal note is never shown there. Edit the texts of the page in E-shop texts, section Order page. An unfinished order of an anonymized customer is shown until you settle it."
             }
           ]
         },
         {
-          "heading": "10. Who may do what",
+          "heading": "12. Deleting and the trash",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Delete moves an order to the trash. When it has not been sent yet (Received, Confirmed, Processing), its pieces go back to stock; restoring takes them again. The goods of a shipped or delivered order are gone. Orders are accounting documents - delete only ones created by mistake. A paid or sent order cannot be deleted for good, it stays in the trash. Orders are not deleted automatically, not even by retention."
+            }
+          ]
+        },
+        {
+          "heading": "13. Who may do what",
           "blocks": [
             {
               "type": "grid",
@@ -937,21 +2268,29 @@
                   "text": "shop-orders-update"
                 },
                 {
+                  "title": "Returning the money of a card payment",
+                  "text": "shop-payments-refund"
+                },
+                {
                   "title": "Deleting and restoring",
                   "text": "shop-orders-delete"
+                },
+                {
+                  "title": "Deleting for good",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
           ]
         },
         {
-          "heading": "11. In the calendar",
+          "heading": "14. In the calendar",
           "blocks": [
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "Waiting for you: E-shop orders to process - orders pending, confirmed or being processed. A click opens the order list filtered to them."
+                "Waiting for you: E-shop orders to process - orders in the state Received, Confirmed or Processing. A click opens the order list filtered to them."
               ]
             }
           ]
@@ -1011,6 +2350,10 @@
               "type": "alert",
               "variant": "info",
               "content": "Order found = No means that the number and the e-mail belong to no order - the customer may have made a typing error or used another e-mail. The withdrawal is valid all the same: look the order up or contact the customer. The e-shop does not tell them itself, so nobody can find out who bought what."
+            },
+            {
+              "type": "text",
+              "content": "The details also show What it concerns (The whole order, or the goods the customer listed), Settled on and, when no order was found, the offer It may be the order."
             }
           ]
         },
@@ -1024,13 +2367,17 @@
               "items": [
                 "Click the row to open the withdrawal. Check that the customer has the right to it (a consumer, 14 days from receiving the goods, exceptions such as custom-made goods).",
                 "Accept the goods and refund the money the way the customer paid, including the price of the cheapest shipping offered.",
-                "In the order set the status Returned (the pieces go back to stock) and the payment Refunded. It does not happen by itself - you have to check the goods first.",
+                "In the order use Receive a return: enter how many pieces go back to the stock and how many are damaged, and let it set the status Returned. Then use the step Money returned: for a card payment it sends the money, for a transfer and cash it records that you sent it.",
                 "Here switch the status to Settled and write into the internal note how you settled it. The customer does not see the note."
               ]
             },
             {
               "type": "text",
-              "content": "What the customer sent cannot be changed - it is the proof for both sides. The form of the order warns about the withdrawal too. An order with a withdrawal gets no payment reminder and is not cancelled automatically."
+              "content": "What the customer sent cannot be changed - it is the proof for both sides. The form of the order warns about the withdrawal too. An order with a withdrawal gets no payment reminder and is not cancelled automatically. If the customer mistyped the number of the order, fill in the right one in Belongs to the order; the detail offers orders with the same e-mail or a similar number."
+            },
+            {
+              "type": "text",
+              "content": "When you mark a withdrawal from a paid order as settled and nothing has been returned, the system asks first."
             }
           ]
         },
@@ -1039,7 +2386,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Settled withdrawals are deleted automatically 3 years after settling (Core → Data retention, the period can be changed), open ones stay. Anonymising a customer deletes the settled withdrawals of his orders."
+              "content": "Settled withdrawals are deleted automatically 3 years after settling (change the period in [Legal documents](kb:edit-legal#tab-retention), tab Data retention), open ones stay. Anonymising a customer deletes the settled withdrawals of his orders."
             }
           ]
         },
@@ -1068,7 +2415,504 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Waiting for you: Withdrawals from the contract to settle. A click opens the list with only them."
+                "Waiting for you: Withdrawals from the contract to settle. A click opens the list with only them.",
+                "The last day for the refund of every open withdrawal. Four days before it a notification appears in the menu too."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-complaints": {
+      "navLabel": "Complaints",
+      "header": "Complaints",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Complaints about defective goods: what the customer wants, by when it must be settled and how it ended."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "A complaint of a consumer must be settled, and the consumer told, within 30 days unless you agree on more (§ 19 of the Czech Consumer Protection Act). After that the consumer may withdraw from the contract or ask for a reasonable price reduction."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "01. New complaint",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Click Add and enter the number of the order. The customer and the goods are filled in. The button Enter a complaint in the detail of a sent or delivered order opens the same window.",
+                "When the order is not in the e-shop, type the goods and the customer in.",
+                "Describe the defect, choose what the customer wants and the day of the complaint. The period is counted for you. Enter each goods separately, they may end differently.",
+                "The customer must get a written confirmation of the receipt. It goes by e-mail when ticked, or print it by Print the confirmation."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "02. Settlement",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Repair",
+                  "text": "Fill in how many days it took. The law wants it in the confirmation."
+                },
+                {
+                  "title": "Replacement",
+                  "text": "The replaced pieces can be taken from the stock at once. The movement has the reason Damaged and the number of the complaint."
+                },
+                {
+                  "title": "Price reduction, refund",
+                  "text": "Send the money from the order by the step Money returned, for a price reduction enter only a part. Until something is sent from the order, the window of the complaint says so."
+                },
+                {
+                  "title": "Rejection",
+                  "text": "The reasons are required, the customer gets them in writing."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "A settled complaint cannot be changed. The customer gets the confirmation of the settlement by e-mail or printed. The texts of the e-mails are edited in E-shop orders, Actions, Edit order e-mails."
+            }
+          ]
+        },
+        {
+          "heading": "03. Watching the period",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The list shows the number of the complaint, the goods, the customer, the day it was made, the last day to settle it and the state: To settle, Period ends, Overdue or Settled. The details show how many days are left."
+            },
+            {
+              "type": "list",
+              "items": [
+                "Period ends means 7 days or less, Overdue that it is late.",
+                "The notification in the menu shows the complaints whose period ends, the calendar their last day."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Settled complaints are deleted after 3 years (change the period in [Legal documents](kb:edit-legal#tab-retention), tab Data retention). An open one is never deleted."
+            }
+          ]
+        },
+        {
+          "heading": "04. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Viewing and printing",
+                  "text": "shop-orders-view"
+                },
+                {
+                  "title": "Entering, changing and settling",
+                  "text": "shop-orders-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-stock": {
+      "navLabel": "Stock",
+      "header": "Stock",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Here you see how many pieces of what you have: every product without variants and every variant is one row. You receive goods from a supplier here, correct the counts and write off damaged or missing pieces."
+            }
+          ]
+        },
+        {
+          "heading": "01. What the numbers mean",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "For sale",
+                  "text": "Pieces the customers can still order. An order takes them at once."
+                },
+                {
+                  "title": "In orders",
+                  "text": "Pieces of orders that have not left yet (Received, Confirmed, Processing)."
+                },
+                {
+                  "title": "In the warehouse",
+                  "text": "The sum of both numbers - so many pieces should really lie on the shelf. Compare this number when you count."
+                },
+                {
+                  "title": "On the way",
+                  "text": "Pieces ordered at a supplier that have not come yet (page Purchase orders). They do not count as for sale."
+                },
+                {
+                  "title": "State",
+                  "text": "Sold out, Order more (the count fell to the warning threshold), Enough, or Not on sale (the product is not active)."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The warning threshold is set in the product; a variant can have its own. A variant without its own threshold is reported only when it is sold out. The filter Only goods to be ordered shows just them."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "02. Receipt of goods",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Choose Receive goods in the Actions menu.",
+                "Add lines: a product or a variant, the number of pieces and, if you like, the purchase price of a piece in euros without VAT.",
+                "Fill in the document number (e.g. of the delivery note) and a note - you find the receipt by them later.",
+                "Save by Receive to the stock. All items are saved, or none."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Save the purchase prices to the products as well overwrites the purchase price of the product by the price of the receipt. A variant with its own prices gets the price alone, the others share it with the product. Without the permission to see purchase prices the form has no price field."
+            },
+            {
+              "type": "text",
+              "content": "With a code scanner click the field Code scanner and read the pieces: each reading adds 1 piece, new goods make a new line. Both EAN and SKU work. A scanner that acts as a keyboard and sends Enter at the end needs no setting, not even with the Czech keyboard."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "03. Correction and write-off",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Click a row. The window shows the numbers and the last 20 movements.",
+                "Choose the reason: Correction (the count was wrong; a positive number adds, a negative one takes out), Damaged, or Missing.",
+                "Enter the pieces and a note - it is required so that the reason is clear even after a year.",
+                "Under the fields you see at once how many pieces there will be after saving."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Only pieces For sale can be taken out. Pieces in orders belong to the customers - if you really do not have them, change or cancel the order first."
+            }
+          ]
+        },
+        {
+          "heading": "04. Who can do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "shop-stock-view"
+                },
+                {
+                  "title": "Receipt, correction and write-off",
+                  "text": "shop-stock-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-stock-movements": {
+      "navLabel": "Stock movements",
+      "header": "Stock movements",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The book of all changes of the stock: when, what and by how many pieces, for what reason, how many were then for sale and who entered the movement."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Movements cannot be edited or deleted. A mistake is corrected by a new movement on the page Stock."
+            }
+          ]
+        },
+        {
+          "heading": "01. Reasons of the movements",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Opening stock",
+                  "text": "Pieces at the time the movements were introduced and pieces of a new product or variant."
+                },
+                {
+                  "title": "Receipt",
+                  "text": "Goods received from a supplier."
+                },
+                {
+                  "title": "Correction",
+                  "text": "A correction by hand, also a change of the count in the product form."
+                },
+                {
+                  "title": "Damaged and Missing",
+                  "text": "Pieces written off."
+                },
+                {
+                  "title": "Order",
+                  "text": "Pieces taken by an order."
+                },
+                {
+                  "title": "Released",
+                  "text": "Pieces of a canceled or reduced order that has not left yet."
+                },
+                {
+                  "title": "Returned",
+                  "text": "Pieces returned by a customer (Receive a return in the order); the damaged ones are written off at once."
+                },
+                {
+                  "title": "Stock-taking",
+                  "text": "A difference found by a stock-taking, its name is the document."
+                },
+                {
+                  "title": "Moved to variants",
+                  "text": "The product got its first variant - from then on only the variants have pieces."
+                },
+                {
+                  "title": "Deleted and Restored variant",
+                  "text": "Deleting a variant takes its pieces off the stock, restoring it brings them back."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Search and detail",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "You can search by the name, code, order number, document and note, and filter also by the reason, the pieces and the day. A click on a row opens the detail with the purchase price and the whole note. The list is exported in the Actions menu."
+            }
+          ]
+        },
+        {
+          "heading": "03. Who can do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "shop-stock-view"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-purchase-orders": {
+      "navLabel": "Purchase orders",
+      "header": "Purchase orders",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "What to order, what is on the way and what has come."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The e-shop does not send the order to the supplier. Print it, or save it as a PDF by Print, and send it the way you are used to."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "01. New order",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Click Add and choose a supplier.",
+                "Goods of this supplier are filled in when the pieces for sale and on the way are at or below the warning level. The proposal goes up to twice the level, at least what the supplier sells. For variants the level of the variant decides.",
+                "Change, add or remove the items. Goods of the supplier and goods without a supplier are offered.",
+                "Save a draft only puts the order aside. Save as ordered marks it as sent, the goods do not change any more and count as on the way."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "The supplier, its code of the goods, the smallest quantity and the delivery time are filled in at the product. The expected day follows from the delivery time."
+            }
+          ]
+        },
+        {
+          "heading": "02. Receiving goods",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Open the order and click Receive goods.",
+                "Enter how many pieces came, a new purchase price and the number of the delivery note. When more pieces come than you ordered, the system asks whether the number is right.",
+                "The pieces go to the stock and the movement has the number of the order. When something is missing, the order stays Partly received."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "When the rest will not come, click The rest will not come. An order with some goods ends as received, one without any is canceled."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "When goods do not come by the expected day, the menu shows a notification. Enter a new day in the window of the order."
+            },
+            {
+              "type": "text",
+              "content": "States of the order: Draft (not sent yet, can be deleted), Ordered, Partly received, Received and Canceled. The column Received shows how many pieces have come."
+            }
+          ]
+        },
+        {
+          "heading": "03. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Viewing and printing",
+                  "text": "shop-purchases-view"
+                },
+                {
+                  "title": "Ordering, changing and closing",
+                  "text": "shop-purchases-update"
+                },
+                {
+                  "title": "Receiving to the stock",
+                  "text": "shop-stock-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-stocktakes": {
+      "navLabel": "Stock-taking",
+      "header": "Stock-taking",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "A stock-taking compares how many pieces really lie in the warehouse with what the e-shop has and writes the differences to the stock."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Goods can be sold and sent during it. Your number is compared with the stock at the moment you enter it."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "01. Start",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Click Add, name the stock-taking and choose the goods: everything, one category or one supplier.",
+                "Goods that are not on sale are counted only when you tick them.",
+                "Only one stock-taking can be in progress."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "02. Counting",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Count the pieces on the shelf and also the ones ready to be sent - they belong to the warehouse until they leave.",
+                "Enter the number. It is saved at once, Enter goes to the next item. How many there should be is shown only after that.",
+                "Print puts the shown items on paper: with an empty column while counting, with the differences and a place for the signature after the closing.",
+                "You can stop at any time, the numbers stay saved. More people can count at once, each a different part.",
+                "The field Show displays only the items not counted yet, or only the differences. Count the differences once more."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "With a code scanner click the field Code scanner and read the pieces on the shelf. Each reading adds 1 piece and is saved at once. Enter goods with 0 pieces on the shelf by hand."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "While the stock-taking is in progress, do not correct counted items by hand on the page Stock - the difference would be written twice."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "03. Closing",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Close the stock-taking writes the differences to the Stock movements with the reason Stock-taking and its name. Items that were not counted stay as they are; so enter 0 for goods that are really missing. A closed stock-taking cannot be changed."
+            },
+            {
+              "type": "text",
+              "content": "When more pieces of an item are missing than are for sale, the stock-taking is not closed and the window lists such goods. The missing pieces belong to orders that have not left yet - change or cancel them first."
+            },
+            {
+              "type": "text",
+              "content": "Cancel the stock-taking does not change the stock, the entered numbers stay only to be seen."
+            },
+            {
+              "type": "text",
+              "content": "States of a stock-taking: In progress, Closed and Canceled. The list also shows how many items are counted and how many differ."
+            }
+          ]
+        },
+        {
+          "heading": "04. Who can do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "shop-stock-view"
+                },
+                {
+                  "title": "Start, counting and closing",
+                  "text": "shop-stock-update"
+                }
               ]
             }
           ]
@@ -1097,7 +2941,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Columns: ID, Last name, First name, Email, Phone, Total spent. The filter searches by name, e-mail and phone and by the Active status. The details also show the company, company ID, VAT ID, address, country, registration date (first order) and the note."
+              "content": "Columns: ID, Last name, First name, Email, Phone, Total spent (for the goods, without the shipping and less the returned money). The filter searches by name, e-mail and phone and by the Active status. The export and charts are in the Actions menu. The details also show the company, company ID, VAT ID, address, country, registration date (first order) and the note."
             }
           ]
         },
@@ -1106,7 +2950,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The Orders button at the bottom left of the customer window (click its row) opens the overview of the customer's orders: the number of orders and the total spent, and for every order its items, delivery (address, shipping, payment, when paid and shipped), note and price summary."
+              "content": "The choice Orders in the menu More at the bottom left of the customer window (click its row) opens the overview of the customer's orders: the number of orders and the total spent, and for every order its items, delivery (address, shipping, payment, when paid and shipped), note and price summary."
             }
           ]
         },
@@ -1116,7 +2960,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Form: First name and Last name (required, max. 100 characters), Email, Phone, Company, Company ID, VAT ID (spaces are removed, the VAT ID starts with the country code, e.g. CZ12345678), street address, City, Postal code, Active and an internal Note (max. 1000 characters). Editing a customer does not change the details in orders already created."
+              "content": "Form: First name and Last name (required, max. 100 characters), Email, Phone, Company, Company ID, VAT ID (spaces are removed, the check digit of a Czech and a Slovak company ID is verified, the VAT ID starts with the country code, e.g. CZ12345678), street address, City, Postal code, Active (only a mark for you, the e-shop does not stop an inactive customer from buying) and an internal Note (max. 1000 characters). The phone is stored with the country code. Editing a customer does not change the details in orders already created."
             }
           ]
         },
@@ -1134,12 +2978,12 @@
                 },
                 {
                   "label": "Anonymise",
-                  "text": "The button at the bottom left of the customer window and a confirmation in the dialog.",
+                  "text": "In the menu More at the bottom left of the customer window, with a confirmation in the dialog. If the customer has unfinished orders, the system tells how many.",
                   "active": false
                 },
                 {
                   "label": "Result",
-                  "text": "Name, e-mail, phone and other personal details of the customer are removed irreversibly. The orders are kept.",
+                  "text": "Name, e-mail, phone and other personal details of the customer are removed irreversibly. The orders stay with the name, address and e-mail as accounting documents; finished ones lose the phone and the notes, one on its way when it is finished.",
                   "active": false
                 }
               ]
@@ -1147,12 +2991,35 @@
             {
               "type": "alert",
               "variant": "danger",
-              "content": "Anonymisation cannot be undone."
+              "content": "Anonymisation cannot be undone. It is confirmed by the password and has its own permission."
+            },
+            {
+              "type": "text",
+              "content": "Does a customer want to know what you hold about them? The choice Export data (GDPR) in the menu More downloads a JSON file with all their data: the customer record, orders, payments, withdrawals and internal notes. You need the permission to view orders too. You must answer within one month; first check that the request really comes from them."
+            },
+            {
+              "type": "text",
+              "content": "Personal data are also removed automatically by the periods in [Core → Legal documents](/admin/core/edit-legal), tab Data retention: from canceled unpaid orders (180 days by default), from the other orders (10 years after the end of the year) and from customers with no order with personal data left (365 days). The order number, goods and amounts stay."
             }
           ]
         },
         {
-          "heading": "05. Deleting",
+          "key": "merge",
+          "heading": "05. Merging two records",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "When the same person orders again with another e-mail, a second customer is created. Open the one that should stay and choose Merge with another record in the menu More at the bottom left. The system offers records with the same phone, company ID or name, you find others by searching. The orders of both records are then together, the total is counted again, missing data are filled in and the notes are joined (1000 characters at most). Data the kept customer has are not changed. The other e-mail stays in the detail under Other e-mails and new orders with it are assigned to the same customer; the limit of a coupon per customer counts all his e-mails together."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "A merge cannot be undone and is confirmed with your password. The same name need not be the same person, check the orders."
+            }
+          ]
+        },
+        {
+          "heading": "06. Deleting",
           "blocks": [
             {
               "type": "list",
@@ -1165,7 +3032,7 @@
           ]
         },
         {
-          "heading": "06. Who may do what",
+          "heading": "07. Who may do what",
           "blocks": [
             {
               "type": "grid",
@@ -1185,6 +3052,10 @@
                 {
                   "title": "Deleting, restoring and anonymisation",
                   "text": "shop-customers-delete"
+                },
+                {
+                  "title": "Permanent deletion, anonymisation and merging",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
@@ -1220,7 +3091,7 @@
                 },
                 {
                   "title": "Shipping type",
-                  "text": "Delivery to address, Pickup point or In-store pickup."
+                  "text": "Delivery to address, Pickup point or In-store pickup. For in-store pickup the checkout does not ask for the address of the customer."
                 },
                 {
                   "title": "Delivery countries",
@@ -1246,7 +3117,11 @@
             },
             {
               "type": "text",
-              "content": "Free shipping from: from this price of the goods (after the discount) the shipping is free and the checkout shows the customer what is missing to it; empty or 0 = never. Supports cash on delivery?: only with Yes the checkout offers cash on delivery for this shipping, the COD surcharge is added to the price. Requires a pickup point?: the customer has to write the branch of the carrier, you find it in the order and in the e-mail. The customer sees Delivery min / max (days) at the shipping in the checkout. Only the type Pickup in the store allows a payment in cash. Max. weight and Tracking URL are only for your records so far."
+              "content": "Free shipping from: from this price of the goods (after the discount) the shipping is free and the checkout shows the customer what is missing to it; empty or 0 = never. Supports cash on delivery?: only with Yes the checkout offers cash on delivery for this shipping, the COD surcharge is added to the price. Requires a pickup point?: the customer has to write the branch of the carrier, you find it in the order and in the e-mail. The customer sees Delivery min / max (days) at the shipping in the checkout and in the confirmation e-mail. Only the type Pickup in the store allows a payment in cash. Tracking URL is the address of the tracking at the carrier; the parcel number is put in place of {T}, e.g. https://carrier.com/track?id={T}. The address must start with https://. Max. weight: the checkout does not offer the method for a heavier parcel; it counts the weights of products and variants, goods without a weight as 0 kg."
+            },
+            {
+              "type": "text",
+              "content": "Fill in the name and the description in the other languages of the e-shop too, their fields are right below the Czech ones. An empty one is shown in Czech."
             }
           ]
         },
@@ -1255,7 +3130,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The table (ID, Name, Type, Price, Delivery countries) works like the other tables - adding in the Actions menu, editing, details, deleting to the trash and restoring. Rather switch off (Active) a shipping method you do not offer for a while than delete it."
+              "content": "The table (ID, Name, Type, Price, Delivery countries) works like the other tables - adding by the button Add, editing, details, deleting to the trash and restoring. Rather switch off (Active) a shipping method you do not offer for a while than delete it. A method used in an order cannot be deleted for good; it stays in the trash and the orders go on showing it."
             }
           ]
         },
@@ -1280,6 +3155,10 @@
                 {
                   "title": "Deleting and restoring",
                   "text": "shop-shipping-methods-delete"
+                },
+                {
+                  "title": "Deleting for good",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
@@ -1300,7 +3179,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Online payments (card, Apple Pay, Google Pay, PayPal) need a payment gateway connected by developers. Until it is connected, keep these methods inactive and offer bank transfer."
+              "content": "The system does not switch on a method customers could not pay by: a transfer without an account number, a card without the keys of the gateway. Do not switch Apple Pay and Google Pay on separately, the Online card payment offers them to the customers. PayPal is not connected yet."
             }
           ]
         },
@@ -1340,19 +3219,104 @@
                 },
                 {
                   "title": "Gateway keys filled in",
-                  "text": "Only in the details: Yes when the method has stored keys of the payment gateway. The keys themselves are never shown in the administration, in the log or in the history and are encrypted in the database; a developer enters them when connecting the gateway."
+                  "text": "Only in the details: Yes when the method has stored keys of the payment gateway. The keys themselves are never shown in the administration, in the log or in the history and are encrypted in the database; fill them in when editing the Online card payment ([chapter 02](#chapter-02))."
+                },
+                {
+                  "title": "Mode of the gateway and Messages of Stripe",
+                  "text": "Only in the details of the Online card payment: Test (no money), Live or The key is missing, and whether the messages about payments arrive. A wrong signature means that the signing key has to be entered again."
                 }
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Which payments the checkout offers depends on the shipping: cash only for a pickup in the store, cash on delivery only for a shipping that supports it, the others always. The payment details of a bank transfer (account number and bank code, IBAN, SWIFT / BIC and the variable symbol) are sent to the customer in the order confirmation e-mail and in the payment reminder - so fill in at least the account number or the IBAN. A variable symbol from the phone is its digits (with a country code only the last 9)."
+              "content": "QR payment: for a transfer the customer gets a QR code on the page of the order, in the confirmation and in the payment reminder. In CZK to a Czech account it is the Czech QR Platba (the system works the IBAN out of the account number), in EUR the European code with the company name from Company details - it must be the owner of the account, banks check it. Other currencies have no code. Edit the text of the QR code in the window of the order e-mail texts and in E-shop texts."
+            },
+            {
+              "type": "text",
+              "content": "Cash in crowns is rounded to whole crowns and the difference is a row of its own in the order and in the e-mail. It is on for cash in the store; for cash on delivery switch it on by the field Round to whole crowns only when the carrier takes no cards. A payment by card or by a transfer is not rounded, neither are euros."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Which payments the checkout offers depends on the shipping: cash only for a pickup in the store, cash on delivery only for a shipping that supports it, the others always. The payment details of a bank transfer (account number and bank code, IBAN, SWIFT / BIC and the variable symbol) are sent to the customer in the order confirmation e-mail and in the payment reminder - without an account number or an IBAN the transfer cannot be switched on and the checkout does not offer it. The system checks a Czech account number and does not save a typing error. A variable symbol from the phone is its digits (with a country code only the last 9)."
+            },
+            {
+              "type": "text",
+              "content": "Fill in the name and the description in the other languages of the e-shop too, their fields are right below the Czech ones. An empty one is shown in Czech."
             }
           ]
         },
         {
-          "heading": "02. Who may do what",
+          "key": "chapter-02",
+          "heading": "02. Card payment through Stripe",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "After ordering the customer goes to a secure page of Stripe, pays by card, Apple Pay or Google Pay and comes back to the page of the order. The card number never gets to the e-shop."
+            },
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Stripe account",
+                  "text": "Create and verify an account at stripe.com. Try everything with the test keys first (they contain _test_), no money is sent with them.",
+                  "active": true
+                },
+                {
+                  "label": "Secret key",
+                  "text": "In Stripe under Developers, API keys create a restricted key with the write permission for Checkout Sessions and Refunds (or use the secret key) and put it into the Online card payment. The system checks it when saving.",
+                  "active": false
+                },
+                {
+                  "label": "Messages about payments",
+                  "text": "Under Developers, Webhooks add the address shown in the form with the events from the hint of the field. Put the displayed signing secret (whsec_) into the form.",
+                  "active": false
+                },
+                {
+                  "label": "Switching on and a test",
+                  "text": "Switch the method on and place a test order with the card 4242 4242 4242 4242. The details of the method then show that the messages of Stripe arrive. Replace both keys with the live ones before the real start.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "One order cannot be paid twice: it has at most one open payment page, which is closed when the order is canceled, paid in another way or its price changes.",
+                "When a message of Stripe does not arrive, the system asks for the unfinished payments itself every 10 minutes.",
+                "A payment that cannot be assigned (a canceled or already paid order, another amount) is shown by the notification Online payments to settle and in the order details.",
+                "Stripe takes payments from 0.50 EUR or 15 CZK; the checkout does not offer the card for a smaller amount.",
+                "Only the order number, the amount and the e-mail of the customer go to Stripe. State Stripe among the recipients in the privacy policy."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Record of sales (EET)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Act No. 180/2026 Coll. on the record of sales applies in the Czech Republic from 1 January 2027. Payments received in personal contact with the customer are recorded."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Recorded: cash, a card or a QR code at a pickup in the store and a payment collected by your own driver.",
+                "Not recorded: a card through the payment gateway and a remote transfer. Cash on delivery collected by a carrier and sent to your account is usually not recorded either."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The e-shop does not send sales to the Financial Administration. Record payments at a pickup outside the e-shop, for example in the till of the store. Confirm with your accountant what applies to you."
+            }
+          ]
+        },
+        {
+          "heading": "04. Who may do what",
           "blocks": [
             {
               "type": "grid",
@@ -1379,7 +3343,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Here you choose the currencies customers can buy in and whose VAT is charged for sales to the other EU countries."
+              "content": "Here you choose the currencies customers can buy in and whose VAT is charged for sales to the other EU countries. At the bottom you also set how many pieces of one item a customer can put into an order (empty = as many as are in stock) and the e-mail that gets a message about every new order (empty = nothing is sent)."
             }
           ]
         },
@@ -1410,7 +3374,7 @@
               "cards": [
                 {
                   "title": "Products",
-                  "text": "The price in the currency at the product and its variants. A variant without its own price has the price of the product. A product without a price is not shown in the catalogue in that currency."
+                  "text": "The price in the currency at the product and its variants. A variant without its own price has the price of the product. A product without a price is not shown in the catalogue in that currency. When a variant has another price in euro than the product and none in this currency, the form asks before saving; the notification Variants without a price in a currency lists such goods."
                 },
                 {
                   "title": "Shipping methods",
@@ -1475,6 +3439,161 @@
                 {
                   "title": "Change the settings",
                   "text": "shop-sales-settings-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-manufacturers": {
+      "navLabel": "Manufacturers",
+      "header": "Manufacturers",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Manufacturers of the goods you sell. The customer sees their data with the product, because the EU Regulation 2023/988 on general product safety (GPSR) requires it for online sales."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "When you make the goods yourself, add your own company as the manufacturer."
+            }
+          ]
+        },
+        {
+          "heading": "01. Data of a manufacturer",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Manufacturer *",
+                  "text": "Name, company or registered trade mark of the manufacturer."
+                },
+                {
+                  "title": "Postal address *",
+                  "text": "The whole address in one line."
+                },
+                {
+                  "title": "E-mail or web page *",
+                  "text": "Electronic address of the manufacturer. A web page starts with https://."
+                },
+                {
+                  "title": "Outside the EU *",
+                  "text": "For a manufacturer outside the EU, fill in the responsible person established in the EU too: an importer, an authorised representative or a fulfilment provider."
+                },
+                {
+                  "title": "Internal note",
+                  "text": "The customer does not see it."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Manufacturer of a product",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Choose the manufacturer in the product, in the part Product safety. There are also the type or model and the warnings for the customer.",
+                "The menu reports active products without a manufacturer; the link filters them for you. They stay on sale.",
+                "For goods the regulation does not apply to (for example food, medicines or antiques), tick it in the product.",
+                "A manufacturer with products cannot be deleted - not even when the products are in the trash."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "shop-products-view"
+                },
+                {
+                  "title": "Add",
+                  "text": "shop-products-create"
+                },
+                {
+                  "title": "Edit",
+                  "text": "shop-products-update"
+                },
+                {
+                  "title": "Delete and restore",
+                  "text": "shop-products-delete"
+                },
+                {
+                  "title": "Deleting for good",
+                  "text": "shop-delete-permanently"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-attributes": {
+      "navLabel": "Attributes of variants",
+      "header": "Attributes of variants",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The list of attributes the variants of the goods differ in, for example Colour and Size, and their values. The customer filters by them in the catalogue."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The system moved the values typed at the variants before into the list. Equal names with another letter case or without accents became one."
+            }
+          ]
+        },
+        {
+          "heading": "01. An attribute and its values",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The button Add creates an attribute, a click on a row edits it. You can add a new one in the form of a product as well.",
+                "Enter more values at once separated by commas, for example S, M, L, XL. The arrows change the order; the customer sees the same one.",
+                "A new name is at once at all variants with the value. The name of the variant (for example “Black - M”) does not change.",
+                "Translate the names of the attributes and values at the bottom of the window, once for all goods.",
+                "A value some variant has cannot be deleted - not even when the variant is deleted."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "shop-products-view"
+                },
+                {
+                  "title": "Create",
+                  "text": "shop-products-create"
+                },
+                {
+                  "title": "Edit",
+                  "text": "shop-products-update"
+                },
+                {
+                  "title": "Delete",
+                  "text": "shop-products-delete"
                 }
               ]
             }
@@ -1567,6 +3686,10 @@
                 {
                   "title": "Deleting and restoring",
                   "text": "shop-suppliers-delete"
+                },
+                {
+                  "title": "Deleting for good",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
@@ -1598,8 +3721,8 @@
               "type": "flow",
               "steps": [
                 {
-                  "label": "Add record",
-                  "text": "In the Actions menu.",
+                  "label": "Add",
+                  "text": "The button above the table.",
                   "active": true
                 },
                 {
@@ -1619,7 +3742,7 @@
                 },
                 {
                   "label": "Max. number of uses",
-                  "text": "How many times the coupon can be used in total; empty = unlimited.",
+                  "text": "How many times the coupon can be used in total; empty = unlimited. Max. uses per customer counts the same e-mail, canceled orders do not count.",
                   "active": false
                 },
                 {
@@ -1655,22 +3778,25 @@
               "items": [
                 "the coupon is not active,",
                 "its validity has not started yet or has ended,",
-                "the coupon has been used the maximum number of times (column Used),",
+                "the coupon has been used the maximum number of times (column Used) or that many times by the same customer,",
+                "the cart has no goods the coupon applies to,",
+                "a coupon with a fixed amount has none in the currency of the purchase,",
                 "the order is below the minimum value."
               ]
             },
             {
               "type": "text",
-              "content": "In these cases the customer gets an explanation at checkout."
+              "content": "In these cases the customer gets an explanation at checkout. An order can use one coupon only."
             }
-          ]
+          ],
+          "key": "refused"
         },
         {
           "heading": "03. Table and management",
           "blocks": [
             {
               "type": "text",
-              "content": "Columns: ID, Code, Type, Discount, Used, Active, Valid until. Edit a coupon (Edit), delete it to the trash and restore it. For a finished campaign it is enough to switch the coupon off (Active) - it stays in the records."
+              "content": "Columns: ID, Code, Type, Discount, Used, Active, Valid until. Edit a coupon (Edit), delete it to the trash and restore it. For a finished campaign it is enough to switch the coupon off (Active) - it stays in the records. A coupon used in an order cannot be deleted permanently."
             }
           ]
         },
@@ -1695,6 +3821,10 @@
                 {
                   "title": "Deleting and restoring",
                   "text": "shop-coupons-delete"
+                },
+                {
+                  "title": "Deleting for good",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
@@ -1739,11 +3869,11 @@
               "cards": [
                 {
                   "title": "Action",
-                  "text": "Created, Updated, Soft deleted, Permanently deleted, Bulk deleted, Restored, Trash emptied, Imported, Payment, Error, Maintenance mode changed, Unauthorized maintenance toggle attempt."
+                  "text": "Created, Updated, Soft deleted, Permanently deleted, Bulk deleted (to the trash and permanently), Restored, Trash emptied, Imported, Payment, Problem with a payment, Refund, Dispute of a payment, Payment reminder, Automatic cancellation, Anonymisation, Export of personal data, Error, Maintenance mode changed, Unauthorized maintenance toggle attempt."
                 },
                 {
                   "title": "Module",
-                  "text": "Products, Categories, Orders, Orders (checkout), Customers, Suppliers, Coupons, Shipping methods, Payment methods, E-shop (general)."
+                  "text": "Products, Categories, Orders, Orders (checkout), Unpaid orders, Online payments and their refunds, Withdrawals, Complaints, Manufacturers, Attributes of the variants, Stock, Stock-takings, Orders at suppliers, Customers, Suppliers, Coupons, Shipping methods, Payment methods, E-shop (general)."
                 }
               ]
             },
@@ -1820,7 +3950,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Titles in the browser tab and in search results for the pages Product catalog, Product detail, Cart, Checkout, Withdrawal from the contract, E-shop maintenance and Page not found (404), separately in every language (recommended up to 60 characters)."
+              "content": "Titles in the browser tab and in search results for the pages Product catalog, Product detail, Cart, Checkout, Withdrawal from the contract, Order page, E-shop maintenance and Page not found (404), separately in every language (recommended up to 60 characters)."
             }
           ]
         },
@@ -1830,7 +3960,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "The tab is prepared for images and videos of the e-shop pages. The e-shop has no replaceable media yet, so the tab only says there is nothing here. Once it gets some, it works like Website texts ([chapter Media](kb:edit-website#tab-media))."
+              "content": "A picture the law requires for goods: the official EU notice on the legal guarantee. Download it in Czech and in colour from the website of the European Commission (Regulation 2025/1960), save it as PNG and upload it unchanged - it must not be cropped, recoloured or completed. It is shown with every product and in the checkout, a click opens it in full size. Without an upload nothing is shown. The controls are the same as in the Texts of the website ([chapter Media](kb:edit-website#tab-media))."
             }
           ]
         },
@@ -1841,8 +3971,8 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Names, descriptions and prices of products - page Products.",
-                "The order confirmation e-mail - page E-shop orders (Actions → Edit confirmation e-mail).",
+                "Names, descriptions and prices of goods, categories, shipping and payments and their translations - the forms on their pages.",
+                "E-mails to customers (confirmation, sent, payment reminder, complaint…) - page E-shop orders, [Actions → Edit order e-mails](kb:shop-orders#email).",
                 "Terms of service, the privacy policy and the cookies policy - Core → Legal documents. The e-shop has its own cookies policy page (/shop/cookies-policy), linked from its cookie bar and footer.",
                 "Contacts, logo, tagline and social media - Core → Company profile."
               ]

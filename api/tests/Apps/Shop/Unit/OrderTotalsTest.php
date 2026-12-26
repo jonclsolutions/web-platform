@@ -38,16 +38,20 @@ class OrderTotalsTest extends TestCase
      * @description The discount lowers every line by the same share; the VAT is taken from the
      *   lowered lines by their own rates; the shipping and the fee follow the goods (their VAT is
      *   split by the price of the goods, O-11).
-     * @input 121 at 21 %, 112 at 12 %, 67 at 0 %; discount 30 (10 %), shipping 4.99, fee 1; no lines.
-     * @output goods 300, final 275.99; VAT of (108.90 + 2.42), (100.80 + 2.24), (60.30 + 1.33) by rate; zeros + shipping.
+     * @input 121 at 21 %, 112 at 12 %, 67 at 0 %; discount 30 (10 %), shipping 4.99, fee 1; the same in cash and with shipping 5.40; no lines.
+     * @output goods 300, final 275.99; VAT of (108.90 + 2.42), (100.80 + 2.24), (60.30 + 1.33) by rate; 276 with +0.01 and −0.40; zeros + shipping.
      */
     public function test_amounts_of_mixed_vat_rates(): void
     {
         $lines = [['total' => '121.00', 'vat_rate' => '21.00'], ['total' => 112, 'vat_rate' => 12], ['total' => 67, 'vat_rate' => 0]];
         $this->assertSame(
-            ['total_amount' => 300.0, 'discount_amount' => 30.0, 'tax_amount' => 30.36, 'shipping_amount' => 4.99, 'payment_fee' => 1.0, 'final_amount' => 275.99],
+            ['total_amount' => 300.0, 'discount_amount' => 30.0, 'tax_amount' => 30.36, 'shipping_amount' => 4.99, 'payment_fee' => 1.0, 'rounding_amount' => 0.0, 'final_amount' => 275.99],
             OrderTotals::of($lines, 30, 4.99, 1)
         );
+        // Cash: up and down to the nearest whole unit, the VAT stays.
+        $cash = OrderTotals::of($lines, 30, 4.99, 1, true);
+        $this->assertSame([30.36, 0.01, 276.0], [$cash['tax_amount'], $cash['rounding_amount'], $cash['final_amount']]);
+        $this->assertSame([-0.4, 276.0], array_values(array_intersect_key(OrderTotals::of($lines, 30, 5.40, 1, true), array_flip(['rounding_amount', 'final_amount']))));
         $vat = OrderTotals::vat($lines, OrderTotals::lineDiscounts($lines, 30), 5.99);
         $this->assertSame([['rate' => 21.0, 'base' => 92.0, 'vat' => 19.32], ['rate' => 12.0, 'base' => 92.0, 'vat' => 11.04], ['rate' => 0.0, 'base' => 61.63, 'vat' => 0.0]], $vat);
         $this->assertEqualsWithDelta(275.99, array_sum(array_column($vat, 'base')) + array_sum(array_column($vat, 'vat')), 0.001);

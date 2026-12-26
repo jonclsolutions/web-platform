@@ -27,14 +27,25 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
-import { switchMap } from 'rxjs';
+import { Observable, map, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { formState, mayDiscard } from '../shared/unsaved';
 import * as Config from './orders.config';
 import { RowButton, RowButtonItems } from '../../../../admin/components/builders/row-button-builder/row-button';
-import { Order, OrderItem, OrderItemChoice, OrderQuote, Product, VatRow, PaymentMethod, ShippingMethod, Coupon } from './';
-import { orderItemChoices, orderItemKey } from './orders.models';
+import { Order, OrderItem, OrderFormOptions, OrderItemChoice, OrderPayment, OrderShipment, OrderQuote, Product, VatRow, PaymentMethod, ShippingMethod, Coupon } from './';
+import { allowsPayment, orderItemChoices, orderItemKey, canReceiveReturn, orderStepKey, sentPieces } from './orders.models';
+import { OrderRefundModalComponent } from './order-refund-modal/order-refund-modal.component';
+import { OrderStepModalComponent } from './order-step-modal/order-step-modal.component';
+import { OrderParcelModalComponent } from './order-parcel-modal/order-parcel-modal.component';
+import { ComplaintFormModalComponent } from '../complaints/complaint-form-modal/complaint-form-modal.component';
+import type { Complaint } from '../complaints/complaints.models';
+import { OrderPackingModalComponent } from './order-packing-modal/order-packing-modal.component';
+import { PACKING_URL, PackingData, packingSlip } from './packing.models';
+import { printTable } from '../../../../shared/utils/print-table';
+import { OrderBulkStepModalComponent } from './order-bulk-step-modal/order-bulk-step-modal.component';
+import { OrderReturnModalComponent } from './order-return-modal/order-return-modal.component';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
 import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
@@ -48,20 +59,37 @@ import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
 import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
 import { FieldOptions, HistoryFieldsMemo } from '../../../../admin/components/record-history/record-history';
 import { BASE_CURRENCY, CurrencyPrices, amountIn } from '../shared/currency-prices';
+import { GoodsPickerComponent } from '../shared/goods-picker/goods-picker.component';
 import { ShopCurrenciesService } from '../shared/shop-currencies.service';
+import { RowButtonLanguage } from '../../../../admin/components/builders/row-button-builder/row-button';
+import { ShopLanguagesService } from '../shared/shop-languages.service';
 import { AdminIconComponent } from '../../../../admin/components/admin-icon/admin-icon.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { AsksUnsavedDirective } from '../../../../admin/shared-forms/asks-unsaved.directive';
+
+/** Address of the document when it is not the delivery one. */
+const BILLING_FIELDS = ['billing_address', 'billing_city', 'billing_postal_code', 'billing_country'] as const;
+
+/** Values of the edited order the user does not enter. */
+const CALCULATED = ['total_amount', 'discount_amount', 'shipping_amount', 'payment_fee', 'rounding_amount', 'tax_amount', 'final_amount', 'total_price'];
 
 /** Deadlines of the unpaid bank transfers in days after the order (0 = off), API shop/settings/unpaid-orders. */
 export interface UnpaidDeadlines {
   unpaid_reminder_days: number;
   unpaid_cancel_days: number;
+  /** Hours to pay an online payment (0 = off). */
+  unpaid_online_hours: number;
+  /** Days after sending to the report of an unpaid order: cash the carrier collects / anything else (0 = off). */
+  sent_unpaid_days_cod: number;
+  sent_unpaid_days: number;
 }
 
 /** API of the deadlines (permission shop-orders-update). */
 const UNPAID_ORDERS_ENDPOINT = 'shop/settings/unpaid-orders';
 /** Highest deadline in days - the same limit as the API. */
 const UNPAID_DAYS_MAX = 60;
+/** Highest deadline of an online payment in hours - the same limit as the API. */
+const UNPAID_HOURS_MAX = 168;
 
 interface CouponValidationResult {
   valid: boolean;
@@ -78,7 +106,7 @@ type TableMode = 'all' | 'pending_tasks' | 'trash';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [AdminDatePipe, RouterLink, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent],
+  imports: [AsksUnsavedDirective, AdminDatePipe, RouterLink, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent, OrderReturnModalComponent, OrderStepModalComponent, OrderParcelModalComponent, OrderBulkStepModalComponent, OrderPackingModalComponent, ComplaintFormModalComponent, OrderRefundModalComponent, GoodsPickerComponent],
   templateUrl: './orders.component.html',
   styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', '../../../../admin/shared-styles/badge.css', './orders.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -94,9 +122,8 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
 
   protected override translationSection: string = 'shop-orders';
 
-  /** List preset of the calendar link ("waiting for you"): `?preset=open` - see BaseDataComponent.linkPresets. */
-
-  protected override readonly linkPresets = ['open'];
+  /** List presets of the links: `open` = the calendar ("waiting for you"), the others = the notifications - see BaseDataComponent.linkPresets. */
+  protected override readonly linkPresets = ['open', 'payments_to_settle', 'held_unpaid', 'sent_unpaid', 'to_settle'];
 
   public override t(key: string): string {
     return this.i18n.getValue(`shop-orders.${key}`);
@@ -106,15 +133,17 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
 
   currentMode: TableMode = 'all';
 
-  products: Product[] = [];
-  /** Products and variants offered in a line of the order form. */
-  itemChoices: OrderItemChoice[] = [];
+  /** Languages of the e-shop except Czech. */
+  private languages: RowButtonLanguage[] = [];
+  /** Goods found for the lines of the opened form (another currency reprices them). */
+  private readonly products = new Map<number, Product>();
   paymentMethods: PaymentMethod[] = [];
   /** Currencies a new order can be in (the default one first). */
   currencies: string[] = [BASE_CURRENCY];
   /** Tones of the state labels - the same as in the table. */
   readonly statusTones = Config.ORDER_STATUS_TONES;
   readonly paymentTones = Config.PAYMENT_STATUS_TONES;
+  readonly onlinePaymentTones = Config.ONLINE_PAYMENT_TONES;
   shippingMethods: ShippingMethod[] = [];
   coupons: Coupon[] = [];
   statusOptions: { value: string; label: string }[] = [];
@@ -126,12 +155,34 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
 
   selectedOrderForDetail: Order | null = null;
   editingOrder: Order | null = null;
+  /** The edited order can have a return received (by its stored state and lines, not the edited ones). */
+  editedReturnable = false;
+  /** The form shows another address of the document. */
+  billingDiffers = false;
+  /** Order whose return is being received. */
+  returnOrderId: number | null = null;
+  readonly canReceiveReturn = canReceiveReturn;
+  readonly sentPieces = sentPieces;
   /** VAT by rate of the edited order (from the API with the other amounts). */
   vat: VatRow[] = [];
   /** Requests for the amounts of the edited order - only the newest answer counts. */
   private readonly quoteRequests = new Core.Subject<void>();
 
+  /** Order a complaint is being entered for, null = no window. */
+  complaintOrder: Order | null = null;
+  /** Orders a step is being done for, null = no window. */
+  bulkIds: number[] | null = null;
+  /** Orders in the window of the packing. */
+  packIds: number[] | null = null;
+  private bulkMenu: { action: string; label: string }[] = [];
+  private packMenu: { action: string; label: string }[] = [];
+
   couponValidation: CouponValidationResult = { valid: true };
+  /** The customer of a new order gets its confirmation (only when ticked). */
+  sendConfirmation = false;
+  /** Money returned earlier covers a price lowered now (off = it was for something else, the difference is owed whole). */
+  countRefund = true;
+  private openedAmount = 0;
 
   private isProcessing = false;
 
@@ -179,12 +230,16 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     super(dataHandler, cd, genericTableService);
 
     inject(ShopCurrenciesService).shown$.pipe(takeUntilDestroyed()).subscribe(currencies => { this.currencies = currencies; this.cd.markForCheck(); });
+    inject(ShopLanguagesService).others$.pipe(takeUntilDestroyed()).subscribe(languages => { this.languages = languages; this.cd.markForCheck(); });
     this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createOrderButtons(this.i18n);
       this.orderColumns = Config.createOrderColumns(this.i18n);
+      this.bulkMenu = [{ action: 'pack', label: this.t('pack_menu') }, { action: 'advance', label: this.t('bulk_menu') }];
+      this.packMenu = this.bulkMenu.slice(0, 1);
       this.trashOrderColumns = Config.createTrashOrderColumns(this.i18n);
       this.filterColumns = Config.createFilterColumns(this.i18n);
+      this.offerMethodsInFilter();
       this.toolbarButtons = Config.createToolbarButtons(this.i18n).map(btn =>
         btn.permission && !this.permissionService.hasPermission(btn.permission) ? { ...btn, showIf: false } : btn);
       this.detailsColumns = Config.createOrderDetailsColumns(this.i18n);
@@ -248,7 +303,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       if (mode === 'pending_tasks') {
         // Open orders as conditions of the filter builder (state = any of them) - the admin sees
         // and can change them in the filter.
-        this.filters = this.filtersWithConditions(['pending', 'confirmed', 'processing', 'shipped'].map(v => ({ f: 'status', o: 'eq' as const, v })));
+        this.filters = this.filtersWithConditions(['pending', 'confirmed', 'processing'].map(v => ({ f: 'status', o: 'eq' as const, v })));
       }
     }
 
@@ -257,68 +312,54 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   }
 
   /**
-   * @description Orchestrates the initialization of all required lookup collections.
+   * @description Loads what the form of an order and the filter offer in one request: payment and shipping methods, coupons. It needs only the
+   *   permission for the orders. The goods are searched for (searchGoods()).
    */
   private loadDependencies(): void {
-    this.loadProducts();
-    this.loadPaymentMethods();
-    this.loadShippingMethods();
-    this.loadCoupons();
     this.updateFilterOptions();
-  }
-
-  /**
-   * @description Loads the products for the lines of the order form: a product without variants is
-   *   one choice, a product with variants is chosen by its variant (its price, or the price of the
-   *   product when the variant has none).
-   */
-  private loadProducts(): void {
-    this.dataHandler.getCollection<Product>('shop/products?no_pagination=true')
+    this.dataHandler.getOne<OrderFormOptions>('shop/orders/form-options')
       .pipe(Core.takeUntil(this.destroy$))
       .subscribe({
-        next: (data) => {
-          this.products = data;
-          this.itemChoices = orderItemChoices(data, this.orderCurrency);
+        next: options => {
+          this.paymentMethods = options.payment_methods ?? [];
+          this.shippingMethods = options.shipping_methods ?? [];
+          this.coupons = options.coupons ?? [];
+          this.offerMethodsInFilter();
           this.cd.markForCheck();
         },
-        error: (err) => console.error('Error loading products:', err)
+        error: err => console.error('Error loading the choices of the order form:', err)
       });
   }
 
-  private loadPaymentMethods(): void {
-    this.dataHandler.getCollection<any>('shop/payment_methods?no_pagination=true')
-      .pipe(Core.takeUntil(this.destroy$))
-      .subscribe({
-        next: (data) => {
-          this.paymentMethods = data;
-          this.cd.markForCheck();
-        },
-        error: (err) => console.error('Error loading payment methods:', err)
-      });
+  /** @description Payment methods of the form: the active ones possible with the chosen shipping, and the one the order has. */
+  get offeredPayments(): PaymentMethod[] {
+    const shipping = this.shippingMethods.find(method => method.id === Number(this.editingOrder?.shipping_method_id));
+    return this.paymentMethods.filter(method => method.id === Number(this.editingOrder?.payment_method_id) || (method.is_active && allowsPayment(shipping, method)));
   }
 
-  private loadShippingMethods(): void {
-    this.dataHandler.getCollection<ShippingMethod>('shop/shipping_methods?no_pagination=true')
-      .pipe(Core.takeUntil(this.destroy$))
-      .subscribe({
-        next: (data) => {
-          this.shippingMethods = data;
-          this.cd.markForCheck();
-        },
-        error: (err) => console.error('Error loading shipping methods:', err)
-      });
+  /** @description Shipping methods of the form: the active ones that deliver to the country of the order, and the one the order has. */
+  get offeredShippings(): ShippingMethod[] {
+    const country = this.editingOrder?.shipping_country;
+    return this.shippingMethods.filter(method => method.id === Number(this.editingOrder?.shipping_method_id)
+      || (method.is_active && (!country || !method.countries?.length || method.countries.includes(country))));
   }
 
-  private loadCoupons(): void {
-    this.dataHandler.getCollection<Coupon>('shop/coupons?no_pagination=true')
-      .pipe(Core.takeUntil(this.destroy$))
-      .subscribe({
-        next: (data) => {
-          this.coupons = data;
-          this.cd.markForCheck();
-        },
-        error: (err) => console.error('Error loading coupons:', err)
-      });
+  /** @description The filter offers the shipping and payment methods; a switched off one too - older orders have it. */
+  private offerMethodsInFilter(): void {
+    const options = (methods: { id: number; name: string }[]) => methods.map(method => ({ value: String(method.id), label: method.name }));
+    this.filterColumns = this.filterColumns.map(field => field.key === 'shipping_method_id' ? { ...field, options: options(this.shippingMethods) }
+      : field.key === 'payment_method_id' ? { ...field, options: options(this.paymentMethods) } : field);
+  }
+
+  /** @description Languages of the form: the ones customers can choose, and the one the order has. */
+  get offeredLanguages(): { code: string; name: string }[] {
+    const shown = this.languages.filter(language => language.active !== false || language.code === this.editingOrder?.lang);
+    return [{ code: 'cz', name: 'Čeština' }, ...shown.map(language => ({ code: language.code, name: language.name || language.code.toUpperCase() }))];
+  }
+
+  /** @description Name of the language of an order. */
+  languageName(code: string | undefined): string {
+    return [{ code: 'cz', name: 'Čeština' }, ...this.languages].find(language => language.code === code)?.name || (code ?? '').toUpperCase();
   }
 
   private updateFilterOptions(): void {
@@ -331,6 +372,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     if (paymentFilter) {
       paymentFilter.options = this.paymentStatusOptions;
     }
+    this.offerMethodsInFilter();
 
     this.cd.markForCheck();
   }
@@ -359,6 +401,8 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   showEmailTemplateModal = false;
   /** Labels of the order confirmation e-mail with the preview sample values. */
   emailTemplateRows: EmailTemplateRow[] = [];
+  /** Limits of ShopSiteSettingController. */
+  readonly emailTemplateLimits = { short: 150, text: 2000, label: 200, longLabel: 1500 };
   private readonly emailTemplateStatus = inject(EmailTemplateStatusService);
   /** Language the editor opens in (`?email-template=<lang>` - the window Jazyky), null = Czech. */
   emailTemplateLang: string | null = null;
@@ -382,11 +426,14 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       { key: 'label_subtotal', sample: '242.00 €' },
       { key: 'label_discount', sample: '−24.20 € (SAVE10)' },
       { key: 'label_shipping', sample: this.t('email_tpl_preview_shipping') },
+      { key: 'label_delivery_days', sample: '1–3' },
       { key: 'label_payment', sample: this.t('email_tpl_preview_payment') },
       { key: 'label_payment_fee', sample: '2.00 €' },
+      { key: 'label_rounding', sample: '−0.50 Kč' },
       { key: 'label_total', sample: '222.80 €' },
       { key: 'label_vat', sample: '38.67 €' },
       { key: 'label_delivery', sample: this.t('email_tpl_preview_address') },
+      { key: 'label_billing', sample: this.t('email_tpl_preview_billing') },
       { key: 'label_pickup_point', sample: 'Z-BOX Praha 1' },
       { key: 'label_contact', sample: this.t('email_tpl_preview_contact') },
       { key: 'label_company_ids', sample: '12345678 / CZ12345678' },
@@ -405,6 +452,10 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       { key: 'reminder_intro', sample: '', preview: false, multiline: true },
       { key: 'canceled_subject', sample: '', preview: false },
       { key: 'canceled_intro', sample: '', preview: false, multiline: true },
+      // The order after a change: another payment chosen by the buyer, an edit of the shop.
+      { key: 'updated_subject', sample: '', preview: false, section: 'email_tpl_section_updated' },
+      { key: 'updated_intro', sample: '', preview: false, multiline: true },
+      { key: 'label_amount_due', sample: '', preview: false },
       // Online withdrawal from the contract: the link of the confirmation and its own e-mail.
       { key: 'withdrawal_link', sample: '', preview: false, section: 'email_tpl_section_withdrawal' },
       { key: 'withdrawal_subject', sample: '', preview: false },
@@ -414,6 +465,60 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       { key: 'withdrawal_scope_all', sample: '', preview: false },
       { key: 'label_withdrawal_name', sample: '', preview: false },
       { key: 'label_withdrawal_sent_at', sample: '', preview: false },
+      // Course of the order (ShopOrderProgress) - edited here, not in this preview.
+      { key: 'paid_subject', sample: '', preview: false, section: 'email_tpl_section_progress' },
+      { key: 'paid_intro', sample: '', preview: false, multiline: true },
+      { key: 'shipped_subject', sample: '', preview: false },
+      { key: 'shipped_intro', sample: '', preview: false, multiline: true },
+      { key: 'shipped_part_subject', sample: '', preview: false },
+      { key: 'shipped_part_intro', sample: '', preview: false, multiline: true },
+      { key: 'label_parcel_goods', sample: '', preview: false },
+      { key: 'ready_subject', sample: '', preview: false },
+      { key: 'ready_intro', sample: '', preview: false, multiline: true },
+      { key: 'cancellation_subject', sample: '', preview: false },
+      { key: 'cancellation_intro', sample: '', preview: false, multiline: true },
+      { key: 'refunded_subject', sample: '', preview: false },
+      { key: 'refunded_intro', sample: '', preview: false, multiline: true },
+      { key: 'label_tracking', sample: '', preview: false },
+      { key: 'tracking_link', sample: '', preview: false },
+      { key: 'label_reason', sample: '', preview: false },
+      { key: 'label_refund', sample: '', preview: false },
+      { key: 'qr_text', sample: '', preview: false },
+      { key: 'qr_alt', sample: '', preview: false },
+      { key: 'order_page_link', sample: '', preview: false },
+      // Confirmations of a complaint - edited here, not in this preview.
+      { key: 'complaint_received_subject', sample: '', preview: false, section: 'email_tpl_section_complaint' },
+      { key: 'complaint_received_intro', sample: '', preview: false, multiline: true },
+      { key: 'complaint_resolved_subject', sample: '', preview: false },
+      { key: 'complaint_resolved_intro', sample: '', preview: false, multiline: true },
+      { key: 'label_complaint_number', sample: '', preview: false },
+      { key: 'label_complaint_received', sample: '', preview: false },
+      { key: 'label_complaint_description', sample: '', preview: false },
+      { key: 'label_complaint_demand', sample: '', preview: false },
+      { key: 'label_complaint_due', sample: '', preview: false },
+      { key: 'label_complaint_resolved', sample: '', preview: false },
+      { key: 'label_complaint_resolution', sample: '', preview: false },
+      { key: 'label_complaint_repair_days', sample: '', preview: false },
+      { key: 'label_complaint_statement', sample: '', preview: false },
+      { key: 'label_complaint_reason', sample: '', preview: false },
+      { key: 'complaint_repair', sample: '', preview: false },
+      { key: 'complaint_replacement', sample: '', preview: false },
+      { key: 'complaint_discount', sample: '', preview: false },
+      { key: 'complaint_refund', sample: '', preview: false },
+      { key: 'complaint_rejected', sample: '', preview: false },
+      // Model withdrawal form and the full terms at the end of the confirmation.
+      { key: 'form_heading', sample: '', preview: false, section: 'email_tpl_section_form' },
+      { key: 'form_note', sample: '', preview: false, multiline: true },
+      { key: 'form_addressee', sample: '', preview: false },
+      { key: 'form_statement', sample: '', preview: false, multiline: true },
+      { key: 'form_dates', sample: '', preview: false },
+      { key: 'form_name', sample: '', preview: false },
+      { key: 'form_address', sample: '', preview: false },
+      { key: 'form_date', sample: '', preview: false },
+      { key: 'form_signature', sample: '', preview: false, multiline: true },
+      { key: 'form_footnote', sample: '', preview: false },
+      { key: 'terms_full_heading', sample: '', preview: false },
+      { key: 'terms_effective', sample: '', preview: false },
     ];
     this.showEmailTemplateModal = true;
     this.cd.markForCheck();
@@ -461,7 +566,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   // ── Unpaid bank transfers (modal, B-04): days to the payment reminder / the cancellation ──
   showUnpaidModal = false;
   unpaidSaving = false;
-  unpaidDeadlines: UnpaidDeadlines = { unpaid_reminder_days: 3, unpaid_cancel_days: 7 };
+  unpaidDeadlines: UnpaidDeadlines = { unpaid_reminder_days: 3, unpaid_cancel_days: 7, unpaid_online_hours: 24, sent_unpaid_days_cod: 14, sent_unpaid_days: 7 };
 
   /** @description Loads the deadlines and opens their window. */
   openUnpaidSettings(): void {
@@ -482,13 +587,14 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   }
 
   /**
-   * @description Error of the deadlines as the API checks them ('' = fine): whole days 0-60, the
+   * @description Error of the deadlines as the API checks them ('' = fine): whole days 0-60, hours 0-168, the
    *   reminder before the cancellation when both are on.
    */
   unpaidDeadlinesError(): string {
-    const { unpaid_reminder_days: reminder, unpaid_cancel_days: cancel } = this.unpaidDeadlines;
+    const { unpaid_reminder_days: reminder, unpaid_cancel_days: cancel, unpaid_online_hours: hours } = this.unpaidDeadlines;
     const valid = (days: unknown) => Number.isInteger(days) && (days as number) >= 0 && (days as number) <= UNPAID_DAYS_MAX;
-    if (!valid(reminder) || !valid(cancel)) return this.t('unpaid_days_invalid');
+    if (![reminder, cancel, this.unpaidDeadlines.sent_unpaid_days_cod, this.unpaidDeadlines.sent_unpaid_days].every(valid)) return this.t('unpaid_days_invalid');
+    if (!Number.isInteger(hours) || hours < 0 || hours > UNPAID_HOURS_MAX) return this.t('unpaid_hours_invalid');
     return reminder > 0 && cancel > 0 && reminder >= cancel ? this.t('unpaid_reminder_after_cancel') : '';
   }
 
@@ -579,6 +685,16 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     return this.showDetailsModal || this.showOrderForm || this.isProcessing;
   }
 
+  /** @description A click on an order shows its overview with the steps; the form opens by the button Edit. */
+  protected override openRecordView(record: Order): void {
+    this.handleViewDetails(record);
+  }
+
+  /** @description Whether the admin may change orders. */
+  get canUpdate(): boolean {
+    return this.permissionService.hasPermission('shop-orders-update');
+  }
+
   /** @description Closes the detail / edit form of the order (Back, a deleted order). */
   protected override closeRecordView(): void {
     if (this.showOrderForm) this.closeOrderForm();
@@ -590,8 +706,13 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
    */
   override handleCreateFormOpened(): void {
     if (this.isProcessing) return;
-
+    this.sendConfirmation = false;
+    this.countRefund = true;
+    this.tellsChosen = null;
+    this.openedAmount = 0;
     this.couponValidation = { valid: true };
+    this.editedReturnable = false;
+    this.billingDiffers = false;
     this.vat = [];
     this.editingOrder = {
       email: '',
@@ -603,7 +724,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       dic: '',
 
       status: 'pending',
-      payment_status: 'unpaid',
+      payment_status: 'pending',
 
       shipping_address: '',
       shipping_city: '',
@@ -614,6 +735,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       shipping_method_id: 0,
       coupon_id: null,
       currency: this.currencies[0],
+      lang: '',
 
       total_amount: 0,
       shipping_amount: 0,
@@ -625,8 +747,9 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       notes: ''
     };
 
-    this.itemChoices = orderItemChoices(this.products, this.orderCurrency);
+    this.products.clear();
     this.showOrderForm = true;
+    this.openedState = this.orderState();
     this.cd.markForCheck();
   }
 
@@ -667,9 +790,15 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
           ico: contact?.ico || '',
           dic: contact?.dic || ''
         };
+        this.countRefund = true;
+        this.tellsChosen = null;
+        this.openedAmount = fullOrder.final_amount;
+        this.billingDiffers = !!fullOrder.billing_address;
+        this.editedReturnable = canReceiveReturn(fullOrder);
         this.vat = fullOrder.vat ?? [];
-        this.itemChoices = orderItemChoices(this.products, this.orderCurrency);
+        this.products.clear();
         this.showOrderForm = true;
+        this.openedState = this.orderState();
         this.recalculateTotals();
         this.cd.markForCheck();
       },
@@ -779,7 +908,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   /**
    * @description Persists order data to the backend via POST or PUT, handling deletion of individual items.
    */
-  saveOrder(): void {
+  saveOrder(confirmed = false): void {
     if (this.isProcessing || !this.editingOrder || !this.validateOrder()) return;
 
     this.isProcessing = true;
@@ -802,8 +931,11 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       shipping_city: this.editingOrder.shipping_city,
       shipping_postal_code: this.editingOrder.shipping_postal_code,
       shipping_country: this.editingOrder.shipping_country,
+      ...Object.fromEntries(BILLING_FIELDS.map(field => [field, this.billingDiffers ? this.editingOrder![field]?.trim() || null : null])),
       pickup_point: this.editingOrder.pickup_point?.trim() || null,
       notes: this.editingOrder.notes,
+      lang: this.editingOrder.lang || null,
+      tracking_number: this.editingOrder.tracking_number?.trim() || null,
       // items always exist here – validateOrder() refuses orders without items
       items: this.editingOrder.items!.filter(i => !i._delete).map(i => ({
         id: i.id || null,
@@ -819,17 +951,24 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
 
     let request;
     if (this.editingOrder.id) {
+      // Another admin (or the automatic cancellation) may have changed the order since it was opened.
+      payload.opened_at = this.editingOrder.updated_at;
       payload.delete_items = this.editingOrder.items!
         .filter(i => i._delete && i.id)
         .map(i => i.id!);
 
-      request = this.dataHandler.post(`${this.apiEndpoint}/${this.editingOrder.id}`, {
+      // Quietly: an unusual change of the states is a question, not an error.
+      request = this.dataHandler.postQuietly(`${this.apiEndpoint}/${this.editingOrder.id}`, {
         ...payload,
+        ...(confirmed ? { unusual_confirmed: true } : {}),
+        ...(this.coversRefund ? { count_refund: this.countRefund } : {}),
+        ...(this.tellsCustomer ? { send_confirmation: true } : {}),
         _method: 'PUT'
       });
     } else {
       delete payload.customer_id;
       payload.currency = this.orderCurrency; // an existing order keeps its currency
+      payload.send_confirmation = this.sendConfirmation;
       request = this.dataHandler.post(this.apiEndpoint, payload);
     }
 
@@ -866,7 +1005,11 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
         }
       },
       error: (err) => {
+        if (err.error?.error_code === 'SHOP_ORDER_UNUSUAL') { void this.confirmUnusual(err.error.changes, err.error.amount_due ?? 0); return; }
+        if (this.editingOrder?.id) this.dataHandler.reportError(err);
         console.error('Backend validation error:', err.error);
+        // The data handler has shown the text of this refusal already.
+        if (err.error?.error_code === 'SHOP_ORDER_CHANGED') return;
         const message = err.error?.error_code === 'SHOP_OUT_OF_STOCK'
           ? this.t('stock_error_message').replace('{item}', err.error.item).replace('{available}', String(err.error.available))
           : err.error?.message || this.t('save_order_failed_message');
@@ -875,32 +1018,37 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     });
   }
 
-  /** @description Value of the product select of a line (the product or its variant, '' = none). */
-  itemKey(item: OrderItem): string {
-    return orderItemKey(item);
+  /**
+   * @description Asks about an unusual change of the states and saves the order again when it is meant.
+   * @param changes What is unusual (OrderProgress::unusual() of the API).
+   * @param due Difference between the new price and what was paid (`paid_amount`).
+   */
+  private async confirmUnusual(changes: string[], due: number): Promise<void> {
+    const message = changes.map(change => this.t(change === 'paid_amount' ? `unusual_paid_amount_${due > 0 ? 'more' : 'less'}` : `unusual_${change}`)
+      .replace('{amount}', this.formatCurrency(Math.abs(due)))).join('\n');
+    if (await this.confirmDialog.open(this.t('unusual_title'), message, { confirm: this.t('unusual_confirm') })) this.saveOrder(true);
   }
 
-  /**
-   * @description Choices of the product select of a line: the offered ones, plus the stored product
-   *   of the line when it is no longer offered (deleted, or it got variants since).
-   * @param item Line of the order.
-   */
-  choicesOf(item: OrderItem): OrderItemChoice[] {
-    const key = orderItemKey(item);
-    if (!key || this.itemChoices.some(choice => choice.key === key)) return this.itemChoices;
-    const label = [item.product_name, item.variant_name].filter(Boolean).join(' - ');
-    return [{ key, label, product_id: item.product_id, product_variant_id: item.product_variant_id ?? null, product_name: item.product_name,
-      variant_name: item.variant_name ?? '', unit_price: item.unit_price, vat_rate: item.vat_rate }, ...this.itemChoices];
+  /** @description Goods of the picker for a typed text: a product with variants is chosen by its variant. */
+  readonly searchGoods = (text: string): Observable<OrderItemChoice[]> =>
+    this.dataHandler.getInBackground<Product[]>(`shop/orders/goods?search=${encodeURIComponent(text)}`).pipe(map(products => {
+      products.forEach(product => this.products.set(product.id, product));
+      return orderItemChoices(products, this.orderCurrency).map(choice => ({
+        ...choice, note: choice.unpriced ? this.t('no_price_in').replace('{currency}', this.orderCurrency) : this.formatCurrency(choice.unit_price),
+      }));
+    }));
+
+  /** @description Goods of a line, '' = not chosen yet. A stored line shows its goods also when they are no longer sold. */
+  goodsOf(item: OrderItem): string {
+    return orderItemKey(item) ? [item.product_name, item.variant_name].filter(Boolean).join(' - ') : '';
   }
 
   /**
    * @description Fills a new line from the chosen product or variant: name, price with VAT, VAT rate.
    * @param item Line of the order.
-   * @param key Key of the choice ('' = nothing chosen, the line stays).
+   * @param choice Chosen goods.
    */
-  onItemSelected(item: OrderItem, key: string): void {
-    const choice = this.itemChoices.find(c => c.key === key);
-    if (!choice) return;
+  onItemSelected(item: OrderItem, choice: OrderItemChoice): void {
     item.product_id = choice.product_id;
     item.product_variant_id = choice.product_variant_id ?? undefined;
     item.product_name = choice.product_name;
@@ -923,7 +1071,18 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     return this.vat.reduce((sum, row) => sum + row.base, 0);
   }
 
-  /** @description Whether the chosen shipping method needs a pickup point (or the order has one). */
+  /** @description Whether the order needs an address: goods picked up in the shop do not, only a company has one for its document. */
+  needsAddress(): boolean {
+    const method = this.shippingMethods.find(m => m.id === Number(this.editingOrder?.shipping_method_id));
+    return !!this.editingOrder?.ico || method?.shipping_type !== 'store';
+  }
+
+  /** @description Turns the other address of the document on and off; it starts in the country of the delivery. */
+  toggleBilling(): void {
+    if (this.editingOrder && this.billingDiffers) this.editingOrder.billing_country ||= this.editingOrder.shipping_country || 'CZ';
+  }
+
+  /** @description Whether the form shows the pickup point of the carrier. */
   hasPickupPoint(): boolean {
     const method = this.shippingMethods.find(m => m.id === Number(this.editingOrder?.shipping_method_id));
     return !!method?.requires_pickup_point || !!this.editingOrder?.pickup_point;
@@ -996,17 +1155,246 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       this.alertDialogService.open(this.t('validation_title'), this.t('validation_item_incomplete'), 'warning');
       return false;
     }
-    if (!this.editingOrder.shipping_address || !this.editingOrder.shipping_city || !this.editingOrder.shipping_postal_code) {
+    if (this.needsAddress() && (!this.editingOrder.shipping_address || !this.editingOrder.shipping_city || !this.editingOrder.shipping_postal_code)) {
       this.alertDialogService.open(this.t('validation_title'), this.t('validation_address_required'), 'warning');
       return false;
     }
+    if (this.billingDiffers && BILLING_FIELDS.some(field => !this.editingOrder![field]?.trim())) {
+      this.alertDialogService.open(this.t('validation_title'), this.t('validation_billing_required'), 'warning');
+      return false;
+    }
     return true;
+  }
+
+  /** The form as it was opened. */
+  private openedState = '';
+
+  /** @description The entered values; the amounts are calculated by the API. */
+  private orderState(): string {
+    return formState([this.editingOrder, this.billingDiffers, this.sendConfirmation], CALCULATED);
+  }
+
+  /** @description Closes the form when nothing was entered, or after a question. */
+  async askCloseOrderForm(): Promise<void> {
+    if (!this.isProcessing && await mayDiscard(this.orderState() !== this.openedState, this.confirmDialog, this.i18n)) this.closeOrderForm();
   }
 
   closeOrderForm(): void {
     this.showOrderForm = false;
     this.editingOrder = null;
     this.cd.markForCheck();
+  }
+
+  /** Choice of the admin about the e-mail with the changed order, null = by the price. */
+  private tellsChosen: boolean | null = null;
+
+  /** @description Whether the customer gets the stored order after it is saved: by itself when its price has changed. */
+  get tellsCustomer(): boolean {
+    const order = this.editingOrder;
+    return !!order?.id && (this.tellsChosen ?? Math.round(order.final_amount * 100) !== Math.round(this.openedAmount * 100));
+  }
+
+  set tellsCustomer(tells: boolean) {
+    this.tellsChosen = tells;
+  }
+
+  /** @description Whether the price goes down on an order some money of which was returned before - the form asks if it belongs together. */
+  get coversRefund(): boolean {
+    const order = this.editingOrder;
+    return !!order?.id && (order.refund_beyond_price ?? 0) > 0 && Math.round(order.final_amount * 100) < Math.round(this.openedAmount * 100);
+  }
+
+  /**
+   * @description A paid or sent order goes to the trash only after a question of its own; the others as every record.
+   * @param action Action of the record popup.
+   */
+  override onRecordAction(action: string): void {
+    const order = this.selectedOrderForDetail ?? this.editingOrder;
+    if (action === 'delete' && order?.must_be_kept) { void this.deleteKept(order); return; }
+    super.onRecordAction(action);
+  }
+
+  /** @description Says what happens to a paid or sent order in the trash and moves it there. */
+  private async deleteKept(order: Order): Promise<void> {
+    const agreed = await this.confirmDialog.open(this.t('delete_kept_title'), this.t('delete_kept_message'), { confirm: this.t('delete_kept_confirm') });
+    if (!agreed) return;
+    this.dataHandler.delete(`${this.apiEndpoint}/${order.id}?confirmed=1`).pipe(Core.takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.closeRecordView();
+        this.refreshData();
+        this.alertDialogService.open(this.i18n.getValue('shared.success'), this.t('delete_kept_done'), 'success');
+      },
+      error: () => undefined,
+    });
+  }
+
+  /**
+   * @description Whether the edited order was sent and is being canceled / returned: its pieces do not come back by
+   *   the state itself, the form says so.
+   */
+  get needsReturn(): boolean {
+    return this.editedReturnable && ['canceled', 'returned'].includes(this.editingOrder?.status ?? '');
+  }
+
+  /** @description Opens the window of a return of goods. */
+  openReturn(order: Order): void {
+    this.returnOrderId = order.id ?? null;
+    this.cd.markForCheck();
+  }
+
+  /** @description Closes the window of a return; after a received one also the order, whose data changed. */
+  closeReturn(received: boolean): void {
+    this.returnOrderId = null;
+    if (received) {
+      if (this.showOrderForm) this.closeOrderForm();
+      if (this.showDetailsModal) this.closeDetailsModal();
+      this.refreshData();
+    }
+    this.cd.markForCheck();
+  }
+
+  // ── Steps of an order (OrderStepModalComponent) ──
+  /** Step whose window is open (the order is the one of the detail). */
+  step: string | null = null;
+
+  /** Parcel whose window is open. */
+  editedParcel: OrderShipment | null = null;
+
+  /** @description Goods of a parcel ("2 × Mug – Red, 1 × Book"). */
+  parcelGoods(order: Order, parcel: OrderShipment): string {
+    return parcel.items.map(line => {
+      const item = order.items.find(row => row.id === line.order_item_id);
+      return `${line.quantity} × ${[item?.product_name, item?.variant_name].filter(Boolean).join(' – ')}`;
+    }).join(', ');
+  }
+
+  /** @description Text of the button of a step. */
+  stepLabel(step: string, order: Order): string {
+    return this.t(`step_${orderStepKey(step, order)}`);
+  }
+
+  /** @description The step that moves the order on - its button is the main one (money and cancellation never are). */
+  mainStep(order: Order): string | null {
+    const steps = order.steps ?? [];
+    // Whatever is not paid at the handover is paid first.
+    if (steps.includes('pay') && !order.paid_at_handover) return 'pay';
+    return ['deliver', 'ship', 'process', 'confirm'].reverse().find(step => steps.includes(step)) ?? null;
+  }
+
+  /** Online payment whose money is being returned. */
+  refunding: OrderPayment | null = null;
+  /** Offered amount of the refund, null = all that is left. */
+  refundAmount: number | null = null;
+
+  /** @description Whether the user may return the money of online payments. */
+  get canRefund(): boolean {
+    return this.permissionService.hasPermission('shop-payments-refund');
+  }
+
+  /** @description The online payment the step "money returned" is about; a duplicate one has its own button. */
+  refundableOf(order: Order): OrderPayment | null {
+    return order.payments?.find(payment => payment.refundable > 0 && payment.problem !== 'duplicate') ?? null;
+  }
+
+  /** @description Payment whose part goes back through the gateway because the new price of the order is lower, null = returned by hand. */
+  differencePayment(order: Order): OrderPayment | null {
+    const payment = this.refundableOf(order);
+    const owed = -(order.amount_due ?? 0);
+    return payment && owed > 0 && payment.refundable >= owed ? payment : null;
+  }
+
+  /** @description Steps offered to the user: the money of an online payment is returned only by those who may. */
+  stepsOf(order: Order): string[] {
+    return (order.steps ?? []).filter(step => this.canRefund || (step === 'refund' ? !this.refundableOf(order) : step !== 'settle' || !this.differencePayment(order)));
+  }
+
+  /** @description Opens the window of a refund; `amount` = the offered one (all of it without it). */
+  openRefund(payment: OrderPayment, amount: number | null = null): void {
+    this.refunding = payment;
+    this.refundAmount = amount;
+    this.cd.markForCheck();
+  }
+
+  /** @description Opens the window of a step; the money of an online payment goes back through the gateway. */
+  openStep(step: string): void {
+    const order = this.selectedOrderForDetail;
+    const payment = order && step === 'refund' ? this.refundableOf(order) : null;
+    if (payment) { this.openRefund(payment); return; }
+    const difference = order && step === 'settle' ? this.differencePayment(order) : null;
+    if (difference) { this.openRefund(difference, -order!.amount_due!); return; }
+    this.step = step;
+    this.cd.markForCheck();
+  }
+
+  /** @description Name of a line as the customer sees it in the language of the order. */
+  buyerNameOf(item: OrderItem): string {
+    return [item.buyer_product_name ?? item.product_name, item.buyer_variant_name ?? item.variant_name].filter(Boolean).join(' – ');
+  }
+
+  /** @description Goods the customer has (or had) can be complained about. */
+  offersComplaint(order: Order): boolean {
+    return ['shipped', 'delivered'].includes(order.status) || !!order.partly_sent;
+  }
+
+  /** @description Numbers of the complaints of an order. */
+  complaintNumbers(order: Order): string {
+    return (order.complaints ?? []).map(complaint => complaint.number).join(', ');
+  }
+
+  /** @description Closes the window of a new complaint; the detail then lists it. */
+  complaintDone(complaint: Complaint | null): void {
+    if (complaint && this.selectedOrderForDetail) {
+      const order = this.selectedOrderForDetail;
+      this.selectedOrderForDetail = { ...order, complaints: [...(order.complaints ?? []), complaint] };
+    }
+    this.complaintOrder = null;
+    this.cd.markForCheck();
+  }
+
+  /** @description Actions for the selected orders: the packing for everyone, a step only for who may change them. */
+  get bulkActions(): { action: string; label: string }[] {
+    return this.permissionService.hasPermission('shop-orders-update') ? this.bulkMenu : this.packMenu;
+  }
+
+  /** @description Opens the window of an action for the selected orders. */
+  openBulk(event: { action: string; ids: number[] }): void {
+    if (event.action === 'pack') this.packIds = event.ids; else this.bulkIds = event.ids;
+    this.cd.markForCheck();
+  }
+
+  /** @description Prints the packing slip of an order: goods that wait, or everything when all of it has left. */
+  printSlip(order: Order): void {
+    this.dataHandler.post<PackingData>(PACKING_URL, { ids: [order.id!] }).subscribe(data =>
+      data.orders.forEach(packed => printTable(packingSlip(packed, data.company, this.i18n.getDateLocale()))));
+  }
+
+  /** @description Closes the window of a step for more orders; `changed` = the list is loaded again. */
+  bulkDone(changed: boolean): void {
+    this.bulkIds = null;
+    if (changed) this.refreshData();
+    this.cd.markForCheck();
+  }
+
+  /** @description Closes the window of a step; after a done one the detail shows the changed order. */
+  stepDone(order: Order | null): void {
+    this.step = null;
+    this.refunding = null;
+    this.editedParcel = null;
+    if (order) {
+      this.selectedOrderForDetail = order;
+      this.refreshData();
+    }
+    this.cd.markForCheck();
+  }
+
+  /** @description Name of a state on the way of the order; goods for the pickup in the store are ready, not sent. */
+  timelineLabel(status: string, order: Order): string {
+    return status === 'shipped' && order.store_pickup ? this.t('status_ready') : this.getStatusLabel(status);
+  }
+
+  /** @description Payment states of the form: "unpaid" means a canceled order, it is offered only where it is stored. */
+  get paymentChoices(): { value: string; label: string }[] {
+    return this.paymentStatusOptions.filter(option => option.value !== 'unpaid' || this.editingOrder?.payment_status === 'unpaid');
   }
 
   /** @description Currency of the edited / shown order. */
@@ -1018,9 +1406,9 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
    * @description Another currency of a new order: its goods get their prices in it.
    */
   onCurrencyChange(): void {
-    this.itemChoices = orderItemChoices(this.products, this.orderCurrency);
     for (const item of this.editingOrder?.items ?? []) {
-      const choice = this.itemChoices.find(c => c.key === orderItemKey(item));
+      const product = this.products.get(Number(item.product_id));
+      const choice = product && orderItemChoices([product], this.orderCurrency).find(c => c.key === orderItemKey(item));
       if (!choice) continue;
       item.unit_price = choice.unit_price;
       item.total_price = item.quantity * item.unit_price;
@@ -1070,7 +1458,13 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
    * @returns The row with `status_label` / `payment_status_label` of the admin language.
    */
   protected override mapListRow(row: any): any {
-    return { ...row, status_label: this.getStatusLabel(row.status), payment_status_label: this.getPaymentStatusLabel(row.payment_status) };
+    const due = Number(row.amount_due ?? 0);
+    return {
+      ...row, status_label: row.partly_sent ? this.t('status_partly_sent') : this.getStatusLabel(row.status),
+      // A paid order with a difference to settle must not look finished.
+      payment_status_label: due ? this.t(due > 0 ? 'payment_due_more' : 'payment_due_less') : row.pays_on_handover ? this.t('payment_on_handover') : this.getPaymentStatusLabel(row.payment_status),
+      payment_tone: due ? 'due' : row.pays_on_handover ? 'cod' : row.payment_status,
+    };
   }
 
   /**

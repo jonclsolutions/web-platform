@@ -19,6 +19,7 @@ import { Subject, of, throwError, config as rxjsConfig } from 'rxjs';
 
 import { BaseDataComponent } from './base-data.component';
 import { AdminTestContext, createAdminTestContext, paginated } from '../../../../testing/admin-test-helpers';
+import { FormRefusalService } from '../../../core/services/form-refusal.service';
 
 interface Row { id?: number; deleted_at?: string | null; name?: string; }
 
@@ -447,11 +448,11 @@ describe('BaseDataComponent', () => {
     });
 
     /**
-     * @description A failed save still closes the form but shows no success alert and does not reload.
+     * @description A refused save keeps the form open, shows no success alert and does not reload.
      * @input  DataHandler.post fails; handleFormSubmitted({ name: 'x' })
-     * @output showCreateForm = false; alert not called; refreshData() not called
+     * @output showCreateForm = true; the form is told (FormRefusalService); alert not called; refreshData() not called
      */
-    it('handleFormSubmitted() closes the form without success alert on error', async () => {
+    it('handleFormSubmitted() keeps the form open on error', async () => {
       // the page has no error callback (DataHandler shows the error itself) – silence rxjs' unhandled-error report
       const previous = rxjsConfig.onUnhandledError;
       rxjsConfig.onUnhandledError = () => {};
@@ -463,9 +464,31 @@ describe('BaseDataComponent', () => {
       } finally {
         rxjsConfig.onUnhandledError = previous;
       }
-      expect(component.showCreateForm).toBeFalse();
+      expect(component.showCreateForm).toBeTrue();
       expect(ctx.alert.open).not.toHaveBeenCalled();
       expect(component.refreshCalls).toBe(0);
+    });
+
+    /**
+     * @description The version the form was opened with goes with the save; when somebody else changed the record, the list loads again.
+     * @input  opened { id: 7, edit_version: 'v1' }; put ok; put 409 RECORD_CHANGED; a save of another row; a form with a file
+     * @output the row + edit_version 'v1'; one more refreshData(), the form open and told; no version; version in the FormData
+     */
+    it('handleFormSubmitted() sends the opened version', () => {
+      const refused: unknown[] = [];
+      TestBed.inject(FormRefusalService).refused$.subscribe(error => refused.push(error));
+      component.handleEditFormOpened({ id: 7, name: 'x', edit_version: 'v1' });
+      const changed = { error: { error_code: 'RECORD_CHANGED' } };
+      (ctx.dataHandler as any).put.and.returnValue(throwError(() => changed));
+      component.updateData(7, { id: 7, name: 'y' } as any).pipe((component as any).closesFormWhenSaved()).subscribe({ error: () => undefined });
+      expect(ctx.dataHandler.put).toHaveBeenCalledWith('core/things/7', { id: 7, name: 'y', edit_version: 'v1' });
+      expect([component.showCreateForm, component.refreshCalls, refused]).toEqual([true, 1, [changed]]);
+      (ctx.dataHandler as any).put.and.returnValue(of({}));
+      component.updateData(8, { id: 8 } as any).subscribe();
+      expect(ctx.dataHandler.put).toHaveBeenCalledWith('core/things/8', { id: 8 });
+      const form = new FormData();
+      component.updateData(7, form as any).subscribe();
+      expect(form.get('edit_version')).toBe('v1');
     });
 
     /**

@@ -31,7 +31,7 @@ class ProductTest extends TestCase
     use ShopFixtures;
 
     /** @var string[] All product permissions. */
-    private const ALL = ['shop-products-view', 'shop-products-create', 'shop-products-update', 'shop-products-delete'];
+    private const ALL = ['shop-products-view', 'shop-products-create', 'shop-products-update', 'shop-products-delete', 'shop-delete-permanently'];
 
     /**
      * @description Fake product image disk.
@@ -65,7 +65,7 @@ class ProductTest extends TestCase
         $this->signIn($this->user());
         $this->getJson('/api/shop/products')->assertStatus(403);
 
-        $this->signIn($this->userWith(['shop-products-view']));
+        $this->signIn($this->userWith(['shop-products-view', 'shop-costs-view']));
         $x = $this->category(['name' => 'X']);
         $supplier = $this->supplier();
         $a = $this->product(['name' => 'Lamp', 'category_id' => $x->id, 'supplier_id' => $supplier->id, 'is_featured' => true, 'stock_quantity' => 2, 'sku' => 'L-1']);
@@ -145,7 +145,9 @@ class ProductTest extends TestCase
         $this->postJson('/api/shop/products', $this->payload(['name' => 'Other', 'is_active' => true]))->assertStatus(422)
             ->assertJsonPath('errors.is_active.0', 'Product cannot be set as active without an assigned category.');
         $this->postJson('/api/shop/products', [])->assertStatus(422)->assertJsonValidationErrors(['name', 'prices']);
-        $this->postJson('/api/shop/products', $this->payload())->assertStatus(422)->assertJsonValidationErrors(['slug']);
+        // The same name gets the next address; a typed one that is taken is refused.
+        $this->postJson('/api/shop/products', $this->payload())->assertCreated()->assertJsonPath('data.slug', 'desk-lamp-2');
+        $this->postJson('/api/shop/products', $this->payload(['slug' => 'Desk Lamp']))->assertStatus(422)->assertJsonValidationErrors(['slug']);
 
         $this->failOn('shop_products', 'INSERT');
         $this->postJson('/api/shop/products', $this->payload(['name' => 'Boom']))->assertStatus(500)->assertExactJson(['message' => 'Product creation failed.']);
@@ -224,19 +226,20 @@ class ProductTest extends TestCase
         $this->assertSame(9, $q->fresh()->stock_quantity);
         $this->assertSame(1, ShopProductVariant::where('variant_name', 'N')->count());
         $this->assertSame(1, ShopProductImage::where('variant_id', $v1->id)->count());
-        Storage::disk('public')->assertMissing('products/v2.jpg');
-        $this->assertSame(0, ShopProductImage::where('variant_id', $v2->id)->count());
+        // A deleted variant can be restored, so its image stays.
+        Storage::disk('public')->assertExists('products/v2.jpg');
+        $this->assertSame(1, ShopProductImage::where('variant_id', $v2->id)->count());
     }
 
     /**
-     * @description SECURITY: a stored product / variant image gets the extension of its real
-     *   content, never the one of the client's file name (the public disk is served from the
-     *   application's origin, a `.html` / `.js` file there would run as a page / script); a
+     * @description SECURITY: a stored product / variant image is written anew as WebP, never under
+     *   the client's file name (the public disk is served from the application's origin, a
+     *   `.html` / `.js` file there would run as a page / script); a
      *   variant "image" that is not an image is refused - on create and on edit.
      * @input POST product, images [photo.html (PNG), x.js (WebP that is valid JavaScript)];
      *        POST product with variant image v.html (HTML); PUT the first product with a variant
      *        image v.js (JavaScript).
-     * @output 201, the two files stored as *.png and *.webp; 422 variants.0.images.0.file twice,
+     * @output 422 and nothing stored; the PNG alone 201 as *.webp; 422 variants.0.images.0.file twice,
      *   nothing more stored.
      */
     public function test_stored_images_get_the_extension_of_their_content(): void
@@ -245,16 +248,17 @@ class ProductTest extends TestCase
         $samples = $this->polyglotSamples();
         $variantPrice = ['vat_rate' => 21, 'price_eur_without_vat' => 50, 'price_eur_with_vat' => 60.5];
 
-        $id = $this->post('/api/shop/products', $this->payload(['images' => [
+        // Only looks like a WebP: nothing of the product is saved.
+        $this->post('/api/shop/products', $this->payload(['images' => [
             ['file' => $this->contentUpload('photo.html', $samples['png'])],
             ['file' => $this->contentUpload('x.js', $samples['webp_js'])],
-        ]]), ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+        ]]), ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors(['images.1.file'])->assertJsonPath('error_code', 'MEDIA_FILE_TYPE');
+        $this->assertSame([0, []], [ShopProduct::count(), Storage::disk('public')->allFiles('products')]);
 
-        $paths = ShopProductImage::orderBy('id')->pluck('image_path')->all();
-        $this->assertCount(2, $paths);
-        $this->assertStringEndsWith('.png', $paths[0]);
-        $this->assertStringEndsWith('.webp', $paths[1]);
-        Storage::disk('public')->assertExists('products/' . $paths[0]);
+        $id = $this->post('/api/shop/products', $this->payload(['images' => [['file' => $this->contentUpload('photo.html', $samples['png'])]]]), ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+        $path = ShopProductImage::value('image_path');
+        $this->assertStringEndsWith('.webp', $path);
+        $this->assertStringStartsWith('RIFF', Storage::disk('public')->get('products/' . $path));
 
         $this->post('/api/shop/products', $this->payload(['name' => 'Other', 'variants' => [[
             'variant_name' => 'M', 'prices' => $variantPrice,
@@ -266,8 +270,8 @@ class ProductTest extends TestCase
             'images' => [['file' => $this->contentUpload('v.js', 'alert(document.domain)')]],
         ]]]), ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors(['variants.0.images.0.file']);
 
-        $this->assertSame(2, ShopProductImage::count());
-        $this->assertCount(2, Storage::disk('public')->allFiles('products'));
+        $this->assertSame(1, ShopProductImage::count());
+        $this->assertCount(1, Storage::disk('public')->allFiles('products'));
     }
 
     /**
@@ -354,7 +358,7 @@ class ProductTest extends TestCase
         $variant = ['prices' => ['vat_rate' => 21, 'price_eur_without_vat' => 1, 'price_eur_with_vat' => 1.21]];
 
         $this->post("/api/shop/products/{$p->id}", $this->payload([
-            '_method' => 'PUT', 'name' => 'P', 'category_id' => $p->category_id,
+            '_method' => 'PUT', 'name' => 'P', 'category_id' => $p->category_id, 'split_confirmed' => '1',
             'images' => [
                 ['id' => $i1->id, 'alt_text' => 'Front', 'sort_order' => 1, 'is_primary' => '0'],
                 ['id' => $i2->id, 'sort_order' => 0, 'is_primary' => '1'],
@@ -428,6 +432,10 @@ class ProductTest extends TestCase
         $this->patchJson("/api/shop/products/{$product->id}/category", ['category_id' => $y->id, 'category_ids' => [$x->id]])->assertOk()
             ->assertJsonPath('data.category_id', $y->id)->assertJsonCount(2, 'data.categories');
         $this->assertShopLog('update', 'Quick update of product categories');
+        // The main category stays when it is not told, and moves only when the product leaves it.
+        $this->patchJson("/api/shop/products/{$product->id}/category", ['category_ids' => [$x->id, $y->id]])->assertOk()->assertJsonPath('data.category_id', $y->id);
+        $this->assertSame(1, (int) $product->categories()->find($y->id)->pivot->is_primary);
+        $this->patchJson("/api/shop/products/{$product->id}/category", ['category_ids' => [$x->id]])->assertOk()->assertJsonPath('data.category_id', $x->id);
         $this->patchJson("/api/shop/products/{$product->id}/category", ['category_ids' => []])->assertOk()
             ->assertJsonPath('data.categories', [])->assertJsonPath('data.category_id', null)->assertJsonPath('data.is_active', false);
         $this->patchJson("/api/shop/products/{$product->id}/category", ['category_ids' => [999]])->assertStatus(422);
@@ -442,8 +450,8 @@ class ProductTest extends TestCase
      *   was ordered cannot be removed permanently (order items keep it), restore, empty trash,
      *   404s, database errors.
      * @input A (image, variant with image); B ordered; C; actions in sequence; failing writes.
-     * @output A soft then gone with its files / rows; B 500 "Product deletion failed." (still there);
-     *   C restored; trash emptied (Count: …); 404s; 500s.
+     * @output A soft then gone with its files / rows; B 422 SHOP_PRODUCT_SOLD (still there with its price, kept by emptying the
+     *   trash); C restored; trash emptied (Count: …); 404s; 500.
      */
     public function test_delete_restore_and_trash(): void
     {
@@ -458,15 +466,16 @@ class ProductTest extends TestCase
 
         $this->deleteJson("/api/shop/products/{$a->id}")->assertNoContent();
         $this->assertSoftDeleted($a);
-        $this->deleteJson("/api/shop/products/{$a->id}?force_delete=true")->assertNoContent();
+        $this->permanently("/api/shop/products/{$a->id}?force_delete=true")->assertNoContent();
         $this->assertNull(ShopProduct::withTrashed()->find($a->id));
         $this->assertSame(0, ShopProductVariant::withTrashed()->where('product_id', $a->id)->count() + ShopProductPrice::where('product_id', $a->id)->count());
         Storage::disk('public')->assertMissing('products/a.jpg');
         Storage::disk('public')->assertMissing('products/av.jpg');
         $this->assertShopLog('hard_delete', "Deleted product ID: {$a->id}");
 
-        $this->deleteJson("/api/shop/products/{$b->id}?force_delete=true")->assertStatus(500)->assertExactJson(['message' => 'Product deletion failed.']);
+        $this->permanently("/api/shop/products/{$b->id}?force_delete=true")->assertStatus(422)->assertJsonPath('error_code', 'SHOP_PRODUCT_SOLD');
         $this->assertNotNull(ShopProduct::withTrashed()->find($b->id));
+        $this->assertSame(1, $b->prices()->count());
         $this->deleteJson('/api/shop/products/999')->assertStatus(404);
 
         $c->delete();
@@ -479,15 +488,81 @@ class ProductTest extends TestCase
         $dv = $this->variant($d);
         $this->image($d, 'dv.jpg', ['variant_id' => $dv->id]);
         $d->delete();
-        $this->deleteJson('/api/shop/products/force-delete-all')->assertNoContent();
+        $this->permanently('/api/shop/products/force-delete-all')->assertNoContent();
         Storage::disk('public')->assertMissing('products/d.jpg');
         Storage::disk('public')->assertMissing('products/dv.jpg');
         $this->assertShopLog('force_delete_all', 'Count: 1');
 
         $b->delete();
-        $this->deleteJson('/api/shop/products/force-delete-all')->assertStatus(500)->assertExactJson(['message' => 'Emptying trash failed.']);
+        $this->permanently('/api/shop/products/force-delete-all')->assertOk()->assertJsonPath('data', ['deleted_count' => 0, 'skipped_count' => 1]);
         $this->failOn('shop_products', 'UPDATE');
         $this->postJson("/api/shop/products/{$b->id}/restore")->assertStatus(500)->assertJson(['message' => 'Product restore failed.']);
+    }
+
+    /**
+     * @description The address of a product is readable, does not change by itself and the price without VAT belongs to the price with it.
+     * @input "Káva 250 g" twice with a wrong price without VAT; edits without an address, with an empty one, with a typed one; an older address
+     *   with an underscore saved again.
+     * @output kava-250-g, kava-250-g-2; 50 / 1.12; unchanged; from the new name; cleaned; the older one kept.
+     */
+    public function test_address_and_price_without_vat(): void
+    {
+        $this->signIn($this->userWith(self::ALL));
+        $coffee = $this->payload(['name' => 'Káva 250 g', 'prices' => ['vat_rate' => 12, 'price_eur_with_vat' => 50, 'price_eur_without_vat' => 50]]);
+        $id = $this->postJson('/api/shop/products', $coffee)->assertCreated()->assertJsonPath('data.slug', 'kava-250-g')->json('data.id');
+        $this->assertSame(44.64, (float) ShopProduct::find($id)->prices->price_eur_without_vat);
+        $this->postJson('/api/shop/products', $coffee)->assertCreated()->assertJsonPath('data.slug', 'kava-250-g-2');
+
+        $save = fn (array $data) => $this->putJson("/api/shop/products/{$id}", array_merge($this->payload(['name' => 'Čaj']), $data))->assertOk()->json('data.slug');
+        $this->assertSame('kava-250-g', $save([]));
+        $this->assertSame('caj', $save(['slug' => '']));
+        $this->assertSame('zeleny-caj', $save(['slug' => 'Zelený čaj']));
+        ShopProduct::whereKey($id)->update(['slug' => 'stary_caj']);
+        $this->assertSame('stary_caj', $save(['slug' => 'stary_caj']));
+    }
+
+    /**
+     * @description A deleted variant comes back with its price, image and pieces.
+     * @input Product with S (2 pcs, price 60.5, image) and M (3 pcs); S deleted by an edit; restored; once more; a variant of another product.
+     * @output Stock 3 and S among the deleted ones; then 5 with the price and the image; 404 ×2; 403 without the permission.
+     */
+    public function test_restore_a_variant(): void
+    {
+        $this->signIn($this->userWith(self::ALL));
+        $p = $this->product();
+        $s = $this->variant($p, ['variant_name' => 'S', 'stock_quantity' => 2], ['price_eur_with_vat' => 60.5]);
+        $this->variant($p, ['variant_name' => 'M', 'stock_quantity' => 3]);
+        $this->image($p, 's.jpg', ['variant_id' => $s->id]);
+        $foreign = $this->variant($this->product());
+        $foreign->delete();
+
+        $this->putJson("/api/shop/products/{$p->id}", $this->payload(['delete_variants' => [$s->id]]))->assertOk()->assertJsonPath('data.stock_quantity', 3);
+        $this->getJson("/api/shop/products/{$p->id}")->assertOk()->assertJsonPath('data.deleted_variants.0.variant_name', 'S')->assertJsonCount(1, 'data.variants');
+        $this->postJson("/api/shop/products/{$p->id}/variants/{$s->id}/restore")->assertOk()
+            ->assertJsonPath('data.prices.price_eur_with_vat', 60.5)->assertJsonPath('data.images.0.image_path', 's.jpg');
+        $this->assertSame(5, $p->fresh()->stock_quantity);
+        Storage::disk('public')->assertExists('products/s.jpg');
+        $this->postJson("/api/shop/products/{$p->id}/variants/{$s->id}/restore")->assertNotFound();
+        $this->postJson("/api/shop/products/{$p->id}/variants/{$foreign->id}/restore")->assertNotFound();
+        $this->signIn($this->userWith(['shop-products-view']));
+        $this->postJson("/api/shop/products/{$p->id}/variants/{$s->id}/restore")->assertForbidden();
+    }
+
+    /**
+     * @description A failed save changes nothing, not even the files.
+     * @input An edit that replaces the image a.jpg, deletes b.jpg and fails in the database.
+     * @output 500; both files there, no new one.
+     */
+    public function test_failed_save_keeps_the_files(): void
+    {
+        $this->signIn($this->userWith(self::ALL));
+        $p = $this->product();
+        [$a, $b] = [$this->image($p, 'a.jpg'), $this->image($p, 'b.jpg')];
+        $this->failOn('shop_logs', 'INSERT');
+        $this->failOn('shop_product_images', 'UPDATE');
+        $this->post("/api/shop/products/{$p->id}", $this->payload(['_method' => 'PUT', 'images' => [['id' => $a->id, 'file' => $this->imageUpload('new.jpg')]], 'delete_images' => [$b->id]]), ['Accept' => 'application/json'])
+            ->assertStatus(500);
+        $this->assertEqualsCanonicalizing(['products/a.jpg', 'products/b.jpg'], Storage::disk('public')->allFiles('products'));
     }
 
     /**

@@ -35,7 +35,7 @@ class CoreRecordHistoryResource extends JsonResource
     {
         $batches = (array) $request->attributes->get('record_history_batches', []);
         $logged = (array) $request->attributes->get('record_history_logged', []);
-        $hidden = $this->parent_type === null ? (array) $request->attributes->get('record_history_hidden_fields', []) : [];
+        $hidden = $request->attributes->get('record_history_hidden_fields', [])[$this->record_type] ?? [];
         $changes = array_map(
             fn (array $change) => in_array($change['field'] ?? null, $hidden, true) ? ['field' => $change['field'], 'hidden' => true] : $change,
             $this->changes ?? []

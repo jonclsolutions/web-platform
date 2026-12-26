@@ -11,6 +11,7 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Apps\Shop\Http\Resources\Concerns\DetectsPublicShopRequest;
 use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -21,7 +22,7 @@ use App\Http\Resources\Concerns\WithAuthorship;
  */
 class ShopShippingMethodResource extends JsonResource
 {
-    use WithAuthorship;
+    use DetectsPublicShopRequest, WithAuthorship;
 
     /**
      * Transform the resource into an array.
@@ -31,11 +32,17 @@ class ShopShippingMethodResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        if ($this->isPublicShopRequest($request)) {
+            return $this->publicFields($request);
+        }
+
         return [
             'id'                      => $this->id,
+            // The form sends it back, a change made meanwhile is not overwritten (RefusesStaleEdit).
+            'edit_version' => $this->resource->editVersion(),
             'code'                    => $this->code,
-            'name'                    => $this->name,
-            'description'             => $this->description,
+            'name'                    => $this->textFor($request, 'name'),
+            'description'             => $this->textFor($request, 'description'),
             'shipping_type'           => $this->shipping_type,
             'countries'               => array_values($this->countries ?? []),
             'base_price'              => $this->base_price,
@@ -46,7 +53,6 @@ class ShopShippingMethodResource extends JsonResource
             'max_weight'              => $this->max_weight,
             'requires_pickup_point'   => (bool)$this->requires_pickup_point,
             'tracking_url'            => $this->tracking_url,
-            'logo_path'               => $this->logo_path,
             'delivery_days_min'       => $this->delivery_days_min,
             'delivery_days_max'       => $this->delivery_days_max,
             'is_active'               => (bool)$this->is_active,
@@ -54,6 +60,25 @@ class ShopShippingMethodResource extends JsonResource
             'created_at'              => AppTime::api($this->created_at),
             'updated_at'              => AppTime::api($this->updated_at),
             'deleted_at'              => AppTime::api($this->deleted_at),
-        ] + $this->authorshipFields($request);
+        ] + $this->translationsFor($request) + $this->authorshipFields($request);
+    }
+
+    /**
+     * @description What the storefront needs, nothing else: no internal ids, dates and settings.
+     * @param Request $request Current request.
+     * @return array<string, mixed>
+     */
+    private function publicFields(Request $request): array
+    {
+        return [
+            'id'                    => $this->id,
+            'name'                  => $this->textFor($request, 'name'),
+            'description'           => $this->textFor($request, 'description'),
+            'shipping_type'         => $this->shipping_type,
+            'countries'             => array_values($this->countries ?? []),
+            'requires_pickup_point' => (bool) $this->requires_pickup_point,
+            'delivery_days_min'     => $this->delivery_days_min,
+            'delivery_days_max'     => $this->delivery_days_max,
+        ];
     }
 }

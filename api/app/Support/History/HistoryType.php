@@ -60,10 +60,11 @@ final class HistoryType
     /**
      * @description A part of a record - its changes go into the history of the record.
      * @param class-string<\Illuminate\Database\Eloquent\Model> $model Model.
+     * @param array<string, string> $restricted Fields with values for some readers only (`field => permission`).
      * @return self
      */
-    public static function part(string $model): self
+    public static function part(string $model, array $restricted = []): self
     {
-        return new self($model, false);
+        return new self($model, false, restricted: $restricted);
     }
 }

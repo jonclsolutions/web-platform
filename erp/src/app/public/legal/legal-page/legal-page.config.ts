@@ -4,7 +4,7 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description The legal document pages (privacy policy, terms, cookies policy) are ONE
+ * @description The legal document pages (privacy policy, terms, cookies policy, accessibility statement) are ONE
  *   component shared by every public application. An application adds a page to the children of
  *   its layout with `legalPageRoute('<area>', '<document>')`; the document decides the API slug,
  *   the address, the translation section and the extra paragraphs of the page.
@@ -15,7 +15,7 @@
 import { Route } from '@angular/router';
 
 /** @description Legal document of a page (slug of GET public/legal/{slug}). */
-export type LegalDocumentSlug = 'gdpr' | 'tos' | 'cookies';
+export type LegalDocumentSlug = 'gdpr' | 'tos' | 'cookies' | 'accessibility';
 
 /** @description What a legal page shows for its document. */
 export interface LegalPageDefinition {
@@ -34,6 +34,7 @@ export const LEGAL_PAGES: Record<LegalDocumentSlug, LegalPageDefinition> = {
   gdpr:    { path: 'privacy-policy', translationKey: 'privacy_policy', cookieSettings: false, privacyLink: false },
   tos:     { path: 'tos',            translationKey: 'tos',            cookieSettings: false, privacyLink: true },
   cookies: { path: 'cookies-policy', translationKey: 'cookies_policy', cookieSettings: true,  privacyLink: true },
+  accessibility: { path: 'accessibility', translationKey: 'accessibility_statement', cookieSettings: false, privacyLink: false },
 };
 
 /** @description Route data key with the document of the page. */

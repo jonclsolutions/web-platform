@@ -31,132 +31,68 @@
   @if (currentStep() !== 5) {
     <div class="instant-checkout-grid">
       <div class="checkout-form-column">
-        <form (ngSubmit)="$event.preventDefault()">
+        <form (ngSubmit)="$event.preventDefault()" (input)="keepForm()" (change)="keepForm()">
           <div class="checkout-section">
-            <h3>{{ t?.sections?.contact }}</h3>
+            <h2>{{ t?.sections?.contact }}</h2>
             <div class="form-grid compact">
               <div class="form-group">
-                <label>{{ t?.labels?.email }}</label>
-                <input
-                  type="email"
-                  [(ngModel)]="formData.email"
-                  name="email"
-                  [placeholder]="t?.placeholders?.email"
-                  (blur)="validateField('email')"
-                  (input)="errors['email'] ? validateField('email') : null"
-                  [class.is-invalid]="errors['email']"
-                  required>
-                @if (errors['email']) {
-                  <span class="error-message">{{ errors['email'] }}</span>
-                }
-              </div>
-              <div class="form-group">
-                <label>{{ t?.labels?.phone }}</label>
-                <input
-                  type="tel"
-                  [(ngModel)]="formData.phone"
-                  name="phone"
-                  [placeholder]="t?.placeholders?.phone"
-                  (blur)="validateField('phone')"
-                  (input)="errors['phone'] ? validateField('phone') : null"
-                  [class.is-invalid]="errors['phone']"
-                  required>
-                @if (errors['phone']) {
-                  <span class="error-message">{{ errors['phone'] }}</span>
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="checkout-section">
-            <h3>{{ t?.sections?.address }}</h3>
-            <div class="form-grid">
-              <div class="form-group">
-                <label>{{ t?.labels?.first_name }}</label>
-                <input
+                <label for="checkout-first-name">{{ t?.labels?.first_name }}</label>
+                <input id="checkout-first-name" autocomplete="given-name"
                   type="text"
                   [(ngModel)]="formData.firstName"
                   name="firstName"
                   [placeholder]="t?.placeholders?.first_name"
                   (blur)="validateField('firstName')"
                   (input)="errors['firstName'] ? validateField('firstName') : null"
-                  [class.is-invalid]="errors['firstName']"
+                  [class.is-invalid]="errors['firstName']" [attr.aria-invalid]="errors['firstName'] ? true : null" [attr.aria-describedby]="errors['firstName'] ? 'checkout-first-name-error' : null"
                   required>
                 @if (errors['firstName']) {
-                  <span class="error-message">{{ errors['firstName'] }}</span>
+                  <span class="error-message" id="checkout-first-name-error" role="alert">{{ errors['firstName'] }}</span>
                 }
               </div>
               <div class="form-group">
-                <label>{{ t?.labels?.last_name }}</label>
-                <input
+                <label for="checkout-last-name">{{ t?.labels?.last_name }}</label>
+                <input id="checkout-last-name" autocomplete="family-name"
                   type="text"
                   [(ngModel)]="formData.lastName"
                   name="lastName"
                   [placeholder]="t?.placeholders?.last_name"
                   (blur)="validateField('lastName')"
                   (input)="errors['lastName'] ? validateField('lastName') : null"
-                  [class.is-invalid]="errors['lastName']"
+                  [class.is-invalid]="errors['lastName']" [attr.aria-invalid]="errors['lastName'] ? true : null" [attr.aria-describedby]="errors['lastName'] ? 'checkout-last-name-error' : null"
                   required>
                 @if (errors['lastName']) {
-                  <span class="error-message">{{ errors['lastName'] }}</span>
-                }
-              </div>
-              <div class="form-group full">
-                <label>{{ t?.labels?.address }}</label>
-                <input
-                  type="text"
-                  [(ngModel)]="formData.address"
-                  name="address"
-                  [placeholder]="t?.placeholders?.address"
-                  (blur)="validateField('address')"
-                  (input)="errors['address'] ? validateField('address') : null"
-                  [class.is-invalid]="errors['address']"
-                  required>
-                @if (errors['address']) {
-                  <span class="error-message">{{ errors['address'] }}</span>
+                  <span class="error-message" id="checkout-last-name-error" role="alert">{{ errors['lastName'] }}</span>
                 }
               </div>
               <div class="form-group">
-                <label>{{ t?.labels?.city }}</label>
-                <input
-                  type="text"
-                  [(ngModel)]="formData.city"
-                  name="city"
-                  [placeholder]="t?.placeholders?.city"
-                  (blur)="validateField('city')"
-                  (input)="errors['city'] ? validateField('city') : null"
-                  [class.is-invalid]="errors['city']"
+                <label for="checkout-email">{{ t?.labels?.email }}</label>
+                <input id="checkout-email" autocomplete="email"
+                  type="email"
+                  [(ngModel)]="formData.email"
+                  name="email"
+                  [placeholder]="t?.placeholders?.email"
+                  (blur)="validateField('email')"
+                  (input)="errors['email'] ? validateField('email') : null"
+                  [class.is-invalid]="errors['email']" [attr.aria-invalid]="errors['email'] ? true : null" [attr.aria-describedby]="errors['email'] ? 'checkout-email-error' : null"
                   required>
-                @if (errors['city']) {
-                  <span class="error-message">{{ errors['city'] }}</span>
+                @if (errors['email']) {
+                  <span class="error-message" id="checkout-email-error" role="alert">{{ errors['email'] }}</span>
                 }
               </div>
               <div class="form-group">
-                <label>{{ t?.labels?.postal_code }}</label>
-                <input
-                  type="text"
-                  [(ngModel)]="formData.postalCode"
-                  name="postalCode"
-                  [placeholder]="t?.placeholders?.postal_code"
-                  (blur)="validateField('postalCode')"
-                  (input)="errors['postalCode'] ? validateField('postalCode') : null"
-                  [class.is-invalid]="errors['postalCode']"
+                <label for="checkout-phone">{{ t?.labels?.phone }}</label>
+                <input id="checkout-phone" autocomplete="tel"
+                  type="tel"
+                  [(ngModel)]="formData.phone"
+                  name="phone"
+                  [placeholder]="t?.placeholders?.phone"
+                  (blur)="validateField('phone')"
+                  (input)="errors['phone'] ? validateField('phone') : null"
+                  [class.is-invalid]="errors['phone']" [attr.aria-invalid]="errors['phone'] ? true : null" [attr.aria-describedby]="errors['phone'] ? 'checkout-phone-error' : null"
                   required>
-                @if (errors['postalCode']) {
-                  <span class="error-message">{{ errors['postalCode'] }}</span>
-                }
-              </div>
-              <!-- Delivery country (U-02): only the countries a shipping method delivers to. -->
-              <div class="form-group">
-                <label for="checkout-country">{{ t?.labels?.country }}</label>
-                <select id="checkout-country" name="country" [ngModel]="formData.country" (ngModelChange)="selectCountry($event)"
-                        [class.is-invalid]="errors['country']">
-                  @for (country of countryChoices(); track country.code) {
-                    <option [value]="country.code">{{ country.name }}</option>
-                  }
-                </select>
-                @if (errors['country']) {
-                  <span class="error-message">{{ errors['country'] }}</span>
+                @if (errors['phone']) {
+                  <span class="error-message" id="checkout-phone-error" role="alert">{{ errors['phone'] }}</span>
                 }
               </div>
             </div>
@@ -169,30 +105,30 @@
             @if (formData.isCompany) {
               <div class="form-grid company-fields">
                 <div class="form-group full">
-                  <label>{{ t?.labels?.company }}</label>
-                  <input type="text" [(ngModel)]="formData.company" name="company" maxlength="150"
+                  <label for="checkout-company">{{ t?.labels?.company }}</label>
+                  <input id="checkout-company" autocomplete="organization" type="text" [(ngModel)]="formData.company" name="company" maxlength="150"
                          (blur)="validateField('company')" (input)="errors['company'] ? validateField('company') : null"
-                         [class.is-invalid]="errors['company']">
+                         [class.is-invalid]="errors['company']" [attr.aria-invalid]="errors['company'] ? true : null" [attr.aria-describedby]="errors['company'] ? 'checkout-company-error' : null">
                   @if (errors['company']) {
-                    <span class="error-message">{{ errors['company'] }}</span>
+                    <span class="error-message" id="checkout-company-error" role="alert">{{ errors['company'] }}</span>
                   }
                 </div>
                 <div class="form-group">
-                  <label>{{ t?.labels?.ico }}</label>
-                  <input type="text" [(ngModel)]="formData.ico" name="ico" maxlength="24" [placeholder]="t?.placeholders?.ico"
+                  <label for="checkout-ico">{{ t?.labels?.ico }}</label>
+                  <input id="checkout-ico" type="text" [(ngModel)]="formData.ico" name="ico" maxlength="24" [placeholder]="t?.placeholders?.ico"
                          (blur)="validateField('ico')" (input)="errors['ico'] ? validateField('ico') : null"
-                         [class.is-invalid]="errors['ico']">
+                         [class.is-invalid]="errors['ico']" [attr.aria-invalid]="errors['ico'] ? true : null" [attr.aria-describedby]="errors['ico'] ? 'checkout-ico-error' : null">
                   @if (errors['ico']) {
-                    <span class="error-message">{{ errors['ico'] }}</span>
+                    <span class="error-message" id="checkout-ico-error" role="alert">{{ errors['ico'] }}</span>
                   }
                 </div>
                 <div class="form-group">
-                  <label>{{ t?.labels?.dic }}</label>
-                  <input type="text" [(ngModel)]="formData.dic" name="dic" maxlength="24" [placeholder]="t?.placeholders?.dic"
+                  <label for="checkout-dic">{{ t?.labels?.dic }}</label>
+                  <input id="checkout-dic" type="text" [(ngModel)]="formData.dic" name="dic" maxlength="24" [placeholder]="t?.placeholders?.dic"
                          (blur)="validateField('dic')" (input)="errors['dic'] ? validateField('dic') : null"
-                         [class.is-invalid]="errors['dic']">
+                         [class.is-invalid]="errors['dic']" [attr.aria-invalid]="errors['dic'] ? true : null" [attr.aria-describedby]="errors['dic'] ? 'checkout-dic-error' : null">
                   @if (errors['dic']) {
-                    <span class="error-message">{{ errors['dic'] }}</span>
+                    <span class="error-message" id="checkout-dic-error" role="alert">{{ errors['dic'] }}</span>
                   }
                 </div>
               </div>
@@ -200,8 +136,21 @@
           </div>
 
           <div class="checkout-section">
-            <h3>{{ t?.sections?.shipping }}</h3>
-            <div class="payment-methods-list-vertical" role="radiogroup" [attr.aria-label]="t?.sections?.shipping" [class.is-invalid-container]="errors['shippingMethodId']">
+            <h2>{{ t?.sections?.shipping }}</h2>
+            <!-- Delivery country (U-02): only the countries a shipping method delivers to. -->
+              <div class="form-group shipping-country">
+                <label for="checkout-country">{{ t?.labels?.country }}</label>
+                <select id="checkout-country" autocomplete="country" name="country" [ngModel]="formData.country" (ngModelChange)="selectCountry($event)"
+                        [class.is-invalid]="errors['country']" [attr.aria-invalid]="errors['country'] ? true : null" [attr.aria-describedby]="errors['country'] ? 'checkout-country-error' : null">
+                  @for (country of countryChoices(); track country.code) {
+                    <option [value]="country.code">{{ country.name }}</option>
+                  }
+                </select>
+                @if (errors['country']) {
+                  <span class="error-message" id="checkout-country-error" role="alert">{{ errors['country'] }}</span>
+                }
+              </div>
+            <div class="payment-methods-list-vertical" role="radiogroup" [attr.aria-label]="t?.sections?.shipping" [class.is-invalid-container]="errors['shippingMethodId']" [attr.aria-describedby]="errors['shippingMethodId'] ? 'checkout-shipping-method-id-error' : null">
               @for (method of visibleShippingMethods(); track method.id) {
                 <label class="payment-list-item" [class.selected]="formData.shippingMethodId === method.id">
                   <div class="payment-item-left">
@@ -225,27 +174,126 @@
               }
             </div>
             @if (quote() && !visibleShippingMethods().length && shippingMethods().length) {
-              <p class="option-desc">{{ t?.shipping_none_for_country }}</p>
+              <p class="option-desc" role="status">{{ quote()?.too_heavy ? t?.shipping_none_for_weight : t?.shipping_none_for_country }}</p>
             }
             @if (errors['shippingMethodId']) {
-              <span class="error-message text-space">{{ errors['shippingMethodId'] }}</span>
+              <span class="error-message text-space" id="checkout-shipping-method-id-error" role="alert">{{ errors['shippingMethodId'] }}</span>
             }
             @if (needsPickupPoint()) {
               <div class="form-group pickup-point">
                 <label for="checkout-pickup-point">{{ t?.labels?.pickup_point }}</label>
                 <input id="checkout-pickup-point" type="text" name="pickupPoint" maxlength="255" [(ngModel)]="formData.pickupPoint"
                        [placeholder]="t?.placeholders?.pickup_point" (blur)="validateField('pickupPoint')"
-                       (input)="errors['pickupPoint'] ? validateField('pickupPoint') : null" [class.is-invalid]="errors['pickupPoint']">
+                       (input)="errors['pickupPoint'] ? validateField('pickupPoint') : null" [class.is-invalid]="errors['pickupPoint']" [attr.aria-invalid]="errors['pickupPoint'] ? true : null" [attr.aria-describedby]="errors['pickupPoint'] ? 'checkout-pickup-point-error' : null">
                 @if (errors['pickupPoint']) {
-                  <span class="error-message">{{ errors['pickupPoint'] }}</span>
+                  <span class="error-message" id="checkout-pickup-point-error" role="alert">{{ errors['pickupPoint'] }}</span>
                 }
               </div>
             }
           </div>
 
+          @if (needsAddress()) {
           <div class="checkout-section">
-            <h3>{{ t?.sections?.payment }}</h3>
-            <div class="payment-methods-list-vertical" role="radiogroup" [attr.aria-label]="t?.sections?.payment" [class.is-invalid-container]="errors['paymentMethodId']">
+            <h2>{{ needsDelivery() ? t?.sections?.address : t?.sections?.address_billing }}</h2>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label for="checkout-address">{{ t?.labels?.address }}</label>
+                <input id="checkout-address" autocomplete="street-address"
+                  type="text"
+                  [(ngModel)]="formData.address"
+                  name="address"
+                  [placeholder]="t?.placeholders?.address"
+                  (blur)="validateField('address')"
+                  (input)="errors['address'] ? validateField('address') : null"
+                  [class.is-invalid]="errors['address']" [attr.aria-invalid]="errors['address'] ? true : null" [attr.aria-describedby]="errors['address'] ? 'checkout-address-error' : null"
+                  required>
+                @if (errors['address']) {
+                  <span class="error-message" id="checkout-address-error" role="alert">{{ errors['address'] }}</span>
+                }
+              </div>
+              <div class="form-group">
+                <label for="checkout-city">{{ t?.labels?.city }}</label>
+                <input id="checkout-city" autocomplete="address-level2"
+                  type="text"
+                  [(ngModel)]="formData.city"
+                  name="city"
+                  [placeholder]="t?.placeholders?.city"
+                  (blur)="validateField('city')"
+                  (input)="errors['city'] ? validateField('city') : null"
+                  [class.is-invalid]="errors['city']" [attr.aria-invalid]="errors['city'] ? true : null" [attr.aria-describedby]="errors['city'] ? 'checkout-city-error' : null"
+                  required>
+                @if (errors['city']) {
+                  <span class="error-message" id="checkout-city-error" role="alert">{{ errors['city'] }}</span>
+                }
+              </div>
+              <div class="form-group">
+                <label for="checkout-postal-code">{{ t?.labels?.postal_code }}</label>
+                <input id="checkout-postal-code" autocomplete="postal-code"
+                  type="text"
+                  [(ngModel)]="formData.postalCode"
+                  name="postalCode"
+                  [placeholder]="t?.placeholders?.postal_code"
+                  (blur)="validateField('postalCode')"
+                  (input)="errors['postalCode'] ? validateField('postalCode') : null"
+                  [class.is-invalid]="errors['postalCode']" [attr.aria-invalid]="errors['postalCode'] ? true : null" [attr.aria-describedby]="errors['postalCode'] ? 'checkout-postal-code-error' : null"
+                  required>
+                @if (errors['postalCode']) {
+                  <span class="error-message" id="checkout-postal-code-error" role="alert">{{ errors['postalCode'] }}</span>
+                }
+              </div>
+            </div>
+            <!-- Another address of the document (F-09); goods picked up in the shop have only that one. -->
+            @if (needsDelivery()) {
+              <label class="terms-checkbox-label company-toggle">
+                <input type="checkbox" class="terms-checkbox" [(ngModel)]="formData.billingDiffers" name="billingDiffers" (change)="toggleBilling()">
+                <span class="terms-text">{{ t?.labels?.billing_differs }}</span>
+              </label>
+            }
+            @if (hasBilling()) {
+              <div class="form-grid company-fields" role="group" [attr.aria-label]="t?.sections?.address_billing">
+                <div class="form-group full">
+                  <label for="checkout-billing-address">{{ t?.labels?.address }}</label>
+                  <input id="checkout-billing-address" autocomplete="billing street-address" type="text" [(ngModel)]="formData.billingAddress" name="billingAddress"
+                         (blur)="validateField('billingAddress')" (input)="errors['billingAddress'] ? validateField('billingAddress') : null"
+                         [class.is-invalid]="errors['billingAddress']" [attr.aria-invalid]="errors['billingAddress'] ? true : null" [attr.aria-describedby]="errors['billingAddress'] ? 'checkout-billing-address-error' : null">
+                  @if (errors['billingAddress']) {
+                    <span class="error-message" id="checkout-billing-address-error" role="alert">{{ errors['billingAddress'] }}</span>
+                  }
+                </div>
+                <div class="form-group">
+                  <label for="checkout-billing-city">{{ t?.labels?.city }}</label>
+                  <input id="checkout-billing-city" autocomplete="billing address-level2" type="text" [(ngModel)]="formData.billingCity" name="billingCity"
+                         (blur)="validateField('billingCity')" (input)="errors['billingCity'] ? validateField('billingCity') : null"
+                         [class.is-invalid]="errors['billingCity']" [attr.aria-invalid]="errors['billingCity'] ? true : null" [attr.aria-describedby]="errors['billingCity'] ? 'checkout-billing-city-error' : null">
+                  @if (errors['billingCity']) {
+                    <span class="error-message" id="checkout-billing-city-error" role="alert">{{ errors['billingCity'] }}</span>
+                  }
+                </div>
+                <div class="form-group">
+                  <label for="checkout-billing-postal-code">{{ t?.labels?.postal_code }}</label>
+                  <input id="checkout-billing-postal-code" autocomplete="billing postal-code" type="text" [(ngModel)]="formData.billingPostalCode" name="billingPostalCode"
+                         (blur)="validateField('billingPostalCode')" (input)="errors['billingPostalCode'] ? validateField('billingPostalCode') : null"
+                         [class.is-invalid]="errors['billingPostalCode']" [attr.aria-invalid]="errors['billingPostalCode'] ? true : null" [attr.aria-describedby]="errors['billingPostalCode'] ? 'checkout-billing-postal-code-error' : null">
+                  @if (errors['billingPostalCode']) {
+                    <span class="error-message" id="checkout-billing-postal-code-error" role="alert">{{ errors['billingPostalCode'] }}</span>
+                  }
+                </div>
+                <div class="form-group full">
+                  <label for="checkout-billing-country">{{ t?.labels?.country }}</label>
+                  <select id="checkout-billing-country" autocomplete="billing country" name="billingCountry" [ngModel]="formData.billingCountry" (ngModelChange)="selectBillingCountry($event)">
+                    @for (country of billingCountryChoices(); track country.code) {
+                      <option [value]="country.code">{{ country.name }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+            }
+          </div>
+          }
+
+          <div class="checkout-section">
+            <h2>{{ t?.sections?.payment }}</h2>
+            <div class="payment-methods-list-vertical" role="radiogroup" [attr.aria-label]="t?.sections?.payment" [class.is-invalid-container]="errors['paymentMethodId']" [attr.aria-describedby]="errors['paymentMethodId'] ? 'checkout-payment-method-id-error' : null">
               @for (method of visiblePaymentMethods(); track method.id) {
                 <label class="payment-list-item" [class.selected]="formData.paymentMethodId === method.id">
                   <div class="payment-item-left">
@@ -266,20 +314,21 @@
               <p class="option-desc">{{ t?.payment_none_for_shipping }}</p>
             }
             @if (errors['paymentMethodId']) {
-              <span class="error-message text-space">{{ errors['paymentMethodId'] }}</span>
+              <span class="error-message text-space" id="checkout-payment-method-id-error" role="alert">{{ errors['paymentMethodId'] }}</span>
             }
           </div>
         </form>
+        <app-legal-guarantee />
       </div>
 
       <div class="checkout-summary-column">
         <div class="static-summary">
-          <h3>{{ t?.summary?.title }}</h3>
+          <h2>{{ t?.summary?.title }}</h2>
           <div class="cart-items-preview">
-            @for (item of cartService.cartItems(); track item) {
+            @for (item of cartService.cartItems(); track item.id) {
               <div class="preview-item">
                 <div class="preview-image-wrapper">
-                  <img [src]="item.product_image || 'assets/images/placeholder-product.png'" [alt]="item.product_name">
+                  <img [src]="item.product_image || 'assets/images/placeholder-product.png'" alt="">
                   <span class="preview-quantity">{{ item.quantity }}</span>
                 </div>
                 <div class="preview-details">
@@ -291,7 +340,7 @@
                     <span class="error-message">{{ problem }} <a routerLink="/shop/cart">{{ t?.edit_cart }}</a></span>
                   }
                 </div>
-                <div class="preview-price">{{ formatPrice(item.total_price) }}</div>
+                <div class="preview-price">@if (!isGone(item)) { {{ formatPrice(item.total_price) }} }</div>
               </div>
             }
           </div>
@@ -332,6 +381,12 @@
                   <span>{{ formatPrice(q.totals.payment_fee) }}</span>
                 </div>
               }
+              @if (q.totals.rounding_amount) {
+                <div class="calc-row">
+                  <span>{{ t?.summary?.rounding }}</span>
+                  <span>{{ formatPrice(q.totals.rounding_amount) }}</span>
+                </div>
+              }
               <div class="tax-breakdown">
                 @for (vat of q.vat; track vat.rate) {
                   <div class="calc-row tax-detail">
@@ -349,6 +404,9 @@
                 <strong>{{ formatPrice(q.totals.final_amount) }}</strong>
               </div>
             }
+            @if (ordersClosed()) {
+              <p class="error-message" role="alert">{{ t?.orders_closed }}</p>
+            }
             @if (quoteState() === 'error') {
               <p class="error-message" role="alert">{{ t?.quote_failed }}</p>
               <button type="button" class="retry" (click)="refreshQuote()">{{ t?.quote_retry }}</button>
@@ -357,11 +415,11 @@
 
           <!-- Note of the buyer to the order (shown to the admin and in the confirmation e-mail). -->
           <div class="form-group checkout-notes">
-            <label>{{ t?.labels?.notes }}</label>
-            <textarea [(ngModel)]="formData.notes" name="notes" rows="3" maxlength="1000" [placeholder]="t?.placeholders?.notes"
-                      (blur)="validateField('notes')" [class.is-invalid]="errors['notes']"></textarea>
+            <label for="checkout-notes">{{ t?.labels?.notes }}</label>
+            <textarea id="checkout-notes" [(ngModel)]="formData.notes" (input)="keepForm()" name="notes" rows="3" maxlength="1000" [placeholder]="t?.placeholders?.notes"
+                      (blur)="validateField('notes')" [class.is-invalid]="errors['notes']" [attr.aria-invalid]="errors['notes'] ? true : null" [attr.aria-describedby]="errors['notes'] ? 'checkout-notes-error' : null"></textarea>
             @if (errors['notes']) {
-              <span class="error-message">{{ errors['notes'] }}</span>
+              <span class="error-message" id="checkout-notes-error" role="alert">{{ errors['notes'] }}</span>
             }
           </div>
 
@@ -373,14 +431,14 @@
                 name="agreeToTerms"
                 class="terms-checkbox"
                 (change)="validateField('agreeToTerms')"
-                [class.is-invalid]="errors['agreeToTerms']"
+                [class.is-invalid]="errors['agreeToTerms']" [attr.aria-invalid]="errors['agreeToTerms'] ? true : null" [attr.aria-describedby]="errors['agreeToTerms'] ? 'checkout-agree-to-terms-error' : null"
                 >
               <span class="terms-text" [class.text-error]="errors['agreeToTerms']">
                 {{ t?.terms?.prefix }} <a routerLink="/shop/tos" target="_blank" rel="noopener">{{ t?.terms?.tos_link }}</a> {{ t?.terms?.middle }} <a routerLink="/shop/privacy-policy" target="_blank" rel="noopener">{{ t?.terms?.privacy_link }}</a>{{ t?.terms?.suffix }}
               </span>
             </label>
             @if (errors['agreeToTerms']) {
-              <span class="error-message text-space">{{ errors['agreeToTerms'] }}</span>
+              <span class="error-message text-space" id="checkout-agree-to-terms-error" role="alert">{{ errors['agreeToTerms'] }}</span>
             }
           </div>
 
@@ -400,7 +458,7 @@
             type="button"
             class="btn-pay-instant"
             (click)="simulatePayment()"
-            [disabled]="isProcessing() || quoteState() !== 'ready' || (!isFormValid() && formSubmitted)"
+            [disabled]="ordersClosed() || isProcessing() || quoteState() !== 'ready'"
             >
             @if (!isProcessing()) {
               <span>{{ t?.pay_button }}</span>

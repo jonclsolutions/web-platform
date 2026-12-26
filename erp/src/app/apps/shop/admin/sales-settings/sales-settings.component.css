@@ -87,7 +87,8 @@
   font-weight: 600;
 }
 
-.sales-field select {
+.sales-field select,
+.sales-field input {
   min-height: 40px;
   padding: 0 10px;
   border: 1px solid var(--border-mid);

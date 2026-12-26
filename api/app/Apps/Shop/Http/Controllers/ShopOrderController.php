@@ -15,30 +15,54 @@ use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopOrderItem;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopProductVariant;
+use App\Apps\Shop\Models\ShopPaymentMethod;
+use App\Apps\Shop\Models\ShopProductPrice;
+use App\Apps\Shop\Http\Resources\ShopCouponResource;
+use App\Apps\Shop\Mail\ShopOrderConfirmation;
 use App\Apps\Shop\Models\ShopCoupon;
 use App\Apps\Shop\Models\ShopCustomer;
 use App\Apps\Shop\Models\ShopShippingMethod;
+use App\Apps\Shop\Support\Refusal;
 use App\Apps\Shop\Support\InsufficientStockException;
+use App\Apps\Shop\Services\OrderProgress;
+use App\Apps\Shop\Services\OrderParcels;
+use App\Apps\Shop\Services\OrderPacking;
+use App\Apps\Shop\Services\OrderStock;
+use App\Apps\Shop\Support\BillingAddress;
 use App\Apps\Shop\Support\CountryVat;
 use App\Apps\Shop\Support\CouponScope;
 use App\Apps\Shop\Support\Currencies;
 use App\Apps\Shop\Support\OrderTotals;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Http\Resources\ShopOrderResource;
+use App\Apps\Shop\Http\Requests\ShopOrder\AdvanceOrderRequest;
+use App\Apps\Shop\Http\Requests\ShopOrder\AdvanceOrdersRequest;
+use App\Apps\Shop\Http\Requests\ShopOrder\PackOrdersRequest;
+use App\Apps\Shop\Http\Requests\ShopOrder\ReceiveOrderReturnRequest;
 use App\Apps\Shop\Http\Requests\ShopOrder\StoreShopOrderRequest;
 use App\Apps\Shop\Http\Requests\ShopOrder\UpdateShopOrderRequest;
+use App\Models\Legal\SiteSetting;
 use App\Support\Time\AppTime;
+use App\Apps\Shop\Http\Requests\ShopOrder\RefundPaymentRequest;
+use App\Apps\Shop\Services\OnlineRefunds;
+use App\Apps\Shop\Support\StripeException;
 use App\Traits\LogsActivity;
+use App\Traits\RequiresPasswordConfirmation;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
 use App\Support\Database\Like;
+use App\Apps\Shop\Support\WordSearch;
 use App\Support\Http\ListField;
 use App\Support\Http\ListFilter;
+use App\Support\Http\RequestText;
 
 /**
  * @description Controller responsible for administrative order management.
@@ -46,7 +70,14 @@ use App\Support\Http\ListFilter;
  */
 class ShopOrderController extends Controller
 {
+    use RequiresPasswordConfirmation;
     use LogsActivity, AppliesSafeSorting;
+
+    /** @description Products offered for the typed text. */
+    private const FOUND_GOODS = 20;
+
+    /** @description What the detail of an order needs. */
+    private const DETAIL = ['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items.soldProduct', 'items.soldVariant', 'withdrawals', 'complaints', 'payments.refunds', 'shipments.items'];
 
     /**
      * @description Fields the orders may be filtered by with the conditions of the filter builder
@@ -86,24 +117,11 @@ class ShopOrderController extends Controller
             'shippingMethod',
             'coupon',
             'items'
-        ]);
+        ])->withExists('shipments');
 
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
-        if ($s = $request->input('search')) {
-            $query->where(fn($q) =>
-                $q->where('id', $s)
-                  ->orWhereRaw(Like::sql('order_number'), [Like::pattern((string) $s)])
-                  ->orWhereRaw(Like::sql('shipping_address'), [Like::pattern((string) $s)])
-                  ->orWhereRaw(Like::sql('customer_email'), [Like::pattern((string) $s)])
-                  ->orWhereRaw(Like::sql('customer_last_name'), [Like::pattern((string) $s)])
-                  ->orWhereHas('customer', fn($cq) =>
-                      $cq->whereRaw(Like::sql('email'), [Like::pattern((string) $s)])
-                        ->orWhereRaw(Like::sql('first_name'), [Like::pattern((string) $s)])
-                        ->orWhereRaw(Like::sql('last_name'), [Like::pattern((string) $s)])
-                  )
-            );
-        }
+        $this->search($query, RequestText::of($request, 'search'));
 
         if ($request->filled('id')) { $query->where('id', $request->input('id')); }
         if ($request->filled('order_number')) { $query->whereRaw(Like::sql('order_number'), [Like::pattern((string) $request->input('order_number'))]); }
@@ -132,6 +150,12 @@ class ShopOrderController extends Controller
         // list preset of a calendar link ("waiting for you" - the same records as its counter)
         match ($request->input('preset')) {
             'open' => $query->awaitingProcessing(),
+            // online payments that cannot be settled (the notification of the menu)
+            'payments_to_settle' => $query->whereHas('payments', fn ($payments) => $payments->toSettle()),
+            // accepted orders whose bank transfer has not come, and differences of changed paid orders
+            'held_unpaid' => $query->heldUnpaid(),
+            'sent_unpaid' => $query->sentUnpaid(),
+            'to_settle' => $query->toSettle(),
             default => null,
         };
 
@@ -148,6 +172,37 @@ class ShopOrderController extends Controller
         }
 
         return $this->respondPaginated($data, ShopOrderResource::class);
+    }
+
+    /**
+     * @description Finds orders by what the customer has at hand: number, name, e-mail, phone, address, number of the parcel or name of the goods.
+     *   A phone typed with spaces is found too, its groups are words.
+     * @param \Illuminate\Database\Eloquent\Builder $query Orders.
+     * @param string|null $text Typed text.
+     * @return void
+     */
+    private function search($query, ?string $text): void
+    {
+        $columns = ['order_number', 'shipping_address', 'shipping_city', 'customer_email', 'customer_first_name', 'customer_last_name', 'customer_company', 'customer_phone', 'tracking_number'];
+        WordSearch::apply($query, (string) $text, function ($places, string $word) use ($columns, $text) {
+            $pattern = Like::pattern($word);
+            if (trim((string) $text) === $word && ctype_digit($word)) {
+                $places->orWhere('id', $word);
+            }
+            $anyOf = function (array $names) use ($pattern) {
+                return fn ($related) => $related->where(function ($q) use ($names, $pattern) {
+                    foreach ($names as $column) {
+                        $q->orWhereRaw(Like::sql($column), [$pattern]);
+                    }
+                });
+            };
+            foreach ($columns as $column) {
+                $places->orWhereRaw(Like::sql($column), [$pattern]);
+            }
+            $places->orWhereHas('customer', $anyOf(['email', 'first_name', 'last_name']))
+                ->orWhereHas('items', $anyOf(['product_name', 'variant_name']))
+                ->orWhereHas('shipments', $anyOf(['tracking_number']));
+        });
     }
 
     /**
@@ -173,11 +228,11 @@ class ShopOrderController extends Controller
         try {
             DB::beginTransaction();
 
-            $vat = CountryVat::forDelivery($validated['shipping_country'], ShopShippingMethod::find($validated['shipping_method_id']));
+            $vat = CountryVat::forDelivery($validated['shipping_country'] ?? null, ShopShippingMethod::find($validated['shipping_method_id']));
 
             // An existing customer (also a trashed one - the e-mail is unique) is only linked:
             // the order keeps its own contact snapshot, the master data stay untouched.
-            $customer = ShopCustomer::withTrashed()->where('email', $validated['email'])->first()
+            $customer = ShopCustomer::ofEmail($validated['email'])
                 ?? ShopCustomer::create([
                     'email'       => $validated['email'],
                     'first_name'  => $validated['first_name'],
@@ -187,13 +242,11 @@ class ShopOrderController extends Controller
                     'ico'         => $validated['ico'] ?? null,
                     'dic'         => $validated['dic'] ?? null,
                     'is_active'   => true,
-                    'address'     => $validated['shipping_address'],
-                    'city'        => $validated['shipping_city'],
-                    'postal_code' => $validated['shipping_postal_code'],
-                    'country'     => $validated['shipping_country'],
+                    'address'     => $validated['shipping_address'] ?? null,
+                    'city'        => $validated['shipping_city'] ?? null,
+                    'postal_code' => $validated['shipping_postal_code'] ?? null,
+                    'country'     => $validated['shipping_country'] ?? null,
                 ]);
-
-            if ($coupon) { $coupon->increment('usage_count'); }
 
             $order = ShopOrder::create(ShopOrder::contactSnapshot($validated) + [
                 'customer_id'          => $customer->id,
@@ -204,53 +257,67 @@ class ShopOrderController extends Controller
                 'coupon_id'            => $validated['coupon_id'] ?? null,
                 'discount_type'        => $coupon?->discount_type,
                 'currency'             => $currency,
+                'lang'                 => $validated['lang'] ?? ShopOrder::languageOf($validated['email']),
                 'vat_country'          => $vat->country,
                 'discount_value'       => $coupon?->valueIn($currency),
                 'discount_scope'       => $coupon ? CouponScope::ofCoupon($coupon)->toStored() : null,
                 'payment_method_id'    => $validated['payment_method_id'],
                 'shipping_method_id'   => $validated['shipping_method_id'],
-                'shipping_address'     => $validated['shipping_address'],
-                'shipping_city'        => $validated['shipping_city'],
-                'shipping_postal_code' => $validated['shipping_postal_code'],
-                'shipping_country'     => $validated['shipping_country'],
+                'shipping_address'     => $validated['shipping_address'] ?? null,
+                'shipping_city'        => $validated['shipping_city'] ?? null,
+                'shipping_postal_code' => $validated['shipping_postal_code'] ?? null,
+                'shipping_country'     => $validated['shipping_country'] ?? null,
+                ...Arr::only($validated, BillingAddress::FIELDS),
                 'pickup_point'         => $validated['pickup_point'] ?? null,
                 'notes'                => $validated['notes'] ?? null,
+                'tracking_number'      => $validated['tracking_number'] ?? null,
                 'paid_at'              => ($validated['payment_status'] ?? 'pending') === 'paid' ? now() : null,
             ]);
 
-            // An order entered as already cancelled / returned takes nothing out of the stock.
-            $holdsStock = in_array($order->status, ShopOrder::STOCK_HOLDING_STATUSES, true);
+            // The same rules as in the checkout: the limits hold also for two orders at once.
+            if ($coupon && $order->usedCouponId()) {
+                ShopCustomer::withTrashed()->whereKey($customer->id)->lockForUpdate()->first();
+                $refusal = $coupon->isUsedUpBy($validated['email'], $order->id) ? ShopCoupon::USED_BY_CUSTOMER : ($coupon->claimUse() ? null : ShopCoupon::USED_UP);
+                if ($refusal !== null) {
+                    DB::rollBack();
+                    return response()->json(['message' => $coupon->refusalMessage($refusal, $currency)], 422);
+                }
+            }
+
             foreach ($validated['items'] as $itemData) {
                 $quantity = (int)$itemData['quantity'];
                 $product = ShopProduct::findOrFail($itemData['product_id']);
-                $variantName = null;
                 $vatRate = $vat->rate(ShopOrderItem::catalogueVatRate($product->id, $itemData['product_variant_id'] ?? null, $itemData['vat_rate'] ?? null));
 
-                if (!empty($itemData['product_variant_id'])) {
-                    $variantName = ShopProductVariant::findOrFail($itemData['product_variant_id'])->variant_name;
-                }
+                $variant = empty($itemData['product_variant_id']) ? null : ShopProductVariant::findOrFail($itemData['product_variant_id']);
 
                 $item = ShopOrderItem::create([
                     'order_id'           => $order->id,
                     'product_id'         => $product->id,
                     'product_variant_id' => $itemData['product_variant_id'] ?? null,
-                    'product_name'       => $product->name,
-                    'variant_name'       => $variantName,
+                    ...ShopOrderItem::namesOf($product, $variant, $order->lang),
                     'quantity'           => $quantity,
                     'unit_price'         => $itemData['unit_price'],
                     'total_price'        => $quantity * (float) $itemData['unit_price'],
                     'vat_rate'           => $vatRate,
                 ]);
-                if ($holdsStock) { $item->adjustStock(-$quantity); }
+                // An order entered as already cancelled / returned takes nothing out of the stock.
+                OrderStock::addLine($order, $item, $order->status);
             }
 
             $this->recalculateOrderTotals($order, null);
+            if ($order->payment_status === 'paid') {
+                $order->markPaidInFull();
+            }
             DB::commit();
 
             if ($order->customer) { $order->customer->recalculateTotalSpent(); }
 
             $order->load(['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items']);
             $this->logAction($request, ShopLog::class, 'create', 'ShopOrder', "Created order: {$order->order_number}.", $order->id, 'ShopOrder');
+            if ($request->boolean('send_confirmation')) {
+                $this->sendConfirmation($request, $order);
+            }
 
             return $this->respond(new ShopOrderResource($order), 201);
 
@@ -266,11 +333,76 @@ class ShopOrderController extends Controller
     }
 
     /**
+     * @description Sends the customer the confirmation of an order entered or changed by the admin; a failure is only logged, the order stays.
+     * @param Request $request The request.
+     * @param ShopOrder $order The order.
+     * @param bool $updated It is a stored order that has changed.
+     * @return void
+     */
+    private function sendConfirmation(Request $request, ShopOrder $order, bool $updated = false): void
+    {
+        try {
+            Mail::to($order->customer_email)->queue(new ShopOrderConfirmation($order, $updated));
+        } catch (\Throwable $e) {
+            report($e); // full detail (class, file, trace) to the core log
+            $this->logAction($request, ShopLog::class, 'error', 'ShopOrder', 'Failed to send the order confirmation e-mail.', $order->id, 'ShopOrder');
+        }
+    }
+
+    /**
+     * @description What the form of an order offers: goods with their prices, payment and shipping methods, coupons. Only what the form needs, so a person
+     *   who takes care of the orders does not have to see the pages of the goods, the methods and the coupons.
+     * @return JsonResponse 200 {products, payment_methods, shipping_methods, coupons}
+     */
+    public function formOptions(): JsonResponse
+    {
+        return $this->respond([
+            'payment_methods' => ShopPaymentMethod::orderBy('sort_order')->orderBy('id')->get()->map->only(['id', 'code', 'name', 'is_active'])->all(),
+            'shipping_methods' => ShopShippingMethod::orderBy('sort_order')->orderBy('id')->get()
+                ->map->only(['id', 'code', 'name', 'shipping_type', 'base_price', 'countries', 'requires_pickup_point', 'currency_prices', 'allows_cod', 'is_active'])->all(),
+            'coupons' => ShopCouponResource::collection(ShopCoupon::orderByDesc('id')->get()),
+        ]);
+    }
+
+    /**
+     * @description Goods for a line of an order, found by the words of their name, variant, code or EAN.
+     * @param Request $request {search?}.
+     * @return JsonResponse 200 the first FOUND_GOODS products with prices and variants.
+     */
+    public function goods(Request $request): JsonResponse
+    {
+        // The prices of now, a sale included - the same ones the customer would pay.
+        $prices = fn (?ShopProductPrice $prices) => $prices ? [
+            'vat_rate' => $prices->vat_rate, 'price_eur_with_vat' => $prices->withVatIn(Currencies::BASE),
+            'currency_prices' => collect($prices->currency_prices)->map(fn ($price, string $currency) => $prices->withVatIn($currency))->all() ?: null,
+        ] : null;
+
+        $query = ShopProduct::with(['prices', 'variants.prices'])->orderBy('name')->orderBy('id')->limit(self::FOUND_GOODS);
+        WordSearch::apply($query, (string) RequestText::of($request, 'search'), function ($places, string $word) {
+            $pattern = Like::pattern($word);
+            foreach (['name', 'sku', 'ean'] as $column) {
+                $places->orWhereRaw(Like::sql($column), [$pattern]);
+            }
+            $places->orWhereHas('variants', fn ($variants) => $variants->where(function ($q) use ($pattern) {
+                foreach (['variant_name', 'sku_variant', 'ean'] as $column) {
+                    $q->orWhereRaw(Like::sql($column), [$pattern]);
+                }
+            }));
+        });
+
+        return $this->respond($query->get(['id', 'name', 'sku', 'stock_quantity'])->map(fn (ShopProduct $product) => [
+            ...$product->only(['id', 'name', 'sku', 'stock_quantity']),
+            'prices'   => $prices($product->prices),
+            'variants' => $product->variants->map(fn (ShopProductVariant $variant) => $variant->only(['id', 'variant_name', 'sku_variant', 'stock_quantity']) + ['prices' => $prices($variant->prices)])->all(),
+        ])->all());
+    }
+
+    /**
      * Retrieves full order details including relations.
      */
     public function show($id): JsonResponse
     {
-        $order = ShopOrder::with(['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items', 'withdrawals'])->findOrFail($id);
+        $order = ShopOrder::with(self::DETAIL)->findOrFail($id);
         return $this->respond(new ShopOrderResource($order));
     }
 
@@ -279,53 +411,97 @@ class ShopOrderController extends Controller
      */
     public function update(UpdateShopOrderRequest $request, $id): JsonResponse
     {
-        $order = ShopOrder::findOrFail($id);
+        ShopOrder::findOrFail($id);
 
         try {
             DB::beginTransaction();
-            $validated = $request->validated();
+            // Locked: two edits (or the automatic cancellation) cannot both return the same pieces.
+            $order = ShopOrder::whereKey($id)->lockForUpdate()->firstOrFail();
+            if ($request->filled('opened_at') && $request->input('opened_at') !== AppTime::api($order->updated_at)) {
+                DB::rollBack();
+                return response()->json(['message' => 'Somebody changed the order meanwhile.', 'error_code' => 'SHOP_ORDER_CHANGED'], 409);
+            }
+            $unusual = OrderProgress::unusual($order, $request->input('status', $order->status), $request->input('payment_status', $order->payment_status));
+            if (OrderProgress::changesSentAddress($order, $request->validated())) {
+                $unusual[] = 'sent_address';
+            }
+            $wasPaid = $order->payment_status === 'paid';
+            $due = (float) $order->amount_due;
+            $validated = $request->safe()->except(['opened_at', 'unusual_confirmed', 'count_refund', 'send_confirmation']);
+            $order->countEarlierRefund = $request->boolean('count_refund', true);
             $oldStatus = $order->status;
+            $usedCoupon = $order->usedCouponId();
             $before = $this->pricingInputs($order->load('items'));
             $country = $order->shipping_country;
 
+            if ($order->shipments()->exists()) {
+                // An order sent in more parts has the numbers at its parcels.
+                unset($validated['tracking_number']);
+            }
             // Contact fields change this order's snapshot only, not the customer master data.
             $updateData = collect($validated)->except(['items', 'delete_items', 'first_name', 'last_name', 'email', 'phone', 'company', 'ico', 'dic'])->toArray();
             $order->update(ShopOrder::contactSnapshot($validated) + $updateData);
+            if ($order->wasChanged('lang')) {
+                $order->items()->with(['soldProduct', 'soldVariant'])->get()->each->nameForBuyer($order->lang);
+            }
 
-            // Item edits move stock only while the order (still in its old status) holds it;
-            // a status change below then moves the whole - already edited - item set.
-            $holdsStock = in_array($oldStatus, ShopOrder::STOCK_HOLDING_STATUSES, true);
-
+            // Item edits move the stock by the old status; a status change below then moves the whole -
+            // already edited - item set.
             if ($request->has('delete_items')) {
                 $deleted = $order->items()->whereIn('id', $request->input('delete_items'))->get();
                 foreach ($deleted as $item) {
-                    if ($holdsStock) { $item->adjustStock($item->quantity); }
+                    OrderStock::removeLine($item, $oldStatus);
                     $item->delete();
                 }
             }
 
             if ($request->has('items')) {
-                $this->updateOrderItems($order, $request->input('items'), $holdsStock);
+                $this->updateOrderItems($order, $request->input('items'), $oldStatus);
             }
 
             $order->load('items');
+            if ($order->items->isEmpty() && $request->filled('delete_items')) {
+                throw Refusal::because('SHOP_ORDER_EMPTY', 'items', 'The order must contain at least one item.');
+            }
+            if ($problem = $this->newCouponProblem($order, $before)) {
+                throw Refusal::because('SHOP_ORDER_COUPON', 'coupon_id', (ShopCoupon::find($order->coupon_id) ?? new ShopCoupon())->refusalMessage($problem['reason'], $order->currency));
+            }
             if ($this->movedToAnotherVat($order, $before + ['country' => $country])) {
                 $order->save();
                 $order->items->each->save();
             }
-            $this->moveStockOnStatusChange($order, $oldStatus, $order->status);
+            OrderStock::followStatus($order, $oldStatus);
+            ShopCoupon::moveUse($usedCoupon, $order->usedCouponId());
             $this->recalculateOrderTotals($order, $before);
+            if (!$wasPaid && $order->payment_status === 'paid') {
+                $order->markPaidInFull();
+            }
+            if ($wasPaid && $order->payment_status === 'paid' && (float) $order->amount_due !== $due) {
+                $unusual[] = 'paid_amount';
+            }
+            // Asked only now: the new price is known after the change of the lines. Without the confirmation nothing is stored.
+            if ($unusual && !$request->boolean('unusual_confirmed')) {
+                DB::rollBack();
+
+                return response()->json(['message' => 'Confirm the unusual change of the order.', 'error_code' => 'SHOP_ORDER_UNUSUAL', 'changes' => $unusual, 'amount_due' => (float) $order->amount_due], 409);
+            }
             DB::commit();
 
             if ($order->customer) { $order->customer->recalculateTotalSpent(); }
 
             $order->load(['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items']);
-            $this->logAction($request, ShopLog::class, 'update', 'ShopOrder', "Updated order: {$order->order_number}", $order->id, 'ShopOrder');
+            if ($request->boolean('send_confirmation') && $order->customer_email) {
+                $this->sendConfirmation($request, $order, true);
+            }
+            $this->logAction($request, ShopLog::class, 'update', 'ShopOrder', "Updated order: {$order->order_number}" . ($unusual ? ' (confirmed: ' . implode(', ', $unusual) . ')' : ''), $order->id, 'ShopOrder');
 
             return $this->respond(new ShopOrderResource($order));
         } catch (InsufficientStockException $e) {
             DB::rollBack();
             return $e->toResponse();
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             report($e); // full detail (class, file, trace) to the core log
@@ -335,44 +511,226 @@ class ShopOrderController extends Controller
     }
 
     /**
-     * @description Returns the pieces to stock when an active order is cancelled /
-     *   returned, and takes them out again when such an order is reopened.
-     * @param ShopOrder $order Order with loaded items.
-     * @param string $oldStatus Status before the update.
-     * @param string $newStatus Status after the update.
-     * @return void
+     * @description Does a step of the order (OrderProgress::advance()) and - when asked - tells the buyer. A failed e-mail
+     *   never takes the step back, it is logged.
+     * @param AdvanceOrderRequest $request {step, tracking_number?, reason?, paid?, notify?}.
+     * @param int|string $id Order id.
+     * @return JsonResponse 200 the order (meta.notified) | 404 | 422 the step is not possible.
      */
-    private function moveStockOnStatusChange(ShopOrder $order, string $oldStatus, string $newStatus): void
+    public function advance(AdvanceOrderRequest $request, $id): JsonResponse
     {
-        $wasHolding = in_array($oldStatus, ShopOrder::STOCK_HOLDING_STATUSES, true);
-        $isHolding  = in_array($newStatus, ShopOrder::STOCK_HOLDING_STATUSES, true);
+        $data = $request->validated();
+        [$order, $notified] = $this->doStep($request, (int) $id, $data['step'], $data);
 
-        if ($wasHolding && in_array($newStatus, ShopOrder::STOCK_RELEASED_STATUSES, true)) {
-            $order->restoreStock();
-        } elseif (!$wasHolding && $isHolding) {
-            $order->deductStock();
+        return $this->respond(new ShopOrderResource($order->load(self::DETAIL)), 200, ['notified' => $notified]);
+    }
+
+    /**
+     * @description Orders for the printed picking list and packing slips.
+     * @param PackOrdersRequest $request {ids}.
+     * @return JsonResponse 200 {company: sender on the slip, orders: OrderPacking::of()} | 422.
+     */
+    public function packing(PackOrdersRequest $request): JsonResponse
+    {
+        return $this->respond([
+            'company' => SiteSetting::first()?->only(['company_name', 'address', 'contact_email', 'contact_phone']),
+            'orders'  => OrderPacking::of($request->validated()['ids']),
+        ]);
+    }
+
+    /**
+     * @description Does one step for more orders. Each order stands alone: one that cannot do the step (any more) is left out and told, the
+     *   others go on. Goods of an order the buyer has withdrawn from are never sent this way.
+     * @param AdvanceOrdersRequest $request {ids, step, paid?, notify?}.
+     * @return JsonResponse 200 {done, notified, refused: [{id, order_number, reason: state / withdrawn}], unpaid: [{id, order_number}] = sent without the (whole) money} | 422.
+     */
+    public function advanceMany(AdvanceOrdersRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $done = $notified = 0;
+        $refused = $unpaid = [];
+        foreach (ShopOrder::with('paymentMethod')->whereKey($data['ids'])->orderBy('id')->get() as $order) {
+            if ($data['step'] === OrderProgress::SHIP && OrderProgress::isWithdrawn($order)) {
+                $refused[] = ['id' => $order->id, 'order_number' => $order->order_number, 'reason' => 'withdrawn'];
+                continue;
+            }
+            try {
+                $paid = !empty($data['paid']) && OrderProgress::isPaidAtHandover($order);
+                [$sent, $told] = $this->doStep($request, $order->id, $data['step'], ['paid' => $paid]);
+                if ($data['step'] === OrderProgress::SHIP && $sent->amountToPay() > 0 && !OrderProgress::isPaidAtHandover($sent)) {
+                    $unpaid[] = ['id' => $sent->id, 'order_number' => $sent->order_number];
+                }
+                $done++;
+                $notified += (int) $told;
+            } catch (ValidationException) {
+                $refused[] = ['id' => $order->id, 'order_number' => $order->order_number, 'reason' => 'state'];
+            }
+        }
+
+        return $this->respond(['done' => $done, 'notified' => $notified, 'refused' => $refused, 'unpaid' => $unpaid]);
+    }
+
+    /**
+     * @description A step of an order with everything around it: the money of the customer, the log and the e-mail. A failed e-mail never
+     *   takes the step back, it is logged.
+     * @param Request $request The request (notify).
+     * @param int $id Order id.
+     * @param string $step Step.
+     * @param array<string, mixed> $data Details (OrderProgress::advance()).
+     * @return array{0: ShopOrder, 1: bool} The order and whether the buyer is told.
+     * @throws ValidationException The step is not possible.
+     */
+    private function doStep(Request $request, int $id, string $step, array $data): array
+    {
+        $order = OrderProgress::advance($id, $step, $data);
+        $order->customer?->recalculateTotalSpent();
+        $this->logAction($request, ShopLog::class, $step === OrderProgress::PAY ? 'payment' : 'update', 'ShopOrder', "Order {$order->order_number}: {$step}" . ($step === OrderProgress::SHIP && $order->status !== 'shipped' ? ' (a part)' : '') . '.', $order->id, 'ShopOrder');
+        if (!$request->boolean('notify')) {
+            return [$order, false];
+        }
+        try {
+            return [$order, OrderProgress::notify($order, $step, $step === OrderProgress::REFUND && isset($data['amount']) ? (float) $data['amount'] : null)];
+        } catch (\Throwable $e) {
+            report($e); // full detail (class, file, trace) to the core log
+            $this->logAction($request, ShopLog::class, 'error', 'ShopOrder', "Failed to send the e-mail about order {$order->order_number}: " . $e->getMessage(), $order->id, 'ShopOrder');
+
+            return [$order, false];
         }
     }
 
     /**
-     * Performs a soft or hard delete of an order; a hard delete returns the pieces that have not
-     * left the warehouse yet (ShopOrder::returnsStockWhenDeleted()).
+     * @description Changes the number of a parcel of an order sent in more parts.
+     * @param Request $request {tracking_number}.
+     * @param int $id Order id.
+     * @param int $shipment Parcel id.
+     * @return JsonResponse 200 the order | 404 | 422.
+     */
+    public function updateShipment(Request $request, int $id, int $shipment): JsonResponse
+    {
+        $data = $request->validate(['tracking_number' => ['present', 'nullable', 'string', 'max:100']]);
+        $order = OrderParcels::renumber($id, $shipment, $data['tracking_number']);
+        $this->logAction($request, ShopLog::class, 'update', 'ShopOrder', "Order {$order->order_number}: changed the number of parcel ID {$shipment}.", $order->id, 'ShopOrder');
+
+        return $this->respond(new ShopOrderResource($order->load(self::DETAIL)));
+    }
+
+    /**
+     * @description Takes back a parcel entered by mistake (OrderParcels::takeBack()).
+     * @param Request $request Current request.
+     * @param int $id Order id.
+     * @param int $shipment Parcel id.
+     * @return JsonResponse 200 the order | 404 | 422 the order is finished, or its goods have come back.
+     */
+    public function destroyShipment(Request $request, int $id, int $shipment): JsonResponse
+    {
+        $order = OrderParcels::takeBack($id, $shipment);
+        $order->customer?->recalculateTotalSpent();
+        $this->logAction($request, ShopLog::class, 'update', 'ShopOrder', "Order {$order->order_number}: took back parcel ID {$shipment}.", $order->id, 'ShopOrder');
+
+        return $this->respond(new ShopOrderResource($order->load(self::DETAIL)));
+    }
+
+    /**
+     * @description Returns money of an online payment to the card of the buyer, whole or a part, after the confirmation by the password.
+     *   Without an answer of the gateway the refund waits and is sent again by the scheduler.
+     * @param RefundPaymentRequest $request {amount, note?, notify?}.
+     * @param OnlineRefunds $refunds Service.
+     * @param int|string $id Order id.
+     * @param int|string $payment Payment id.
+     * @return JsonResponse 200 the order (meta.notified, meta.refund = state) | 403 password | 404 | 422 too much, refused by the gateway.
+     */
+    public function refundPayment(RefundPaymentRequest $request, OnlineRefunds $refunds, $id, $payment): JsonResponse
+    {
+        $order = ShopOrder::withTrashed()->findOrFail($id);
+        $payment = $order->payments()->findOrFail($payment);
+        if ($refused = $this->requirePasswordConfirmation($request, "shop-refund:{$payment->id}")) {
+            return $refused;
+        }
+        $amount = round((float) $request->validated('amount'), 2);
+        try {
+            $refund = $refunds->refund($payment, $amount, $request->validated('note'));
+        } catch (StripeException $e) {
+            report($e);
+            $this->logAction($request, ShopLog::class, 'error', 'ShopPayment (Refund)', "The gateway refused to return {$amount} {$payment->currency} of order {$order->order_number} ({$e->reason}).", $order->id, 'ShopOrder');
+
+            return response()->json(['message' => 'The gateway refused the refund.', 'error_code' => $e->isAboutTheKey() ? 'SHOP_REFUND_KEY' : 'SHOP_REFUND_REFUSED'], 422);
+        }
+        $this->logAction($request, ShopLog::class, 'payment_refund', 'ShopPayment (Refund)', "Returned {$amount} {$payment->currency} of order {$order->order_number} ({$refund->status}).", $order->id, 'ShopOrder');
+
+        $order = $order->fresh();
+        $order->customer?->recalculateTotalSpent();
+        $notified = false;
+        if ($request->boolean('notify')) {
+            try {
+                $notified = OrderProgress::notify($order, OrderProgress::REFUND, $amount);
+            } catch (\Throwable $e) {
+                report($e);
+                $this->logAction($request, ShopLog::class, 'error', 'ShopOrder', "Failed to send the e-mail about order {$order->order_number}: " . $e->getMessage(), $order->id, 'ShopOrder');
+            }
+        }
+
+        return $this->respond(new ShopOrderResource($order->load(self::DETAIL)), 200, ['notified' => $notified, 'refund' => $refund->status]);
+    }
+
+    /**
+     * @description Receives goods a customer returned (OrderStock::receiveReturn()): good pieces to the stock, damaged
+     *   ones written off.
+     * @param ReceiveOrderReturnRequest $request {items: [{id, restock, discard}], note?, set_returned?}.
+     * @param int|string $id Order id.
+     * @return JsonResponse 200 the order | 404 | 422 not sent yet, too many pieces.
+     */
+    public function receiveReturn(ReceiveOrderReturnRequest $request, $id): JsonResponse
+    {
+        $data = $request->validated();
+        [$order, $sum] = DB::transaction(function () use ($data, $id) {
+            $order = ShopOrder::whereKey($id)->lockForUpdate()->firstOrFail()->load('items');
+            $sum = OrderStock::receiveReturn($order, $data['items'], $data['note'] ?? null);
+            // An order that is still being sent stays open.
+            if (!empty($data['set_returned']) && !OrderStock::isOnSite($order->status)) {
+                $order->update(['status' => 'returned']);
+            }
+
+            return [$order, $sum];
+        });
+
+        if ($order->customer) { $order->customer->recalculateTotalSpent(); }
+        $this->logAction($request, ShopLog::class, 'update', 'ShopOrder', "Received a return of order {$order->order_number}: {$sum['restocked']} pcs to the stock, {$sum['discarded']} pcs written off.", $order->id, 'ShopOrder');
+
+        return $this->respond(new ShopOrderResource($order->load(self::DETAIL)));
+    }
+
+    /**
+     * Performs a soft or hard delete of an order; both give back the pieces that have not left the
+     * warehouse yet - an order in the trash must not hold goods nobody sees (restore() takes them again).
      */
     public function destroy(Request $request, $id)
     {
         $forceDelete = filter_var($request->input('force_delete', false), FILTER_VALIDATE_BOOLEAN);
-        $order = ShopOrder::withTrashed()->with(['items', 'customer'])->findOrFail($id);
+        ShopOrder::withTrashed()->findOrFail($id);
 
         try {
             DB::beginTransaction();
+            $order = ShopOrder::withTrashed()->with(['items', 'customer'])->lockForUpdate()->findOrFail($id);
 
+            if (!$forceDelete && !$order->trashed() && $order->mustBeKept() && !$request->boolean('confirmed')) {
+                DB::rollBack();
+                return response()->json(['message' => 'A paid or sent order. Confirm that it goes to the trash.', 'error_code' => 'SHOP_ORDER_DELETE_KEPT'], 409);
+            }
+
+            if (OrderStock::isOnSite($order->status) && !$order->trashed()) { OrderStock::release($order); }
+            $coupon = $order->usedCouponId();
+            if ($forceDelete && $order->mustBeKept()) {
+                DB::rollBack();
+                return response()->json(['message' => 'A paid or sent order must be kept.', 'error_code' => 'SHOP_ORDER_KEPT'], 422);
+            }
             if ($forceDelete) {
-                if ($order->returnsStockWhenDeleted()) { $order->restoreStock(); }
                 $order->items()->forceDelete();
                 $order->forceDelete();
             } else {
                 $order->delete();
             }
+            // An order in the trash does not use its coupon - restore() takes the use again.
+            ShopCoupon::moveUse($coupon, null);
 
             DB::commit();
             if ($order->customer) { $order->customer->recalculateTotalSpent(); }
@@ -389,19 +747,29 @@ class ShopOrderController extends Controller
     }
 
     /**
-     * Restores a soft-deleted order.
+     * Restores a soft-deleted order; one that has not left yet sets its pieces aside again (422 when
+     * they were sold meanwhile).
      */
     public function restore(Request $request, $id): JsonResponse
     {
-        $order = ShopOrder::withTrashed()->findOrFail($id);
+        ShopOrder::withTrashed()->findOrFail($id);
 
         try {
-            $order->restore();
+            $order = DB::transaction(function () use ($id) {
+                $order = ShopOrder::withTrashed()->lockForUpdate()->findOrFail($id);
+                $order->restore();
+                if (OrderStock::isOnSite($order->status)) { OrderStock::hold($order->load('items')); }
+                ShopCoupon::moveUse(null, $order->usedCouponId());
+
+                return $order;
+            });
 
             $order->load(['customer', 'paymentMethod', 'shippingMethod', 'coupon', 'items']);
             $this->logAction($request, ShopLog::class, 'restore', 'ShopOrder', "Restored order ID: $id", (int) $id, 'ShopOrder');
 
             return $this->respond(new ShopOrderResource($order));
+        } catch (InsufficientStockException $e) {
+            return $e->toResponse();
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, ShopLog::class, 'error', 'ShopOrder', "Restoration failed for ID {$id}: " . $e->getMessage(), (int) $id, 'ShopOrder');
@@ -416,18 +784,21 @@ class ShopOrderController extends Controller
     {
         try {
             $trashedOrders = ShopOrder::onlyTrashed()->with('items')->get();
+            // Paid and sent orders are business documents - they stay in the trash.
+            [$kept, $trashedOrders] = $trashedOrders->partition(fn (ShopOrder $order) => $order->mustBeKept());
             $count = $trashedOrders->count();
             DB::beginTransaction();
 
             foreach ($trashedOrders as $order) {
-                if ($order->returnsStockWhenDeleted()) { $order->restoreStock(); }
+                if (OrderStock::isOnSite($order->status)) { OrderStock::release($order); }
                 $order->items()->forceDelete();
                 $order->forceDelete();
             }
 
             DB::commit();
-            $this->logAction($request, ShopLog::class, 'force_delete_all', 'ShopOrder', "Purged trashed orders. Count: $count");
-            return response()->json(null, 204);
+            $this->logAction($request, ShopLog::class, 'force_delete_all', 'ShopOrder', "Purged trashed orders. Count: $count, kept: {$kept->count()}");
+
+            return $kept->isEmpty() ? response()->json(null, 204) : $this->respond(['deleted_count' => $count, 'skipped_count' => $kept->count()]);
         } catch (\Exception $e) {
             DB::rollBack();
             report($e); // full detail (class, file, trace) to the core log
@@ -440,12 +811,12 @@ class ShopOrderController extends Controller
      * @description Updates or adds order items during an order update.
      * @param ShopOrder $order The edited order.
      * @param array<int, array<string, mixed>> $items Validated items (with `id` = existing line).
-     * @param bool $holdsStock Whether the order holds stock (quantity changes / new lines move it).
+     * @param string $status State of the order before the edit (quantity changes / new lines move the stock by it).
      * @return void
      * @note An existing line keeps its stored VAT rate (rate of the sale); a new line gets the
      *   catalogue rate (finding #21) in the country whose VAT the order has.
      */
-    private function updateOrderItems(ShopOrder $order, array $items, bool $holdsStock): void
+    private function updateOrderItems(ShopOrder $order, array $items, string $status): void
     {
         foreach ($items as $itemData) {
             $quantity = (int) $itemData['quantity'];
@@ -454,7 +825,7 @@ class ShopOrderController extends Controller
                 // Only items of THIS order (IDOR, see header) - a foreign id is ignored.
                 $item = $order->items()->find($itemData['id']);
                 if ($item) {
-                    if ($holdsStock) { $item->adjustStock($item->quantity - $quantity); }
+                    OrderStock::changeLine($item, $quantity, $status);
                     $item->update([
                         'quantity' => $quantity,
                         'unit_price' => $itemData['unit_price'],
@@ -470,14 +841,13 @@ class ShopOrderController extends Controller
                     'order_id' => $order->id,
                     'product_id' => $itemData['product_id'],
                     'product_variant_id' => $variantId,
-                    'product_name' => $product->name,
-                    'variant_name' => $variant?->variant_name,
+                    ...ShopOrderItem::namesOf($product, $variant, $order->lang),
                     'quantity' => $quantity,
                     'unit_price' => $itemData['unit_price'],
                     'total_price' => $quantity * $itemData['unit_price'],
                     'vat_rate' => CountryVat::ofOrder($order->vat_country)->rate(ShopOrderItem::catalogueVatRate($product->id, $variantId, $itemData['vat_rate'] ?? null)),
                 ]);
-                if ($holdsStock) { $item->adjustStock(-$quantity); }
+                OrderStock::addLine($order, $item, $status);
             }
         }
     }
@@ -575,7 +945,7 @@ class ShopOrderController extends Controller
             : $order->shippingMethod?->priceFor(round((float) $lines->sum('total') - $discount, 2), $order->currency) ?? 0.0;
         $fee = $sameFee ? (float) $order->payment_fee : $order->paymentMethod?->feeWith($order->shippingMethod, $order->currency) ?? 0.0;
 
-        return OrderTotals::of($lines, $discount, $shipping, $fee);
+        return OrderTotals::of($lines, $discount, $shipping, $fee, (bool) $order->paymentMethod?->rounds((string) $order->currency));
     }
 
     /**
@@ -667,7 +1037,7 @@ class ShopOrderController extends Controller
         }
 
         return $this->respond([
-            'totals'         => array_map('floatval', $order->only(['total_amount', 'discount_amount', 'shipping_amount', 'payment_fee', 'tax_amount', 'final_amount'])),
+            'totals'         => array_map('floatval', $order->only(['total_amount', 'discount_amount', 'shipping_amount', 'payment_fee', 'rounding_amount', 'tax_amount', 'final_amount'])),
             'vat'            => $order->vatByRate(),
             'coupon_problem' => $problem,
         ]);
@@ -688,6 +1058,9 @@ class ShopOrderController extends Controller
         $coupon = ShopCoupon::find($order->coupon_id);
         $lines = $order->items->map(fn (ShopOrderItem $item) => ['product_id' => $item->product_id, 'quantity' => $item->quantity, 'unit_price' => $item->unit_price])->all();
         $reason = $coupon ? $coupon->refusal((float) $order->items->sum('total_price'), $this->discountedGoods($coupon, $lines), $order->currency) : ShopCoupon::INVALID;
+        if ($reason === null && $order->customer_email && $coupon->isUsedUpBy((string) $order->customer_email, $order->id)) {
+            $reason = ShopCoupon::USED_BY_CUSTOMER;
+        }
 
         return $reason === null ? null : ['reason' => $reason, 'min_order_amount' => (float) $coupon?->minimumIn($order->currency)];
     }

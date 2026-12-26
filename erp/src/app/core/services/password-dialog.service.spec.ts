@@ -28,6 +28,8 @@ describe('PasswordDialogService', () => {
   const current = () => (service as any).componentRef?.instance as PasswordDialogComponent | undefined;
   const render = () => (service as any).componentRef?.changeDetectorRef.detectChanges();
   const flushAsync = () => new Promise(resolve => setTimeout(resolve));
+  /** The component is loaded with the dialog. */
+  const loaded = async () => { await import('../../admin/components/password-dialog/password-dialog.component'); await flushAsync(); };
 
   /** Types `password` into the open dialog and submits it. */
   const submit = (password: string) => {
@@ -58,6 +60,7 @@ describe('PasswordDialogService', () => {
     const result = service.open({
       title: 'T', message: 'M', highlight: 'OFF', highlightTone: 'danger', warning: 'W', label: 'L', confirmLabel: 'OK', submit: submitFn,
     });
+    await loaded();
     render();
     expect(service.isOpen).toBeTrue();
     expect(dialogEl().querySelector('.am-title')!.textContent).toBe('T');
@@ -84,9 +87,10 @@ describe('PasswordDialogService', () => {
    * @output no message / warning / text field; label password-dialog.label; confirm disabled; submit not called;
    *   with a password the confirm button of the footer submits the form ('z').
    */
-  it('uses the defaults and needs a password', () => {
+  it('uses the defaults and needs a password', async () => {
     const submitFn = jasmine.createSpy('submit').and.resolveTo(null);
     service.open({ title: 'T', submit: submitFn });
+    await loaded();
     render();
     expect(dialogEl().querySelector('.pwd-message')).toBeNull();
     expect(dialogEl().querySelector('.pwd-warning')).toBeNull();
@@ -117,6 +121,7 @@ describe('PasswordDialogService', () => {
       () => Promise.resolve('Wrong'), () => Promise.resolve(''), () => Promise.reject(new Error('x')),
     ];
     const result = service.open({ title: 'T', submit: () => answers.shift()!() });
+    await loaded();
 
     submit('a');
     await flushAsync();
@@ -147,6 +152,7 @@ describe('PasswordDialogService', () => {
   it('offers an optional text field', async () => {
     const submitFn = jasmine.createSpy('submit').and.resolveTo(null);
     service.open({ title: 'T', note: { label: 'Text', value: 'Old', hint: 'Seen by visitors', maxLength: 20 }, submit: submitFn });
+    await loaded();
     render();
     await flushAsync();
     render();
@@ -171,8 +177,10 @@ describe('PasswordDialogService', () => {
   it('replaces the open dialog', async () => {
     let finishA!: (value: string | null) => void;
     const a = service.open({ title: 'A', submit: () => new Promise(resolve => (finishA = resolve)) });
+    await loaded();
     submit('x');
     const b = service.open({ title: 'B', submit: () => Promise.resolve(null) });
+    await loaded();
     expect(await a).toBeFalse();
     finishA(null);
     await flushAsync();
@@ -185,5 +193,22 @@ describe('PasswordDialogService', () => {
     overlay.click();
     expect(await b).toBeFalse();
     expect(service.isOpen).toBeFalse();
+  });
+
+  /**
+   * @description A dialog replaced while it is still being loaded is never shown and resolves false.
+   * @input open A and B at once; cancel B.
+   * @output isOpen at once; A false; one dialog with the title B; B false.
+   */
+  it('replaces a dialog that is being loaded', async () => {
+    const a = service.open({ title: 'A', submit: () => Promise.resolve(null) });
+    const b = service.open({ title: 'B', submit: () => Promise.resolve(null) });
+    expect(service.isOpen).toBeTrue();
+    expect(await a).toBeFalse();
+    await loaded();
+    render();
+    expect([dialogs().length, dialogEl().querySelector('.am-title')!.textContent]).toEqual([1, 'B']);
+    current()!.cancel();
+    expect([await b, service.isOpen]).toEqual([false, false]);
   });
 });

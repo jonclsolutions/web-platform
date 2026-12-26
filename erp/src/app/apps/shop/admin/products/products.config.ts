@@ -31,6 +31,7 @@ export function createProductButtons(i18n: AdminLocalizationService): Core.Table
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_edit`), isActive: true, type: 'neutral_button', action: 'edit', permission: 'shop-products-update', icon: 'edit' },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_variants`), isActive: true, type: 'neutral_button', action: 'custom_prod_var', permission: 'shop-products-update', icon: 'settings' },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_images`), isActive: true, type: 'neutral_button', action: 'custom_prod_img', permission: 'shop-products-update', icon: 'image' },
+    { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_copy`), isActive: true, type: 'neutral_button', action: 'custom_prod_copy', permission: 'shop-products-create', icon: 'copy' },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_delete`), isActive: true, type: 'delete_button', action: 'delete', permission: 'shop-products-delete', icon: 'delete' },
   ];
 }
@@ -76,6 +77,7 @@ export function createFilterColumns(i18n: AdminLocalizationService): Core.Filter
   return [
     { key: 'category_id', header: i18n.getValue(`${SECTION}.field_category_label`), type: 'select', options: [], placeholder: i18n.getValue(`${SECTION}.filter_category_placeholder`), canSort: false },
     { key: 'supplier_id', header: i18n.getValue(`${SECTION}.field_supplier_label`), type: 'select', options: [], placeholder: i18n.getValue(`${SECTION}.filter_supplier_placeholder`), canSort: false },
+    { key: 'manufacturer_id', header: i18n.getValue(`${SECTION}.label_manufacturer`), type: 'select', options: [], placeholder: i18n.getValue(`${SECTION}.filter_manufacturer_placeholder`), canSort: false },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_product`), type: 'text', placeholder: '', canSort: true },
     { key: 'sku', header: i18n.getValue(`${SECTION}.col_sku`), type: 'text', placeholder: '', canSort: true },
     { key: 'price', header: i18n.getValue(`${SECTION}.col_price`), type: 'number', placeholder: '', canSort: false },
@@ -117,7 +119,9 @@ export function createFilterColumns(i18n: AdminLocalizationService): Core.Filter
 export function createProductColumns(i18n: AdminLocalizationService): Core.ColumnDefinition[] {
   return [
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text' },
-    { key: 'name', header: i18n.getValue(`${SECTION}.col_product`), type: 'text' },
+    // Similar goods are told apart by the picture at a glance.
+    { key: 'primary_image.url', header: i18n.getValue(`${SECTION}.col_image`), type: 'image', exportable: false, mobile: false },
+    { key: 'name', header: i18n.getValue(`${SECTION}.col_product`), type: 'text', primary: true },
     { key: 'sku', header: i18n.getValue(`${SECTION}.col_sku`), type: 'text', width: 'fit' },
     { key: 'category_name', header: i18n.getValue(`${SECTION}.field_category_label`), type: 'text' },
     // Phone card (`mobile`): the price and the stock are what matters at a glance.
@@ -135,6 +139,7 @@ export function createProductDetailsColumns(i18n: AdminLocalizationService): Cor
     { key: 'name', displayName: i18n.getValue(`${SECTION}.details_name`), type: 'text' },
     { key: 'slug', displayName: i18n.getValue(`${SECTION}.details_slug`), type: 'text' },
     { key: 'sku', displayName: i18n.getValue(`${SECTION}.details_sku`), type: 'text' },
+    { key: 'ean', displayName: i18n.getValue(`${SECTION}.label_ean`), type: 'text', hideEmpty: true },
     { key: 'category_name', displayName: i18n.getValue(`${SECTION}.field_category_label`), type: 'text', chartable: true },
     { key: 'supplier_name', displayName: i18n.getValue(`${SECTION}.field_supplier_label`), type: 'text', chartable: true },
     { key: 'price_eur', displayName: i18n.getValue(`${SECTION}.details_price`), type: 'text' },

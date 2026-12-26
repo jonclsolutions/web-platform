@@ -1,6 +1,768 @@
 {
     "unreleased": [
         {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The manual has three new e-shop guides: setting the e-shop up with a trial order and a glossary, daily work with advice for common situations and every notification, and the e-shop from the side of the buyer with the list of all e-mails."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The e-shop chapters of the manual match the current functions: order steps, refunds, picking and sending in parts, unpaid orders, online payments, unit prices, translations, stock, coupons and logs."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The search of the e-shop shows the best matches first and does not mind joining words. Old links to a category lead to its present address, a missing category is told."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "Sold out goods in the cart are in no sum and do not count towards the free shipping. After an order is canceled or its payment changed, the page shows and announces the result."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "When the price of a paid order goes up, its page shows what is left to pay and takes it by card, transfer or QR code. After another payment is chosen, the customer gets the changed order by e-mail."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The e-shop reports sent orders without the money (cash on delivery after 14 days, others after 7, adjustable) and confirmed orders not paid online. The changed order can be e-mailed to the customer."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A withdrawal with a mistyped order number can be assigned to its order. Before a customer with unfinished orders is anonymized, the e-shop says so."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Money returned before the price of an order was lowered is not owed again. A canceled or returned order that stayed paid waits among the orders to settle until its money goes back or you close it."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Pieces at the customer can no longer be taken off a sent order and returned to the stock; the first variants of a product take over its pieces and its open orders."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The e-shop tells in the language of the administration why it refuses a step, a coupon or an edit, and asks before a paid order is deleted or a withdrawal is settled without returned money."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "When the API refuses a form, the form stays open with everything that was entered and the reasons are shown at the fields, in the language of the administration."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Forms and windows of the administration ask before they throw away entered values, also for new records."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Two people can no longer overwrite each other in coupons, shipping, payment methods, categories, customers, suppliers and manufacturers."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The product form warns when a variant would be sold in a currency for the price of the product; a notification and a list show such goods."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Cash in Czech crowns is rounded to whole crowns, the difference is a row of its own. A product can have the contents of its package and the e-shop then shows the price per unit."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Fields of the product, of the order and of the text editor have names for screen readers, small grey texts of the e-shop administration are easier to read."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The customer can cancel an order until the shop starts to prepare it (goods, coupon and card money go back) and can choose another payment of an unpaid order."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The e-shop has a search and categories on every page, a price filter and variants chosen by size, colour and other attributes."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "The cart shows the prices and the stock of now when it opens. The search finds goods by words in any order and by common Czech forms of a word."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "Categories have their own address for search engines and are in the sitemap. The button on the page not found is readable, the language offer does not cover the page."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "An order entered by hand has a language for its e-mails. The search of the orders knows the phone, the number of the parcel and the goods, the list shows the shipping and filters by it."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Goods of an order and of a receipt are chosen by searching (name, SKU, EAN) instead of a list of the whole catalogue - the windows are fast also with thousands of products."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The period for the refund after a withdrawal is watched by a notification and the calendar, a complaint cannot be about more pieces than were bought and tells whether the promised money left the order."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The sale settings have an address which gets an e-mail about every new order (switched off by default). A refund by hand can be only a part of the money."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A text of the order e-mails longer than allowed is refused instead of being cut, line breaks of the introduction are kept in the e-mail."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The log of the e-shop can be filtered by every module and action it contains."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Make a copy of a product: a new switched off product with the same texts, prices, variants and images, without pieces and EAN codes. The list of the products shows their pictures."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The form of a product and of an order asks before it is closed with unsaved changes. Two people editing the same product no longer undo each other quietly."
+        },
+        {
+            "type": "security",
+            "area": "shop",
+            "part": "public",
+            "text": "Photos of the products are stored without hidden data such as the place where they were taken, in a size that loads fast. Photos uploaded before are converted at night."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "Links to a product keep working after its address was changed."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Deleting a category tells that its goods are in the trash; after a restoration they would have no category."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Pieces of a canceled order come back to the stock also when the goods are in the trash. A deleted variant writes its pieces off the stock and a restored one brings them back, both are in the movements."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A parent category includes the goods of its subcategories in the filter of the products and in a stock-taking."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Receiving more pieces than ordered at a supplier has to be confirmed. Goods restored from the trash lose an EAN that other goods have got meanwhile and the page says so."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A new price of a paid order no longer looks paid: the form tells how much is to be paid extra or returned and asks first, the order then shows the difference until you settle it. Another address of a sent parcel is confirmed too."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Orders the customer has withdrawn from are not sent by the bulk step; sending a single one has to be confirmed."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "An order entered by hand offers only the shipping and payment methods that are switched on and possible together, as in the checkout."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "A notification and the dashboard report confirmed orders whose bank transfer has not come in time, and paid orders with a difference to settle."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The revenue and the amount spent by a customer count the returned money. An order moved to the trash gives back the use of its coupon."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A shipping method moved to the trash still belongs to its orders: they keep its name, the tracking link and the pickup in the store. A used one cannot be deleted for good."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "public",
+            "text": "The first load of the web is about 80 kB smaller: the password window and the text editor tools are downloaded only when they are used."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The form of an order asks before an unusual change of the state, e.g. a return to an earlier one, canceling a sent order or sending an unpaid one. The help of the payment methods explains the Czech record of sales (EET) from 1 January 2027."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The confirmation e-mail of an order tells the delivery time of the chosen shipping."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Pick and pack: a printed picking list for the selected orders, packing slips in the language of the order without prices, and a check of a parcel by a code scanner before it is sent. Unpaid and withdrawn orders are left out by default."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "EAN codes of products and variants with a check of the digits. A code scanner fills a receipt of goods and counts a stock-taking; goods are found by the EAN in the products, the stock and the shop."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Attributes of variants: a list of colours, sizes and other attributes with their values and translations. The form of a product creates all variants from the ticked values at once. Values typed before were moved to the list."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The catalogue can be filtered by the attributes of the goods, for example by colour and size."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "An order can be sent in parts: choose the pieces in the step Sent. Each parcel has its number and e-mail, the order stays open until the rest leaves, and the stock counts only the pieces that still wait."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The page of the order shows every parcel of an order sent in parts, with its goods and the link to its tracking."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Categories can have an image. The catalogue then shows the categories of the level as tiles above the goods."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Customers: two records of the same person can be merged. The shop offers records with the same phone, company ID or name; orders, note and missing data move to the kept one and further orders with the other e-mail are assigned to it."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Goods can be on sale. The shop shows the percentage together with the lowest price of the last 30 days before the discount, and until when the sale applies."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Sale prices of products and variants with their first and last day. The shop records every offered price and finds the lowest one of the 30 days before the discount."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Page with the accessibility statement of the e-shop. The footer links it once the statement is published."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Legal documents have a draft of the accessibility statement in Czech and English. It can be published only after the check and the known limitations are filled in."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "The language button in the footer has an accessible name that contains the shown language (voice control)."
+        },
+        {
+            "type": "security",
+            "area": "shop",
+            "part": "public",
+            "text": "The answer of the checkout no longer contains the stored record of the customer the order was linked to by the e-mail. It could show the name, address and phone of somebody else."
+        },
+        {
+            "type": "security",
+            "area": "shop",
+            "part": "admin",
+            "text": "Deleting e-shop records for good, emptying the trash and anonymising customers need their own permission and the password."
+        },
+        {
+            "type": "security",
+            "area": "shop",
+            "part": "admin",
+            "text": "Purchase prices are visible only with their own permission - in products, their history and stock receipts."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "public",
+            "text": "The public API of the e-shop returns only what the storefront shows."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The buyer can enter a billing address that differs from the delivery address. It is in the confirmation e-mail and on the page of the order."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Orders have an optional billing address: in the form, the detail, the data export of a customer and the erasure of personal data."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "The button of the language offer in the shop is readable again (white text on black)."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Products, variants, categories, shipping and payment methods can be translated to every language of the e-shop. The menu reports goods on sale without a translation."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "The catalogue, the cart, the checkout, the order page and the e-mails show the names and descriptions in the language of the customer. Search and sorting by name work with them."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Complaints about the goods: entered from an order, with the legal period of 30 days watched in the list, the notifications and the calendar, the confirmations of the receipt and of the settlement by e-mail or printed, and an optional write-off of replaced pieces."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Purchase orders: the e-shop proposes what to order at a supplier by the warning levels, keeps what is on the way, receives the goods to the stock in parts and warns when they do not come in time."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "A product has the code of the supplier, the smallest quantity and the delivery time; a variant its own code. The stock shows the pieces on the way."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The state of more orders can be changed at once: paid, confirmed, being prepared, sent, handed over, with an e-mail to the customers. Orders that cannot do the step are listed and stay as they are."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "A stock-taking can be printed: a sheet for writing the pieces down, and after the closing a record with the differences and a place for the signature."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The order form needs only the permission for orders: goods, methods and coupons load in one small request, goods show their code and only shipping to the chosen country is offered."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "For an order entered by hand you can e-mail the customer its confirmation. The limits of a coupon now apply to it as well."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "A coupon can have a limit of uses per customer. A coupon used in an order can no longer be deleted for good."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Products and variants have a weight. The checkout offers a shipping method only up to its weight limit."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Shipping methods accept only a known type, sensible delivery days and a tracking address with https. Prices and discounts in the lists have their unit."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "The checkout finds a typo in a Czech or Slovak company ID and explains why a coupon was refused with the order."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The Sale settings have a limit of pieces of one item in an order."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "public",
+            "text": "For in-store pickup the checkout no longer asks for an address. A private customer then has none stored in the order."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "An item removed from the cart can be put back, two tabs share one cart, and the shop says when fewer pieces were added than chosen."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "The checkout checks the shape of the phone number, keeps the unfinished form after a reload and leads to the first wrong field."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Categories have a form with the description, the address, the parent and the order. Before a category is switched off you see how many products leave the e-shop with it."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Adding a product to a category keeps its main category. Removing it from the last one warns that the product will be switched off."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "A category in the catalogue shows its name and description and has a readable address."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A product has one form with tabs for basic data, variants and images, saved at once. A deleted variant can be restored with its price and images."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The address of a product is made from its name without accents and is always unique, the price without VAT always matches the price with VAT, and images of variants no longer use up the limit of ten."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Images are removed from the server only after the change is saved. A product that is in an order can no longer be deleted for good."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "public",
+            "text": "The catalogue can be sorted from the cheapest or the most expensive, searched by codes and variants, and a category shows the goods of its subcategories. The choices are in the address, so Back and shared links keep them."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "public",
+            "text": "The catalogue shows the lowest price of the variants in stock (\"from\") and the detail opens with a variant that can be bought."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "Goods in a switched off category or without a price are not offered any more."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "A product that is not offered any more or could not be loaded says so instead of loading forever."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The title of a product page has the name of the product; search engines get its price, picture and availability."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The official EU notice on the legal guarantee is shown with every product and in the checkout once it is uploaded in E-shop texts, tab Media."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "The e-shop is easier to use with a keyboard and a screen reader: names of the fields and buttons, errors read out, the cursor in the first wrong field, main headings, readable colours."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The Media tab of the E-shop texts has its first picture: the EU notice on the legal guarantee."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Personal data are removed from orders after a set period (canceled unpaid ones 180 days, others 10 years after the end of the year), also from customers with no such order left. The order number, goods and amounts stay."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Export of all data the e-shop holds about a customer, for a request under the GDPR."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Anonymising a customer also removes the phone and the notes from the finished orders."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The page of a product shows its safety data required by Regulation (EU) 2023/988: the manufacturer, the responsible person in the EU, the type or model and the warnings."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "New page Manufacturers and safety data in the form of a product. The menu reports active products without a manufacturer."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A supplier chosen for a product can be removed again."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "The order confirmation contains the whole terms and conditions the customer agreed to and the model withdrawal form, so the customer keeps them. Companies get the terms only."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "public",
+            "text": "Orders are accepted only when the terms and conditions and the privacy policy are published. The administration shows a notification when they are missing."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Money of a card payment is returned from the order right to the card of the customer, all or in parts, with the new permission and the password of the admin. Refunds made in Stripe get to the order by themselves."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "A payment the customer disputes at the bank is shown in the order and in the notification about online payments to settle."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Online card payment through Stripe including Apple Pay and Google Pay. After ordering the customer pays on the secure page of Stripe; a failed payment can be repeated from the page of the order without a new order."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The keys of Stripe are filled in at the Online card payment and checked when saving. Its details show the mode and whether the messages of Stripe arrive; the detail of an order shows its online payments."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Notification about online payments that cannot be settled: the order was canceled, had already been paid or has another amount."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The form of a payment method shows only the fields of its kind. A method customers could not pay by cannot be switched on."
+        },
+        {
+            "type": "security",
+            "area": "shop",
+            "part": "admin",
+            "text": "An online payment is recorded only by the confirmation of the gateway, its messages are verified by a signature. An order has one open payment page only, which closes when the order is canceled, paid or its price changes."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "An order sent twice (a double click, a lost answer of the network) is one order and takes the goods from the stock only once."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Order numbers come from a series: two customers ordering at the same moment never get the same number and a month may have more than 9 999 orders."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "QR payment of a bank transfer on the page of the order, in the confirmation and in the payment reminder: the Czech QR Platba in CZK, the European code in EUR. On a phone the code can be saved and opened in the banking app."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A bank transfer cannot be switched on without an account number or an IBAN and the checkout does not offer it. A typing error in a Czech account number is refused."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Page of the order for the customer: state, parcel tracking, goods and prices, where to pay a bank transfer and the withdrawal from the contract. It opens right after ordering and by a button in every e-mail, without an account."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Steps of an order in its overview: paid, confirm, sent with the parcel number, ready for pickup, handed over, cancel with a reason, money returned. At every step you choose whether the customer gets an e-mail."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Customers get e-mails about the course of their order: payment received, sent with the tracking link, ready for pickup, canceled with the reason, money returned."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A click on an order opens its overview, the form opens by the button Edit. The message of the customer is apart from the internal note, which the customer never sees."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The dates of the payment, sending and delivery follow the state of the order. Two administrators no longer overwrite each other's changes. A paid or sent order cannot be deleted for good."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Stock-taking: count all goods, a category or a supplier - several people at once, also on a phone, while orders go on. Closing writes the differences to the stock movements."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Return of goods by pieces: Receive a return in the window of a shipped order puts good pieces back to the stock and writes off the damaged ones, also in parts."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The state Returned or Canceled of a shipped order no longer puts its pieces back to the stock by itself - receive the return when the goods arrive."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "An order in the trash no longer holds goods, restoring it takes them again. A canceled order gives the use of its coupon back."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Unpaid online payments (card, wallets, PayPal) are cancelled after 24 hours and free the goods. The hours can be changed in Unpaid orders, 0 = off."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Stock: the page Stock shows the pieces for sale, in orders and in the warehouse, receives goods from a supplier (several items, document, purchase price) and corrects or writes off pieces. Needs the new permissions shop-stock-view and shop-stock-update."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "Stock movements: a book of every change of the stock with the reason, the order or document and the person. Entries cannot be edited or deleted."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "A variant can have its own warning threshold; without it the variant is reported when it is sold out. A new product warns at 10 pieces."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "public",
+            "text": "The availability of goods in the e-shop is always current - it could be up to 2 minutes old."
+        },
+        {
             "type": "changed",
             "area": "core",
             "part": "admin",

@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
 use App\Apps\Shop\Support\Currencies;
 use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasEditVersion;
 use App\Models\Concerns\HasHistory;
 use App\Support\History\RecordHistory;
 
@@ -30,7 +31,10 @@ use App\Support\History\RecordHistory;
  */
 class ShopCustomer extends Model
 {
-    use SoftDeletes, HasAuthorship, HasHistory;
+    use SoftDeletes, HasAuthorship, HasHistory, HasEditVersion;
+
+    /** @var string[] Not a part of the edited values: counted from the orders. */
+    public const EDIT_VERSION_IGNORES = ['total_spent', 'spent_by_currency'];
 
     /**
      * @var string The table associated with the model.
@@ -87,6 +91,42 @@ class ShopCustomer extends Model
         return $this->hasMany(ShopOrder::class, 'customer_id');
     }
 
+    /** @description Orders that still have to reach the customer. */
+    public function unfinishedOrders(): HasMany
+    {
+        return $this->orders()->whereNotIn('status', ShopOrder::FINISHED_STATES);
+    }
+
+    /** @description Other e-mails of the customer (records merged into him). */
+    public function emails(): HasMany
+    {
+        return $this->hasMany(ShopCustomerEmail::class, 'customer_id')->orderBy('id');
+    }
+
+    /**
+     * @description The customer an e-mail belongs to, from the trash too: his own one or one of a merged record.
+     * @param string $email E-mail, whatever its letter case.
+     * @return self|null
+     */
+    public static function ofEmail(string $email): ?self
+    {
+        $email = mb_strtolower(trim($email));
+
+        return self::withTrashed()->where('email', $email)->first() ?? self::withTrashed()->whereHas('emails', fn (Builder $emails) => $emails->where('email', $email))->first();
+    }
+
+    /**
+     * @description All e-mails of the person with an e-mail (the e-mail alone when nobody has it).
+     * @param string $email E-mail.
+     * @return array<int, string> In lower case.
+     */
+    public static function emailsLike(string $email): array
+    {
+        $customer = self::ofEmail($email);
+
+        return array_values(array_unique([mb_strtolower(trim($email)), ...($customer ? [mb_strtolower($customer->email), ...$customer->emails()->pluck('email')] : [])]));
+    }
+
     /**
      * Updates the total_spent field by calculating the sum of relevant customer orders.
      *
@@ -97,7 +137,8 @@ class ShopCustomer extends Model
         $sums = ShopOrder::where('customer_id', $this->id)
             ->whereIn('status', ['confirmed', 'processing', 'shipped', 'delivered'])
             ->groupBy('currency')
-            ->selectRaw('currency, SUM(final_amount - shipping_amount - payment_fee) as total')
+            // Money returned to the customer was not spent.
+            ->selectRaw('currency, SUM(CASE WHEN final_amount - shipping_amount - payment_fee > refunded_amount THEN final_amount - shipping_amount - payment_fee - refunded_amount ELSE 0 END) as total')
             ->pluck('total', 'currency')->map(fn ($total) => round((float) $total, 2));
 
         // Sums of different currencies are never added together; total_spent is the EUR one.
@@ -150,8 +191,9 @@ class ShopCustomer extends Model
     /**
      * @description GDPR erasure of a customer whose orders must be kept: every personal field
      *   of the master record is replaced / cleared, the account is deactivated and unlinked from
-     *   the user account. The orders keep their own contact / address snapshot - that data is
-     *   part of the accounting documents (legal obligation, GDPR Art. 17(3)(b)).
+     *   the user account. The orders keep the name, address and e-mail - part of the accounting
+     *   documents and of possible claims (GDPR Art. 17(3)(b), (e)) - and lose the phone and the notes
+     *   once they are finished (ShopOrder::dropExtraContact(), also run by the retention every day).
      * @note The history of the customer (issue #82) holds his old personal values - it is
      *   forgotten, only the entry "anonymised" (who, when; no values) stays.
      * @return void
@@ -174,10 +216,13 @@ class ShopCustomer extends Model
             'user_id'     => null,
             'is_active'   => false,
         ])->save());
+        $this->emails()->delete();
         // Settled withdrawals hold a copy of the contact and are no accounting document; an open one
         // stays until the shop settles it (then the retention deletes it).
         ShopWithdrawal::where('status', ShopWithdrawal::STATUS_RESOLVED)
             ->whereIn('order_id', ShopOrder::withTrashed()->where('customer_id', $this->id)->select('id'))->delete();
+        ShopOrder::dropExtraContact();
+        ShopComplaint::dropExtraContact();
         RecordHistory::forget($this);
         RecordHistory::record($this, RecordHistory::ANONYMIZED, []);
     }

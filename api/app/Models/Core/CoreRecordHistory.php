@@ -37,7 +37,7 @@ final class CoreRecordHistory extends Model
     /** @var string */
     protected $table = 'core_record_history';
 
-    /** @var bool Only `created_at` - set by the application (booted()); no `updated_at` (an entry is changed only by scrubPart()). */
+    /** @var bool Only `created_at` - set by the application (booted()); no `updated_at` (an entry is changed only by scrubPart() / hideFields()). */
     public $timestamps = false;
 
     /** @var array<int, string> */

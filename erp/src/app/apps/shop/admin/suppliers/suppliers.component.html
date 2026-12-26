@@ -58,7 +58,7 @@
             </app-table-builder>
           }
           @if (showTrashTable) {
-            <app-trash-table-builder [footer]="tablePager" [inputDefinitions]="formFields"
+            <app-trash-table-builder [footer]="tablePager" deletePermission="shop-suppliers-delete" permanentDeletePermission="shop-delete-permanently" [inputDefinitions]="formFields"
               [data]="trashData"
               [columns]="trashSupplierColumns"
               [tableCaption]="t('trash_table_caption')"

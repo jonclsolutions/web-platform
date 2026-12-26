@@ -48,6 +48,13 @@ return [
     ],
     [
         'area' => 'shop',
+        'page_key' => 'order',
+        'route_path' => '/shop/order',
+        'title_i18n' => ['cz' => 'Vaše objednávka | Company name', 'en' => 'Your order | Company name'],
+        'sort_order' => 46,
+    ],
+    [
+        'area' => 'shop',
         'page_key' => 'shop-maintenance',
         'route_path' => '/shop/maintenance',
         'title_i18n' => ['cz' => 'E-shop – údržba | Company name', 'en' => 'Shop – maintenance | Company name'],
@@ -74,6 +81,13 @@ return [
         'route_path' => '/shop/cookies-policy',
         'title_i18n' => ['cz' => 'Zásady cookies | Company name', 'en' => 'Cookies policy | Company name'],
         'sort_order' => 75,
+    ],
+    [
+        'area' => 'shop',
+        'page_key' => 'accessibility',
+        'route_path' => '/shop/accessibility',
+        'title_i18n' => ['cz' => 'Prohlášení o přístupnosti | Company name', 'en' => 'Accessibility statement | Company name'],
+        'sort_order' => 78,
     ],
     [
         'area' => 'shop',

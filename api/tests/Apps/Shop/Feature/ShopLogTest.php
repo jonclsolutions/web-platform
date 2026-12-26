@@ -93,4 +93,36 @@ class ShopLogTest extends TestCase
         $this->assertSame(['export_csv'], ShopLog::pluck('event_type')->all());
         $this->assertSame('Exported 0 records (CSV) from api/shop/logs', ShopLog::sole()->description);
     }
+
+    /**
+     * @description Every module and event the code of the shop writes to the log can be filtered and has its text in both languages.
+     * @input The code of app/Apps/Shop, shop-logs.config.ts, i18n of the administration.
+     * @output No module or event missing in the filter, no text missing.
+     */
+    public function test_the_filter_knows_every_module_and_event(): void
+    {
+        $admin = base_path('../erp/src/app/apps/shop/admin');
+        $config = file_get_contents("{$admin}/shop-logs/shop-logs.config.ts");
+        [$modules, $events] = [[], ['error', 'payment', 'payment_problem', 'payment_refund', 'payment_dispute', 'payment_reminder', 'auto_cancel']];
+        foreach (\Illuminate\Support\Facades\File::allFiles(app_path('Apps/Shop')) as $file) {
+            $code = $file->getExtension() === 'php' ? $file->getContents() : '';
+            preg_match_all("/ShopLog::class,\s*'([a-z_]+)'/", $code, $event);
+            preg_match_all("/ShopLog::class,\s*[^;]*?'(Shop[A-Za-z]*(?: \([A-Za-z]+\))?)'/", $code, $module);
+            preg_match_all("/LOG_MODULE = '([^']+)'/", $code, $constant);
+            $events = [...$events, ...$event[1]];
+            $modules = [...$modules, ...$module[1], ...$constant[1]];
+        }
+        $this->assertContains('ShopStocktake', $modules);
+        foreach (['cz', 'en'] as $lang) {
+            $texts = json_decode(file_get_contents("{$admin}/i18n/{$lang}.json"), true)['shop-logs'];
+            foreach (array_unique($modules) as $module) {
+                $this->assertStringContainsString("'{$module}'", $config);
+                $this->assertArrayHasKey('module_' . trim(preg_replace('/[^a-z0-9]+/', '_', strtolower(preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', '_', $module))), '_'), $texts, $module);
+            }
+            foreach (array_unique($events) as $event) {
+                $this->assertStringContainsString("'{$event}'", $config);
+                $this->assertArrayHasKey("event_{$event}", $texts);
+            }
+        }
+    }
 }

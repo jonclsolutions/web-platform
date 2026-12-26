@@ -11,8 +11,8 @@
   --bg-main: var(--color-white);
 
   /* State colors */
-  --success: var(--color-emerald-500);
-  --warning: var(--color-amber-500);
+  --success: var(--color-emerald-700, #047857);
+  --warning: var(--color-amber-700, #b45309);
   --error: #df2020; /* Minimalist red for error states */
 
   --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); /* local value – public shop theme.css: all 0.2s ease-in-out */
@@ -65,7 +65,7 @@ h1 {
   margin-bottom: 10px;
 }
 
-.checkout-section h3 {
+.checkout-section h2 {
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-dim);
@@ -351,7 +351,7 @@ h1 {
   border-radius: 0;
 }
 
-.static-summary h3 {
+.static-summary h2 {
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-dim);
@@ -657,9 +657,9 @@ h1 {
 }
 
 .btn-pay-instant:disabled {
-  background: var(--bg-main);
+  background: var(--border);
   border-color: var(--border);
-  color: var(--border);
+  color: #595959; /* readable although it cannot be pressed */
   cursor: not-allowed;
 }
 

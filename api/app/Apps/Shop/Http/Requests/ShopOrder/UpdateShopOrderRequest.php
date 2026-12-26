@@ -12,9 +12,14 @@
 
 namespace App\Apps\Shop\Http\Requests\ShopOrder;
 
+use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Apps\Shop\Http\Requests\Concerns\ChecksOrderLines;
+use App\Apps\Shop\Models\ShopOrder;
+use App\Apps\Shop\Models\ShopShippingMethod;
+use App\Apps\Shop\Support\BillingAddress;
 use App\Apps\Shop\Support\CompanyIds;
+use App\Apps\Shop\Support\Phone;
 
 /**
  * @description Handles validation for updating shop orders.
@@ -41,6 +46,21 @@ class UpdateShopOrderRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         CompanyIds::normalize($this);
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower(trim($this->input('email')))]); // one customer = one e-mail, whatever the letter case
+        }
+        $order = $this->order();
+        // An older number of another shape stays as it is until somebody changes it.
+        if ($this->input('phone') !== $order?->customer_phone) {
+            $country = $this->input('shipping_country', $order?->shipping_country);
+            Phone::normalize($this, is_string($country) ? $country : null);
+        }
+    }
+
+    /** @description The edited order. */
+    private function order(): ?ShopOrder
+    {
+        return ShopOrder::withTrashed()->find($this->route('id') ?? $this->route('order'));
     }
 
     /**
@@ -51,14 +71,20 @@ class UpdateShopOrderRequest extends FormRequest
     public function rules(): array
     {
         $orderId = $this->route('id') ?? $this->route('order');
+        $order = $this->order();
+        // Goods picked up in the shop need no address, only a company has one for its document.
+        $method = $this->input('shipping_method_id', $order?->shipping_method_id);
+        $address = ! is_scalar($method) || ShopShippingMethod::needsAddress($method, (bool) $this->input('ico', $order?->customer_ico)) ? 'required' : 'nullable';
+        // An order without an address needs one when it is to be delivered - also when the form did not send it.
+        $sent = $address === 'required' && $order && ! $order->shipping_address && $this->has('shipping_method_id') ? [] : ['sometimes'];
 
         return [
             'email'                => ['sometimes', 'required', 'email', 'max:150'],
             'first_name'           => ['sometimes', 'required', 'string', 'max:100'],
             'last_name'            => ['sometimes', 'required', 'string', 'max:100'],
-            'phone'                => ['sometimes', 'required', 'string', 'max:20'],
+            'phone'                => ['sometimes', 'required', ...Phone::rules($order?->customer_phone, $this)],
             'company'              => ['nullable', 'string', 'max:150'],
-            'ico'                  => CompanyIds::ICO_RULE,
+            'ico'                  => CompanyIds::icoRules(BillingAddress::companyCountry($this, 'shipping_country'), $order?->customer_ico),
             'dic'                  => CompanyIds::DIC_RULE,
 
             'payment_method_id'    => ['bail', 'sometimes', 'required', 'integer', 'exists:shop_payment_methods,id'],
@@ -86,19 +112,31 @@ class UpdateShopOrderRequest extends FormRequest
 
             'status'               => ['sometimes', 'required', 'in:pending,confirmed,processing,shipped,delivered,returned,canceled'],
             'payment_status'       => ['sometimes', 'required', 'in:pending,paid,failed,refunded,cod,unpaid'],
-            'shipping_address'     => ['sometimes', 'required', 'string', 'max:255'],
-            'shipping_city'        => ['sometimes', 'required', 'string', 'max:100'],
-            'shipping_postal_code' => ['sometimes', 'required', 'string', 'max:10'],
-            'shipping_country'     => ['sometimes', 'required', 'string', 'max:50'],
+            'shipping_address'     => [...$sent, $address, 'string', 'max:255'],
+            'shipping_city'        => [...$sent, $address, 'string', 'max:100'],
+            'shipping_postal_code' => [...$sent, $address, 'string', 'max:10'],
+            'shipping_country'     => [...$sent, $address, 'string', 'max:50'],
+            ...BillingAddress::rules(),
             'pickup_point'         => ['nullable', 'string', 'max:255'],
             'notes'                => ['nullable', 'string', 'max:1000'],
+            // Language of the e-mails to the customer.
+            'lang'                 => ['sometimes', 'required', Rule::in([...ShopOrder::languages(), $order?->lang])],
+            'tracking_number'      => ['nullable', 'string', 'max:100'],
+            // Time of the last change the form was opened with (another one = somebody changed the order meanwhile).
+            'opened_at'            => ['sometimes', 'nullable', 'string', 'max:40'],
+
+            // An unusual change of the states (OrderProgress::unusual()) is meant.
+            'unusual_confirmed'    => ['sometimes', 'boolean'],
+            // Whether money returned earlier belongs to a price lowered now (yes when it is not said).
+            'count_refund'         => ['sometimes', 'boolean'],
+            'send_confirmation'    => ['sometimes', 'boolean'],
 
             'items'                      => ['sometimes', 'required', 'array', 'min:1'],
             'items.*.id'                 => ['nullable', 'integer', 'exists:shop_order_items,id'],
             'items.*.product_id'         => ['bail', 'required_with:items', 'integer', 'exists:shop_products,id'],
             'items.*.product_variant_id' => ['bail', 'nullable', 'integer', 'exists:shop_product_variants,id'],
-            'items.*.quantity'           => ['required_with:items', 'integer', 'min:1'],
-            'items.*.unit_price'         => ['required_with:items', 'numeric', 'min:0'],
+            'items.*.quantity'           => ['required_with:items', 'integer', 'min:1', 'max:' . self::MAX_PIECES],
+            'items.*.unit_price'         => self::UNIT_PRICE,
             'items.*.vat_rate'           => ['nullable', 'numeric', 'between:0,100'],
 
             'delete_items'               => ['nullable', 'array'],
@@ -116,7 +154,7 @@ class UpdateShopOrderRequest extends FormRequest
      */
     public function messages(): array
 {
-    return CompanyIds::MESSAGES + [
+    return CompanyIds::MESSAGES + Phone::MESSAGES + [
         'items.min'            => 'The order must contain at least one item.',
         'items.*.quantity.min' => 'Quantity must be at least 1.',
     ];

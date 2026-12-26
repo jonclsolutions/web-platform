@@ -52,11 +52,11 @@ describe('CouponsComponent', () => {
     ]);
     expect(field('is_active').options.map((o: any) => o.label)).toEqual(['shared.yes', 'shared.no']);
     expect(component.buttons.map(b => b.permission)).toEqual([undefined, 'shop-coupons-update', 'shop-coupons-delete']);
-    expect(component.formFields.length).toBe(10);
+    expect(component.formFields.length).toBe(11);
     expect(component.couponColumns.length).toBe(9);
     expect(component.trashCouponColumns.map(c => c.key)).toEqual(['id', 'code', 'deleted_at']);
     expect(component.filterColumns.map(c => c.key)).toEqual(['code', 'discount_type', 'discount_value', 'is_active', 'valid_from', 'valid_until', 'description', 'id', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
-    expect(component.detailsColumns.length).toBe(13);
+    expect(component.detailsColumns.length).toBe(14);
   });
 
   /**
@@ -84,7 +84,7 @@ describe('CouponsComponent', () => {
     expect(component.graphColumns.map(g => [g.key, g.aggregation, g.possibleValues])).toEqual([
       ['discount_type', 'count', ['percent', 'fixed']], ['applies_to', 'count', ['all', 'products', 'categories']], ['is_active', 'count', ['1', '0']]
     ]);
-    expect(component.detailsColumns.filter(c => c.importable).length).toBe(12);
+    expect(component.detailsColumns.filter(c => c.importable).length).toBe(13);
   });
 
   /**
@@ -196,4 +196,14 @@ describe('CouponsComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Slevové kupóny');
     discardPeriodicTasks();
   }));
+
+  /**
+   * @description The list shows the discount with its unit.
+   * @input  rows of 10 percent and 5 (fixed); a row without a value
+   * @output '10 %'; '5,00 €'; '0,00 €'
+   */
+  it('shows the discount with its unit', () => {
+    const label = (row: any) => (component as any).mapListRow(row).discount_label.replace(/\s/g, ' ');
+    expect([label({ discount_type: 'percent', discount_value: '10.00' }), label({ discount_type: 'fixed', discount_value: '5.00' }), label({})]).toEqual(['10 %', '5,00 €', '0,00 €']);
+  });
 });

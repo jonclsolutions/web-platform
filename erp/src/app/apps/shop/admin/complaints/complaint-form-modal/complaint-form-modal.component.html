@@ -1,0 +1,101 @@
+<!--
+    @file: complaint-form-modal.component.html
+    @path: /src/app/apps/shop/admin/complaints/complaint-form-modal/complaint-form-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a complaint: order and goods, customer, defect, requested settlement, period.
+    @dependencies: complaint-form-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal asksUnsaved #frame size="lg" [heading]="complaint ? complaint.number : t('form_title')" [subheading]="complaint ? complaint.product_name : t('form_subtitle')" [closeDisabled]="saving" (dismissed)="closed.emit(null)">
+  <form id="complaint-form" (ngSubmit)="save()">
+    @if (!complaint) {
+      <fieldset>
+        <legend>{{ t('col_goods') }}</legend>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="complaint-order">{{ t('label_order') }}</label>
+            <input id="complaint-order" type="text" name="order" maxlength="50" autocomplete="off" data-autofocus [(ngModel)]="orderNumber" (ngModelChange)="onNumberChange()" (change)="findOrder()">
+            @if (notFound) {
+              <p class="stock-hint" role="status">{{ t('order_not_found') }}</p>
+            } @else if (delivered) {
+              <p class="stock-hint">{{ t('delivered_hint').replace('{date}', delivered) }}</p>
+            }
+          </div>
+          @if (order) {
+            <div class="form-group">
+              <label for="complaint-item">{{ t('label_goods') }}</label>
+              <select id="complaint-item" name="item" [(ngModel)]="orderItemId">
+                <option value="">{{ t('choose') }}</option>
+                @for (item of order.items; track item.id) { <option [value]="item.id">{{ item.name }} ({{ item.quantity }}×)</option> }
+              </select>
+            </div>
+          } @else {
+            <div class="form-group">
+              <label for="complaint-goods">{{ t('label_goods') }}</label>
+              <input id="complaint-goods" type="text" name="goods" maxlength="255" [(ngModel)]="form.product_name">
+            </div>
+          }
+        </div>
+      </fieldset>
+    }
+    <fieldset>
+      <legend>{{ t('legend_customer') }}</legend>
+      <div class="form-group">
+        <label for="complaint-name">{{ t('col_name') }}</label>
+        <input id="complaint-name" type="text" name="name" maxlength="200" [(ngModel)]="form.name">
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="complaint-email">{{ t('label_email') }}</label>
+          <input id="complaint-email" type="email" name="email" maxlength="150" [(ngModel)]="form.email">
+        </div>
+        <div class="form-group">
+          <label for="complaint-phone">{{ t('label_phone') }}</label>
+          <input id="complaint-phone" type="tel" name="phone" maxlength="30" [(ngModel)]="form.phone">
+        </div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ t('legend_complaint') }}</legend>
+      <div class="form-group">
+        <label for="complaint-description">{{ t('label_description') }}</label>
+        <textarea id="complaint-description" name="description" rows="3" maxlength="2000" [(ngModel)]="form.description"></textarea>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="complaint-demand">{{ t('label_demand') }}</label>
+          <select id="complaint-demand" name="demand" [(ngModel)]="form.demand">
+            <option value="">{{ t('choose') }}</option>
+            @for (demand of demands; track demand) { <option [value]="demand">{{ t('demand_' + demand) }}</option> }
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="complaint-quantity">{{ t('label_quantity') }}</label>
+          <input id="complaint-quantity" type="number" min="1" step="1" name="quantity" [attr.max]="ordered" [(ngModel)]="form.quantity">
+          @if (ordered !== null && (form.quantity ?? 0) > ordered) { <p class="stock-hint stock-hint--error" role="status">{{ t('too_many_pieces').replace('{pieces}', '' + ordered) }}</p> }
+        </div>
+        <div class="form-group">
+          <label for="complaint-received">{{ t('col_received_on') }}</label>
+          <input id="complaint-received" type="date" name="received" [max]="today" [(ngModel)]="form.received_on" (ngModelChange)="onReceivedChange()">
+        </div>
+        <div class="form-group">
+          <label for="complaint-due">{{ t('col_due_on') }}</label>
+          <input id="complaint-due" type="date" name="due" [min]="form.received_on" [(ngModel)]="form.due_on" aria-describedby="complaint-due-hint">
+        </div>
+      </div>
+      <p id="complaint-due-hint" class="stock-hint" [class.stock-hint--error]="isLonger">{{ t(isLonger ? 'longer_hint' : 'due_hint') }}</p>
+      <div class="form-group">
+        <label for="complaint-note">{{ t('label_note') }}</label>
+        <input id="complaint-note" type="text" name="note" maxlength="2000" [(ngModel)]="form.note">
+      </div>
+      @if (!complaint && form.email.trim()) {
+        <label class="receipt-check"><input type="checkbox" name="notify" [(ngModel)]="notify"> {{ t('notify_received') }}</label>
+      }
+    </fieldset>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="frame.requestClose()">{{ i18n.getValue('shared.cancel') }}</button>
+    <button type="submit" form="complaint-form" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ t('btn_save') }}</button>
+  </ng-container>
+</app-admin-modal>

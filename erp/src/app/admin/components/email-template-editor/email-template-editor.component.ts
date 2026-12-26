@@ -70,6 +70,9 @@ export interface EmailTemplateRow {
   section?: string;
 }
 
+/** @description The longest texts: subject and title, intro and outro, a label, a multiline label. */
+export interface EmailTemplateLimits { short?: number; text?: number; label?: number; longLabel?: number; }
+
 /** @description i18n texts of the template being edited. */
 interface EmailTemplateState {
   subject_i18n: Record<string, string>;
@@ -106,6 +109,8 @@ export class EmailTemplateEditorComponent implements OnInit {
   @Input() languagesEndpoint = 'languages/web';
   /** Language shown first (e.g. from the window Jazyky - `?email-template=pl`); Czech otherwise. */
   @Input() initialLang: string | null = null;
+  /** The longest texts the API of the app saves; without them the fields are not limited. */
+  @Input() limits: EmailTemplateLimits = {};
   /** The modal was closed (saved or cancelled). */
   @Output() closed = new EventEmitter<void>();
 

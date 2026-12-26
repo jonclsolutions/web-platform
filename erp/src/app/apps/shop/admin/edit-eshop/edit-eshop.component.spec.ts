@@ -251,11 +251,11 @@ describe('EditEshopComponent', () => {
 
   /**
    * @description The shop has the "Media" tab prepared: it opens MediaSlotsEditorComponent for the
-   *   'shop' module, which has no media yet and says so.
+   *   'shop' module; without slots it says so.
    * @input render; click the third tab.
    * @output module 'shop', labelSection 'edit-eshop', get('media/shop'); no card; the empty note.
    */
-  it('prepares the media tab of the shop (no media yet)', fakeAsync(() => {
+  it('opens the media tab of the shop', fakeAsync(() => {
     fixture.detectChanges();
     flush();
     const el: HTMLElement = fixture.nativeElement;

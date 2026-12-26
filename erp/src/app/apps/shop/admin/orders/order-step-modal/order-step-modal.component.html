@@ -1,0 +1,85 @@
+<!--
+    @file: order-step-modal.component.html
+    @path: /src/app/apps/shop/admin/orders/order-step-modal/order-step-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a step of an order: details of the step and the e-mail to the buyer.
+    @dependencies: order-step-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal size="sm" level="prompt" [heading]="t('step_' + key)" [subheading]="'#' + order.order_number" [closeDisabled]="saving" (dismissed)="closed.emit(null)">
+  <form id="order-step-form" (ngSubmit)="save()">
+    @if (asksForNumber) {
+      <div class="form-group">
+        <label for="step-tracking">{{ t('label_tracking_number') }}</label>
+        <input id="step-tracking" type="text" name="tracking" maxlength="100" autocomplete="off" data-autofocus [placeholder]="t('placeholder_optional')" [(ngModel)]="trackingNumber" (keydown.enter)="$event.preventDefault()">
+      </div>
+    }
+    @if (canScan) {
+      <app-scan-field fieldId="step-scan" [label]="t('scan_label')" [hint]="t('scan_hint')" [answer]="answer" (scanned)="scan($event)" />
+      @if (checking) {
+        <ul class="ship-rest" [attr.aria-label]="t('scan_label')">
+          @for (line of lines; track line.id) { <li>{{ line.name }}: <strong>{{ line.scanned }} / {{ line.waiting }}</strong></li> }
+        </ul>
+        <p class="stock-hint">{{ missing ? t('scan_missing').replace('{pieces}', '' + missing) : t('scan_complete') }}</p>
+        @if (missing) {
+          <div class="scan-actions">
+            @if (canDivide) { <button type="button" class="am-btn am-btn--secondary" (click)="togglePart(true)">{{ t('scan_send_part') }}</button> }
+            <button type="button" class="am-btn am-btn--secondary" (click)="resetScan()">{{ t('scan_reset') }}</button>
+          </div>
+        }
+      }
+    }
+    @if (order.partly_sent && asksForNumber && !onlyPart && !checking) {
+      <p class="stock-hint">{{ t('ship_rest_label') }}</p>
+      <ul class="ship-rest">
+        @for (line of lines; track line.id) { <li>{{ line.waiting }} × {{ line.name }}</li> }
+      </ul>
+    }
+    @if (canDivide) {
+      <label class="receipt-check"><input type="checkbox" name="onlyPart" [ngModel]="onlyPart" (ngModelChange)="togglePart($event)"> {{ t('ship_part_label') }}</label>
+      @if (onlyPart) {
+        <fieldset class="ship-lines">
+          <legend>{{ t('ship_part_legend') }}</legend>
+          @for (line of lines; track line.id) {
+            <div class="ship-line">
+              <label [for]="'ship-line-' + line.id">{{ line.name }} <span class="stock-hint">({{ t('ship_part_waiting').replace('{pieces}', '' + line.waiting) }})</span></label>
+              <input [id]="'ship-line-' + line.id" type="number" min="0" step="1" [max]="line.waiting" [name]="'line' + line.id" [attr.aria-invalid]="!isValid(line)" [(ngModel)]="line.quantity">
+            </div>
+          }
+          @if (!valid) { <p class="stock-hint" role="status">{{ t('ship_part_invalid') }}</p> }
+        </fieldset>
+      }
+    }
+    @if (step === 'refund') {
+      <div class="form-group">
+        <label for="step-amount">{{ t('refund_amount_label') }} ({{ order.currency }})</label>
+        <input id="step-amount" type="number" name="amount" min="0.01" step="0.01" [max]="leftToReturn" data-autofocus aria-describedby="step-amount-hint" [attr.aria-invalid]="!validAmount" [(ngModel)]="amount">
+        <p id="step-amount-hint" class="stock-hint">{{ t('refund_left').replace('{amount}', money(leftToReturn)) }}</p>
+      </div>
+    }
+    @if (step === 'cancel') {
+      <div class="form-group">
+        <label for="step-reason">{{ t('label_cancel_reason') }}</label>
+        <textarea id="step-reason" name="reason" rows="3" maxlength="500" data-autofocus [placeholder]="t('placeholder_optional')" [(ngModel)]="reason"></textarea>
+      </div>
+    }
+    @if (leavesPartUnpaid) { <p class="stock-hint stock-hint--error">{{ t('step_part_unpaid').replace('{amount}', money(order.amount_due!)) }}</p> }
+    @if (isWithdrawn) {
+      <p class="stock-hint stock-hint--error">{{ t('step_withdrawn') }}</p>
+      <label class="receipt-check"><input type="checkbox" name="withdrawnConfirmed" [(ngModel)]="withdrawnConfirmed"> {{ t('step_withdrawn_confirm') }}</label>
+    }
+    @if (leavesUnpaid) { <p class="stock-hint stock-hint--error">{{ t('unusual_unpaid') }}</p> }
+    <p class="stock-hint">{{ hint }}</p>
+    @if (asksForMoney) {
+      <label class="receipt-check"><input type="checkbox" name="paid" [(ngModel)]="paid"> {{ t('step_paid_label') }}</label>
+    }
+    @if (canNotify) {
+      <label class="receipt-check"><input type="checkbox" name="notify" [(ngModel)]="notify"> {{ t('step_notify_label').replace('{email}', order.contact!.email!) }}</label>
+    }
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="closed.emit(null)">{{ t('step_back') }}</button>
+    <button type="submit" form="order-step-form" class="am-btn" [class.am-btn--primary]="step !== 'cancel'" [class.am-btn--danger]="step === 'cancel'" [disabled]="saving || !valid">{{ t(onlyPart ? 'step_ship_part' : 'step_' + key) }}</button>
+  </ng-container>
+</app-admin-modal>

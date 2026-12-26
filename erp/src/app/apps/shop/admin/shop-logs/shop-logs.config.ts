@@ -18,11 +18,14 @@ export const SHOP_AUDIT_LOG: AuditLogPageConfig = {
   reportPermission: 'shop-view-logs',
   eventTypes: [
     'create', 'update', 'delete', 'soft_delete', 'hard_delete', 'soft_delete_bulk',
-    'hard_delete_bulk', 'restore', 'force_delete_all', 'import', 'payment', 'error',
-    'maintenance_status_changed', 'unauthorized_maintenance_toggle_attempt',
+    'hard_delete_bulk', 'restore', 'force_delete_all', 'import', 'payment', 'payment_problem',
+    'payment_refund', 'payment_dispute', 'payment_reminder', 'auto_cancel', 'anonymize',
+    'personal_data_export', 'error', 'maintenance_status_changed', 'unauthorized_maintenance_toggle_attempt',
   ],
+  // Every module and event the API writes (ShopLogTest compares them with its code).
   modules: [
-    'ShopProduct', 'ShopCategory', 'ShopOrder', 'ShopOrder (Checkout)', 'ShopCustomer',
-    'ShopSupplier', 'ShopCoupon', 'ShopShippingMethod', 'ShopPaymentMethod', 'Shop',
+    'ShopProduct', 'ShopCategory', 'ShopManufacturer', 'ShopAttribute', 'ShopStock', 'ShopStocktake', 'ShopPurchaseOrder', 'ShopSupplier',
+    'ShopOrder', 'ShopOrder (Checkout)', 'ShopOrder (Unpaid)', 'ShopPayment', 'ShopPayment (Refund)', 'ShopWithdrawal', 'ShopComplaint',
+    'ShopCustomer', 'ShopCoupon', 'ShopShippingMethod', 'ShopPaymentMethod', 'Shop',
   ],
 };

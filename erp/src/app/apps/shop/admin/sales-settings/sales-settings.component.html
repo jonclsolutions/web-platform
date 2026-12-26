@@ -84,6 +84,24 @@
       }
     </fieldset>
 
+    <fieldset class="sales-card" [disabled]="!canUpdate">
+      <legend>{{ t('limit_title') }}</legend>
+      <p class="sales-hint">{{ t('limit_hint') }}</p>
+      <label class="sales-field">
+        <span>{{ t('limit_label') }}</span>
+        <input type="number" name="max_per_item" min="1" max="10000" step="1" inputmode="numeric" [(ngModel)]="s.max_per_item" [disabled]="!canUpdate">
+      </label>
+    </fieldset>
+
+    <fieldset class="sales-card" [disabled]="!canUpdate">
+      <legend>{{ t('new_order_title') }}</legend>
+      <p class="sales-hint" id="new-order-hint">{{ t('new_order_hint') }}</p>
+      <label class="sales-field">
+        <span>{{ t('new_order_label') }}</span>
+        <input type="email" name="new_order_email" maxlength="150" autocomplete="off" aria-describedby="new-order-hint" [(ngModel)]="s.new_order_email" [disabled]="!canUpdate">
+      </label>
+    </fieldset>
+
     @if (canUpdate) {
       <button type="submit" class="am-btn am-btn--primary" [disabled]="saving()">{{ i18n.getValue('shared.save') }}</button>
     }

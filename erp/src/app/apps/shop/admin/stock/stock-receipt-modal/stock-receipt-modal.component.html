@@ -1,0 +1,63 @@
+<!--
+    @file: stock-receipt-modal.component.html
+    @path: /src/app/apps/shop/admin/stock/stock-receipt-modal/stock-receipt-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a receipt of goods: lines (goods, pieces, purchase price), document and note.
+    @dependencies: stock-receipt-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal asksUnsaved #frame size="lg" [heading]="t('receipt_title')" [subheading]="t('receipt_subtitle')" [closeDisabled]="saving" (dismissed)="closed.emit(false)">
+  <form id="stock-receipt-form" (ngSubmit)="save()">
+    <fieldset>
+      <legend>{{ t('legend_goods') }}</legend>
+      <app-scan-field fieldId="receipt-scan" [label]="t('scan_label')" [hint]="t('scan_hint')" [answer]="answer" (scanned)="scan($event)" />
+      @for (line of lines; track line; let i = $index) {
+        <div class="receipt-line" [class.receipt-line--no-cost]="!seesCosts">
+          <div class="form-group">
+            <label [for]="'receipt-item-' + i">{{ t('label_goods') }}</label>
+            <app-goods-picker [fieldId]="'receipt-item-' + i" [selected]="nameOf(line)" [search]="searchGoods" (picked)="choose(line, $event)" />
+          </div>
+          <div class="form-group">
+            <label [for]="'receipt-pieces-' + i">{{ t('label_pieces') }}</label>
+            <input [id]="'receipt-pieces-' + i" type="number" min="1" step="1" [name]="'pieces' + i" [(ngModel)]="line.pieces">
+          </div>
+          @if (seesCosts) {
+          <div class="form-group">
+            <label [for]="'receipt-cost-' + i">{{ t('label_cost') }}</label>
+            <input [id]="'receipt-cost-' + i" type="number" min="0" step="0.01" [name]="'cost' + i" [placeholder]="t('placeholder_cost')" [(ngModel)]="line.cost">
+          </div>
+          }
+          <button type="button" class="receipt-remove" [disabled]="lines.length === 1" [title]="t('btn_remove_line')" [attr.aria-label]="t('btn_remove_line')" (click)="removeLine(i)">
+            <app-admin-icon name="trash" [size]="15" />
+          </button>
+        </div>
+        @if (isRepeated(line)) {
+          <p class="stock-hint stock-hint--error" role="alert">{{ t('error_repeated') }}</p>
+        }
+      }
+      <button type="button" class="am-btn am-btn--secondary" (click)="addLine()">{{ t('btn_add_line') }}</button>
+      @if (seesCosts) {
+        <label class="receipt-check"><input type="checkbox" name="updateCost" [(ngModel)]="updateCost"> {{ t('label_update_cost') }}</label>
+      }
+    </fieldset>
+    <fieldset>
+      <legend>{{ t('legend_document') }}</legend>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="receipt-document">{{ t('label_document') }}</label>
+          <input id="receipt-document" type="text" name="document" maxlength="100" [placeholder]="t('placeholder_document')" [(ngModel)]="document">
+        </div>
+        <div class="form-group">
+          <label for="receipt-note">{{ t('label_note') }}</label>
+          <input id="receipt-note" type="text" name="note" maxlength="500" [(ngModel)]="note">
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="frame.requestClose()">{{ i18n.getValue('shared.cancel') }}</button>
+    <button type="submit" form="stock-receipt-form" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ t('btn_receive') }}</button>
+  </ng-container>
+</app-admin-modal>

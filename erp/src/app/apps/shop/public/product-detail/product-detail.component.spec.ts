@@ -12,9 +12,10 @@
  */
 
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 
+import { SeoService } from '../../../../shared/services/seo.service';
 import { ProductDetailComponent } from './product-detail.component';
 import { ShopPublicService } from '../components/services/public-data.service';
 import { CurrencyService } from '../components/services/currency.service';
@@ -28,6 +29,7 @@ describe('ProductDetailComponent', () => {
   let shop: jasmine.SpyObj<ShopPublicService>;
   let params$: BehaviorSubject<ParamMap>;
   let cart: CartService;
+  let router: Router;
   const t = { not_in_currency: 'Not in this currency', errors: { unavailable: 'Sold out', max_stock: 'Max {count}', alert_title: 'Cannot add' } };
   const simple = { id: 1, name: 'Mug', slug: 'mug', stock_quantity: 2, prices: { price_with_vat: 12.1, price_without_vat: 10, vat_rate: 21 },
     images: [{ url: 'a.jpg' }, { url: 'p.jpg', is_primary: true }, { url: 'v.jpg', variant_id: 9 }] };
@@ -47,6 +49,8 @@ describe('ProductDetailComponent', () => {
       imports: [ProductDetailComponent],
       providers: [...ctx.providers, { provide: ShopPublicService, useValue: shop }, { provide: ActivatedRoute, useValue: { paramMap: params$ } }]
     });
+    router = TestBed.inject(Router);
+    if (!jasmine.isSpy(router.navigate)) spyOn(router, 'navigate').and.resolveTo(true);
     cart = TestBed.inject(CartService);
     fixture = TestBed.createComponent(ProductDetailComponent);
     page = fixture.componentInstance;
@@ -77,6 +81,19 @@ describe('ProductDetailComponent', () => {
   }));
 
   /**
+   * @description An address the product had before (or its number) turns into the present one without loading the product twice.
+   * @input slug 'mug' of the route; the API answers with 'red-mug'; the route follows.
+   * @output One navigation that replaces the address; one request.
+   */
+  it('moves to the present address', fakeAsync(() => {
+    create({ ...simple, slug: 'red-mug' });
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/shop/products', 'red-mug'], { replaceUrl: true, queryParamsHandling: 'preserve', preserveFragment: true });
+    params$.next(convertToParamMap({ slugOrId: 'red-mug' }));
+    expect(shop.getProductDetail).toHaveBeenCalledTimes(1);
+    discardPeriodicTasks();
+  }));
+
+  /**
    * @description Images without primary → first; none → placeholder; failed load logged.
    * @input images [first]; images []; request error.
    * @output first.jpg; placeholder; isLoading false + console.error.
@@ -97,13 +114,14 @@ describe('ProductDetailComponent', () => {
   }));
 
   /**
-   * @description Variants: first one selected (own image / price / stock), switching via the
+   * @description Variants: the sold out one chosen by hand (own image / price / stock), switching via the
    *   select (unknown id ignored), variant without images → product primary image; prices.
    * @input Product with Blue (stock 0) and Red; change to 10; change to 99.
    * @output Blue, v.jpg, 20 / 16.5, unavailable; Red, p.jpg, 22, stock 5; still Red; getVariantPrice.
    */
   it('selects variants', fakeAsync(() => {
     create(withVariants);
+    page.onVariantChange({ target: { value: '9' } } as any);
     expect(page.selectedVariant().variant_name).toBe('Blue');
     expect([page.activeImage(), page.currentPrice(), page.priceWithoutVat(), page.isAvailable()]).toEqual(['v.jpg', 20, 16.5, false]);
     expect(page.variantImages().length).toBe(1);
@@ -142,25 +160,32 @@ describe('ProductDetailComponent', () => {
    * @description Add to cart: unavailable and over-stock messages in the app's alert dialog (was the
    *   native window.alert, finding #45), success adds the item, flashes "added" for 2 s and marks the
    *   item as in the cart.
-   * @input Blue (stock 0) add; Red with quantity 7 forced; Red quantity 2 add.
-   * @output dialog ('Cannot add', 'Sold out'); ('Cannot add', 'Max 5'); no window.alert; cart item '2_10' ×2,
+   * @input Blue (stock 0) add; Red with quantity 7 forced, twice; an empty cart and Red quantity 2 add.
+   * @output dialog ('Cannot add', 'Sold out'); ('Cannot add', 'Max 5') with 5 pieces in the cart, both times; no window.alert; cart item '2_10' ×2,
    *   addedToCart true → false, isInCart.
    */
   it('adds the selection to the cart', fakeAsync(() => {
     create(withVariants);
+    page.onVariantChange({ target: { value: '9' } } as any);
     const nativeAlert = spyOn(window, 'alert');
     const alertSpy = spyOn(TestBed.inject(AlertDialogService), 'open');
     page.addToCart();
     expect(alertSpy).toHaveBeenCalledWith('Cannot add', 'Sold out', 'warning');
 
     page.onVariantChange({ target: { value: '10' } } as any);
+    expect(page.isInCart()).toBeFalse();
     page.selectedQuantity.set(7);
     page.addToCart();
     expect(alertSpy).toHaveBeenCalledWith('Cannot add', 'Max 5', 'warning');
+    expect(cart.cartItems()[0].quantity).toBe(5);
+    alertSpy.calls.reset();
+    page.addToCart();
+    expect([alertSpy.calls.count(), cart.cartItems()[0].quantity]).toEqual([1, 5]);
+    cart.clear();
+    page.addedToCart.set(false);
     expect(nativeAlert).not.toHaveBeenCalled();
 
     page.selectedQuantity.set(2);
-    expect(page.isInCart()).toBeFalse();
     page.addToCart();
     expect(cart.cartItems().map(i => [i.id, i.quantity])).toEqual([['2_10', 2]]);
     expect(page.addedToCart()).toBeTrue();
@@ -193,6 +218,129 @@ describe('ProductDetailComponent', () => {
     expect([page.prices(), page.isAvailable()]).toEqual([null, false]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Not in this currency');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Safety data of the goods: the manufacturer, the responsible person in the EU, the type and the warnings; none = no section.
+   * @input a product with all of them; one without them
+   * @output four labels, links of an e-mail and of a page; no section
+   */
+  it('shows the safety data', fakeAsync(() => {
+    create();
+    const section = () => fixture.nativeElement.querySelector('.product-safety') as HTMLElement | null;
+    page.product.update((p: any) => ({ ...p, model_type: 'L-100', safety_info: 'Not for children', manufacturer: {
+      name: 'Lamp Works', address: 'London', contact: 'https://lamps.example', eu_person_name: 'Dovoz', eu_person_address: 'Praha', eu_person_contact: 'info@dovoz.cz' } }));
+    fixture.detectChanges();
+    expect(section()!.querySelectorAll('dt').length).toBe(4);
+    expect([...section()!.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual(['https://lamps.example', 'mailto:info@dovoz.cz']);
+    expect(section()!.textContent).toContain('Not for children');
+    page.product.update((p: any) => ({ ...p, model_type: null, safety_info: null, manufacturer: null }));
+    fixture.detectChanges();
+    expect(section()).toBeNull();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The thumbnails are buttons with names: a keyboard and a screen reader can change the image.
+   * @input  the simple product (two general images); the first thumbnail pressed
+   * @output two buttons named with the order, the pressed one marked; the description of the shown image
+   */
+  it('has thumbnails for a keyboard', fakeAsync(() => {
+    create();
+    const thumbs = () => [...fixture.nativeElement.querySelectorAll('button.thumb-item')] as HTMLButtonElement[];
+    expect(thumbs().map(b => b.getAttribute('aria-label'))).toEqual(['Mug 1', 'Mug 2']);
+    thumbs()[0].click();
+    fixture.detectChanges();
+    expect(thumbs().map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(page.activeAlt()).toBe('Mug');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Goods that are not offered any more and a failed request end with their own text, not with endless loading.
+   * @input 404; then 500 and the button; the goods arrive
+   * @output a link to the catalogue and noindex; a button; the product
+   */
+  it('says that the goods are not there', fakeAsync(() => {
+    spyOn(console, 'error');
+    const seo = spyOn(SeoService.prototype, 'describePage');
+    let answer: any = throwError(() => ({ status: 404 }));
+    create(() => answer);
+    expect(page.problem()).toBe('not_found');
+    expect(fixture.nativeElement.querySelector('a.btn-view-cart').getAttribute('href')).toBe('/shop/catalog');
+    expect(seo.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ path: '/shop/products/mug', noindex: true }));
+    answer = throwError(() => ({ status: 500 }));
+    page.retry();
+    fixture.detectChanges();
+    expect(page.problem()).toBe('failed');
+    answer = of(simple);
+    fixture.nativeElement.querySelector('.btn-inline').click();
+    fixture.detectChanges();
+    expect([page.problem(), page.product().name]).toEqual([null, 'Mug']);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Opens with the first variant that can be bought and tells the search engines the product with its prices.
+   * @input variants Blue (sold out, 20) and Red (5 pcs, 22)
+   * @output Red chosen; the sold out one marked; schema.org Product with the range of prices
+   */
+  it('starts with goods in stock and describes them', fakeAsync(() => {
+    const seo = spyOn(SeoService.prototype, 'describePage');
+    create(withVariants);
+    expect(page.selectedVariant().variant_name).toBe('Red');
+    expect(fixture.nativeElement.querySelector('#variantSelect').value).toBe('10');
+    const data = seo.calls.mostRecent().args[0]!;
+    expect([data.path, data.title, data.jsonLd!['@type']]).toEqual(['/shop/products/mug', 'Mug', 'Product']);
+    expect(data.jsonLd!['offers']).toEqual(jasmine.objectContaining({ '@type': 'AggregateOffer', lowPrice: 20, highPrice: 22, availability: 'https://schema.org/InStock' }));
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Variants with the same attributes are chosen by them; what is not in stock with the other choice is marked, what is not made leads to
+   *   another variant. Variants without attributes keep the list.
+   * @input Size S / M, colour red / blue: S red (stock 1), M red (0), M blue (2); choose M, blue, then S; variants without attributes.
+   * @output two groups; M red chosen and shown as sold out; M blue; S red (S blue is not made); no groups.
+   */
+  it('chooses the variant by its attributes', fakeAsync(() => {
+    const variant = (id: number, size: [number, string], colour: [number, string], stock_quantity: number) => ({ id, variant_name: `${size[1]} ${colour[1]}`, stock_quantity, prices: { price_with_vat: 20 }, images: [],
+      options: [{ attribute_id: 1, attribute: 'Size', value_id: size[0], value: size[1] }, { attribute_id: 2, attribute: 'Colour', value_id: colour[0], value: colour[1] }] });
+    const [s, m, red, blue]: [number, string][] = [[1, 'S'], [2, 'M'], [3, 'Red'], [4, 'Blue']];
+    create({ ...simple, variants: [variant(20, s, red, 1), variant(21, m, red, 0), variant(22, m, blue, 2)] });
+    expect(page.choices().map(a => [a.name, a.values.map(v => v.name)])).toEqual([['Size', ['S', 'M']], ['Colour', ['Red', 'Blue']]]);
+    expect(fixture.nativeElement.querySelectorAll('.variant-choice input').length).toBe(4);
+    expect([page.isOffered(1, 2), page.isOffered(2, 4)]).toEqual([false, false]);
+    page.chooseValue(1, 2);
+    expect([page.selectedVariant().id, page.isAvailable(), page.hasValue(2)]).toEqual([21, false, true]);
+    page.chooseValue(2, 4);
+    expect(page.selectedVariant().id).toBe(22);
+    page.chooseValue(1, 1);
+    expect(page.selectedVariant().id).toBe(20);
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    create(withVariants);
+    expect(page.choices()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('#variantSelect')).not.toBeNull();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The price of a unit follows the chosen package; without the contents nothing is shown.
+   * @input 100 ml of 250 ml for 12.1; variants 500 ml for 20 and without contents for 22; a product without a unit.
+   * @output 4,84 € per 100 ml; 4,00 €; 8,80 €; ''
+   */
+  it('shows the price of a unit', fakeAsync(() => {
+    const priceOf = () => page.unitText().replace(/[^\d,]/g, '');
+    const text = (fixtureProduct: any) => { fixture?.destroy(); TestBed.resetTestingModule(); create(fixtureProduct); ((page as any).localizationService.getText as jasmine.Spy).and.callFake((key: string) => (key === 'units.price' ? '{price}/{unit}' : '')); };
+    text({ ...simple, unit_code: '100ml', unit_quantity: 250 });
+    expect(priceOf()).toBe('4,84');
+    text({ ...withVariants, unit_code: '100ml', unit_quantity: 250, variants: [{ ...withVariants.variants[0], stock_quantity: 1, unit_quantity: 500 }, withVariants.variants[1]] });
+    expect(priceOf()).toBe('4,00');
+    page.selectVariant(page.product().variants[1]);
+    expect(priceOf()).toBe('8,80');
+    text(simple);
+    expect(page.unitText()).toBe('');
     discardPeriodicTasks();
   }));
 });

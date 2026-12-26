@@ -36,7 +36,7 @@ describe('CheckoutComponent', () => {
   let router: Router;
   let ctx: PublicPageContext;
   const errors = {
-    email_required: 'E-mail required', email_invalid: 'E-mail invalid', phone_required: 'Phone required',
+    email_required: 'E-mail required', email_invalid: 'E-mail invalid', phone_invalid: 'Phone invalid', phone_required: 'Phone required',
     first_name_required: 'First name required', first_name_digits: 'No digits', last_name_required: 'Last name required',
     last_name_digits: 'No digits (last)', address_required: 'Address required', address_too_long: 'Address too long',
     city_required: 'City required', city_too_long: 'City too long', postal_code_required: 'ZIP required',
@@ -46,11 +46,11 @@ describe('CheckoutComponent', () => {
     notes_too_long: 'Note too long', country_required: 'Country required', pickup_point_required: 'Point required'
   };
   const checkout = {
-    errors, pay_button: 'Order with obligation to pay', summary: { total: 'Total' }, coupon_applied: 'Coupon {code} applied', coupon_error: 'Coupon error: {message}', coupon_problems: { invalid: 'Invalid code', min_amount: 'From {amount}' },
-    line_problems: { out_of_stock: 'Too many pieces' }, free: 'Free', free_shipping_missing: '{amount} missing', delivery_days: 'Days: {days}', quote_failed: 'No price',
+    errors, pay_button: 'Order with obligation to pay', summary: { total: 'Total' }, coupon_applied: 'Coupon {code} applied', coupon_error: 'Coupon error: {message}', coupon_problems: { used_by_customer: 'Already used', invalid: 'Invalid code', min_amount: 'From {amount}' },
+    line_problems: { sold_out: 'Sold out', out_of_stock: 'Only {count} left' }, free: 'Free', free_shipping_missing: '{amount} missing', delivery_days: 'Days: {days}', quote_failed: 'No price', shipping_none_for_country: 'Not there', shipping_none_for_weight: 'Too heavy',
     alerts: { form_incomplete_title: 'Incomplete', form_incomplete_message: 'Fill in', stock_title: 'Stock', error_title: 'Error', order_failed_message: 'Order failed',
       stock_message: 'Not in stock', order_rejected_message: 'Order rejected', too_many_requests: 'Too many', goods_price_changed: 'Goods now {to}, was {from}',
-      price_changed_title: 'Price changed', price_changed_message: 'Now {to}, was {from}', captcha_failed: 'Robot?', email_limit: 'Enough for this address' }
+      coupon_removed: 'Removed.', price_changed_title: 'Price changed', price_changed_message: 'Now {to}, was {from}', captcha_failed: 'Robot?', email_limit: 'Enough for this address' }
   };
 
   /** Catalogue prices of now by product (the API prices the cart, the page only shows it). */
@@ -63,7 +63,7 @@ describe('CheckoutComponent', () => {
   function answer(request: QuoteRequest): CartQuote {
     const lines = request.items.map(item => ({
       ...item, unit_price: prices[item.product_id].price, price_without_vat: 100, vat_rate: prices[item.product_id].rate,
-      total: prices[item.product_id].price * item.quantity, problem: null
+      total: prices[item.product_id].price * item.quantity, available: 5, problem: null
     }));
     const goods = lines.reduce((sum, line) => sum + line.total, 0);
     const applies = request.coupon_code === 'SAVE';
@@ -86,8 +86,9 @@ describe('CheckoutComponent', () => {
    * Creates the page; `items` = true puts a 121 EUR (21 % VAT) mug ×1 and a 110 EUR (10 %) book ×1 in the cart;
    * `shippingMethods` = the shipping methods of the API (default: two without countries = everywhere).
    */
-  function create(items = true, shippingMethods: any[] = [{ id: 3, name: 'PPL', base_price: 5 }, { id: 4, name: 'Pickup', base_price: 0 }]): void {
+  function create(items = true, shippingMethods: any[] = [{ id: 3, name: 'PPL', base_price: 5 }, { id: 4, name: 'Pickup', base_price: 0 }], keepForm = false): void {
     localStorage.removeItem('shop_cart');
+    if (!keepForm) sessionStorage.removeItem('shop_checkout_form');
     methods = shippingMethods;
     prices = { 1: { price: 121, rate: 21 }, 2: { price: 110, rate: 10 } };
     change = quote => quote;
@@ -120,11 +121,11 @@ describe('CheckoutComponent', () => {
 
   /** Fills a complete, valid form. */
   const fill = () => Object.assign(page.formData, {
-    email: 'eva@x.cz', firstName: 'Eva', lastName: 'Nová', phone: '777', address: 'Main 1', city: 'Praha', postalCode: '110 00', agreeToTerms: true
+    email: 'eva@x.cz', firstName: 'Eva', lastName: 'Nová', phone: '777111222', address: 'Main 1', city: 'Praha', postalCode: '110 00', agreeToTerms: true
   });
   /** Completes the background captcha check - its token goes with the next order. */
   const solve = () => ctx.turnstile.render.calls.mostRecent().args[1]('captcha-token');
-  afterEach(() => localStorage.removeItem('shop_cart'));
+  afterEach(() => { localStorage.removeItem('shop_cart'); sessionStorage.removeItem('shop_checkout_form'); });
 
   /**
    * @description The total changed since it was shown (shop audit 2026-12-24, N-02): nothing is ordered, the
@@ -192,30 +193,34 @@ describe('CheckoutComponent', () => {
    * @description Buying on a company (U-03) and the note: the company fields are checked only
    *   with the switch on (name + IČO required, DIČ with a country prefix, spaces ignored), sent
    *   normalised; switching off clears their errors and sends nothing; a too long note is refused.
-   * @input switch on with empty fields; ICO "12 34", DIČ "1234"; valid ACME / " 123 456 78" /
+   * @input switch on with empty fields; ICO "12345678", "12 34" in Germany, DIČ "1234"; valid ACME / " 123 456 79" /
    *   "cz 12345678" + note; order sent; switch off.
-   * @output company / ICO required; DIČ invalid; payload is_company, ACME, 12345678, CZ12345678,
-   *   the note; after switching off no errors, isFormValid() true; note of 1001 chars refused.
+   * @output company / ICO required; DIČ invalid; payload is_company, ACME, 12345679, CZ12345678,
+   *   the note; after switching off no errors; note of 1001 chars refused.
    */
   it('handles buying on a company and the note', fakeAsync(() => {
     create();
     fill();
     page.formData.isCompany = true;
-    expect(page.isFormValid()).toBeFalse();
     ['company', 'ico', 'dic'].forEach(f => page.validateField(f));
     expect([page.errors['company'], page.errors['ico'], page.errors['dic']]).toEqual(['Company required', 'ICO required', '']);
+    page.formData.ico = '12345678';
+    page.validateField('ico');
+    expect(page.errors['ico']).toBe('ICO invalid'); // a wrong check digit
+    page.formData.country = 'DE';
     page.formData.ico = '12 34';
     page.formData.dic = '1234';
     page.validateField('ico');
     page.validateField('dic');
     expect([page.errors['ico'], page.errors['dic']]).toEqual(['', 'DIC invalid']);
+    page.formData.country = 'CZ';
 
-    Object.assign(page.formData, { company: ' ACME ', ico: ' 123 456 78', dic: 'cz 12345678', notes: ' Ring twice ' });
+    Object.assign(page.formData, { company: ' ACME ', ico: ' 123 456 79', dic: 'cz 12345678', notes: ' Ring twice ' });
     shop.createOrder.and.returnValue(of({ order_number: 'O-2' }));
     solve();
     page.simulatePayment();
     expect(shop.createOrder.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
-      is_company: true, company: 'ACME', ico: '12345678', dic: 'CZ12345678', notes: 'Ring twice'
+      is_company: true, company: 'ACME', ico: '12345679', dic: 'CZ12345678', notes: 'Ring twice'
     }));
 
     page.formData.isCompany = false;
@@ -307,6 +312,96 @@ describe('CheckoutComponent', () => {
   }));
 
   /**
+   * @description A coupon refused with the order (its limit for one customer): nothing is ordered, the reason is said and the price is loaded without it.
+   * @input Coupon SAVE; 422 SHOP_COUPON_REFUSED used_by_customer.
+   * @output dialog 'Already used Removed.'; the message at the coupon; no coupon, total 236.
+   */
+  it('explains a coupon refused with the order', fakeAsync(() => {
+    create();
+    fill();
+    save();
+    shop.createOrder.and.returnValue(throwError(() => ({ status: 422, error: { error_code: 'SHOP_COUPON_REFUSED', reason: 'used_by_customer' } })));
+    solve();
+    page.simulatePayment();
+    expect(alert.open).toHaveBeenCalledWith('Price changed', 'Already used Removed.', 'warning');
+    expect([page.appliedCode(), page.couponStatus(), total(), page.isProcessing()]).toEqual([null, 'Coupon error: Already used', 236, false]);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Without a method: goods too heavy for every carrier, or nobody delivers to the country.
+   * @input A quote without methods with / without too_heavy.
+   * @output 'Too heavy'; 'Not there'.
+   */
+  it('says why no shipping is offered', fakeAsync(() => {
+    create();
+    for (const heavy of [true, false]) {
+      change = quote => ({ ...quote, shipping_methods: [], shipping_method_id: null, too_heavy: heavy });
+      page.refreshQuote();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain(heavy ? 'Too heavy' : 'Not there');
+    }
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Goods picked up in the shop need no address; a company gives it for its document (another heading).
+   * @input Pickup in the shop with the address fields empty; buying on a company; another carrier.
+   * @output no address fields, sent as null; the billing address is asked for and sent; the delivery address.
+   */
+  it('asks for an address only when it is needed', fakeAsync(() => {
+    create(true, [{ id: 3, name: 'Shop', base_price: 0, shipping_type: 'store' }, { id: 4, name: 'PPL', base_price: 5, shipping_type: 'address' }]);
+    const el: HTMLElement = fixture.nativeElement;
+    fill();
+    Object.assign(page.formData, { address: '', city: '', postalCode: '' });
+    fixture.detectChanges();
+    expect(el.querySelector('#checkout-address')).toBeNull();
+    expect(el.querySelector('#checkout-country')).not.toBeNull();
+    shop.createOrder.and.returnValue(throwError(() => ({ status: 500 })));
+    solve();
+    page.simulatePayment();
+    expect(shop.createOrder.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ address: null, city: null, postal_code: null }));
+
+    Object.assign(page.formData, { isCompany: true, company: 'ACME', ico: '27082440' });
+    fixture.detectChanges();
+    expect(el.querySelector('#checkout-address')).not.toBeNull();
+    page.simulatePayment();
+    expect([page.errors['address'], page.errors['city'], page.errors['postalCode']]).toEqual(['Address required', 'City required', 'ZIP required']);
+    page.formData.isCompany = false;
+    page.toggleCompany();
+    expect([page.errors['address'], page.errors['city'], page.errors['postalCode']]).toEqual(['', '', '']);
+    page.selectShippingMethod(4);
+    expect([page.needsAddress(), page.needsDelivery()]).toEqual([true, true]);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The unfinished form survives a reload of the page in the same tab, without the consent; the order erases it.
+   * @input A typed e-mail and city, the consent; the page again; an order; other content in the storage.
+   * @output both there, no consent; nothing stored; an empty form.
+   */
+  it('keeps the unfinished form', fakeAsync(() => {
+    create();
+    Object.assign(page.formData, { email: 'eva@x.cz', city: 'Brno', agreeToTerms: true });
+    fixture.nativeElement.querySelector('#checkout-email').dispatchEvent(new Event('input', { bubbles: true }));
+    const stored = sessionStorage.getItem('shop_checkout_form')!;
+    expect(stored).not.toContain('agreeToTerms');
+    TestBed.resetTestingModule();
+    create(true, undefined, true);
+    expect([page.formData.city, page.formData.agreeToTerms]).toEqual(['Brno', false]);
+    fill();
+    shop.createOrder.and.returnValue(of({ order_number: 'O-9' }));
+    solve();
+    page.simulatePayment();
+    expect(sessionStorage.getItem('shop_checkout_form')).toBeNull();
+    sessionStorage.setItem('shop_checkout_form', '{broken');
+    TestBed.resetTestingModule();
+    create(true, undefined, true);
+    expect(page.formData.email).toBe('');
+    discardPeriodicTasks();
+  }));
+
+  /**
    * @description A carrier with pickup points needs the chosen one (N-09).
    * @input Packeta with pickup points; the form without / with the point; another carrier.
    * @output 'Point required', nothing sent; sent trimmed; null for a carrier without points.
@@ -314,7 +409,7 @@ describe('CheckoutComponent', () => {
   it('asks for the pickup point', fakeAsync(() => {
     create(true, [{ id: 3, name: 'Packeta', base_price: 5, requires_pickup_point: true }, { id: 4, name: 'PPL', base_price: 0 }]);
     fill();
-    expect([page.needsPickupPoint(), page.isFormValid()]).toEqual([true, false]);
+    expect(page.needsPickupPoint()).toBeTrue();
     page.simulatePayment();
     expect(page.errors['pickupPoint']).toBe('Point required');
     expect(shop.createOrder).not.toHaveBeenCalled();
@@ -344,7 +439,7 @@ describe('CheckoutComponent', () => {
       expect(page.errors[field]).withContext(`${field}=${value}`).toBe(expected);
     };
     check('email', '', errors.email_required); check('email', 'x@y', errors.email_invalid); check('email', 'x@y.cz', '');
-    check('phone', '', errors.phone_required); check('phone', '777', '');
+    check('phone', '', errors.phone_required); check('phone', '777', errors.phone_invalid); check('phone', '777 111 222', '');
     check('firstName', '', errors.first_name_required); check('firstName', 'Eva2', errors.first_name_digits); check('firstName', 'Eva', '');
     check('lastName', '', errors.last_name_required); check('lastName', 'N0vá', errors.last_name_digits); check('lastName', 'Nová', '');
     check('address', '', errors.address_required); check('address', 'a'.repeat(256), errors.address_too_long); check('address', 'Main 1', '');
@@ -355,11 +450,6 @@ describe('CheckoutComponent', () => {
     check('paymentMethodId', null, errors.payment_required); check('paymentMethodId', 7, '');
     check('agreeToTerms', false, errors.terms_required); check('agreeToTerms', true, '');
     page.validateField('unknown');
-    Object.assign(page.formData, { shippingMethodId: 3, paymentMethodId: 7 });
-
-    expect(page.isFormValid()).toBeTrue();
-    page.formData.email = 'bad';
-    expect(page.isFormValid()).toBeFalse();
     discardPeriodicTasks();
   }));
 
@@ -428,7 +518,7 @@ describe('CheckoutComponent', () => {
    * @input Empty form; filled form + coupon 'SAVE'; finishCheckout().
    * @output alert warning; createOrder payload (with captcha_token + empty honeypot jsw_hp and the
    *   consent with the terms, stored by the API with the order); orderNumber
-   *   'O-1', cart empty, step 5; navigate(['/shop']).
+   *   'O-1', cart empty, step 5; the page of the order with its key; navigate(['/shop']).
    */
   it('creates the order', fakeAsync(() => {
     create();
@@ -438,7 +528,7 @@ describe('CheckoutComponent', () => {
 
     fill();
     save();
-    shop.createOrder.and.returnValue(of({ order_number: 'O-1' }));
+    shop.createOrder.and.returnValue(of({ order_number: 'O-1', order_key: 'secret' }));
     solve();
     page.simulatePayment();
     const payload = shop.createOrder.calls.mostRecent().args[0];
@@ -452,6 +542,7 @@ describe('CheckoutComponent', () => {
       { product_id: 1, product_variant_id: null, quantity: 1 }, { product_id: 2, product_variant_id: null, quantity: 1 }
     ]);
     expect([page.orderNumber(), page.currentStep(), page.isProcessing(), cart.cartCount()]).toEqual(['O-1', 5, false, 0]);
+    expect(router.navigate).toHaveBeenCalledWith(['/shop/order', 'O-1'], { fragment: 'secret', state: { placed: true, pay: false }, replaceUrl: true });
 
     page.finishCheckout();
     expect(router.navigate).toHaveBeenCalledWith(['/shop']);
@@ -459,12 +550,51 @@ describe('CheckoutComponent', () => {
   }));
 
   /**
+   * @description Errors for everybody: every field has its label, a wrong one is marked, linked with its error, and the first gets the cursor.
+   * @input  the empty form sent
+   * @output each label belongs to a field; e-mail aria-invalid with the described error; focus in it
+   */
+  it('tells the errors to a screen reader', fakeAsync(() => {
+    create();
+    document.body.appendChild(fixture.nativeElement);
+    const el: HTMLElement = fixture.nativeElement;
+    expect([...el.querySelectorAll<HTMLLabelElement>('label[for]')].filter(label => !el.querySelector('#' + label.htmlFor))).toEqual([]);
+    expect(el.querySelectorAll('.form-group > label:not([for])').length).toBe(0);
+    page.simulatePayment();
+    fixture.detectChanges();
+    tick();
+    const email = el.querySelector<HTMLInputElement>('#checkout-email')!;
+    expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('#' + email.getAttribute('aria-describedby'))!.getAttribute('role')).toBe('alert');
+    expect(document.activeElement).toBe(el.querySelector('#checkout-first-name')); // the first field of the form
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description A shop without published terms accepts no orders: the page says so and sends nothing.
+   * @input  quote with orders_open false; the filled form sent
+   * @output the text; the button disabled; no request
+   */
+  it('accepts no orders without published terms', fakeAsync(() => {
+    create();
+    fill();
+    page.quote.set({ ...page.quote()!, orders_open: false });
+    fixture.detectChanges();
+    expect(page.ordersClosed()).toBeTrue();
+    expect((fixture.nativeElement.querySelector('.btn-pay-instant') as HTMLButtonElement).disabled).toBeTrue();
+    solve();
+    page.simulatePayment();
+    expect(shop.createOrder).not.toHaveBeenCalled();
+    discardPeriodicTasks();
+  }));
+
+  /**
    * @description Order errors are shown with translated texts, never the English API messages
    *   (finding #53): 422 field errors mark the field (snake → camel, unknown ignored), stock errors
    *   alert the stock text; 422 without field errors → rejected; 429 → too many; others → failed.
-   * @input 422 {first_name, unknown_field, items.0.quantity}; 500 with message; 422 {}; 429.
+   * @input 422 {first_name, unknown_field, items.0.quantity}; 500 with message; 422 {}; 429; then another first name.
    * @output errors.firstName 'Check this value'; alert Stock / 'Not in stock'; 'Order failed'; 'Order rejected';
-   *   'Too many'; processing stops; price in the current language.
+   *   'Too many'; one checkout_key for the four, another one for the changed order; processing stops; price in the current language.
    */
   it('reports order errors', fakeAsync(() => {
     create();
@@ -492,6 +622,13 @@ describe('CheckoutComponent', () => {
     solve();
     page.simulatePayment();
     expect(alert.open).toHaveBeenCalledWith('Error', 'Too many', 'danger');
+    // The same order keeps its key - the shop recognises it; a changed one is another purchase.
+    page.formData.firstName = 'Other';
+    solve();
+    page.simulatePayment();
+    const keys = shop.createOrder.calls.allArgs().map(([body]) => body.checkout_key);
+    expect(new Set(keys.slice(0, 4)).size).toBe(1);
+    expect(keys[4]).not.toBe(keys[0]);
     expect(page.currentStep()).toBe(1);
     expect(page.formatPrice(5).replace(/\s/g, ' ')).toBe('5,00 €');
     discardPeriodicTasks();
@@ -536,9 +673,49 @@ describe('CheckoutComponent', () => {
   }));
 
   /**
+   * @description Another address of the document: checked by its own country and sent only when it is ticked and the goods are delivered.
+   * @input  ticked and empty; a Slovak postal code for Slovakia; a German company number for a German address; picked up in the shop
+   * @output errors and no order; billing_* in the order; no error of the number; no fields and nothing sent
+   */
+  it('takes another address for the document', fakeAsync(() => {
+    create();
+    fill();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('#checkout-billing-address')).toBeNull();
+    page.formData.billingDiffers = true;
+    page.toggleBilling();
+    expect(page.formData.billingCountry).toBe('CZ');
+    fixture.detectChanges();
+    expect(el.querySelector('#checkout-billing-address')).not.toBeNull();
+    page.simulatePayment();
+    expect(['billingAddress', 'billingCity', 'billingPostalCode'].every(field => page.errors[field])).toBeTrue();
+    expect(shop.createOrder).not.toHaveBeenCalled();
+
+    Object.assign(page.formData, { billingAddress: ' Hlavná 2 ', billingCity: 'Žilina', billingPostalCode: '010 01' });
+    page.selectBillingCountry('SK');
+    page.simulatePayment();
+    solve();
+    expect(shop.createOrder.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ address: 'Main 1', billing_address: 'Hlavná 2', billing_city: 'Žilina', billing_postal_code: '010 01', billing_country: 'SK' }));
+
+    Object.assign(page.formData, { isCompany: true, company: 'GmbH', ico: 'HRB12345' });
+    page.validateField('ico');
+    expect(page.errors['ico']).toBeTruthy();
+    page.selectBillingCountry('DE');
+    expect(page.errors['ico']).toBe('');
+
+    page.formData.isCompany = false;
+    spyOn(page, 'needsDelivery').and.returnValue(false);
+    fixture.detectChanges();
+    expect(page.hasBilling()).toBeFalse();
+    page.toggleBilling();
+    expect(page.errors['billingPostalCode']).toBe('');
+    discardPeriodicTasks();
+  }));
+
+  /**
    * @description A line that cannot be ordered is marked with the reason and stops the order.
    * @input More pieces than in stock; valid form; simulatePayment().
-   * @output 'Too many pieces' at the line; alert ('Stock', 'Not in stock'); no createOrder; not processing.
+   * @output 'Only 5 left' at the line; alert ('Stock', 'Not in stock'); no createOrder; not processing.
    */
   it('refuses a line that cannot be ordered', fakeAsync(() => {
     create();
@@ -546,12 +723,17 @@ describe('CheckoutComponent', () => {
     change = quote => ({ ...quote, lines: quote.lines.map(line => line.product_id === 1 ? { ...line, problem: 'out_of_stock' } : line) });
     page.refreshQuote();
     fixture.detectChanges();
-    expect(cart.cartItems().map(item => page.lineProblem(item))).toEqual(['Too many pieces', '']);
-    expect(fixture.nativeElement.querySelector('.cart-items-preview').textContent).toContain('Too many pieces');
+    expect(cart.cartItems().map(item => page.lineProblem(item))).toEqual(['Only 5 left', '']);
+    expect(cart.cartItems().map(item => page.isGone(item))).toEqual([false, false]);
+    expect(fixture.nativeElement.querySelector('.cart-items-preview').textContent).toContain('Only 5 left');
     page.simulatePayment();
     expect(alert.open).toHaveBeenCalledWith('Stock', 'Not in stock', 'danger');
     expect(shop.createOrder).not.toHaveBeenCalled();
     expect(page.isProcessing()).toBeFalse();
+    change = quote => ({ ...quote, lines: quote.lines.map(line => line.product_id === 1 ? { ...line, problem: 'out_of_stock', available: 0, total: 0 } : line) });
+    page.refreshQuote();
+    fixture.detectChanges();
+    expect(cart.cartItems().map(item => [page.lineProblem(item), page.isGone(item)])).toEqual([['Sold out', true], ['', false]]);
     discardPeriodicTasks();
   }));
 

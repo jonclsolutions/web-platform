@@ -152,6 +152,26 @@ class LegalDocumentVersionsTest extends TestCase
     }
 
     /**
+     * @description The accessibility statement: nobody has to publish it, so it is never reported as missing; its template cannot be
+     *   published until the operator writes how the e-shop was checked and what does not work.
+     * @input The Czech template of the seeder; published; both placeholders replaced.
+     * @output Nothing missing; 422 with the two placeholders; 201.
+     */
+    public function test_accessibility_statement(): void
+    {
+        SiteSetting::forceCreate(['company_name' => 'Acme s.r.o.', 'contact_email' => 'a@acme.cz', 'ico' => '123', 'address' => 'Main 1']);
+        config(['app.frontend_url' => 'https://shop.example']);
+        $statement = $this->document('accessibility', (require database_path('seeders/data/accessibility_sections.php'))['cz']);
+        $this->signIn($this->userWith(self::EDIT));
+        $publish = fn () => $this->postJson("/api/legal/documents/{$statement->id}/publish", ['lang' => 'cz', 'effective_from' => now()->setTimezone(config('app.display_timezone'))->toDateString()]);
+
+        $this->assertSame([], LegalDocumentsMissing::byLanguage(['cz', 'en']));
+        $publish()->assertStatus(422)->assertJsonPath('placeholders', ['Accessibility check', 'Known accessibility limitations']);
+        DocumentSection::where('content', 'like', '%[Accessibility check]%')->sole()->update(['content' => 'Checked on 1. 12. 2026. No known limitations.']);
+        $publish()->assertCreated();
+    }
+
+    /**
      * @description The migration of the existing texts: shared positions become distinct, every
      *   document and language becomes version 1 exactly as visitors saw it (numbered headings,
      *   auto_numbering false, from the day of the last change, the hash the e-shop orders keep),

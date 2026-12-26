@@ -7,6 +7,7 @@
     @description: Styles of the shop header component.
 */
 :host {
+  display: contents; /* the sticky header keeps to the whole layout, not to its own box */
   /* Black and white minimalist design system */
   --bg-main: var(--color-white);
 }
@@ -53,6 +54,96 @@
   width: auto;
   object-fit: contain;
 }
+
+/* Categories and search: between the logo and the cart, on a phone in a row of their own. */
+.shop-find {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0; /* the field gives way, the row keeps the edges of the header */
+  max-width: 560px;
+  margin: 0 1.5rem;
+}
+
+.shop-find form { display: flex; flex: 1; min-width: 0; }
+
+.shop-find input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-right: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.shop-find input::placeholder { color: var(--text-dim); }
+
+.shop-find button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 34px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--border-dark);
+  border-radius: 0;
+  background: var(--bg-dark);
+  color: var(--bg-main);
+  cursor: pointer;
+}
+
+.find-categories { position: relative; }
+
+.find-categories summary {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 28px 0 12px;
+  border: 1px solid var(--border);
+  box-sizing: border-box;
+  background: var(--bg-main) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'><path d='M1 1L5 5L9 1' stroke='%23707070' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 10px center;
+  font-size: 0.8rem;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.find-categories summary::-webkit-details-marker { display: none; }
+
+.find-categories[open] summary { border-color: var(--border-dark); }
+
+.find-categories nav {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 220px;
+  max-width: calc(100vw - 2rem);
+  max-height: min(420px, 70vh);
+  overflow-y: auto;
+  border: 1px solid var(--border-dark);
+  background: var(--bg-main);
+}
+
+.find-categories a {
+  display: block;
+  padding: 11px 14px;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.find-categories a:hover, .find-categories a:focus-visible { background: var(--color-zinc-100); }
+
+.shop-find :focus-visible { outline: 2px solid var(--border-dark); outline-offset: 2px; }
 
 .shop-actions {
   display: flex;
@@ -144,6 +235,7 @@
 /* Mobile responsiveness */
 @media (max-width: 850px) {
   .contact-info, .divider { display: none; }
-  .shop-container { padding: 0 1rem; }
+  .shop-container { flex-wrap: wrap; padding: 0 1rem; }
+  .shop-find { order: 3; flex-basis: 100%; max-width: none; margin: 0.5rem 0 0; }
   .shop-header { padding: 0.5rem 0; } /* A bit more compact on mobile */
 }

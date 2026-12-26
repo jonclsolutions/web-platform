@@ -36,6 +36,8 @@ export class PaginationButtonsBuilderComponent {
 
   /** @description Accessible name of the "next page" arrow (a text of the shop translation). */
   @Input() nextLabel: string | null | undefined = '';
+  /** Name of the navigation for screen readers. */
+  @Input() label?: string;
 
   /** Event emitted when a user selects a new page */
   @Output() pageChange = new EventEmitter<number>();

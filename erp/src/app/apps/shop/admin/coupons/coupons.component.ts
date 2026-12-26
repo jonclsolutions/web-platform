@@ -167,9 +167,17 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
     });
   }
 
-  /** @description Rows carry their prices in the other currencies as plain fields (form, details). */
+  /** @description Rows carry their prices in the other currencies as plain fields (form, details) and the discount with its unit. */
   protected override mapListRow(row: any): any {
-    return spreadPrices(row, AMOUNTS);
+    return { ...spreadPrices(row, AMOUNTS), discount_label: this.discountLabel(row) };
+  }
+
+  /** @description Discount of a coupon with its unit in the admin language ("10 %", "5,00 €"). */
+  private discountLabel(row: any): string {
+    const value = Number(row?.discount_value ?? 0);
+    return row?.discount_type === 'percent'
+      ? new Intl.NumberFormat(this.i18n.getDateLocale(), { style: 'percent', maximumFractionDigits: 2 }).format(value / 100)
+      : new Intl.NumberFormat(this.i18n.getDateLocale(), { style: 'currency', currency: 'EUR' }).format(value);
   }
 
   /** @description The loaded record as well. */
@@ -195,7 +203,7 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
    */
   override handleFormSubmitted(formData: any): void {
     const request$ = formData.id ? this.updateData(formData.id, formData) : this.postData(formData);
-    request$.pipe(Core.finalize(() => { this.showCreateForm = false; this.cd.markForCheck(); })).subscribe({
+    request$.pipe(this.closesFormWhenSaved()).subscribe({
       next: () => {
         this.alertDialogService.open(
           this.i18n.getValue('shared.success'),

@@ -206,18 +206,21 @@ class MediaSafetyTest extends TestCase
     /**
      * @description A large image (an 8K wallpaper, 33 Mpx) is processed: the memory limit of the
      *   request is raised for it (to media.process_memory_mb) instead of a refusal.
-     * @input memory_limit 256M; PNG 7680 × 4320 into home.hero.
-     * @output 200; the widths 800 / 1600 / 2400 stored; memory_limit 512M afterwards.
+     * @input memory_limit 200 MB over the memory of this process (all tests run in one, its usage grows with their
+     *   number), process_memory_mb 460 MB over it; PNG 7680 × 4320 into home.hero.
+     * @output 200; the widths 800 / 1600 / 2400 stored; memory_limit = process_memory_mb afterwards.
      */
     public function test_a_large_wallpaper_raises_the_memory_of_its_request(): void
     {
         $limit = ini_get('memory_limit');
         $png = $this->file('wallpaper.png', $this->pngBinary(7680, 4320));
-        ini_set('memory_limit', '256M');
+        $used = intdiv(memory_get_usage(true), 1024 ** 2);
+        ini_set('memory_limit', ($used + 200) . 'M');
+        config(['media.process_memory_mb' => $used + 460]);
         try {
             $media = $this->upload('home.hero', $png)->assertOk()->json('data.media');
             $this->assertSame([800, 1600, 2400], array_column($media['variants'], 'width'));
-            $this->assertSame((string) (512 * 1024 ** 2), ini_get('memory_limit'));
+            $this->assertSame((string) (($used + 460) * 1024 ** 2), ini_get('memory_limit'));
         } finally {
             ini_set('memory_limit', $limit);
         }

@@ -31,7 +31,7 @@ class SupplierTest extends TestCase
     use CommonFixtures;
 
     /** @var string[] All supplier permissions. */
-    private const ALL = ['shop-suppliers-view', 'shop-suppliers-create', 'shop-suppliers-update', 'shop-suppliers-delete'];
+    private const ALL = ['shop-suppliers-view', 'shop-suppliers-create', 'shop-suppliers-update', 'shop-suppliers-delete', 'shop-delete-permanently'];
 
     /** @var string[] Columns of the import file. */
     private const COLUMNS = ['name', 'ico', 'contact_person', 'email', 'phone', 'address', 'city', 'postal_code', 'country', 'payment_terms', 'is_active', 'notes'];
@@ -126,7 +126,7 @@ class SupplierTest extends TestCase
 
         $this->deleteJson("/api/shop/suppliers/{$a->id}")->assertNoContent();
         $this->assertSoftDeleted($a);
-        $this->deleteJson("/api/shop/suppliers/{$b->id}?force_delete=1")->assertNoContent();
+        $this->permanently("/api/shop/suppliers/{$b->id}?force_delete=1")->assertNoContent();
         $this->assertNull(ShopSupplier::withTrashed()->find($b->id));
         $this->deleteJson('/api/shop/suppliers/999')->assertStatus(404);
         $this->postJson("/api/shop/suppliers/{$a->id}/restore")->assertOk()->assertJsonPath('data.deleted_at', null);
@@ -135,11 +135,11 @@ class SupplierTest extends TestCase
         $this->postJson('/api/shop/suppliers/bulk-delete', ['ids' => [$a->id, 999]])->assertOk()
             ->assertJson(['data' => ['deleted_count' => 1, 'skipped_count' => 1, 'requested' => 2]]);
         $this->assertShopLog('soft_delete_bulk');
-        $this->postJson('/api/shop/suppliers/bulk-delete', ['ids' => array_merge([$c->id], range(500, 560)), 'force_delete' => true])->assertOk()->assertJsonPath('data.deleted_count', 1);
+        $this->permanently('/api/shop/suppliers/bulk-delete', ['ids' => array_merge([$c->id], range(500, 560)), 'force_delete' => true], 'POST')->assertOk()->assertJsonPath('data.deleted_count', 1);
         $this->assertShopLog('hard_delete_bulk', '...');
         $this->postJson('/api/shop/suppliers/bulk-delete', [])->assertStatus(422);
 
-        $this->deleteJson('/api/shop/suppliers/force-delete-all')->assertNoContent();
+        $this->permanently('/api/shop/suppliers/force-delete-all')->assertNoContent();
         $this->assertSame(0, ShopSupplier::onlyTrashed()->count());
         $this->assertShopLog('force_delete_all', 'Count: 1');
 
@@ -150,7 +150,7 @@ class SupplierTest extends TestCase
         $this->postJson('/api/shop/suppliers/bulk-delete', ['ids' => [$d->id]])->assertStatus(500)->assertJson(['message' => 'Bulk deletion failed.']);
         $this->postJson("/api/shop/suppliers/{$e->id}/restore")->assertStatus(500)->assertJson(['message' => 'Supplier restoration failed.']);
         $this->failOn('shop_suppliers', 'DELETE');
-        $this->deleteJson('/api/shop/suppliers/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Emptying trash failed.']);
+        $this->permanently('/api/shop/suppliers/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Emptying trash failed.']);
     }
 
     /**

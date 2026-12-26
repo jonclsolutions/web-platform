@@ -1,0 +1,42 @@
+<!--
+    @file: stocktake-start-modal.component.html
+    @path: /src/app/apps/shop/admin/stocktakes/stocktake-start-modal/stocktake-start-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a new stock-taking: name, goods to count, note.
+    @dependencies: stocktake-start-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal asksUnsaved #frame size="md" [heading]="t('start_title')" [subheading]="t('start_subtitle')" [closeDisabled]="saving" (dismissed)="closed.emit(null)">
+  <form id="stocktake-start-form" (ngSubmit)="save()">
+    <div class="form-group">
+      <label for="stocktake-name">{{ t('label_name') }}</label>
+      <input id="stocktake-name" type="text" name="name" maxlength="100" required data-autofocus [(ngModel)]="name">
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="stocktake-category">{{ t('label_category') }}</label>
+        <select id="stocktake-category" name="category" [(ngModel)]="categoryId">
+          <option value="">{{ t('choice_all') }}</option>
+          @for (category of categories; track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="stocktake-supplier">{{ t('label_supplier') }}</label>
+        <select id="stocktake-supplier" name="supplier" [(ngModel)]="supplierId">
+          <option value="">{{ t('choice_all') }}</option>
+          @for (supplier of suppliers; track supplier.id) { <option [value]="supplier.id">{{ supplier.name }}</option> }
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="stocktake-note">{{ t('label_note') }}</label>
+      <input id="stocktake-note" type="text" name="note" maxlength="500" [(ngModel)]="note">
+    </div>
+    <label class="receipt-check"><input type="checkbox" name="includeInactive" [(ngModel)]="includeInactive"> {{ t('label_include_inactive') }}</label>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="frame.requestClose()">{{ i18n.getValue('shared.cancel') }}</button>
+    <button type="submit" form="stocktake-start-form" class="am-btn am-btn--primary" [disabled]="saving || !name.trim()">{{ t('btn_start') }}</button>
+  </ng-container>
+</app-admin-modal>

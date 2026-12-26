@@ -26,6 +26,7 @@
 namespace App\Services\Dashboard;
 
 use App\Support\Time\AppTime;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -229,11 +230,11 @@ final class TrendRange
      *   the current and the previous period - summed in the database, never loaded one by one.
      * @param Builder $query Records of the metric (with its conditions).
      * @param string $column Moment column of a record (UTC) - a fixed name of the code.
-     * @param string $sum Column of the summed values (e.g. `final_amount`) - a fixed name of the code.
+     * @param string|Expression $sum Column of the summed values (e.g. `final_amount`), or an expression of columns - fixed in the code.
      * @return array{current: array<int, float>, previous: array<int, float>, current_sum: float, previous_sum: float}
      *   Rounded to two decimals (money).
      */
-    public function sumSeries(Builder $query, string $column, string $sum): array
+    public function sumSeries(Builder $query, string $column, string|Expression $sum): array
     {
         $current = array_fill(0, $this->bucketCount(), 0.0);
         $previous = $current;
@@ -315,10 +316,10 @@ final class TrendRange
      * @param Builder $query Records of the metric.
      * @param string $column Moment column (UTC).
      * @param string|null $distinct Column of the values to tell apart (null = counts).
-     * @param string|null $sum Column of the summed values (null = counts).
+     * @param string|Expression|null $sum Column (or expression) of the summed values (null = counts).
      * @return array<int, array{0: int, 1: bool, 2: int|float|string}> Bucket of its period (0 = the oldest).
      */
-    private function groups(Builder $query, string $column, ?string $distinct = null, ?string $sum = null): array
+    private function groups(Builder $query, string $column, ?string $distinct = null, string|Expression|null $sum = null): array
     {
         if ($this->all) {
             return $this->monthGroups($query, $column, $distinct, $sum);
@@ -361,10 +362,10 @@ final class TrendRange
      * @param Builder $query Records of the metric.
      * @param string $column Moment column (UTC).
      * @param string|null $distinct Column of the values to tell apart (null = counts).
-     * @param string|null $sum Column of the summed values (null = counts).
+     * @param string|Expression|null $sum Column (or expression) of the summed values (null = counts).
      * @return array<int, array{0: int, 1: bool, 2: int|float|string}> Month index 0 = the first month of the window.
      */
-    private function monthGroups(Builder $query, string $column, ?string $distinct, ?string $sum): array
+    private function monthGroups(Builder $query, string $column, ?string $distinct, string|Expression|null $sum): array
     {
         $grammar = $query->getQuery()->getGrammar();
         $offset = (int) Carbon::now($this->zone)->getOffset();

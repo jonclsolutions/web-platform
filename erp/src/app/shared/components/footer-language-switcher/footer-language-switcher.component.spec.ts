@@ -37,13 +37,13 @@ describe('FooterLanguageSwitcherComponent', () => {
    * @description Closed: the button names the active language and the switcher; open: the menu
    *   lists the languages by name with their `lang`, the active one selected + checked and focused.
    * @input languages cz / en; active en; label 'Language'; click on the button.
-   * @output button 'English', aria-label 'Language', aria-expanded false → true; options
+   * @output button 'English', aria-label 'Language: English', aria-expanded false → true; options
    *   'Čeština' (cs) / 'English' (en); aria-selected only on English, one check; focus on English.
    */
   it('shows the active language and opens the menu of languages', () => {
     const { fixture, button, options } = create();
     expect(button().textContent!.trim()).toBe('English');
-    expect(button().getAttribute('aria-label')).toBe('Language');
+    expect(button().getAttribute('aria-label')).toBe('Language: English');
     expect(button().getAttribute('aria-expanded')).toBe('false');
     expect(options().length).toBe(0);
 

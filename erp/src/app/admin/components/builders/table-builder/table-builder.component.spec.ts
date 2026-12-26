@@ -111,6 +111,7 @@ describe('TableBuilderComponent', () => {
     it('prefixes image paths', () => {
       component.uploadsBaseUrl = 'https://cdn/';
       expect(component.getCellValue({ img: 'a.png' }, { key: 'img', type: 'image' } as any)).toBe('https://cdn/a.png');
+      expect(component.getCellValue({ img: 'https://api/x.webp' }, { key: 'img', type: 'image' } as any)).toBe('https://api/x.webp');
     });
 
     /**
@@ -288,6 +289,24 @@ describe('TableBuilderComponent', () => {
       expect(component.isSomeOnPageSelected).toBeFalse();
       component.toggleSelectAllOnPage({ target: { checked: false } } as any);
       expect(component.selectedIds.size).toBe(0);
+    });
+
+    /**
+     * @description Actions of the page stand in the bulk menu and get the selected rows.
+     * @input  bulkActions [{ action: 'state' }]; click without and with the rows 1 and 3 selected
+     * @output nothing; { action: 'state', ids: [1, 3] } and a closed menu
+     */
+    it('hands an action of the page over with the selected rows', () => {
+      const triggered: any[] = [];
+      component.bulkActionTriggered.subscribe(value => triggered.push(value));
+      component.bulkActions = [{ action: 'state', label: 'Change the state' }];
+      component.onBulkActionClick('state');
+      expect(triggered).toEqual([]);
+      component.selectedIds.add(1).add(3);
+      component.showBulkMenu = true;
+      component.onBulkActionClick('state');
+      expect(triggered).toEqual([{ action: 'state', ids: [1, 3] }]);
+      expect(component.showBulkMenu).toBeFalse();
     });
 
     /**
@@ -713,11 +732,13 @@ describe('TableBuilderComponent', () => {
       component.openImagesModal.subscribe(() => got.push('custom_prod_img'));
       component.customerOrdersOpened.subscribe(() => got.push('customer_orders'));
       component.anonymizeRequested.subscribe(() => got.push('anonymize'));
+      component.personalDataExportRequested.subscribe(() => got.push('export_personal_data'));
+      component.mergeRequested.subscribe(() => got.push('merge'));
       spyOn(console, 'warn');
-      ['generate_form', 'resend_activation', 'custom_prod_var', 'custom_prod_img', 'customer_orders', 'anonymize', 'unknown']
+      ['generate_form', 'resend_activation', 'custom_prod_var', 'custom_prod_img', 'customer_orders', 'anonymize', 'export_personal_data', 'merge', 'unknown']
         .forEach((action, i) => component.handleAction({ id: 10 + i }, action));
       tick(600);
-      expect(got).toEqual(['generate_form', 'resend_activation', 'custom_prod_var', 'custom_prod_img', 'customer_orders', 'anonymize']);
+      expect(got).toEqual(['generate_form', 'resend_activation', 'custom_prod_var', 'custom_prod_img', 'customer_orders', 'anonymize', 'export_personal_data', 'merge']);
       expect(console.warn).toHaveBeenCalledWith('Unknown action type:', 'unknown');
     }));
 

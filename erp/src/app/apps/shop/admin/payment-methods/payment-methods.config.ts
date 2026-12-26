@@ -16,6 +16,20 @@ import { SHOP_CURRENCIES } from '../shared/currency-prices';
 
 const SECTION = 'shop-payment-methods';
 
+/** A payment method as the list returns it - what the form decides by. */
+export interface PaymentMethodRow {
+  code?: string;
+  /** State of the gateway, only for the card payment (the keys themselves never come). */
+  gateway?: {
+    mode: 'test' | 'live' | null;
+    secret_key_set: boolean;
+    webhook_secret_set: boolean;
+    webhook_url: string;
+    webhook_ok_at: string | null;
+    webhook_failed_at: string | null;
+  } | null;
+}
+
 export const VARIABLE_SYMBOL_TYPE_VALUES: string[] = ['order_number', 'phone_number', 'none'];
 export const PROVIDER_VALUES: string[] = ['manual', 'stripe', 'paypal'];
 
@@ -30,6 +44,12 @@ const PROVIDER_LABEL_KEYS: Record<string, string> = {
   stripe: 'provider_stripe',
   paypal: 'provider_paypal',
 };
+
+/** @description Name of a provider in the language of the administration, an unknown one as it is. */
+export function providerLabel(i18n: AdminLocalizationService, provider: string | null): string {
+  const key = PROVIDER_LABEL_KEYS[provider ?? ''];
+  return key ? i18n.getValue(`${SECTION}.${key}`) : provider ?? '';
+}
 
 function yesNoOptions(i18n: AdminLocalizationService) {
   return [
@@ -117,6 +137,23 @@ export function createPaymentFormFields(i18n: AdminLocalizationService): Core.In
       editable: true, show_in_edit: true, show_in_create: false,
     },
     {
+      // Keys of the gateway: only written, an empty field keeps the stored one.
+      column_name: 'stripe_secret_key',
+      label: i18n.getValue(`${SECTION}.field_stripe_secret_key_label`),
+      type: 'password',
+      required: false,
+      hint: i18n.getValue(`${SECTION}.field_stripe_secret_key_hint`),
+      editable: true, show_in_edit: true, show_in_create: false,
+    },
+    {
+      column_name: 'stripe_webhook_secret',
+      label: i18n.getValue(`${SECTION}.field_stripe_webhook_secret_label`),
+      type: 'password',
+      required: false,
+      hint: i18n.getValue(`${SECTION}.field_stripe_webhook_secret_hint`),
+      editable: true, show_in_edit: true, show_in_create: false,
+    },
+    {
       column_name: 'variable_symbol_type',
       label: i18n.getValue(`${SECTION}.field_variable_symbol_type_label`),
       type: 'select',
@@ -140,6 +177,16 @@ export function createPaymentFormFields(i18n: AdminLocalizationService): Core.In
       editable: true, show_in_edit: true, show_in_create: false,
     },
     {
+      // Only for cash (paymentFieldsOf()).
+      column_name: 'rounds_cash',
+      label: i18n.getValue(`${SECTION}.field_rounds_cash_label`),
+      hint: i18n.getValue(`${SECTION}.field_rounds_cash_hint`),
+      type: 'select',
+      options: yesNoOptions(i18n),
+      required: false,
+      editable: true, show_in_edit: true, show_in_create: false,
+    },
+    {
       column_name: 'description',
       label: i18n.getValue(`${SECTION}.field_description_label`),
       type: 'textarea',
@@ -149,12 +196,55 @@ export function createPaymentFormFields(i18n: AdminLocalizationService): Core.In
   ];
 }
 
+/** Fields that belong only to one kind of payment. */
+const BANK_FIELDS = ['bank_account_number', 'bank_account_code', 'bank_iban', 'bank_swift_bic', 'variable_symbol_type'];
+const GATEWAY_FIELDS = ['stripe_secret_key', 'stripe_webhook_secret'];
+/** Rows of the detail that say something about the gateway only. */
+const GATEWAY_ROWS = ['config_set', 'gateway_mode', 'gateway_url', 'gateway_messages'];
+/** The only payments that may have a fee (the law forbids it for the others). */
+const PAID_IN_CASH = ['cash', 'cash_on_delivery'];
+
+/**
+ * @description Whether a field or a row says something about the method: the account for a transfer, the gateway for the card, the fee
+ *   (in every currency) for a payment in cash; the others always.
+ */
+function belongsTo(name: string, method: PaymentMethodRow | null): boolean {
+  if (BANK_FIELDS.includes(name)) return !!method?.code?.startsWith('bank_transfer');
+  if (GATEWAY_FIELDS.includes(name) || GATEWAY_ROWS.includes(name)) return !!method?.gateway;
+  if (name === 'price' || name === 'rounds_cash' || name.endsWith('__price')) return PAID_IN_CASH.includes(method?.code ?? '');
+  return true;
+}
+
+/** @description Rows of the detail of one method. */
+export function paymentDetailsOf(rows: Core.ItemDetailsColumns[], method: PaymentMethodRow | null): Core.ItemDetailsColumns[] {
+  return rows.filter(row => belongsTo(row.key, method));
+}
+
+/**
+ * @description Fields of the form of one method (belongsTo()).
+ * @param fields All fields.
+ * @param method The edited method.
+ * @param i18n Texts of the administration.
+ * @returns The fields with the address for the messages of the gateway and a note at the stored keys.
+ */
+export function paymentFieldsOf(fields: Core.InputDefinition[], method: PaymentMethodRow | null, i18n: AdminLocalizationService): Core.InputDefinition[] {
+  const gateway = method?.gateway;
+  const stored: Record<string, boolean | undefined> = { stripe_secret_key: gateway?.secret_key_set, stripe_webhook_secret: gateway?.webhook_secret_set };
+  return fields
+    .filter(field => belongsTo(field.column_name, method))
+    .map(field => GATEWAY_FIELDS.includes(field.column_name) ? {
+      ...field,
+      placeholder: stored[field.column_name] ? i18n.getValue(`${SECTION}.key_stored_placeholder`) : '',
+      hint: field.hint?.replace('{url}', gateway?.webhook_url ?? ''),
+    } : field);
+}
+
 export function createPaymentColumns(i18n: AdminLocalizationService): Core.ColumnDefinition[] {
   return [
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text' },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text' },
     { key: 'code', header: i18n.getValue(`${SECTION}.col_code`), type: 'text', width: 'fit' },
-    { key: 'provider', header: i18n.getValue(`${SECTION}.col_provider`), type: 'text' },
+    { key: 'provider_label', header: i18n.getValue(`${SECTION}.col_provider`), type: 'text' },
     // Phone card (`mobile`): the price first, then the code.
     { key: 'price', header: i18n.getValue(`${SECTION}.col_price`), type: 'currency', mobile: 'meta' },
     { key: 'sort_order', header: i18n.getValue(`${SECTION}.field_sort_order_label`), type: 'text', width: 'fit' },
@@ -199,8 +289,12 @@ export function createPaymentDetailsColumns(i18n: AdminLocalizationService): Cor
     },
     { key: 'is_active', displayName: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean', chartable: true, chartPossibleValues: ['1', '0'] },
     { key: 'sort_order', displayName: i18n.getValue(`${SECTION}.field_sort_order_label`), type: 'text' },
+    { key: 'rounds_cash', displayName: i18n.getValue(`${SECTION}.field_rounds_cash_label`), type: 'boolean' },
     // The keys themselves never leave the server, only whether they are filled in.
     { key: 'config_set', displayName: i18n.getValue(`${SECTION}.details_config`), type: 'boolean' },
+    { key: 'gateway_mode', displayName: i18n.getValue(`${SECTION}.details_gateway_mode`), type: 'text' },
+    { key: 'gateway_url', displayName: i18n.getValue(`${SECTION}.details_gateway_url`), type: 'text' },
+    { key: 'gateway_messages', displayName: i18n.getValue(`${SECTION}.details_gateway_messages`), type: 'text' },
     { key: 'description', displayName: i18n.getValue(`${SECTION}.field_description_label`), type: 'text' },
     { key: 'created_at', displayName: i18n.getValue(`${SECTION}.details_created`), type: 'date', format: 'medium' },
   ];

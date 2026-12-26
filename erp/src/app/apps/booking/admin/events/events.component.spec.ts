@@ -159,7 +159,8 @@ describe('EventsComponent', () => {
     post.and.returnValue(throwError(() => new Error('x')));
     component.showCreateForm = true;
     component.handleFormSubmitted({ name: 'X', mode: 'slots' });
-    expect(component.showCreateForm).toBeFalse();
+    expect(component.showCreateForm).toBeTrue(); // a refused form stays open
+    component.showCreateForm = false;
 
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-table-builder')).not.toBeNull();

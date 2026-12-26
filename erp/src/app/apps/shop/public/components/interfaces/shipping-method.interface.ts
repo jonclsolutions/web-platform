@@ -14,6 +14,8 @@ export interface ShippingMethod {
   name: string;
   base_price: number;
   description: string;
+  /** 'store' = picked up in the shop, no address of the buyer. */
+  shipping_type?: string;
   /** ISO codes of the countries the method delivers to (empty / missing = everywhere, an old method). */
   countries?: string[];
   /** The buyer has to say which pickup point of the carrier. */

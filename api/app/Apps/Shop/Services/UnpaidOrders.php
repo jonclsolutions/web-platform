@@ -13,16 +13,20 @@
  * (`shop:unpaid-orders`, ShopApp::schedule()); each step is written to the e-shop log.
  * @note An order is concerned while it waits: status `pending`, payment `pending` / `unpaid`,
  * payment method a bank transfer (ShopPaymentMethod::BANK_TRANSFER_CODES), placed since the rule
- * exists (`unpaid_orders_from`). An order the admin confirmed, paid or cancelled is left alone.
+ * exists (`unpaid_orders_from`). An order the admin confirmed, paid or cancelled is left alone - one that waits too
+ * long is only reported to the shop (ShopOrder::scopeHeldUnpaid()).
+ * An unpaid (or failed) online payment (ONLINE_CODES) is cancelled after hours without a reminder, since
+ * `unpaid_online_from`. Cash on delivery and cash at the pickup wait for the shop, not for the money.
  * The deadlines are in the shop settings (E-shop orders → Unpaid orders), 0 = off.
  * @note Safe to run any time: the reminder is sent once (`payment_reminder_sent_at`), the
  * cancellation re-checks the order under a row lock, so a payment marked meanwhile wins.
  * @dependencies
- * - ShopSiteSetting: deadlines; ShopOrder::restoreStock(): stock; LogsActivity: e-shop log.
+ * - ShopSiteSetting: deadlines; OrderStock: stock; ShopCoupon::moveUse(): coupon; LogsActivity: e-shop log.
  */
 
 namespace App\Apps\Shop\Services;
 
+use App\Apps\Shop\Mail\ShopNewOrder;
 use App\Apps\Shop\Mail\ShopOrderCanceled;
 use App\Apps\Shop\Mail\ShopPaymentReminder;
 use App\Apps\Shop\Models\ShopCoupon;
@@ -44,6 +48,22 @@ class UnpaidOrders
     /** @description Payment states of an order that waits for the money. */
     public const WAITING_PAYMENT = ['pending', 'unpaid'];
 
+    /** @description Payment states of an online payment that did not arrive (a failed one can be tried again until then). */
+    public const WAITING_ONLINE = [...self::WAITING_PAYMENT, 'failed'];
+
+    /** @description Days after which an accepted unpaid order is reported while the automatic cancellation is off. */
+    public const HELD_DAYS = 7;
+
+    /** @description Default hours to pay online. */
+    public const ONLINE_HOURS = 24;
+
+    /** @description The deadlines count from the order, or from the day the buyer chose another payment (SQL). */
+    public const SINCE = 'COALESCE(shop_orders.payment_method_changed_at, shop_orders.created_at)';
+
+    /** @description Days after sending to the report of an unpaid order: cash the carrier collects / anything else. */
+    public const SENT_DAYS_COD = 14;
+    public const SENT_DAYS = 7;
+
     /** @description Module of the e-shop log entries. */
     private const LOG_MODULE = 'ShopOrder (Unpaid)';
 
@@ -51,8 +71,8 @@ class UnpaidOrders
     private const LOG_PRIVATE_KEYS = ['customer_email', 'customer_first_name', 'customer_last_name', 'customer_phone'];
 
     /**
-     * @description Deadlines of the settings: days after the order (0 = off) and the start of the rule.
-     * @return array{reminder: int, cancel: int, from: ?Carbon}
+     * @description Deadlines of the settings: days after the order (0 = off), the start of the rule and days after sending to the report of an order nobody has paid.
+     * @return array{reminder: int, cancel: int, from: ?Carbon, online_hours: int, online_from: ?Carbon, sent_cod: int, sent: int}
      */
     public static function deadlines(): array
     {
@@ -62,6 +82,11 @@ class UnpaidOrders
             'reminder' => (int) ($settings->unpaid_reminder_days ?? 3),
             'cancel'   => (int) ($settings->unpaid_cancel_days ?? 7),
             'from'     => $settings?->unpaid_orders_from,
+            // Payments made online right after the order - hours, no reminder.
+            'online_hours' => (int) ($settings->unpaid_online_hours ?? self::ONLINE_HOURS),
+            'online_from'  => $settings?->unpaid_online_from,
+            'sent_cod' => (int) ($settings->sent_unpaid_days_cod ?? self::SENT_DAYS_COD),
+            'sent'     => (int) ($settings->sent_unpaid_days ?? self::SENT_DAYS),
         ];
     }
 
@@ -75,7 +100,19 @@ class UnpaidOrders
     {
         $cancel = self::deadlines()['cancel'];
 
-        return $cancel > 0 ? $order->created_at->copy()->addDays($cancel) : null;
+        return $cancel > 0 ? ($order->payment_method_changed_at ?? $order->created_at)->copy()->addDays($cancel) : null;
+    }
+
+    /**
+     * @description Time by which the order must be paid online, null when the cancellation is off. Another payment chosen by the buyer starts it again.
+     * @param ShopOrder $order The order.
+     * @return Carbon|null
+     */
+    public static function payOnlineBy(ShopOrder $order): ?Carbon
+    {
+        $hours = self::deadlines()['online_hours'];
+
+        return $hours > 0 ? ($order->payment_method_changed_at ?? $order->created_at)->copy()->addHours($hours) : null;
     }
 
     /**
@@ -91,7 +128,15 @@ class UnpaidOrders
 
         // Cancel first: an order past both deadlines gets the cancellation only.
         if ($deadlines['cancel'] > 0) {
-            foreach ($this->waiting($deadlines['from'])->where('created_at', '<=', $now->copy()->subDays($deadlines['cancel']))->pluck('id') as $id) {
+            foreach ($this->waiting($deadlines['from'])->whereRaw(self::SINCE . ' <= ?', [$now->copy()->subDays($deadlines['cancel'])])->pluck('id') as $id) {
+                $result['canceled'] += ($dryRun || $this->cancel($id)) ? 1 : 0;
+            }
+        }
+
+        if ($deadlines['online_hours'] > 0) {
+            $overdue = $this->waiting($deadlines['online_from'], ShopPaymentMethod::ONLINE_CODES, self::WAITING_ONLINE)
+                ->whereRaw(self::SINCE . ' <= ?', [$now->copy()->subHours($deadlines['online_hours'])]);
+            foreach ($overdue->pluck('id') as $id) {
                 $result['canceled'] += ($dryRun || $this->cancel($id)) ? 1 : 0;
             }
         }
@@ -99,9 +144,9 @@ class UnpaidOrders
         if ($deadlines['reminder'] > 0) {
             $query = $this->waiting($deadlines['from'])
                 ->whereNull('payment_reminder_sent_at')
-                ->where('created_at', '<=', $now->copy()->subDays($deadlines['reminder']));
+                ->whereRaw(self::SINCE . ' <= ?', [$now->copy()->subDays($deadlines['reminder'])]);
             if ($deadlines['cancel'] > 0) {
-                $query->where('created_at', '>', $now->copy()->subDays($deadlines['cancel']));
+                $query->whereRaw(self::SINCE . ' > ?', [$now->copy()->subDays($deadlines['cancel'])]);
             }
             foreach ($query->pluck('id') as $id) {
                 $result['reminded'] += ($dryRun || $this->remind($id)) ? 1 : 0;
@@ -112,16 +157,18 @@ class UnpaidOrders
     }
 
     /**
-     * @description Orders waiting for a bank transfer (see the class note).
+     * @description Orders waiting for a payment (see the class note).
      * @param CarbonInterface|null $from Start of the rule (null = all orders).
+     * @param array<int, string> $methods Codes of the payment methods.
+     * @param array<int, string> $states States of the payment.
      * @return Builder
      */
-    private function waiting(?CarbonInterface $from): Builder
+    private function waiting(?CarbonInterface $from, array $methods = ShopPaymentMethod::BANK_TRANSFER_CODES, array $states = self::WAITING_PAYMENT): Builder
     {
         return ShopOrder::query()
             ->where('status', 'pending')
-            ->whereIn('payment_status', self::WAITING_PAYMENT)
-            ->whereHas('paymentMethod', fn (Builder $q) => $q->whereIn('code', ShopPaymentMethod::BANK_TRANSFER_CODES))
+            ->whereIn('payment_status', $states)
+            ->whereHas('paymentMethod', fn (Builder $q) => $q->whereIn('code', $methods))
             // Whoever withdrew from the contract is not asked to pay - the shop settles it by hand.
             ->whereDoesntHave('withdrawals')
             ->when($from, fn (Builder $q) => $q->where('created_at', '>=', $from))
@@ -154,17 +201,20 @@ class UnpaidOrders
      */
     private function cancel(int $id): bool
     {
+        // The payment page is closed first: a payment made at the last moment wins, without an answer of the gateway we wait.
+        $waiting = ShopOrder::find($id);
+        if ($waiting && !app(OnlinePayments::class)->closeBeforeCancel($waiting)) {
+            return false;
+        }
         $order = DB::transaction(function () use ($id) {
             $order = ShopOrder::whereKey($id)->lockForUpdate()->first();
-            if (!$order || $order->status !== 'pending' || !in_array($order->payment_status, self::WAITING_PAYMENT, true)) {
+            if (!$order || $order->status !== 'pending' || !in_array($order->payment_status, self::WAITING_ONLINE, true)) {
                 return null;
             }
+            $coupon = $order->usedCouponId();
             $order->update(['status' => 'canceled', 'payment_status' => 'unpaid']);
-            $order->load('items');
-            $order->restoreStock();
-            if ($order->coupon_id) {
-                ShopCoupon::whereKey($order->coupon_id)->where('usage_count', '>', 0)->decrement('usage_count');
-            }
+            OrderStock::release($order->load('items'));
+            ShopCoupon::moveUse($coupon, $order->usedCouponId());
 
             return $order;
         });
@@ -174,6 +224,14 @@ class UnpaidOrders
 
         $this->log('auto_cancel', "Canceled unpaid order {$order->order_number} (no payment in time); stock and coupon returned.", $order);
         $this->mail($order, new ShopOrderCanceled($order), 'cancellation');
+        // The shop that wants to know about its orders (Sale settings) hears about this one too.
+        if ($shop = ShopSiteSetting::first()?->new_order_email) {
+            try {
+                Mail::to($shop)->queue(new ShopNewOrder($order, expired: true));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return true;
     }

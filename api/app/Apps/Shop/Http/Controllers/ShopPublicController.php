@@ -10,9 +10,9 @@
 
 namespace App\Apps\Shop\Http\Controllers;
 
+use App\Support\Legal\LegalDocuments;
 use App\Http\Controllers\Controller;
 use App\Apps\Shop\Models\ShopProduct;
-use App\Apps\Shop\Models\ShopProductVariant;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopSiteSetting;
@@ -20,7 +20,6 @@ use App\Apps\Shop\Http\Resources\ShopShippingMethodResource;
 use App\Apps\Shop\Http\Resources\ShopPaymentMethodResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * @description Handles public shop storefront requests.
@@ -51,42 +50,25 @@ class ShopPublicController extends Controller
      */
     public function getPaymentMethods(Request $request): JsonResponse
     {
-        $methods = ShopPaymentMethod::where('is_active', true)
-            ->orderBy('sort_order', 'asc')
-            ->get();
-
-        return $this->respond(ShopPaymentMethodResource::collection($methods));
+        return $this->respond(ShopPaymentMethodResource::collection(ShopPaymentMethod::offered()));
     }
 
     /**
-     * Verifies product or variant stock availability against a requested quantity.
-     * * Uses a cache layer to minimize database load for frequent storefront inventory checks.
-     *
-     * @param Request $request Request containing optional variant_id and quantity.
-     * @param int $id The product ID.
-     * @return JsonResponse JSON object containing availability boolean.
+     * @description Whether the wanted pieces of an active product / variant are in stock now.
+     * @param Request $request {quantity, variant_id?}.
+     * @param int $id Product id.
+     * @return JsonResponse 200 {available} - unknown and inactive goods are never available.
      */
     public function checkStock(Request $request, $id): JsonResponse
     {
         $variantId = $request->query('variant_id');
-        $requestedQuantity = (int)$request->query('quantity');
-
-        $cacheKey = "product_stock_{$id}" . ($variantId ? "_v{$variantId}" : "");
-
-        $stockQuantity = Cache::remember($cacheKey, now()->addMinutes(2), function () use ($id, $variantId) {
-            $product = ShopProduct::find($id);
-            if (!$product) return 0;
-
-            if ($variantId) {
-                $variant = ShopProductVariant::where('product_id', $product->id)->find($variantId);
-                return $variant ? $variant->stock_quantity : 0;
-            }
-
-            return $product->stock_quantity;
-        });
+        $requestedQuantity = (int) $request->query('quantity');
+        $product = ShopProduct::onSale()->find($id);
+        $item = $product && $variantId ? $product->variants()->find($variantId) : $product;
+        $stockQuantity = (int) $item?->stock_quantity;
 
         return $this->respond([
-            'available' => $requestedQuantity <= $stockQuantity
+            'available' => $item !== null && $requestedQuantity <= $stockQuantity
         ]);
     }
 
@@ -94,7 +76,7 @@ class ShopPublicController extends Controller
      * @description Global shop activity status from shop-owned site settings, with the text of the
      *   maintenance page written by the admin when switching the shop off (only while switched
      *   off; null = the page shows its own translated text).
-     * @return JsonResponse { is_shop_active, maintenance_message, show_footer_copyright }
+     * @return JsonResponse { is_shop_active, maintenance_message, show_footer_copyright, accessibility_statement }
      */
     public function getStatus(): JsonResponse
     {
@@ -105,6 +87,8 @@ class ShopPublicController extends Controller
             'maintenance_message' => ($settings->is_shop_active ?? true) ? null : ($settings->maintenance_message ?: null),
             // the footer shows the copyright line (texts page of the admin)
             'show_footer_copyright' => (bool) ($settings->show_footer_copyright ?? true),
+            // the footer links the accessibility statement only when there is one
+            'accessibility_statement' => LegalDocuments::versionIdFor('accessibility', null) !== null,
         ]);
     }
 }

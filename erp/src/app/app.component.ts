@@ -17,6 +17,7 @@ import { Component, OnInit, ApplicationRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { first } from 'rxjs/operators';
 import { AuthService } from './core/auth/auth.service';
+import { AlertDialogService } from './core/services/alert-dialog.service';
 import { PublicDataService } from './shared/services/public-data.service';
 
 /**
@@ -34,6 +35,7 @@ import { PublicDataService } from './shared/services/public-data.service';
 })
 export class AppComponent implements OnInit {
   private appRef = inject(ApplicationRef);
+  private readonly alerts = inject(AlertDialogService);
 
   constructor(
     private authService: AuthService,
@@ -69,6 +71,7 @@ export class AppComponent implements OnInit {
     this.appRef.isStable
       .pipe(first(isStable => isStable))
       .subscribe(() => {
+        this.alerts.preload().catch(() => undefined);
         const loader = document.getElementById('initial-loader');
         if (!loader) return;
 

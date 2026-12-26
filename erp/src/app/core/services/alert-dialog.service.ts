@@ -5,6 +5,8 @@
  * @author JS
  * @created 2025
  * @description Service for programmatically creating and managing dynamic AlertDialogComponent instances globally.
+ * @note The component is not a part of the first load of the public web: preload() gets it once the page is ready (a message about a lost connection must not
+ *   need the connection).
  * @dependencies
  * - AlertDialogComponent: The UI component to be dynamically rendered.
  * - ApplicationRef: Required to manually attach/detach component views to the application tree.
@@ -12,7 +14,7 @@
  */
 
 import { Injectable, ComponentRef, ApplicationRef, EnvironmentInjector, createComponent, EmbeddedViewRef } from '@angular/core';
-import { AlertDialogComponent, AlertType } from '../../admin/components/alert-dialog/alert-dialog.component';
+import type { AlertDialogComponent, AlertType } from '../../admin/components/alert-dialog/alert-dialog.component';
 
 /**
  * @description Provides functionality to display global alert dialogs without needing to declare them in every template.
@@ -25,6 +27,8 @@ import { AlertDialogComponent, AlertType } from '../../admin/components/alert-di
 })
 export class AlertDialogService {
   private componentRef?: ComponentRef<AlertDialogComponent>;
+  /** The container being created - only once. */
+  private container?: Promise<ComponentRef<AlertDialogComponent>>;
   private nextId = 0;
   private pendingResolvers = new Map<number, () => void>();
 
@@ -44,27 +48,29 @@ export class AlertDialogService {
    *   opening the page of a notification.
    * @returns {Promise<void>} Resolves when this toast is closed.
    */
-  open(title: string, message: string, type: AlertType = 'info', action?: () => void): Promise<void> {
-    this.ensureContainer();
-
+  async open(title: string, message: string, type: AlertType = 'info', action?: () => void): Promise<void> {
+    const container = await this.preload();
     const id = ++this.nextId;
 
     return new Promise<void>((resolve) => {
       this.pendingResolvers.set(id, resolve);
-      this.componentRef!.instance.addToast({ id, title, message, type, action });
+      container.instance.addToast({ id, title, message, type, action });
     });
   }
 
-  /**
-   * @description Lazily creates and mounts the single, long-lived toast-queue container
-   * component - only runs once, on the first call to open() in the app's lifetime.
-   */
-  private ensureContainer(): void {
-    if (this.componentRef) {
-      return;
-    }
+  /** @description Gets the container ready before the first message (AppComponent, when the page is stable). A failed load is tried again next time. */
+  preload(): Promise<ComponentRef<AlertDialogComponent>> {
+    this.container ??= import('../../admin/components/alert-dialog/alert-dialog.component').then(module => this.createContainer(module.AlertDialogComponent));
+    this.container.catch(() => { this.container = undefined; });
+    return this.container;
+  }
 
-    const ref = createComponent(AlertDialogComponent, {
+  /**
+   * @description Creates and mounts the single, long-lived toast-queue container.
+   * @param component Its class.
+   */
+  private createContainer(component: typeof AlertDialogComponent): ComponentRef<AlertDialogComponent> {
+    const ref = createComponent(component, {
       environmentInjector: this.environmentInjector
     });
 
@@ -81,5 +87,6 @@ export class AlertDialogService {
         resolve();
       }
     });
+    return ref;
   }
 }

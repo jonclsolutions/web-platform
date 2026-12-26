@@ -53,6 +53,11 @@ export class FooterLanguageSwitcherComponent implements OnInit {
   /** Accessible name of the button and the menu (translated by the footer, "Jazyk" / "Language"). */
   @Input() label = '';
 
+  /** @description Name of the button: its purpose with the shown language, so a person who controls the page by voice can say what is written on it. */
+  get triggerLabel(): string | null {
+    return [this.label, this.currentLanguage?.label].filter(Boolean).join(': ') || null;
+  }
+
   /** Active languages of the current public area. */
   languages: LangMeta[] = [];
   /** Code of the active language. */

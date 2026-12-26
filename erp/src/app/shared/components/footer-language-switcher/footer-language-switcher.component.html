@@ -11,7 +11,7 @@
 @if (languages.length > 1) {
   <div class="fls" [class.fls--open]="isOpen" (keydown)="onKeydown($event)">
     <button #trigger class="fls-trigger" type="button" (click)="toggle()"
-            [attr.aria-expanded]="isOpen" aria-haspopup="listbox" [attr.aria-label]="label || null"
+            [attr.aria-expanded]="isOpen" aria-haspopup="listbox" [attr.aria-label]="triggerLabel"
             [attr.aria-controls]="isOpen ? menuId : null">
       @if (currentLanguage; as active) {
         @if (hasFlag(active)) {

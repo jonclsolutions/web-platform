@@ -1,0 +1,180 @@
+/*
+    @file: order.component.css
+    @path: /src/app/apps/shop/public/order/order.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page of an order in the light look of the e-shop: one column of cards, the way of the order, rows of
+        the amounts - the same controls as the page of the withdrawal.
+    @dependencies: ../shared-styles/theme.css (colours and motion)
+*/
+
+/*
+    @module: order page
+    @usage: order.component.html
+*/
+:host {
+  display: block;
+  color: var(--text-main);
+  font-family: 'Source Sans Pro', sans-serif; /* the font of the paragraphs (styles.css) also for labels and buttons */
+}
+
+.order-page { max-width: 720px; margin: 0 auto; padding: 3.25rem 1rem 3rem; line-height: 1.6; }
+
+h1 { margin: 0 0 0.75rem; font-size: 2rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+
+h2 { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700; }
+
+p { margin: 0 0 0.75rem; }
+
+a { color: inherit; font-weight: 600; text-decoration: underline; }
+
+.note { color: #525252; }
+
+.card { margin: 1.25rem 0; padding: 1.5rem; border: 1px solid var(--border-dark); }
+
+.card > :last-child { margin-bottom: 0; }
+
+/* Steps of the order: a line above each, filled in up to the present one. */
+.way { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 1rem; padding: 0; list-style: none; }
+
+.way li { padding-top: 8px; border-top: 4px solid var(--border); font-size: 0.9rem; color: #525252; }
+
+.way li.done, .way li.current { border-top-color: var(--border-dark); }
+
+.way li.current { font-weight: 700; color: var(--text-main); }
+
+.track { margin-left: 0.5rem; }
+
+dl { margin: 0; }
+
+dl > div { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 1rem; padding: 0.6rem 0; border-top: 1px solid var(--border); }
+
+dt { font-size: 0.9rem; color: #525252; }
+
+dd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+.copy {
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid #8a8a8a;
+  border-radius: 0;
+  background: var(--color-white);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* Code for the application of the bank; on a phone it is saved and opened there as a picture. */
+.qr { display: flex; align-items: center; gap: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+.qr img { flex: none; width: 200px; height: 200px; image-rendering: pixelated; }
+
+.qr h3 { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 700; }
+
+.qr p { margin-bottom: 0.5rem; }
+
+.parcels { margin: 0; padding: 0; list-style: none; }
+
+.parcels > li { padding: 0.75rem 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+
+.parcels > li > p { margin: 0; }
+
+.parcels ul { margin: 0.35rem 0; padding-left: 1.2rem; }
+
+.goods { margin: 0; padding: 0; list-style: none; }
+
+.goods li { display: grid; grid-template-columns: minmax(0, 1fr) auto 7rem; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid var(--border); }
+
+.goods-name { overflow-wrap: anywhere; font-weight: 600; }
+
+.goods-name small { display: block; font-size: 0.85rem; font-weight: 400; color: #525252; }
+
+.goods-count { color: #525252; white-space: nowrap; }
+
+.goods strong { text-align: right; white-space: nowrap; }
+
+.sums > div { grid-template-columns: minmax(0, 1fr) auto; }
+
+.sums .total { border-top: 2px solid var(--border-dark); }
+
+.sums .total dt, .sums .total dd { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
+
+.sums .vat { padding: 0.15rem 0; border-top: 0; font-size: 0.9rem; }
+
+.sums .vat dd { font-weight: 400; color: #525252; }
+
+address { font-style: normal; }
+
+address + h3 { margin: 1rem 0 0.25rem; font-size: 1rem; font-weight: 700; }
+
+.message { margin-top: 0.75rem; white-space: pre-line; overflow-wrap: anywhere; }
+
+.btn-main {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--bg-dark);
+  border-radius: 0;
+  background: var(--bg-dark);
+  color: var(--color-white);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-main:disabled { opacity: 0.6; cursor: default; }
+
+.btn-main + .note { margin-top: 0.75rem; }
+
+.notice { padding: 0.75rem 1rem; border-left: 4px solid var(--border-dark); background: #f5f5f5; font-weight: 600; }
+.notice--done { border-left-color: #15803d; background: #f0fdf4; }
+.notice:focus { outline: none; }
+.notice:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Less important action: looks like a link, works as a button. */
+.btn-text { min-height: 44px; padding: 0.6rem 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+.choices { display: grid; gap: 8px; margin: 0.5rem 0; padding: 0; list-style: none; }
+
+.choices button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7rem 1rem;
+  border: 1px solid #8a8a8a;
+  border-radius: 0;
+  background: var(--color-white);
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choices button:hover { border-color: var(--border-dark); }
+
+.card h3 { margin: 1rem 0 0.25rem; font-size: 1rem; font-weight: 700; }
+
+.btn-link { display: inline-block; min-height: 44px; padding: 0.6rem 0; }
+
+a:focus-visible, button:focus-visible { outline: 2px solid var(--border-dark); outline-offset: 2px; }
+
+@media (max-width: 600px) {
+  .order-page { padding-top: 2.75rem; }
+
+  h1 { font-size: 1.6rem; }
+
+  .card { padding: 1.25rem 1rem; }
+
+  .way li { font-size: 0.8rem; }
+
+  dl:not(.sums) > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+
+  .qr { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+
+  .goods li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; }
+  .goods-name { grid-column: 1 / -1; }
+}

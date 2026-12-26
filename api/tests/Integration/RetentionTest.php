@@ -102,7 +102,7 @@ class RetentionTest extends TestCase
         $this->assertSame(2, CoreLog::where('event_type', 'retention_updated')->count());
 
         foreach ([
-            [['data_key' => 'shop_orders', 'retention_days' => 365]],
+            [['data_key' => 'shop_unknown', 'retention_days' => 365]],
             [['data_key' => 'raw_requests', 'retention_days' => CoreRetentionSetting::MIN_DAYS - 1]],
             [['data_key' => 'raw_requests', 'retention_days' => CoreRetentionSetting::MAX_DAYS + 1]],
             [['data_key' => 'raw_requests']],
@@ -188,7 +188,7 @@ class RetentionTest extends TestCase
 
         $counts = CoreRetentionSetting::pluck('last_deleted_count', 'data_key')->all();
         $this->assertSame(
-            ['job_applications' => 1, 'raw_requests' => 1, 'shop_withdrawals' => 0, 'sales_leads' => 1, 'sales_orders' => 1, 'projects' => 1, 'js_creator_trash' => 0, 'booking_reservations' => 0, 'survey_responses' => 0,
+            ['job_applications' => 1, 'raw_requests' => 1, 'shop_withdrawals' => 0, 'shop_complaints' => 0, 'shop_unpaid_orders' => 0, 'shop_orders' => 0, 'shop_customers' => 0, 'sales_leads' => 1, 'sales_orders' => 1, 'projects' => 1, 'js_creator_trash' => 0, 'booking_reservations' => 0, 'survey_responses' => 0,
                 'cookie_consents' => 1, 'audit_logs' => 0],
             $counts
         );

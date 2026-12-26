@@ -112,6 +112,8 @@ export class AdminModalComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Element focused before the window opened - it gets the focus back. */
   private returnFocus: HTMLElement | null = null;
   private opened = false;
+  /** Asked before the window closes; false keeps it open (AsksUnsavedDirective). */
+  beforeClose: (() => Promise<boolean>) | null = null;
 
   /** @description Label of the close button. */
   get closeLabel(): string {
@@ -144,9 +146,10 @@ export class AdminModalComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  /** @description Asks the popup to close (unless closing is disabled now). */
-  requestClose(): void {
+  /** @description Asks the popup to close (unless closing is disabled now or the user keeps it open). A cancel button of the popup may call it too. */
+  async requestClose(): Promise<void> {
     if (this.closeDisabled) return;
+    if (this.beforeClose && !await this.beforeClose()) return;
     this.dismissed.emit();
   }
 

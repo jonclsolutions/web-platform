@@ -12,7 +12,9 @@ namespace App\Apps\Shop\Http\Requests\ShopCustomer;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Apps\Shop\Models\ShopCustomer;
 use App\Apps\Shop\Support\CompanyIds;
+use App\Apps\Shop\Support\Phone;
 
 /**
  * @description Handles request validation for updating customer records, ensuring email and user association uniqueness while ignoring the current record ID.
@@ -36,6 +38,13 @@ class UpdateShopCustomerRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         CompanyIds::normalize($this);
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower(trim($this->input('email')))]); // one customer = one e-mail, whatever the letter case
+        }
+        // An older number of another shape stays as it is until somebody changes it.
+        if ($this->input('phone') !== ShopCustomer::withTrashed()->whereKey($this->route('customer') ?? $this->route('id'))->value('phone')) {
+            Phone::normalize($this, is_string($this->input('country')) ? $this->input('country') : null);
+        }
     }
 
     /**
@@ -59,13 +68,15 @@ class UpdateShopCustomerRequest extends FormRequest
                 'required',
                 'email',
                 'max:150',
-                Rule::unique('shop_customers', 'email')->ignore($customerId)
+                Rule::unique('shop_customers', 'email')->ignore($customerId),
+                // An e-mail of a merged record belongs to its customer.
+                Rule::unique('shop_customer_emails', 'email')->ignore($customerId, 'customer_id'),
             ],
             'first_name'  => ['required', 'string', 'max:100'],
             'last_name'   => ['required', 'string', 'max:100'],
-            'phone'       => ['nullable', 'string', 'max:20', 'regex:/^(\+?[0-9]{1,3})?[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}$/'],
+            'phone'       => ['nullable', ...Phone::rules(ShopCustomer::withTrashed()->whereKey($customerId)->value('phone'), $this)],
             'company'     => ['nullable', 'string', 'max:150'],
-            'ico'         => CompanyIds::ICO_RULE,
+            'ico'         => CompanyIds::icoRules(is_string($this->input('country')) ? $this->input('country') : null, ShopCustomer::withTrashed()->whereKey($customerId)->value('ico')),
             'dic'         => CompanyIds::DIC_RULE,
             'address'     => ['nullable', 'string', 'max:255'],
             'city'        => ['nullable', 'string', 'max:100'],
@@ -83,14 +94,13 @@ class UpdateShopCustomerRequest extends FormRequest
      */
     public function messages(): array
     {
-        return CompanyIds::MESSAGES + [
+        return CompanyIds::MESSAGES + Phone::MESSAGES + [
             'email.required'      => 'E-mail is required.',
             'email.email'         => 'Enter a valid e-mail address.',
             'email.max'           => 'E-mail can be at most 150 characters.',
             'email.unique'        => 'This e-mail is already used by another customer.',
             'first_name.required' => 'First name is required.',
             'last_name.required'  => 'Last name is required.',
-            'phone.regex'         => 'Enter a valid phone number.',
         ];
     }
 }

@@ -32,7 +32,15 @@ class ShopOrderItemResource extends JsonResource
             'product_variant_id' => $this->product_variant_id,
             'product_name'       => $this->product_name,
             'variant_name'       => $this->variant_name,
+            // Names in the language of the order (null = the same).
+            'buyer_product_name' => $this->buyer_product_name,
+            'buyer_variant_name' => $this->buyer_variant_name,
             'quantity'           => (int) $this->quantity,
+            // For the check by a scanner (only in the detail of the administration).
+            $this->mergeWhen($this->relationLoaded('soldProduct'), fn () => $this->codes()),
+            // Pieces that came back to the stock / were written off.
+            'restocked_quantity' => (int) $this->restocked_quantity,
+            'discarded_quantity' => (int) $this->discarded_quantity,
             'unit_price'         => (float) $this->unit_price,
             'total_price'        => (float) $this->total_price,
             'vat_rate'           => (float) ($this->vat_rate ?? 21),  // stored rate of the sale (finding #21)

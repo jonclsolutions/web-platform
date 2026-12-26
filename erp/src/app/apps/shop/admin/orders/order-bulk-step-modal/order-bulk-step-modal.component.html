@@ -1,0 +1,44 @@
+<!--
+    @file: order-bulk-step-modal.component.html
+    @path: /src/app/apps/shop/admin/orders/order-bulk-step-modal/order-bulk-step-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a step for the selected orders: the step, its choices, then the result.
+    @dependencies: order-bulk-step-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal size="sm" [heading]="t('bulk_title')" [subheading]="t('bulk_subtitle').replace('{count}', '' + ids.length)" [closeDisabled]="saving" (dismissed)="dismiss()">
+  @if (result) {
+    <div role="status">
+      <p class="stock-hint">{{ summary }}</p>
+      @if (refused('state')) { <p class="stock-hint stock-hint--error">{{ t('bulk_refused') }} {{ refused('state') }}</p> }
+      @if (refused('withdrawn')) { <p class="stock-hint stock-hint--error">{{ t('bulk_refused_withdrawn') }} {{ refused('withdrawn') }}</p> }
+      @if (sentUnpaid) { <p class="stock-hint stock-hint--error">{{ t('bulk_sent_unpaid') }} {{ sentUnpaid }}</p> }
+    </div>
+  } @else {
+    <form id="order-bulk-form" (ngSubmit)="save()">
+      <div class="form-group">
+        <label for="bulk-step">{{ t('bulk_label_step') }}</label>
+        <select id="bulk-step" name="step" data-autofocus [(ngModel)]="step" (ngModelChange)="onStepChange()">
+          <option value="">{{ t('select_placeholder') }}</option>
+          @for (option of steps; track option) { <option [value]="option">{{ t('step_' + option) }}</option> }
+        </select>
+      </div>
+      @if (step) { <p class="stock-hint">{{ t(step === 'ship' ? 'bulk_hint_ship' : 'step_hint_' + step) }}</p> }
+      @if (step === 'deliver') {
+        <label class="receipt-check"><input type="checkbox" name="paid" [(ngModel)]="paid"> {{ t('bulk_paid_label') }}</label>
+      }
+      @if (canNotify) {
+        <label class="receipt-check"><input type="checkbox" name="notify" [(ngModel)]="notify"> {{ t('bulk_notify_label') }}</label>
+      }
+    </form>
+  }
+  <ng-container modal-footer>
+    @if (result) {
+      <button type="button" class="am-btn am-btn--primary" (click)="dismiss()">{{ i18n.getValue('shared.close') }}</button>
+    } @else {
+      <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="dismiss()">{{ i18n.getValue('shared.cancel') }}</button>
+      <button type="submit" form="order-bulk-form" class="am-btn am-btn--primary" [disabled]="saving || !step">{{ t('bulk_btn_save') }}</button>
+    }
+  </ng-container>
+</app-admin-modal>

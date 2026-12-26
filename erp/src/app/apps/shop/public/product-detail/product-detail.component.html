@@ -12,7 +12,7 @@
     <div class="product-main">
       <div class="product-gallery">
         <div class="main-image-wrapper">
-          <img [src]="activeImage()" [alt]="product()?.name">
+          <img [src]="activeImage()" [alt]="activeAlt()">
           @if (product()?.is_featured) {
             <div class="badge-float">{{ t?.featured_badge }}</div>
           }
@@ -22,12 +22,13 @@
             <span class="gallery-label">{{ t?.variant_gallery_label }} {{ selectedVariant()?.variant_name }}</span>
             <div class="image-thumbnails">
               @for (vImg of variantImages(); track vImg) {
-                <div
+                <button type="button"
                   class="thumb-item variant-specific"
-                  [class.active]="activeImage() === vImg.url"
+                  [class.active]="activeImage() === vImg.url" [attr.aria-pressed]="activeImage() === vImg.url"
+                  [attr.aria-label]="imageLabel(vImg.alt_text || selectedVariant()?.variant_name, $index)"
                   (click)="setActiveImage(vImg.url)">
-                  <img [src]="vImg.url" [alt]="selectedVariant()?.variant_name">
-                </div>
+                  <img [src]="vImg.url" alt="">
+                </button>
               }
             </div>
           </div>
@@ -37,12 +38,13 @@
             <span class="gallery-label">{{ t?.gallery_label }}</span>
             <div class="image-thumbnails">
               @for (img of generalImages(); track img) {
-                <div
+                <button type="button"
                   class="thumb-item"
-                  [class.active]="activeImage() === img.url"
+                  [class.active]="activeImage() === img.url" [attr.aria-pressed]="activeImage() === img.url"
+                  [attr.aria-label]="imageLabel(img.alt_text || product()?.name, $index)"
                   (click)="setActiveImage(img.url)">
-                  <img [src]="img.url" [alt]="product()?.name">
-                </div>
+                  <img [src]="img.url" alt="">
+                </button>
               }
             </div>
           </div>
@@ -51,8 +53,8 @@
 
       <div class="product-purchase-zone">
         <div class="sticky-content">
-          <nav class="breadcrumb-trail">
-            <span [routerLink]="['/shop']">{{ t?.breadcrumb_shop }}</span> / <span>{{ product()?.category?.name }}</span>
+          <nav class="breadcrumb-trail" [attr.aria-label]="t?.breadcrumb_aria">
+            <a [routerLink]="['/shop']">{{ t?.breadcrumb_shop }}</a> / @if (product()?.category?.is_active) { <a [routerLink]="['/shop']" [queryParams]="{ category: product()?.category?.slug }">{{ product()?.category?.name }}</a> } @else { <span>{{ product()?.category?.name }}</span> }
           </nav>
           <h1 class="product-name">{{ product()?.name }}</h1>
           <div class="product-meta">
@@ -61,7 +63,20 @@
             </span>
           </div>
 
-          @if (product()?.variants?.length > 0) {
+          @if (choices().length) {
+            <!-- Every attribute on its own; what is sold out with the other choice is greyed but can be looked at. -->
+            @for (attribute of choices(); track attribute.id) {
+              <fieldset class="variant-choice">
+                <legend class="section-label">{{ attribute.name }}</legend>
+                @for (value of attribute.values; track value.id) {
+                  <label [class.sold-out]="!isOffered(attribute.id, value.id)">
+                    <input type="radio" [name]="'attribute-' + attribute.id" [checked]="hasValue(value.id)" (change)="chooseValue(attribute.id, value.id)">
+                    <span>{{ value.name }}@if (!isOffered(attribute.id, value.id)) { <span class="sr-only"> ({{ t?.variant_sold_out }})</span> }</span>
+                  </label>
+                }
+              </fieldset>
+            }
+          } @else if (product()?.variants?.length > 0) {
             <div class="variant-select-wrapper">
               <label for="variantSelect" class="section-label">{{ t?.variant_label }}</label>
               <select
@@ -70,24 +85,18 @@
                 (change)="onVariantChange($event)"
                 [value]="selectedVariant()?.id">
                 @for (v of product().variants; track v) {
-                  <option [value]="v.id">
-                    {{ v.variant_name }} — ({{ getVariantPrice(v) }})
+                  <option [value]="v.id" [selected]="v.id === selectedVariant()?.id">
+                    {{ v.variant_name }} – {{ v.stock_quantity > 0 ? getVariantPrice(v) : t?.variant_sold_out }}
                   </option>
                 }
               </select>
 
-              @if (selectedVariant()) {
+              @if (selectedVariant()?.options?.length) {
                 <div class="selected-attributes-box">
-                  @if (selectedVariant().attribute_1_name) {
+                  @for (option of selectedVariant().options; track option.value_id) {
                     <div class="attr-row">
-                      <span class="attr-label">{{ selectedVariant().attribute_1_name }}:</span>
-                      <span class="attr-val">{{ selectedVariant().attribute_1_value }}</span>
-                    </div>
-                  }
-                  @if (selectedVariant().attribute_2_name) {
-                    <div class="attr-row">
-                      <span class="attr-label">{{ selectedVariant().attribute_2_name }}:</span>
-                      <span class="attr-val">{{ selectedVariant().attribute_2_value }}</span>
+                      <span class="attr-label">{{ option.attribute }}:</span>
+                      <span class="attr-val">{{ option.value }}</span>
                     </div>
                   }
                 </div>
@@ -98,7 +107,19 @@
           <div class="purchase-card">
             <div class="price-section">
               @if (prices()) {
-                <div class="price-main">{{ getFormattedPrice(currentPrice()) }}</div>
+                <div class="price-main">{{ getFormattedPrice(currentPrice()) }}
+                  @if (sale(); as sale) {
+                    <span class="sale-badge">{{ t?.sale_badge?.replace('{percent}', '' + sale.percent) }}</span>
+                  }
+                </div>
+                @if (unitText(); as unit) { <p class="price-unit">{{ unit }}</p> }
+                <!-- The discount counts from this price (Section 12a of the Czech Act No. 634/1992 Coll.). -->
+                @if (sale(); as sale) {
+                  <p class="price-reference">{{ t?.lowest_price?.replace('{price}', getFormattedPrice(sale.reference)) }}</p>
+                  @if (sale.until) {
+                    <p class="price-reference">{{ t?.sale_until?.replace('{date}', saleDay(sale.until)) }}</p>
+                  }
+                }
                 <div class="price-no-vat">
                   {{ t?.price_without_vat }} {{ getFormattedPrice(priceWithoutVat()) }}
                 </div>
@@ -109,7 +130,7 @@
 
             <div class="delivery-status">
               <div class="status-badge" [class.ready]="isAvailable()">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M22 10L12 15L2 10M22 6L12 11L2 6M12 19V11" />
                 </svg>
                 <span>{{ isAvailable() ? t?.status_ready : t?.status_sold_out }}</span>
@@ -118,13 +139,13 @@
 
             @if (isAvailable()) {
               <div class="quantity-selector">
-                <label>{{ t?.quantity_label }}</label>
+                <label for="product-quantity">{{ t?.quantity_label }}</label>
                 <div class="quantity-controls">
-                  <button (click)="decreaseQuantity()" [disabled]="selectedQuantity() <= 1" class="qty-btn">−</button>
-                  <input type="number" [value]="selectedQuantity()" readonly class="qty-display">
-                  <button (click)="increaseQuantity()" [disabled]="selectedQuantity() >= currentStock()" class="qty-btn">+</button>
+                  <button type="button" (click)="decreaseQuantity()" [disabled]="selectedQuantity() <= 1" class="qty-btn" [attr.aria-label]="t?.quantity_less">−</button>
+                  <input id="product-quantity" type="number" [value]="selectedQuantity()" readonly class="qty-display">
+                  <button type="button" (click)="increaseQuantity()" [disabled]="selectedQuantity() >= maxQuantity()" class="qty-btn" [attr.aria-label]="t?.quantity_more">+</button>
                 </div>
-                @if (selectedQuantity() >= currentStock()) {
+                @if (selectedQuantity() >= maxQuantity()) {
                   <small class="max-stock-info">{{ t?.max_quantity }}</small>
                 }
               </div>
@@ -144,9 +165,11 @@
             </a>
           </div>
 
+          <app-legal-guarantee />
+
           @if (product()?.short_description) {
             <div class="quick-description">
-              <h3>{{ t?.description_heading }}</h3>
+              <h2>{{ t?.description_heading }}</h2>
               <p>{{ product()?.short_description }}</p>
             </div>
           }
@@ -155,15 +178,47 @@
     </div>
 
     <div class="product-tabs">
-      <div class="tab-header">
-        <button class="active">{{ t?.specification_tab }}</button>
-      </div>
+      <h2 class="tab-header">{{ t?.specification_tab }}</h2>
       <div class="tab-content">
         <!-- plain text (never HTML): new lines of the description are kept -->
         <div class="product-description">{{ product()?.description }}</div>
       </div>
     </div>
+
+    <!-- Safety data of the goods (Regulation (EU) 2023/988, Article 19). -->
+    @if (hasSafetyData()) {
+      <section class="product-safety" aria-labelledby="safety-heading">
+        <h2 id="safety-heading">{{ t?.gpsr_heading }}</h2>
+        <dl>
+          @if (product().model_type) {
+            <dt>{{ t?.gpsr_model }}</dt>
+            <dd>{{ product().model_type }}</dd>
+          }
+          @if (product().manufacturer; as maker) {
+            <dt>{{ t?.gpsr_manufacturer }}</dt>
+            <dd>{{ maker.name }}<br>{{ maker.address }}<br><a [href]="contactLink(maker.contact)" rel="noopener">{{ maker.contact }}</a></dd>
+            @if (maker.eu_person_name) {
+              <dt>{{ t?.gpsr_eu_person }}</dt>
+              <dd>{{ maker.eu_person_name }}<br>{{ maker.eu_person_address }}<br><a [href]="contactLink(maker.eu_person_contact)" rel="noopener">{{ maker.eu_person_contact }}</a></dd>
+            }
+          }
+          @if (product().safety_info) {
+            <dt>{{ t?.gpsr_warnings }}</dt>
+            <dd class="product-description">{{ product().safety_info }}</dd>
+          }
+        </dl>
+      </section>
+    }
+  </div>
+} @else if (problem(); as why) {
+  <div class="loading-state" role="alert">
+    <h1>{{ why === 'not_found' ? t?.not_offered_heading : t?.failed_heading }}</h1>
+    <p>{{ why === 'not_found' ? t?.not_offered_text : t?.load_error_text }}</p>
+    @if (why === 'failed') {
+      <button type="button" class="btn-buy btn-inline" (click)="retry()">{{ t?.failed_retry }}</button>
+    }
+    <a class="btn-view-cart" routerLink="/shop/catalog">{{ t?.back_to_catalog }}</a>
   </div>
 } @else {
-  <div class="loading-state">{{ t?.loading }}</div>
+  <div class="loading-state" role="status">{{ t?.loading }}</div>
 }

@@ -156,7 +156,7 @@ s oprávněním logu aplikace.
 | web | `inquiries_new`, `job_applications_new` (předvolby `new`), `texts_missing` (chybějící texty, titulky a obsah webu; `web-edit-website-update`, info), `errors_recent` |
 | project-portal | `waiting` (danger), `approvals_pending`, `checkpoints_overdue`, `projects_overdue`, `leads_follow_up`, `orders_without_project` (info), `errors_recent` (PP-18) |
 | booking | `unresolved` (předvolba `unresolved`), `paused` (globální pauza, `countable: false`; `booking-settings-view`), `errors_recent` |
-| shop | `orders_open` (předvolba `open`), `low_stock` (předvolba `low_stock`), `texts_missing` (`shop-edit-eshop-update`, info), `errors_recent` |
+| shop | `orders_open` (předvolba `open`), `orders_held_unpaid` (předvolba `held_unpaid`), `orders_to_settle` (předvolba `to_settle`), `low_stock` (předvolba `low_stock`), `texts_missing` (`shop-edit-eshop-update`, info), `errors_recent` |
 
 **Změny dat aplikace.** Log, který zapisuje vlastní typy akcí, přepíše `static changeEvents()`
 (výchozí `AuditLog::CHANGE_EVENTS`) a přidá je ke sdíleným: rezervace `BookingLog::BOOKING_CHANGE_EVENTS`

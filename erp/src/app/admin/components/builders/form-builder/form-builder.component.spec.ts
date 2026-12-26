@@ -19,6 +19,7 @@ import { FormControl, NgForm } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { FormBuilderComponent } from './form-builder.component';
 import { MultiFileUploadComponent } from '../../../../shared/components/multi-file-upload/multi-file-upload.component';
+import { FormRefusalService } from '../../../../core/services/form-refusal.service';
 import { ScrollLockService } from '../../../../core/services/scroll-lock.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 
@@ -60,6 +61,34 @@ describe('FormBuilderComponent', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(FormBuilderComponent);
     component = fixture.componentInstance;
+  });
+
+  /**
+   * @description A form the API refused can be corrected and sent again: the reasons stand at its fields, the others are left to the
+   *   dialog; a refusal of another form is ignored; a new record asks before it is thrown away as well.
+   * @input  a refusal before submitting; submit; refusal of name (unique) and of an unknown field; submit again; onCancel() with a typed name
+   * @output nothing; isSubmitting false + the text of the rule; reasons cleared; the question
+   */
+  it('stays usable after a refusal of the API', async () => {
+    create();
+    const refusals = TestBed.inject(FormRefusalService);
+    const answer = { error: { errors: { name: ['Taken'], other: ['No'] }, failed: { name: { rule: 'unique' } } } } as any;
+    ctx.i18n.getMergedSection.and.returnValue({ rules: { unique: 'Used already' } } as any);
+    refusals.refused(answer);
+    expect(component.refusedFields).toEqual({});
+    component.onSubmit(fakeForm(true));
+    refusals.refused(answer);
+    expect([component.isSubmitting, component.refusedFields]).toEqual([false, { name: 'Used already' }]);
+    component.onSubmit(fakeForm(true));
+    expect(component.refusedFields).toEqual({});
+
+    ctx.confirm.open.and.returnValue(Promise.resolve(false));
+    const canceled = spyOn(component.formCanceled, 'emit');
+    component.onFilesChange([new File(['x'], 'a.pdf')], 'files');
+    component.onCancel();
+    await fixture.whenStable();
+    expect(ctx.confirm.open).toHaveBeenCalledTimes(1);
+    expect(canceled).not.toHaveBeenCalled();
   });
 
   describe('create mode', () => {

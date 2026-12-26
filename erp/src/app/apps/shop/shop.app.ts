@@ -33,14 +33,26 @@ export const SHOP_APP: AppManifest = {
       items: [
         { path: 'products', permission: 'shop-products-view', labelKey: 'nav_products', keywords: ['produkty', 'zboží', 'sklad', 'ceny', 'varianty', 'products', 'goods', 'stock', 'prices'], icon: 'shopping-bag' },
         { path: 'categories', permission: 'shop-categories-view', labelKey: 'nav_categories', keywords: ['kategorie', 'třídění', 'categories'], icon: 'folder' },
-        { path: 'suppliers', permission: 'shop-suppliers-view', labelKey: 'nav_suppliers', keywords: ['dodavatelé', 'výrobci', 'značky', 'suppliers', 'vendors', 'brands'], icon: 'briefcase' },
+        { path: 'attributes', permission: 'shop-products-view', labelKey: 'nav_attributes', keywords: ['vlastnosti', 'barvy', 'velikosti', 'varianty', 'číselník', 'attributes', 'colours', 'sizes', 'options'], icon: 'tag' },
+        { path: 'manufacturers', permission: 'shop-products-view', labelKey: 'nav_manufacturers', keywords: ['výrobci', 'značky', 'bezpečnost výrobků', 'gpsr', 'odpovědná osoba', 'manufacturers', 'brands', 'product safety'], icon: 'shield' },
+        { path: 'suppliers', permission: 'shop-suppliers-view', labelKey: 'nav_suppliers', keywords: ['dodavatelé', 'suppliers', 'vendors'], icon: 'briefcase' },
+      ],
+    },
+    {
+      key: 'shop-stock', labelKey: 'nav_group_stock',
+      items: [
+        { path: 'stock', permission: 'shop-stock-view', labelKey: 'nav_stock', keywords: ['sklad', 'zásoby', 'stav skladu', 'příjem zboží', 'naskladnění', 'odpis', 'stock', 'inventory', 'warehouse', 'receipt'], icon: 'box' },
+        { path: 'stock-movements', permission: 'shop-stock-view', labelKey: 'nav_stock_movements', keywords: ['skladové pohyby', 'historie skladu', 'výdej', 'stock movements', 'stock history'], icon: 'list' },
+        { path: 'purchase-orders', permission: 'shop-purchases-view', labelKey: 'nav_purchase_orders', keywords: ['objednávky u dodavatelů', 'nákup zboží', 'doobjednat', 'doplnění skladu', 'purchase orders', 'reorder', 'restock'], icon: 'truck' },
+        { path: 'stocktakes', permission: 'shop-stock-view', labelKey: 'nav_stocktakes', keywords: ['inventura', 'inventury', 'počítání zboží', 'manko', 'stock-taking', 'inventory count'], icon: 'clipboard' },
       ],
     },
     {
       key: 'shop-transactions', labelKey: 'nav_group_transactions',
       items: [
         { path: 'orders', permission: 'shop-orders-view', labelKey: 'nav_orders', keywords: ['objednávky', 'nákupy', 'faktury', 'stav objednávky', 'orders', 'purchases', 'invoices'], icon: 'credit-card' },
-        { path: 'withdrawals', permission: 'shop-orders-view', labelKey: 'nav_withdrawals', keywords: ['odstoupení od smlouvy', 'vrácení zboží', 'vrácení peněz', 'reklamace', 'withdrawal', 'returns', 'refund'], icon: 'file-lines' },
+        { path: 'withdrawals', permission: 'shop-orders-view', labelKey: 'nav_withdrawals', keywords: ['odstoupení od smlouvy', 'vrácení zboží', 'vrácení peněz', 'withdrawal', 'returns', 'refund'], icon: 'file-lines' },
+        { path: 'complaints', permission: 'shop-orders-view', labelKey: 'nav_complaints', keywords: ['reklamace', 'vady zboží', 'záruka', 'reklamační protokol', 'complaints', 'claims', 'warranty', 'defects'], icon: 'alert' },
         { path: 'coupons', permission: 'shop-coupons-view', labelKey: 'nav_coupons', keywords: ['slevy', 'kupóny', 'slevové kódy', 'akce', 'coupons', 'discounts', 'vouchers'], icon: 'check-square' },
       ],
     },

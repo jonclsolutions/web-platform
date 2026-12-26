@@ -36,6 +36,12 @@ class ShopOrderItem extends Model
      */
     protected $table = 'shop_order_items';
 
+    /** @description Not in the history of the order - the book of the stock movements has it with its reason. */
+    public const UNTRACKED_ATTRIBUTES = ['restocked_quantity', 'discarded_quantity'];
+
+    /** @var array<string, int> Defaults of a new line (the column default is not read back after the insert). */
+    protected $attributes = ['restocked_quantity' => 0, 'discarded_quantity' => 0];
+
     /**
      * @var bool Indicates if the model should be timestamped.
      */
@@ -50,7 +56,13 @@ class ShopOrderItem extends Model
         'product_variant_id',
         'product_name',
         'variant_name',
+        // Names in the language of the order (null = the same).
+        'buyer_product_name',
+        'buyer_variant_name',
         'quantity',
+        // Pieces that came back to the stock / were written off (OrderStock).
+        'restocked_quantity',
+        'discarded_quantity',
         'unit_price',
         'total_price',
         'vat_rate',
@@ -67,6 +79,8 @@ class ShopOrderItem extends Model
         'vat_rate' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'quantity' => 'integer',
+        'restocked_quantity' => 'integer',
+        'discarded_quantity' => 'integer',
         'created_at' => 'datetime',
     ];
 
@@ -94,6 +108,72 @@ class ShopOrderItem extends Model
         return $this->belongsTo(ShopProductVariant::class, 'product_variant_id');
     }
 
+    /** @description The product even when it is in the trash - its goods still wait on the shelf. */
+    public function soldProduct(): BelongsTo
+    {
+        return $this->belongsTo(ShopProduct::class, 'product_id')->withTrashed();
+    }
+
+    /** @description The variant even when it is in the trash. */
+    public function soldVariant(): BelongsTo
+    {
+        return $this->belongsTo(ShopProductVariant::class, 'product_variant_id')->withTrashed();
+    }
+
+    /**
+     * @description Codes the goods are found by on the shelf and by a scanner (soldProduct and soldVariant are loaded).
+     * @return array{sku: ?string, ean: ?string} Of a variant only its own ones: the ones of the product do not say which variant it is.
+     */
+    public function codes(): array
+    {
+        return [
+            'sku' => $this->product_variant_id ? ($this->soldVariant?->sku_variant ?: null) : $this->soldProduct?->sku,
+            'ean' => $this->product_variant_id ? $this->soldVariant?->ean : $this->soldProduct?->ean,
+        ];
+    }
+
+    /**
+     * @description Names of the goods for a new line: the Czech ones for the shop and the ones the buyer sees in the language of the order.
+     * @param ShopProduct $product The goods.
+     * @param ShopProductVariant|null $variant Their variant.
+     * @param string|null $lang Language of the order.
+     * @return array{product_name: string, variant_name: ?string, buyer_product_name: ?string, buyer_variant_name: ?string}
+     */
+    public static function namesOf(ShopProduct $product, ?ShopProductVariant $variant, ?string $lang): array
+    {
+        $names = ['product_name' => $product->name, 'variant_name' => $variant?->variant_name];
+        [$name, $variantName] = [$product->textIn('name', $lang), $variant?->textIn('variant_name', $lang)];
+
+        return $names + [
+            'buyer_product_name' => $name === $names['product_name'] ? null : $name,
+            'buyer_variant_name' => $variantName === $names['variant_name'] ? null : $variantName,
+        ];
+    }
+
+    /**
+     * @description Another language of the order: the names the buyer sees change to it. Goods that are no longer sold keep their names.
+     * @param string|null $lang New language of the order.
+     * @return void
+     */
+    public function nameForBuyer(?string $lang): void
+    {
+        if ($this->soldProduct && (!$this->product_variant_id || $this->soldVariant)) {
+            $this->update(array_intersect_key(self::namesOf($this->soldProduct, $this->product_variant_id ? $this->soldVariant : null, $lang), ['buyer_product_name' => 1, 'buyer_variant_name' => 1]));
+        }
+    }
+
+    /** @description Name of the goods for the buyer. */
+    public function buyerName(): string
+    {
+        return $this->buyer_product_name ?? $this->product_name;
+    }
+
+    /** @description Name of the variant for the buyer. */
+    public function buyerVariant(): ?string
+    {
+        return $this->buyer_variant_name ?? $this->variant_name;
+    }
+
     /**
      * Returns a display-friendly name combining product and variant info.
      *
@@ -108,15 +188,21 @@ class ShopOrderItem extends Model
     }
 
     /**
-     * @description Moves pieces of this line's variant (then re-sums the parent product) or
-     *   product. Unknown (deleted) products / variants are skipped.
-     * @param int $pieces Pieces added to the stock (negative = taken out of the stock).
-     * @return void
-     * @throws \App\Apps\Shop\Support\InsufficientStockException Not enough pieces to take out.
+     * @description Pieces the order still holds: ordered - returned to the stock - written off (OrderStock).
+     * @return int
      */
-    public function adjustStock(int $pieces): void
+    public function heldQuantity(): int
     {
-        Stock::change((int) $this->product_id, $this->product_variant_id ? (int) $this->product_variant_id : null, $pieces);
+        return max(0, (int) $this->quantity - (int) $this->restocked_quantity - (int) $this->discarded_quantity);
+    }
+
+    /**
+     * @description Pieces in the parcels of an order sent in more parts (0 = the order is sent at once).
+     * @return int
+     */
+    public function sentQuantity(): int
+    {
+        return (int) ShopShipmentItem::where('order_item_id', $this->id)->sum('quantity');
     }
 
     /**

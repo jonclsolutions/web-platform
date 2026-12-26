@@ -161,12 +161,7 @@ export class SurveysListComponent extends BaseDataComponent<any> implements OnIn
    * @param formData Values of the form.
    */
   override handleFormSubmitted(formData: any): void {
-    this.postData({ title_i18n: { [PRIMARY_LANG]: formData.title } } as any).pipe(
-      Core.finalize(() => {
-        this.showCreateForm = false;
-        this.cd.markForCheck();
-      })
-    ).subscribe({
+    this.postData({ title_i18n: { [PRIMARY_LANG]: formData.title } } as any).pipe(this.closesFormWhenSaved()).subscribe({
       next: (created: any) => {
         this.genericTableService.invalidateEndpoint(this.apiEndpoint);
         if (created?.id) {

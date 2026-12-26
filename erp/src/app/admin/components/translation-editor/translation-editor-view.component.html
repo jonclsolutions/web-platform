@@ -251,6 +251,7 @@
           (ngModelChange)="e.applyFilter()"
           (keyup.enter)="e.applyFilter()"
           [placeholder]="e.t('search_placeholder')"
+          [attr.aria-label]="e.t('search_placeholder')"
           class="ew-search-input">
         @if (e.searchQuery) {
           <button type="button" class="ew-search-clear" [attr.aria-label]="e.t('clear_search')" (click)="e.resetFilter()">
@@ -326,6 +327,7 @@
                 [class.ew-edit-input--missing]="item.missing"
                 [disabled]="!e.canUpdate"
                 rows="1"
+                [attr.aria-label]="(e.hasKeyLabels ? e.keyLabel(item.path) : item.path) + ' (' + (e.getCurrentLangMeta()?.name ?? e.currentLang) + ')'"
                 spellcheck="false">
               </textarea>
             </td>

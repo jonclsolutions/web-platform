@@ -9,6 +9,8 @@
  * @dependencies None (plain types).
  */
 
+import type { Translations } from '../shared/translations';
+
 export interface ProductImage {
   [key: string]: any;
   id?: number;
@@ -46,18 +48,32 @@ export interface ProductPrices {
   cost_price_eur?: number;
   /** Prices with VAT in the other currencies. */
   currency_prices?: Record<string, any>;
+  /** Sale prices with VAT, their first and last day and the lowest price of the 30 days before the discount by currency. */
+  sale_price_eur?: number | null;
+  sale_currency_prices?: Record<string, any>;
+  sale_from?: string | null;
+  sale_to?: string | null;
+  sale_reference?: Record<string, number>;
 }
 
 export interface Variant {
   id?: number;
   variant_name: string;
-  attribute_1_name?: string;
-  attribute_1_value?: string;
-  attribute_2_name?: string;
-  attribute_2_value?: string;
+  /** Values of the attributes. */
+  options?: { value_id: number; attribute_id: number; attribute: string | null; value: string | null }[];
   sku_variant?: string;
+  /** Code of the package. */
+  ean?: string | null;
   vat_rate: number;
   stock_quantity: number;
+  /** Contents of the package, null = as the product. */
+  unit_quantity?: number | null;
+  /** Pieces at which the variant is reported, null = only when it is sold out. */
+  stock_warning_level?: number | null;
+  /** Texts in the other languages. */
+  translations?: Translations;
+  /** Code at the supplier, empty = the one of the product. */
+  supplier_code?: string | null;
   images?: ProductImage[];
   _delete?: boolean;
   prices?: ProductPrices;
@@ -70,14 +86,32 @@ export interface Variant {
 
 export interface Product {
   id?: number;
+  /** Unit the price is converted to (UnitPrice of the API), null = none; the contents of the package. */
+  unit_code?: string | null;
+  unit_quantity?: number | null;
   categories?: Category[];
   category_id: number;
   supplier_id?: number;
+  /** Texts in the other languages. */
+  translations?: Translations;
+  /** What the supplier says about the goods: its code, the smallest quantity, the delivery time in days. */
+  supplier_code?: string | null;
+  supplier_min_quantity?: number | null;
+  supplier_delivery_days?: number | null;
+  /** Safety data shown with the goods. */
+  manufacturer_id?: number | null;
+  manufacturer?: { name: string } | null;
+  model_type?: string | null;
+  safety_info?: string | null;
+  /** The EU rules on product safety do not apply to the goods. */
+  gpsr_exempt?: boolean;
   name: string;
   slug: string;
   description?: string;
   short_description?: string;
   sku: string;
+  /** Code of the package. */
+  ean?: string | null;
   stock_quantity: number;
   stock_warning_level: number;
   is_active: boolean;

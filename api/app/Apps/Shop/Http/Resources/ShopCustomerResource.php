@@ -31,10 +31,20 @@ class ShopCustomerResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // Never for a buyer: the customer of an order is found by the e-mail anybody can type, so this would be the
+        // name, address, phone and internal note of somebody else. Only the e-mail the buyer typed stays.
+        if ($request->is('api/shop/checkout/*', 'api/shop/public/*')) {
+            return ['email' => $this->email];
+        }
+
         return [
             'id' => $this->id,
+            // The form sends it back, a change made meanwhile is not overwritten (RefusesStaleEdit).
+            'edit_version' => $this->resource->editVersion(),
             'user_id' => $this->user_id,
             'email' => $this->email,
+            // E-mails of the records merged into this one (only in the detail).
+            'other_emails' => $this->whenLoaded('emails', fn () => $this->emails->pluck('email')->implode(', ')),
             'first_name' => $this->first_name,
             'last_name' => $this->last_name,
             'full_name' => $this->getFullName(),
@@ -47,6 +57,8 @@ class ShopCustomerResource extends JsonResource
             'postal_code' => $this->postal_code,
             'country' => $this->country,
             'is_active' => (bool) $this->is_active,
+            // An erasure asks about them (the list and the detail).
+            'unfinished_orders' => $this->whenCounted('unfinishedOrders'),
             'total_spent' => (float) $this->total_spent,
             // Sums of different currencies side by side - they are never added together.
             'spent_by_currency' => (object) ($this->spent_by_currency ?? []),

@@ -412,6 +412,9 @@ class DatabaseSetupTest extends TestCase
             $this->assertSame(range(1, $sections->count()), $sections->pluck('position')->all());
         }
         $this->assertSame(['gdpr' => 8, 'tos' => 10, 'cookies' => 7], $counts);
+        // the accessibility statement also in Czech, both languages with the same sections
+        $statement = DocumentSection::where('document_type_id', DocumentType::where('slug', 'accessibility')->value('id'))->get()->groupBy('lang');
+        $this->assertSame([range(1, 8), range(1, 8)], [$statement['cz']->sortBy('position')->pluck('position')->all(), $statement['en']->sortBy('position')->pluck('position')->all()]);
         // the templates are drafts with placeholders and headings without a number, nothing published
         $this->assertStringContainsString('[Company name]', DocumentSection::where('heading', 'Controller of personal data')->value('content'));
         $this->assertSame(0, DocumentVersion::count());
@@ -423,12 +426,12 @@ class DatabaseSetupTest extends TestCase
         $sysadmin = CoreRole::where('role_name', 'sysadmin')->firstOrFail();
         $this->assertTrue($sysadmin->isProtected());
         $this->assertSame(count($expected), $sysadmin->permissions()->count());
-        $this->assertSame(40, DB::table('legal_page_titles')->count());
+        $this->assertSame(42, DB::table('legal_page_titles')->count());
         $this->assertTrue(DB::table('legal_page_titles')->where(['area' => 'web', 'page_key' => 'not-found'])->exists());
         $this->assertSame('/projects/login/:token', DB::table('legal_page_titles')->where(['area' => 'project-portal', 'page_key' => 'login'])->value('route_path'));
         $this->assertSame('/booking/cancel/:token', DB::table('legal_page_titles')->where(['area' => 'booking', 'page_key' => 'cancel'])->value('route_path'));
         $this->assertFalse(DB::table('legal_page_titles')->where('area', 'admin')->exists());
-        $this->assertEqualsCanonicalizing(['gdpr', 'tos', 'cookies'], DocumentType::pluck('slug')->all());
+        $this->assertEqualsCanonicalizing(['gdpr', 'tos', 'cookies', 'accessibility'], DocumentType::pluck('slug')->all());
         $this->assertTrue(WebSiteSetting::firstOrFail()->is_web_active);
         $this->assertSame('Your request has been accepted', WebSiteSetting::firstOrFail()->raw_request_email_title_i18n['en']);
         $this->assertTrue(ShopSiteSetting::firstOrFail()->is_shop_active);
@@ -507,7 +510,7 @@ class DatabaseSetupTest extends TestCase
         // the flag of Czech belongs to the central languages - also without any application
         Storage::disk('public')->assertExists([BaseDataSeeder::DEFAULT_LOGO_PATH, BaseDataSeeder::DEFAULT_FLAG_PATH]);
         $this->assertTrue(SiteSetting::query()->exists());
-        $this->assertEqualsCanonicalizing(['gdpr', 'tos', 'cookies'], DocumentType::pluck('slug')->all());
+        $this->assertEqualsCanonicalizing(['gdpr', 'tos', 'cookies', 'accessibility'], DocumentType::pluck('slug')->all());
 
         config(['apps.apps' => [\App\Apps\Web\WebApp::class]]);
         $this->seed(BaseDataSeeder::class);
@@ -554,7 +557,7 @@ class DatabaseSetupTest extends TestCase
         $role = CoreRole::where('role_name', 'sysadmin')->firstOrFail();
         $this->assertSame(count(BaseDataSeeder::permissions()), $role->permissions()->count());
         $this->assertSame(count(BaseDataSeeder::permissions()), CorePermission::count());
-        $this->assertSame(40, DB::table('legal_page_titles')->count());
+        $this->assertSame(42, DB::table('legal_page_titles')->count());
         $this->assertSame(1, WebSiteSetting::count());
         $this->assertSame(1, ProjectPortalSetting::count());
         $this->assertSame(1, BookingSetting::count());

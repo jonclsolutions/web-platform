@@ -109,15 +109,15 @@ export class MediaSlotCardComponent {
     return this.slot.crop === 'top' ? 'center top' : 'center center';
   }
 
-  /** @description A video slot without a default file and without an upload (the page shows its placeholder). */
+  /** @description A slot without a default file and without an upload (a video: the page shows its placeholder, an image: nothing). */
   get empty(): boolean {
     return !this.slot.media && !this.slot.default;
   }
 
-  /** @description Text of the state badge: own file / default file / nothing (a video without a default). */
+  /** @description Text of the state badge: own file / default file / nothing (a slot without a default). */
   get stateText(): string {
     if (this.slot.media) return this.strings.status_custom;
-    return this.empty ? this.strings.status_empty : this.strings.status_default;
+    return this.empty ? (this.slot.type === 'video' ? this.strings.status_empty : this.strings.status_empty_image) : this.strings.status_default;
   }
 
   /** @description Text of the running action ("Nahrávám… 45 %"). */

@@ -14,13 +14,16 @@
  * @note AdminLocalizationService is taken LAZILY from the Injector: the service is used by
  *   PasswordConfirmationService, a dependency of an HTTP interceptor (eager injection while
  *   HttpClient is being built = circular DI, NG0200).
+ * @note The component is loaded with the first dialog: the service is a dependency of an interceptor, so a static import would
+ *   put the window and the forms of Angular into the first load of the public web.
  * @dependencies
  * - PasswordDialogComponent: the prompt (created dynamically, attached to document.body).
  * - AdminLocalizationService: default texts of the admin section `password-dialog`.
  */
 
 import { ApplicationRef, ComponentRef, EmbeddedViewRef, EnvironmentInjector, Injectable, Injector, createComponent, inject } from '@angular/core';
-import { PasswordDialogComponent } from '../../admin/components/password-dialog/password-dialog.component';
+import type { PasswordDialogComponent } from '../../admin/components/password-dialog/password-dialog.component';
+import { AlertDialogService } from './alert-dialog.service';
 import { AdminLocalizationService } from './admin-localization.service';
 
 /** @description What the dialog shows and does; only `title` and `submit` are required. */
@@ -73,7 +76,7 @@ export class PasswordDialogService {
   private readonly appRef = inject(ApplicationRef);
 
   private componentRef?: ComponentRef<PasswordDialogComponent>;
-  /** Resolver of the open dialog - called with `false` when the dialog is replaced. */
+  /** Resolver of the open (or opening) dialog - called with `false` when the dialog is replaced. */
   private openResolve?: (done: boolean) => void;
 
   /**
@@ -83,23 +86,36 @@ export class PasswordDialogService {
    */
   open(options: PasswordDialogOptions): Promise<boolean> {
     this.close();
-    return new Promise<boolean>(resolve => this.mount(options, resolve));
+    return new Promise<boolean>(resolve => {
+      this.openResolve = resolve;
+      import('../../admin/components/password-dialog/password-dialog.component').then(
+        ({ PasswordDialogComponent: component }) => {
+          // Another dialog was asked for meanwhile - this one has resolved `false` already.
+          if (this.openResolve === resolve) this.mount(component, options, resolve);
+        },
+        () => {
+          if (this.openResolve !== resolve) return;
+          this.openResolve = undefined;
+          this.injector.get(AlertDialogService).open(options.title, this.t('failed'), 'danger');
+          resolve(false);
+        });
+    });
   }
 
-  /** @description Whether a dialog is open. */
+  /** @description Whether a dialog is open or being loaded. */
   get isOpen(): boolean {
-    return !!this.componentRef;
+    return !!this.openResolve;
   }
 
   /**
    * @description Creates the dialog and wires submit / cancel.
+   * @param component The loaded component.
    * @param options Texts and the operation.
    * @param resolve Resolver of the open() promise.
    */
-  private mount(options: PasswordDialogOptions, resolve: (done: boolean) => void): void {
-    const ref = createComponent(PasswordDialogComponent, { environmentInjector: this.environmentInjector });
+  private mount(component: typeof PasswordDialogComponent, options: PasswordDialogOptions, resolve: (done: boolean) => void): void {
+    const ref = createComponent(component, { environmentInjector: this.environmentInjector });
     this.componentRef = ref;
-    this.openResolve = resolve;
     this.appRef.attachView(ref.hostView);
     document.body.appendChild((ref.hostView as EmbeddedViewRef<unknown>).rootNodes[0] as HTMLElement);
     ref.instance.setTexts({
@@ -143,17 +159,19 @@ export class PasswordDialogService {
   }
 
   /**
-   * @description Destroys the open dialog (only `ref` when given); a replaced one resolves `false`.
+   * @description Destroys the open dialog (only `ref` when given); a replaced one resolves `false`, also while it is being loaded.
    * @param ref Dialog to close (undefined = the current one, replaced).
    */
   private close(ref?: ComponentRef<PasswordDialogComponent>): void {
     const current = this.componentRef;
-    if (!current || (ref && ref !== current)) return;
+    if (ref && ref !== current) return;
     this.componentRef = undefined;
     const replacedResolve = ref ? undefined : this.openResolve;
     this.openResolve = undefined;
-    this.appRef.detachView(current.hostView);
-    current.destroy();
+    if (current) {
+      this.appRef.detachView(current.hostView);
+      current.destroy();
+    }
     replacedResolve?.(false);
   }
 

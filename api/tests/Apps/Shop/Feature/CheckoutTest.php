@@ -116,18 +116,41 @@ class CheckoutTest extends TestCase
             ->assertJsonPath('data.items.0.unit_price', 121)->assertJsonPath('data.items.0.total_price', 242)
             ->assertJsonPath('data.items.1.unit_price', 55)->assertJsonPath('data.items.1.variant_name', 'V1')->assertJsonPath('data.items.2.unit_price', 110)
             ->assertJsonPath('data.total_amount', 407)->assertJsonPath('data.discount_amount', 40.7)->assertJsonPath('data.shipping_amount', 5)
-            ->assertJsonPath('data.final_amount', 371.3)->assertJsonPath('data.customer.email', 'jan@example.com')->assertJsonPath('data.notes', 'Ring twice')->json('data');
+            ->assertJsonPath('data.final_amount', 371.3)->assertJsonPath('data.contact.email', 'jan@example.com')->assertJsonPath('data.customer_note', 'Ring twice')->assertJsonMissingPath('data.notes')->json('data');
 
         // The shipping (5) follows the goods: 217.80 of 366.30 at 21 %, the rest at 10 % (O-11).
         $expectedTax = (217.8 + 2.97) * 21 / 121 + (148.5 + 2.03) * 10 / 110;
         $this->assertEqualsWithDelta($expectedTax, $json['tax_amount'], 0.01);
-        $this->assertArrayNotHasKey('config', $json['payment_method']);
+        $this->assertArrayNotHasKey('payment_method', $json);
         $this->assertSame([8, 2, 3, 5], [$p->fresh()->stock_quantity, $v1->fresh()->stock_quantity, $v2->fresh()->stock_quantity, $b->fresh()->stock_quantity]);
         $this->assertSame(1, $coupon->fresh()->usage_count);
         $this->assertShopLog('create', 'Created order: ' . $json['order_number']);
         $context = ShopLog::latest('id')->first()->context_data;
         $this->assertSame([], array_values(array_intersect(array_keys($context), ShopCustomer::AUDIT_MASKED)));
         $this->assertArrayHasKey('items', $context);
+    }
+
+    /**
+     * @description The same purchase sent twice (a lost answer, a double click) is one order; another key is another purchase.
+     * @input The same body with the same key twice, then with another key, then with a key that is not one.
+     * @output 201 and 200 with the same number and page key, one order, stock taken once, one e-mail; 201 with another number; 422.
+     */
+    public function test_the_same_purchase_is_one_order(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $product = $this->product();
+        $send = fn (string $key) => $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $product->id, 'quantity' => 1]], ['checkout_key' => $key]));
+        $stock = (int) $product->stock_quantity;
+
+        $first = $send('0b0f6e0c-9f0a-4d7e-8b57-3a6d7c1f2e10')->assertCreated();
+        $again = $send('0b0f6e0c-9f0a-4d7e-8b57-3a6d7c1f2e10')->assertOk();
+        $this->assertSame([$first->json('data.order_number'), $first->json('meta.order_key')], [$again->json('data.order_number'), $again->json('meta.order_key')]);
+        $this->assertSame([1, $stock - 1], [ShopOrder::count(), (int) $product->fresh()->stock_quantity]);
+        \Illuminate\Support\Facades\Mail::assertQueuedCount(1);
+
+        $this->assertNotSame($first->json('data.order_number'), $send('0b0f6e0c-9f0a-4d7e-8b57-3a6d7c1f2e11')->assertCreated()->json('data.order_number'));
+        \Illuminate\Support\Facades\Cache::flush(); // the quota of orders per e-mail
+        $send('abc')->assertStatus(422)->assertJsonValidationErrors(['checkout_key']);
     }
 
     /**
@@ -155,7 +178,7 @@ class CheckoutTest extends TestCase
             "The selected variant of 'P' is not available." => [['product_id' => $p->id, 'product_variant_id' => $foreignVariant->id, 'quantity' => 1]],
             "The product 'P' was sold out in the meantime. Available quantity: 1 pcs." => [['product_id' => $p->id, 'quantity' => 2]],
             "The product 'S (Empty)' was sold out in the meantime. Available quantity: 0 pcs." => [['product_id' => $soldOut->product_id, 'product_variant_id' => $soldOut->id, 'quantity' => 1]],
-            "The product 'Free' has no price and cannot be ordered." => [['product_id' => $noPrice->id, 'quantity' => 1]],
+            'One of the products is no longer available.  ' => [['product_id' => $noPrice->id, 'quantity' => 1]],
         ];
         foreach ($cases as $message => $items) {
             $this->postJson('/api/shop/checkout/create-order', $this->payload(array_merge([['product_id' => $p->id, 'quantity' => 1]], $items)))
@@ -228,7 +251,7 @@ class CheckoutTest extends TestCase
 
         $this->travel(61)->seconds();
         $this->postJson('/api/shop/checkout/create-order', ['total_amount' => 222.81] + $body)->assertCreated()
-            ->assertJsonPath('data.final_amount', 222.8)->assertJsonPath('data.discount_type', 'percent')->assertJsonPath('data.discount_value', 10);
+            ->assertJsonPath('data.final_amount', 222.8)->assertJsonPath('data.discount_amount', 24.2);
 
         $this->travel(61)->seconds();
         unset($body['total_amount']);
@@ -271,7 +294,7 @@ class CheckoutTest extends TestCase
         ];
         foreach ($cases as $code => $message) {
             $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $p->id, 'quantity' => 1]], ['coupon_code' => $code]))
-                ->assertStatus(422)->assertExactJson(['message' => $message]);
+                ->assertStatus(422)->assertJsonPath('message', $message)->assertJsonPath('error_code', 'SHOP_COUPON_REFUSED');
             $this->travel(61)->seconds();
         }
         $this->assertSame(0, ShopOrder::count());
@@ -319,7 +342,7 @@ class CheckoutTest extends TestCase
      *   contact given at checkout; a fixed coupon; total spent counts only confirmed+ orders.
      * @input Trashed customer jan@example.com (Eva, Brno); checkout as Jan / Praha / Acme with FIX20.
      * @output 201 same customer id, still trashed, name / city unchanged; order contact Jan Novak, Acme;
-     *   discount 20, final 106; total_spent 0; one customer row.
+     *   discount 20, final 106; total_spent 0; one customer row; the answer never shows the stored customer.
      */
     public function test_existing_customer_is_reused(): void
     {
@@ -329,9 +352,10 @@ class CheckoutTest extends TestCase
         $this->coupon(['code' => 'FIX20', 'discount_type' => 'fixed', 'discount_value' => 20]);
 
         $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $p->id, 'quantity' => 1]], ['coupon_code' => 'FIX20', 'company' => 'Acme']))
-            ->assertCreated()->assertJsonPath('data.customer_id', $customer->id)->assertJsonPath('data.discount_amount', 20)->assertJsonPath('data.final_amount', 106)
+            ->assertCreated()->assertJsonMissingPath('data.customer')->assertJsonMissingPath('data.customer_id')->assertJsonPath('data.discount_amount', 20)->assertJsonPath('data.final_amount', 106)
             ->assertJsonPath('data.contact.full_name', 'Jan Novak')->assertJsonPath('data.contact.company', 'Acme')->assertJsonPath('data.contact.email', 'jan@example.com');
 
+        $this->assertSame($customer->id, ShopOrder::sole()->customer_id);
         $customer->refresh();
         $this->assertTrue($customer->trashed());
         $this->assertSame(['Eva', 'Brno', null], [$customer->first_name, $customer->city, $customer->company]);
@@ -345,7 +369,7 @@ class CheckoutTest extends TestCase
      * @input Customer jan@example.com Eva, phone 777123456, no address / company; checkout as Jan,
      *        phone 777111222, address Main 1, company Acme; product at 10 %.
      * @output Name / phone unchanged; address, city, postal code, country, company filled in;
-     *   order contact Jan / 777111222; item vat_rate 10.
+     *   order contact Jan / +420777111222; item vat_rate 10.
      */
     public function test_existing_customer_only_gets_missing_fields(): void
     {
@@ -353,7 +377,7 @@ class CheckoutTest extends TestCase
         $customer = $this->customer(['email' => 'jan@example.com']);
 
         $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $p->id, 'quantity' => 1]], ['company' => 'Acme']))
-            ->assertCreated()->assertJsonPath('data.contact.first_name', 'Jan')->assertJsonPath('data.contact.phone', '777111222')->assertJsonPath('data.items.0.vat_rate', 10);
+            ->assertCreated()->assertJsonPath('data.contact.first_name', 'Jan')->assertJsonPath('data.contact.phone', '+420777111222')->assertJsonPath('data.items.0.vat_rate', 10);
 
         $customer->refresh();
         $this->assertSame(['Eva', 'Nova', '777123456'], [$customer->first_name, $customer->last_name, $customer->phone]);
@@ -374,9 +398,9 @@ class CheckoutTest extends TestCase
             DB::table('shop_customers')->insert(['email' => 'jan@example.com', 'first_name' => 'Other', 'last_name' => 'Tab', 'created_at' => now(), 'updated_at' => now()]);
         });
 
-        $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $p->id, 'quantity' => 1]]))->assertCreated()
-            ->assertJsonPath('data.customer.first_name', 'Other')->assertJsonPath('data.customer.phone', '777111222')->assertJsonPath('data.contact.first_name', 'Jan');
-        $this->assertSame(1, ShopCustomer::count());
+        $response = $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $p->id, 'quantity' => 1]]))->assertCreated()->assertJsonPath('data.contact.first_name', 'Jan');
+        $this->assertStringNotContainsString('Other', $response->getContent());
+        $this->assertSame(['Other', '+420777111222'], [ShopCustomer::sole()->first_name, ShopCustomer::sole()->phone]);
     }
 
     /**
@@ -424,16 +448,16 @@ class CheckoutTest extends TestCase
 
         $this->postJson('/api/shop/checkout/create-order', $this->payload($line, ['is_company' => true]))
             ->assertStatus(422)->assertJsonValidationErrors(['company', 'ico']);
-        $this->postJson('/api/shop/checkout/create-order', $this->payload($line, ['is_company' => true, 'company' => 'ACME', 'ico' => '12345678', 'dic' => 'X1']))
+        $this->postJson('/api/shop/checkout/create-order', $this->payload($line, ['is_company' => true, 'company' => 'ACME', 'ico' => '12345679', 'dic' => 'X1']))
             ->assertStatus(422)->assertJsonPath('errors.dic.0', 'Enter a valid VAT ID with the country prefix (e.g. CZ12345678).');
 
-        $id = $this->postJson('/api/shop/checkout/create-order', $this->payload($line, ['is_company' => true, 'company' => 'ACME s.r.o.', 'ico' => ' 123 456 78', 'dic' => 'cz 12345678']))
-            ->assertCreated()->assertJsonPath('data.contact.ico', '12345678')->assertJsonPath('data.contact.dic', 'CZ12345678')->json('data.id');
+        $id = $this->postJson('/api/shop/checkout/create-order', $this->payload($line, ['is_company' => true, 'company' => 'ACME s.r.o.', 'ico' => ' 123 456 79', 'dic' => 'cz 12345678']))
+            ->assertCreated()->assertJsonPath('data.contact.ico', '12345679')->assertJsonPath('data.contact.dic', 'CZ12345678')->json('data.id');
         $order = ShopOrder::find($id);
-        $this->assertSame(['ACME s.r.o.', '12345678', 'CZ12345678'], [$order->customer_company, $order->customer_ico, $order->customer_dic]);
-        $this->assertSame(['12345678', 'CZ12345678'], [$order->customer->ico, $order->customer->dic]);
+        $this->assertSame(['ACME s.r.o.', '12345679', 'CZ12345678'], [$order->customer_company, $order->customer_ico, $order->customer_dic]);
+        $this->assertSame(['12345679', 'CZ12345678'], [$order->customer->ico, $order->customer->dic]);
 
-        $private = ShopOrder::find($this->postJson('/api/shop/checkout/create-order', $this->payload($line, ['email' => 'eva@example.com', 'is_company' => false, 'company' => 'X', 'ico' => '87654321']))->assertCreated()->json('data.id'));
+        $private = ShopOrder::find($this->postJson('/api/shop/checkout/create-order', $this->payload($line, ['email' => 'eva@example.com', 'is_company' => false, 'company' => 'X', 'ico' => '87654322']))->assertCreated()->json('data.id'));
         $this->assertSame([null, null], [$private->customer_company, $private->customer_ico]);
         $this->assertNull($private->customer->ico);
     }
@@ -452,7 +476,7 @@ class CheckoutTest extends TestCase
     public function test_terms_consent_is_stored_with_the_order(): void
     {
         $this->freezeSecond();
-        $tos = DocumentType::create(['slug' => 'tos', 'title' => 'Obchodní podmínky']);
+        $tos = DocumentType::where('slug', 'tos')->firstOrFail();
         DocumentSection::create(['document_type_id' => $tos->id, 'position' => 1, 'heading' => 'Úvod', 'content' => 'Text A', 'lang' => 'cz']);
         $second = DocumentSection::create(['document_type_id' => $tos->id, 'position' => 2, 'heading' => 'Platby', 'content' => 'Text B', 'lang' => 'cz']);
         LegalDocuments::publish($tos->id, 'cz', now()->setTimezone(config('app.display_timezone'))->toDateString(), null);
@@ -475,6 +499,45 @@ class CheckoutTest extends TestCase
         $this->assertNotSame($order->terms_hash, $other->terms_hash);
         $this->assertSame(now()->utc()->format('Y-m-d\TH:i:s\Z'), $other->terms_version);
         $this->assertSame($order->terms_hash, $order->fresh()->terms_hash);
+
+        // Each e-mail contains the wording its buyer accepted, not the one of today.
+        $this->assertStringContainsString('Text B2', (new \App\Apps\Shop\Mail\ShopOrderConfirmation($other))->render());
+        $old = (new \App\Apps\Shop\Mail\ShopOrderConfirmation($order->fresh()))->render();
+        $this->assertStringContainsString('2. Platby', $old);
+        $this->assertStringNotContainsString('Text B2', $old);
+        $this->assertStringContainsString('Vzorový formulář pro odstoupení od smlouvy', $old);
+        // A company has no right of withdrawal of a consumer.
+        $order->update(['customer_ico' => '12345679']);
+        $company = (new \App\Apps\Shop\Mail\ShopOrderConfirmation($order->fresh()))->render();
+        $this->assertStringContainsString('Text B', $company);
+        foreach (['Vzorový formulář', 'Jako spotřebitel', '/shop/withdrawal'] as $consumer) {
+            $this->assertStringNotContainsString($consumer, $company);
+        }
+    }
+
+    /**
+     * @description Nothing can be ordered without the published terms and privacy policy - a consent with nothing proves nothing.
+     * @input The terms not published; then the privacy policy valid from tomorrow; both published.
+     * @output quote orders_open false and 422 SHOP_DOCUMENTS_MISSING ×2, no order; orders_open true and 201.
+     */
+    public function test_orders_need_published_documents(): void
+    {
+        $p = $this->product();
+        $line = [['product_id' => $p->id, 'quantity' => 1]];
+        $refused = function () use ($line) {
+            $this->postJson('/api/shop/checkout/quote', ['items' => $line])->assertOk()->assertJsonPath('data.orders_open', false);
+            $this->postJson('/api/shop/checkout/create-order', $this->payload($line))->assertStatus(422)->assertJsonPath('error_code', 'SHOP_DOCUMENTS_MISSING');
+        };
+        $versions = \App\Models\Legal\DocumentVersion::query()->orderBy('id')->get();
+        \App\Models\Legal\DocumentVersion::whereKey($versions[0]->id)->update(['effective_from' => now()->addDays(3)]);
+        $refused();
+        \App\Models\Legal\DocumentVersion::whereKey($versions[0]->id)->update(['effective_from' => now()->subDay()]);
+        \App\Models\Legal\DocumentVersion::whereKey($versions[1]->id)->update(['effective_from' => now()->addDays(3)]);
+        $refused();
+        $this->assertSame(0, ShopOrder::count());
+        \App\Models\Legal\DocumentVersion::whereKey($versions[1]->id)->update(['effective_from' => now()->subDay()]);
+        $this->postJson('/api/shop/checkout/quote', ['items' => $line])->assertJsonPath('data.orders_open', true);
+        $this->postJson('/api/shop/checkout/create-order', $this->payload($line))->assertCreated();
     }
 
     /**
@@ -558,7 +621,7 @@ class CheckoutTest extends TestCase
      *   database error.
      * @input create-order on / off; simulation off; wrong token; unknown id; token + forced win;
      *        same order again; forced loss on another; {}; failing UPDATE.
-     * @output meta.payment_token = the order's token / no meta; 404 ×3; 200 paid / confirmed +
+     * @output meta.payment_token = the order's token / only the key of its page; 404 ×3; 200 paid / confirmed +
      *   paid_at + log; 409; 402 (order unchanged); 422; 500.
      */
     public function test_simulate_payment(): void
@@ -567,7 +630,7 @@ class CheckoutTest extends TestCase
         $created = $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $p->id, 'quantity' => 1]]))->assertCreated();
         $this->assertSame(ShopOrder::find($created->json('data.id'))->paymentSimulationToken(), $created->json('meta.payment_token'));
         config(['shop.payment_simulation' => false]);
-        $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $p->id, 'quantity' => 1]]))->assertCreated()->assertJsonMissingPath('meta');
+        $this->postJson('/api/shop/checkout/create-order', $this->payload([['product_id' => $p->id, 'quantity' => 1]]))->assertCreated()->assertJsonMissingPath('meta.payment_token')->assertJsonPath('meta.order_key', fn ($key) => strlen($key) === ShopOrder::ACCESS_KEY_LENGTH);
 
         $paid = $this->order();
         $declined = $this->order();

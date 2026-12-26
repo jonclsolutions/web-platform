@@ -1,0 +1,52 @@
+/*
+    @file: purchase-modals.css
+    @path: /src/app/apps/shop/admin/purchase-orders/purchase-modals.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Additions of the windows of an order at a supplier and of a complaint to stock-modals.css: the summary, the goods
+        with their progress and the received pieces.
+    @usage: .purchase-note, .purchase-total, .purchase-left, .purchase-info, .purchase-items(--receive), .complaint-texts
+*/
+.purchase-note { margin: 0 0 12px; }
+
+.purchase-total { margin: 14px 0 18px; text-align: right; font-size: 0.92rem; color: var(--color-zinc-700); }
+
+.purchase-left { margin-right: auto; }
+
+.purchase-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 18px; }
+
+.purchase-info dt { font-size: 0.78rem; color: var(--color-zinc-500); }
+
+.purchase-info dd { margin: 2px 0 0; font-size: 0.9rem; color: var(--color-zinc-900); overflow-wrap: anywhere; }
+
+/* Longer texts of a complaint: one under another, with their line breaks. */
+.complaint-texts { grid-template-columns: 1fr; margin-bottom: 0; }
+
+.complaint-texts dd { white-space: pre-line; }
+
+.purchase-info a { color: inherit; }
+
+.purchase-items { margin: 0 0 14px; padding: 0; list-style: none; }
+
+.purchase-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-zinc-100);
+  font-size: 0.88rem;
+  color: var(--color-zinc-900);
+}
+
+.purchase-items .stock-hint { display: block; margin: 0; }
+
+.purchase-items--receive li { grid-template-columns: minmax(0, 1fr) 100px 130px; align-items: end; }
+
+.purchase-items--receive .form-group { margin: 0; }
+
+@media (max-width: 640px) {
+  .purchase-items--receive li { grid-template-columns: 1fr 1fr; }
+  .purchase-items--receive .purchase-name { grid-column: 1 / -1; }
+}

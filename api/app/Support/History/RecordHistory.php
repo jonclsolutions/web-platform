@@ -329,6 +329,29 @@ final class RecordHistory
     }
 
     /**
+     * @description Takes the values of some fields out of the history of a record (an erasure that keeps the record): the
+     *   entries stay, the fields are there only as "changed".
+     * @param Model $model The record.
+     * @param array<int, string> $fields Names of the fields.
+     * @return void
+     */
+    public static function hideFields(Model $model, array $fields): void
+    {
+        $type = self::typeOf($model::class);
+        if ($type === null) {
+            return;
+        }
+        CoreRecordHistory::query()->where('record_type', $type)->where('record_id', $model->getKey())->get()
+            ->each(function (CoreRecordHistory $entry) use ($fields) {
+                $entry->changes = array_map(
+                    fn (array $change) => in_array($change['field'], $fields, true) ? ['field' => $change['field'], 'hidden' => true] : $change,
+                    $entry->changes ?? []
+                );
+                $entry->save();
+            });
+    }
+
+    /**
      * @description Removes the whole history of a record - its own entries and those of its parts.
      * @param Model $model The record.
      * @return void

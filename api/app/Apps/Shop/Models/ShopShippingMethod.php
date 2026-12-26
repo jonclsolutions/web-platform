@@ -13,10 +13,13 @@
 namespace App\Apps\Shop\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Apps\Shop\Support\Currencies;
 use App\Apps\Shop\Support\CurrencyPrices;
+use App\Apps\Shop\Models\Concerns\HasTranslations;
 use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasEditVersion;
 use App\Models\Concerns\HasHistory;
 
 /**
@@ -24,7 +27,14 @@ use App\Models\Concerns\HasHistory;
  */
 class ShopShippingMethod extends Model
 {
-    use SoftDeletes, HasAuthorship, HasHistory;
+    use SoftDeletes, HasAuthorship, HasHistory, HasEditVersion, HasTranslations;
+
+    /** @description Texts in the other languages of the e-shop (field => characters) and the ones with line breaks (HasTranslations). */
+    public const TRANSLATED = ['name' => 100, 'description' => 1000];
+    public const MULTILINE = ['description'];
+
+    /** @description Values of `shipping_type`: to an address, to a pickup point of the carrier, picked up in the store. */
+    public const TYPES = ['address', 'pickup_point', self::STORE_PICKUP];
 
     /** @description `shipping_type` of the pickup in the store of the shop. */
     public const STORE_PICKUP = 'store';
@@ -43,7 +53,6 @@ class ShopShippingMethod extends Model
         'max_weight',
         'requires_pickup_point',
         'tracking_url',
-        'logo_path',
         'delivery_days_min',
         'delivery_days_max',
         'is_active',
@@ -52,6 +61,17 @@ class ShopShippingMethod extends Model
         'cod_price',
         'currency_prices',
     ];
+
+    /**
+     * @description Whether an order needs an address: goods picked up in the shop do not (only a company, for its document).
+     * @param int|string|null $id Shipping method.
+     * @param bool $company The buyer is a company.
+     * @return bool
+     */
+    public static function needsAddress(int|string|null $id, bool $company): bool
+    {
+        return $company || self::withTrashed()->whereKey($id)->value('shipping_type') !== self::STORE_PICKUP;
+    }
 
     /**
      * @var array<string, string> The attributes that should be cast to native types.
@@ -71,6 +91,12 @@ class ShopShippingMethod extends Model
         'currency_prices' => CurrencyPrices::class,
     ];
 
+    /** @description Orders sent by the method, also the ones in the trash. */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(ShopOrder::class, 'shipping_method_id')->withTrashed();
+    }
+
     /**
      * Check if the shipping method is hardcoded system-wide.
      * * @return bool
@@ -78,6 +104,32 @@ class ShopShippingMethod extends Model
     public function isHardcoded(): bool
     {
         return in_array($this->code, ['local_pickup', 'closest_carrier']);
+    }
+
+    /**
+     * @description Delivery time in days ("1–3"), as the checkout shows it.
+     * @return string|null Null = not filled in.
+     */
+    public function deliveryDays(): ?string
+    {
+        $days = array_unique(array_filter([$this->delivery_days_min, $this->delivery_days_max], fn (?int $day) => $day !== null));
+
+        return $days ? implode('–', $days) : null;
+    }
+
+    /**
+     * @description Page of the carrier with the parcel: the address of the method with the number put into its
+     *   placeholder ({T}).
+     * @param string|null $number Number of the parcel.
+     * @return string|null Null = no number, or the method has no (web) address.
+     */
+    public function trackingLink(?string $number): ?string
+    {
+        if (!$number || !preg_match('#^https?://#i', (string) $this->tracking_url)) {
+            return null;
+        }
+
+        return str_replace('{T}', rawurlencode($number), $this->tracking_url);
     }
 
     /**
@@ -105,6 +157,16 @@ class ShopShippingMethod extends Model
     public function availableIn(string $currency): bool
     {
         return $this->amountIn('base_price', $currency) !== null;
+    }
+
+    /**
+     * @description Whether the carrier takes goods of the weight (no limit filled in = any).
+     * @param float $weight Weight in kg.
+     * @return bool
+     */
+    public function carries(float $weight): bool
+    {
+        return (float) $this->max_weight <= 0 || $weight <= (float) $this->max_weight;
     }
 
     /**

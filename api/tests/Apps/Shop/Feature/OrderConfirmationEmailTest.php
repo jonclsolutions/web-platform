@@ -19,6 +19,7 @@
 
 namespace Tests\Apps\Shop\Feature;
 
+use App\Apps\Shop\Mail\ShopNewOrder;
 use App\Apps\Shop\Mail\ShopOrderConfirmation;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopOrder;
@@ -149,17 +150,17 @@ class OrderConfirmationEmailTest extends TestCase
      * @description An order on a company shows the company and its IČO / DIČ in the e-mail (the
      *   Czech label of the template, U-03).
      * @input Czech checkout with is_company, ACME, ico 12345678, dic CZ12345678.
-     * @output The e-mail contains "ACME", "IČO / DIČ" and "12345678 / CZ12345678".
+     * @output The e-mail contains "ACME", "IČO / DIČ" and "12345679 / CZ12345678".
      */
     public function test_company_ids_are_in_the_email(): void
     {
         Mail::fake();
         $texts = require app_path('Apps/Shop/Database/Seeders/data/shop_order_email.php');
         ShopSiteSetting::create(['is_shop_active' => true, 'order_email_labels_i18n' => $texts['order_email_labels_i18n']]);
-        $this->checkout(['is_company' => true, 'company' => 'ACME', 'ico' => '12345678', 'dic' => 'CZ12345678'])->assertCreated();
+        $this->checkout(['is_company' => true, 'company' => 'ACME', 'ico' => '12345679', 'dic' => 'CZ12345678'])->assertCreated();
         Mail::assertQueued(ShopOrderConfirmation::class, function (ShopOrderConfirmation $mail) {
             $html = $mail->render();
-            foreach (['ACME', 'IČO / DIČ', '12345678 / CZ12345678'] as $expected) {
+            foreach (['ACME', 'IČO / DIČ', '12345679 / CZ12345678'] as $expected) {
                 $this->assertStringContainsString($expected, $html, $expected);
             }
             return true;
@@ -395,5 +396,83 @@ class OrderConfirmationEmailTest extends TestCase
         ShopSiteSetting::query()->delete();
         (require $path)->up();
         $this->assertSame(0, ShopSiteSetting::count());
+    }
+
+    /**
+     * @description A text over its limit is refused with its name, nothing is cut or saved.
+     * @input Czech intro of a shipped order with 1501 characters, a label with 201.
+     * @output 422 SHOP_EMAIL_TEXT_LONG naming both; no template saved.
+     */
+    public function test_too_long_text_is_refused(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-update']));
+        $texts = ShopOrderEmailTemplate::DEFAULTS;
+        $labels = ['reminder_intro' => str_repeat('a', 1501), 'label_total' => str_repeat('ř', 201)] + array_diff_key($texts, array_flip(ShopOrderEmailTemplate::FLAT));
+        $body = ['order_email_labels_i18n' => ['cz' => $labels]];
+        foreach (ShopOrderEmailTemplate::FLAT as $field) {
+            $body["order_email_{$field}_i18n"] = ['cz' => $texts[$field]];
+        }
+        $this->putJson('/api/shop/settings/order-email-template', $body)->assertStatus(422)->assertJsonPath('error_code', 'SHOP_EMAIL_TEXT_LONG')
+            ->assertJsonPath('errors.too_long', ['reminder_intro (cz): 1501 / 1500', 'label_total (cz): 201 / 200']);
+        $this->assertNull(ShopSiteSetting::first()?->order_email_labels_i18n);
+    }
+
+    /**
+     * @description The shop is told about a new order only when it wants to be, without the data of the buyer.
+     * @input A checkout without the address; the address saved in the settings of the sale; another checkout; a wrong and an empty address.
+     * @output No e-mail; one ShopNewOrder to the address with the number, the amount and the link, without the name, e-mail and address; 422; null.
+     */
+    public function test_shop_is_told_about_a_new_order(): void
+    {
+        Mail::fake();
+        $this->checkout()->assertCreated();
+        Mail::assertNotQueued(ShopNewOrder::class);
+
+        $this->signIn($this->userWith(['view-eshop', 'shop-sales-settings-view', 'shop-sales-settings-update']));
+        $settings = $this->getJson('/api/shop/settings/sales')->assertOk()->assertJsonPath('data.new_order_email', null)->json('data');
+        $send = fn (?string $email) => $this->putJson('/api/shop/settings/sales', ['currencies' => $settings['currencies'], 'default_currency' => $settings['default_currency'], 'new_order_email' => $email]);
+        $send('nobody')->assertStatus(422);
+        $send('orders@example.com')->assertOk()->assertJsonPath('data.new_order_email', 'orders@example.com');
+        $this->travel(61)->seconds();
+        $number = $this->checkout()->assertCreated()->json('data.order_number');
+        $id = ShopOrder::where('order_number', $number)->value('id');
+        Mail::assertQueued(ShopNewOrder::class, 1);
+        Mail::assertQueued(ShopNewOrder::class, function (ShopNewOrder $mail) use ($number, $id) {
+            $html = $mail->render();
+            foreach ([$number, '222,80', "https://shop.example.com/admin/shop/orders?record={$id}"] as $text) {
+                $this->assertStringContainsString($text, $html);
+            }
+            foreach (['Novák', 'jan@example.com', 'Hlavní 1', '777111222'] as $private) {
+                $this->assertStringNotContainsString($private, $html);
+            }
+
+            return $mail->hasTo('orders@example.com');
+        });
+        $send(null)->assertOk()->assertJsonPath('data.new_order_email', null);
+    }
+
+    /**
+     * @description An order entered by hand has a language: the chosen one, otherwise the one of the last order of the customer; a change renames the goods
+     *   for the buyer.
+     * @input Orders of a customer: the last one in en; a new order without a language, of an unknown customer, with xx; then changed to cz.
+     * @output en with the English name for the buyer; cz; 422; cz without another name.
+     */
+    public function test_language_of_an_order(): void
+    {
+        Mail::fake();
+        $this->signIn($this->userWith(['shop-orders-create', 'shop-orders-update']));
+        [$payment, $shipping] = [$this->paymentMethod()->id, $this->shippingMethod()->id];
+        $mug = $this->product(['name' => 'Hrnek', 'translations' => ['name' => ['en' => 'Mug']]]);
+        $this->order(null, ['customer_email' => 'eva@example.com', 'lang' => 'en']);
+        $body = fn (array $more = []) => $more + ['email' => 'eva@example.com', 'first_name' => 'Eva', 'last_name' => 'Nová', 'phone' => '+420777111222',
+            'shipping_address' => 'Dlouhá 1', 'shipping_city' => 'Praha', 'shipping_postal_code' => '11000', 'shipping_country' => 'CZ', 'payment_method_id' => $payment, 'shipping_method_id' => $shipping,
+            'status' => 'pending', 'payment_status' => 'pending', 'items' => [['product_id' => $mug->id, 'quantity' => 1, 'unit_price' => 121]]];
+        $data = $this->postJson('/api/shop/orders', $body())->assertCreated()->assertJsonPath('data.lang', 'en')->json('data');
+        $item = ShopOrder::find($data['id'])->items[0];
+        $this->assertSame(['Hrnek', 'Mug'], [$item->product_name, $item->buyerName()]);
+        $this->postJson('/api/shop/orders', $body(['email' => 'new@example.com']))->assertCreated()->assertJsonPath('data.lang', 'cz');
+        $this->postJson('/api/shop/orders', $body(['lang' => 'xx']))->assertStatus(422)->assertJsonValidationErrors(['lang']);
+        $this->putJson("/api/shop/orders/{$data['id']}", ['lang' => 'cz'])->assertOk()->assertJsonPath('data.lang', 'cz');
+        $this->assertSame('Hrnek', $item->fresh()->buyerName());
     }
 }

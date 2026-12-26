@@ -5,17 +5,17 @@
  * @author JS
  * @created 2026
  * @description Unit tests of CartComponent: quantity buttons (min 1, stock cap, unknown item), removal
- *   after confirmation, net total, checkout navigation and the EUR price format; renders the items.
+ *   with a way back, net total, checkout navigation and the EUR price format; renders the items.
  * @dependencies
- * - createPublicPageContext (public area of the e-shop); real CartService (localStorage cleared); ConfirmDialogService spy.
+ * - createPublicPageContext (public area of the e-shop); real CartService (localStorage cleared).
  */
 
-import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flushMicrotasks } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { of } from 'rxjs';
 
 import { CartComponent } from './cart.component';
-import { CartService } from '../components/services/cart.service';
-import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { CartChange, CartService } from '../components/services/cart.service';
 import { PublicPageContext, createPublicPageContext } from '../../../../../testing/public-test-helpers';
 import { SHOP_PUBLIC_AREA } from '../shop-public.routes';
 
@@ -24,16 +24,18 @@ describe('CartComponent', () => {
   let fixture: ComponentFixture<CartComponent>;
   let page: CartComponent;
   let cart: CartService;
-  let confirm: jasmine.SpyObj<ConfirmDialogService>;
+
+  /** What the refresh of the cart finds. */
+  let changes: CartChange[] = [];
 
   /** Creates the page with a cart of one mug (12.10 EUR incl. 21 % VAT, stock 3, quantity 2). */
   function create(): void {
     localStorage.removeItem('shop_cart');
-    ctx = createPublicPageContext({ area: SHOP_PUBLIC_AREA, translations: { cart: { confirm_remove_title: 'Remove?', confirm_remove_text: 'Sure?', confirm_remove_confirm: 'Remove', confirm_remove_cancel: 'Keep' } } });
-    confirm = jasmine.createSpyObj('ConfirmDialogService', ['open']);
-    TestBed.configureTestingModule({ imports: [CartComponent], providers: [...ctx.providers, { provide: ConfirmDialogService, useValue: confirm }] });
+    ctx = createPublicPageContext({ area: SHOP_PUBLIC_AREA, translations: { cart: { removed_text: 'Removed: {name}', removed_undo: 'Undo', changed_price: '{name}: {from} -> {to}', changed_fewer: '{name}: {to} left', blocked: 'Remove it' } } });
+    TestBed.configureTestingModule({ imports: [CartComponent], providers: [...ctx.providers] });
     cart = TestBed.inject(CartService);
     cart.addItem({ id: 1, name: 'Mug', slug: 'mug', stock_quantity: 3, prices: { price_with_vat: 12.1, price_without_vat: 10, vat_rate: 21 } }, null, 2);
+    spyOn(cart, 'refresh').and.returnValue(of(changes));
     fixture = TestBed.createComponent(CartComponent);
     page = fixture.componentInstance;
     fixture.detectChanges();
@@ -70,31 +72,51 @@ describe('CartComponent', () => {
   }));
 
   /**
-   * @description Removal only after confirmation (translated texts and button labels, finding #20); a rejected dialog is
-   *   swallowed; checkout navigation; price format.
-   * @input confirm false; true; rejected promise; proceedToCheckout(); formatPrice(1234.5).
-   * @output item kept, then removed; no error; navigate(['/shop/checkout']); '1 234,50 €'.
+   * @description An item is removed at once and can be put back; the focus goes to the offer; checkout navigation; price format.
+   * @input remove the mug; put it back; remove an unknown one; proceedToCheckout(); formatPrice(1234.5).
+   * @output an empty cart with 'Removed: Mug' and the focused button; the mug again, no offer; navigate(['/shop/checkout']); '1 234,50 €'.
    */
-  it('removes items after confirmation and goes to checkout', fakeAsync(() => {
+  it('removes items with a way back and goes to checkout', fakeAsync(() => {
     create();
-    confirm.open.and.resolveTo(false);
+    page.removeItem('missing');
+    expect(page.removed()).toBeNull();
     page.removeItem('1_novariant');
-    flushMicrotasks();
-    expect(confirm.open).toHaveBeenCalledWith('Remove?', 'Sure?', { confirm: 'Remove', cancel: 'Keep' });
-    expect(cart.cartCount()).toBe(1);
-    confirm.open.and.returnValue(Promise.reject(new Error('closed')));
-    page.removeItem('1_novariant');
-    flushMicrotasks();
-    confirm.open.and.resolveTo(true);
-    page.removeItem('1_novariant');
-    flushMicrotasks();
+    fixture.detectChanges();
+    tick();
     expect(cart.cartCount()).toBe(0);
+    expect(fixture.nativeElement.querySelector('.cart-removed').textContent).toContain('Removed: Mug');
+    expect(document.activeElement!.textContent).toBe('Undo');
+    page.undoRemove();
+    fixture.detectChanges();
+    expect([cart.cartItems()[0].quantity, page.removed()]).toEqual([2, null]);
+    page.undoRemove();
+    expect(cart.cartCount()).toBe(1);
 
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
     page.proceedToCheckout();
     expect(router.navigate).toHaveBeenCalledWith(['/shop/checkout']);
     expect(page.formatPrice(1234.5).replace(/\s/g, ' ')).toBe('1 234,50 €');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The changes since the last visit are listed; goods that cannot be ordered stop the way to the checkout.
+   * @input A dearer mug and fewer pieces; the mug sold out.
+   * @output both sentences; the button disabled with the reason.
+   */
+  it('tells what changed', fakeAsync(() => {
+    changes = [{ name: 'Mug', kind: 'price', from: 3, to: 12 }, { name: 'Cup', kind: 'fewer', from: 5, to: 2 }];
+    create();
+    changes = [];
+    const texts = [...fixture.nativeElement.querySelectorAll('.cart-changes li')].map((li: any) => li.textContent.replace(/\s/g, ' '));
+    expect(texts).toEqual(['Mug: 3,00 € -> 12,00 €', 'Cup: 2 left']);
+    const button = () => fixture.nativeElement.querySelector('.cart-actions button') as HTMLButtonElement;
+    expect(button().disabled).toBeFalse();
+    cart.applyPrices([{ product_id: 1, product_variant_id: null, unit_price: 12.1, price_without_vat: 10, vat_rate: 21, available: 0 }], 'EUR');
+    fixture.detectChanges();
+    expect(button().disabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('#cart-blocked').textContent).toContain('Remove it');
     discardPeriodicTasks();
   }));
 });

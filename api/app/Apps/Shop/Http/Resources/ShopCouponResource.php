@@ -34,12 +34,15 @@ class ShopCouponResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            // The form sends it back, a change made meanwhile is not overwritten (RefusesStaleEdit).
+            'edit_version' => $this->resource->editVersion(),
             'code' => $this->code,
             'description' => $this->description,
             'discount_type' => $this->discount_type,
             'discount_value' => $this->discount_value,
             'max_usage' => $this->max_usage,
             'usage_count' => $this->usage_count,
+            'max_usage_per_customer' => $this->max_usage_per_customer,
             'min_order_amount' => $this->min_order_amount,
             'currency_prices' => (object) ($this->currency_prices ?? []),
             'applies_to' => $this->applies_to,

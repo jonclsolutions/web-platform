@@ -21,6 +21,7 @@ export {
   of,
   forkJoin
 } from 'rxjs';
+export type { MonoTypeOperatorFunction } from 'rxjs';
 export {
   finalize,
   takeUntil,

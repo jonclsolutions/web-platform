@@ -1,0 +1,53 @@
+/*
+    @file: goods-picker.component.css
+    @path: /src/app/apps/shop/admin/shared/goods-picker/goods-picker.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Field for choosing goods with the list of the found ones.
+*/
+
+/*
+    @module: Goods picker
+    @usage: .picker-list, .picker-option(--active), .picker-state
+*/
+:host { display: block; position: relative; }
+
+input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  background: var(--color-white);
+  color: var(--color-zinc-900);
+  font: inherit;
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+}
+
+input:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 1px; }
+
+input:disabled { background: var(--color-zinc-50); color: var(--color-zinc-600); }
+
+/* In the flow of the window: a floating list would be cut by its scrolling content. */
+.picker-list {
+  max-height: 232px;
+  margin-top: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  background: var(--color-white);
+}
+
+.picker-option { padding: 10px 12px; font-size: 0.85rem; line-height: 1.4; color: var(--color-zinc-900); cursor: pointer; }
+
+.picker-option + .picker-option { border-top: 1px solid var(--color-zinc-100); }
+
+.picker-option--active, .picker-option:hover { background: var(--color-zinc-100); }
+
+.picker-option small { color: var(--color-zinc-600); }
+
+.picker-state { margin: 4px 0 0; font-size: 0.8rem; color: var(--color-zinc-600); }
+
+.picker-state:empty { display: none; }

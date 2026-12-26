@@ -29,9 +29,42 @@ final class CompanyIds
 
     /** @description English messages of the rules (translated in the frontend). */
     public const MESSAGES = [
-        'ico.regex' => 'Enter a valid company ID (letters and digits only).',
+        'ico.regex' => 'Enter a valid company ID (a Czech or Slovak one has 8 digits).',
         'dic.regex' => 'Enter a valid VAT ID with the country prefix (e.g. CZ12345678).',
     ];
+
+    /**
+     * @description Rules of the IČO: a Czech and a Slovak one has eight digits, the last one checks the others, so a typo is found.
+     * @param string|null $country Country of the company (code or a legacy text); another one = only the shape is checked.
+     * @param string|null $stored Stored value of the edited record - it may stay as it is.
+     * @return array<int, mixed>
+     */
+    public static function icoRules(?string $country, ?string $stored = null): array
+    {
+        return [...self::ICO_RULE, function (string $attribute, mixed $value, \Closure $fail) use ($country, $stored): void {
+            if (in_array(DeliveryCountries::code($country), ['CZ', 'SK'], true) && $value !== $stored && ! self::isIco((string) $value)) {
+                $fail(self::MESSAGES['ico.regex']);
+            }
+        }];
+    }
+
+    /**
+     * @description Whether the text is a Czech or a Slovak IČO (eight digits, weights 8-2, the check digit from the remainder by 11).
+     * @param string $ico Digits without spaces.
+     * @return bool
+     */
+    public static function isIco(string $ico): bool
+    {
+        if (! preg_match('/^[0-9]{8}$/', $ico)) {
+            return false;
+        }
+        $sum = 0;
+        for ($i = 0; $i < 7; $i++) {
+            $sum += (int) $ico[$i] * (8 - $i);
+        }
+
+        return (11 - $sum % 11) % 10 === (int) $ico[7];
+    }
 
     /**
      * @description Normalises `ico` and `dic` of the request in place: spaces removed, upper case;

@@ -1,0 +1,24 @@
+<!--
+    @file: translation-fields.component.html
+    @path: /src/app/apps/shop/admin/shared/translation-fields/translation-fields.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: A field per text with the Czech one below its label.
+    @dependencies: translation-fields.component.ts
+-->
+@for (field of shown; track field.key) {
+  <div class="form-group">
+    <label [for]="idPrefix + '-' + field.key">{{ field.label }}</label>
+    <p class="translation-source" [id]="idPrefix + '-' + field.key + '-source'" lang="cs">{{ field.source }}</p>
+    @if (field.multiline) {
+      <textarea [id]="idPrefix + '-' + field.key" rows="4" [attr.maxlength]="field.max" [attr.lang]="lang" [attr.aria-describedby]="idPrefix + '-' + field.key + '-source'"
+                [ngModel]="valueOf(field)" (ngModelChange)="change(field, $event)" [ngModelOptions]="{ standalone: true }"></textarea>
+    } @else {
+      <input [id]="idPrefix + '-' + field.key" type="text" [attr.maxlength]="field.max" [attr.lang]="lang" [attr.aria-describedby]="idPrefix + '-' + field.key + '-source'"
+             [ngModel]="valueOf(field)" (ngModelChange)="change(field, $event)" [ngModelOptions]="{ standalone: true }">
+    }
+  </div>
+} @empty {
+  <p class="translation-source">{{ t('nothing') }}</p>
+}

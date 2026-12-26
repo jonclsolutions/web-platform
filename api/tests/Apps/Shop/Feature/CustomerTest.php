@@ -28,7 +28,7 @@ class CustomerTest extends TestCase
     use ShopFixtures;
 
     /** @var string[] All customer permissions. */
-    private const ALL = ['shop-customers-view', 'shop-customers-create', 'shop-customers-update', 'shop-customers-delete'];
+    private const ALL = ['shop-customers-view', 'shop-customers-create', 'shop-customers-update', 'shop-customers-delete', 'shop-delete-permanently'];
 
     /**
      * @description A valid customer form body.
@@ -88,7 +88,7 @@ class CustomerTest extends TestCase
         $id = $this->postJson('/api/shop/customers', $this->payload())->assertCreated()->assertJsonPath('data.full_name', 'Jan Novak')->json('data.id');
         $this->assertShopLog('create', "Created customer ID: {$id}");
         $this->postJson('/api/shop/customers', $this->payload())->assertStatus(422)->assertJsonPath('errors.email.0', 'This e-mail is already registered.');
-        $this->postJson('/api/shop/customers', $this->payload(['email' => 'x@x.cz', 'phone' => 'call me']))->assertStatus(422)->assertJsonPath('errors.phone.0', 'Enter a valid phone number.');
+        $this->postJson('/api/shop/customers', $this->payload(['email' => 'x@x.cz', 'phone' => 'call me']))->assertStatus(422)->assertJsonPath('errors.phone.0', fn ($text) => str_starts_with($text, 'Enter a valid phone number'));
 
         $this->getJson("/api/shop/customers/{$id}")->assertOk()->assertJsonPath('data.email', 'jan@example.com');
         $this->getJson('/api/shop/customers/999')->assertStatus(404);
@@ -124,8 +124,8 @@ class CustomerTest extends TestCase
     public function test_company_ids(): void
     {
         $this->signIn($this->userWith(self::ALL));
-        $id = $this->postJson('/api/shop/customers', $this->payload(['ico' => ' 12 34 56 78', 'dic' => 'sk1234567890']))->assertCreated()
-            ->assertJsonPath('data.ico', '12345678')->assertJsonPath('data.dic', 'SK1234567890')->json('data.id');
+        $id = $this->postJson('/api/shop/customers', $this->payload(['ico' => ' 12 34 56 79', 'dic' => 'sk1234567890']))->assertCreated()
+            ->assertJsonPath('data.ico', '12345679')->assertJsonPath('data.dic', 'SK1234567890')->json('data.id');
         $this->putJson("/api/shop/customers/{$id}", $this->payload(['dic' => '123']))->assertStatus(422)->assertJsonValidationErrors(['dic']);
 
         ShopCustomer::find($id)->anonymize();
@@ -144,14 +144,14 @@ class CustomerTest extends TestCase
 
         $this->deleteJson("/api/shop/customers/{$a->id}")->assertNoContent();
         $this->assertSoftDeleted($a);
-        $this->deleteJson("/api/shop/customers/{$b->id}?force_delete=1")->assertNoContent();
+        $this->permanently("/api/shop/customers/{$b->id}?force_delete=1")->assertNoContent();
         $this->assertNull(ShopCustomer::withTrashed()->find($b->id));
         $this->deleteJson('/api/shop/customers/999')->assertStatus(404);
         $this->postJson("/api/shop/customers/{$a->id}/restore")->assertOk()->assertJsonPath('data.deleted_at', null);
         $this->postJson('/api/shop/customers/999/restore')->assertStatus(404);
 
         $c->delete();
-        $this->deleteJson('/api/shop/customers/force-delete-all')->assertNoContent();
+        $this->permanently('/api/shop/customers/force-delete-all')->assertNoContent();
         $this->assertSame(0, ShopCustomer::onlyTrashed()->count());
         $this->assertShopLog('force_delete_all', 'Count: 1');
 
@@ -161,7 +161,7 @@ class CustomerTest extends TestCase
         $this->deleteJson("/api/shop/customers/{$d->id}")->assertStatus(500)->assertJson(['message' => 'Deletion failed.']);
         $this->postJson("/api/shop/customers/{$e->id}/restore")->assertStatus(500)->assertJson(['message' => 'Restoration failed.']);
         $this->failOn('shop_customers', 'DELETE');
-        $this->deleteJson('/api/shop/customers/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Cleanup failed.']);
+        $this->permanently('/api/shop/customers/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Cleanup failed.']);
     }
 
     /**
@@ -181,10 +181,10 @@ class CustomerTest extends TestCase
         $this->order($b)->delete();
         foreach ([$a, $b, $c] as $customer) { $customer->delete(); }
 
-        $this->deleteJson("/api/shop/customers/{$a->id}?force_delete=1")->assertStatus(409)->assertJsonPath('code', 'customer_has_orders');
+        $this->permanently("/api/shop/customers/{$a->id}?force_delete=1")->assertStatus(409)->assertJsonPath('code', 'customer_has_orders');
         $this->assertNotNull(ShopCustomer::withTrashed()->find($a->id));
 
-        $this->deleteJson('/api/shop/customers/force-delete-all')->assertOk()
+        $this->permanently('/api/shop/customers/force-delete-all')->assertOk()
             ->assertJsonPath('data.deleted_count', 1)->assertJsonPath('data.skipped_count', 2);
         $this->assertNull(ShopCustomer::withTrashed()->find($c->id));
         $this->assertSame(2, ShopCustomer::onlyTrashed()->count());
@@ -210,7 +210,9 @@ class CustomerTest extends TestCase
         $customer = $this->customer(['address' => 'Main 1', 'city' => 'Praha', 'notes' => 'VIP', 'company' => 'Acme']);
         $order = $this->order($customer, ['customer_first_name' => 'Eva', 'customer_last_name' => 'Nova', 'customer_email' => 'eva@example.com']);
 
-        $this->postJson("/api/shop/customers/{$customer->id}/anonymize")->assertOk()
+        // His order is not finished: the shop has to know.
+        $this->permanently("/api/shop/customers/{$customer->id}/anonymize", [], 'POST')->assertStatus(409)->assertJsonPath('error_code', 'SHOP_CUSTOMER_OPEN_ORDERS')->assertJsonPath('orders', 1);
+        $this->permanently("/api/shop/customers/{$customer->id}/anonymize", ['confirmed' => true], 'POST')->assertOk()
             ->assertJsonPath('data.email', "customer-{$customer->id}@anonymized.invalid")->assertJsonPath('data.full_name', 'Anonymized customer');
 
         $customer->refresh();
@@ -220,14 +222,14 @@ class CustomerTest extends TestCase
         $this->assertShopLog('anonymize', "Anonymised customer ID: {$customer->id}");
         $this->assertStringNotContainsString('eva@example.com', json_encode(\App\Apps\Shop\Models\ShopLog::where('event_type', 'anonymize')->sole()->toArray()));
 
-        $this->postJson("/api/shop/customers/{$customer->id}/anonymize")->assertStatus(409);
-        $this->postJson('/api/shop/customers/999/anonymize')->assertStatus(404);
+        $this->permanently("/api/shop/customers/{$customer->id}/anonymize", [], 'POST')->assertStatus(409);
+        $this->permanently('/api/shop/customers/999/anonymize', [], 'POST')->assertStatus(404);
 
         $other = $this->customer(['email' => 'x@x.cz']);
         $this->failOn('shop_customers', 'UPDATE');
-        $this->postJson("/api/shop/customers/{$other->id}/anonymize")->assertStatus(500)->assertJson(['message' => 'Anonymisation failed.']);
+        $this->permanently("/api/shop/customers/{$other->id}/anonymize", [], 'POST')->assertStatus(500)->assertJson(['message' => 'Anonymisation failed.']);
 
         $this->signIn($this->userWith(['shop-customers-view']));
-        $this->postJson("/api/shop/customers/{$other->id}/anonymize")->assertForbidden();
+        $this->permanently("/api/shop/customers/{$other->id}/anonymize", [], 'POST')->assertForbidden();
     }
 }

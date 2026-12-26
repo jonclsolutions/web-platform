@@ -31,6 +31,8 @@ describe('PasswordConfirmationService', () => {
   const dialogs = () => document.body.querySelectorAll('app-password-dialog');
   const current = () => (TestBed.inject(PasswordDialogService) as any).componentRef?.instance as PasswordDialogComponent | undefined;
   const flushAsync = () => new Promise(resolve => setTimeout(resolve));
+  /** The component is loaded with the dialog. */
+  const loaded = async () => { await import('../../admin/components/password-dialog/password-dialog.component'); await flushAsync(); };
 
   /** Types `password` into the open dialog and submits it. */
   const submit = (password: string) => {
@@ -62,6 +64,7 @@ describe('PasswordConfirmationService', () => {
    */
   it('confirms the scope with the password', async () => {
     const result = service.confirm('user:7');
+    await loaded();
     expect(dialogs().length).toBe(1);
     expect(current()!.texts).toEqual({
       title: 'password-confirm.title', message: 'password-confirm.message', highlight: '', highlightTone: 'success', warning: '',
@@ -86,6 +89,7 @@ describe('PasswordConfirmationService', () => {
    */
   it('shows failures and resolves false on cancel', async () => {
     const result = service.confirm('email-policy');
+    await loaded();
     const fail = async (status: number, body: any) => {
       submit('x');
       httpMock.expectOne(url).flush(body, { status, statusText: 'Error' });
@@ -114,6 +118,7 @@ describe('PasswordConfirmationService', () => {
     const a = service.confirm('user:1');
     expect(service.confirm('user:1')).toBe(a);
     const b = service.confirm('user:2');
+    await loaded();
     expect(await a).toBeFalse();
     expect(dialogs().length).toBe(1);
 
@@ -121,6 +126,7 @@ describe('PasswordConfirmationService', () => {
     expect(await b).toBeFalse();
     const c = service.confirm('user:2');
     expect(c).not.toBe(b);
+    await loaded();
     current()!.cancel();
     expect(await c).toBeFalse();
   });
@@ -133,8 +139,10 @@ describe('PasswordConfirmationService', () => {
    */
   it('ignores the answer of a replaced dialog', async () => {
     const a = service.confirm('user:1');
+    await loaded();
     submit('x');
     const b = service.confirm('user:2');
+    await loaded();
     httpMock.expectOne(url).flush(null, { status: 204, statusText: 'No Content' });
     await flushAsync();
 

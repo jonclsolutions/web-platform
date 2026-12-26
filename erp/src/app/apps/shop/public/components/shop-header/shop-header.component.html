@@ -4,7 +4,7 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Template of the shop header component (logo, contact, cart). The language
+    @description: Template of the shop header component (logo, categories and search, contact, cart). The language
       switcher is in the footer.
 -->
 
@@ -15,6 +15,27 @@
         <img [src]="'/storage/' + siteSettings.logo_path" [alt]="t?.logo_alt">
       }
     </a>
+
+    <!-- The catalogue has its own search and categories. -->
+    @if (!inCatalog) {
+      <div class="shop-find">
+        <details #categoryMenu class="find-categories" (toggle)="loadCategories(categoryMenu.open)">
+          <summary>{{ t?.categories }}</summary>
+          <nav [attr.aria-label]="t?.categories">
+            <a routerLink="/shop/catalog" (click)="categoryMenu.open = false">{{ t?.all_goods }}</a>
+            @for (category of categories; track category.id) {
+              <a routerLink="/shop/catalog" [queryParams]="{ category: category.slug }" (click)="categoryMenu.open = false">{{ category.name }}</a>
+            }
+          </nav>
+        </details>
+        <form role="search" (submit)="search($event, searched.value)">
+          <input #searched type="search" name="search" maxlength="100" [placeholder]="t?.search ?? ''" [attr.aria-label]="t?.search">
+          <button type="submit" [attr.aria-label]="t?.search_button">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          </button>
+        </form>
+      </div>
+    }
 
     <div class="shop-actions">
       @if (siteSettings) {
@@ -38,10 +59,10 @@
         </select>
       }
 
-      <button class="cart-trigger" (click)="openCart()" [attr.aria-label]="t?.cart_aria">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+      <button type="button" class="cart-trigger" (click)="openCart()" [attr.aria-label]="cartService.totalQuantity() > 0 ? t?.cart_aria + ': ' + cartService.totalQuantity() : t?.cart_aria">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
         @if (cartService.totalQuantity() > 0) {
-          <span class="cart-dot">{{ cartService.totalQuantity() }}</span>
+          <span class="cart-dot" aria-hidden="true">{{ cartService.totalQuantity() }}</span>
         }
       </button>
     </div>

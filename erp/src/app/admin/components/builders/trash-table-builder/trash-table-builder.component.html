@@ -78,12 +78,10 @@
 </ng-container>
 </th>
         }
-@for (button of buttons; track button) {
-@if (button.isActive && canManageTrash) {
+@for (button of allowedButtons; track button.action) {
 <th class="button-header">
               {{ button.header_name }}
 </th>
-          }
         }
 </tr>
 </thead>
@@ -118,8 +116,7 @@
 </td>
               }
             }
-@for (button of buttons; track button) {
-@if (button.isActive && canManageTrash) {
+@for (button of allowedButtons; track button.action) {
 <td class="action-button-cell">
 <button
 [class]="button.type"
@@ -133,7 +130,6 @@
                   }
 </button>
 </td>
-              }
             }
 </tr>
         }

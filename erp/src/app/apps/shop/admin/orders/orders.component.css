@@ -71,7 +71,7 @@
 .detail-header-meta .detail-final-label {
   font-size: 0.68rem;
   text-transform: uppercase;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   font-weight: 600;
   letter-spacing: 0.05em;
 }
@@ -228,7 +228,7 @@
 }
 
 .modal-detail .dir-label {
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   font-weight: 500;
 }
 
@@ -244,7 +244,7 @@
 }
 
 .modal-detail .dir-value-success {
-  color: var(--color-emerald-600);
+  color: var(--color-emerald-700);
   font-weight: 600;
 }
 
@@ -301,7 +301,7 @@
   margin-top: 2px;
 }
 .modal-detail .detail-empty {
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   font-style: italic;
   font-size: 0.82rem;
 }
@@ -358,7 +358,7 @@
 
 .modal-detail .di-variant-name {
   font-size: 0.75rem;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
 }
 
 .modal-detail .di-qty,
@@ -405,7 +405,13 @@
 
 .modal-detail .das-row-discount .das-label,
 .modal-detail .das-row-discount .das-value {
-  color: var(--color-emerald-600);
+  color: var(--color-emerald-700);
+}
+
+.modal-detail .das-row-due .das-label,
+.modal-detail .das-row-due .das-value {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .modal-detail .das-row-total {
@@ -441,7 +447,7 @@
   transition: all 0.15s ease;
 }
 
-.text-muted { color: var(--color-zinc-400); }
+.text-muted { color: var(--color-zinc-500); }
 .small { font-size: 0.78rem; }
 .mt-1 { margin-top: 4px; }
 
@@ -521,11 +527,11 @@
 
 .item-total label { font-weight: 600; color: var(--color-zinc-500); }
 .item-total .amount { font-weight: 700; color: var(--color-zinc-900); font-size: 0.95rem; }
-.discount-text.amount { color: var(--color-emerald-600); }
+.discount-text.amount { color: var(--color-emerald-700); }
 
 .empty-state {
   text-align: center;
-  color: var(--color-zinc-400);
+  color: var(--color-zinc-500);
   padding: 24px 16px;
   font-size: 0.88rem;
 }
@@ -535,7 +541,7 @@
 
 .summary-row label { font-weight: 500; color: var(--color-zinc-600); }
 .summary-row .vat { color: var(--color-zinc-500); }
-.summary-row .discount { color: var(--color-emerald-600); font-weight: 600; }
+.summary-row .discount { color: var(--color-emerald-700); font-weight: 600; }
 .summary-row.total label { color: var(--color-zinc-900); }
 
 @media (max-width: 768px) {
@@ -544,6 +550,11 @@
 }
 
 @media (max-width: 640px) {
+  /* The names of all states do not fit next to each other - only the present one is written out. */
+  .modal-detail .timeline-step { align-self: flex-start; }
+
+  .modal-detail .timeline-step:not(.timeline-step-current) .timeline-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
   .modal-detail .detail-grid-2 {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -598,4 +609,54 @@
   background-color: var(--color-amber-50);
   color: var(--color-amber-800);
   border: 1px solid var(--color-amber-200);
+}
+
+/* Steps of an order under its timeline: what can be done now. */
+.order-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+
+.order-steps .order-step-cancel { margin-left: auto; color: var(--color-rose-700); }
+
+/* Message of the buyer above the internal note. */
+.customer-note { margin: 0 0 12px; font-size: 0.88rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; color: var(--color-zinc-700); }
+
+/* Link to the tracking of the parcel. */
+.dir-value a { color: inherit; text-decoration: underline; }
+
+/* The customer gets the confirmation of an order entered by hand. */
+.send-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+.send-confirmation + .form-group { margin-top: 12px; }
+
+/* Parcels of an order sent in more parts: when, what, number, change. */
+.modal-detail .items-slip { margin-left: 8px; }
+
+.modal-detail .order-parcels { margin: 0; padding: 0; list-style: none; }
+
+.modal-detail .order-parcels li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-zinc-100);
+  font-size: 0.82rem;
+  color: var(--color-zinc-700);
+}
+
+.modal-detail .order-parcels li:last-child { padding-bottom: 0; border-bottom: 0; }
+
+.modal-detail .order-parcel-sent { color: var(--color-zinc-500); }
+
+.modal-detail .order-parcel-goods { font-weight: 600; color: var(--color-zinc-900); overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .modal-detail .order-parcels li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+
+  .modal-detail .order-parcel-sent,
+  .modal-detail .order-parcel-goods { grid-column: 1 / -1; }
 }

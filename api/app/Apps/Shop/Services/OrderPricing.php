@@ -20,6 +20,7 @@ use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopProductVariant;
 use App\Apps\Shop\Models\ShopShippingMethod;
+use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Shop\Support\CountryVat;
 use App\Apps\Shop\Support\CouponScope;
 use App\Apps\Shop\Support\Currencies;
@@ -32,6 +33,10 @@ final class OrderPricing
     public const CHOOSE_VARIANT = 'choose_variant';
     public const OUT_OF_STOCK = 'out_of_stock';
     public const NO_PRICE = 'no_price';
+    public const OVER_LIMIT = 'over_limit';
+
+    /** @var int|null Pieces of one item in an order (setting of the sale), null = no limit. */
+    private readonly ?int $maxPerItem;
 
     /** @var array<int, array<string, mixed>> Lines of line(). */
     public readonly array $lines;
@@ -54,6 +59,7 @@ final class OrderPricing
      */
     public function __construct(array $items, private readonly ?ShopCoupon $coupon = null, bool $lock = false, private readonly string $currency = Currencies::BASE, private readonly ?CountryVat $countryVat = null)
     {
+        $this->maxPerItem = ShopSiteSetting::first()?->max_per_item;
         $merged = self::merged($items);
         // The rows are always locked in the same order - two checkouts with the same goods cannot block
         // each other; the lines then keep the order of the cart.
@@ -83,6 +89,15 @@ final class OrderPricing
     }
 
     /**
+     * @description Weight of the goods; what has no weight filled in counts as nothing.
+     * @return float Kilograms.
+     */
+    public function weight(): float
+    {
+        return round(array_sum(array_map(fn (array $line) => $line['quantity'] * (float) ($line['variant']?->weight ?? $line['product']?->weight ?? 0), $this->lines)), 3);
+    }
+
+    /**
      * @description All amounts of the order with the chosen shipping and payment.
      * @param ShopShippingMethod|null $shipping Shipping method (null = not chosen, 0).
      * @param ShopPaymentMethod|null $payment Payment method (null = not chosen, no fee).
@@ -95,6 +110,7 @@ final class OrderPricing
             $this->discount,
             $shipping?->priceFor($this->discountedGoods(), $this->currency) ?? 0.0,
             $payment?->feeWith($shipping, $this->currency) ?? 0.0,
+            (bool) $payment?->rounds($this->currency),
         );
     }
 
@@ -163,11 +179,11 @@ final class OrderPricing
      * @param array{product_id: int, product_variant_id: ?int, quantity: int} $item Line of merged().
      * @param bool $lock Lock the rows of the stock.
      * @return array<string, mixed> {product_id, product_variant_id, quantity, product, variant, unit_price,
-     *   price_without_vat, vat_rate, total, problem (null = can be ordered), message (its English text)}
+     *   price_without_vat, vat_rate, total, available (most pieces that can be ordered), problem (null = can be ordered), message (its English text)}
      */
     private function line(array $item, bool $lock): array
     {
-        $product = ShopProduct::active()->with('prices')->when($lock, fn ($query) => $query->lockForUpdate())->find($item['product_id']);
+        $product = ShopProduct::onSale()->with('prices')->when($lock, fn ($query) => $query->lockForUpdate())->find($item['product_id']);
         $variant = $product && $item['product_variant_id']
             ? ShopProductVariant::with('prices')->when($lock, fn ($query) => $query->lockForUpdate())->where('product_id', $product->id)->find($item['product_variant_id'])
             : null;
@@ -175,10 +191,14 @@ final class OrderPricing
         // A variant without a price in the currency has the price of the product.
         $price = $price?->withVatIn($this->currency) === null ? $product?->prices : $price;
         $unit = $price?->withVatIn($this->currency);
-        [$problem, $message] = self::problem($item, $product, $variant, $unit);
+        [$problem, $message] = $this->problem($item, $product, $variant, $unit);
         $home = (float) ($price->vat_rate ?? 21);
         // The price with VAT is the same in every country, only the VAT inside it differs.
         $rate = $this->countryVat?->rate($home) ?? $home;
+
+        $available = min($stock = max(0, (int) ($variant ?? $product)?->stock_quantity), $this->maxPerItem ?? $stock);
+        // Nothing of it can be ordered (sold out, not sold any more): it is no part of the price, of the free shipping, of the coupon.
+        $orderable = $problem === null || ($available > 0 && in_array($problem, [self::OUT_OF_STOCK, self::OVER_LIMIT], true));
 
         return $item + [
             'product'           => $product,
@@ -186,7 +206,8 @@ final class OrderPricing
             'unit_price'        => (float) $unit,
             'price_without_vat' => $rate === $home ? (float) $price?->withoutVatIn($this->currency) : round((float) $unit / (1 + $rate / 100), 2),
             'vat_rate'          => $rate,
-            'total'             => round($item['quantity'] * (float) $unit, 2),
+            'total'             => $orderable ? round($item['quantity'] * (float) $unit, 2) : 0.0,
+            'available'         => $available,
             'problem'           => $problem,
             'message'           => $message,
         ];
@@ -200,7 +221,7 @@ final class OrderPricing
      * @param float|null $unit Price of one piece.
      * @return array{0: ?string, 1: ?string} Code and English text, both null = it can be ordered.
      */
-    private static function problem(array $item, ?ShopProduct $product, ?ShopProductVariant $variant, ?float $unit): array
+    private function problem(array $item, ?ShopProduct $product, ?ShopProductVariant $variant, ?float $unit): array
     {
         if (!$product) {
             return [self::UNAVAILABLE, 'One of the products is no longer available.'];
@@ -210,6 +231,9 @@ final class OrderPricing
         }
         if (!$variant && $product->variants()->exists()) {
             return [self::CHOOSE_VARIANT, "Choose a variant of '{$product->name}'."];
+        }
+        if ($this->maxPerItem !== null && $item['quantity'] > $this->maxPerItem) {
+            return [self::OVER_LIMIT, "At most {$this->maxPerItem} pcs of '{$product->name}' can be ordered."];
         }
         $stock = $variant ?? $product;
         if ($stock->stock_quantity < $item['quantity']) {

@@ -14,12 +14,14 @@
  *   the effect that saves the cart.
  */
 
+import { of, throwError } from 'rxjs';
 import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { CartService } from './cart.service';
 import { CurrencyService } from './currency.service';
+import { LocalizationService } from '../../../../../shared/services/localization.service';
 import { environment } from '../../../../../../environments/environment';
 
 describe('CartService', () => {
@@ -231,6 +233,120 @@ describe('CartService', () => {
     http.match(r => r.url.endsWith('/shop/checkout/quote')).forEach(r => r.flush(null, { status: 500, statusText: 'x' }));
     expect(console.error).toHaveBeenCalled();
     localStorage.removeItem('shop_currency');
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Another language of the page: the goods in the cart get their names in it, nothing else changes.
+   * @input A mug in the Czech cart; the language changes to English; the quote answers with the English names.
+   * @output quote asked with lang en; the English names stored with the language; no further question.
+   */
+  it('follows the language of the page', fakeAsync(() => {
+    service = create();
+    const http = TestBed.inject(HttpTestingController);
+    const language = (TestBed.inject(LocalizationService) as any).currentLanguageSource;
+    language.next('cz');
+    TestBed.tick();
+    service.addItem(product({ name: 'Hrnek' }), { id: 3, variant_name: 'Červený', stock_quantity: 5 });
+    TestBed.tick();
+    language.next('en');
+    TestBed.tick();
+    const quote = http.expectOne(request => request.url.endsWith('/shop/checkout/quote'));
+    expect(quote.request.body.lang).toBe('en');
+    quote.flush({ data: { currency: 'EUR', lines: [{ product_id: 1, product_variant_id: 3, product_name: 'Mug', variant_name: 'Red', unit_price: 12.1, price_without_vat: 10, vat_rate: 21, problem: null }] } });
+    TestBed.tick();
+    expect([service.cartItems()[0].product_name, service.cartItems()[0].variant_name, stored().lang]).toEqual(['Mug', 'Red', 'en']);
+    http.expectNone(request => request.url.endsWith('/shop/checkout/quote'));
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description Two tabs have one cart; a removed item goes back to its place; a blocked storage does not break the shop.
+   * @input Storage events: a cart from another tab, another key, an emptied cart, broken content; remove the first of two items and restore it
+   *   twice; a storage that throws.
+   * @output the other cart, no change, empty, logged and kept; the order 1, 2 and two items; an item in the cart.
+   */
+  it('shares the cart between tabs and restores items', fakeAsync(() => {
+    service = create();
+    const event = (newValue: string | null, key = 'shop_cart') => window.dispatchEvent(new StorageEvent('storage', { key, newValue }));
+    service.addItem(product(), null);
+    const other = service.cartItems()[0];
+    event(JSON.stringify({ items: [{ ...other, quantity: 4 }], currency: 'CZK' }));
+    expect([service.cartItems()[0].quantity, service.currency()]).toEqual([4, 'CZK']);
+    event(null, 'other');
+    expect(service.cartCount()).toBe(1);
+    event(null);
+    expect(service.cartCount()).toBe(0);
+    spyOn(console, 'error');
+    event('{broken');
+    expect(console.error).toHaveBeenCalled();
+
+    service.addItem(product(), null);
+    service.addItem(product({ id: 2 }), null);
+    const removed = service.cartItems()[0];
+    service.removeItem(removed.id);
+    service.restoreItem(removed, 0);
+    service.restoreItem(removed, 0);
+    expect(service.cartItems().map(item => item.product_id)).toEqual([1, 2]);
+
+    const blocked = (['setItem', 'removeItem', 'getItem'] as const).map(method => spyOn(Storage.prototype, method).and.throwError('blocked'));
+    service.clear();
+    (service as any).loadCart();
+    service.addItem(product(), null);
+    TestBed.tick();
+    expect(service.cartCount()).toBe(1);
+    blocked.forEach(spy => (spy as jasmine.Spy).and.callThrough());
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The shop limits the pieces of an item; the number really added is returned.
+   * @input At most 3 pieces, 5 in stock: add 2, then 2; without a price; the quote says that 1 can be ordered.
+   * @output 2, then 1 (3 in the cart); 0; the stock of the item 1.
+   */
+  it('limits the pieces of an item', fakeAsync(() => {
+    service = create();
+    TestBed.inject(CurrencyService).maxPerItem.set(3);
+    expect([service.addItem(product(), null, 2), service.addItem(product(), null, 2), service.cartItems()[0].quantity]).toEqual([2, 1, 3]);
+    spyOn(console, 'error');
+    expect(service.addItem(product({ id: 9, prices: null }), null)).toBe(0);
+    service.applyPrices([{ product_id: 1, product_variant_id: null, unit_price: 12.1, price_without_vat: 10, vat_rate: 21, available: 1 }], 'EUR');
+    expect(service.limitOf(service.cartItems()[0].stock_quantity)).toBe(1);
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The opened cart gets the prices and the stock of now and says what changed; goods that cannot be ordered block the checkout.
+   * @input Mug ×2 at 12.1 dearer (15), product 3 ×3 with 1 left, product 4 sold out, product 5 not sold any more; refresh(); a failing request; an empty cart.
+   * @output four changes; 1 piece of the product 3; blocked; [] ×2.
+   */
+  it('refreshes the opened cart', fakeAsync(() => {
+    service = create();
+    service.addItem(product({ stock_quantity: 9 }), null, 2);
+    [3, 4, 5].forEach(id => service.addItem(product({ id, name: `P${id}`, stock_quantity: 9 }), null, 3));
+    const line = (product_id: number, unit_price: number, available: number, problem: string | null = null) => ({ product_id, product_variant_id: null, quantity: 1, unit_price, price_without_vat: 1, vat_rate: 21, total: 1, available, problem });
+    const quote = spyOn((service as any).shop, 'getQuote').and.returnValue(of({ currency: 'EUR', lines: [line(1, 15, 9), line(3, 12.1, 1, 'out_of_stock'), line(4, 12.1, 0, 'out_of_stock'), line(5, 0, 0, 'unavailable')] }));
+    let changes: any[] = [];
+    service.refresh().subscribe(found => changes = found);
+    expect(changes.map(c => [c.kind, c.from, c.to])).toEqual([['price', 12.1, 15], ['fewer', 3, 1], ['sold_out', 3, 0], ['unavailable', 3, 0]]);
+    expect(service.cartItems().map(i => [i.quantity, i.problem])).toEqual([[2, undefined], [1, undefined], [3, 'sold_out'], [3, 'unavailable']]);
+    expect(service.blocked()).toBeTrue();
+    // What cannot be ordered is in no sum.
+    expect(service.subtotal()).toBe(service.cartItems().filter(i => !i.problem).reduce((sum, i) => sum + i.total_price, 0));
+    expect(service.subtotal()).toBeLessThan(service.cartItems().reduce((sum, i) => sum + i.total_price, 0));
+    // Said once: the next opening has nothing new.
+    service.refresh().subscribe(found => changes = found);
+    expect(changes).toEqual([]);
+    spyOn(console, 'error');
+    quote.and.returnValue(throwError(() => new Error('x')));
+    service.refresh().subscribe(found => changes = found);
+    expect(changes).toEqual([]);
+    ['4_novariant', '5_novariant'].forEach(id => service.removeItem(id));
+    expect(service.blocked()).toBeFalse();
+    service.clear();
+    quote.calls.reset();
+    service.refresh().subscribe();
+    expect(quote).not.toHaveBeenCalled();
     discardPeriodicTasks();
   }));
 });

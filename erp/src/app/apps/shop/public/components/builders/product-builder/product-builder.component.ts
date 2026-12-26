@@ -15,6 +15,7 @@
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { unitPrice } from '../../unit-price';
 import { BasePublicComponent } from '../../../../../../public/base-public.component';
 
 /**
@@ -68,11 +69,18 @@ export class ProductBuilderComponent extends BasePublicComponent {
     return 'assets/images/placeholder-product.png';
   }
 
+  /** @description Price of a unit of the package the shown price belongs to, '' = not told. */
+  get unitText(): string {
+    const price = unitPrice(this.product?.list_price ?? this.product?.prices?.price_with_vat ?? 0, this.product?.unit_code, this.product?.unit_quantity);
+    const text = (key: string) => this.localizationService.getText(`units.${key}`);
+    return price === null ? '' : text('price').replace('{price}', this.formatMoney(price, this.product?.prices?.currency)).replace('{unit}', text(this.product.unit_code));
+  }
+
   /**
    * @description Formats the price of the product in the currency of the visitor.
    * @returns A localized formatted string (e.g., "1.234,56 €").
    */
   getFormattedPrice(): string {
-    return this.formatMoney(this.product?.prices?.price_with_vat || 0, this.product?.prices?.currency);
+    return this.formatMoney(this.product?.list_price ?? (this.product?.prices?.price_with_vat || 0), this.product?.prices?.currency);
   }
 }

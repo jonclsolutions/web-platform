@@ -8,7 +8,7 @@
 -->
 
 <div class="pagination-wrapper reveal-up">
-  <nav class="pagination-nav">
+  <nav class="pagination-nav" [attr.aria-label]="label || null">
     <button type="button" class="nav-btn" [attr.aria-label]="previousLabel || null" (click)="onPageClick(currentPage - 1)" [disabled]="currentPage === 1">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
         <polyline points="15 18 9 12 15 6"></polyline>
@@ -16,7 +16,7 @@
     </button>
 
     @for (page of pagesArray; track page) {
-      <button class="page-btn"
+      <button type="button" class="page-btn" [attr.aria-current]="page === currentPage ? 'page' : null"
         [class.active]="page === currentPage"
         (click)="onPageClick(page)">
         {{ page }}

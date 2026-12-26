@@ -16,12 +16,14 @@
 
 namespace Tests\Apps\Shop\Feature;
 
+use App\Apps\Shop\Http\Controllers\ShopComplaintController;
 use App\Apps\Shop\Http\Controllers\ShopCouponController;
 use App\Apps\Shop\Http\Controllers\ShopCustomerController;
 use App\Apps\Shop\Http\Controllers\ShopLogController;
 use App\Apps\Shop\Http\Controllers\ShopOrderController;
 use App\Apps\Shop\Http\Controllers\ShopPaymentMethodController;
 use App\Apps\Shop\Http\Controllers\ShopProductController;
+use App\Apps\Shop\Http\Controllers\ShopPurchaseOrderController;
 use App\Apps\Shop\Http\Controllers\ShopShippingMethodController;
 use App\Apps\Shop\Http\Controllers\ShopSupplierController;
 use Tests\Apps\Shop\Support\ShopFixtures;
@@ -54,6 +56,8 @@ class ListFilterTest extends TestCase
 
         $this->assertEveryListCondition('/api/shop/orders', ShopOrderController::class, ['id', 'order_number', 'customer_email', 'status', 'payment_status', 'final_amount', 'created_at']);
         $this->assertEveryListCondition('/api/shop/customers', ShopCustomerController::class, ['id', 'email', 'first_name', 'last_name', 'is_active', 'created_at']);
+        $this->assertEveryListCondition('/api/shop/complaints', ShopComplaintController::class, ['number', 'order_number', 'name', 'email', 'product_name', 'status', 'resolution', 'received_on', 'due_on']);
+        $this->assertEveryListCondition('/api/shop/purchase-orders', ShopPurchaseOrderController::class, ['number', 'supplier_name', 'status', 'expected_on', 'created_at']);
         $this->assertEveryListCondition('/api/shop/products', ShopProductController::class, ['id', 'name', 'sku', 'category_id', 'supplier_id', 'is_active', 'is_featured', 'price', 'stock_quantity']);
         $this->assertEveryListCondition('/api/shop/suppliers', ShopSupplierController::class, ['id', 'name', 'ico', 'email', 'is_active']);
         $this->assertEveryListCondition('/api/shop/coupons', ShopCouponController::class, ['id', 'code', 'discount_type', 'is_active', 'valid_until']);

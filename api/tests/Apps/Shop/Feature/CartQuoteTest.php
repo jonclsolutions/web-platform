@@ -16,6 +16,7 @@
 
 namespace Tests\Apps\Shop\Feature;
 
+use App\Apps\Shop\Mail\ShopOrderConfirmation;
 use App\Apps\Shop\Http\Controllers\ShopCheckoutController;
 use App\Apps\Shop\Models\ShopOrder;
 use Illuminate\Testing\TestResponse;
@@ -75,7 +76,7 @@ class CartQuoteTest extends TestCase
 
         $data = $this->quote([['product_id' => $a->id, 'quantity' => 2], ['product_id' => $b->id, 'quantity' => 1]], ['coupon_code' => 'SAVE10', 'country' => 'CZ'])->assertOk()->json('data');
 
-        $this->assertEquals(['total_amount' => 354, 'discount_amount' => 35.4, 'tax_amount' => 49.36, 'shipping_amount' => 5, 'payment_fee' => 0, 'final_amount' => 323.6], $data['totals']);
+        $this->assertEquals(['total_amount' => 354, 'discount_amount' => 35.4, 'tax_amount' => 49.36, 'shipping_amount' => 5, 'payment_fee' => 0, 'rounding_amount' => 0, 'final_amount' => 323.6], $data['totals']);
         $this->assertEquals([21, 12], array_column($data['vat'], 'rate'));
         $this->assertEqualsWithDelta(49.36, array_sum(array_column($data['vat'], 'vat')), 0.001);
         $this->assertEquals([$shipping->id, $payment->id], [$data['shipping_method_id'], $data['payment_method_id']]);
@@ -86,7 +87,7 @@ class CartQuoteTest extends TestCase
     /**
      * @description A line that cannot be ordered is marked and the others are priced.
      * @input An inactive product; a product with variants without a choice; 11 pcs of 10; no price; a good line.
-     * @output unavailable, choose_variant, out_of_stock, no_price, null; 422 without items.
+     * @output unavailable, choose_variant, out_of_stock, unavailable, null; 422 without items.
      */
     public function test_problems_of_the_lines(): void
     {
@@ -99,7 +100,7 @@ class CartQuoteTest extends TestCase
         $good = $this->product();
         $items = array_map(fn ($p, $q) => ['product_id' => $p->id, 'quantity' => $q], [$off, $withVariants, $few, $free, $good], [1, 1, 11, 1, 1]);
 
-        $this->assertSame(['unavailable', 'choose_variant', 'out_of_stock', 'no_price', null], array_column($this->quote($items)->assertOk()->json('data.lines'), 'problem'));
+        $this->assertSame(['unavailable', 'choose_variant', 'out_of_stock', 'unavailable', null], array_column($this->quote($items)->assertOk()->json('data.lines'), 'problem'));
         $this->quote([])->assertStatus(422);
     }
 
@@ -298,5 +299,142 @@ class CartQuoteTest extends TestCase
         $this->assertEquals([5, 2, 128], $amounts($edit(['notes' => 'x', 'payment_method_id' => $cod->id])));
         $this->assertEquals([5, 0, 126], $amounts($edit(['payment_method_id' => $transfer->id])));
         $this->assertEquals([0, 0, 121], $amounts($edit(['shipping_method_id' => $store->id])));
+    }
+
+    /**
+     * @description The setting limits the pieces of one item in an order; the quote says how many can be ordered.
+     * @input 10 in stock, no limit; the limit 3: 4 pcs, 3 pcs; the limit 50; wrong limits; the public settings.
+     * @output available 10; over_limit with available 3 and a refused order; an order; available 7; 422; 50 in the settings.
+     */
+    public function test_limit_of_pieces(): void
+    {
+        $this->fakeCaptcha();
+        [$product, $shipping, $payment] = [$this->product(['stock_quantity' => 10]), $this->shippingMethod(), $this->paymentMethod()];
+        $body = ['shipping_method_id' => $shipping->id, 'payment_method_id' => $payment->id, 'country' => 'CZ'];
+        $line = fn (int $quantity) => [['product_id' => $product->id, 'quantity' => $quantity]];
+        $this->signIn($this->userWith(['view-eshop', 'shop-sales-settings-view', 'shop-sales-settings-update']));
+        $limit = fn (mixed $value) => $this->putJson('/api/shop/settings/sales', ['currencies' => ['EUR'], 'default_currency' => 'EUR', 'max_per_item' => $value]);
+
+        $this->quote($line(4))->assertJsonPath('data.lines.0.problem', null)->assertJsonPath('data.lines.0.available', 10);
+        $limit(3)->assertOk()->assertJsonPath('data.max_per_item', 3);
+        $this->quote($line(4))->assertJsonPath('data.lines.0.problem', 'over_limit')->assertJsonPath('data.lines.0.available', 3);
+        $this->placeOrder($line(4), $body)->assertStatus(422);
+        $this->placeOrder($line(3), $body)->assertCreated();
+        $limit(50)->assertOk();
+        $this->quote($line(4))->assertJsonPath('data.lines.0.available', 7);
+        foreach ([0, 'x', 10001] as $wrong) {
+            $limit($wrong)->assertStatus(422)->assertJsonValidationErrors(['max_per_item']);
+        }
+        $this->getJson('/api/shop/public/settings')->assertJsonPath('data.max_per_item', 50);
+    }
+
+    /**
+     * @description Goods picked up in the shop: no address of a private buyer is asked for or stored, a company gives it for its document.
+     * @input Pickup without an address, with one, of a company without one and with one; a delivery without an address.
+     * @output 201 without any address in the order, the customer and the e-mail (×2); 422; 201 with it; 422.
+     */
+    public function test_pickup_in_the_shop_needs_no_address(): void
+    {
+        $this->fakeCaptcha();
+        $product = $this->product();
+        $pickup = $this->shippingMethod(['code' => 'store', 'shipping_type' => 'store']);
+        $body = ['shipping_method_id' => $pickup->id, 'payment_method_id' => $this->paymentMethod()->id];
+        $line = [['product_id' => $product->id, 'quantity' => 1]];
+        $none = ['address' => null, 'city' => null, 'postal_code' => null];
+        $address = fn (array $data) => [$data['shipping_address'], $data['shipping_city'], $data['shipping_postal_code'], $data['shipping_country']];
+
+        foreach ([$none, []] as $sent) {
+            $data = $this->placeOrder($line, $body + $sent)->assertCreated()->json('data');
+            $this->assertSame([null, null, null, null], $address($data));
+            $order = \App\Apps\Shop\Models\ShopOrder::find($data['id']);
+            $this->assertNull($order->customer->address);
+            $this->assertStringNotContainsString('Main 1', (new \App\Apps\Shop\Mail\ShopOrderConfirmation($order))->render());
+        }
+        $company = ['is_company' => true, 'company' => 'ACME', 'ico' => '27082440'];
+        $this->placeOrder($line, $body + $company + $none)->assertStatus(422)->assertJsonValidationErrors(['address', 'city', 'postal_code']);
+        $this->assertSame(['Main 1', 'Praha', '11000', 'CZ'], $address($this->placeOrder($line, $body + $company)->assertCreated()->json('data')));
+        $this->placeOrder($line, ['shipping_method_id' => $this->shippingMethod()->id] + $body + $none)->assertStatus(422)->assertJsonValidationErrors(['address']);
+    }
+
+    /**
+     * @description Another address of the document: the whole one or none, its country gives the shape of the IČO; the e-mail and the page of the
+     *   order show both, goods picked up in the shop have only the one of the document.
+     * @input A part of it, a country without a name, the whole one, a German company with a delivery to Czechia; the same for a pickup; a company with a pickup.
+     * @output 422 ×2; stored and shown; 201; not stored; its address as the one of the document.
+     */
+    public function test_another_address_of_the_document(): void
+    {
+        $this->fakeCaptcha();
+        $line = [['product_id' => $this->product()->id, 'quantity' => 1]];
+        $courier = $this->shippingMethod();
+        $pickup = $this->shippingMethod(['code' => 'store', 'shipping_type' => 'store']);
+        $body = ['shipping_method_id' => $courier->id, 'payment_method_id' => $this->paymentMethod()->id];
+        $billing = ['billing_address' => 'Dlouhá 5', 'billing_city' => 'Brno', 'billing_postal_code' => '602 00', 'billing_country' => 'CZ'];
+        $page = fn (array $data) => $this->postJson("/api/shop/public/orders/{$data['order_number']}", ['key' => ShopOrder::find($data['id'])->accessKey()])->assertOk()->json('data');
+        $mail = fn (array $data) => (new ShopOrderConfirmation(ShopOrder::find($data['id'])))->render();
+
+        $this->placeOrder($line, $body + ['billing_city' => 'Brno'])->assertStatus(422)->assertJsonValidationErrors(['billing_address', 'billing_postal_code', 'billing_country']);
+        $this->placeOrder($line, $body + ['billing_country' => 'XX'] + $billing)->assertStatus(422)->assertJsonValidationErrors(['billing_country']);
+        $data = $this->placeOrder($line, $body + $billing)->assertCreated()->assertJsonPath('data.billing_address', 'Dlouhá 5')->assertJsonPath('data.shipping_address', 'Main 1')->json('data');
+        $this->assertSame(['Main 1', ['address' => 'Dlouhá 5', 'city' => 'Brno', 'postal_code' => '602 00', 'country' => 'CZ']], [$page($data)['delivery']['address'], $page($data)['billing']]);
+        foreach (['Doručovací adresa', 'Main 1', 'Fakturační adresa', 'Dlouhá 5', '602 00 Brno'] as $part) {
+            $this->assertStringContainsString($part, $mail($data));
+        }
+        $german = ['is_company' => true, 'company' => 'GmbH', 'ico' => 'HRB12345'];
+        $this->placeOrder($line, $body + $german)->assertStatus(422)->assertJsonValidationErrors(['ico']);
+        $this->placeOrder($line, $body + $german + ['billing_country' => 'DE'] + $billing)->assertCreated();
+
+        $body['shipping_method_id'] = $pickup->id;
+        $this->placeOrder($line, $body + $billing)->assertCreated()->assertJsonPath('data.billing_address', null);
+        $data = $this->placeOrder($line, $body + ['is_company' => true, 'company' => 'ACME', 'ico' => '27082440'])->assertCreated()->json('data');
+        $this->assertSame([null, 'Main 1'], [$page($data)['delivery'], $page($data)['billing']['address']]);
+        $this->assertStringContainsString('Fakturační adresa', $mail($data));
+        $this->assertStringNotContainsString('Doručovací adresa', $mail($data));
+    }
+
+    /**
+     * @description A coupon with a limit for one customer: one e-mail uses it so many times, whatever its letter case; a canceled order gives the use back.
+     * @input Limit 1: an order, the same e-mail in capitals, another one; the first order canceled; without a limit.
+     * @output 201; 422 SHOP_COUPON_REFUSED used_by_customer; 201; 201; 201.
+     */
+    public function test_coupon_limit_for_a_customer(): void
+    {
+        $this->fakeCaptcha();
+        $coupon = $this->coupon(['max_usage_per_customer' => 1]);
+        $line = [['product_id' => $this->product()->id, 'quantity' => 1]];
+        $body = ['shipping_method_id' => $this->shippingMethod()->id, 'payment_method_id' => $this->paymentMethod()->id, 'coupon_code' => 'SAVE10'];
+
+        $id = $this->placeOrder($line, $body + ['email' => 'eva@example.com'])->assertCreated()->json('data.id');
+        $this->placeOrder($line, $body + ['email' => 'EVA@example.com'])->assertStatus(422)->assertJsonPath('error_code', 'SHOP_COUPON_REFUSED')->assertJsonPath('reason', 'used_by_customer');
+        $this->placeOrder($line, $body + ['email' => 'ota@example.com'])->assertCreated();
+        \App\Apps\Shop\Models\ShopOrder::find($id)->update(['status' => 'canceled']);
+        $this->placeOrder($line, $body + ['email' => 'eva@example.com'])->assertCreated();
+        $coupon->update(['max_usage_per_customer' => null]);
+        $this->placeOrder($line, $body + ['email' => 'eva@example.com'])->assertCreated();
+    }
+
+    /**
+     * @description A carrier with a weight limit is offered only for goods it takes; a variant has its own weight or the one of the product.
+     * @input Product of 2 kg with the variants XL of 6 kg and M without a weight; a carrier up to 5 kg, one without a limit; 1 M, 1 XL, 3 M; only the
+     *   first carrier; an order of 1 XL with it.
+     * @output both carriers; only the second one ×2; nothing and too_heavy; 422 shipping_method_id.
+     */
+    public function test_weight_limit_of_a_carrier(): void
+    {
+        $this->fakeCaptcha();
+        $product = $this->product(['weight' => 2]);
+        [$xl, $m] = [$this->variant($product, ['variant_name' => 'XL', 'weight' => 6]), $this->variant($product, ['variant_name' => 'M'])];
+        $light = $this->shippingMethod(['code' => 'light', 'max_weight' => 5]);
+        $any = $this->shippingMethod(['code' => 'any']);
+        $line = fn ($variant, int $quantity = 1) => [['product_id' => $product->id, 'product_variant_id' => $variant->id, 'quantity' => $quantity]];
+        $offered = fn (array $items) => array_column($this->quote($items, ['country' => 'CZ'])->assertOk()->json('data.shipping_methods'), 'id');
+
+        $this->assertSame([$light->id, $any->id], $offered($line($m)));
+        $this->assertSame([$any->id], $offered($line($xl)));
+        $this->assertSame([$any->id], $offered($line($m, 3)));
+        $any->update(['is_active' => false]);
+        $this->quote($line($xl), ['country' => 'CZ'])->assertJsonPath('data.shipping_methods', [])->assertJsonPath('data.too_heavy', true);
+        $this->quote($line($m), ['country' => 'CZ'])->assertJsonPath('data.too_heavy', false);
+        $this->placeOrder($line($xl), ['shipping_method_id' => $light->id, 'payment_method_id' => $this->paymentMethod()->id])->assertStatus(422)->assertJsonValidationErrors(['shipping_method_id']);
     }
 }

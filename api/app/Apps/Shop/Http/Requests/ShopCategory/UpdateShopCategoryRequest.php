@@ -17,7 +17,7 @@ use App\Apps\Shop\Models\ShopCategory;
 
 /**
  * @description Handles request validation for category updates.
- * @note Implements conditional slug generation and scoped uniqueness checks for nested categories.
+ * @note A name is unique on its level, an address in the whole e-shop.
  */
 class UpdateShopCategoryRequest extends FormRequest
 {
@@ -35,9 +35,25 @@ class UpdateShopCategoryRequest extends FormRequest
      */
     protected function prepareForValidation()
     {
-        if ($this->has('name') && !$this->filled('slug')) {
-            $this->merge(['slug' => Str::slug($this->name)]);
+        // The address changes only when it is sent (links lead to it): an empty one is made from the name, a typed one cleaned.
+        $category = ShopCategory::find($this->route('id'));
+        if ($category && $this->has('slug') && ! $this->filled('slug')) {
+            $name = $this->input('name', $category->name);
+            $this->merge(['slug' => is_string($name) ? ShopCategory::uniqueSlug($name, $category->id) : null]);
+        } elseif ($category && is_string($this->input('slug')) && $this->input('slug') !== $category->slug) {
+            $this->merge(['slug' => Str::slug($this->input('slug'))]);
         }
+    }
+
+    /**
+     * @description Level the category will be on.
+     * @return int|null Its parent, null = the first level.
+     */
+    private function level(): ?int
+    {
+        $parent = $this->has('parent_id') ? $this->input('parent_id') : ShopCategory::whereKey($this->route('id'))->value('parent_id');
+
+        return is_numeric($parent) ? (int) $parent : null;
     }
 
     /**
@@ -50,30 +66,22 @@ class UpdateShopCategoryRequest extends FormRequest
         $id = $this->route('id');
 
         return [
-            'name' => 'sometimes|required|string|max:150',
-            'slug' => [
-                'sometimes',
-                'required',
-                'string',
-                'max:150',
-                Rule::unique('shop_categories')->where(function ($query) {
-                    $parentId = $this->has('parent_id')
-                        ? $this->parent_id
-                        : ShopCategory::where('id', $this->route('id'))->value('parent_id');
-
-                    return $query->where('parent_id', $parentId);
-                })->ignore($id),
-            ],
-            'description' => 'nullable|string',
+            // One name once on a level, one address once in the whole e-shop.
+            'name' => ['sometimes', 'required', 'string', 'max:150', Rule::unique('shop_categories')->where(fn ($q) => $q->where('parent_id', $this->level()))->ignore($id)],
+            'slug' => ['sometimes', 'required', 'string', 'max:150', Rule::unique('shop_categories')->ignore($id)],
+            'description' => 'nullable|string|max:2000',
+            // Texts in the other languages of the e-shop.
+            ...ShopCategory::translationRules(),
             'parent_id' => ['nullable', 'integer', 'exists:shop_categories,id', Rule::notIn([(int) $id]),
                 function (string $attribute, mixed $value, \Closure $fail) use ($id) {
                     if ($value !== null && self::isDescendantOf((int) $value, (int) $id)) {
                         $fail('A category cannot be moved under its own subcategory.');
                     }
                 }],
-            'image_path' => 'nullable|string|max:255',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
+            // Place on the level: behind this category, null = the first one.
+            'after_id' => ['sometimes', 'nullable', 'integer', Rule::notIn([(int) $id]), Rule::exists('shop_categories', 'id')->where(fn ($q) => $q->where('parent_id', $this->level()))],
         ];
     }
 

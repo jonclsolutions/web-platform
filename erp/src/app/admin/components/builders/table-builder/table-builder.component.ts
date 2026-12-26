@@ -204,6 +204,15 @@ export class TableBuilderComponent implements OnDestroy, OnChanges {
   @Output() customerOrdersOpened = new EventEmitter<any>();
   /** Row action 'anonymize' (GDPR erasure that keeps the orders, shop customers - finding #22). */
   @Output() anonymizeRequested = new EventEmitter<any>();
+  /** Row action 'export_personal_data' (GDPR access request). */
+  @Output() personalDataExportRequested = new EventEmitter<any>();
+  /** Row action 'merge' (more records of one person or thing). */
+  @Output() mergeRequested = new EventEmitter<any>();
+
+  /** Further actions of the bulk menu, e.g. a change of the state (the page does them and refreshes the list). */
+  @Input() bulkActions: { action: string; label: string }[] = [];
+  /** An action of `bulkActions` was chosen for the selected rows. */
+  @Output() bulkActionTriggered = new EventEmitter<{ action: string; ids: any[] }>();
 
   @Output() refreshRequested = new EventEmitter<void>();
   /** A row was opened (`openOnRowClick`) - the page opens the record popup. */
@@ -452,7 +461,8 @@ get importEnumHints(): ImportEnumHint[] {
           ? this.i18n.getValue('shared.yes')
           : this.i18n.getValue('shared.no');
       case 'image':
-        return value ? `${this.uploadsBaseUrl}${value}` : '';
+        // A whole address of the API stays as it is.
+        return value ? (/^https?:/.test(value) ? value : `${this.uploadsBaseUrl}${value}`) : '';
       case 'avatar':
         return value || null;
       case 'author':
@@ -613,6 +623,8 @@ get importEnumHints(): ImportEnumHint[] {
           case 'custom_prod_img': this.openImagesModal.emit(item); break;
           case 'customer_orders': this.customerOrdersOpened.emit(item); break;
           case 'anonymize': this.anonymizeRequested.emit(item); break;
+          case 'export_personal_data': this.personalDataExportRequested.emit(item); break;
+          case 'merge': this.mergeRequested.emit(item); break;
           default: console.warn('Unknown action type:', buttonAction);
         }
         this.cd.markForCheck();
@@ -785,6 +797,17 @@ get importEnumHints(): ImportEnumHint[] {
       this.bulkDeleting = false;
       this.cd.markForCheck();
     }
+  }
+
+  /**
+   * @description Hands an action of the page over with the selected rows; the selection stays until the list is loaded again.
+   * @param action One of `bulkActions`.
+   */
+  onBulkActionClick(action: string): void {
+    if (this.selectedIds.size === 0) return;
+    this.showBulkMenu = false;
+    this.bulkActionTriggered.emit({ action, ids: [...this.selectedIds] });
+    this.cd.markForCheck();
   }
 
   onBulkExportClick(): void {

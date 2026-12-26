@@ -52,19 +52,21 @@
               [tableCaption]="currentMode === 'pending_tasks' ? t('table_caption_pending_tasks') : t('table_caption_all_orders')"
               [apiEndpoint]="apiEndpoint"
               (itemDeleted)="refreshData()"
+              [bulkActions]="bulkActions"
+              (bulkActionTriggered)="openBulk($event)"
               (createFormOpened)="handleCreateFormOpened()"
               (editFormOpened)="handleEditFormOpened($event)"
               (viewDetailsOpened)="handleViewDetails($event)">
             </app-table-builder>
           }
           @if (currentMode === 'trash') {
-            <app-trash-table-builder [footer]="tablePager"
+            <app-trash-table-builder [footer]="tablePager" deletePermission="shop-orders-delete" permanentDeletePermission="shop-delete-permanently"
               [data]="trashData"
               [columns]="trashOrderColumns"
               [tableCaption]="t('trash_table_caption')"
               [apiEndpoint]="apiEndpoint"
               (itemRestored)="refreshData()"
-              (itemPermanentlyDeleted)="refreshData()">
+              (itemDeletedPermanently)="refreshData()">
             </app-trash-table-builder>
           }
           <!-- Paging in the one-row footer of the table (and of the trash). -->
@@ -89,11 +91,17 @@
     <div class="detail-header-meta" modal-header-actions>
       <div class="detail-status-row">
         <span class="table-badge" [attr.data-tone]="statusTones[selectedOrderForDetail.status]">
-          {{ getStatusLabel(selectedOrderForDetail.status) }}
+          {{ selectedOrderForDetail.partly_sent ? t('status_partly_sent') : getStatusLabel(selectedOrderForDetail.status) }}
         </span>
-        <span class="table-badge" [attr.data-tone]="paymentTones[selectedOrderForDetail.payment_status]">
-          {{ getPaymentStatusLabel(selectedOrderForDetail.payment_status) }}
+        <span class="table-badge" [attr.data-tone]="paymentTones[selectedOrderForDetail.pays_on_handover ? 'cod' : selectedOrderForDetail.payment_status]">
+          {{ selectedOrderForDetail.pays_on_handover ? t('payment_on_handover') : getPaymentStatusLabel(selectedOrderForDetail.payment_status) }}
         </span>
+        @if (selectedOrderForDetail.amount_due; as due) {
+          <span class="table-badge" data-tone="warning">{{ t(due > 0 ? 'payment_due_more' : 'payment_due_less') }}</span>
+        }
+        @if (selectedOrderForDetail.withdrawal_open) {
+          <span class="table-badge" data-tone="danger">{{ t('badge_withdrawn') }}</span>
+        }
         @if (selectedOrderForDetail.coupon) {
           <span class="table-badge">{{ selectedOrderForDetail.coupon.code }}</span>
         }
@@ -125,7 +133,7 @@
               [class.timeline-step-done]="isStatusReached(selectedOrderForDetail.status, step.key)"
               [class.timeline-step-current]="selectedOrderForDetail.status === step.key">
               <div class="timeline-dot"></div>
-              <span class="timeline-label">{{ getStatusLabel(step.key) }}</span>
+              <span class="timeline-label">{{ timelineLabel(step.key, selectedOrderForDetail) }}</span>
             </div>
             @if (step.key !== 'delivered') {
               <div class="timeline-connector"
@@ -135,6 +143,17 @@
           }
         }
       </div>
+
+      @if (canUpdate && stepsOf(selectedOrderForDetail).length) {
+        <!-- What can be done with the order now; the main step first by its look. -->
+        <div class="order-steps" role="group" [attr.aria-label]="t('steps_title')">
+          @for (item of stepsOf(selectedOrderForDetail); track item) {
+            <button type="button" class="am-btn" [class.am-btn--primary]="item === mainStep(selectedOrderForDetail)"
+                    [class.am-btn--secondary]="item !== mainStep(selectedOrderForDetail)" [class.order-step-cancel]="item === 'cancel'"
+                    (click)="openStep(item)">{{ stepLabel(item, selectedOrderForDetail) }}</button>
+          }
+        </div>
+      }
 
       <div class="detail-modal-body">
 
@@ -210,6 +229,16 @@
                   <span class="dir-label">{{ t('label_shipping_method') }}</span>
                   <span class="dir-value">{{ selectedOrderForDetail.shipping_method?.name || '—' }}</span>
                 </div>
+                @if (selectedOrderForDetail.tracking_number) {
+                  <div class="detail-info-row">
+                    <span class="dir-label">{{ t('label_tracking_number') }}</span>
+                    <span class="dir-value dir-value-mono">
+                      @if (selectedOrderForDetail.tracking_url) {
+                        <a [href]="selectedOrderForDetail.tracking_url" target="_blank" rel="noopener noreferrer">{{ selectedOrderForDetail.tracking_number }}</a>
+                      } @else { {{ selectedOrderForDetail.tracking_number }} }
+                    </span>
+                  </div>
+                }
                 @if (selectedOrderForDetail.shipping_amount > 0) {
                   <div class="detail-info-row">
                     <span class="dir-label">{{ t('label_shipping_price') }}</span>
@@ -248,11 +277,18 @@
             </div>
             <div class="detail-card-body">
               <div class="detail-address-block">
-                <div class="detail-address-line detail-address-main">{{ selectedOrderForDetail.shipping_address }}</div>
-                <div class="detail-address-line">{{ selectedOrderForDetail.shipping_postal_code }} {{ selectedOrderForDetail.shipping_city }}</div>
-                <div class="detail-address-line detail-address-country">{{ countryLabel(selectedOrderForDetail.shipping_country) }}</div>
+                @if (selectedOrderForDetail.shipping_address) {
+                  <div class="detail-address-line detail-address-main">{{ selectedOrderForDetail.shipping_address }}</div>
+                  <div class="detail-address-line">{{ selectedOrderForDetail.shipping_postal_code }} {{ selectedOrderForDetail.shipping_city }}</div>
+                  <div class="detail-address-line detail-address-country">{{ countryLabel(selectedOrderForDetail.shipping_country) }}</div>
+                } @else {
+                  <div class="detail-address-line">{{ t('address_none') }}</div>
+                }
                 @if (selectedOrderForDetail.pickup_point) {
                   <div class="detail-address-line"><strong>{{ t('label_pickup_point') }}:</strong> {{ selectedOrderForDetail.pickup_point }}</div>
+                }
+                @if (selectedOrderForDetail.billing_address) {
+                  <div class="detail-address-line"><strong>{{ t('billing_title') }}:</strong> {{ selectedOrderForDetail.billing_address }}, {{ selectedOrderForDetail.billing_postal_code }} {{ selectedOrderForDetail.billing_city }}, {{ countryLabel(selectedOrderForDetail.billing_country) }}</div>
                 }
               </div>
             </div>
@@ -277,6 +313,10 @@
                   <span class="dir-label">{{ t('label_updated_at') }}</span>
                   <span class="dir-value">{{ selectedOrderForDetail.updated_at | adminDate:'datetime_seconds' }}</span>
                 </div>
+                <div class="detail-info-row">
+                  <span class="dir-label">{{ t('label_language') }}</span>
+                  <span class="dir-value">{{ languageName(selectedOrderForDetail.lang) }}</span>
+                </div>
                 <!-- Consent with the terms and conditions (U-04): time + the accepted wording (fingerprint in the tooltip). -->
                 <div class="detail-info-row">
                   <span class="dir-label">{{ t('label_terms_consent') }}</span>
@@ -291,11 +331,50 @@
                     <span class="dir-value detail-empty">{{ t('terms_consent_not_stored') }}</span>
                   }
                 </div>
+                @if (selectedOrderForDetail.complaints?.length) {
+                  <div class="detail-info-row">
+                    <span class="dir-label">{{ t('label_complaints') }}</span>
+                    <span class="dir-value"><a routerLink="/admin/shop/complaints">{{ complaintNumbers(selectedOrderForDetail) }}</a></span>
+                  </div>
+                }
                 @if (selectedOrderForDetail.withdrawal_at) {
                   <div class="detail-info-row">
                     <span class="dir-label">{{ t('label_withdrawal_at') }}</span>
                     <span class="dir-value">{{ selectedOrderForDetail.withdrawal_at | adminDate:'datetime_seconds' }}</span>
                   </div>
+                }
+                <!-- Online payments: the state at the gateway, a payment that cannot be settled says why. -->
+                @for (payment of selectedOrderForDetail.payments; track payment.id) {
+                  <div class="detail-info-row">
+                    <span class="dir-label">{{ t('label_online_payment') }}</span>
+                    <span class="dir-value">
+                      <span class="table-badge" [attr.data-tone]="payment.problem ? 'danger' : onlinePaymentTones[payment.status]">{{ t('online_payment_' + payment.status) }}</span>
+                      {{ formatCurrency(payment.amount) }}, {{ payment.paid_at ?? payment.created_at | adminDate:'datetime' }}
+                      @if (payment.is_test) { ({{ t('online_payment_test') }}) }
+                      @if (payment.gateway_url) { <a [href]="payment.gateway_url" target="_blank" rel="noopener noreferrer">{{ t('online_payment_link') }}</a> }
+                    </span>
+                  </div>
+                  @for (refund of payment.refunds; track refund.id) {
+                    <div class="detail-info-row">
+                      <span class="dir-label">{{ t('label_online_refund') }}</span>
+                      <span class="dir-value">
+                        @if (refund.status !== 'succeeded') { <span class="table-badge" [attr.data-tone]="refund.status === 'failed' ? 'danger' : 'info'">{{ t('online_refund_' + refund.status) }}</span> }
+                        {{ formatCurrency(refund.amount) }}, {{ refund.created_at | adminDate:'datetime' }}@if (refund.created_by) {, {{ refund.created_by }}}@if (refund.note) {: {{ refund.note }}}
+                      </span>
+                    </div>
+                  }
+                  @if (canRefund && payment.refundable > 0) {
+                    <div class="detail-info-row">
+                      <span class="dir-label"></span>
+                      <span class="dir-value"><button type="button" class="am-btn am-btn--secondary" (click)="openRefund(payment)">{{ t('refund_button') }}</button></span>
+                    </div>
+                  }
+                  @if (payment.problem) {
+                    <div class="detail-info-row detail-info-row-note">
+                      <span class="dir-label">{{ t('label_online_payment_problem') }}</span>
+                      <span class="dir-value dir-value-note">{{ t('online_payment_problem_' + payment.problem) }}</span>
+                    </div>
+                  }
                 }
                 @if (selectedOrderForDetail.payment_reminder_sent_at) {
                   <div class="detail-info-row">
@@ -314,9 +393,27 @@
                     </span>
                   </div>
                 }
+                @if (selectedOrderForDetail.canceled_by_buyer_at) {
+                  <div class="detail-info-row">
+                    <span class="dir-label">{{ t('label_canceled_by_buyer') }}</span>
+                    <span class="dir-value">{{ selectedOrderForDetail.canceled_by_buyer_at | adminDate:'datetime_seconds' }}</span>
+                  </div>
+                }
+                @if (selectedOrderForDetail.cancel_reason) {
+                  <div class="detail-info-row detail-info-row-note">
+                    <span class="dir-label">{{ t('label_cancel_reason') }}</span>
+                    <span class="dir-value dir-value-note">{{ selectedOrderForDetail.cancel_reason }}</span>
+                  </div>
+                }
+                @if (selectedOrderForDetail.customer_note) {
+                  <div class="detail-info-row detail-info-row-note">
+                    <span class="dir-label">{{ t('label_customer_note') }}</span>
+                    <span class="dir-value dir-value-note">{{ selectedOrderForDetail.customer_note }}</span>
+                  </div>
+                }
                 @if (selectedOrderForDetail.notes) {
                   <div class="detail-info-row detail-info-row-note">
-                    <span class="dir-label">{{ t('label_notes') }}</span>
+                    <span class="dir-label">{{ t('label_internal_notes') }}</span>
                     <span class="dir-value dir-value-note">{{ selectedOrderForDetail.notes }}</span>
                   </div>
                 }
@@ -325,12 +422,41 @@
           </div>
         </div>
 
+        @if (selectedOrderForDetail.shipments?.length) {
+          <div class="detail-card detail-card-full">
+            <div class="detail-card-header">
+              <app-admin-icon class="detail-card-icon" name="truck" [size]="15" />
+              <span class="detail-card-title">{{ t('parcels_card_title') }}</span>
+              <span class="detail-card-count">{{ selectedOrderForDetail.shipments!.length }}</span>
+            </div>
+            <ul class="order-parcels">
+              @for (parcel of selectedOrderForDetail.shipments; track parcel.id) {
+                <li>
+                  <span class="order-parcel-sent">{{ parcel.sent_at | adminDate:'datetime' }}</span>
+                  <span class="order-parcel-goods">{{ parcelGoods(selectedOrderForDetail, parcel) }}</span>
+                  <span class="dir-value-mono">
+                    @if (parcel.tracking_url) {
+                      <a class="dir-value-link" [href]="parcel.tracking_url" target="_blank" rel="noopener noreferrer">{{ parcel.tracking_number }}</a>
+                    } @else { {{ parcel.tracking_number || t('parcel_no_number') }} }
+                  </span>
+                  @if (canUpdate) {
+                    <button type="button" class="am-btn am-btn--secondary" [attr.aria-label]="t('parcel_edit') + ': ' + parcelGoods(selectedOrderForDetail, parcel)" (click)="editedParcel = parcel">{{ t('parcel_edit') }}</button>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
         @if (getVisibleItems(selectedOrderForDetail).length > 0) {
           <div class="detail-card detail-card-full">
             <div class="detail-card-header">
               <app-admin-icon class="detail-card-icon" name="box" [size]="15" />
               <span class="detail-card-title">{{ t('items_card_title') }}</span>
               <span class="detail-card-count">{{ getVisibleItems(selectedOrderForDetail).length }}</span>
+              @if (selectedOrderForDetail.id && selectedOrderForDetail.status !== 'canceled') {
+                <button type="button" class="am-btn am-btn--secondary items-slip" (click)="printSlip(selectedOrderForDetail)">{{ t('pack_btn_slip') }}</button>
+              }
             </div>
             <div class="detail-items-table">
               <div class="detail-items-head">
@@ -347,10 +473,19 @@
                     @if (item.variant_name) {
                       <span class="di-variant-name">{{ item.variant_name }}</span>
                     }
+                    @if (item.buyer_product_name || item.buyer_variant_name) {
+                      <span class="di-variant-name">{{ t('item_buyer_name').replace('{name}', buyerNameOf(item)) }}</span>
+                    }
+                    @if (selectedOrderForDetail.partly_sent) {
+                      <span class="di-variant-name">{{ t('parcel_line_info').replace('{sent}', '' + sentPieces(selectedOrderForDetail, item)).replace('{pieces}', '' + item.quantity) }}</span>
+                    }
+                    @if (selectedOrderForDetail.status !== 'canceled' && (item.restocked_quantity || item.discarded_quantity)) {
+                      <span class="di-variant-name">{{ t('return_line_info').replace('{restocked}', '' + (item.restocked_quantity ?? 0)).replace('{discarded}', '' + (item.discarded_quantity ?? 0)) }}</span>
+                    }
                   </span>
                   <span class="di-qty">{{ item.quantity }}</span>
                   <span class="di-unit">{{ formatCurrency(item.unit_price) }}</span>
-                  <span class="di-vat">{{ item.vat_rate ?? 21 }} %</span>
+                  <span class="di-vat">{{ item.vat_rate }} %</span>
                   <span class="di-total">{{ formatCurrency(item.total_price) }}</span>
                 </div>
               }
@@ -371,6 +506,12 @@
                 <div class="das-row">
                   <span class="das-label">{{ t('summary_payment_fee') }}</span>
                   <span class="das-value">{{ formatCurrency(selectedOrderForDetail.payment_fee) }}</span>
+                </div>
+              }
+              @if (selectedOrderForDetail.rounding_amount) {
+                <div class="das-row">
+                  <span class="das-label">{{ t('summary_rounding') }}</span>
+                  <span class="das-value">{{ formatCurrency(selectedOrderForDetail.rounding_amount) }}</span>
                 </div>
               }
               @if (selectedOrderForDetail.vat_country && selectedOrderForDetail.vat_country !== 'CZ') {
@@ -399,6 +540,24 @@
                 <span class="das-label">{{ t('detail_final_amount_label_upper') }}</span>
                 <span class="das-value">{{ formatCurrency(selectedOrderForDetail.final_amount) }}</span>
               </div>
+              @if (selectedOrderForDetail.paid_amount !== null && selectedOrderForDetail.paid_amount !== undefined && (selectedOrderForDetail.amount_due || selectedOrderForDetail.refunded_amount)) {
+                <div class="das-row">
+                  <span class="das-label">{{ t('summary_paid') }}</span>
+                  <span class="das-value">{{ formatCurrency(selectedOrderForDetail.paid_amount) }}</span>
+                </div>
+              }
+              @if (selectedOrderForDetail.refunded_amount) {
+                <div class="das-row">
+                  <span class="das-label">{{ t('summary_refunded') }}</span>
+                  <span class="das-value">−{{ formatCurrency(selectedOrderForDetail.refunded_amount) }}</span>
+                </div>
+              }
+              @if (selectedOrderForDetail.amount_due; as due) {
+                <div class="das-row das-row-due">
+                  <span class="das-label">{{ t(due > 0 ? 'summary_due_more' : 'summary_due_less') }}</span>
+                  <span class="das-value">{{ formatCurrency(due > 0 ? due : -due) }}</span>
+                </div>
+              }
             </div>
           </div>
         }
@@ -412,14 +571,22 @@
       @if (recordItem) {
         <app-record-actions [actions]="recordActions" (action)="onRecordAction($event)" />
       }
+      @if (canUpdate && offersComplaint(selectedOrderForDetail)) {
+        <button type="button" class="am-btn am-btn--secondary" (click)="complaintOrder = selectedOrderForDetail">{{ t('btn_new_complaint') }}</button>
+      }
+      @if (canReceiveReturn(selectedOrderForDetail)) {
+        <button type="button" class="am-btn am-btn--secondary" *appHasPermission="'shop-orders-update'" (click)="openReturn(selectedOrderForDetail)">{{ t('return_open') }}</button>
+      }
       <button type="button" class="am-btn am-btn--secondary" (click)="closeDetailsModal()">{{ i18n.getValue('shared.close') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="openEditOrderForm(selectedOrderForDetail)">{{ t('btn_edit_label') }}</button>
+      @if (canUpdate) {
+        <button type="button" class="am-btn am-btn--secondary" (click)="openEditOrderForm(selectedOrderForDetail)">{{ t('btn_edit_label') }}</button>
+      }
     </ng-container>
   </app-admin-modal>
 }
 
 @if (showOrderForm && editingOrder) {
-  <app-admin-modal size="xl" [heading]="editingOrder.id ? t('form_title_edit') : t('form_title_new')" (dismissed)="closeOrderForm()">
+  <app-admin-modal size="xl" [heading]="editingOrder.id ? t('form_title_edit') : t('form_title_new')" (dismissed)="askCloseOrderForm()">
     <form class="order-form">
       <!-- The order opens in this form - whoever edits it has to know that the buyer withdrew. -->
       @if (editingOrder.withdrawal_at) {
@@ -433,8 +600,8 @@
 
         <div class="form-row-3">
           <div class="form-group">
-            <label>{{ t('label_email_required') }}</label>
-            <input
+            <label for="order-email">{{ t('label_email_required') }}</label>
+            <input id="order-email"
               type="email"
               [(ngModel)]="editingOrder.email"
               name="email"
@@ -442,8 +609,8 @@
               required>
           </div>
           <div class="form-group">
-            <label>{{ t('label_phone_required') }}</label>
-            <input
+            <label for="order-phone">{{ t('label_phone_required') }}</label>
+            <input id="order-phone"
               type="tel"
               [(ngModel)]="editingOrder.phone"
               name="phone"
@@ -451,27 +618,27 @@
               required>
           </div>
           <div class="form-group">
-            <label>{{ t('label_company_optional') }}</label>
-            <input
+            <label for="order-company">{{ t('label_company_optional') }}</label>
+            <input id="order-company"
               type="text"
               [(ngModel)]="editingOrder.company"
               name="company"
               [placeholder]="t('placeholder_optional')">
           </div>
           <div class="form-group">
-            <label>{{ t('label_ico') }}</label>
-            <input type="text" [(ngModel)]="editingOrder.ico" name="ico" maxlength="24" [placeholder]="t('placeholder_optional')">
+            <label for="order-ico">{{ t('label_ico') }}</label>
+            <input id="order-ico" type="text" [(ngModel)]="editingOrder.ico" name="ico" maxlength="24" [placeholder]="t('placeholder_optional')">
           </div>
           <div class="form-group">
-            <label>{{ t('label_dic') }}</label>
-            <input type="text" [(ngModel)]="editingOrder.dic" name="dic" maxlength="24" [placeholder]="t('placeholder_optional')">
+            <label for="order-dic">{{ t('label_dic') }}</label>
+            <input id="order-dic" type="text" [(ngModel)]="editingOrder.dic" name="dic" maxlength="24" [placeholder]="t('placeholder_optional')">
           </div>
         </div>
 
         <div class="form-row-2">
           <div class="form-group">
-            <label>{{ t('label_first_name_required') }}</label>
-            <input
+            <label for="order-first-name">{{ t('label_first_name_required') }}</label>
+            <input id="order-first-name"
               type="text"
               [(ngModel)]="editingOrder.first_name"
               name="first_name"
@@ -479,8 +646,8 @@
               required>
           </div>
           <div class="form-group">
-            <label>{{ t('label_last_name_required') }}</label>
-            <input
+            <label for="order-last-name">{{ t('label_last_name_required') }}</label>
+            <input id="order-last-name"
               type="text"
               [(ngModel)]="editingOrder.last_name"
               name="last_name"
@@ -493,19 +660,19 @@
 
         <div class="form-row-2">
           <div class="form-group">
-            <label>{{ t('label_payment_method_required') }}</label>
-            <select [(ngModel)]="editingOrder.payment_method_id" name="payment_method_id" required (change)="recalculateTotals()">
+            <label for="order-payment-method-id">{{ t('label_payment_method_required') }}</label>
+            <select id="order-payment-method-id" [(ngModel)]="editingOrder.payment_method_id" name="payment_method_id" required (change)="recalculateTotals()">
               <option [value]="0">{{ t('select_placeholder') }}</option>
-              @for (pm of paymentMethods; track pm) {
+              @for (pm of offeredPayments; track pm.id) {
                 <option [value]="pm.id">{{ pm.name }}</option>
               }
             </select>
           </div>
           <div class="form-group">
-            <label>{{ t('label_shipping_method_required') }}</label>
-            <select [(ngModel)]="editingOrder.shipping_method_id" name="shipping_method_id" required (change)="recalculateTotals()">
-              <option value="">{{ t('select_placeholder') }}</option>
-              @for (sm of shippingMethods; track sm) {
+            <label for="order-shipping-method-id">{{ t('label_shipping_method_required') }}</label>
+            <select id="order-shipping-method-id" [(ngModel)]="editingOrder.shipping_method_id" name="shipping_method_id" required (change)="recalculateTotals()">
+              <option [value]="0">{{ t('select_placeholder') }}</option>
+              @for (sm of offeredShippings; track sm.id) {
                 <option [value]="sm.id">{{ sm.name }} ({{ moneyOf(sm.base_price, sm.currency_prices, 'base_price') }})</option>
               }
             </select>
@@ -514,15 +681,15 @@
 
         <div class="form-row-2">
           <div class="form-group">
-            <label>{{ t('label_coupon') }}</label>
-            <select [(ngModel)]="editingOrder.coupon_id"
+            <label for="order-coupon-id">{{ t('label_coupon') }}</label>
+            <select id="order-coupon-id" [(ngModel)]="editingOrder.coupon_id"
               name="coupon_id"
               (change)="recalculateTotals()"
               [ngClass]="getCouponValidationClass()"
               [disabled]="!!editingOrder.id"
               class="form-control"
               [class.disabled-coupon]="editingOrder.id">
-              <option value="">{{ t('select_no_coupon') }}</option>
+              <option [ngValue]="null">{{ t('select_no_coupon') }}</option>
               @for (coup of coupons; track coup) {
                 <option [value]="coup.id">{{ coup.code }} ({{ getCouponDisplayValue(coup) }})</option>
               }
@@ -547,52 +714,107 @@
             }
           </div>
         </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="order-lang">{{ t('label_language') }}</label>
+            <select id="order-lang" [(ngModel)]="editingOrder.lang" name="lang" aria-describedby="order-lang-hint">
+              @if (!editingOrder.id) { <option value="">{{ t('language_of_customer') }}</option> }
+              @for (language of offeredLanguages; track language.code) { <option [value]="language.code">{{ language.name }}</option> }
+            </select>
+            <p id="order-lang-hint" class="text-muted small mt-1">{{ t('language_hint') }}</p>
+          </div>
+        </div>
       </fieldset>
       <fieldset>
         <legend>{{ t('legend_order_statuses') }}</legend>
         <div class="form-row-2">
           <div class="form-group">
-            <label>{{ t('label_order_status_required') }}</label>
-            <select [(ngModel)]="editingOrder.status" name="status" required>
+            <label for="order-status">{{ t('label_order_status_required') }}</label>
+            <select id="order-status" [(ngModel)]="editingOrder.status" name="status" required>
               @for (opt of statusOptions; track opt) {
                 <option [value]="opt.value">{{ opt.label }}</option>
               }
             </select>
           </div>
           <div class="form-group">
-            <label>{{ t('label_payment_status_required') }}</label>
-            <select [(ngModel)]="editingOrder.payment_status" name="payment_status" required>
-              @for (opt of paymentStatusOptions; track opt) {
+            <label for="order-payment-status">{{ t('label_payment_status_required') }}</label>
+            <select id="order-payment-status" [(ngModel)]="editingOrder.payment_status" name="payment_status" required>
+              @for (opt of paymentChoices; track opt.value) {
                 <option [value]="opt.value">{{ opt.label }}</option>
               }
             </select>
           </div>
         </div>
+        @if (editingOrder.id) {
+          <p class="unpaid-hint">{{ t('form_status_hint') }}</p>
+        }
+        @if (needsReturn) {
+          <p class="unpaid-hint" role="status">{{ t('return_needed_hint') }}</p>
+        }
       </fieldset>
       <fieldset>
         <legend>{{ t('legend_shipping_address') }}</legend>
+        @if (!needsAddress()) {
+          <p class="unpaid-hint">{{ t('address_optional_hint') }}</p>
+        }
         <div class="form-group">
-          <label>{{ t('label_street_required') }}</label>
-          <input type="text" [(ngModel)]="editingOrder.shipping_address" name="shipping_address" required>
+          <label for="order-shipping-address">{{ t('label_street_required') }}</label>
+          <input id="order-shipping-address" type="text" [(ngModel)]="editingOrder.shipping_address" name="shipping_address" [required]="needsAddress()">
         </div>
         <div class="form-row-2">
           <div class="form-group">
-            <label>{{ t('label_city_required') }}</label>
-            <input type="text" [(ngModel)]="editingOrder.shipping_city" name="shipping_city" required>
+            <label for="order-shipping-city">{{ t('label_city_required') }}</label>
+            <input id="order-shipping-city" type="text" [(ngModel)]="editingOrder.shipping_city" name="shipping_city" [required]="needsAddress()">
           </div>
           <div class="form-group">
-            <label>{{ t('label_postal_code_required') }}</label>
-            <input type="text" [(ngModel)]="editingOrder.shipping_postal_code" name="shipping_postal_code" required>
+            <label for="order-shipping-postal-code">{{ t('label_postal_code_required') }}</label>
+            <input id="order-shipping-postal-code" type="text" [(ngModel)]="editingOrder.shipping_postal_code" name="shipping_postal_code" [required]="needsAddress()">
           </div>
         </div>
         <div class="form-group">
-          <label>{{ t('label_country_required') }}</label>
-          <select [(ngModel)]="editingOrder.shipping_country" name="shipping_country" required (change)="recalculateTotals()">
+          <label for="order-shipping-country">{{ t('label_country_required') }}</label>
+          <select id="order-shipping-country" [(ngModel)]="editingOrder.shipping_country" name="shipping_country" required (change)="recalculateTotals()">
             @for (country of countryChoices(editingOrder.shipping_country); track country.code) {
               <option [value]="country.code">{{ country.name }}</option>
             }
           </select>
         </div>
+        <label class="send-confirmation">
+          <input type="checkbox" [(ngModel)]="billingDiffers" name="billing_differs" (change)="toggleBilling()">
+          {{ t('billing_differs') }}
+        </label>
+        @if (billingDiffers) {
+          <div class="form-group">
+            <label for="order-billing-address">{{ t('label_street_required') }}</label>
+            <input id="order-billing-address" type="text" [(ngModel)]="editingOrder.billing_address" name="billing_address" maxlength="255" required>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="order-billing-city">{{ t('label_city_required') }}</label>
+              <input id="order-billing-city" type="text" [(ngModel)]="editingOrder.billing_city" name="billing_city" maxlength="100" required>
+            </div>
+            <div class="form-group">
+              <label for="order-billing-postal-code">{{ t('label_postal_code_required') }}</label>
+              <input id="order-billing-postal-code" type="text" [(ngModel)]="editingOrder.billing_postal_code" name="billing_postal_code" maxlength="10" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="order-billing-country">{{ t('label_country_required') }}</label>
+            <select id="order-billing-country" [(ngModel)]="editingOrder.billing_country" name="billing_country" required>
+              @for (country of countryChoices(editingOrder.billing_country ?? ''); track country.code) {
+                <option [value]="country.code">{{ country.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        <!-- An order sent in more parts has the numbers at its parcels. -->
+        @if (!editingOrder.shipments?.length) {
+          <div class="form-group">
+            <label for="order-tracking">{{ t('label_tracking_number') }}</label>
+            <input id="order-tracking" type="text" [(ngModel)]="editingOrder.tracking_number" name="tracking_number" maxlength="100">
+          </div>
+        }
         @if (hasPickupPoint()) {
           <div class="form-group">
             <label for="order-pickup-point">{{ t('label_pickup_point') }}</label>
@@ -614,24 +836,18 @@
             <div class="item-form">
               <div class="form-row-3">
                 <div class="form-group">
-                  <label>{{ t('label_product_variant_required') }}</label>
+                  <label [for]="'order-goods-' + i">{{ t('label_product_variant_required') }}</label>
                   <!-- The product of a stored line cannot be changed (delete the line and add another). -->
-                  <select [ngModel]="itemKey(item)" (ngModelChange)="onItemSelected(item, $event)" [name]="'variant_' + i"
-                    [disabled]="!!item._delete || !!item.id">
-                    <option value="">{{ t('select_variant_placeholder') }}</option>
-                    @for (choice of choicesOf(item); track choice.key) {
-                      <option [value]="choice.key">{{ choice.label }}{{ choice.unpriced ? ' (' + t('no_price_in').replace('{currency}', orderCurrency) + ')' : '' }}</option>
-                    }
-                  </select>
+                  <app-goods-picker [fieldId]="'order-goods-' + i" [selected]="goodsOf(item)" [search]="searchGoods" [disabled]="!!item._delete || !!item.id" (picked)="onItemSelected(item, $event)" />
                 </div>
                 <div class="form-group">
-                  <label>{{ t('label_quantity_required') }}</label>
-                  <input type="number" [(ngModel)]="item.quantity" [name]="'qty_' + i"
+                  <label [for]="'order-item-quantity-' + i">{{ t('label_quantity_required') }}</label>
+                  <input [id]="'order-item-quantity-' + i" type="number" [(ngModel)]="item.quantity" [name]="'qty_' + i"
                     (change)="onItemQuantityChange(item)" min="1" [disabled]="!!item._delete">
                 </div>
                 <div class="form-group">
-                  <label>{{ t('label_unit_price_required') }}</label>
-                  <input type="number" [(ngModel)]="item.unit_price" [name]="'price_' + i"
+                  <label [for]="'order-item-unit-price-' + i">{{ t('label_unit_price_required') }}</label>
+                  <input [id]="'order-item-unit-price-' + i" type="number" [(ngModel)]="item.unit_price" [name]="'price_' + i"
                     (change)="onItemPriceChange(item)" min="0" step="0.01" [disabled]="!!item._delete">
                 </div>
               </div>
@@ -687,6 +903,12 @@
               <span>{{ formatCurrency(editingOrder.payment_fee) }}</span>
             </div>
           }
+          @if (editingOrder.rounding_amount) {
+            <div class="summary-row">
+              <label>{{ t('summary_rounding') }}:</label>
+              <span>{{ formatCurrency(editingOrder.rounding_amount) }}</span>
+            </div>
+          }
           <div class="summary-row">
             <label>{{ t('summary_without_vat') }}</label>
             <span>{{ formatCurrency(baseAmount()) }}</span>
@@ -705,26 +927,71 @@
       </fieldset>
       <fieldset>
         <legend>{{ t('legend_notes') }}</legend>
+        @if (editingOrder.customer_note) {
+          <p class="customer-note"><strong>{{ t('label_customer_note') }}:</strong> {{ editingOrder.customer_note }}</p>
+        }
         <div class="form-group">
-          <label>{{ t('label_internal_notes') }}</label>
-          <textarea [(ngModel)]="editingOrder.notes" name="notes" rows="3" [placeholder]="t('placeholder_notes')"></textarea>
+          <label for="order-notes">{{ t('label_internal_notes') }}</label>
+          <textarea id="order-notes" [(ngModel)]="editingOrder.notes" name="notes" rows="3" [placeholder]="t('placeholder_notes')"></textarea>
         </div>
+        @if (coversRefund) {
+          <label class="send-confirmation">
+            <input type="checkbox" name="count_refund" [(ngModel)]="countRefund">
+            {{ t('label_count_refund').replace('{amount}', formatCurrency(editingOrder.refund_beyond_price!)) }}
+          </label>
+        }
+        @if (editingOrder.id) {
+          <label class="send-confirmation">
+            <input type="checkbox" name="tells_customer" [(ngModel)]="tellsCustomer">
+            {{ t('label_send_updated') }}
+          </label>
+        } @else {
+          <label class="send-confirmation">
+            <input type="checkbox" name="send_confirmation" [(ngModel)]="sendConfirmation">
+            {{ t('label_send_confirmation') }}
+          </label>
+        }
       </fieldset>
     </form>
     <ng-container modal-footer>
       @if (recordItem && editingOrder.id) {
         <app-record-actions [actions]="recordActions" (action)="onRecordAction($event)" />
       }
-      <button type="button" class="am-btn am-btn--secondary" (click)="closeOrderForm()">{{ i18n.getValue('shared.cancel') }}</button>
+      @if (editedReturnable) {
+        <button type="button" class="am-btn am-btn--secondary" *appHasPermission="'shop-orders-update'" (click)="openReturn(editingOrder)">{{ t('return_open') }}</button>
+      }
+      <button type="button" class="am-btn am-btn--secondary" (click)="askCloseOrderForm()">{{ i18n.getValue('shared.cancel') }}</button>
       <button type="button" class="am-btn am-btn--primary" (click)="saveOrder()" [class.btn-warning]="editingOrder.coupon_id && !couponValidation.valid">
         {{ t('btn_save_order') }}
       </button>
     </ng-container>
   </app-admin-modal>
 }
+@if (packIds) {
+  <app-order-packing-modal [ids]="packIds" (closed)="packIds = null" />
+}
+@if (bulkIds) {
+  <app-order-bulk-step-modal [ids]="bulkIds" (closed)="bulkDone($event)" />
+}
+@if (complaintOrder) {
+  <app-complaint-form-modal [orderNumber]="complaintOrder.order_number ?? ''" (closed)="complaintDone($event)" />
+}
+@if (editedParcel && selectedOrderForDetail) {
+  <app-order-parcel-modal [order]="selectedOrderForDetail" [parcel]="editedParcel" (closed)="stepDone($event)"></app-order-parcel-modal>
+}
+
+@if (step && selectedOrderForDetail) {
+  <app-order-step-modal [order]="selectedOrderForDetail" [step]="step" (closed)="stepDone($event)" />
+}
+@if (refunding && selectedOrderForDetail) {
+  <app-order-refund-modal [offered]="refundAmount" [order]="selectedOrderForDetail" [payment]="refunding" (closed)="stepDone($event)" />
+}
+@if (returnOrderId) {
+  <app-order-return-modal [orderId]="returnOrderId" (closed)="closeReturn($event)" />
+}
 @if (showUnpaidModal) {
   <!-- Deadlines of the unpaid bank transfers (B-04): payment reminder / automatic cancellation. -->
-  <app-admin-modal size="sm" [heading]="t('unpaid_modal_title')" [subheading]="t('unpaid_modal_subtitle')" [closeDisabled]="unpaidSaving" (dismissed)="closeUnpaidSettings()">
+  <app-admin-modal asksUnsaved #frame size="sm" [heading]="t('unpaid_modal_title')" [subheading]="t('unpaid_modal_subtitle')" [closeDisabled]="unpaidSaving" (dismissed)="closeUnpaidSettings()">
     <form id="unpaid-orders-form" class="unpaid-form" (ngSubmit)="saveUnpaidSettings()">
       <div class="form-group">
         <label for="unpaid-reminder-days">{{ t('unpaid_reminder_days_label') }}</label>
@@ -736,13 +1003,29 @@
         <input id="unpaid-cancel-days" type="number" min="0" max="60" step="1" name="unpaid_cancel_days"
                [(ngModel)]="unpaidDeadlines.unpaid_cancel_days">
       </div>
+      <div class="form-group">
+        <label for="unpaid-online-hours">{{ t('unpaid_online_hours_label') }}</label>
+        <input id="unpaid-online-hours" type="number" min="0" max="168" step="1" name="unpaid_online_hours"
+               [(ngModel)]="unpaidDeadlines.unpaid_online_hours">
+      </div>
+      <div class="form-group">
+        <label for="sent-unpaid-cod">{{ t('sent_unpaid_cod_label') }}</label>
+        <input id="sent-unpaid-cod" type="number" min="0" max="60" step="1" name="sent_unpaid_days_cod" aria-describedby="sent-unpaid-hint"
+               [(ngModel)]="unpaidDeadlines.sent_unpaid_days_cod">
+      </div>
+      <div class="form-group">
+        <label for="sent-unpaid-days">{{ t('sent_unpaid_label') }}</label>
+        <input id="sent-unpaid-days" type="number" min="0" max="60" step="1" name="sent_unpaid_days" aria-describedby="sent-unpaid-hint"
+               [(ngModel)]="unpaidDeadlines.sent_unpaid_days">
+      </div>
+      <p id="sent-unpaid-hint" class="unpaid-hint">{{ t('sent_unpaid_hint') }}</p>
       <p class="unpaid-hint">{{ t('unpaid_hint') }}</p>
       @if (unpaidDeadlinesError(); as error) {
         <p class="unpaid-error" role="alert">{{ error }}</p>
       }
     </form>
     <ng-container modal-footer>
-      <button type="button" class="am-btn am-btn--secondary" [disabled]="unpaidSaving" (click)="closeUnpaidSettings()">{{ i18n.getValue('shared.cancel') }}</button>
+      <button type="button" class="am-btn am-btn--secondary" [disabled]="unpaidSaving" (click)="frame.requestClose()">{{ i18n.getValue('shared.cancel') }}</button>
       <button type="submit" form="unpaid-orders-form" class="am-btn am-btn--primary" [disabled]="unpaidSaving || !!unpaidDeadlinesError()">{{ t('unpaid_save') }}</button>
     </ng-container>
   </app-admin-modal>
@@ -755,6 +1038,7 @@
   languagesEndpoint="languages/shop"
   [rows]="emailTemplateRows"
   [initialLang]="emailTemplateLang"
+  [limits]="emailTemplateLimits"
   (closed)="closeEmailTemplateEditor()" />
 }
 @if (showGraphBuilder) {

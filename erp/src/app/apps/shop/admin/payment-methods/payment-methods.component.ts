@@ -25,6 +25,8 @@ import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { gatherPrices, spreadPrices, withCurrencyDetails, withCurrencyFields } from '../shared/currency-prices';
 import { ShopCurrenciesService } from '../shared/shop-currencies.service';
+import { ShopLanguagesService } from '../shared/shop-languages.service';
+import { gatherTranslations, spreadTranslations, withTranslationFields } from '../shared/translations';
 
 /** Amounts of money that have a price in every currency. */
 const AMOUNTS = ['price'];
@@ -62,6 +64,10 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
   };
 
   graphColumns: GraphColumnOption[] = [];
+  /** Fields of all kinds of payments; the form shows those of the opened method. */
+  private allFields: Core.InputDefinition[] = [];
+  /** Rows of the opened method (the table exports all of them - detailsColumns). */
+  recordColumns: Core.ItemDetailsColumns[] = [];
 
   constructor(
     protected override dataHandler: Core.DataHandler,
@@ -71,10 +77,10 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
   ) {
     super(dataHandler, cd, genericTableService);
 
-    combineLatest([this.i18n.translations$, inject(ShopCurrenciesService).others$]).pipe(takeUntilDestroyed()).subscribe(([, currencies]) => {
+    combineLatest([this.i18n.translations$, inject(ShopCurrenciesService).others$, inject(ShopLanguagesService).others$]).pipe(takeUntilDestroyed()).subscribe(([, currencies, languages]) => {
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createPaymentButtons(this.i18n);
-      this.formFields = withCurrencyFields(Config.createPaymentFormFields(this.i18n), AMOUNTS, currencies);
+      this.formFields = this.allFields = withTranslationFields(withCurrencyFields(Config.createPaymentFormFields(this.i18n), AMOUNTS, currencies), ['name', 'description'], languages);
       this.columns = Config.createPaymentColumns(this.i18n);
       this.filterColumns = Config.createPaymentFilterColumns(this.i18n);
       this.detailsColumns = withCurrencyDetails(Config.createPaymentDetailsColumns(this.i18n), AMOUNTS, currencies);
@@ -126,9 +132,37 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
     this.watchRecordParam();
   }
 
-  /** @description Rows carry their prices in the other currencies as plain fields (form, details). */
+  /** @description Rows carry their prices in the other currencies as plain fields (form, details) and the state of the gateway as texts. */
   protected override mapListRow(row: any): any {
-    return spreadPrices(row, AMOUNTS, true);
+    const gateway = (row as Config.PaymentMethodRow).gateway;
+    return {
+      ...spreadTranslations(spreadPrices(row, AMOUNTS, true)),
+      provider_label: Config.providerLabel(this.i18n, row.provider),
+      ...(gateway ? {
+        gateway_mode: this.t(`gateway_mode_${gateway.mode ?? 'none'}`),
+        gateway_url: gateway.webhook_url,
+        gateway_messages: this.gatewayMessages(gateway),
+      } : {}),
+    };
+  }
+
+  /** @description Whether the messages of the gateway arrive - a payment is settled by them. */
+  private gatewayMessages(gateway: NonNullable<Config.PaymentMethodRow['gateway']>): string {
+    const { webhook_ok_at: ok, webhook_failed_at: failed } = gateway;
+    if (failed && (!ok || failed > ok)) return this.t('gateway_messages_wrong').replace('{time}', this.time(failed));
+    return ok ? this.t('gateway_messages_ok').replace('{time}', this.time(ok)) : this.t('gateway_messages_none');
+  }
+
+  /** @description A time in the language of the administration. */
+  private time(iso: string): string {
+    return new Date(iso).toLocaleString(this.i18n.getDateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  /** @description The form and the detail have only what belongs to the opened method. */
+  override handleEditFormOpened(item: any): void {
+    this.formFields = Config.paymentFieldsOf(this.allFields, item, this.i18n);
+    this.recordColumns = Config.paymentDetailsOf(this.detailsColumns, item);
+    super.handleEditFormOpened(item);
   }
 
   /** @description The loaded record as well. */
@@ -138,7 +172,7 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
 
   /** @description Saves the prices in the other currencies together with the record. */
   override updateData(id: number | undefined, data: any): Core.Observable<any> {
-    return super.updateData(id, gatherPrices(data, AMOUNTS, true));
+    return super.updateData(id, gatherTranslations(gatherPrices(data, AMOUNTS, true)));
   }
 
   override refreshData(): void { this.forceFullRefresh(this.filters); }
@@ -155,7 +189,7 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
     if (!formData.id) return;
 
     this.updateData(formData.id, formData)
-      .pipe(Core.finalize(() => { this.showCreateForm = false; this.cd.markForCheck(); }))
+      .pipe(this.closesFormWhenSaved())
       .subscribe({
         next: () => {
           this.alertDialogService.open(
@@ -165,11 +199,7 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
           );
           this.refreshData();
         },
-        error: (err: any) => this.alertDialogService.open(
-          this.i18n.getValue('shared.error'),
-          err.error?.message || this.t('update_failed_message'),
-          'danger'
-        )
+        error: () => undefined // told by the data handler, the form stays open
       });
   }
 
@@ -180,12 +210,8 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
   override handleViewDetails(item: any): void {
     if (!item.id) return;
     this.getItemDetails(item.id).subscribe({
-      next: (details) => { this.selectedItemForDetails = details; this.showDetails = true; this.cd.markForCheck(); },
-      error: (err: any) => this.alertDialogService.open(
-        this.i18n.getValue('shared.error'),
-        err.error?.message || this.t('load_details_failed_message'),
-        'danger'
-      )
+      next: (details) => { this.recordColumns = Config.paymentDetailsOf(this.detailsColumns, details); this.selectedItemForDetails = details; this.showDetails = true; this.cd.markForCheck(); },
+      error: () => undefined // told by the data handler
     });
   }
 

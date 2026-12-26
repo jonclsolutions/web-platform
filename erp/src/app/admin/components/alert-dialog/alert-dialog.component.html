@@ -13,6 +13,7 @@
       class="dialog-container"
       [ngClass]="getDialogClass(toast.type)"
       [class.leaving]="toast.leaving"
+      [attr.role]="toast.type === 'danger' || toast.type === 'warning' ? 'alert' : 'status'"
       (click)="ok(toast.id)">
       <div class="dialog-content">
         <h2 class="dialog-title">{{ toast.title || (toast.type | titlecase) }}</h2>

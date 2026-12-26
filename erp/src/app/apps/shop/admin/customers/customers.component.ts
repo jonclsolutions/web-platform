@@ -25,12 +25,13 @@ import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { AdminModalComponent } from '../../../../admin/components/admin-modal/admin-modal.component';
+import { CustomerMergeModalComponent } from './customer-merge-modal/customer-merge-modal.component';
 import { ORDER_STATUS_TONES, PAYMENT_STATUS_TONES, createPaymentStatusOptions, createStatusOptions } from '../orders/orders.config';
 
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [CommonModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent],
+  imports: [CommonModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, CustomerMergeModalComponent],
   templateUrl: './customers.component.html',
   styleUrls: ['../../../../admin/shared-styles/badge.css', './customers.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -144,6 +145,25 @@ export class CustomersComponent extends BaseDataComponent<any> implements Core.O
   }
 
 
+  /**
+   * @description Downloads everything the e-shop holds about the customer as a JSON file - for his request by the GDPR.
+   * @param item Customer row.
+   */
+  exportCustomerData(item: any): void {
+    if (!item?.id) return;
+    this.dataHandler.post<any>(`${this.apiEndpoint}/${item.id}/export-data`, {}).subscribe({
+      next: data => {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' }));
+        link.download = `customer-${item.id}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        this.alertDialogService.open(this.i18n.getValue('shared.success'), this.t('export_data_done'), 'success');
+      },
+      error: error => console.error('Error exporting the data of a customer:', error)
+    });
+  }
+
   /** Confirmation of the anonymisation. */
   private confirmDialog = inject(ConfirmDialogService);
 
@@ -151,25 +171,48 @@ export class CustomersComponent extends BaseDataComponent<any> implements Core.O
    * @description GDPR erasure of a customer that keeps the orders (open finding #22): asks
    *   first, then POST shop/customers/{id}/anonymize and reloads the table.
    * @param item Customer row.
+   * @param openOrders His unfinished orders - the question tells about them; the API asks again when one came meanwhile.
    * @returns Promise settled when the dialog / request finished.
    * @note A permanent delete of a customer with orders is refused by the API (409) - the
    *   orders are accounting documents; this action is the alternative.
    */
-  async anonymizeCustomer(item: any): Promise<void> {
+  async anonymizeCustomer(item: any, openOrders = item?.unfinished_orders ?? 0): Promise<void> {
     if (!item?.id) return;
     const confirmed = await this.confirmDialog.open(
       this.t('anonymize_confirm_title'),
-      this.t('anonymize_confirm_message').replace('{name}', item.full_name ?? item.email ?? String(item.id)),
+      this.t(openOrders ? 'anonymize_open_message' : 'anonymize_confirm_message').replace('{orders}', String(openOrders)).replace('{name}', item.full_name ?? item.email ?? String(item.id)),
       { confirm: this.t('btn_anonymize') }
     );
     if (!confirmed) return;
 
-    this.dataHandler.post<any>(`${this.apiEndpoint}/${item.id}/anonymize`, {}).subscribe({
+    this.dataHandler.postQuietly<any>(`${this.apiEndpoint}/${item.id}/anonymize`, openOrders ? { confirmed: true } : {}).subscribe({
       next: () => {
         this.alertDialogService.open(this.i18n.getValue('shared.success'), this.t('anonymize_done_message'), 'success');
+        // Its form still holds the erased data - saving it would bring them back.
+        this.closeRecordView();
         this.refreshData();
+      },
+      error: (error: Core.HttpErrorResponse) => {
+        if (error.error?.error_code === 'SHOP_CUSTOMER_OPEN_ORDERS') void this.anonymizeCustomer(item, error.error.orders);
+        else this.dataHandler.reportError(error);
       }
     });
+  }
+
+  /** Customer another record is merged into, null = the window is closed. */
+  mergeItem: any | null = null;
+
+  /**
+   * @description Closes the window of merging; after a merge the record closes and the list is loaded again.
+   * @param merged Whether records were merged.
+   */
+  onMergeClosed(merged: boolean): void {
+    this.mergeItem = null;
+    if (!merged) return;
+    this.alertDialogService.open(this.i18n.getValue('shared.success'), this.t('merge_done'), 'success');
+    // Its form still holds the data from before - saving it would take the merged ones away.
+    this.closeRecordView();
+    this.refreshData();
   }
 
   // =============================================

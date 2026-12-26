@@ -15,7 +15,10 @@ use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Http\Resources\ShopPaymentMethodResource;
 use App\Apps\Shop\Http\Requests\ShopPaymentMethod\UpdateShopPaymentMethodRequest;
+use App\Apps\Shop\Support\StripeClient;
+use App\Apps\Shop\Support\StripeException;
 use App\Traits\LogsActivity;
+use App\Traits\RefusesStaleEdit;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -31,7 +34,7 @@ use App\Support\Http\ListFilter;
  */
 class ShopPaymentMethodController extends Controller
 {
-    use LogsActivity, AppliesSafeSorting;
+    use LogsActivity, AppliesSafeSorting, RefusesStaleEdit;
 
     /**
      * @description Fields the payment methods may be filtered by with the conditions of the filter builder
@@ -102,24 +105,58 @@ class ShopPaymentMethodController extends Controller
     }
 
     /**
-     * Updates an existing payment method while protecting core fields.
+     * @description Checks new keys of the gateway before they are saved - with a wrong one every payment would fail.
+     * @param array{secret_key?: string, webhook_secret?: string} $keys New keys.
+     * @return array{0: string, 1: string}|null Code and message, null = fine.
+     */
+    private function refusedKeys(#[\SensitiveParameter] array $keys): ?array
+    {
+        if ((isset($keys['secret_key']) && preg_match('/^(sk|rk)_(test|live)_[A-Za-z0-9_]+$/', $keys['secret_key']) !== 1)
+            || (isset($keys['webhook_secret']) && preg_match('/^whsec_[A-Za-z0-9+\/=_-]+$/', $keys['webhook_secret']) !== 1)) {
+            return ['SHOP_STRIPE_KEY_FORM', 'The key of the gateway does not look right.'];
+        }
+        if (isset($keys['secret_key'])) {
+            try {
+                (new StripeClient($keys['secret_key']))->check();
+            } catch (StripeException $e) {
+                return $e->isAboutTheKey() ? ['SHOP_STRIPE_KEY_REFUSED', 'The gateway refused the key.'] : ['SHOP_STRIPE_UNREACHABLE', 'The gateway does not answer.'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Updates an existing payment method while protecting core fields. A method customers could not pay by is
+     * not switched on (ShopPaymentMethod::problem()): 422 with `error_code`.
      */
     public function update(UpdateShopPaymentMethodRequest $request, $id): JsonResponse
     {
         $method = ShopPaymentMethod::withTrashed()->findOrFail($id);
+        if ($stale = $this->staleEdit($request, $method)) {
+            return $stale;
+        }
 
         try {
             $validated = $request->validated();
 
             unset($validated['code']);
             unset($validated['provider']);
-            // The answers never contain the settings of the gateway, so a form cannot send them back:
-            // without them the stored ones stay.
-            if (($validated['config'] ?? null) === null) {
-                unset($validated['config']);
-            }
+            $keys = array_filter(['secret_key' => trim((string) ($validated['stripe_secret_key'] ?? '')), 'webhook_secret' => trim((string) ($validated['stripe_webhook_secret'] ?? ''))]);
+            unset($validated['stripe_secret_key'], $validated['stripe_webhook_secret']);
 
-            $method->update($validated);
+            $method->fill($validated);
+            if ($keys && $method->code === ShopPaymentMethod::STRIPE) {
+                if ($refused = $this->refusedKeys($keys)) {
+                    return response()->json(['message' => $refused[1], 'error_code' => $refused[0]], 422);
+                }
+                // The answers never contain the keys, so a form cannot send them back: an empty field keeps the stored one.
+                $method->config = array_merge($method->config ?? [], $keys);
+            }
+            if ($refused = $method->problem()) {
+                return response()->json(['message' => $refused[1], 'error_code' => $refused[0]], 422);
+            }
+            $method->save();
 
             $this->logAction($request, ShopLog::class, 'update', 'ShopPaymentMethod', "Updated payment method: {$method->name}", $method->id, 'ShopPaymentMethod');
 

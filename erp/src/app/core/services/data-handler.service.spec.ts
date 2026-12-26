@@ -31,6 +31,7 @@ const TEMPLATES: Record<string, string> = {
   'data-handler.cannot_delete_own_account': 'Cannot delete own account',
   'data-handler.forbidden_fallback': 'Forbidden',
   'data-handler.validation_error': 'Validation ({status}): {errors}',
+  'data-handler.form_refused': 'Not saved. {errors}',
   'data-handler.client_error_with_message': 'Client ({status}): {message}',
   'data-handler.client_error': 'Client error {status} {statusText}',
   'data-handler.server_error': 'Server ({status}): {statusText}',
@@ -54,7 +55,7 @@ describe('DataHandler', () => {
       providers: [
         provideHttpClient(), provideHttpClientTesting(),
         { provide: AlertDialogService, useValue: alert },
-        { provide: AdminLocalizationService, useValue: { getValue, getMergedSection: (section: string) => (section === 'data-handler' ? { codes: CODES } : {}) } }
+        { provide: AdminLocalizationService, useValue: { getValue, getMergedSection: (section: string) => (section === 'data-handler' ? { codes: CODES, rules: { unique: 'Used already' } } : {}) } }
       ]
     });
     service = TestBed.inject(DataHandler);
@@ -336,6 +337,17 @@ describe('DataHandler', () => {
     failWith({ status: 403 });
 
     expect(alert.open.calls.allArgs().map(a => a[1])).toEqual(['Cannot delete own account', 'No access', 'Forbidden']);
+  });
+
+  /**
+   * @description A refused form with the broken rules: the known one in the language of the administration (with the name of its field), a
+   *   message of the API for the others.
+   * @input 422 {errors: {sku: [Taken], x: [Own message]}, failed: {sku: unique}}.
+   * @output 'Not saved. sku: Used already; Own message'.
+   */
+  it('translates the rules of a refused form', () => {
+    failWith({ status: 422, error: { errors: { sku: ['Taken'], x: ['Own message'] }, failed: { sku: { rule: 'unique' } } } });
+    expect(alert.open.calls.mostRecent().args[1]).toBe('Not saved. sku: Used already; Own message');
   });
 
   /**

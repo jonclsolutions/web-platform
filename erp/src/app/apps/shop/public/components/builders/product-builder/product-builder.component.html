@@ -4,17 +4,22 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Template of the product builder component (catalogue product card); the image,
-      the title link and the detail button open /shop/products/<slug or id>.
+    @description: Template of the product builder component (catalogue product card); the link
+      of the title covers the whole card and opens /shop/products/<slug or id>.
 -->
 
 <div class="product-card">
-  <div class="product-image-container" [routerLink]="productLink">
-    <img [src]="getThumbnailUrl()" [alt]="product?.name" class="product-img">
+  <div class="product-image-container">
+    <img [src]="getThumbnailUrl()" alt="" class="product-img" loading="lazy">
 
-    @if (product?.is_featured) {
+    @if (product?.is_featured || product?.list_sale) {
       <div class="badge-overlay">
-        <span class="badge featured">{{ t?.featured_badge }}</span>
+        @if (product?.is_featured) {
+          <span class="badge featured">{{ t?.featured_badge }}</span>
+        }
+        @if (product?.list_sale; as sale) {
+          <span class="badge sale">{{ t?.sale_badge?.replace('{percent}', '' + sale.percent) }}</span>
+        }
       </div>
     }
 
@@ -23,9 +28,9 @@
   <div class="product-info">
     <div class="info-top">
       <!-- The title is a real link (<a href>), so search engines follow it to the product. -->
-      <h3 class="product-title">
+      <h2 class="product-title">
         <a class="product-title-link" [routerLink]="productLink">{{ product?.name }}</a>
-      </h3>
+      </h2>
 
       <div class="product-stock">
         <span class="stock-badge" [ngClass]="{
@@ -48,16 +53,21 @@
 
     <div class="product-footer">
       <div class="price-box">
-        <span class="price-value">{{ getFormattedPrice() }}</span>
+        <span class="price-value">{{ product?.price_from ? t?.price_from?.replace('{price}', getFormattedPrice()) : getFormattedPrice() }}</span>
+        @if (unitText; as unit) { <span class="price-reference">{{ unit }}</span> }
+        <!-- The discount counts from this price (Section 12a of the Czech Act No. 634/1992 Coll.). -->
+        @if (product?.list_sale; as sale) {
+          <span class="price-reference">{{ t?.lowest_price?.replace('{price}', formatMoney(sale.reference, product?.prices?.currency)) }}</span>
+        }
       </div>
 
-      <button class="btn-detail"
-        [routerLink]="productLink">
+      <!-- Only the look of a button: the link of the title covers the whole card. -->
+      <span class="btn-detail" aria-hidden="true">
         <span>{{ t?.detail_button }}</span>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
-      </button>
+      </span>
     </div>
   </div>
 </div>

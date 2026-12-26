@@ -10,13 +10,19 @@
 
 namespace App\Apps\Shop\Http\Controllers;
 
+use App\Apps\Shop\Services\CustomerMerge;
+use App\Apps\Shop\Support\Refusal;
+use App\Support\Http\RequestText;
+use Illuminate\Validation\Rule;
 use App\Http\Controllers\Controller;
 use App\Apps\Shop\Models\ShopCustomer;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Http\Resources\ShopCustomerResource;
 use App\Apps\Shop\Http\Requests\ShopCustomer\StoreShopCustomerRequest;
 use App\Apps\Shop\Http\Requests\ShopCustomer\UpdateShopCustomerRequest;
+use App\Apps\Shop\Services\CustomerDataExport;
 use App\Traits\LogsActivity;
+use App\Traits\RefusesStaleEdit;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -32,7 +38,7 @@ use App\Support\Http\ListFilter;
  */
 class ShopCustomerController extends Controller
 {
-    use LogsActivity, AppliesSafeSorting;
+    use LogsActivity, AppliesSafeSorting, RefusesStaleEdit;
 
     /**
      * @description Fields the customers may be filtered by with the conditions of the filter builder (ListFilter).
@@ -61,7 +67,7 @@ class ShopCustomerController extends Controller
         $perPage = PerPage::of($request);
         $onlyTrashed = filter_var($request->input('only_trashed', false), FILTER_VALIDATE_BOOLEAN);
 
-        $query = ShopCustomer::query();
+        $query = ShopCustomer::withCount('unfinishedOrders');
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
 
         if ($s = $request->input('search')) {
@@ -70,6 +76,7 @@ class ShopCustomerController extends Controller
                   ->orWhereRaw(Like::sql('first_name'), [Like::pattern((string) $s)])
                   ->orWhereRaw(Like::sql('last_name'), [Like::pattern((string) $s)])
                   ->orWhereRaw(Like::sql('phone'), [Like::pattern((string) $s)])
+                  ->orWhereHas('emails', fn ($emails) => $emails->whereRaw(Like::sql('email'), [Like::pattern((string) $s)]))
             );
         }
 
@@ -119,7 +126,7 @@ class ShopCustomerController extends Controller
      */
     public function show($id): JsonResponse
     {
-        $customer = ShopCustomer::findOrFail($id);
+        $customer = ShopCustomer::with('emails')->withCount('unfinishedOrders')->findOrFail($id);
         return $this->respond(new ShopCustomerResource($customer));
     }
 
@@ -129,6 +136,9 @@ class ShopCustomerController extends Controller
     public function update(UpdateShopCustomerRequest $request, $id): JsonResponse
     {
         $customer = ShopCustomer::findOrFail($id);
+        if ($stale = $this->staleEdit($request, $customer)) {
+            return $stale;
+        }
 
         try {
             $customer->update($request->validated());
@@ -189,6 +199,58 @@ class ShopCustomerController extends Controller
     }
 
     /**
+     * @description Records that may be the same person, or the ones found by `search` - for the merge.
+     * @param Request $request {search?}.
+     * @param int|string $id The kept customer.
+     * @return JsonResponse 200 [{id, full_name, email, phone, city, orders_count, reasons}] | 404.
+     */
+    public function mergeCandidates(Request $request, $id): JsonResponse
+    {
+        $found = CustomerMerge::candidates(ShopCustomer::findOrFail($id), RequestText::of($request, 'search'));
+
+        return $this->respond($found->map(fn (array $row) => $row['customer']->only(['id', 'email', 'phone', 'city'])
+            + ['full_name' => $row['customer']->getFullName(), 'orders_count' => (int) $row['customer']->orders_count, 'reasons' => $row['reasons']])->all());
+    }
+
+    /**
+     * @description Merges another record into this customer; it cannot be taken back (GuardPermanentDeletion).
+     * @param Request $request {customer_id: the record that disappears}.
+     * @param int|string $id The kept customer.
+     * @return JsonResponse 200 the customer | 404 | 422 the same or an erased record.
+     */
+    public function merge(Request $request, $id): JsonResponse
+    {
+        $data = $request->validate(['customer_id' => ['required', 'integer', Rule::exists('shop_customers', 'id')->withoutTrashed()]]);
+        $kept = ShopCustomer::findOrFail($id);
+        $other = ShopCustomer::findOrFail($data['customer_id']);
+        if ($kept->is($other) || $kept->isAnonymized() || $other->isAnonymized()) {
+            throw Refusal::because('SHOP_MERGE_IMPOSSIBLE', 'customer_id', 'These records cannot be merged.');
+        }
+        $kept = CustomerMerge::merge($kept->id, $other->id);
+        // No personal data in the audit log - only the ids.
+        $this->logAction($request, ShopLog::class, 'update', 'ShopCustomer', "Merged customer ID: {$other->id} into ID: {$kept->id}.", $kept->id, 'ShopCustomer', ShopCustomer::AUDIT_MASKED);
+
+        return $this->respond(new ShopCustomerResource($kept));
+    }
+
+    /**
+     * @description Everything the e-shop holds about the customer, for his request (GDPR Art. 15 / 20). Logged without the data.
+     * @param Request $request Current request.
+     * @param int|string $id Customer id (also a trashed one).
+     * @return JsonResponse 200 data of CustomerDataExport | 404 unknown | 409 anonymised - nothing is known about him any more.
+     */
+    public function exportData(Request $request, $id): JsonResponse
+    {
+        $customer = ShopCustomer::withTrashed()->findOrFail($id);
+        if ($customer->isAnonymized()) {
+            return response()->json(['message' => 'The customer is already anonymised.'], 409);
+        }
+        $this->logAction($request, ShopLog::class, 'personal_data_export', 'ShopCustomer', "Exported the personal data of customer ID: {$customer->id}.", $customer->id, 'ShopCustomer');
+
+        return $this->respond(CustomerDataExport::of($customer))->header('Cache-Control', 'no-store');
+    }
+
+    /**
      * @description GDPR erasure of a customer that keeps his orders (finding #22): personal
      *   data of the master record are replaced, the orders keep their own contact snapshot.
      * @param Request $request Current request.
@@ -201,6 +263,11 @@ class ShopCustomerController extends Controller
 
         if ($customer->isAnonymized()) {
             return response()->json(['message' => 'The customer is already anonymised.'], 409);
+        }
+        // An unfinished order still has to reach the person; the shop decides knowing it.
+        $open = $customer->unfinishedOrders()->count();
+        if ($open > 0 && !$request->boolean('confirmed')) {
+            return response()->json(['message' => 'The customer has unfinished orders.', 'error_code' => 'SHOP_CUSTOMER_OPEN_ORDERS', 'orders' => $open], 409);
         }
 
         try {

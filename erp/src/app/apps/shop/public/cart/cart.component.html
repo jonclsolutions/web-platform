@@ -8,7 +8,23 @@
 -->
 
 <div class="product-detail-container">
-  <div class="cart-title">{{ t?.title }}</div>
+  <h1 class="cart-title">{{ t?.title }}</h1>
+
+  @if (removed(); as gone) {
+    <p class="cart-removed" role="status">
+      <span>{{ t?.removed_text?.replace('{name}', gone.item.product_name) }}</span>
+      <button type="button" (click)="undoRemove()">{{ t?.removed_undo }}</button>
+    </p>
+  }
+
+  @if (changes().length && cartService.cartCount() > 0) {
+    <div class="cart-changes" role="status">
+      <p>{{ t?.changed_heading }}</p>
+      <ul>
+        @for (change of changes(); track $index) { <li>{{ changeText(change) }}</li> }
+      </ul>
+    </div>
+  }
 
   @if (cartService.cartCount() === 0) {
     <div class="empty-cart">
@@ -27,20 +43,22 @@
   @if (cartService.cartCount() > 0) {
     <div class="cart-content">
       <div class="cart-items">
-        @for (item of cartService.cartItems(); track item) {
+        @for (item of cartService.cartItems(); track item.id) {
           <div
             [routerLink]="['/shop/products', item.product_slug]"
             class="cart-item"
             >
             <div class="item-image-wrapper">
-              <img [src]="item.product_image || 'assets/images/placeholder-product.png'" [alt]="item.product_name" class="item-image">
+              <img [src]="item.product_image || 'assets/images/placeholder-product.png'" alt="" class="item-image">
             </div>
             <div class="item-info">
-              <h3>{{ item.product_name }}</h3>
+              <h2><a [routerLink]="['/shop/products', item.product_slug]" (click)="$event.stopPropagation()">{{ item.product_name }}</a></h2>
               @if (item.variant_name) {
                 <span class="variant-tag">{{ item.variant_name }}</span>
               }
-              @if (item.not_in_currency) {
+              @if (item.problem) {
+                <p class="item-price not-in-currency">{{ item.problem === 'sold_out' ? t?.sold_out : t?.unavailable }}</p>
+              } @else if (item.not_in_currency) {
                 <p class="item-price not-in-currency">{{ t?.not_in_currency }}</p>
               } @else {
                 <p class="item-price">{{ formatPrice(item.unit_price) }} {{ t?.per_unit }}</p>
@@ -50,33 +68,36 @@
               <div class="quantity-controls">
                 <button
                   (click)="decreaseQuantity(item.id)"
-                  class="qty-btn"
+                  class="qty-btn" type="button" [attr.aria-label]="t?.quantity_less + ': ' + item.product_name"
                   [disabled]="item.quantity <= 1"
                 >−</button>
                 <input
                   type="number"
                   [value]="item.quantity"
-                  readonly
+                  readonly [attr.aria-label]="t?.quantity_aria + ': ' + item.product_name"
                   class="qty-display"
                   >
                 @if (!isMaxStockReached(item)) {
                   <button
-                    (click)="increaseQuantity(item.id)"
+                    (click)="increaseQuantity(item.id)" type="button" [attr.aria-label]="t?.quantity_more + ': ' + item.product_name"
                     class="qty-btn"
                   >+</button>
                 }
                 @if (isMaxStockReached(item)) {
                   <button
-                    disabled
+                    disabled type="button" [attr.aria-label]="t?.quantity_more + ': ' + item.product_name"
                     class="qty-btn disabled-max"
                   >+</button>
                 }
               </div>
+              @if (isMaxStockReached(item) && !item.problem) {
+                <small class="qty-limit">{{ t?.quantity_limit?.replace('{count}', cartService.limitOf(item.stock_quantity)) }}</small>
+              }
             </div>
             <div class="item-total">
-              <span>{{ formatPrice(item.total_price) }}</span>
+              @if (!item.problem && !item.not_in_currency) { <span>{{ formatPrice(item.total_price) }}</span> }
             </div>
-            <button (click)="removeItem(item.id); $event.stopPropagation()" class="btn-remove" [title]="t?.remove_button_title" [attr.aria-label]="t?.remove_button_title">
+            <button (click)="removeItem(item.id); $event.stopPropagation()" class="btn-remove" type="button" [title]="t?.remove_button_title" [attr.aria-label]="t?.remove_button_title + ': ' + item.product_name">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
               </svg>
@@ -99,7 +120,8 @@
           <div class="price-subtext">{{ t?.total_label }}</div>
         </div>
         <div class="cart-actions">
-          <button (click)="proceedToCheckout()" class="btn-buy">
+          @if (cartService.blocked()) { <p class="cart-blocked" id="cart-blocked">{{ t?.blocked }}</p> }
+          <button (click)="proceedToCheckout()" class="btn-buy" [disabled]="cartService.blocked()" [attr.aria-describedby]="cartService.blocked() ? 'cart-blocked' : null">
             {{ t?.checkout_button }}
           </button>
           <a routerLink="/shop" class="btn-view-cart">{{ t?.back_button }}</a>

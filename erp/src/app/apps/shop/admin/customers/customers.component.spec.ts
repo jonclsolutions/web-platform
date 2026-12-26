@@ -41,19 +41,19 @@ describe('CustomersComponent', () => {
   /**
    * @description The configuration is built from the 'shop-customers' translations.
    * @input  component created
-   * @output caption; row buttons details / edit / orders (shop-orders-view) / anonymize / delete; 14 form fields (incl. IČO / DIČ); 7 + 3 columns; filters search + is_active; 16 details
+   * @output caption; row buttons details / edit / orders (shop-orders-view) / anonymize / delete; 14 form fields (incl. IČO / DIČ); 7 + 3 columns; filters search + is_active; 17 details
    */
   it('builds the configuration from translations', () => {
     expect(component.tableCaption).toBe('shop-customers.table_header');
     expect(component.buttons.map(b => [b.action, b.permission])).toEqual([
-      ['details', undefined], ['edit', 'shop-customers-update'], ['customer_orders', 'shop-orders-view'], ['anonymize', 'shop-customers-delete'], ['delete', 'shop-customers-delete']
+      ['details', undefined], ['edit', 'shop-customers-update'], ['customer_orders', 'shop-orders-view'], ['export_personal_data', 'shop-orders-view'], ['merge', 'shop-delete-permanently'], ['anonymize', 'shop-delete-permanently'], ['delete', 'shop-customers-delete']
     ]);
     expect(component.formFields.length).toBe(14);
     expect(component.formFields.filter(f => ['ico', 'dic'].includes(f.column_name)).length).toBe(2);
     expect(component.customerColumns.map(c => c.key)).toEqual(['id', 'last_name', 'first_name', 'email', 'phone', 'total_spent', 'is_active', 'created_by_label', 'updated_by_label']);
     expect(component.trashCustomerColumns.map(c => c.key)).toEqual(['id', 'email', 'deleted_at']);
     expect(component.filterColumns.map(c => c.key)).toEqual(['email', 'last_name', 'first_name', 'phone', 'city', 'is_active', 'total_spent', 'created_at', 'id', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
-    expect(component.detailsColumns.length).toBe(16);
+    expect(component.detailsColumns.length).toBe(17);
     expect(component.t('btn_orders')).toBe('shop-customers.btn_orders');
   });
 
@@ -172,24 +172,88 @@ describe('CustomersComponent', () => {
      * @description Anonymising asks first, posts to the API and reloads; cancelling does nothing.
      * @input  anonymizeCustomer({ id: 5, full_name: 'Eva Nova' }) with confirm false, then true; row without id
      * @output confirm with the name and the anonymise label; no post when cancelled; post('shop/customers/5/anonymize', {}),
-     *   success alert, refreshData(); nothing for a row without id
+     *   success alert, the record closed, refreshData(); nothing for a row without id
      */
     it('anonymises after confirmation', async () => {
       ctx.i18n.getValue.and.callFake((p: string) => (p === 'shop-customers.anonymize_confirm_message' ? 'Erase {name}?' : p));
       const refresh = spyOn(component, 'refreshData');
+      const close = spyOn(component as any, 'closeRecordView');
       ctx.confirm.open.and.returnValue(Promise.resolve(false));
       await component.anonymizeCustomer({ id: 5, full_name: 'Eva Nova' });
       expect(ctx.confirm.open).toHaveBeenCalledWith('shop-customers.anonymize_confirm_title', 'Erase Eva Nova?', { confirm: 'shop-customers.btn_anonymize' });
-      expect((ctx.dataHandler as any).post).not.toHaveBeenCalled();
+      expect((ctx.dataHandler as any).postQuietly).not.toHaveBeenCalled();
 
       ctx.confirm.open.and.returnValue(Promise.resolve(true));
       await component.anonymizeCustomer({ id: 5, full_name: 'Eva Nova' });
-      expect((ctx.dataHandler as any).post).toHaveBeenCalledWith('shop/customers/5/anonymize', {});
+      expect((ctx.dataHandler as any).postQuietly).toHaveBeenCalledWith('shop/customers/5/anonymize', {});
       expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'shop-customers.anonymize_done_message', 'success');
+      expect(close).toHaveBeenCalledTimes(1);
       expect(refresh).toHaveBeenCalledTimes(1);
 
       await component.anonymizeCustomer({});
       expect(ctx.confirm.open).toHaveBeenCalledTimes(2);
+    });
+
+    /**
+     * @description Unfinished orders of the customer are told in the question and confirmed to the API; one that came meanwhile is asked about too.
+     * @input  a row with 2 unfinished orders; a row without them refused with SHOP_CUSTOMER_OPEN_ORDERS (1), then saved; another error
+     * @output { confirmed: true }; {} and { confirmed: true }; reportError
+     */
+    it('asks about unfinished orders', async () => {
+      ctx.i18n.getValue.and.callFake((p: string) => (p === 'shop-customers.anonymize_open_message' ? '{name} has {orders}' : p));
+      ctx.confirm.open.and.returnValue(Promise.resolve(true));
+      const post = (ctx.dataHandler as any).postQuietly;
+      await component.anonymizeCustomer({ id: 5, full_name: 'Eva', unfinished_orders: 2 });
+      expect(ctx.confirm.open.calls.mostRecent().args[1]).toBe('Eva has 2');
+      expect(post.calls.mostRecent().args[1]).toEqual({ confirmed: true });
+      post.calls.reset();
+      post.and.returnValues(throwError(() => ({ error: { error_code: 'SHOP_CUSTOMER_OPEN_ORDERS', orders: 1 } })), of({}));
+      await component.anonymizeCustomer({ id: 5, full_name: 'Eva' });
+      await fixture.whenStable();
+      expect(post.calls.allArgs().map((args: any[]) => args[1])).toEqual([{}, { confirmed: true }]);
+      post.and.returnValue(throwError(() => ({ status: 500 })));
+      await component.anonymizeCustomer({ id: 5, full_name: 'Eva' });
+      expect((ctx.dataHandler as any).reportError).toHaveBeenCalledTimes(1);
+    });
+
+    /**
+     * @description The window of merging closes; the list is loaded again only after a merge.
+     * @input  mergeItem set; closed without and with a merge
+     * @output no reload; the message, the record closed, one reload
+     */
+    it('reloads after a merge', () => {
+      const close = spyOn(component as any, 'closeRecordView');
+      const refresh = spyOn(component, 'refreshData');
+      component.mergeItem = { id: 5 };
+      component.onMergeClosed(false);
+      expect([component.mergeItem, refresh.calls.count()]).toEqual([null, 0]);
+      component.onMergeClosed(true);
+      expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'shop-customers.merge_done', 'success');
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    /**
+     * @description The data of a customer are downloaded as a file.
+     * @input  exportCustomerData({ id: 5 }); a failed request; a row without id
+     * @output post('shop/customers/5/export-data'), one click on a link with the file name, the reminder; only a log; nothing
+     */
+    it('downloads the data of a customer', () => {
+      const click = spyOn(HTMLAnchorElement.prototype, 'click');
+      const post = (ctx.dataHandler as any).post;
+      post.and.returnValue(of({ customer: { email: 'eva@example.com' } }));
+      component.exportCustomerData({ id: 5 });
+      expect(post).toHaveBeenCalledWith('shop/customers/5/export-data', {});
+      expect(click).toHaveBeenCalledTimes(1);
+      expect((click.calls.mostRecent().object as HTMLAnchorElement).download).toBe('customer-5.json');
+      expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'shop-customers.export_data_done', 'success');
+      const log = spyOn(console, 'error');
+      post.and.returnValue(throwError(() => new Error('x')));
+      component.exportCustomerData({ id: 5 });
+      expect(log).toHaveBeenCalledTimes(1);
+      component.exportCustomerData({});
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(click).toHaveBeenCalledTimes(1);
     });
 
     /**

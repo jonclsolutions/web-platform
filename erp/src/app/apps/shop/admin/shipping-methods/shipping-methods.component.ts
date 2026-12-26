@@ -24,6 +24,8 @@ import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { gatherPrices, spreadPrices, withCurrencyDetails, withCurrencyFields } from '../shared/currency-prices';
 import { ShopCurrenciesService } from '../shared/shop-currencies.service';
+import { ShopLanguagesService } from '../shared/shop-languages.service';
+import { gatherTranslations, spreadTranslations, withTranslationFields } from '../shared/translations';
 
 /** Amounts of money that have a price in every currency. */
 const AMOUNTS = ['base_price', 'cod_price', 'free_shipping_threshold'];
@@ -66,10 +68,10 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
   ) {
     super(dataHandler, cd, genericTableService);
 
-    combineLatest([this.i18n.translations$, inject(ShopCurrenciesService).others$]).pipe(takeUntilDestroyed()).subscribe(([, currencies]) => {
+    combineLatest([this.i18n.translations$, inject(ShopCurrenciesService).others$, inject(ShopLanguagesService).others$]).pipe(takeUntilDestroyed()).subscribe(([, currencies, languages]) => {
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createShippingButtons(this.i18n);
-      this.formFields = withCurrencyFields(Config.createShippingFormFields(this.i18n), AMOUNTS, currencies);
+      this.formFields = withTranslationFields(withCurrencyFields(Config.createShippingFormFields(this.i18n), AMOUNTS, currencies), ['name', 'description'], languages);
       this.shippingColumns = Config.createShippingColumns(this.i18n);
       this.trashShippingColumns = Config.createShippingTrashColumns(this.i18n);
       this.filterColumns = Config.createShippingFilterColumns(this.i18n);
@@ -117,12 +119,12 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
 
   /** @description Saves the prices in the other currencies together with the record. */
   override updateData(id: number | undefined, data: any): Core.Observable<any> {
-    return super.updateData(id, gatherPrices(data, AMOUNTS));
+    return super.updateData(id, gatherTranslations(gatherPrices(data, AMOUNTS)));
   }
 
   /** @description The same for a new record. */
   override postData(data: any): Core.Observable<any> {
-    return super.postData(gatherPrices(data, AMOUNTS));
+    return super.postData(gatherTranslations(gatherPrices(data, AMOUNTS)));
   }
 
   override refreshData(): void { this.forceFullRefresh(this.filters); }
@@ -133,7 +135,7 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
    * @returns The row with `countries_label` in the admin language.
    */
   protected override mapListRow(row: any): any {
-    return { ...spreadPrices(row, AMOUNTS), countries_label: Config.countriesLabel(row.countries, this.i18n.getCurrentLanguage()) };
+    return { ...spreadTranslations(spreadPrices(row, AMOUNTS)), countries_label: Config.countriesLabel(row.countries, this.i18n.getCurrentLanguage()) };
   }
 
   /**

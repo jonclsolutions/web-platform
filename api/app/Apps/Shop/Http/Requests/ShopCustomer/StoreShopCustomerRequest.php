@@ -12,6 +12,7 @@ namespace App\Apps\Shop\Http\Requests\ShopCustomer;
 
 use Illuminate\Foundation\Http\FormRequest;
 use App\Apps\Shop\Support\CompanyIds;
+use App\Apps\Shop\Support\Phone;
 
 /**
  * @description Handles request validation for shop customer registration, enforcing data integrity and contact information formatting.
@@ -35,6 +36,10 @@ class StoreShopCustomerRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         CompanyIds::normalize($this);
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower(trim($this->input('email')))]); // one customer = one e-mail, whatever the letter case
+        }
+        Phone::normalize($this, is_string($this->input('country')) ? $this->input('country') : null);
     }
 
     /**
@@ -46,12 +51,12 @@ class StoreShopCustomerRequest extends FormRequest
     {
         return [
             'user_id'     => ['nullable', 'integer', 'exists:users,id', 'unique:shop_customers,user_id'],
-            'email'       => ['required', 'email', 'max:150', 'unique:shop_customers,email'],
+            'email'       => ['required', 'email', 'max:150', 'unique:shop_customers,email', 'unique:shop_customer_emails,email'],
             'first_name'  => ['required', 'string', 'max:100'],
             'last_name'   => ['required', 'string', 'max:100'],
-            'phone'       => ['nullable', 'string', 'max:20', 'regex:/^(\+?[0-9]{1,3})?[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}[\s.-]?[0-9]{3,4}$/'],
+            'phone'       => ['nullable', ...Phone::rules()],
             'company'     => ['nullable', 'string', 'max:150'],
-            'ico'         => CompanyIds::ICO_RULE,
+            'ico'         => CompanyIds::icoRules(is_string($this->input('country')) ? $this->input('country') : null),
             'dic'         => CompanyIds::DIC_RULE,
             'address'     => ['nullable', 'string', 'max:255'],
             'city'        => ['nullable', 'string', 'max:100'],
@@ -69,7 +74,7 @@ class StoreShopCustomerRequest extends FormRequest
      */
     public function messages(): array
     {
-        return CompanyIds::MESSAGES + [
+        return CompanyIds::MESSAGES + Phone::MESSAGES + [
             'email.required'      => 'E-mail is required.',
             'email.email'         => 'Enter a valid e-mail address.',
             'email.max'           => 'E-mail can be at most 150 characters.',
@@ -78,7 +83,6 @@ class StoreShopCustomerRequest extends FormRequest
             'first_name.max'      => 'First name can be at most 100 characters.',
             'last_name.required'  => 'Last name is required.',
             'last_name.max'       => 'Last name can be at most 100 characters.',
-            'phone.regex'         => 'Enter a valid phone number.',
             'is_active.required'  => 'Activation status is required.',
         ];
     }

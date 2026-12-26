@@ -1,0 +1,50 @@
+<!--
+    @file: order-return-modal.component.html
+    @path: /src/app/apps/shop/admin/orders/order-return-modal/order-return-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a return of goods: pieces to the stock / written off by line, note, state of the order.
+    @dependencies: order-return-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal asksUnsaved #frame size="md" level="prompt" [heading]="t('return_title')" [subheading]="order ? '#' + order.order_number : ''" [closeDisabled]="saving" (dismissed)="closed.emit(false)">
+  @if (order) {
+    <form id="order-return-form" (ngSubmit)="save()">
+      <fieldset>
+        <legend>{{ t('return_legend_goods') }}</legend>
+        @for (line of lines; track line.id) {
+          <div class="return-line">
+            <p class="return-name">{{ line.name }} <span class="stock-hint">({{ t('return_held').replace('{pieces}', '' + line.held) }})</span></p>
+            <div class="form-group">
+              <label [for]="'return-restock-' + line.id">{{ t('return_restock') }}</label>
+              <input [id]="'return-restock-' + line.id" type="number" min="0" step="1" [max]="line.held" [name]="'restock' + line.id" [(ngModel)]="line.restock">
+            </div>
+            <div class="form-group">
+              <label [for]="'return-discard-' + line.id">{{ t('return_discard') }}</label>
+              <input [id]="'return-discard-' + line.id" type="number" min="0" step="1" [max]="line.held" [name]="'discard' + line.id" [(ngModel)]="line.discard">
+            </div>
+          </div>
+          @if (!isValid(line)) {
+            <p class="stock-hint stock-hint--error" role="alert">{{ t('return_invalid').replace('{pieces}', '' + line.held) }}</p>
+          }
+        }
+        <button type="button" class="am-btn am-btn--secondary" (click)="fillAll()">{{ t('return_fill_all') }}</button>
+      </fieldset>
+      <fieldset>
+        <legend>{{ t('return_legend_order') }}</legend>
+        <div class="form-group">
+          <label for="return-note">{{ t('return_note') }}</label>
+          <input id="return-note" type="text" name="note" maxlength="500" [placeholder]="t('return_note_placeholder')" [(ngModel)]="note">
+        </div>
+        @if (canSetReturned) {
+          <label class="receipt-check"><input type="checkbox" name="setReturned" [ngModel]="returned" (ngModelChange)="setReturned = $event"> {{ t('return_set_returned') }}</label>
+        }
+        <p class="stock-hint">{{ t('return_hint') }}</p>
+      </fieldset>
+    </form>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="frame.requestClose()">{{ i18n.getValue('shared.cancel') }}</button>
+    <button type="submit" form="order-return-form" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ t('return_save') }}</button>
+  </ng-container>
+</app-admin-modal>

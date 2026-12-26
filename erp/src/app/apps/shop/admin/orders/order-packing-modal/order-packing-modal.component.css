@@ -1,0 +1,23 @@
+/*
+    @file: order-packing-modal.component.css
+    @path: /src/app/apps/shop/admin/orders/order-packing-modal/order-packing-modal.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: List of the orders in the window of the packing.
+    @usage: .pack-orders, .pack-order, .pack-number, .pack-state
+    @dependencies: design tokens
+*/
+.pack-orders { margin: 12px 0 0; padding: 0; list-style: none; }
+
+.pack-orders li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--color-zinc-100); }
+
+.pack-orders label { display: flex; flex: 1 1 220px; gap: 10px; align-items: center; min-width: 0; cursor: pointer; }
+
+.pack-order { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+
+.pack-number { font-size: 0.88rem; font-weight: 600; color: var(--color-zinc-900); }
+
+.pack-state { display: flex; gap: 10px; align-items: center; }
+
+.pack-orders .stock-hint { margin: 0; }

@@ -86,17 +86,6 @@ final class CouponScope
      */
     private function withSubcategories(): array
     {
-        $children = ShopCategory::query()->whereNotNull('parent_id')->get(['id', 'parent_id'])->groupBy('parent_id');
-        $all = [];
-        $queue = $this->ids;
-        while ($queue) {
-            $id = (int) array_shift($queue);
-            if (!in_array($id, $all, true)) {
-                $all[] = $id;
-                array_push($queue, ...($children->get($id)?->pluck('id')->all() ?? []));
-            }
-        }
-
-        return $all;
+        return array_values(array_unique(array_merge([], ...array_map(fn ($id) => ShopCategory::withDescendants((int) $id), $this->ids))));
     }
 }

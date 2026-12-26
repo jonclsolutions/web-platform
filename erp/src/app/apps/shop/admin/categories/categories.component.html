@@ -193,6 +193,57 @@
   <app-record-history type="shop_category" [recordId]="historyCategory.id" [subheading]="historyCategory.name" (closed)="historyCategory = null" />
 }
 
+@if (edited) {
+  <app-admin-modal asksUnsaved #frame size="md" [heading]="t('form_title')" (dismissed)="closeEdited()">
+    <form class="category-form" (ngSubmit)="saveEdited()">
+      <label for="category-name">{{ t('label_name') }}</label>
+      <input id="category-name" type="text" name="name" maxlength="150" required [(ngModel)]="edited.name">
+
+      <label for="category-slug">{{ t('label_slug') }}</label>
+      <input id="category-slug" type="text" name="slug" maxlength="150" [(ngModel)]="edited.slug" aria-describedby="category-slug-hint">
+      <p id="category-slug-hint">{{ t('hint_slug') }}</p>
+
+      <label for="category-description">{{ t('label_description') }}</label>
+      <textarea id="category-description" name="description" rows="4" maxlength="2000" [(ngModel)]="edited.description" aria-describedby="category-description-hint"></textarea>
+      <p id="category-description-hint">{{ t('hint_description') }}</p>
+
+      <span class="category-label" id="category-image-label">{{ t('label_image') }}</span>
+      <div class="category-image" role="group" aria-labelledby="category-image-label" aria-describedby="category-image-hint">
+        @if (shownImage) { <img [src]="shownImage" [alt]="t('label_image')"> }
+        <input #imageInput type="file" hidden accept="image/jpeg,image/png,image/webp" (change)="onImageChosen($event)">
+        <button type="button" class="am-btn am-btn--secondary" (click)="imageInput.click()">{{ t(shownImage ? 'image_change' : 'image_choose') }}</button>
+        @if (shownImage) { <button type="button" class="am-btn am-btn--secondary" (click)="setImage(null)">{{ t('image_remove') }}</button> }
+      </div>
+      <p id="category-image-hint">{{ t('hint_image') }}</p>
+
+      <label for="category-parent">{{ t('label_parent') }}</label>
+      <select id="category-parent" name="parent_id" [(ngModel)]="edited.parent_id" (ngModelChange)="onParentChange()">
+        <option [ngValue]="null">{{ t('parent_none') }}</option>
+        @for (choice of parentChoices; track choice.id) {
+          <option [ngValue]="choice.id">{{ choice.label }}</option>
+        }
+      </select>
+
+      <label for="category-place">{{ t('label_place') }}</label>
+      <select id="category-place" name="after_id" [(ngModel)]="edited.after_id">
+        <option [ngValue]="null">{{ t('place_first') }}</option>
+        @for (choice of placeChoices; track choice.id) {
+          <option [ngValue]="choice.id">{{ t('place_after').replace('{name}', choice.name) }}</option>
+        }
+      </select>
+      @if (languages.length) {
+        <h3 class="category-translations">{{ i18n.getValue('shop-translations.tab') }}</h3>
+        <app-row-button-builder kind="tabs" size="sm" [items]="languageTabs" [active]="translationLang" [ariaLabel]="i18n.getValue('shop-translations.languages')" (selected)="translationLang = $event" />
+        <app-translation-fields idPrefix="category-text" [lang]="translationLang" [fields]="translatedFields" [texts]="edited.translations" (textsChange)="edited.translations = $event" />
+      }
+    </form>
+    <ng-container modal-footer>
+      <button type="button" class="am-btn am-btn--secondary" (click)="frame.requestClose()">{{ i18n.getValue('shared.cancel') }}</button>
+      <button type="button" class="am-btn am-btn--primary" [disabled]="saving" (click)="saveEdited()">{{ i18n.getValue('shared.save') }}</button>
+    </ng-container>
+  </app-admin-modal>
+}
+
 <ng-template #treeRef let-list>
   <ul class="tree-list">
     @for (node of list; track node.id) {

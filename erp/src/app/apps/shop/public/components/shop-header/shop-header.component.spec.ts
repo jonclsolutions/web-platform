@@ -120,4 +120,32 @@ describe('ShopHeaderComponent', () => {
     localStorage.removeItem('shop_currency');
     discardPeriodicTasks();
   }));
+
+  /**
+   * @description Search and main categories are on every page except the catalogue; the categories load when the menu opens, once for a language.
+   * @input /shop/cart: menu opened twice; the text " mug "; the address of the catalogue.
+   * @output one request, only the main category; navigation with the text; the row gone.
+   */
+  it('finds goods from every page', fakeAsync(() => {
+    create();
+    const router = TestBed.inject(Router);
+    const get = spyOn((header as any).shop, 'getCategories').and.returnValue(of([{ id: 1, name: 'Mugs', slug: 'mugs' }, { id: 2, name: 'Tea mugs', slug: 'tea', parent_id: 1 }]));
+    header.loadCategories(false);
+    header.loadCategories(true);
+    header.loadCategories(true);
+    fixture.detectChanges();
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(header.categories.map(c => c.name)).toEqual(['Mugs']);
+    const navigate = jasmine.isSpy(router.navigate) ? router.navigate as jasmine.Spy : spyOn(router, 'navigate').and.resolveTo(true);
+    const event = new Event('submit', { cancelable: true });
+    header.search(event, ' mug ');
+    expect(event.defaultPrevented).toBeTrue();
+    expect(navigate).toHaveBeenCalledWith(['/shop/catalog'], { queryParams: { search: 'mug' } });
+    expect(fixture.nativeElement.querySelector('.shop-find')).not.toBeNull();
+    header.inCatalog = true;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.shop-find')).toBeNull();
+    discardPeriodicTasks();
+  }));
 });

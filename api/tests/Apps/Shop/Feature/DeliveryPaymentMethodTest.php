@@ -18,6 +18,7 @@ namespace Tests\Apps\Shop\Feature;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Apps\Shop\Models\ShopLog;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\Apps\Shop\Support\ShopFixtures;
 use Tests\TestCase;
 
@@ -29,7 +30,7 @@ class DeliveryPaymentMethodTest extends TestCase
     use ShopFixtures;
 
     /** @var string[] All shipping method permissions. */
-    private const SHIPPING = ['shop-shipping-methods-view', 'shop-shipping-methods-create', 'shop-shipping-methods-update', 'shop-shipping-methods-delete'];
+    private const SHIPPING = ['shop-shipping-methods-view', 'shop-shipping-methods-create', 'shop-shipping-methods-update', 'shop-shipping-methods-delete', 'shop-delete-permanently'];
 
     /**
      * @description A valid shipping method body.
@@ -53,13 +54,13 @@ class DeliveryPaymentMethodTest extends TestCase
 
         $this->signIn($this->userWith(['shop-shipping-methods-view']));
         $ppl = $this->shippingMethod(['sort_order' => 2]);
-        $packeta = $this->shippingMethod(['code' => 'packeta', 'name' => 'Packeta', 'shipping_type' => 'pickup', 'requires_pickup_point' => true, 'allows_cod' => true, 'sort_order' => 1]);
+        $packeta = $this->shippingMethod(['code' => 'packeta', 'name' => 'Packeta', 'shipping_type' => 'pickup_point', 'requires_pickup_point' => true, 'allows_cod' => true, 'sort_order' => 1]);
         $this->shippingMethod(['code' => 'dpd', 'name' => 'DPD'])->delete();
 
         $ids = fn (string $q) => array_column($this->getJson("/api/shop/shipping_methods?{$q}")->json('data'), 'id');
         $this->assertSame([$packeta->id, $ppl->id], $ids(''));
         $this->assertSame([$ppl->id], $ids('search=PPL'));
-        $this->assertSame([$packeta->id], $ids('shipping_type=pickup'));
+        $this->assertSame([$packeta->id], $ids('shipping_type=pickup_point'));
         $this->assertSame([$packeta->id], $ids('requires_pickup_point=1'));
         $this->assertSame([$packeta->id], $ids('allows_cod=1'));
         $this->assertSame([$ppl->id], $ids('is_active=1&allows_cod=0'));
@@ -118,7 +119,7 @@ class DeliveryPaymentMethodTest extends TestCase
         $this->deleteJson("/api/shop/shipping_methods/{$system->id}")->assertStatus(403)->assertJsonPath('message', fn ($m) => str_contains($m, 'cannot be deleted'));
         $this->deleteJson("/api/shop/shipping_methods/{$a->id}")->assertNoContent();
         $this->assertSoftDeleted($a);
-        $this->deleteJson("/api/shop/shipping_methods/{$b->id}?force_delete=1")->assertNoContent();
+        $this->permanently("/api/shop/shipping_methods/{$b->id}?force_delete=1")->assertNoContent();
         $this->assertNull(ShopShippingMethod::withTrashed()->find($b->id));
         $this->deleteJson('/api/shop/shipping_methods/999')->assertStatus(404);
         $this->postJson("/api/shop/shipping_methods/{$a->id}/restore")->assertOk()->assertJsonPath('data.deleted_at', null);
@@ -126,13 +127,13 @@ class DeliveryPaymentMethodTest extends TestCase
         $this->postJson('/api/shop/shipping_methods/999/restore')->assertStatus(404);
 
         $c->delete();
-        $this->deleteJson('/api/shop/shipping_methods/force-delete-all')->assertNoContent();
+        $this->permanently('/api/shop/shipping_methods/force-delete-all')->assertNoContent();
         $this->assertSame(0, ShopShippingMethod::onlyTrashed()->count());
         $this->assertShopLog('force_delete_all', 'Count: 1');
 
         $a->delete();
         $this->failOn('shop_shipping_methods', 'DELETE');
-        $this->deleteJson('/api/shop/shipping_methods/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Emptying trash failed.']);
+        $this->permanently('/api/shop/shipping_methods/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Emptying trash failed.']);
     }
 
     /**
@@ -163,9 +164,10 @@ class DeliveryPaymentMethodTest extends TestCase
         $this->getJson("/api/shop/payment_methods/{$bank->id}")->assertOk()->assertJsonPath('data.config_set', true)->assertJsonMissingPath('data.config');
         $this->getJson('/api/shop/payment_methods/999')->assertStatus(404);
         $this->putJson("/api/shop/payment_methods/{$bank->id}", [
-            'name' => 'Transfer', 'price' => 0, 'variable_symbol_type' => 'none', 'code' => 'hacked', 'provider' => 'evil', 'config' => ['iban' => 'CZ1'],
+            'name' => 'Transfer', 'price' => 0, 'variable_symbol_type' => 'none', 'code' => 'hacked', 'provider' => 'evil', 'config' => ['iban' => 'CZ1'], 'stripe_secret_key' => 'sk_test_other',
         ])->assertOk()->assertJsonPath('data.name', 'Transfer')->assertJsonPath('data.code', 'bank_transfer')->assertJsonPath('data.provider', 'manual')->assertJsonMissingPath('data.config');
-        $this->assertSame(['iban' => 'CZ1'], $bank->fresh()->config);
+        // The settings of a gateway are written only as its keys, and only for the card payment.
+        $this->assertSame(['merchant_key' => 'secret-key'], $bank->fresh()->config);
         $this->assertShopLog('update', 'Updated payment method: Transfer');
         $this->putJson("/api/shop/payment_methods/{$bank->id}", ['name' => 'X'])->assertStatus(422)->assertJsonValidationErrors(['price', 'variable_symbol_type']);
         $this->putJson('/api/shop/payment_methods/999', ['name' => 'X', 'price' => 0, 'variable_symbol_type' => 'none'])->assertStatus(404);
@@ -181,32 +183,61 @@ class DeliveryPaymentMethodTest extends TestCase
      *   nowhere readable - encrypted in the table, not in the answers, not in the shop log and not
      *   in the history of the record; both only note that the settings changed. A save without the
      *   settings keeps them.
-     * @input PUT config {publishable: pk_live, nested: {api_key: sk_live_123}}; PUT without config; PUT config null.
-     * @output config_set false for empty keys; the model has the settings all the time; raw column, answers, shop_logs and core_record_history
-     *   without "sk_live_123" and "pk_live"; the log row masks config; the history has config hidden; config_set true.
+     * @input Keys sk_live_123 and whsec_abc of the card payment; PUT without them; PUT with empty ones.
+     * @output The model has both keys all the time; raw column, answers, shop_logs and core_record_history without them; the log row masks them;
+     *   the history has config hidden; the answer says that they are set, the mode and the address for the messages.
      */
     public function test_gateway_keys_are_never_readable(): void
     {
+        Http::fake(['api.stripe.com/*' => Http::response(['data' => []])]);
         $this->signIn($this->userWith(['shop-payment-methods-view', 'shop-payment-methods-update']));
-        $method = $this->paymentMethod(['config' => ['secret_key' => null, 'mode' => 'sandbox']]);
-        $this->getJson("/api/shop/payment_methods/{$method->id}")->assertJsonPath('data.config_set', false);
-        $config = ['publishable' => 'pk_live', 'nested' => ['api_key' => 'sk_live_123']];
+        $method = $this->paymentMethod(['code' => 'stripe_card', 'config' => ['secret_key' => null], 'is_active' => false]);
+        $this->getJson("/api/shop/payment_methods/{$method->id}")->assertJsonPath('data.config_set', false)->assertJsonPath('data.gateway.mode', null);
         $put = fn (array $data) => $this->putJson("/api/shop/payment_methods/{$method->id}", ['name' => 'Card', 'price' => 0, 'variable_symbol_type' => 'none'] + $data)->assertOk();
 
-        $answers = $put(['config' => $config])->assertJsonPath('data.config_set', true)->getContent();
+        $answers = $put(['stripe_secret_key' => ' sk_live_123 ', 'stripe_webhook_secret' => 'whsec_abc', 'is_active' => true])
+            ->assertJsonPath('data.config_set', true)->assertJsonPath('data.is_active', true)->assertJsonPath('data.gateway.mode', 'live')
+            ->assertJsonPath('data.gateway.secret_key_set', true)->assertJsonPath('data.gateway.webhook_secret_set', true)
+            ->assertJsonPath('data.gateway.webhook_url', url('/api/shop/webhooks/stripe'))->getContent();
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer sk_live_123') && !str_contains($request->url(), 'sk_live'));
         $changes = collect(ShopLog::latest('id')->first()->context_data);
-        $this->assertSame('[masked]', $changes['config']);
         $this->assertSame(['[masked]', '[masked]'], $changes['changes'][0]['changes']['config']);
 
-        $answers .= $put([])->getContent() . $put(['config' => null])->getContent() . $this->getJson('/api/shop/payment_methods')->getContent();
-        $this->assertSame($config, $method->fresh()->config);
+        $answers .= $put([])->getContent() . $put(['stripe_secret_key' => '', 'stripe_webhook_secret' => null])->getContent() . $this->getJson('/api/shop/payment_methods')->getContent();
+        $this->assertSame(['secret_key' => 'sk_live_123', 'webhook_secret' => 'whsec_abc'], $method->fresh()->config);
 
         $stored = json_encode([DB::table('shop_payment_methods')->get(), DB::table('shop_logs')->get(), DB::table('core_record_history')->get()]);
-        foreach (['sk_live_123', 'pk_live'] as $secret) {
+        foreach (['sk_live_123', 'whsec_abc'] as $secret) {
             $this->assertStringNotContainsString($secret, $answers);
             $this->assertStringNotContainsString($secret, $stored);
         }
         $this->assertStringContainsString('config', json_encode(DB::table('core_record_history')->get()));
+        $this->assertStringNotContainsString('gateway', $this->getJson('/api/shop/public/payment-methods')->assertOk()->getContent());
+    }
+
+    /**
+     * @description Wrong keys are refused before they are saved; a payment nobody could use is not switched on.
+     * @input A publishable key, a webhook secret of another shape; a key the gateway refuses, a gateway that does not answer; the card
+     *   without the keys and with one of them; Apple Pay and PayPal switched on.
+     * @output 422 with the code of each; nothing saved.
+     */
+    public function test_wrong_gateway_keys(): void
+    {
+        $this->signIn($this->userWith(['shop-payment-methods-update']));
+        $method = $this->paymentMethod(['code' => 'stripe_card', 'config' => null, 'is_active' => false]);
+        $put = fn (array $data, $id = null) => $this->putJson('/api/shop/payment_methods/' . ($id ?? $method->id), ['name' => 'Card', 'price' => 0, 'variable_symbol_type' => 'none'] + $data)->assertStatus(422);
+
+        Http::fake(['api.stripe.com/*' => Http::sequence()->push(['error' => ['type' => 'invalid_request_error']], 401)->push('down', 503)->push('down', 503)->whenEmpty(Http::response(['data' => []]))]);
+        $put(['stripe_secret_key' => 'pk_test_1'])->assertJsonPath('error_code', 'SHOP_STRIPE_KEY_FORM');
+        $put(['stripe_webhook_secret' => 'we_1'])->assertJsonPath('error_code', 'SHOP_STRIPE_KEY_FORM');
+        $put(['stripe_secret_key' => 'sk_test_1'])->assertJsonPath('error_code', 'SHOP_STRIPE_KEY_REFUSED');
+        $put(['stripe_secret_key' => 'sk_test_1'])->assertJsonPath('error_code', 'SHOP_STRIPE_UNREACHABLE');
+        $put(['is_active' => true])->assertJsonPath('error_code', 'SHOP_STRIPE_KEYS_MISSING');
+        $put(['is_active' => true, 'stripe_secret_key' => 'rk_test_1'])->assertJsonPath('error_code', 'SHOP_STRIPE_KEYS_MISSING');
+        $this->assertNull($method->fresh()->config);
+        foreach (['apple_pay', 'paypal'] as $code) {
+            $put(['is_active' => true], $this->paymentMethod(['code' => $code, 'is_active' => false])->id)->assertJsonPath('error_code', 'SHOP_PAYMENT_UNSUPPORTED');
+        }
     }
 
     /**
@@ -252,5 +283,21 @@ class DeliveryPaymentMethodTest extends TestCase
         }
         $put(['bank_swift_bic' => 'GIBA'])->assertStatus(422)->assertJsonValidationErrors(['bank_swift_bic']);
         $put(['bank_iban' => ' ', 'bank_swift_bic' => ''])->assertOk()->assertJsonPath('data.bank_iban', null)->assertJsonPath('data.bank_swift_bic', null);
+    }
+
+    /**
+     * @description A shipping method takes only what makes sense: a known type, a https address of the tracking, days from - to.
+     * @input An unknown type; http and javascript addresses; 9-1 days; days without the first one; a right one.
+     * @output 422 with the field; 201 ×2.
+     */
+    public function test_shipping_method_refuses_nonsense(): void
+    {
+        $this->signIn($this->userWith(['shop-shipping-methods-create']));
+        foreach (['shipping_type' => ['shipping_type' => 'balloon'], 'tracking_url' => ['tracking_url' => 'javascript:alert(1)'], 'delivery_days_max' => ['delivery_days_min' => 9, 'delivery_days_max' => 1]] as $field => $data) {
+            $this->postJson('/api/shop/shipping_methods', $this->shipping($data))->assertStatus(422)->assertJsonValidationErrors([$field]);
+        }
+        $this->postJson('/api/shop/shipping_methods', $this->shipping(['tracking_url' => 'http://dpd.cz/{T}']))->assertStatus(422)->assertJsonValidationErrors(['tracking_url']);
+        $this->postJson('/api/shop/shipping_methods', $this->shipping(['code' => 'a1', 'delivery_days_max' => 3]))->assertCreated();
+        $this->postJson('/api/shop/shipping_methods', $this->shipping(['code' => 'a2', 'delivery_days_min' => 1, 'delivery_days_max' => 1, 'tracking_url' => 'https://dpd.cz/{T}']))->assertCreated();
     }
 }

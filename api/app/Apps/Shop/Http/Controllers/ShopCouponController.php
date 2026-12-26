@@ -18,6 +18,7 @@ use App\Apps\Shop\Http\Resources\ShopCouponResource;
 use App\Apps\Shop\Http\Requests\ShopCoupon\StoreShopCouponRequest;
 use App\Apps\Shop\Http\Requests\ShopCoupon\UpdateShopCouponRequest;
 use App\Traits\LogsActivity;
+use App\Traits\RefusesStaleEdit;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -33,7 +34,7 @@ use App\Support\Http\ListFilter;
  */
 class ShopCouponController extends Controller
 {
-    use LogsActivity, AppliesSafeSorting;
+    use LogsActivity, AppliesSafeSorting, RefusesStaleEdit;
 
     /**
      * @description Fields the coupons may be filtered by with the conditions of the filter builder
@@ -127,6 +128,9 @@ class ShopCouponController extends Controller
     public function update(UpdateShopCouponRequest $request, $id): JsonResponse
     {
         $coupon = ShopCoupon::withTrashed()->findOrFail($id);
+        if ($stale = $this->staleEdit($request, $coupon)) {
+            return $stale;
+        }
 
         try {
             $coupon->update($request->validated());
@@ -149,7 +153,7 @@ class ShopCouponController extends Controller
             $deletedCount = 0;
 
             foreach ($trashed as $coupon) {
-                $isUsedInOrders = ShopOrder::where('coupon_id', $coupon->id)->exists();
+                $isUsedInOrders = ShopOrder::withTrashed()->where('coupon_id', $coupon->id)->exists();
 
                 if (!$isUsedInOrders) {
                     $coupon->forceDelete();
@@ -159,7 +163,7 @@ class ShopCouponController extends Controller
 
             $this->logAction($request, ShopLog::class, 'force_delete_all', 'ShopCoupon', "Emptied coupon trash. Permanently deleted: {$deletedCount} out of " . $trashed->count() . " (the rest are linked to existing orders).");
 
-            return response()->json(null, 204);
+            return $deletedCount === $trashed->count() ? response()->json(null, 204) : $this->respond(['deleted_count' => $deletedCount, 'skipped_count' => $trashed->count() - $deletedCount]);
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, ShopLog::class, 'error', 'ShopCoupon', "Error clearing coupon trash: " . $e->getMessage());
@@ -168,12 +172,17 @@ class ShopCouponController extends Controller
     }
 
     /**
-     * Deletes a coupon (soft or hard).
+     * @description Deletes a coupon (soft or hard); one used in an order cannot be deleted for good.
+     * @return JsonResponse 204 | 422 SHOP_COUPON_USED.
      */
     public function destroy(Request $request, $id): JsonResponse
     {
         $force = filter_var($request->input('force_delete', false), FILTER_VALIDATE_BOOLEAN);
         $item = ShopCoupon::withTrashed()->findOrFail($id);
+        // An order keeps the coupon it was paid with, also an order in the trash.
+        if ($force && ShopOrder::withTrashed()->where('coupon_id', $item->id)->exists()) {
+            return response()->json(['message' => 'A coupon used in an order must be kept.', 'error_code' => 'SHOP_COUPON_USED'], 422);
+        }
         $force ? $item->forceDelete() : $item->delete();
         $this->logAction($request, ShopLog::class, $force ? 'hard_delete' : 'soft_delete', 'ShopCoupon', "Deleted coupon ID: $id", (int) $id, 'ShopCoupon');
         return response()->json(null, 204);

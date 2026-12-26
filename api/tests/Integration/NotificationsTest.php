@@ -54,7 +54,7 @@ class NotificationsTest extends TestCase
     use ShopFixtures;
 
     /** @description Every kind of the sysadmin, in menu order (applications, then the core). */
-    private const ALL_KINDS = ['web_inquiries', 'web_job_applications', 'web_texts_missing', 'web_page_titles_missing', 'web_faq_missing', 'web_jobs_missing', 'web_references_missing', 'web_kb_missing', 'web_inquiry_email_missing', 'shop_orders', 'shop_withdrawals', 'shop_low_stock', 'shop_texts_missing', 'shop_page_titles_missing', 'shop_order_email_missing', 'portal_orders', 'portal_leads_overdue', 'portal_order_email_missing', 'js_servers_problems', 'booking_reservations', 'booking_texts_missing', 'booking_page_titles_missing', 'booking_email_missing', 'booking_pause_missing', 'booking_events_missing', 'core_security_events', 'core_legal_unpublished', 'core_company_texts_missing', 'core_system_status'];
+    private const ALL_KINDS = ['web_inquiries', 'web_job_applications', 'web_texts_missing', 'web_page_titles_missing', 'web_faq_missing', 'web_jobs_missing', 'web_references_missing', 'web_kb_missing', 'web_inquiry_email_missing', 'shop_orders', 'shop_payments_to_settle', 'shop_orders_held_unpaid', 'shop_orders_sent_unpaid', 'shop_orders_to_settle', 'shop_withdrawals', 'shop_withdrawals_due', 'shop_complaints_due', 'shop_low_stock', 'shop_stock_stranded', 'shop_safety_missing', 'shop_variant_price_missing', 'shop_purchases_late', 'shop_products_untranslated', 'shop_texts_missing', 'shop_page_titles_missing', 'shop_orders_blocked', 'shop_order_email_missing', 'portal_orders', 'portal_leads_overdue', 'portal_order_email_missing', 'js_servers_problems', 'booking_reservations', 'booking_texts_missing', 'booking_page_titles_missing', 'booking_email_missing', 'booking_pause_missing', 'booking_events_missing', 'core_security_events', 'core_legal_unpublished', 'core_company_texts_missing', 'core_system_status'];
 
     /**
      * @description Freezes the clock.
@@ -127,8 +127,8 @@ class NotificationsTest extends TestCase
             $settings->save();
         }
         $this->inquiry();
-        $mug = $this->product(['name' => 'Mug', 'stock_quantity' => 2, 'stock_warning_level' => 5]);
-        $this->product(['name' => 'Cup', 'stock_quantity' => 1, 'stock_warning_level' => 5]);
+        $mug = $this->product(['name' => 'Mug', 'gpsr_exempt' => true, 'stock_quantity' => 2, 'stock_warning_level' => 5]);
+        $this->product(['name' => 'Cup', 'gpsr_exempt' => true, 'stock_quantity' => 1, 'stock_warning_level' => 5]);
         $known = CoreSecurityEvent::forceCreate(['fingerprint' => str_repeat('a', 64), 'event_type' => 'x', 'first_seen_at' => now(), 'last_seen_at' => now(), 'status' => 'new']);
         SalesLead::forceCreate(['salesman_name' => 'S', 'subject_name' => 'Soon', 'source_channel' => 'web', 'status' => 'negotiating', 'last_contact_date' => '2026-10-29']);
         SalesLead::forceCreate(['salesman_name' => 'S', 'subject_name' => 'Old', 'source_channel' => 'web', 'status' => 'new', 'last_contact_date' => '2026-10-01']);
@@ -153,8 +153,8 @@ class NotificationsTest extends TestCase
         $response = $this->getJson('/api/core/notifications')->assertOk();
         $this->assertSame([
             'web_inquiries' => 1, 'web_job_applications' => 2, 'web_texts_missing' => 0, 'web_page_titles_missing' => 0, 'web_faq_missing' => 0,
-            'web_jobs_missing' => 0, 'web_references_missing' => 0, 'web_kb_missing' => 0, 'web_inquiry_email_missing' => 0, 'shop_orders' => 1, 'shop_withdrawals' => 0,
-            'shop_low_stock' => 1, 'shop_texts_missing' => 0, 'shop_page_titles_missing' => 0, 'shop_order_email_missing' => 0,
+            'web_jobs_missing' => 0, 'web_references_missing' => 0, 'web_kb_missing' => 0, 'web_inquiry_email_missing' => 0, 'shop_orders' => 1, 'shop_payments_to_settle' => 0, 'shop_orders_held_unpaid' => 0, 'shop_orders_sent_unpaid' => 0, 'shop_orders_to_settle' => 0, 'shop_withdrawals' => 0, 'shop_withdrawals_due' => 0, 'shop_complaints_due' => 0,
+            'shop_low_stock' => 1, 'shop_stock_stranded' => 0, 'shop_safety_missing' => 0, 'shop_variant_price_missing' => 0, 'shop_purchases_late' => 0, 'shop_products_untranslated' => 0, 'shop_texts_missing' => 0, 'shop_page_titles_missing' => 0, 'shop_orders_blocked' => 0, 'shop_order_email_missing' => 0,
             'portal_orders' => 1, 'portal_leads_overdue' => 1, 'portal_order_email_missing' => 0, 'js_servers_problems' => 0,
             'booking_reservations' => 0, 'booking_texts_missing' => 0, 'booking_page_titles_missing' => 0, 'booking_email_missing' => 0, 'booking_pause_missing' => 0, 'booking_events_missing' => 0,
             'core_security_events' => 1,

@@ -1550,7 +1550,7 @@
               "cards": [
                 {
                   "title": "Document tabs",
-                  "text": "At the top you choose the document: GDPR, TOS, Cookies. The last tab Data retention sets how long personal data are kept ([chapter 09](#tab-retention)). On a phone the tabs are a drop-down."
+                  "text": "At the top you choose the document: GDPR, TOS, Cookies, Accessibility (Přístupnost). The last tab Data retention sets how long personal data are kept ([chapter 09](#tab-retention)). On a phone the tabs are a drop-down."
                 },
                 {
                   "title": "Language tabs",
@@ -1814,12 +1814,17 @@
             {
               "type": "note",
               "highlight": "What is not deleted",
-              "content": "E-shop orders and customers are not deleted automatically - they are subject to accounting periods. Expired sign-ins to the client portal are always deleted. Security monitoring has its own retention on its page."
+              "content": "E-shop orders are not deleted: after the period only their personal data are removed, the number and amounts stay as a document. Expired sign-ins to the client portal are always deleted. Security monitoring has its own retention on its page."
             },
             {
               "type": "note",
               "highlight": "Cookies policy",
               "content": "The cookies policy is shown on the website (/cookies-policy) and in the e-shop (/shop/cookies-policy), and the cookie bars of both applications link to it. State in it that the website and the e-shop measure visits with Google Analytics after consent."
+            },
+            {
+              "type": "note",
+              "highlight": "Accessibility statement",
+              "content": "The accessibility statement (/shop/accessibility) describes how the e-shop meets the Czech Act No. 424/2023 Coll. E-shops that sell to consumers need it, microenterprises (fewer than 10 employees and a turnover or balance sheet total up to 2 million euros) are exempt. A draft in Czech and English is ready. Before you publish it, read it, correct what is not true for you, and replace [Accessibility check] with who checked the accessibility, when and how, and [Known accessibility limitations] with what does not work yet. It cannot be published without that. The link in the footer of the e-shop appears after the publication. Until then the system does not report it as missing."
             }
           ]
         }

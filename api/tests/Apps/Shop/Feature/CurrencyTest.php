@@ -83,7 +83,7 @@ class CurrencyTest extends TestCase
         $list = fn (string $query) => $this->getJson("/api/shop/public/products?sort_by=id&sort_direction=asc&{$query}")->assertOk()->json('data');
 
         $this->assertSame([$a->id], array_column($list('currency=CZK'), 'id'));
-        $this->assertEquals(['currency' => 'CZK', 'vat_rate' => 21, 'price_with_vat' => 2990, 'price_without_vat' => 2471.07], $list('')[0]['prices']);
+        $this->assertEquals(['currency' => 'CZK', 'vat_rate' => 21, 'price_with_vat' => 2990, 'price_without_vat' => 2471.07, 'sale' => null], $list('')[0]['prices']);
         $this->assertSame([$a->id, $b->id], array_column($list('currency=EUR'), 'id'));
         $this->assertSame('CZK', $list('currency=USD')[0]['prices']['currency']);
         $this->assertSame([], $list('currency=CZK&price_from=3000'));
@@ -122,7 +122,8 @@ class CurrencyTest extends TestCase
         $data = $quote(['shipping_method_id' => $ppl->id, 'payment_method_id' => $cod->id, 'coupon_code' => 'CZK200']);
         $this->assertSame(['CZK', [$ppl->id, $store->id], [$transfer->id, $cod->id]], [$data['currency'], array_column($data['shipping_methods'], 'id'), array_column($data['payment_methods'], 'id')]);
         $this->assertEquals([99, 4220, 50], [$data['shipping_methods'][0]['price'], $data['shipping_methods'][0]['missing_to_free'], $data['payment_methods'][1]['fee']]);
-        $this->assertEquals([5980, 200, 99, 50, 5929], array_values(array_diff_key($data['totals'], ['tax_amount' => 1])));
+        $this->assertEquals([5980, 200, 99, 50, 5929], array_values(array_diff_key($data['totals'], ['tax_amount' => 1, 'rounding_amount' => 1])));
+        $this->assertEquals(0, $data['totals']['rounding_amount']);
         $this->assertSame(['other_currency', 'other_currency'], [$quote(['coupon_code' => 'EURONLY'])['coupon']['problem'], $quote(['coupon_code' => 'MINEUR'])['coupon']['problem']]);
         $this->assertSame('EUR', $quote(['currency' => 'EUR'])['currency']);
 
@@ -138,7 +139,7 @@ class CurrencyTest extends TestCase
         $send(['shipping_method_id' => $ppl->id, 'payment_method_id' => $sepa->id])->assertStatus(422)->assertJsonValidationErrors(['payment_method_id']);
         $send(['shipping_method_id' => $ppl->id, 'payment_method_id' => $cod->id, 'currency' => 'PLN'])->assertStatus(422)->assertJsonValidationErrors(['currency']);
         $id = $send(['shipping_method_id' => $ppl->id, 'payment_method_id' => $cod->id, 'coupon_code' => 'CZK200'])->assertCreated()
-            ->assertJsonPath('data.currency', 'CZK')->assertJsonPath('data.final_amount', 5929)->assertJsonPath('data.discount_value', 200)->json('data.id');
+            ->assertJsonPath('data.currency', 'CZK')->assertJsonPath('data.final_amount', 5929)->assertJsonPath('data.discount_amount', 200)->json('data.id');
         Mail::assertQueued(ShopOrderConfirmation::class, function (ShopOrderConfirmation $mail) {
             $html = str_replace("\u{00A0}", ' ', $mail->render());
             $this->assertStringContainsString('5 929,00 Kč', $html);
@@ -148,8 +149,9 @@ class CurrencyTest extends TestCase
         });
 
         $this->signIn($this->userWith(['shop-orders-update', 'shop-orders-view']));
-        $this->putJson("/api/shop/orders/{$id}", ['shipping_method_id' => $store->id])->assertOk()->assertJsonPath('data.currency', 'CZK')
-            ->assertJsonPath('data.shipping_amount', 0)->assertJsonPath('data.payment_fee', 20)->assertJsonPath('data.final_amount', 5800);
+        $this->putJson("/api/shop/orders/{$id}", ['shipping_method_id' => $store->id])->assertStatus(422)->assertJsonValidationErrors(['payment_method_id']); // no cash on delivery there
+        $this->putJson("/api/shop/orders/{$id}", ['shipping_method_id' => $store->id, 'payment_method_id' => $transfer->id])->assertOk()->assertJsonPath('data.currency', 'CZK')
+            ->assertJsonPath('data.shipping_amount', 0)->assertJsonPath('data.payment_fee', 0)->assertJsonPath('data.final_amount', 5780);
         $this->assertSame([$id], array_column($this->getJson('/api/shop/orders?currency=CZK')->json('data'), 'id'));
     }
 

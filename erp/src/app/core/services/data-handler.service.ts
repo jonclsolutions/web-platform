@@ -28,6 +28,7 @@ import { AdminLocalizationService } from './admin-localization.service';
 import { environment } from '../../../environments/environment';
 import { ApiEnvelope, ApiPage } from '../../shared/interfaces/api-envelope';
 import { backgroundContext } from '../interceptors/background-request';
+import { fieldReasons } from '../../shared/utils/failed-rules';
 
 /**
  * @description Handles REST API interactions, including header management, serialization, and global error processing.
@@ -97,13 +98,15 @@ export class DataHandler {
    *   the key of the code in `data-handler.codes` - the API speaks English, the admin shows the
    *   reason in its language. A code without a text falls back to the general messages below.
    * @param code `error_code` of the answer.
+   * @param answer The whole answer: its texts and numbers fill the placeholders ({pieces}, {goods}) of the message.
    * @returns The translated text, null when the code has none.
    */
-  private codeMessage(code: unknown): string | null {
+  private codeMessage(code: unknown, answer: Record<string, unknown> = {}): string | null {
     if (typeof code !== 'string' || !code) return null;
     const codes = this.i18n.getMergedSection('data-handler')?.['codes'];
     const text = codes && typeof codes === 'object' ? codes[code] : undefined;
-    return typeof text === 'string' && text ? text : null;
+    if (typeof text !== 'string' || !text) return null;
+    return text.replace(/\{(\w+)\}/g, (all: string, name: string) => (['string', 'number'].includes(typeof answer[name]) ? String(answer[name]) : all));
   }
 
   /**
@@ -146,7 +149,7 @@ export class DataHandler {
         `Backend returned code ${error.status}, ` +
         `response body: ${JSON.stringify(error.error)}`);
 
-      const codeMessage = this.codeMessage(error.error?.error_code);
+      const codeMessage = this.codeMessage(error.error?.error_code, error.error ?? {});
       if (codeMessage) {
         // A refusal with its own code has its own text in the admin language (data-handler.codes).
         errorMessage = codeMessage;
@@ -167,8 +170,10 @@ export class DataHandler {
         // A policy change that would lock out the acting sysadmin (2026-10-24) - translated text.
         errorMessage = this.t('email_policy_self_lockout');
       } else if (error.status === 422 && error.error && error.error.errors) {
-        const validationErrors = Object.values(error.error.errors).flat().join('; ');
-        errorMessage = this.t('validation_error', { status: error.status, errors: validationErrors });
+        // A translated reason does not name its field, a message of the API does.
+        const reasons = Object.entries(fieldReasons(error.error, this.i18n.getMergedSection('data-handler')?.['rules']))
+          .map(([field, reason]) => [error.error.errors[field]].flat().join(' ') === reason ? reason : `${field}: ${reason}`).join('; ');
+        errorMessage = error.error.failed ? this.t('form_refused', { errors: reasons }) : this.t('validation_error', { status: error.status, errors: reasons });
       } else if (error.status >= 400 && error.status < 500) {
         if (error.error && error.error.message) {
           errorMessage = this.t('client_error_with_message', { status: error.status, message: error.error.message });

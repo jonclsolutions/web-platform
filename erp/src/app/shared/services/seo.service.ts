@@ -9,7 +9,8 @@
  * hard-coded in index.html: meta description / author, the canonical URL and og:* of the current
  * page, the schema.org Organization JSON-LD block, the language versions of the page (hreflang +
  * x-default, 2026-11) and `robots: noindex` for pages search engines should not list (route data
- * SEO_NOINDEX_DATA: 404, maintenance). The description is the text `seo.description` of the public
+ * SEO_NOINDEX_DATA: 404, maintenance). A page whose content comes from the database (a product) adds its
+ * own title, description, picture and schema.org data (describePage()). The description is the text `seo.description` of the public
  * module (what the company does), without it the tagline. Updated on every navigation, language
  * change, language list, texts and settings load.
  * @dependencies
@@ -41,6 +42,25 @@ import { SEO_NOINDEX_DATA } from '../utils/seo-route-data';
 /** @description id of the JSON-LD script element in <head>. */
 const JSON_LD_ID = 'organization-jsonld';
 
+/** @description id of the JSON-LD script element of the shown page (its product). */
+const PAGE_JSON_LD_ID = 'page-jsonld';
+
+/** @description Data of one page for search engines and link previews (describePage()). */
+export interface PageSeo {
+  /** Path of the page without the language ("/shop/products/mug"). */
+  path: string;
+  /** Part of the address that decides what the page shows ("category=mugs"); the rest of the query is not a page of its own. */
+  query?: string;
+  title: string;
+  description?: string;
+  /** Address of the picture of a link preview. */
+  image?: string;
+  /** schema.org object of the page (without @context). */
+  jsonLd?: Record<string, unknown>;
+  /** Not to be listed (the content of the address does not exist). */
+  noindex?: boolean;
+}
+
 /** @description Public language code -> og:locale. */
 const OG_LOCALES: Record<string, string> = { cz: 'cs_CZ', en: 'en_US', sk: 'sk_SK', de: 'de_DE' };
 
@@ -54,6 +74,10 @@ export class SeoService {
   private readonly localizationService = inject(LocalizationService);
 
   private initialized = false;
+  /** Own data of a page (a product), used only on its path. */
+  private page: PageSeo | null = null;
+  /** Writes the head tags again with the last known values. */
+  private refresh: () => void = () => undefined;
 
   /**
    * @description Starts keeping the head tags in sync. Call once from the public layouts -
@@ -75,7 +99,19 @@ export class SeoService {
       navigation$,
       this.localizationService.languages$ ?? of([] as LangMeta[]),
       this.localizationService.currentTranslations$ ?? of(null),
-    ]).subscribe(([data, lang, url, languages, texts]) => this.apply(data?.settings ?? null, lang, url, languages, texts));
+    ]).subscribe(([data, lang, url, languages, texts]) => {
+      this.refresh = () => this.apply(data?.settings ?? null, lang, url, languages, texts);
+      this.refresh();
+    });
+  }
+
+  /**
+   * @description Own title, description, picture and schema.org data of a page whose content comes from the database.
+   * @param page Data of the page; null = none (left, not found).
+   */
+  describePage(page: PageSeo | null): void {
+    this.page = page;
+    this.refresh();
   }
 
   /**
@@ -89,13 +125,16 @@ export class SeoService {
   private apply(settings: any, lang: string, url: string, languages: LangMeta[], texts: any): void {
     const origin = this.document.location.origin;
     const path = (url || '/').split(/[?#]/)[0];
-    const pageUrl = origin + path;
-    const noindex = this.currentRouteNoindex();
+    const page = this.page && this.page.path === stripLanguagePrefix(path) ? this.page : null;
+    const query = page?.query ? `?${page.query}` : '';
+    const pageUrl = origin + path + query;
+    const noindex = this.currentRouteNoindex() || !!page?.noindex;
+    this.setJsonLd(page?.jsonLd ? { '@context': 'https://schema.org', ...page.jsonLd } : null, PAGE_JSON_LD_ID);
 
     this.setCanonical(pageUrl);
     // Same default as index.html; the 404 page also sets noindex itself (NotFoundComponent).
     this.meta.updateTag({ name: 'robots', content: noindex ? 'noindex' : 'index, follow' });
-    this.setAlternates(noindex ? [] : this.alternates(origin, stripLanguagePrefix(path), languages));
+    this.setAlternates(noindex ? [] : this.alternates(origin, stripLanguagePrefix(path), languages).map(([code, href]): [string, string] => [code, href + query]));
     this.meta.updateTag({ property: 'og:url', content: pageUrl });
     this.meta.updateTag({ property: 'og:locale', content: OG_LOCALES[lang] ?? lang });
 
@@ -107,12 +146,12 @@ export class SeoService {
     const description = this.description(texts) || this.tagline(settings, lang);
     const logo = settings.logo_path ? origin + this.publicDataService.getStorageUrl(settings.logo_path) : '';
 
-    this.setOrRemove({ name: 'description' }, description);
+    this.setOrRemove({ name: 'description' }, page?.description || description);
     this.setOrRemove({ name: 'author' }, name);
     this.setOrRemove({ property: 'og:site_name' }, name);
-    this.setOrRemove({ property: 'og:title' }, name);
-    this.setOrRemove({ property: 'og:description' }, description);
-    this.setOrRemove({ property: 'og:image' }, logo);
+    this.setOrRemove({ property: 'og:title' }, page?.title || name);
+    this.setOrRemove({ property: 'og:description' }, page?.description || description);
+    this.setOrRemove({ property: 'og:image' }, page?.image || logo);
 
     this.setJsonLd({
       '@context': 'https://schema.org',
@@ -225,12 +264,18 @@ export class SeoService {
   /**
    * @description Creates or updates the JSON-LD block. `textContent` + JSON.stringify - the
    * values are never parsed as HTML.
+   * @param data The object, null = remove the block.
+   * @param id id of the script element.
    */
-  private setJsonLd(data: Record<string, unknown>): void {
-    let script = this.document.getElementById(JSON_LD_ID) as HTMLScriptElement | null;
+  private setJsonLd(data: Record<string, unknown> | null, id = JSON_LD_ID): void {
+    let script = this.document.getElementById(id) as HTMLScriptElement | null;
+    if (!data) {
+      script?.remove();
+      return;
+    }
     if (!script) {
       script = this.document.createElement('script');
-      script.id = JSON_LD_ID;
+      script.id = id;
       script.type = 'application/ld+json';
       this.document.head.appendChild(script);
     }

@@ -22,7 +22,7 @@ describe('SalesSettingsComponent', () => {
 
   const vat = {
     oss_enabled: false, vat_rates: { SK: { standard: 23, reduced: null, zero: null }, AT: { standard: 20, reduced: 10, zero: null } },
-    sales_abroad: { limit: 10000, years: [{ year: 2026, amounts: { CZK: 5000, EUR: 12000 } }, { year: 2025, amounts: {} }] }
+    max_per_item: null, sales_abroad: { limit: 10000, years: [{ year: 2026, amounts: { CZK: 5000, EUR: 12000 } }, { year: 2025, amounts: {} }] }
   };
 
   /** Creates the page; `answer` = the stored settings. */
@@ -57,15 +57,17 @@ describe('SalesSettingsComponent', () => {
 
   /**
    * @description Saving sends the settings, says so and loads the currencies of the forms again.
-   * @input CZK added, save().
+   * @input CZK added, at most 5 pieces, the address for new orders, save().
    * @output PUT shop/settings/sales; success message; shop/settings/currencies loaded.
    */
   it('saves the settings', () => {
     create();
     data.put.and.returnValue(of({ ...page.settings(), currencies: ['EUR', 'CZK'] }));
     page.toggle('CZK');
+    page.settings()!.max_per_item = 5;
+    page.settings()!.new_order_email = ' orders@example.com ';
     page.save();
-    expect(data.put).toHaveBeenCalledOnceWith('shop/settings/sales', { currencies: ['EUR', 'CZK'], default_currency: 'EUR', oss_enabled: false, vat_rates: vat.vat_rates });
+    expect(data.put).toHaveBeenCalledOnceWith('shop/settings/sales', { currencies: ['EUR', 'CZK'], default_currency: 'EUR', oss_enabled: false, vat_rates: vat.vat_rates, max_per_item: 5, new_order_email: 'orders@example.com' });
     expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'shop-sales-settings.saved_message', 'success');
     expect(data.getInBackground).toHaveBeenCalledWith('shop/settings/currencies');
   });

@@ -1,0 +1,194 @@
+<!--
+    @file: order.component.html
+    @path: /src/app/apps/shop/public/order/order.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page of an order: state, payment, delivery, goods and amounts, withdrawal and contact.
+    @dependencies: order.component.ts
+-->
+<div class="order-page" aria-live="polite" [attr.aria-busy]="state() === 'loading'">
+  @switch (state()) {
+    @case ('loading') { <p class="note">{{ t?.loading }}</p> }
+    @case ('missing') {
+      <h1>{{ t?.missing_title }}</h1>
+      <p>{{ t?.missing_text }}</p>
+      @if (settings?.contact_email) { <p><a [href]="emailHref">{{ settings.contact_email }}</a></p> }
+      <a routerLink="/shop" class="btn-link">{{ t?.back_button }}</a>
+    }
+    @case ('failed') {
+      <h1>{{ t?.failed_title }}</h1>
+      <p>{{ t?.failed_text }}</p>
+      <button type="button" class="btn-main" (click)="load()">{{ t?.retry_button }}</button>
+    }
+  }
+  @if (state() === 'shown' && order(); as o) {
+    @if (placed()) {
+      <h1>{{ t?.placed_title }}</h1>
+      <p>{{ t?.placed_text }}</p>
+    } @else {
+      <h1>{{ t?.title }} {{ o.order_number }}</h1>
+    }
+    <p class="note">@if (placed()) { {{ t?.number_label }} <strong>{{ o.order_number }}</strong>, }{{ t?.created_label }} {{ day(o.created_at) }}</p>
+
+    @if (changeNotice()) {
+      <p id="order-change" class="notice" [class.notice--done]="changeNotice().endsWith('done')" tabindex="-1" [attr.role]="changeNotice().endsWith('done') ? 'status' : 'alert'">{{ t?.['change_' + changeNotice()] }}</p>
+    }
+
+    <section class="card">
+      <h2>{{ t?.state_heading }}</h2>
+      @if (onWay(o)) {
+        <ol class="way">
+          @for (step of way(o); track step.text) {
+            <li [class.done]="step.done" [class.current]="step.current" [attr.aria-current]="step.current ? 'step' : null">{{ step.text }}</li>
+          }
+        </ol>
+      }
+      <p>{{ o.partly_sent ? t?.partly_sent_text : stateText(o) }}</p>
+      @if (o.refund_expected) { <p>{{ t?.cancel_money_text }}</p> }
+      @if (o.cancel_reason) { <p>{{ t?.reason_label }} <strong>{{ o.cancel_reason }}</strong></p> }
+      @if (o.tracking_number) {
+        <p>
+          {{ t?.tracking_label }} <strong>{{ o.tracking_number }}</strong>
+          @if (o.tracking_url) { <a class="track" [href]="o.tracking_url" target="_blank" rel="noopener noreferrer">{{ t?.tracking_link }}</a> }
+        </p>
+      }
+      @if (o.parcels?.length) {
+        <h3>{{ t?.parcels_heading }}</h3>
+        <ul class="parcels">
+          @for (parcel of o.parcels; track $index) {
+            <li>
+              <p>{{ t?.parcel_sent }} {{ day(parcel.sent_at) }}</p>
+              <ul>
+                @for (item of parcel.items; track $index) { <li>{{ item.quantity }} × {{ item.name }}@if (item.variant) { – {{ item.variant }}}</li> }
+              </ul>
+              @if (parcel.tracking_number) {
+                <p>
+                  {{ t?.tracking_label }} <strong>{{ parcel.tracking_number }}</strong>
+                  @if (parcel.tracking_url) { <a class="track" [href]="parcel.tracking_url" target="_blank" rel="noopener noreferrer">{{ t?.tracking_link }}</a> }
+                </p>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="card">
+      <h2>{{ t?.payment_heading }}</h2>
+      <p>{{ o.payment_method }} – <strong>{{ paymentText(o) }}</strong></p>
+      @if (isDifference(o)) { <p>{{ t?.due_text }} <strong>{{ money(toPay(o), o) }}</strong></p> }
+      @if (o.payment_processing) { <p>{{ t?.payment_processing_text }}</p> }
+      @if (o.can_pay_online) {
+        @if (payNotice()) { <p class="notice" role="alert">{{ t?.['pay_' + payNotice()] }}</p> }
+        <button type="button" class="btn-main" [disabled]="paying()" (click)="pay()">{{ paying() ? t?.pay_opening : t?.pay_card_button }} @if (!paying()) { {{ money(toPay(o), o) }} }</button>
+        <p class="note">{{ t?.pay_text }}@if (o.pay_online_by) { {{ t?.pay_deadline }} {{ dayTime(o.pay_online_by) }}.}</p>
+      }
+      @if (o.payment_details) {
+        <dl>
+          @for (row of paymentRows(o); track row.key) {
+            <div>
+              <dt>{{ row.label }}</dt>
+              <dd>
+                <span>{{ row.value }}</span>
+                <button type="button" class="copy" (click)="copy(row.key, row.value)" [attr.aria-label]="t?.copy_button + ': ' + row.label">{{ copied() === row.key ? t?.copied : t?.copy_button }}</button>
+              </dd>
+            </div>
+          }
+          <div><dt>{{ t?.amount_label }}</dt><dd>{{ money(toPay(o), o) }}</dd></div>
+          @if (o.pay_by) { <div><dt>{{ t?.pay_by_label }}</dt><dd>{{ day(o.pay_by) }}</dd></div> }
+        </dl>
+        @if (o.payment_qr) {
+          <div class="qr">
+            <img [src]="o.payment_qr" width="200" height="200" [alt]="t?.qr_alt">
+            <div>
+              <h3>{{ t?.qr_heading }}</h3>
+              <p>{{ t?.qr_text }}</p>
+              <a [href]="o.payment_qr" [attr.download]="'qr-' + o.order_number + '.png'">{{ t?.qr_download }}</a>
+            </div>
+          </div>
+        }
+      }
+      @if (o.payment_choices?.length) {
+        @if (asking() !== 'payment') {
+          <button type="button" class="btn-text" aria-expanded="false" (click)="asking.set('payment')">{{ t?.payment_change_button }}</button>
+        } @else {
+          <h3>{{ t?.payment_change_heading }}</h3>
+          <ul class="choices">
+            @for (choice of o.payment_choices; track choice.id) {
+              <li><button type="button" [disabled]="changing()" (click)="change(choice.id)"><span>{{ choice.name }}</span> <strong>{{ t?.payment_change_total }} {{ money(choice.total, o) }}</strong></button></li>
+            }
+          </ul>
+          <button type="button" class="btn-text" (click)="asking.set('')">{{ t?.payment_keep_button }}</button>
+        }
+      }
+    </section>
+
+    <section class="card">
+      <h2>{{ t?.goods_heading }}</h2>
+      <ul class="goods">
+        @for (item of o.items; track $index) {
+          <li>
+            <span class="goods-name">{{ item.name }}@if (item.variant) { <small>{{ item.variant }}</small> }</span>
+            <span class="goods-count">{{ item.quantity }} × {{ money(item.unit_price, o) }}</span>
+            <strong>{{ money(item.total_price, o) }}</strong>
+          </li>
+        }
+      </ul>
+      <dl class="sums">
+        @if (o.discount_amount > 0) { <div><dt>{{ t?.discount_label }}</dt><dd>−{{ money(o.discount_amount, o) }}</dd></div> }
+        <div><dt>{{ t?.shipping_label }}</dt><dd>{{ o.shipping_amount > 0 ? money(o.shipping_amount, o) : t?.free }}</dd></div>
+        @if (o.payment_fee > 0) { <div><dt>{{ t?.fee_label }}</dt><dd>{{ money(o.payment_fee, o) }}</dd></div> }
+        @if (o.rounding_amount) { <div><dt>{{ t?.rounding_label }}</dt><dd>{{ money(o.rounding_amount, o) }}</dd></div> }
+        <div class="total"><dt>{{ t?.total_label }}</dt><dd>{{ money(o.final_amount, o) }}</dd></div>
+        <!-- The order was changed after it had been paid. -->
+        @if (o.amount_due; as due) { <div><dt>{{ due > 0 ? t?.due_more_label : t?.due_less_label }}</dt><dd>{{ money(due > 0 ? due : -due, o) }}</dd></div> }
+        @for (row of o.vat; track row.rate) { <div class="vat"><dt>{{ t?.vat_label }} {{ rate(row.rate) }} %</dt><dd>{{ money(row.vat, o) }}</dd></div> }
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>{{ t?.delivery_heading }}</h2>
+      <p>{{ o.shipping_method }}</p>
+      @if (o.pickup_point) { <p>{{ t?.pickup_point_label }} <strong>{{ o.pickup_point }}</strong></p> }
+      <address>
+        {{ o.name }}<br>
+        @if (o.company) { {{ o.company }}<br> }
+        @if (o.delivery; as delivery) {
+          {{ delivery.address }}<br>
+          {{ delivery.postal_code }} {{ delivery.city }}<br>
+          {{ country(delivery.country) }}
+        }
+      </address>
+      @if (o.billing; as billing) {
+        <h3>{{ t?.billing_heading }}</h3>
+        <address>
+          {{ billing.address }}<br>
+          {{ billing.postal_code }} {{ billing.city }}<br>
+          {{ country(billing.country) }}
+        </address>
+      }
+      @if (o.customer_note) { <p class="message">{{ t?.note_label }} {{ o.customer_note }}</p> }
+    </section>
+
+    <section class="help">
+      @if (o.withdrawal_at) {
+        <p>{{ t?.withdrawn_text }} {{ day(o.withdrawal_at) }}.</p>
+      } @else if (o.can_cancel) {
+        @if (asking() !== 'cancel') {
+          <button type="button" class="btn-text" (click)="asking.set('cancel')">{{ t?.cancel_button }}</button>
+        } @else {
+          <div class="notice" role="group" [attr.aria-label]="t?.cancel_button">
+            <p>{{ t?.cancel_question }} @if (o.refund_on_cancel) { {{ t?.cancel_money_text }} }</p>
+            <button type="button" class="btn-main" [disabled]="changing()" (click)="change(null)">{{ t?.cancel_confirm }}</button>
+            <button type="button" class="btn-text" [disabled]="changing()" (click)="asking.set('')">{{ t?.cancel_keep }}</button>
+          </div>
+        }
+      } @else if (onWay(o)) {
+        <p><a routerLink="/shop/withdrawal" [queryParams]="{ order: o.order_number }">{{ t?.withdrawal_link }}</a></p>
+      }
+      @if (settings?.contact_email) { <p>{{ t?.contact_text }} <a [href]="emailHref">{{ settings.contact_email }}</a></p> }
+      <a routerLink="/shop" class="btn-link">{{ t?.back_button }}</a>
+    </section>
+  }
+</div>

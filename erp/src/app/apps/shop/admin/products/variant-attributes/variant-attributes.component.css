@@ -1,0 +1,39 @@
+/*
+    @file: variant-attributes.component.css
+    @path: /src/app/apps/shop/admin/products/variant-attributes/variant-attributes.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Ticks of the attributes and of the values of a product.
+    @dependencies: variant-attributes.component.html
+*/
+
+/*
+    @module: Attributes of a product
+    @usage: .variant-attributes > .attribute-choice, .attribute-generator > .attribute-row
+*/
+.variant-attributes { margin-bottom: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--color-zinc-100); }
+
+.attribute-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+
+.attribute-choice label { display: inline-flex; align-items: center; gap: 7px; font-size: 0.88rem; cursor: pointer; }
+
+.attribute-choice input { width: 16px; height: 16px; margin: 0; accent-color: var(--color-zinc-900); }
+
+.attribute-hint { margin: 8px 0 12px; font-size: 0.78rem; color: var(--color-zinc-500); }
+
+.attribute-generator { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--color-zinc-200); border-radius: 14px; }
+
+.attribute-generator h3 { margin: 0 0 6px; font-size: 0.88rem; font-weight: 700; color: var(--color-zinc-900); }
+
+.attribute-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-zinc-100); }
+
+.attribute-row + button { margin-top: 10px; }
+
+.attribute-name { font-size: 0.85rem; font-weight: 600; color: var(--color-zinc-900); overflow-wrap: anywhere; }
+
+.attribute-edit { padding: 0; border: 0; background: none; color: var(--color-zinc-700); font-family: inherit; font-size: 0.82rem; text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .attribute-row { grid-template-columns: 1fr; gap: 6px; }
+}

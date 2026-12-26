@@ -23,6 +23,7 @@
  * @dependencies PublicDataService (siteSettingsValue$ - `cookie_policy_version`), environment
  */
 
+import { newUuid } from '../utils/uuid';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, Subject, combineLatest, distinctUntilChanged, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -139,7 +140,7 @@ export class CookieConsentService {
       marketing: categories.marketing,
       timestamp: new Date().toISOString(),
       version: this.CONSENT_VERSION,
-      consentId: this.current?.consentId ?? this.newConsentId(),
+      consentId: this.current?.consentId ?? newUuid(),
       policyVersion: this.policyVersionSubject.value ?? null,
     };
 
@@ -196,16 +197,6 @@ export class CookieConsentService {
     } catch {
       // Beacon / fetch unavailable - recording the proof must never break the cookie bar.
     }
-  }
-
-  /** @description New random UUID of a consent record (crypto.randomUUID or a v4 from random bytes). */
-  private newConsentId(): string {
-    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-    const b = crypto.getRandomValues(new Uint8Array(16));
-    b[6] = (b[6] & 0x0f) | 0x40;
-    b[8] = (b[8] & 0x3f) | 0x80;
-    const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
-    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
   }
 
   private readStored(): CookieConsentState | null {

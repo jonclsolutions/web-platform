@@ -31,7 +31,7 @@ export const ORDER_STATUS_TONES: BadgeTones = {
   returned: 'neutral',
 };
 
-/** Tones of the payment statuses: waiting = warning, paid = success, failed / unpaid = danger. */
+/** Tones of the payment statuses: waiting = warning, paid = success, failed / unpaid = danger; `due` = paid with a difference to settle. */
 export const PAYMENT_STATUS_TONES: BadgeTones = {
   pending: 'warning',
   paid: 'success',
@@ -39,6 +39,16 @@ export const PAYMENT_STATUS_TONES: BadgeTones = {
   refunded: 'neutral',
   cod: 'info',
   unpaid: 'danger',
+  due: 'warning',
+};
+
+/** Tones of the states of an online payment. */
+export const ONLINE_PAYMENT_TONES: BadgeTones = {
+  open: 'warning',
+  processing: 'info',
+  paid: 'success',
+  expired: 'neutral',
+  failed: 'danger',
 };
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
@@ -91,9 +101,10 @@ export function createOrderColumns(i18n: AdminLocalizationService): Core.ColumnD
   return [
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text' },
     { key: 'order_number', header: i18n.getValue(`${SECTION}.col_order_number`), type: 'text', width: 'fit' },
-    { key: 'contact.full_name', header: i18n.getValue(`${SECTION}.col_customer`), type: 'text' },
+    { key: 'contact.full_name', header: i18n.getValue(`${SECTION}.col_customer`), type: 'text', width: 'fit' },
     { key: 'status_label', header: i18n.getValue(`${SECTION}.col_status`), type: 'text', tones: ORDER_STATUS_TONES, toneKey: 'status' },
-    { key: 'payment_status_label', header: i18n.getValue(`${SECTION}.col_payment`), type: 'text', tones: PAYMENT_STATUS_TONES, toneKey: 'payment_status' },
+    { key: 'payment_status_label', header: i18n.getValue(`${SECTION}.col_payment`), type: 'text', tones: PAYMENT_STATUS_TONES, toneKey: 'payment_tone' },
+    { key: 'shipping_method.name', header: i18n.getValue(`${SECTION}.details_shipping`), type: 'text' },
     { key: 'final_amount', header: i18n.getValue(`${SECTION}.col_total`), type: 'currency', currencyKey: 'currency' },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' },
     // who created / changed the record last (issue #82)
@@ -105,7 +116,7 @@ export function createTrashOrderColumns(i18n: AdminLocalizationService): Core.Co
   return [
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text' },
     { key: 'order_number', header: i18n.getValue(`${SECTION}.col_order_number`), type: 'text', width: 'fit' },
-    { key: 'contact.full_name', header: i18n.getValue(`${SECTION}.col_customer`), type: 'text' },
+    { key: 'contact.full_name', header: i18n.getValue(`${SECTION}.col_customer`), type: 'text', width: 'fit' },
     { key: 'deleted_at', header: i18n.getValue(`${SECTION}.col_deleted`), type: 'date', format: 'short' },
   ];
 }
@@ -117,6 +128,9 @@ export function createFilterColumns(i18n: AdminLocalizationService): Core.Filter
   return [
     { key: 'status', header: i18n.getValue(`${SECTION}.filter_order_status_label`), type: 'select', options: createStatusOptions(i18n), placeholder: i18n.getValue(`${SECTION}.filter_order_status_placeholder`), canSort: true },
     { key: 'payment_status', header: i18n.getValue(`${SECTION}.filter_payment_status_label`), type: 'select', options: createPaymentStatusOptions(i18n), placeholder: i18n.getValue(`${SECTION}.filter_payment_status_placeholder`), canSort: true },
+    // The options come with the choices of the form (OrdersComponent.offerMethodsInFilter()).
+    { key: 'shipping_method_id', header: i18n.getValue(`${SECTION}.label_shipping_method`), type: 'select', options: [], placeholder: '', canSort: false },
+    { key: 'payment_method_id', header: i18n.getValue(`${SECTION}.label_payment_method`), type: 'select', options: [], placeholder: '', canSort: false },
     { key: 'currency', header: i18n.getValue(`${SECTION}.label_currency`), type: 'select', options: SHOP_CURRENCIES.map(code => ({ value: code, label: code })), placeholder: '', canSort: true },
     { key: 'final_amount', header: i18n.getValue(`${SECTION}.filter_final_amount_label`), type: 'number', canSort: true, placeholder: i18n.getValue(`${SECTION}.filter_final_amount_placeholder`) },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.filter_created_at_label`), type: 'date', canSort: true, placeholder: '' },

@@ -75,8 +75,8 @@ class UnpaidOrdersTest extends TestCase
     /**
      * @description Day 4 → one reminder; day 8 → cancelled: canceled / unpaid, the pieces back in
      *   stock (product and variant), the coupon use returned, e-mail, log. Orders left alone: day
-     *   1, another payment method, confirmed, paid. A second run does nothing.
-     * @input Orders: A 4 d; B 8 d (2 × product, 1 × variant, coupon used once); C 1 d; D card 8 d;
+     *   1, cash on delivery, confirmed, paid. A second run does nothing.
+     * @input Orders: A 4 d; B 8 d (2 × product, 1 × variant, coupon used once); C 1 d; D cash on delivery 8 d;
      *   E confirmed 8 d; F paid 8 d; run twice.
      * @output "Reminded: 1, canceled: 1."; reminder to A (sent_at set), cancellation to B; stock
      *   5 → 7, variant 3 → 4, coupon 1 → 0; C-F unchanged; logs; second run 0 / 0, no new e-mail.
@@ -88,13 +88,13 @@ class UnpaidOrdersTest extends TestCase
         $parent = $this->product(['name' => 'Shirt']);
         $variant = $this->variant($parent, ['variant_name' => 'M', 'stock_quantity' => 3]);
         $coupon = $this->coupon(['code' => 'SAVE', 'usage_count' => 1]);
-        $card = $this->paymentMethod(['code' => 'stripe_card', 'name' => 'Card', 'provider' => 'stripe']);
+        $cod = $this->paymentMethod(['code' => 'cash_on_delivery', 'name' => 'Cash on delivery']);
 
         $a = $this->placed(4);
         $b = $this->placed(8, ['coupon_id' => $coupon->id], [[$product, 2], [$parent, 1, $variant]]);
         $untouched = [
             $this->placed(1),
-            $this->placed(8, ['payment_method_id' => $card->id]),
+            $this->placed(8, ['payment_method_id' => $cod->id]),
             $this->placed(8, ['status' => 'confirmed']),
             $this->placed(8, ['payment_status' => 'paid']),
         ];
@@ -115,6 +115,32 @@ class UnpaidOrdersTest extends TestCase
         $this->assertShopLog('auto_cancel', $b->order_number);
 
         $this->artisan('shop:unpaid-orders')->expectsOutput('Reminded: 0, canceled: 0.');
+        Mail::assertQueuedCount(2);
+    }
+
+    /**
+     * @description An online payment that did not arrive (or failed) frees the goods after hours, without a reminder;
+     *   0 switches it off, orders from before the rule are left alone.
+     * @input Card orders of 3 pcs: pending 2 d, failed 2 d, pending now, paid 2 d; run with 0 h, with a later start, with 24 h.
+     * @output 0; 0; 2 canceled, stock 4 → 10, the reminder never sent.
+     */
+    public function test_cancels_unpaid_online_payments(): void
+    {
+        Mail::fake();
+        $product = $this->product(['stock_quantity' => 4]);
+        $card = $this->paymentMethod(['code' => 'stripe_card', 'name' => 'Card', 'provider' => 'stripe']);
+        $orders = array_map(fn (array $o) => $this->placed($o[0], ['payment_method_id' => $card->id, 'payment_status' => $o[1]], [[$product, 3]]),
+            [[2, 'pending'], [2, 'failed'], [0, 'pending'], [2, 'paid']]);
+
+        ShopSiteSetting::first()->update(['unpaid_online_hours' => 0]);
+        $this->artisan('shop:unpaid-orders')->expectsOutput('Reminded: 0, canceled: 0.');
+        ShopSiteSetting::first()->update(['unpaid_online_hours' => 24, 'unpaid_online_from' => now()->subDay()]);
+        $this->artisan('shop:unpaid-orders')->expectsOutput('Reminded: 0, canceled: 0.');
+        ShopSiteSetting::first()->update(['unpaid_online_from' => now()->subDays(5)]);
+        $this->artisan('shop:unpaid-orders')->expectsOutput('Reminded: 0, canceled: 2.');
+
+        $this->assertSame(['canceled', 'canceled', 'pending', 'pending'], array_map(fn (ShopOrder $order) => $order->fresh()->status, $orders));
+        $this->assertSame(10, $product->fresh()->stock_quantity);
         Mail::assertQueuedCount(2);
     }
 
@@ -205,8 +231,8 @@ class UnpaidOrdersTest extends TestCase
     /**
      * @description Admin API of the deadlines (shop-orders-update): read, save with a log entry;
      *   whole days 0-60, the reminder before the cancellation.
-     * @input Without permission; GET; PUT 2 / 5; 5 / 5; 61 / 5; 0 / 0.
-     * @output 403; 3 / 7; saved 2 / 5 + log; 422 reminder; 422 days; 0 / 0 saved (both off).
+     * @input Without permission; GET; PUT 2 / 5; 5 / 5; 61 / 5; 0 / 0; online hours 0, 169.
+     * @output 403; 3 / 7 / 24 h; saved 2 / 5 + log; 0 saved, 169 refused; 422 reminder; 422 days; 0 / 0 saved (both off).
      */
     public function test_admin_api_of_the_deadlines(): void
     {
@@ -214,11 +240,16 @@ class UnpaidOrdersTest extends TestCase
         $this->getJson('/api/shop/settings/unpaid-orders')->assertForbidden();
 
         $this->signIn($this->userWith(['shop-orders-update']));
-        $this->getJson('/api/shop/settings/unpaid-orders')->assertOk()->assertExactJson(['data' => ['unpaid_reminder_days' => 3, 'unpaid_cancel_days' => 7]]);
+        $this->getJson('/api/shop/settings/unpaid-orders')->assertOk()->assertExactJson(['data' => ['unpaid_reminder_days' => 3, 'unpaid_cancel_days' => 7, 'unpaid_online_hours' => 24, 'sent_unpaid_days_cod' => 14, 'sent_unpaid_days' => 7]]);
         $this->putJson('/api/shop/settings/unpaid-orders', ['unpaid_reminder_days' => 2, 'unpaid_cancel_days' => 5])->assertOk()
             ->assertJsonPath('data.unpaid_cancel_days', 5);
         $this->assertSame([2, 5], [ShopSiteSetting::first()->unpaid_reminder_days, ShopSiteSetting::first()->unpaid_cancel_days]);
-        $this->assertShopLog('update', 'reminder 2 d, cancellation 5 d');
+        $this->assertShopLog('update', 'reminder 2 d, cancellation 5 d, online payment 24 h.');
+        $this->putJson('/api/shop/settings/unpaid-orders', ['unpaid_reminder_days' => 2, 'unpaid_cancel_days' => 5, 'unpaid_online_hours' => 0])->assertOk()->assertJsonPath('data.unpaid_online_hours', 0);
+        $this->putJson('/api/shop/settings/unpaid-orders', ['unpaid_reminder_days' => 2, 'unpaid_cancel_days' => 5, 'unpaid_online_hours' => 169])->assertStatus(422)->assertJsonValidationErrors(['unpaid_online_hours']);
+
+        $this->putJson('/api/shop/settings/unpaid-orders', ['unpaid_reminder_days' => 2, 'unpaid_cancel_days' => 5, 'sent_unpaid_days_cod' => 0, 'sent_unpaid_days' => 10])->assertOk()->assertJsonPath('data.sent_unpaid_days_cod', 0)->assertJsonPath('data.sent_unpaid_days', 10);
+        $this->putJson('/api/shop/settings/unpaid-orders', ['unpaid_reminder_days' => 2, 'unpaid_cancel_days' => 5, 'sent_unpaid_days' => 61])->assertStatus(422)->assertJsonValidationErrors(['sent_unpaid_days']);
 
         $this->putJson('/api/shop/settings/unpaid-orders', ['unpaid_reminder_days' => 5, 'unpaid_cancel_days' => 5])->assertStatus(422)->assertJsonValidationErrors(['unpaid_reminder_days']);
         $this->putJson('/api/shop/settings/unpaid-orders', ['unpaid_reminder_days' => 61, 'unpaid_cancel_days' => 5])->assertStatus(422)->assertJsonValidationErrors(['unpaid_reminder_days']);

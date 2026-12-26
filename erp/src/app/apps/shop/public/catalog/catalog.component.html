@@ -10,58 +10,92 @@
 <div class="catalog-container">
 
   <header class="catalog-header">
-    <div class="title-group">
-      <button class="filter-toggle" (click)="toggleFilters()" [class.active]="showFilters()">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-        </svg>
-        <span>{{ t?.filter_button }}</span>
-      </button>
-
-      @if (showFilters()) {
-        <div class="filter-bar-inline">
-          <div class="filter-group">
-            <div class="filter-item">
-              <input type="text" [placeholder]="t?.search_placeholder" [(ngModel)]="filters.search" (keyup.enter)="applyFilters()">
-            </div>
-            <div class="filter-item">
-              <select [(ngModel)]="filters.category_id" (change)="applyFilters()">
-                <option value="">{{ t?.category_placeholder }}</option>
-                @for (cat of categories(); track cat) {
-                  <option [value]="cat.id">{{ cat.name }}</option>
-                }
-              </select>
-            </div>
-            <div class="filter-item">
-              <select [(ngModel)]="filters.sort_by" (change)="applyFilters()">
-                <option value="name">{{ t?.sort_name }}</option>
-                <option value="price">{{ t?.sort_price }}</option>
-                <option value="created_at">{{ t?.sort_newest }}</option>
-              </select>
-            </div>
-            <div class="filter-item sort-dir">
-              <select [(ngModel)]="filters.sort_direction" (change)="applyFilters()">
-                <option value="asc">↑</option>
-                <option value="desc">↓</option>
-              </select>
-            </div>
+    <h1 class="catalog-title">{{ chosenCategory?.name ?? t?.catalog_heading }}</h1>
+    @if (chosenCategory?.description) {
+      <p class="category-description">{{ chosenCategory?.description }}</p>
+    }
+    @if (tiles.length) {
+      <nav class="category-tiles" [attr.aria-label]="t?.category_placeholder">
+        @for (cat of tiles; track cat.id) {
+          <a routerLink="/shop" [queryParams]="{ category: cat.slug }">
+            @if (cat.image_url) {
+              <img [src]="cat.image_url" alt="" width="64" height="64">
+            } @else {
+              <span class="tile-placeholder"><app-icon name="image" [size]="22" /></span>
+            }
+            <span>{{ cat.name }}</span>
+          </a>
+        }
+      </nav>
+    }
+    <form class="filter-group" role="search" (ngSubmit)="applyFilters()">
+      <div class="filter-item filter-search">
+        <input type="search" name="search" maxlength="100" [placeholder]="t?.search_placeholder" [attr.aria-label]="t?.search_placeholder" [(ngModel)]="filters.search">
+        <button type="submit">{{ t?.search_button }}</button>
+      </div>
+      <div class="filter-item">
+        <select name="category" [attr.aria-label]="t?.category_placeholder" [ngModel]="chosenCategory?.slug ?? ''" (ngModelChange)="chooseCategory($event)">
+          <option value="">{{ t?.category_all }}</option>
+          @for (cat of categoryChoices(); track cat.slug) {
+            <option [value]="cat.slug">{{ cat.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-item">
+        <select name="sort" [attr.aria-label]="t?.sort_aria" [(ngModel)]="filters.sort" (ngModelChange)="applyFilters()">
+          @if (filters.search) {
+            <option value="">{{ t?.sort_match }}</option>
+            <option value="newest">{{ t?.sort_newest }}</option>
+          } @else {
+            <option value="">{{ t?.sort_newest }}</option>
+          }
+          <option value="name">{{ t?.sort_name }}</option>
+          <option value="price">{{ t?.sort_cheapest }}</option>
+          <option value="price-desc">{{ t?.sort_dearest }}</option>
+        </select>
+      </div>
+      <div class="filter-item filter-price" role="group" [attr.aria-label]="t?.price_aria + ' (' + currency() + ')'">
+        <input type="number" name="price_from" min="0" step="any" inputmode="decimal" [placeholder]="t?.filter_price_from ?? ''" [attr.aria-label]="t?.filter_price_from" [(ngModel)]="filters.priceFrom" (change)="applyPrice()">
+        <span aria-hidden="true">–</span>
+        <input type="number" name="price_to" min="0" step="any" inputmode="decimal" [placeholder]="t?.filter_price_to ?? ''" [attr.aria-label]="t?.filter_price_to" [(ngModel)]="filters.priceTo" (change)="applyPrice()">
+        <span aria-hidden="true">{{ currency() }}</span>
+      </div>
+      @for (attribute of attributes(); track attribute.id) {
+        <details #valueList class="filter-values">
+          <summary>{{ attribute.name }}@if (chosenOf(attribute); as count) { ({{ count }})}</summary>
+          <div role="group" [attr.aria-label]="attribute.name">
+            @for (value of attribute.values; track value.id) {
+              <label><input type="checkbox" [checked]="filters.values.includes(value.id)" (change)="toggleValue(value.id)"> {{ value.name }}</label>
+            }
           </div>
-        </div>
+        </details>
       }
-    </div>
+      @if (filters.search || filters.category || filters.values.length || filters.priceFrom !== null || filters.priceTo !== null) {
+        <button type="button" class="filter-clear" (click)="clearFilters()">{{ t?.filter_clear }}</button>
+      }
+    </form>
+    @if (!failed()) {
+      <p class="results" role="status">{{ isLoading() ? '' : t?.results?.replace('{count}', totalItems()) }}</p>
+    }
   </header>
 
-  <div class="products-grid" [class.opacity-30]="isLoading()">
-    @for (product of products(); track product) {
-      <a [routerLink]="[config.ENDPOINTS.PRODUCT_DETAIL_BASE, product.slug]" class="product-card">
-        <app-product-builder [product]="product"></app-product-builder>
-      </a>
+  <div class="products-grid" [class.opacity-30]="isLoading()" [attr.aria-busy]="isLoading()">
+    @for (product of products(); track product.id) {
+      <app-product-builder [product]="product"></app-product-builder>
     }
   </div>
 
-  @if (products().length === 0 && !isLoading()) {
-    <div class="empty-state">
-      <p>{{ t?.empty_state }}</p>
+  @if (failed()) {
+    <div class="empty-state" role="alert">
+      <p>{{ t?.load_failed }}</p>
+      <button type="button" (click)="loadProducts()">{{ t?.retry }}</button>
+    </div>
+  }
+
+  @if (products().length === 0 && !isLoading() && !failed()) {
+    <div class="empty-state" role="status">
+      <p>{{ unknownCategory() ? t?.category_gone : t?.empty_state }}</p>
+      @if (unknownCategory()) { <button type="button" (click)="clearFilters()">{{ t?.category_gone_all }}</button> }
     </div>
   }
 
@@ -72,6 +106,7 @@
         [totalPages]="totalPages()"
         [previousLabel]="t?.pagination_previous"
         [nextLabel]="t?.pagination_next"
+        [label]="t?.pagination_aria"
         (pageChange)="onPageChange($event)">
       </app-pagination-buttons-builder>
     </div>

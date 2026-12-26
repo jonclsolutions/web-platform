@@ -13,14 +13,15 @@
  * - LocalizationService: Translations of the `shop` module.
  */
 
-import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
-import { RouterModule, Router } from '@angular/router';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, inject, viewChild } from '@angular/core';
+import { NavigationEnd, RouterModule, Router } from '@angular/router';
 import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { filter, startWith, takeUntil } from 'rxjs/operators';
 import { CartService } from '../services/cart.service';
 import { PublicDataService } from '../../../../../shared/services/public-data.service';
 import { LocalizationService } from '../../../../../shared/services/localization.service';
 import { CurrencyService } from '../services/currency.service';
+import { ShopPublicService } from '../services/public-data.service';
 
 /**
  * @description Component for the e-shop navigation header.
@@ -44,6 +45,15 @@ export class ShopHeaderComponent implements OnInit, OnDestroy {
 
   /** Currencies offered to the visitor. */
   readonly currencies = inject(CurrencyService);
+
+  /** The catalogue is shown. */
+  inCatalog = false;
+  /** Main categories of the menu, loaded when it opens for the first time. */
+  categories: { id: number; name: string; slug: string }[] = [];
+  /** Language the categories are loaded in. */
+  private categoriesIn: string | null = null;
+  private readonly menu = viewChild<ElementRef<HTMLDetailsElement>>('categoryMenu');
+  private readonly shop = inject(ShopPublicService);
 
   private destroy$ = new Subject<void>();
 
@@ -69,6 +79,11 @@ export class ShopHeaderComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       });
 
+    this.router.events.pipe(filter(event => event instanceof NavigationEnd), startWith(null), takeUntil(this.destroy$)).subscribe(() => {
+      this.inCatalog = /\/shop(\/catalog)?$/.test(this.router.url.split(/[?#]/)[0]);
+      this.cdr.markForCheck();
+    });
+
     this.publicDataService.get<{settings: any}>('public/legal/config')
       .subscribe({
         next: (data) => {
@@ -85,6 +100,40 @@ export class ShopHeaderComponent implements OnInit, OnDestroy {
   @HostListener('window:scroll', [])
   onWindowScroll() {
     this.isScrolled = window.scrollY > 20;
+  }
+
+  /**
+   * @description The menu was opened or closed: the main categories in the language of the page.
+   * @param open It is open.
+   */
+  loadCategories(open: boolean): void {
+    const lang = this.localizationService.getCurrentLanguage();
+    if (!open || this.categoriesIn === lang) return;
+    this.categoriesIn = lang;
+    this.shop.getCategories().pipe(takeUntil(this.destroy$)).subscribe({
+      next: categories => {
+        this.categories = (categories ?? []).filter((category: any) => !category.parent_id);
+        this.cdr.markForCheck();
+      },
+      // The link to all goods stays; the next opening tries it again.
+      error: () => { this.categoriesIn = null; },
+    });
+  }
+
+  /** @description A click elsewhere or Escape closes the menu. */
+  @HostListener('document:click', ['$event'])
+  @HostListener('document:keydown.escape', ['$event'])
+  closeMenu(event: Event): void {
+    const menu = this.menu()?.nativeElement;
+    if (!menu?.open || (event.type === 'click' && menu.contains(event.target as Node))) return;
+    menu.open = false;
+    if (event.type !== 'click') menu.querySelector('summary')?.focus();
+  }
+
+  /** @description Looks for the text in the catalogue. */
+  search(event: Event, text: string): void {
+    event.preventDefault();
+    this.router.navigate(['/shop/catalog'], { queryParams: { search: text.trim() || null } });
   }
 
   /**

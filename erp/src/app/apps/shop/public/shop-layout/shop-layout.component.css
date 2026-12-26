@@ -7,6 +7,11 @@
     @description: Styles of the shop layout component.
 */
 
+:host {
+  display: block;
+  padding-top: 22px; /* app-root is shifted up by 22px (app.component.css) - without it the header covers the top of the page */
+}
+
 .shop-content {
   background-color: var(--color-white);
   color: var(--color-black);

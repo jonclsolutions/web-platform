@@ -1,0 +1,83 @@
+<!--
+    @file: stocktake-modal.component.html
+    @path: /src/app/apps/shop/admin/stocktakes/stocktake-modal/stocktake-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The counting: progress, view and search, a field per item with the difference, closing.
+    @dependencies: stocktake-modal.component.ts, AdminModalComponent, stock-modals.css, stocktake-modal.component.css
+-->
+<app-admin-modal size="lg" [heading]="stocktake?.name ?? t('table_header')" [subheading]="stocktake ? progress : ''" [closeDisabled]="busy" (dismissed)="dismiss()">
+  @if (stocktake) {
+    @if (stocktake.note) { <p class="stock-hint count-note">{{ stocktake.note }}</p> }
+    @if (refused.length) {
+      <div class="count-refused" role="alert">
+        <p>{{ t('refused_text') }}</p>
+        <ul>
+          @for (row of refused; track row.item) {
+            <li>{{ t('refused_row').replace('{item}', row.item).replace('{missing}', '' + row.missing).replace('{available}', '' + row.available) }}</li>
+          }
+        </ul>
+      </div>
+    }
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="count-search">{{ t('label_search') }}</label>
+        <input id="count-search" type="search" name="search" [(ngModel)]="search" (ngModelChange)="filter()">
+      </div>
+      <div class="form-group">
+        <label for="count-view">{{ t('label_view') }}</label>
+        <select id="count-view" name="view" [(ngModel)]="view" (ngModelChange)="filter()">
+          <option value="all">{{ t('view_all') }}</option>
+          <option value="uncounted">{{ t('view_uncounted') }}</option>
+          <option value="differences">{{ t('view_differences') }}</option>
+        </select>
+      </div>
+    </div>
+    @if (editable) {
+      <app-scan-field fieldId="count-scan" [label]="t('scan_label')" [hint]="t('scan_hint')" [answer]="answer" (scanned)="scan($event)" />
+      <p class="stock-hint count-note">{{ t('count_hint') }}</p>
+    }
+    <ul class="count-list">
+      @for (item of shown.slice(0, limit); track item.id) {
+        <li>
+          <label class="count-name" [for]="'count-' + item.id">
+            {{ nameOf(item) }}
+            @if (item.sku) { <span class="stock-hint">{{ item.sku }}</span> }
+          </label>
+          @if (item.counted !== null) {
+            <span class="count-result">
+              <span class="stock-hint">{{ t('expected').replace('{pieces}', '' + item.expected) }}</span>
+              <span class="table-badge" [attr.data-tone]="item.difference === 0 ? 'success' : 'danger'">{{ item.difference === 0 ? t('match') : signed(item.difference!) }}</span>
+            </span>
+          }
+          @if (editable) {
+            <input #field class="count-input" [id]="'count-' + item.id" type="number" inputmode="numeric" min="0" step="1" [value]="item.counted ?? ''"
+                   [attr.aria-busy]="pending.has(item.id)" (change)="save(item, field)" (keydown.enter)="next($event)">
+          } @else {
+            <span class="count-value">{{ item.counted ?? '–' }}</span>
+          }
+        </li>
+      } @empty {
+        <li class="stock-hint">{{ t('nothing_shown') }}</li>
+      }
+    </ul>
+    @if (shown.length > limit) {
+      <button type="button" class="am-btn am-btn--secondary" (click)="showMore()">{{ t('btn_more').replace('{rest}', '' + (shown.length - limit)) }}</button>
+    }
+  } @else {
+    <p class="stock-hint">{{ t('loading') }}</p>
+  }
+  <ng-container modal-footer>
+    @if (editable) {
+      <button type="button" class="am-btn am-btn--secondary count-cancel" [disabled]="busy || pending.size > 0" (click)="cancel()">{{ t('btn_cancel') }}</button>
+    }
+    @if (shown.length) {
+      <button type="button" class="am-btn am-btn--secondary" (click)="print()">{{ t('btn_print') }}</button>
+    }
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="busy" (click)="dismiss()">{{ i18n.getValue('shared.close') }}</button>
+    @if (editable) {
+      <button type="button" class="am-btn am-btn--primary" [disabled]="busy || pending.size > 0 || !counted" (click)="close()">{{ t('btn_close') }}</button>
+    }
+  </ng-container>
+</app-admin-modal>

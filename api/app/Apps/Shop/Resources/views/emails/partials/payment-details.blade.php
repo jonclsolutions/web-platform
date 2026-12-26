@@ -7,7 +7,8 @@
     @description Payment details of a bank transfer (ShopPaymentMethod::paymentDetails()): account,
     IBAN, SWIFT / BIC, variable symbol and the amount - in the order confirmation and in the payment
     reminder (audit B-04). Nothing without details. Expects $tpl (texts), $paymentDetails
-    (label key => value) and $total (formatted amount).
+    (label key => value), $paymentQr (PNG of the payment code or null, PaymentQr) and $total (formatted
+    amount). The code is a part of the e-mail, nothing is loaded from the internet.
 --}}
 @if (!empty($paymentDetails))
 @php
@@ -28,4 +29,8 @@
 <td style="{{ $value }}border-bottom:0;font-weight:700;">{{ $total }}</td>
 </tr>
 </table>
+@if (!empty($paymentQr))
+<p style="margin:0 0 10px;font-size:13px;line-height:1.6;color:#52525b;">{{ $l['qr_text'] }}</p>
+<p style="margin:0 0 24px;"><img src="{{ $message->embedData($paymentQr, 'qr-payment.png', 'image/png') }}" width="200" height="200" alt="{{ $l['qr_alt'] }}" style="display:block;width:200px;height:200px;border:1px solid #ececea;"></p>
+@endif
 @endif

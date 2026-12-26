@@ -1,0 +1,61 @@
+/*
+    @file: customer-merge-modal.component.css
+    @path: /src/app/apps/shop/admin/customers/customer-merge-modal/customer-merge-modal.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of merging customers: search, the offered records and the warning. The frame is AdminModalComponent, the buttons modal.css.
+    @dependencies: customer-merge-modal.component.html
+*/
+
+/*
+    @module: Merge of customers
+    @usage: .merge-search, .merge-list > .merge-row(--chosen), .merge-hint(--error), .merge-warning
+*/
+.merge-hint { margin: 0 0 14px; font-size: 0.85rem; line-height: 1.5; color: var(--color-zinc-600); }
+
+.merge-hint--error { font-weight: 600; color: var(--color-rose-700); }
+
+.merge-search { display: flex; gap: 10px; margin-bottom: 16px; }
+
+.merge-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  background: var(--color-white);
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.merge-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.merge-list legend { margin-bottom: 8px; padding: 0; font-size: 0.88rem; font-weight: 700; color: var(--color-zinc-900); }
+
+.merge-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.merge-row--chosen { border-color: var(--color-zinc-900); }
+
+.merge-person { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; color: var(--color-zinc-600); overflow-wrap: anywhere; }
+
+.merge-person strong { font-size: 0.9rem; color: var(--color-zinc-900); }
+
+.merge-reasons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+.merge-warning { margin: 16px 0 0; padding: 12px; border: 1px solid var(--color-zinc-200); border-radius: 10px; font-size: 0.85rem; line-height: 1.5; color: var(--color-zinc-900); overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .merge-row { grid-template-columns: auto minmax(0, 1fr); }
+
+  .merge-reasons { grid-column: 2; justify-content: flex-start; }
+}

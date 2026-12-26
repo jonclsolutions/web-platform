@@ -22,11 +22,12 @@ describe('ShopFooterComponent', () => {
   let fixture: ComponentFixture<ShopFooterComponent>;
   let footer: ShopFooterComponent;
 
-  /** Creates the footer; `config` answers public/legal/config. */
-  function create(config: any): void {
+  /** Creates the footer; `config` answers public/legal/config, `status` shop/public/status. */
+  function create(config: any, status: any = {}): void {
     ctx = createPublicPageContext({ translations: { footer: { title: 'Shop' }, navigation: { home: 'Home' }, legal: { privacy_policy: 'Privacy' } } });
     ctx.publicData.get.and.callFake(((url: string) => url === 'public/legal/config'
       ? config
+      : url === 'shop/public/status' ? of(status)
       : of([{ name: 'Card', image_url: 'card.svg' }, { name: 'Cash', icon: 'cash.svg' }])) as any);
     TestBed.configureTestingModule({ imports: [ShopFooterComponent], providers: ctx.providers });
     fixture = TestBed.createComponent(ShopFooterComponent);
@@ -60,9 +61,24 @@ describe('ShopFooterComponent', () => {
   });
 
   /**
+   * @description The accessibility statement is linked only when it is published.
+   * @input  status without it; with accessibility_statement true.
+   * @output no link; /shop/accessibility as the last one.
+   */
+  it('links the published accessibility statement', () => {
+    create(of({ settings: {}, social_links: [] }));
+    ctx.setTranslations({ footer: { title: 'Shop' }, navigation: {}, legal: {} });
+    expect(footer.footerLegalLinks.map(l => l.route)).not.toContain('/shop/accessibility');
+    TestBed.resetTestingModule();
+    create(of({ settings: {}, social_links: [] }), { accessibility_statement: true });
+    ctx.setTranslations({ footer: { title: 'Shop' }, navigation: {}, legal: {} });
+    expect(footer.footerLegalLinks.at(-1)!.route).toBe('/shop/accessibility');
+  });
+
+  /**
    * @description The language switcher sits in the bottom bar, named by the shop translation.
    * @input translations footer.language_label 'Language'; languages cz / en.
-   * @output .footer-bottom contains the switcher button with aria-label 'Language'; opened, two
+   * @output .footer-bottom contains the switcher button with aria-label 'Language: Čeština'; opened, two
    *   languages.
    */
   it('shows the language switcher in the bottom bar', () => {
@@ -72,7 +88,7 @@ describe('ShopFooterComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const trigger = root.querySelector('.footer-bottom app-footer-language-switcher .fls-trigger') as HTMLButtonElement;
     expect(trigger).not.toBeNull();
-    expect(trigger.getAttribute('aria-label')).toBe('Language');
+    expect(trigger.getAttribute('aria-label')).toBe('Language: Čeština');
     trigger.click();
     fixture.detectChanges();
     expect(root.querySelectorAll('.footer-bottom .fls-option').length).toBe(2);

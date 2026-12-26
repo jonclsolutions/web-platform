@@ -13,23 +13,32 @@
  *   the checkout like every public form (PublicFormGuard).
  */
 
-import { Component, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, OnInit, ViewChild, computed, effect, inject, signal, untracked, ElementRef } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CartItem, CartService } from '../components/services/cart.service';
 import { CurrencyService } from '../components/services/currency.service';
+import { LegalGuaranteeComponent } from '../components/legal-guarantee/legal-guarantee.component';
 import { ShopPublicService } from '../components/services/public-data.service';
 import { CartQuote, QuoteRequest } from '../components/interfaces/cart-quote.interface';
 import { ShippingMethod } from '../components/interfaces/shipping-method.interface';
 import { PaymentMethod } from '../components/interfaces/payment-method.interface';
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
+import { newUuid } from '../../../../shared/utils/uuid';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { CaptchaComponent } from '../../../../shared/components/captcha/captcha.component';
 import { publicFormErrorKey } from '../../../../shared/utils/public-form-errors';
 import { roundCents } from '../../shared/order-totals';
+import { isIco } from '../../shared/company-ids';
+import { isValidPhone } from '../../shared/phone';
 import { DELIVERY_COUNTRIES, countryOptions, isValidPostalCode } from '../../shared/delivery-countries';
+
+/** Unfinished form of the checkout in the storage of the tab. */
+const FORM_STORAGE_KEY = 'shop_checkout_form';
+/** What is kept there: what the buyer typed; the methods are chosen by the price, the consent is given with every order. */
+const KEPT_FIELDS = ['email', 'phone', 'firstName', 'lastName', 'address', 'city', 'postalCode', 'country', 'billingDiffers', 'billingAddress', 'billingCity', 'billingPostalCode', 'billingCountry', 'isCompany', 'company', 'ico', 'dic', 'pickupPoint', 'notes'] as const;
 
 /**
  * @description Component for handling the e-shop checkout flow.
@@ -39,7 +48,7 @@ import { DELIVERY_COUNTRIES, countryOptions, isValidPostalCode } from '../../sha
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [FormsModule, RouterLink, CaptchaComponent],
+  imports: [FormsModule, RouterLink, CaptchaComponent, LegalGuaranteeComponent],
   templateUrl: './checkout.component.html',
   styleUrls: ['../shared-styles/theme.css', './checkout.component.css']
 })
@@ -49,6 +58,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   @ViewChild(CaptchaComponent) captcha!: CaptchaComponent;
 
   currentStep = signal(1); // 1 = Form entry, 5 = Success
+  /** The last order sent to the shop and its key (purchaseKey()). */
+  private purchase: { content: string; key: string } | null = null;
   isProcessing = signal(false);
   orderNumber = signal<string | null>(null);
 
@@ -64,6 +75,7 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   quoteState = signal<'loading' | 'ready' | 'error'>('loading');
   private readonly quoteRequests = new Subject<void>();
   private readonly currencies = inject(CurrencyService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   shippingMethods = signal<ShippingMethod[]>([]);
   /** Countries some active shipping method delivers to (a method without countries: everywhere). */
@@ -93,18 +105,24 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     phone: '',
     /** Buying on a company: the company name, IČO (both required then) and DIČ (U-03). */
     isCompany: false,
-    company: null as string | null,
-    ico: null as string | null,
-    dic: null as string | null,
+    company: '',
+    ico: '',
+    dic: '',
     address: '',
     city: '',
     postalCode: '',
     country: 'CZ',
+    /** The document has another address than the delivery one. */
+    billingDiffers: false,
+    billingAddress: '',
+    billingCity: '',
+    billingPostalCode: '',
+    billingCountry: '',
     shippingMethodId: null as number | null,
     paymentMethodId: null as number | null,
     /** Pickup point of the carrier (only for a method that needs one). */
     pickupPoint: '',
-    notes: null as string | null,
+    notes: '',
     agreeToTerms: false
   };
 
@@ -117,6 +135,10 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     city: '',
     postalCode: '',
     country: '',
+    billingAddress: '',
+    billingCity: '',
+    billingPostalCode: '',
+    billingCountry: '',
     shippingMethodId: '',
     paymentMethodId: '',
     pickupPoint: '',
@@ -127,10 +149,11 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     agreeToTerms: ''
   };
 
-  formSubmitted = false;
-
   /** Price that changed - of the goods since they were put into the cart, or the total since it was shown; the text stands above the order button. */
   priceChange = signal<{ from: number; to: number; goods?: boolean } | null>(null);
+
+  /** Language of the page - the texts of the goods follow it. */
+  private readonly language = toSignal(this.currentLanguage$);
 
   constructor(
     public cartService: CartService,
@@ -150,16 +173,48 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       if (!first && this.currentStep() !== 5) untracked(() => this.refreshQuote());
       first = false;
     });
+    // Another language: the names of the methods (the cart renames its goods itself).
+    let shown = this.language();
+    effect(() => {
+      const language = this.language();
+      if (language !== shown) untracked(() => { this.loadShippingMethods(); this.loadPaymentMethods(); });
+      shown = language;
+    });
   }
 
   override ngOnInit(): void {
     super.ngOnInit();
+    this.restoreForm();
     if (this.cartService.cartCount() === 0) {
       this.router.navigate(['/shop/cart']);
       return;
     }
     this.loadShippingMethods();
     this.loadPaymentMethods();
+  }
+
+  /** @description The unfinished form from before a reload (this tab only, gone with it or with the order). */
+  private restoreForm(): void {
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(FORM_STORAGE_KEY) ?? 'null');
+      for (const field of KEPT_FIELDS) {
+        if (stored && typeof stored[field] === typeof this.formData[field]) Object.assign(this.formData, { [field]: stored[field] });
+      }
+    } catch { /* a blocked storage or other content: an empty form */ }
+  }
+
+  /** @description Keeps the unfinished form for a reload - never the consent. */
+  keepForm(): void {
+    try {
+      sessionStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(Object.fromEntries(KEPT_FIELDS.map(field => [field, this.formData[field]]))));
+    } catch { /* a blocked storage: a reload starts with an empty form */ }
+  }
+
+  /** @description The order was placed: its data do not stay in the browser. */
+  private forgetForm(): void {
+    try {
+      sessionStorage.removeItem(FORM_STORAGE_KEY);
+    } catch { /* nothing is stored there */ }
   }
 
   /** @description Asks the API for the price of the cart; only the newest answer counts. */
@@ -206,6 +261,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     if (this.formData.shippingMethodId) this.errors['shippingMethodId'] = '';
     if (this.formData.paymentMethodId) this.errors['paymentMethodId'] = '';
     if (!this.needsPickupPoint()) this.errors['pickupPoint'] = '';
+    if (!this.needsAddress()) this.errors['address'] = this.errors['city'] = this.errors['postalCode'] = '';
+    if (!this.hasBilling()) this.clearBillingErrors();
   }
 
   /**
@@ -227,10 +284,64 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     return !!this.shippingMethods().find(m => m.id === this.formData.shippingMethodId)?.requires_pickup_point;
   }
 
+  /** @description Whether the goods are delivered (not picked up in the shop). */
+  needsDelivery(): boolean {
+    return this.shippingMethods().find(m => m.id === this.formData.shippingMethodId)?.shipping_type !== 'store';
+  }
+
+  /** @description Whether the order needs an address: goods picked up in the shop do not, only a company gives it for its document. */
+  needsAddress(): boolean {
+    return this.formData.isCompany || this.needsDelivery();
+  }
+
+  /** @description Whether the buyer gives another address for the document (goods picked up in the shop have only that one). */
+  hasBilling(): boolean {
+    return this.formData.billingDiffers && this.needsDelivery();
+  }
+
+  /** @description Turns the other address of the document on and off; it starts in the country of the delivery. */
+  toggleBilling(): void {
+    this.formData.billingCountry ||= this.formData.country;
+    if (!this.hasBilling()) this.clearBillingErrors();
+    if (this.errors['ico']) this.validateField('ico');
+  }
+
+  /**
+   * @description Another country of the document: the shape of its postal code and of the IČO is checked again.
+   * @param code ISO code of the country.
+   */
+  selectBillingCountry(code: string): void {
+    this.formData.billingCountry = code;
+    if (this.formData.billingPostalCode) this.validateField('billingPostalCode');
+    if (this.errors['ico']) this.validateField('ico');
+    this.keepForm();
+  }
+
+  /** @description Countries of the document as options: the EU, wherever the shop delivers. */
+  billingCountryChoices(): { code: string; name: string }[] {
+    return countryOptions(DELIVERY_COUNTRIES, this.localizationService.getCurrentLanguage());
+  }
+
+  private clearBillingErrors(): void {
+    this.errors['billingAddress'] = this.errors['billingCity'] = this.errors['billingPostalCode'] = this.errors['billingCountry'] = '';
+  }
+
+  /** @description Line of the quote of an item of the cart. */
+  private lineOf(item: CartItem) {
+    return this.quote()?.lines.find(l => l.product_id === Number(item.product_id) && Number(l.product_variant_id ?? 0) === Number(item.product_variant_id ?? 0));
+  }
+
+  /** @description Whether nothing of the item can be ordered - it is in no sum, so it shows no price. */
+  isGone(item: CartItem): boolean {
+    const line = this.lineOf(item);
+    return !!line?.problem && line.total === 0;
+  }
+
   /** @description Why a line of the cart cannot be ordered ('' = it can). */
   lineProblem(item: CartItem): string {
-    const line = this.quote()?.lines.find(l => l.product_id === Number(item.product_id) && Number(l.product_variant_id ?? 0) === Number(item.product_variant_id ?? 0));
-    return line?.problem ? this.t?.line_problems?.[line.problem] ?? line.problem : '';
+    const line = this.lineOf(item);
+    if (line?.problem === 'out_of_stock' && !line.available) return this.t?.line_problems?.sold_out ?? '';
+    return line?.problem ? (this.t?.line_problems?.[line.problem] ?? line.problem).replace('{count}', String(line.available)) : '';
   }
 
   /** @description Whether every line of the cart can be ordered. */
@@ -286,6 +397,9 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     this.formData.country = code;
     this.refreshQuote();
     if (this.formData.postalCode) this.validateField('postalCode');
+    if (this.errors['phone']) this.validateField('phone');
+    if (this.errors['ico']) this.validateField('ico');
+    this.keepForm();
     this.validateField('country');
   }
 
@@ -333,6 +447,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       case 'phone':
         if (!this.formData.phone) {
           this.errors['phone'] = this.t?.errors?.phone_required;
+        } else if (!isValidPhone(this.formData.phone, this.formData.country)) {
+          this.errors['phone'] = this.t?.errors?.phone_invalid;
         } else {
           this.errors['phone'] = '';
         }
@@ -359,36 +475,29 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
         break;
 
       case 'address':
-        if (!this.formData.address) {
-          this.errors['address'] = this.t?.errors?.address_required;
-        } else if (this.formData.address.length > 255) {
-          this.errors['address'] = this.t?.errors?.address_too_long;
-        } else {
-          this.errors['address'] = '';
-        }
+      case 'billingAddress':
+        this.errors[field] = !(field === 'address' ? this.needsAddress() : this.hasBilling()) ? ''
+          : !this.formData[field].trim() ? this.t?.errors?.address_required
+          : this.formData[field].length > 255 ? this.t?.errors?.address_too_long : '';
         break;
 
       case 'city':
-        if (!this.formData.city) {
-          this.errors['city'] = this.t?.errors?.city_required;
-        } else if (this.formData.city.length > 100) {
-          this.errors['city'] = this.t?.errors?.city_too_long;
-        } else {
-          this.errors['city'] = '';
-        }
+      case 'billingCity':
+        this.errors[field] = !(field === 'city' ? this.needsAddress() : this.hasBilling()) ? ''
+          : !this.formData[field].trim() ? this.t?.errors?.city_required
+          : this.formData[field].length > 100 ? this.t?.errors?.city_too_long : '';
         break;
 
       case 'postalCode':
-        if (!this.formData.postalCode) {
-          this.errors['postalCode'] = this.t?.errors?.postal_code_required;
-        } else if (this.formData.postalCode.length > 10) {
-          this.errors['postalCode'] = this.t?.errors?.postal_code_too_long;
-        } else if (!isValidPostalCode(this.formData.postalCode, this.formData.country)) {
-          this.errors['postalCode'] = this.t?.errors?.postal_code_invalid;
-        } else {
-          this.errors['postalCode'] = '';
-        }
+      case 'billingPostalCode': {
+        const delivery = field === 'postalCode';
+        const code = this.formData[field].trim();
+        this.errors[field] = !(delivery ? this.needsAddress() : this.hasBilling()) ? ''
+          : !code ? this.t?.errors?.postal_code_required
+          : code.length > 10 ? this.t?.errors?.postal_code_too_long
+          : !isValidPostalCode(code, delivery ? this.formData.country : this.formData.billingCountry) ? this.t?.errors?.postal_code_invalid : '';
         break;
+      }
 
       case 'country':
         this.errors['country'] = !this.formData.country ? this.t?.errors?.country_required : '';
@@ -412,14 +521,14 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
 
       // Company data only when buying on a company; IČO / DIČ checked like the API (spaces ignored).
       case 'company':
-        this.errors['company'] = this.formData.isCompany && !this.formData.company?.trim() ? this.t?.errors?.company_required : '';
+        this.errors['company'] = this.formData.isCompany && !this.formData.company.trim() ? this.t?.errors?.company_required : '';
         break;
 
       case 'ico': {
         const ico = this.normalizedId(this.formData.ico);
         this.errors['ico'] = !this.formData.isCompany ? ''
           : !ico ? this.t?.errors?.ico_required
-          : !/^[A-Z0-9]{2,20}$/.test(ico) ? this.t?.errors?.ico_invalid : '';
+          : !(['CZ', 'SK'].includes(this.hasBilling() ? this.formData.billingCountry : this.formData.country) ? isIco(ico) : /^[A-Z0-9]{2,20}$/.test(ico)) ? this.t?.errors?.ico_invalid : '';
         break;
       }
 
@@ -430,7 +539,7 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       }
 
       case 'notes':
-        this.errors['notes'] = (this.formData.notes?.length ?? 0) > 1000 ? this.t?.errors?.notes_too_long : '';
+        this.errors['notes'] = this.formData.notes.length > 1000 ? this.t?.errors?.notes_too_long : '';
         break;
     }
   }
@@ -439,8 +548,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
    * @description IČO / DIČ as the API stores them: without spaces, upper case (null when empty).
    * @param value Typed value.
    */
-  private normalizedId(value: string | null): string | null {
-    const id = (value ?? '').replace(/\s+/g, '').toUpperCase();
+  private normalizedId(value: string): string | null {
+    const id = value.replace(/\s+/g, '').toUpperCase();
     return id === '' ? null : id;
   }
 
@@ -451,31 +560,13 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   toggleCompany(): void {
     if (!this.formData.isCompany) {
       this.errors['company'] = this.errors['ico'] = this.errors['dic'] = '';
+      if (!this.needsAddress()) this.errors['address'] = this.errors['city'] = this.errors['postalCode'] = '';
     }
   }
 
   validateAllFields(): boolean {
     Object.keys(this.errors).forEach(field => this.validateField(field));
     return !Object.values(this.errors).some(errorMsg => errorMsg !== '');
-  }
-
-  isFormValid(): boolean {
-    return !!(
-      this.formData.email &&
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.formData.email) &&
-      this.formData.firstName &&
-      this.formData.lastName &&
-      this.formData.phone &&
-      this.formData.address &&
-      this.formData.city &&
-      this.formData.postalCode &&
-      this.formData.country &&
-      this.formData.shippingMethodId &&
-      this.formData.paymentMethodId &&
-      (!this.needsPickupPoint() || !!this.formData.pickupPoint.trim()) &&
-      this.formData.agreeToTerms &&
-      (!this.formData.isCompany || (!!this.formData.company?.trim() && !!this.normalizedId(this.formData.ico)))
-    );
   }
 
   /** @description Tries the typed coupon - the quote says whether it applies and why not. */
@@ -495,21 +586,25 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     this.refreshQuote();
   }
 
+  /** @description Moves the cursor to the first field with an error, so that the buyer (and a screen reader) knows what to correct. */
+  private focusFirstError(): void {
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.is-invalid, .is-invalid-container input')?.focus());
+  }
+
   /**
    * @description Submits order data to the backend API.
    * @note Performs final sanity checks on pricing before transmission to ensure data integrity.
    */
   simulatePayment(): void {
-    this.formSubmitted = true;
-
     if (!this.validateAllFields()) {
       this.alertDialogService.open(this.t?.alerts?.form_incomplete_title, this.t?.alerts?.form_incomplete_message, 'warning');
+      this.focusFirstError();
       return;
     }
 
     // The order is for the total on the screen - without it (or with a line that cannot be ordered) nothing is sent.
     const quote = this.quote();
-    if (!quote || this.quoteState() !== 'ready') return;
+    if (!quote || this.quoteState() !== 'ready' || this.ordersClosed()) return;
     if (!this.canOrder()) {
       this.alertDialogService.open(this.t?.alerts?.stock_title, this.t?.alerts?.stock_message, 'danger');
       return;
@@ -524,20 +619,26 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       last_name: this.formData.lastName,
       phone: this.formData.phone,
       is_company: this.formData.isCompany,
-      company: this.formData.isCompany ? this.formData.company?.trim() || null : null,
+      company: this.formData.isCompany ? this.formData.company.trim() || null : null,
       ico: this.formData.isCompany ? this.normalizedId(this.formData.ico) : null,
       dic: this.formData.isCompany ? this.normalizedId(this.formData.dic) : null,
-      address: this.formData.address,
-      city: this.formData.city,
-      postal_code: this.formData.postalCode,
+      address: this.needsAddress() ? this.formData.address : null,
+      city: this.needsAddress() ? this.formData.city : null,
+      postal_code: this.needsAddress() ? this.formData.postalCode : null,
       country: this.formData.country,
+      ...(this.hasBilling() ? {
+        billing_address: this.formData.billingAddress.trim(),
+        billing_city: this.formData.billingCity.trim(),
+        billing_postal_code: this.formData.billingPostalCode.trim(),
+        billing_country: this.formData.billingCountry
+      } : {}),
       payment_method_id: Number(this.formData.paymentMethodId),
       shipping_method_id: Number(this.formData.shippingMethodId),
       pickup_point: this.needsPickupPoint() ? this.formData.pickupPoint.trim() : null,
       coupon_code: this.appliedCode(),
       currency: quote.currency,
       total_amount: quote.totals.final_amount,
-      notes: this.formData.notes?.trim() || null,
+      notes: this.formData.notes.trim() || null,
       // Language of the storefront - the confirmation e-mail of the order is sent in it.
       lang: this.localizationService.getCurrentLanguage(),
       // Consent with the terms and conditions - the API stores it with the order (time + wording).
@@ -548,14 +649,19 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     // The token of the background captcha check (usually ready already) and the honeypot value
     // go with the order - the API refuses an order without them (PublicFormGuard).
     this.captcha.nextToken()
-      .pipe(switchMap(token => this.shopPublicService.createOrder({ ...payload, ...this.captcha.fields(token) })))
+      .pipe(switchMap(token => this.shopPublicService.createOrder({ ...payload, checkout_key: this.purchaseKey(payload), ...this.captcha.fields(token) })))
       .subscribe({
         next: (response) => {
           this.orderNumber.set(response.order_number);
           this.cartService.clear();
+          this.forgetForm();
           this.currentStep.set(5);
           this.isProcessing.set(false);
-          this.formSubmitted = false;
+          // The page of the order has its own address: a reload shows it again, with where to pay. A card payment goes on from there,
+          // so the button Back of the payment page leads to the order and not to an empty checkout.
+          if (response.order_key) {
+            this.router.navigate(['/shop/order', response.order_number], { fragment: response.order_key, state: { placed: true, pay: !!response.pay_online }, replaceUrl: true });
+          }
         },
         error: (e) => {
           console.error('Error creating the order:', e);
@@ -569,6 +675,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
               : (this.t?.alerts?.email_limit ?? this.t?.alerts?.too_many_requests), 'danger');
           } else if (e?.status === 409 && e.error?.error_code === 'SHOP_PRICE_CHANGED') {
             this.showChangedPrice(quote.totals.final_amount, e.error.totals.final_amount);
+          } else if (e?.status === 422 && e.error?.error_code === 'SHOP_COUPON_REFUSED') {
+            this.showRefusedCoupon(e.error.reason);
           } else if (e.status === 422 && e.error?.errors) {
             const backendErrors = e.error.errors;
             Object.keys(backendErrors).forEach(key => {
@@ -582,6 +690,7 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
                 }
               }
             });
+            this.focusFirstError();
           } else {
             const errorMsg = e?.status === 422 ? this.t?.alerts?.order_rejected_message
               : e?.status === 429 ? this.t?.alerts?.too_many_requests
@@ -593,6 +702,22 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       });
   }
 
+  /** @description Whether nothing can be ordered - the shop has no published terms or privacy policy. */
+  ordersClosed(): boolean {
+    return this.quote()?.orders_open === false;
+  }
+
+  /**
+   * @description Key of the purchase: the same order sent again (the answer was lost, the network failed) keeps its key, so the
+   *   shop answers with the order it already has. A changed order is another purchase.
+   * @param payload Body of the order without the captcha.
+   */
+  private purchaseKey(payload: object): string {
+    const content = JSON.stringify(payload);
+    if (this.purchase?.content !== content) this.purchase = { content, key: newUuid() };
+    return this.purchase.key;
+  }
+
   /**
    * @description The price changed since the total was shown and nothing was ordered: says both totals
    *   and loads the prices of now, so the summary shows them for the next click.
@@ -602,6 +727,19 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   private showChangedPrice(from: number, to: number): void {
     this.priceChange.set({ from, to });
     this.alertDialogService.open(this.t?.alerts?.price_changed_title, this.priceChangeText(), 'warning');
+    this.refreshQuote();
+  }
+
+  /**
+   * @description The coupon does not apply (used by the customer already, used up meanwhile): nothing was ordered, the reason stands at the coupon and the
+   *   price without it is loaded for the next click.
+   * @param reason Reason of the API.
+   */
+  private showRefusedCoupon(reason: string): void {
+    const text = this.t?.coupon_problems?.[reason] ?? this.t?.coupon_invalid ?? '';
+    this.couponStatus.set((this.t?.coupon_error ?? '').replace('{message}', text));
+    this.appliedCode.set(null);
+    this.alertDialogService.open(this.t?.alerts?.price_changed_title, `${text} ${this.t?.alerts?.coupon_removed ?? ''}`.trim(), 'warning');
     this.refreshQuote();
   }
 

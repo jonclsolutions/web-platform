@@ -14,4 +14,6 @@ return [
     ['slug' => 'gdpr', 'title' => 'GDPR'],
     ['slug' => 'tos', 'title' => 'TOS'],
     ['slug' => 'cookies', 'title' => 'Cookies'],
+    // Act No. 424/2023 Coll. / Directive (EU) 2019/882: how the e-shop meets the accessibility requirements. A microenterprise does not need it.
+    ['slug' => 'accessibility', 'title' => 'Přístupnost'],
 ];

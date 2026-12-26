@@ -10,6 +10,7 @@
 
 namespace App\Apps\Shop\Http\Requests\ShopCategory;
 
+use App\Apps\Shop\Models\ShopCategory;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -34,8 +35,11 @@ class StoreShopCategoryRequest extends FormRequest
      */
     protected function prepareForValidation()
     {
-        if (!$this->slug && $this->name) {
-            $this->merge(['slug' => Str::slug($this->name)]);
+        // An empty address is made from the name, a typed one cleaned.
+        if (is_string($this->input('name')) && ! $this->filled('slug')) {
+            $this->merge(['slug' => ShopCategory::uniqueSlug($this->input('name'))]);
+        } elseif (is_string($this->input('slug'))) {
+            $this->merge(['slug' => Str::slug($this->input('slug'))]);
         }
 
         $this->merge([
@@ -51,18 +55,13 @@ class StoreShopCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:150',
-            'slug' => [
-                'required',
-                'string',
-                'max:150',
-                Rule::unique('shop_categories')->where(function ($query) {
-                    return $query->where('parent_id', $this->parent_id);
-                }),
-            ],
-            'description' => 'nullable|string',
+            // One name once on a level, one address once in the whole e-shop.
+            'name' => ['required', 'string', 'max:150', Rule::unique('shop_categories')->where(fn ($q) => $q->where('parent_id', $this->input('parent_id') ?: null))],
+            'slug' => ['required', 'string', 'max:150', Rule::unique('shop_categories')],
+            'description' => 'nullable|string|max:2000',
+            // Texts in the other languages of the e-shop.
+            ...ShopCategory::translationRules(),
             'parent_id' => 'nullable|integer|exists:shop_categories,id',
-            'image_path' => 'nullable|string|max:255',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];

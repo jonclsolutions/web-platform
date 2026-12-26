@@ -260,12 +260,7 @@ export class SalesOrdersComponent extends BaseDataComponent<any> implements Core
   }
 
   override handleFormSubmitted(formData: any): void {
-    this.updateData(formData.id, formData).pipe(
-      Core.finalize(() => {
-        this.showCreateForm = false;
-        this.cd.markForCheck();
-      })
-    ).subscribe({
+    this.updateData(formData.id, formData).pipe(this.closesFormWhenSaved()).subscribe({
       next: () => {
         this.alertDialogService.open(
           this.i18n.getValue('shared.success'),

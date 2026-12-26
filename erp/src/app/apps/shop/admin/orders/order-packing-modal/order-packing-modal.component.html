@@ -1,0 +1,39 @@
+<!--
+    @file: order-packing-modal.component.html
+    @path: /src/app/apps/shop/admin/orders/order-packing-modal/order-packing-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of the packing: the orders with the reason why some should wait and the printing.
+    @dependencies: order-packing-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal size="md" [heading]="t('pack_title')" [subheading]="t('bulk_subtitle').replace('{count}', '' + ids.length)" (dismissed)="closed.emit()">
+  @if (data) {
+    <p class="stock-hint">{{ t('pack_hint') }}</p>
+    @if (tooMany) { <p class="stock-hint stock-hint--error" role="alert">{{ tooMany }}</p> }
+    <ul class="pack-orders">
+      @for (order of data.orders; track order.id) {
+        <li>
+          <label>
+            <input type="checkbox" [checked]="chosen.has(order.id)" [disabled]="order.state === 'nothing'" (change)="toggle(order)">
+            <span class="pack-order">
+              <span class="pack-number">{{ order.order_number }}</span>
+              <span class="stock-hint">{{ order.recipient }}{{ order.recipient && order.shipping_method ? ', ' : '' }}{{ order.shipping_method }}</span>
+            </span>
+          </label>
+          <span class="pack-state">
+            @if (order.state !== 'nothing') { <span class="stock-hint">{{ t('pack_pieces').replace('{pieces}', '' + piecesOf(order)) }}</span> }
+            @if (order.state !== 'ready') { <span class="table-badge" [attr.data-tone]="tones[order.state]">{{ t('pack_state_' + order.state) }}</span> }
+          </span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="stock-hint">{{ t('pack_loading') }}</p>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" (click)="closed.emit()">{{ i18n.getValue('shared.close') }}</button>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="!chosen.size" (click)="printSlips()">{{ t('pack_btn_slips') }}</button>
+    <button type="button" class="am-btn am-btn--primary" [disabled]="!chosen.size" (click)="printList()">{{ t('pack_btn_list') }}</button>
+  </ng-container>
+</app-admin-modal>

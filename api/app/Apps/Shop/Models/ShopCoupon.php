@@ -20,7 +20,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Carbon\Carbon;
 use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasEditVersion;
 use App\Models\Concerns\HasHistory;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @description Manages discount codes, including validation logic for usage and time-based constraints.
@@ -30,7 +32,7 @@ use App\Models\Concerns\HasHistory;
  */
 class ShopCoupon extends Model
 {
-    use SoftDeletes, HasAuthorship, HasHistory;
+    use SoftDeletes, HasAuthorship, HasHistory, HasEditVersion;
 
     /** @description Attributes the application changes by itself - no author / history change (issue #82). */
     public const UNTRACKED_ATTRIBUTES = ['usage_count'];
@@ -45,6 +47,7 @@ class ShopCoupon extends Model
         'discount_value',
         'max_usage',
         'usage_count',
+        'max_usage_per_customer',
         'min_order_amount',
         'applies_to',
         'target_ids',
@@ -67,6 +70,7 @@ class ShopCoupon extends Model
         'valid_until' => 'datetime',
         'max_usage' => 'integer',
         'usage_count' => 'integer',
+        'max_usage_per_customer' => 'integer',
     ];
 
     /**
@@ -129,6 +133,7 @@ class ShopCoupon extends Model
     public const MIN_AMOUNT = 'min_amount';
     public const OTHER_GOODS = 'other_goods';
     public const OTHER_CURRENCY = 'other_currency';
+    public const USED_BY_CUSTOMER = 'used_by_customer';
 
     /**
      * @description Value of the discount in a currency: percent are the same everywhere, an amount has to be
@@ -180,6 +185,52 @@ class ShopCoupon extends Model
     }
 
     /**
+     * @description Whether the customer has used the coupon as many times as allowed; canceled orders do not count. Call it with the row of the
+     *   customer locked, so that two orders at once do not both pass.
+     * @param string $email E-mail of the order.
+     * @param int|null $exceptOrderId The order itself (already stored).
+     * @return bool
+     */
+    public function isUsedUpBy(string $email, ?int $exceptOrderId = null): bool
+    {
+        return $this->max_usage_per_customer > 0 && ShopOrder::withTrashed()->where('coupon_id', $this->id)->where('status', '!=', 'canceled')
+            ->when($exceptOrderId, fn ($q) => $q->whereKeyNot($exceptOrderId))
+            // All e-mails of one person count together.
+            ->whereIn(DB::raw('LOWER(customer_email)'), ShopCustomer::emailsLike($email))->count() >= $this->max_usage_per_customer;
+    }
+
+    /**
+     * @description Takes one use together with the check of the limit: when another order took the last one meanwhile, no row matches.
+     * @return bool False = the coupon is used up.
+     */
+    public function claimUse(): bool
+    {
+        return self::whereKey($this->id)
+            ->where(fn ($q) => $q->whereNull('max_usage')->orWhere('max_usage', '<=', 0)->orWhereColumn('usage_count', '<', 'max_usage'))
+            ->increment('usage_count') > 0;
+    }
+
+    /**
+     * @description Moves one use between coupons after a change of an order (ShopOrder::usedCouponId()). The limit
+     *   is not checked here - an existing order keeps its coupon when it is opened again.
+     * @param int|null $from Coupon that gives the use back.
+     * @param int|null $to Coupon that is used now.
+     * @return void
+     */
+    public static function moveUse(?int $from, ?int $to): void
+    {
+        if ($from === $to) {
+            return;
+        }
+        if ($from) {
+            self::withTrashed()->whereKey($from)->where('usage_count', '>', 0)->decrement('usage_count');
+        }
+        if ($to) {
+            self::withTrashed()->whereKey($to)->increment('usage_count');
+        }
+    }
+
+    /**
      * @description English text of a reason for the API answers.
      * @param string $reason Reason of refusal().
      * @param string $currency Currency of the order.
@@ -193,6 +244,7 @@ class ShopCoupon extends Model
             self::USED_UP     => 'The coupon has been exhausted.',
             self::MIN_AMOUNT  => 'The minimum order amount is ' . number_format((float) $this->minimumIn($currency), 2) . " {$currency}.",
             self::OTHER_GOODS => 'The coupon does not apply to the ordered goods.',
+            self::USED_BY_CUSTOMER => 'The customer has already used the coupon.',
             self::OTHER_CURRENCY => 'The coupon cannot be used in this currency.',
             default           => 'The coupon is invalid or inactive.',
         };

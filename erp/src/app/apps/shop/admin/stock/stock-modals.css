@@ -1,0 +1,150 @@
+/*
+    @file: stock-modals.css
+    @path: /src/app/apps/shop/admin/stock/stock-modals.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Content of the windows of the stock (item, receipt, return of an order): inputs, the three numbers, the last
+        movements and the lines of a receipt. The frame is AdminModalComponent, the sections and form
+        rows admin/shared-styles/list-page.css of the shop, the buttons modal.css.
+*/
+
+/*
+    @module: Stock windows
+    @usage: .stock-numbers, .stock-hint(--error), .stock-history, .receipt-line, .return-line, .ship-line, .ship-rest, .scan-actions
+*/
+.form-group { min-width: 0; }
+
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  background: var(--color-white);
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.stock-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.stock-numbers div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+}
+
+.stock-numbers dt { font-size: 0.78rem; color: var(--color-zinc-500); }
+
+.stock-numbers dd { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--color-zinc-900); }
+
+.stock-hint { margin: 4px 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--color-zinc-500); }
+
+.stock-hint--error { font-weight: 600; color: var(--color-rose-700); }
+
+.stock-history { padding-top: 18px; border-top: 1px solid var(--color-zinc-100); }
+
+.stock-history h3 { margin: 0 0 8px; font-size: 0.92rem; font-weight: 700; color: var(--color-zinc-900); }
+
+.stock-history ul { margin: 0; padding: 0; list-style: none; }
+
+.stock-history li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-zinc-100);
+  font-size: 0.82rem;
+  color: var(--color-zinc-600);
+}
+
+.stock-history li:last-child { border-bottom: 0; }
+
+.stock-history .table-badge { justify-self: start; }
+
+.stock-history-source { display: block; overflow-wrap: anywhere; color: var(--color-zinc-500); }
+
+.stock-history-pieces { white-space: nowrap; color: var(--color-zinc-900); }
+
+/* A line of a receipt: goods, pieces, purchase price, remove. */
+.receipt-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 150px 36px;
+  gap: 10px;
+  align-items: end;
+}
+
+.receipt-line--no-cost { grid-template-columns: minmax(0, 1fr) 110px 36px; }
+
+.receipt-line .form-group { margin-bottom: 10px; }
+
+.receipt-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 999px;
+  background: var(--color-white);
+  color: var(--color-zinc-600);
+  cursor: pointer;
+}
+
+.receipt-remove:hover:not(:disabled) { color: var(--color-rose-700); background: var(--color-rose-100); }
+
+.receipt-remove:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* A line of a return: goods over the pieces to the stock / written off. */
+.return-line { display: grid; grid-template-columns: 1fr 1fr; column-gap: 15px; }
+
+.return-name { grid-column: 1 / -1; margin: 0 0 6px; font-size: 0.88rem; font-weight: 600; color: var(--color-zinc-900); }
+
+.return-name .stock-hint { font-weight: 400; }
+
+/* Goods of a parcel: name and pieces beside each other. */
+.ship-lines { margin: 14px 0; padding: 0; border: 0; }
+
+.ship-lines legend { margin-bottom: 6px; padding: 0; font-size: 0.85rem; font-weight: 700; color: var(--color-zinc-900); }
+
+.ship-line { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--color-zinc-100); }
+
+.ship-line label { font-size: 0.85rem; font-weight: 600; color: var(--color-zinc-900); overflow-wrap: anywhere; }
+
+.ship-line .stock-hint { font-weight: 400; }
+
+.ship-line input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--color-zinc-200); border-radius: 10px; font-family: inherit; font-size: 0.88rem; }
+
+.ship-rest { margin: 4px 0 0; padding-left: 18px; font-size: 0.85rem; line-height: 1.6; color: var(--color-zinc-700); }
+
+.scan-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.receipt-check { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 0.85rem; color: var(--color-zinc-700); cursor: pointer; }
+
+@media (max-width: 640px) {
+  .form-row-2 { grid-template-columns: 1fr; gap: 0; }
+
+  .stock-history li { grid-template-columns: minmax(0, 1fr) auto; }
+  .stock-history-text { grid-row: 2; grid-column: 1 / -1; }
+
+  .receipt-line {
+    grid-template-columns: 1fr 1fr 36px;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--color-zinc-100);
+  }
+  .receipt-line--no-cost { grid-template-columns: 1fr 36px; }
+  .receipt-line .form-group:first-child { grid-column: 1 / -1; margin-bottom: 0; }
+}

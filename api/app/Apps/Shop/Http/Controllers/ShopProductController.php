@@ -11,18 +11,33 @@
 namespace App\Apps\Shop\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Apps\Shop\Models\ShopAttribute;
+use App\Apps\Shop\Models\ShopAttributeValue;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopProductImage;
 use App\Apps\Shop\Models\ShopProductVariant;
+use App\Apps\Shop\Models\ShopStockMovement;
 use App\Apps\Shop\Models\ShopProductPrice;
+use App\Apps\Shop\Support\VariantValues;
+use App\Apps\Shop\Support\PurchasePrices;
 use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Support\ListPrice;
+use App\Apps\Shop\Models\ShopCategory;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Http\Resources\ShopProductResource;
+use App\Apps\Shop\Http\Resources\ShopProductVariantResource;
 use App\Apps\Shop\Http\Requests\ShopProduct\StoreShopProductRequest;
 use App\Apps\Shop\Http\Requests\ShopProduct\UpdateShopProductRequest;
+use App\Apps\Shop\Services\ProductCopy;
+use App\Apps\Shop\Services\ProductImages;
+use App\Apps\Shop\Support\Ean;
+use App\Support\Media\MediaFileException;
 use App\Apps\Shop\Support\InsufficientStockException;
+use App\Apps\Shop\Support\ShopLanguage;
+use App\Apps\Shop\Support\WordSearch;
 use App\Apps\Shop\Support\Stock;
 use App\Traits\LogsActivity;
+use Illuminate\Support\Arr;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -30,6 +45,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Traits\AppliesSafeSorting;
+use App\Support\Time\AppTime;
 use App\Support\Http\PerPage;
 use App\Support\Database\Like;
 use App\Support\Http\ListField;
@@ -44,13 +60,20 @@ class ShopProductController extends Controller
 {
     use LogsActivity, AppliesSafeSorting;
 
-    /**
-     * @description Extensions a stored product image may get - the extension is taken from the
-     *   content of the upload (guessExtension()), never from the client's file name: the public
-     *   disk is served from the application's origin, where a `.html` / `.js` name would turn an
-     *   uploaded file into a page or a script.
-     */
-    private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+    /** @description Error of deleting for good a product that is in an order. */
+    public const SOLD = 'SHOP_PRODUCT_SOLD';
+
+    /** @description Error of saving a form opened before somebody else changed the product. */
+    public const CHANGED = 'SHOP_PRODUCT_CHANGED';
+
+    /** @var string error_code: the first variants would leave some pieces of the product behind. */
+    public const SPLIT = 'SHOP_STOCK_SPLIT';
+
+    /** @var array<int, string> Image files replaced / removed by the request - deleted only after everything was saved. */
+    private array $oldFiles = [];
+
+    /** @var array<int, string> Image files stored by the request - deleted when it fails. */
+    private array $newFiles = [];
 
     /**
      * @description Fields the products may be filtered by with the conditions of the filter builder
@@ -73,6 +96,7 @@ class ShopProductController extends Controller
                 $op === 'eq' ? $q->where($any) : $q->whereNot($any);
             }),
             'supplier_id'    => ListField::choice('supplier_id'),
+            'manufacturer_id' => ListField::choice('manufacturer_id'),
             'is_active'      => ListField::choice('is_active', ['1', '0']),
             'is_featured'    => ListField::choice('is_featured', ['1', '0']),
             // Price with VAT of the product (its own price row, not of a variant).
@@ -100,7 +124,7 @@ class ShopProductController extends Controller
 
         $query = ShopProduct::with([
             'category', 'categories', 'supplier', 'primaryImage', 'prices',
-            'variants' => fn($q) => $q->with(['images', 'prices']),
+            'variants' => fn($q) => $q->with(['images', 'prices', ...ShopProductVariant::OPTIONS]),
         ]);
 
         $onlyTrashed ? $query->onlyTrashed() : $query->withoutTrashed();
@@ -108,9 +132,11 @@ class ShopProductController extends Controller
         if ($s = $request->input('search')) {
             $query->where(fn($q) => $q
                 ->whereRaw(Like::sql('name'), [Like::pattern((string) $s)])
-                ->orWhereRaw(Like::sql('name_en'), [Like::pattern((string) $s)])
+                ->orWhere(fn ($t) => $this->searchTranslations($t, ['name'], (string) $s, ShopLanguage::others()))
                 ->orWhereRaw(Like::sql('slug'), [Like::pattern((string) $s)])
                 ->orWhereRaw(Like::sql('sku'), [Like::pattern((string) $s)])
+                ->orWhereRaw(Like::sql('ean'), [Like::pattern((string) $s)])
+                ->orWhereHas('variants', fn ($v) => $v->whereRaw(Like::sql('sku_variant'), [Like::pattern((string) $s)])->orWhereRaw(Like::sql('ean'), [Like::pattern((string) $s)]))
                 ->orWhereRaw(Like::sql('description'), [Like::pattern((string) $s)])
             );
         }
@@ -158,6 +184,13 @@ class ShopProductController extends Controller
         // list preset of a calendar link ("waiting for you" - the same records as its counter)
         match ($request->input('preset')) {
             'low_stock' => $query->where('is_active', true)->lowStock(),
+            // goods without the data the law wants (the notification of the menu)
+            'without_safety_data' => $query->withoutSafetyData(),
+            // variants that cost as much as the product in a currency, though not in euro (the notification of the menu)
+            'variant_price_missing' => $query->onSale()->variantPriceMissing(Currencies::shown()),
+            // goods on sale with a text missing in a language of the customers (the notification of the menu)
+            'stranded_stock' => $query->strandedStock(),
+            'untranslated' => $query->onSale()->untranslated(ShopLanguage::shownOthers()),
             default => null,
         };
 
@@ -181,11 +214,11 @@ class ShopProductController extends Controller
      */
     public function store(StoreShopProductRequest $request): JsonResponse
     {
-        Log::info('ShopProduct Store started');
 
         try {
+            DB::beginTransaction();
             $validated   = $request->validated();
-            $productData = collect($validated)->except(['prices', 'variants', 'images', 'category_ids'])->toArray();
+            $productData = collect($validated)->except(['prices', 'variants', 'images', 'category_ids', 'stock_quantity'])->toArray();
 
             if (empty($productData['category_id'])) {
                 $productData['is_active'] = false;
@@ -203,17 +236,25 @@ class ShopProductController extends Controller
             if ($request->has('images')) {
                 $this->storeImages($product, $request->input('images', []), $request, 'images');
             }
-            if ($request->has('variants')) {
+            if ($request->filled('variants')) {
                 $this->storeVariants($product, $request->input('variants', []), $request);
                 $this->syncProductStock($product);
+            } else {
+                Stock::change($product->id, null, (int) ($validated['stock_quantity'] ?? 0), ShopStockMovement::OPENING);
             }
+            DB::commit();
+            $this->deleteFiles($this->oldFiles);
 
-            $product->load($this->defaultRelations());
+            $product->refresh()->load($this->defaultRelations());
             $this->logAction($request, ShopLog::class, 'create', 'ShopProduct', "Created product: {$product->name}", $product->id, 'ShopProduct');
 
             return $this->respond(new ShopProductResource($product), 201);
 
+        } catch (MediaFileException $e) {
+            return $this->refuseImage($e);
         } catch (\Exception $e) {
+            DB::rollBack();
+            $this->deleteFiles($this->newFiles);
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, ShopLog::class, 'error', 'ShopProduct', "Product creation failed: " . $e->getMessage());
             return response()->json(['message' => 'Product creation failed.'], 500);
@@ -221,11 +262,39 @@ class ShopProductController extends Controller
     }
 
     /**
+     * @description Takes the whole save back when an image cannot be read.
+     * @param MediaFileException $e What is wrong with it.
+     * @return JsonResponse 422 {error_code, errors}
+     */
+    private function refuseImage(MediaFileException $e): JsonResponse
+    {
+        DB::rollBack();
+        $this->deleteFiles($this->newFiles);
+
+        return response()->json(['message' => $e->getMessage(), 'error_code' => $e->errorCode, 'errors' => [$e->field => [$e->getMessage()]]], 422);
+    }
+
+    /**
+     * @description Copies a product (ProductCopy): the same goods in another version are not typed again. The copy is switched off, without pieces, codes
+     *   and a sale.
+     * @param Request $request Current request.
+     * @param int|string $id Product.
+     * @return JsonResponse 201 the copy | 404.
+     */
+    public function copy(Request $request, $id): JsonResponse
+    {
+        $copy = ProductCopy::of(ShopProduct::findOrFail($id));
+        $this->logAction($request, ShopLog::class, 'create', 'ShopProduct', "Created product: {$copy->name} (a copy of ID {$id})", $copy->id, 'ShopProduct');
+
+        return $this->respond(new ShopProductResource($copy->load($this->defaultRelations())), 201);
+    }
+
+    /**
      * Returns details of a specific product.
      */
     public function show($id): JsonResponse
     {
-        $product = ShopProduct::with($this->defaultRelations())->findOrFail($id);
+        $product = ShopProduct::with([...$this->defaultRelations(), 'deletedVariants'])->findOrFail($id);
         return $this->respond(new ShopProductResource($product));
     }
 
@@ -235,16 +304,30 @@ class ShopProductController extends Controller
      */
     public function update(UpdateShopProductRequest $request, $id): JsonResponse
     {
-        Log::info('ShopProduct Update started', ['id' => $id]);
         $product = ShopProduct::findOrFail($id);
 
         try {
             DB::beginTransaction();
-            $validated  = $request->validated();
+            // Two forms at once: the later one must not quietly undo the change of the other person.
+            ShopProduct::whereKey($id)->lockForUpdate()->first();
+            if ($request->filled('edit_version') && $request->input('edit_version') !== $product->editVersion()) {
+                DB::rollBack();
+
+                return response()->json(['message' => 'Somebody changed the product meanwhile.', 'error_code' => self::CHANGED], 409);
+            }
+            $validated  = Arr::except($request->validated(), 'edit_version');
             // The stock first: when it cannot be changed, nothing else is.
             $this->changeStock($product, $validated);
+            $simple = !$product->variants()->exists();
+            if ($simple && !empty($validated['variants']) && !$request->boolean('split_confirmed')) {
+                $left = (int) ShopProduct::whereKey($id)->value('stock_quantity') - (int) array_sum(array_column($validated['variants'], 'stock_quantity'));
+                if ($left > 0) {
+                    DB::rollBack();
+                    return response()->json(['message' => 'The variants do not take all the pieces of the product.', 'error_code' => self::SPLIT, 'pieces' => $left], 409);
+                }
+            }
             $updateData = collect($validated)
-                ->except(['prices', 'images', 'variants', 'delete_images', 'delete_variants', 'category_ids', 'stock_change'])
+                ->except(['prices', 'images', 'variants', 'delete_images', 'delete_variants', 'category_ids', 'stock_change', 'split_confirmed', 'orders_variant'])
                 ->toArray();
 
             $sendsCategory = array_key_exists('category_id', $updateData);
@@ -276,12 +359,15 @@ class ShopProductController extends Controller
             if ($request->has('delete_variants')) {
                 $variantsToDelete = $product->variants()->whereIn('id', $request->delete_variants)->get();
                 foreach ($variantsToDelete as $variant) {
-                    $variant->prices()->delete();
-                    $variant->delete();
+                    Stock::deleteVariant($variant); // its prices and images stay - it can be restored
                 }
             }
             if ($request->has('variants')) {
                 $this->updateVariants($product, $request->input('variants', []), $request);
+                $variants = $product->variants()->orderBy('id')->pluck('id');
+                if ($simple && $variants->isNotEmpty()) {
+                    Stock::giveLinesToVariant($product->id, (int) $variants->get((int) ($validated['orders_variant'] ?? 0), $variants->first()));
+                }
             }
 
             // Stock of a product with variants = sum of the variants; a product without
@@ -290,7 +376,7 @@ class ShopProductController extends Controller
                 $this->syncProductStock($product);
             }
             DB::commit();
-            $this->clearProductCache($product);
+            $this->deleteFiles($this->oldFiles);
 
             $product->refresh()->load($this->defaultRelations());
             $this->logAction($request, ShopLog::class, 'update', 'ShopProduct', "Updated product: {$product->name}", $product->id, 'ShopProduct');
@@ -299,9 +385,13 @@ class ShopProductController extends Controller
 
         } catch (InsufficientStockException $e) {
             DB::rollBack();
+            $this->deleteFiles($this->newFiles);
             return $e->toResponse();
+        } catch (MediaFileException $e) {
+            return $this->refuseImage($e);
         } catch (\Exception $e) {
             DB::rollBack();
+            $this->deleteFiles($this->newFiles);
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, ShopLog::class, 'error', 'ShopProduct', "Update failed for ID {$id}: " . $e->getMessage(), (int) $id, 'ShopProduct');
             return response()->json(['message' => 'Update failed.'], 500);
@@ -324,9 +414,10 @@ class ShopProductController extends Controller
         try {
             $primaryId   = $request->input('category_id') ? (int) $request->input('category_id') : null;
             $categoryIds = $this->resolveCategoryIds($request, $primaryId);
+            // Not told which one is the main one: it stays, unless the product left it.
+            $primaryId ??= in_array($product->category_id, $categoryIds, true) ? $product->category_id : ($categoryIds[0] ?? null);
 
             $product->syncCategories($categoryIds, $primaryId);
-            $this->clearProductCache($product);
 
             $this->logAction($request, ShopLog::class, 'update', 'ShopProduct', "Quick update of product categories", $product->id, 'ShopProduct');
 
@@ -348,23 +439,12 @@ class ShopProductController extends Controller
         $forceDelete = filter_var($request->input('force_delete', false), FILTER_VALIDATE_BOOLEAN);
         $product     = ShopProduct::withTrashed()->findOrFail($id);
 
-        try {
+        if ($forceDelete && $product->orderItems()->exists()) {
+            return response()->json(['message' => 'A sold product must be kept.', 'error_code' => self::SOLD], 422);
+        }
 
-            if ($forceDelete) {
-                foreach ($product->images as $image) {
-                    Storage::disk('public')->delete('products/' . $image->image_path);
-                }
-                foreach ($product->variants as $variant) {
-                    foreach ($variant->images as $image) {
-                        Storage::disk('public')->delete('products/' . $image->image_path);
-                    }
-                    $variant->prices()->delete();
-                }
-                $product->prices()->delete();
-                $product->forceDelete();
-            } else {
-                $product->delete();
-            }
+        try {
+            $forceDelete ? $this->deleteForGood($product) : $product->delete();
 
             $this->logAction($request, ShopLog::class, $forceDelete ? 'hard_delete' : 'soft_delete', 'ShopProduct', "Deleted product ID: $id", (int) $id, 'ShopProduct');
             return response()->json(null, 204);
@@ -384,8 +464,13 @@ class ShopProductController extends Controller
         $product = ShopProduct::withTrashed()->findOrFail($id);
 
         try {
-            $product->restore();
+            $freed = DB::transaction(function () use ($product): array {
+                $product->restore();
+
+                return Ean::release($product, $product->variants()->get());
+            });
             $product->load($this->defaultRelations());
+            $product->setAttribute('ean_removed', $freed);
             $this->logAction($request, ShopLog::class, 'restore', 'ShopProduct', "Restored product ID: $id", (int) $id, 'ShopProduct');
             return $this->respond(new ShopProductResource($product));
         } catch (\Exception $e) {
@@ -396,29 +481,68 @@ class ShopProductController extends Controller
     }
 
     /**
+     * @description Deletes a product for good with its variants, prices and images; the files go only after the database agreed.
+     * @param ShopProduct $product Product that is in no order.
+     * @return void
+     */
+    private function deleteForGood(ShopProduct $product): void
+    {
+        $files = ShopProductImage::where('product_id', $product->id)->pluck('image_path')->all();
+        DB::transaction(function () use ($product): void {
+            $product->variants()->withTrashed()->get()->each(fn (ShopProductVariant $variant) => $variant->forceDelete());
+            $product->prices()->delete();
+            $product->forceDelete();
+        });
+        $this->deleteFiles($files);
+    }
+
+    /**
+     * @description Removes image files from the public disk.
+     * @param array<int, string> $files File names.
+     * @return void
+     */
+    private function deleteFiles(array $files): void
+    {
+        Storage::disk('public')->delete(array_map(fn (string $file) => 'products/' . $file, array_filter($files)));
+    }
+
+    /**
+     * @description A deleted variant back with its prices, images and pieces.
+     * @param Request $request Current request.
+     * @param int|string $id Product.
+     * @param int|string $variantId Its deleted variant.
+     * @return JsonResponse 200 the variant | 404 not deleted / of another product.
+     */
+    public function restoreVariant(Request $request, $id, $variantId): JsonResponse
+    {
+        $variant = ShopProduct::findOrFail($id)->variants()->onlyTrashed()->findOrFail($variantId);
+        $freed = DB::transaction(function () use ($variant): array {
+            Stock::restoreVariant($variant);
+
+            return Ean::release(null, collect([$variant]));
+        });
+        $variant->refresh()->setAttribute('ean_removed', $freed);
+        $this->logAction($request, ShopLog::class, 'restore', 'ShopProduct', "Restored variant ID: {$variant->id} of product ID: {$id}", (int) $id, 'ShopProduct');
+
+        return $this->respond(new ShopProductVariantResource($variant->load(['images', 'prices', ...ShopProductVariant::OPTIONS])));
+    }
+
+    /**
      * Clears all soft-deleted items from the database permanently.
      */
     public function forceDeleteAllTrashed(Request $request): JsonResponse
     {
         try {
-            $trashedProducts = ShopProduct::onlyTrashed()->with(['variants', 'images'])->get();
-            $count = $trashedProducts->count();
+            // Goods of some order stay in the trash - the orders are accounting documents.
+            $products = ShopProduct::onlyTrashed()->whereDoesntHave('orderItems')->get();
+            $products->each(fn (ShopProduct $product) => $this->deleteForGood($product));
+            $kept = ShopProduct::onlyTrashed()->count();
+            $count = $products->count();
 
-            foreach ($trashedProducts as $product) {
-                foreach ($product->images as $image) {
-                    Storage::disk('public')->delete('products/' . $image->image_path);
-                }
-                foreach ($product->variants as $variant) {
-                    foreach ($variant->images as $image) {
-                        Storage::disk('public')->delete('products/' . $image->image_path);
-                    }
-                    $variant->prices()->delete();
-                }
-                $product->prices()->delete();
-                $product->forceDelete();
+            $this->logAction($request, ShopLog::class, 'force_delete_all', 'ShopProduct', "Emptied product trash. Count: $count, kept (sold): $kept");
+            if ($kept > 0) {
+                return $this->respond(['deleted_count' => $count, 'skipped_count' => $kept], 200, [], "{$count} products deleted, {$kept} kept because they are in orders.");
             }
-
-            $this->logAction($request, ShopLog::class, 'force_delete_all', 'ShopProduct', "Emptied product trash. Count: $count");
             return response()->json(null, 204);
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
@@ -428,49 +552,206 @@ class ShopProductController extends Controller
     }
 
     /**
-     * Publicly accessible endpoint to browse active products.
+     * @description Goods of the e-shop (ShopProduct::onSale()): search in the names, descriptions and codes (variants too), a category
+     *   with everything under it, the price from - to and sorting by the shown price (ListPrice).
+     * @param Request $request {search?, category?: address or id, price_from?, price_to?, sort_by?: created_at|name|price, sort_direction?, currency?, per_page?}
+     * @return JsonResponse Page of the products with `list_price` and `price_from`.
      */
     public function publicIndex(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->input('per_page', 20), 1), 100);
         $currency = Currencies::of($request);
-        // Price of the product in the currency: a column for EUR, else a key of the JSON prices.
-        $price = $currency === Currencies::BASE ? 'price_eur_with_vat' : "currency_prices->{$currency}";
-        $query = ShopProduct::active()->with(['primaryImage', 'category', 'categories', 'prices'])
-            // What has no price in the currency is not offered in it.
-            ->when($currency !== Currencies::BASE, fn ($q) => $q->whereHas('prices', fn ($p) => $p->whereNotNull($price)));
+        $query = $this->offered($request)->with(['primaryImage', 'category', 'categories', 'prices']);
+        ListPrice::select($query, $currency);
+        $price = ListPrice::sql($query, $currency);
 
-        if ($s = $request->input('search')) {
-            $query->where(fn($q) => $q->whereRaw(Like::sql('name'), [Like::pattern((string) $s)])->orWhereRaw(Like::sql('name_en'), [Like::pattern((string) $s)])->orWhereRaw(Like::sql('description'), [Like::pattern((string) $s)]));
+        if ($ids = $this->chosenValues($request)) {
+            $values = ShopAttributeValue::whereKey($ids)->get();
+            // Unknown values find nothing, not everything.
+            $values->isEmpty() ? $query->whereRaw('1 = 0') : $query->whereHas('variants', fn ($v) => $v->withValues($values));
         }
-        if ($request->filled('category_id')) {
-            $query->inCategory((int) $request->input('category_id'));
-        }
-        if ($request->filled('price_from')) {
-            $query->whereHas('prices', fn($q) => $q->where($price, '>=', (float) $request->input('price_from')));
-        }
-        if ($request->filled('price_to')) {
-            $query->whereHas('prices', fn($q) => $q->where($price, '<=', (float) $request->input('price_to')));
+        foreach (['price_from' => '>=', 'price_to' => '<='] as $field => $operator) {
+            if ($request->filled($field)) {
+                $query->whereRaw("{$price} {$operator} CAST(? AS DECIMAL(12,2))", [(float) $request->input($field)]);
+            }
         }
 
-        $this->applySorting($query, $request, 'created_at', 'desc');
+        if (RequestText::of($request, 'sort_by') === 'price') {
+            $query->orderByRaw($price . (strtolower(RequestText::of($request, 'sort_direction')) === 'desc' ? ' desc' : ' asc'))->orderByDesc('shop_products.id');
+        } elseif (RequestText::of($request, 'sort_by') === 'name' && ($lang = ShopLanguage::of($request)) !== ShopLanguage::PRIMARY) {
+            // By the shown names.
+            $query->orderByRaw('COALESCE(' . ShopProduct::translationSql('name', $lang) . ', shop_products.name)' . (strtolower(RequestText::of($request, 'sort_direction')) === 'desc' ? ' desc' : ' asc'));
+        } elseif (RequestText::of($request, 'sort_by') === 'match' && ($search = RequestText::of($request, 'search')) !== '') {
+            $this->sortByMatch($query, $search, ShopLanguage::of($request));
+        } else {
+            $this->applySorting($query, $request, 'created_at', 'desc');
+        }
+
         $products = $query->paginate($perPage);
+        // Discount of the shown (lowest) price - it may be the one of a variant.
+        $products->getCollection()->load('variants.prices')->each(fn (ShopProduct $product) => $product->setAttribute('list_contents', $product->shownContents($currency))->setAttribute('list_sale', $product->shownDiscount($currency))->unsetRelation('variants'));
 
-        return $this->respondPaginated($products, ShopProductResource::class);
+        // The present address of the asked category: a link may hold an older one, or one of a category that is gone (null).
+        $asked = RequestText::of($request, 'category');
+        $category = $asked === '' ? null : ShopCategory::bySlugOrId($asked);
+
+        return $this->respondPaginated($products, ShopProductResource::class, $asked === '' ? [] : ['category' => $category && in_array($category->id, ShopCategory::shownIds(), true) ? $category->slug : null]);
     }
 
     /**
-     * Retrieves details for a product by slug or ID for public storefront.
+     * @description Attributes the goods can be filtered by: only values of the offered goods of the category and the search; an attribute
+     *   with one value has nothing to choose from (unless it is chosen).
+     * @param Request $request {category?, search?, values?, currency?, lang?}.
+     * @return JsonResponse 200 [{id, name, values: [{id, name}]}]
+     */
+    public function publicAttributes(Request $request): JsonResponse
+    {
+        $used = [];
+        foreach (ShopProductVariant::VALUE_FIELDS as $field) {
+            $used = [...$used, ...ShopProductVariant::whereIn('product_id', $this->offered($request)->select('shop_products.id'))->whereNotNull($field)->distinct()->pluck($field)->all()];
+        }
+        $chosen = $this->chosenValues($request);
+        $lang = ShopLanguage::of($request);
+
+        return $this->respond(ShopAttribute::with(['values' => fn ($q) => $q->whereKey(array_unique($used))])->orderBy('id')->get()
+            ->filter(fn (ShopAttribute $attribute) => $attribute->values->count() > 1 || $attribute->values->whereIn('id', $chosen)->isNotEmpty())
+            ->map(fn (ShopAttribute $attribute) => [
+                'id'     => $attribute->id,
+                'name'   => $attribute->textIn('name', $lang),
+                'values' => $attribute->values->map(fn (ShopAttributeValue $value) => ['id' => $value->id, 'name' => $value->textIn('name', $lang)])->all(),
+            ])->values()->all());
+    }
+
+    /**
+     * @description Goods the e-shop offers for the category and the search of the visitor, in his currency.
+     * @param Request $request {category?, search?, currency?, lang?}.
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    private function offered(Request $request)
+    {
+        $currency = Currencies::of($request);
+        $query = ShopProduct::onSale()
+            // What has no price in the currency is not offered in it.
+            ->when($currency !== Currencies::BASE, fn ($q) => $q->whereHas('prices', fn ($p) => $p->whereNotNull("currency_prices->{$currency}")));
+        $lang = ShopLanguage::of($request);
+        WordSearch::apply($query, RequestText::of($request, 'search'), $this->searchedPlaces($lang, ['name', 'description'], true));
+        if ($address = RequestText::of($request, 'category')) {
+            $category = ShopCategory::bySlugOrId($address)?->id ?? 0;
+            $query->whereHas('categories', fn ($q) => $q->whereIn('shop_categories.id', array_intersect(ShopCategory::withDescendants($category), ShopCategory::shownIds())));
+        }
+
+        return $query;
+    }
+
+    /**
+     * @description Where one word of a visitor is looked for (WordSearch::apply()): the chosen texts, the codes and, when asked, the variants.
+     * @param string $lang Language of the page.
+     * @param array<int, string> $fields Texts of the product: name, description.
+     * @param bool $variants Also in the names and codes of the variants.
+     * @return \Closure
+     */
+    private function searchedPlaces(string $lang, array $fields, bool $variants): \Closure
+    {
+        return function ($q, string $word) use ($lang, $fields, $variants): void {
+            $texts = array_map(fn (string $field) => "shop_products.{$field}", $fields);
+            if ($lang !== ShopLanguage::PRIMARY) {
+                $texts = [...$texts, ...array_map(fn (string $field) => ShopProduct::translationSql($field, $lang), $fields)];
+            }
+            $forms = WordSearch::beginnings($word, $lang);
+            $this->findWord($q, [...$texts, 'shop_products.sku', 'shop_products.ean'], $texts, $word, $forms);
+            if ($variants) {
+                $q->orWhereHas('variants', fn ($v) => $v->where(fn ($w) => $this->findWord($w, ['variant_name', 'sku_variant', 'ean'], ['variant_name'], $word, $forms)));
+            }
+        };
+    }
+
+    /**
+     * @description The best matches first: every word in the name or a code, then with the help of the variants, the ones found only by the
+     *   description last; the newest first among the equal.
+     * @param \Illuminate\Database\Eloquent\Builder $query The goods found.
+     * @param string $search Typed text.
+     * @param string $lang Language of the page.
+     * @return void
+     */
+    private function sortByMatch($query, string $search, string $lang): void
+    {
+        foreach ([false, true] as $variants) {
+            // Counts the row itself: 1 = it matches this way. The conditions read the columns of the outer query.
+            $match = ShopProduct::withoutGlobalScopes()->from('shop_products as matched')->toBase()->selectRaw('COUNT(*)')->whereColumn('matched.id', 'shop_products.id');
+            $conditions = ShopProduct::withoutGlobalScopes();
+            WordSearch::apply($conditions, $search, $this->searchedPlaces($lang, ['name'], $variants));
+            $query->orderByDesc($match->addNestedWhereQuery($conditions->getQuery()));
+        }
+        $query->orderByDesc('shop_products.created_at')->orderByDesc('shop_products.id');
+    }
+
+    /**
+     * @description Values of the attributes the visitor chose ("3,7").
+     * @param Request $request {values?}.
+     * @return array<int, int> At most 50 ids.
+     */
+    private function chosenValues(Request $request): array
+    {
+        $ids = array_filter(explode(',', RequestText::of($request, 'values')), fn (string $id) => ctype_digit($id) && strlen($id) < 10);
+
+        return array_slice(array_values(array_unique(array_map('intval', $ids))), 0, 50);
+    }
+
+    /**
+     * @description Conditions "the text is in a translated field".
+     * @param \Illuminate\Database\Eloquent\Builder $query Its own group of conditions.
+     * @param array<int, string> $fields Fields of ShopProduct::TRANSLATED.
+     * @param string $search Searched text.
+     * @param array<int, string> $languages Languages, [] = nothing is found.
+     * @return void
+     */
+    private function searchTranslations($query, array $fields, string $search, array $languages): void
+    {
+        $query->whereRaw('1 = 0');
+        foreach ($languages as $lang) {
+            foreach ($fields as $field) {
+                $query->orWhereRaw(Like::sql(ShopProduct::translationSql($field, $lang)), [Like::pattern($search)]);
+            }
+        }
+    }
+
+    /**
+     * @description Conditions "the word is somewhere in the columns, or a word of the texts begins with another form of it".
+     * @param \Illuminate\Contracts\Database\Query\Builder $query Its own group of conditions.
+     * @param array<int, string> $columns SQL of the columns (names of the code, never input).
+     * @param array<int, string> $texts Those of them with words.
+     * @param string $word Searched word.
+     * @param array<int, string> $beginnings WordSearch::beginnings().
+     * @return void
+     */
+    private function findWord($query, array $columns, array $texts, string $word, array $beginnings): void
+    {
+        foreach ($columns as $column) {
+            $query->orWhereRaw(Like::sql($column), [Like::pattern($word)]);
+        }
+        foreach ($beginnings as $beginning) {
+            foreach ($texts as $column) {
+                $query->orWhereRaw(Like::sql($column), ["{$beginning}%"])->orWhereRaw(Like::sql($column), ["% {$beginning}%"]);
+            }
+        }
+    }
+
+    /**
+     * @description Detail of goods on sale by its address, else by its id (a book "1984" is found by its address first), else by an address it had before.
+     * @param string $slugOrId Address or id.
+     * @return JsonResponse 200 | 404 unknown or not on sale.
      */
     public function publicShow($slugOrId): JsonResponse
     {
-        $query = ShopProduct::active()->with([
-            'category', 'categories', 'prices',
+        $query = fn () => ShopProduct::onSale()->with([
+            'category', 'categories', 'prices', 'manufacturer',
             'images'   => fn($q) => $q->orderBy('sort_order'),
-            'variants' => fn($q) => $q->with(['images', 'prices']),
+            'variants' => fn($q) => $q->with(['images', 'prices', ...ShopProductVariant::OPTIONS]),
         ]);
 
-        $product = is_numeric($slugOrId) ? $query->find($slugOrId) : $query->where('slug', $slugOrId)->first();
+        $product = $query()->where('slug', $slugOrId)->first() ?? (ctype_digit((string) $slugOrId) ? $query()->find($slugOrId) : null)
+            // An address from before: the page moves to the present one (the `slug` of the answer).
+            ?? $query()->find(ShopProduct::idByOldSlug((string) $slugOrId));
 
         if (! $product) {
             return response()->json(['message' => 'Product not found or not active.'], 404);
@@ -485,8 +766,8 @@ class ShopProductController extends Controller
     private function defaultRelations(): array
     {
         return [
-            'category', 'categories', 'supplier', 'primaryImage', 'images', 'prices',
-            'variants' => fn($q) => $q->with(['images', 'prices']),
+            'category', 'categories', 'supplier', 'manufacturer', 'primaryImage', 'images', 'prices',
+            'variants' => fn($q) => $q->with(['images', 'prices', ...ShopProductVariant::OPTIONS]),
         ];
     }
 
@@ -522,25 +803,25 @@ class ShopProductController extends Controller
     }
 
     /**
-     * @description Keeps only the validated price fields (EUR prices + VAT rate); anything
-     *   else sent in `prices` is dropped.
+     * @description Keeps only the validated price fields; anything else sent in `prices` is dropped. The price without VAT is
+     *   calculated here, so it always belongs to the price with VAT and the rate. A sale is changed only when it was sent. The purchase price only from those who see it.
      * @param array $prices Raw `prices` object of a product or variant.
      * @return array Price attributes for ShopProductPrice.
      */
     private function filterPriceData(array $prices): array
     {
-        return array_intersect_key($prices, array_flip(['vat_rate', 'price_eur_without_vat', 'price_eur_with_vat', 'cost_price_eur', 'currency_prices']));
-    }
+        // The days of the sale belong to the product, its variants have them too.
+        $sale = array_filter([$prices['sale_price_eur'] ?? null, ...($prices['sale_currency_prices'] ?? [])], fn ($price) => $price !== null && $price !== '') !== [];
+        $days = $sale ? (array) request()->input('prices') : [];
+        $dates = array_key_exists('sale_price_eur', $prices) ? [
+            'sale_price_eur'       => ($prices['sale_price_eur'] ?? '') === '' ? null : $prices['sale_price_eur'],
+            'sale_currency_prices' => $prices['sale_currency_prices'] ?? null,
+            'sale_from'            => AppTime::installationDay($days['sale_from'] ?? null),
+            'sale_to'              => AppTime::installationDay($days['sale_to'] ?? null, true)?->addSecond(),
+        ] : [];
+        $prices = $dates + array_intersect_key($prices, array_flip(['vat_rate', 'price_eur_with_vat', 'currency_prices', ...(PurchasePrices::visibleTo(request()) ? ['cost_price_eur'] : [])]));
 
-    /**
-     * Clears cached stock levels upon product update.
-     */
-    private function clearProductCache(ShopProduct $product): void
-    {
-        \Illuminate\Support\Facades\Cache::forget("product_stock_{$product->id}");
-        foreach ($product->variants as $variant) {
-            \Illuminate\Support\Facades\Cache::forget("product_stock_{$product->id}_v{$variant->id}");
-        }
+        return $prices + ['price_eur_without_vat' => round((float) ($prices['price_eur_with_vat'] ?? 0) / (1 + (float) ($prices['vat_rate'] ?? 0) / 100), 2)];
     }
 
     /**
@@ -558,11 +839,11 @@ class ShopProductController extends Controller
     {
         $variantIds = $product->variants()->pluck('id')->all();
         if (!$variantIds) {
-            Stock::change($product->id, null, (int) ($validated['stock_change'] ?? 0));
+            Stock::change($product->id, null, (int) ($validated['stock_change'] ?? 0), ShopStockMovement::CORRECTION);
         }
         foreach ($validated['variants'] ?? [] as $variant) {
             if (in_array((int) ($variant['id'] ?? 0), $variantIds, true)) {
-                Stock::change($product->id, (int) $variant['id'], (int) ($variant['stock_change'] ?? 0));
+                Stock::change($product->id, (int) $variant['id'], (int) ($variant['stock_change'] ?? 0), ShopStockMovement::CORRECTION);
             }
         }
     }
@@ -604,17 +885,12 @@ class ShopProductController extends Controller
                 }
             }
 
-            // Extension of the real content (see IMAGE_EXTENSIONS) - anything else is not stored.
-            $extension = $file->guessExtension();
-            if (! in_array($extension, self::IMAGE_EXTENSIONS, true)) {
-                continue;
-            }
-
-            $fileName = Str::uuid() . '.' . $extension;
-            $file->storeAs('products', $fileName, 'public');
+            // Always written anew by us: a WebP without the hidden data of the photo, whatever the client called the file.
+            $fileName = ProductImages::store($file, "{$prefix}.{$index}.file");
+            $this->newFiles[] = $fileName;
 
             if ($oldImage) {
-                Storage::disk('public')->delete('products/' . $oldImage->image_path);
+                $this->oldFiles[] = $oldImage->image_path;
                 $oldImage->update([
                     'image_path' => $fileName,
                     'alt_text'   => $imageData['alt_text']   ?? $product->name,
@@ -645,9 +921,7 @@ class ShopProductController extends Controller
     {
         $images = ShopProductImage::where('product_id', $product->id)->whereIn('id', $imageIds)->get();
         foreach ($images as $image) {
-            if (Storage::disk('public')->exists('products/' . $image->image_path)) {
-                Storage::disk('public')->delete('products/' . $image->image_path);
-            }
+            $this->oldFiles[] = $image->image_path;
             $image->delete();
         }
     }
@@ -657,17 +931,21 @@ class ShopProductController extends Controller
      */
     private function storeVariants(ShopProduct $product, array $variants, ?Request $request = null): void
     {
+        Stock::splitToVariants($product);
         foreach ($variants as $idx => $variantData) {
             $variant = ShopProductVariant::create([
                 'product_id'        => $product->id,
                 'variant_name'      => $variantData['variant_name'],
-                'attribute_1_name'  => $variantData['attribute_1_name']  ?? null,
-                'attribute_1_value' => $variantData['attribute_1_value'] ?? null,
-                'attribute_2_name'  => $variantData['attribute_2_name']  ?? null,
-                'attribute_2_value' => $variantData['attribute_2_value'] ?? null,
+                ...VariantValues::columns($variantData),
                 'sku_variant'       => $variantData['sku_variant']       ?? null,
-                'stock_quantity'    => $variantData['stock_quantity']    ?? 0,
+                ...Arr::only($variantData, ['ean']),
+                'stock_warning_level' => $variantData['stock_warning_level'] ?? null,
+                'supplier_code'     => $variantData['supplier_code'] ?? null,
+                'weight'            => $variantData['weight'] ?? null,
+                'unit_quantity'     => $variantData['unit_quantity'] ?? null,
+                'translations'      => $variantData['translations'] ?? null,
             ]);
+            Stock::change($product->id, $variant->id, (int) ($variantData['stock_quantity'] ?? 0), ShopStockMovement::OPENING);
 
             if (isset($variantData['prices']) && is_array($variantData['prices'])) {
                 $prices = $this->filterPriceData($variantData['prices']);
@@ -696,12 +974,10 @@ class ShopProductController extends Controller
                 }
                 $variant->update([
                     'variant_name'      => $variantData['variant_name'],
-                    'attribute_1_name'  => $variantData['attribute_1_name']  ?? null,
-                    'attribute_1_value' => $variantData['attribute_1_value'] ?? null,
-                    'attribute_2_name'  => $variantData['attribute_2_name']  ?? null,
-                    'attribute_2_value' => $variantData['attribute_2_value'] ?? null,
+                ...VariantValues::columns($variantData),
                     'sku_variant'       => $variantData['sku_variant']       ?? null,
-                ]);
+                    ...Arr::only($variantData, ['ean']),
+                ] + \Illuminate\Support\Arr::only($variantData, ['supplier_code', 'stock_warning_level', 'weight', 'unit_quantity', 'translations']));
 
                 if (isset($variantData['prices']) && is_array($variantData['prices'])) {
                     $prices = $this->filterPriceData($variantData['prices']);

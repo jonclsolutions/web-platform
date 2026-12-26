@@ -29,10 +29,20 @@ export function createCustomerButtons(i18n: AdminLocalizationService): Core.Tabl
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_details`), isActive: true, type: 'info_button', action: 'details', icon: 'search' },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_edit`), isActive: true, type: 'neutral_button', action: 'edit', permission: 'shop-customers-update', icon: 'edit' },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_orders`), isActive: true, type: 'neutral_button', action: 'customer_orders', permission: 'shop-orders-view', icon: 'package' },
+    // Everything the e-shop holds about the customer (GDPR access request).
+    {
+      display_name: '', header_name: i18n.getValue(`${SECTION}.btn_export_data`), isActive: true, type: 'neutral_button', action: 'export_personal_data',
+      permission: 'shop-orders-view', icon: 'export', visibleWhen: (row: any) => !isAnonymizedCustomer(row),
+    },
+    // One person with more records.
+    {
+      display_name: '', header_name: i18n.getValue(`${SECTION}.btn_merge`), isActive: true, type: 'neutral_button', action: 'merge',
+      permission: 'shop-delete-permanently', icon: 'link', visibleWhen: (row: any) => !isAnonymizedCustomer(row),
+    },
     // GDPR erasure that keeps the orders (finding #22) - hidden for already anonymised customers.
     {
       display_name: '', header_name: i18n.getValue(`${SECTION}.btn_anonymize`), isActive: true, type: 'neutral_button', action: 'anonymize',
-      permission: 'shop-customers-delete', icon: 'purge', visibleWhen: (row: any) => !isAnonymizedCustomer(row),
+      permission: 'shop-delete-permanently', icon: 'purge', visibleWhen: (row: any) => !isAnonymizedCustomer(row),
     },
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_delete`), isActive: true, type: 'delete_button', action: 'delete', permission: 'shop-customers-delete', icon: 'delete' },
   ];
@@ -86,7 +96,7 @@ export function createCustomerFormFields(i18n: AdminLocalizationService): Core.I
       placeholder: '+420...',
       type: 'tel',
       required: false,
-      pattern: '^(\\+?[0-9]{1,3})?[\\s.-]?[0-9]{3,4}[\\s.-]?[0-9]{3,4}[\\s.-]?[0-9]{3,4}$',
+      pattern: '^[+0-9][0-9\\s().\\/-]{7,19}$', // the exact shape by the country checks the API (Support/Phone)
       errorMessage: i18n.getValue(`${SECTION}.field_phone_error`),
       editable: true, show_in_edit: true, show_in_create: true,
     },
@@ -154,6 +164,7 @@ export function createCustomerFormFields(i18n: AdminLocalizationService): Core.I
     {
       column_name: 'is_active',
       label: i18n.getValue(`${SECTION}.field_is_active_label`),
+      hint: i18n.getValue(`${SECTION}.field_is_active_hint`),
       type: 'select',
       options: [
         { value: '1', label: i18n.getValue('shared.yes') },
@@ -188,7 +199,7 @@ export function createCustomerColumns(i18n: AdminLocalizationService): Core.Colu
     { key: 'first_name', header: i18n.getValue(`${SECTION}.col_first_name`), type: 'text', mobile: 'title' },
     { key: 'email', header: i18n.getValue(`${SECTION}.col_email`), type: 'text' },
     { key: 'phone', header: i18n.getValue(`${SECTION}.col_phone`), type: 'text', width: 'fit' },
-    { key: 'total_spent', header: i18n.getValue(`${SECTION}.col_total_spent`), type: 'text', width: 'fit' },
+    { key: 'total_spent', header: i18n.getValue(`${SECTION}.col_total_spent`), type: 'currency', currencyCode: 'EUR', width: 'fit' },
     { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean' },
     // who created / changed the record last (issue #82)
     ...authorshipColumns(i18n),
@@ -234,6 +245,7 @@ export function createCustomerDetailsColumns(i18n: AdminLocalizationService): Co
     { key: 'first_name', displayName: i18n.getValue(`${SECTION}.col_first_name`), type: 'text', importable: true },
     { key: 'last_name', displayName: i18n.getValue(`${SECTION}.col_last_name`), type: 'text', importable: true },
     { key: 'email', displayName: i18n.getValue(`${SECTION}.col_email`), type: 'text', importable: true },
+    { key: 'other_emails', displayName: i18n.getValue(`${SECTION}.details_other_emails`), type: 'text' },
     { key: 'phone', displayName: i18n.getValue(`${SECTION}.col_phone`), type: 'text', importable: true },
     { key: 'company', displayName: i18n.getValue(`${SECTION}.details_company`), type: 'text', importable: true },
     { key: 'ico', displayName: i18n.getValue(`${SECTION}.field_ico_label`), type: 'text', importable: true },

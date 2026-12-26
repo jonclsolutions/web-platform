@@ -42,10 +42,11 @@ export function createWithdrawalToolbarButtons(i18n: AdminLocalizationService): 
   ];
 }
 
-/** @description Form of a withdrawal: state and internal note. */
+/** @description Form of a withdrawal: state, the order it belongs to and internal note. */
 export function createWithdrawalFormFields(i18n: AdminLocalizationService): Core.InputDefinition[] {
   return [
     { column_name: 'status', label: tr(i18n, 'field_status'), type: 'select', options: statusOptions(i18n), required: true, editable: true, show_in_edit: true, show_in_create: false },
+    { column_name: 'linked_order', label: tr(i18n, 'field_linked_order'), placeholder: tr(i18n, 'field_linked_order_placeholder'), type: 'text', required: false, editable: true, show_in_edit: true, show_in_create: false },
     { column_name: 'note', label: tr(i18n, 'field_note'), placeholder: tr(i18n, 'field_note_placeholder'), type: 'textarea', required: false, editable: true, show_in_edit: true, show_in_create: false },
   ];
 }
@@ -81,6 +82,8 @@ export function createWithdrawalDetailsColumns(i18n: AdminLocalizationService): 
     { key: 'created_at', displayName: tr(i18n, 'col_created_at'), type: 'date', format: 'medium' },
     { key: 'order_number', displayName: tr(i18n, 'col_order_number'), type: 'text' },
     { key: 'matched', displayName: tr(i18n, 'details_matched'), type: 'boolean' },
+    { key: 'linked_order', displayName: tr(i18n, 'field_linked_order'), type: 'text' },
+    { key: 'suggested', displayName: tr(i18n, 'details_suggested'), type: 'text', hideEmpty: true },
     { key: 'name', displayName: tr(i18n, 'col_name'), type: 'text' },
     { key: 'email', displayName: tr(i18n, 'details_email'), type: 'text' },
     { key: 'scope', displayName: tr(i18n, 'details_scope'), type: 'text' },

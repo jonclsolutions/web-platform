@@ -33,6 +33,8 @@ class ShopSupplierResource extends JsonResource
     {
         return [
             'id'             => $this->id,
+            // The form sends it back, a change made meanwhile is not overwritten (RefusesStaleEdit).
+            'edit_version' => $this->resource->editVersion(),
             'name'           => $this->name,
             'ico'            => $this->ico,
             'contact_person' => $this->contact_person,

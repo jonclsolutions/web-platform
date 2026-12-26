@@ -53,5 +53,5 @@
 </tr>
 </table>
 
-<p style="margin:0;font-size:13px;line-height:1.6;color:#71717a;">{{ $tpl['outro'] }}</p>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#71717a;white-space:pre-line;">{{ $tpl['outro'] }}</p>
 @endsection

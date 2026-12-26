@@ -18,6 +18,7 @@ namespace App\Apps\Shop\Mail;
 
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Services\UnpaidOrders;
+use App\Apps\Shop\Support\PaymentQr;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Support\Mail\CompanyContactInfo;
 use App\Support\Time\AppTime;
@@ -75,10 +76,12 @@ abstract class ShopUnpaidOrderMail extends Mailable
                 'tpl'            => $this->template(),
                 'kind'           => $this->kind(),
                 'order'          => $order,
+                'orderUrl'       => $order->publicUrl(),
                 'contact'        => $order->contact(),
                 'total'          => ShopOrderEmailTemplate::money($order->final_amount, $order->lang, $order->currency),
                 'payBy'          => AppTime::display($payBy, 'd.m.Y'), // the day of the installation (issue #86)
-                'paymentDetails' => $reminder && $order->paymentMethod ? $order->paymentMethod->paymentDetails($order) : [],
+                'paymentDetails' => $details = $reminder && $order->paymentMethod ? $order->paymentMethod->paymentDetails($order) : [],
+                'paymentQr'      => $details ? PaymentQr::png($order) : null,
             ]),
         );
     }

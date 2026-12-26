@@ -116,7 +116,9 @@ class PublicSeoTest extends TestCase
         WebJob::create(['slug' => 'old', 'title_i18n' => ['cz' => 'Staré'], 'is_active' => false, 'sort_order' => 2]);
         // A product without a category is never active (ShopProduct::booted).
         $category = ShopCategory::create(['name' => 'Cups', 'slug' => 'cups', 'is_active' => true]);
-        ShopProduct::create(['name' => 'Mug', 'slug' => 'mug', 'category_id' => $category->id, 'stock_quantity' => 1, 'is_active' => true]);
+        $mug = ShopProduct::create(['name' => 'Mug', 'slug' => 'mug', 'category_id' => $category->id, 'stock_quantity' => 1, 'is_active' => true]);
+        $mug->categories()->attach($category->id, ['is_primary' => 1]);
+        $mug->prices()->create(['vat_rate' => 21, 'price_eur_with_vat' => 121, 'price_eur_without_vat' => 100]);
         ShopProduct::create(['name' => 'Hidden', 'slug' => 'hidden', 'category_id' => $category->id, 'stock_quantity' => 1, 'is_active' => false]);
 
         $response = $this->get('/sitemap.xml')->assertOk();

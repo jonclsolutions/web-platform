@@ -276,8 +276,8 @@
   flex-shrink: 0;
 }
 
-.order-detail-line-discount { color: var(--color-emerald-600); }
-.order-detail-line-discount .odl-label { color: var(--color-emerald-600); }
+.order-detail-line-discount { color: var(--color-emerald-700); }
+.order-detail-line-discount .odl-label { color: var(--color-emerald-700); }
 
 .order-detail-line-total {
   margin-top: 4px;

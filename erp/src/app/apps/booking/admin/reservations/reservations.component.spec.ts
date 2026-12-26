@@ -302,7 +302,7 @@ describe('ReservationsComponent', () => {
 
   /**
    * @description The edit form sends only the editable fields (empty optional ones as null) and
-   *   reloads; a failure only closes the form.
+   *   reloads; a refused form stays open.
    * @input handleFormSubmitted({id 7, …, starts_at}) ok; then a failure.
    * @output PUT booking/reservations/7 with the fields; success alert; the cached pages of the
    *   events dropped; form closed.
@@ -322,7 +322,7 @@ describe('ReservationsComponent', () => {
     put.and.returnValue(throwError(() => new Error('x')));
     component.showCreateForm = true;
     component.handleFormSubmitted({ id: 7, name: 'Eva', email: 'eva@x.cz', phone: '1', note: 'n', admin_note: '', status: 'confirmed' });
-    expect(component.showCreateForm).toBeFalse();
+    expect(component.showCreateForm).toBeTrue();
   });
 
   /**

@@ -1,0 +1,64 @@
+<!--
+    @file: attribute-modal.component.html
+    @path: /src/app/apps/shop/admin/attributes/attribute-modal/attribute-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of an attribute: name, values, translations.
+    @dependencies: attribute-modal.component.ts, AdminModalComponent
+-->
+<app-admin-modal asksUnsaved #frame size="md" [heading]="attribute ? attribute.name : t('new_title')" [closeDisabled]="saving" (dismissed)="closed.emit({})">
+  <form id="attribute-form" (ngSubmit)="save()">
+    <fieldset>
+      <legend>{{ t('legend_basic') }}</legend>
+      <div class="form-group">
+        <label for="attribute-name">{{ t('label_name') }}</label>
+        <input id="attribute-name" type="text" name="name" maxlength="50" autocomplete="off" data-autofocus required [placeholder]="t('placeholder_name')" [disabled]="!canSave" [(ngModel)]="edited.name">
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ t('legend_values') }}</legend>
+      @if (edited.values.length) {
+        <ol class="attribute-values">
+          @for (value of edited.values; track value; let i = $index; let first = $first; let last = $last) {
+            <li>
+              <input type="text" [name]="'value' + i" maxlength="100" autocomplete="off" [attr.aria-label]="t('label_value').replace('{number}', '' + (i + 1))" [attr.aria-invalid]="!value.name.trim()" [disabled]="!canSave" [(ngModel)]="value.name">
+              @if (canSave) {
+                <button type="button" class="attribute-move" [disabled]="first" [attr.aria-label]="t('move_up') + ': ' + value.name" [title]="t('move_up')" (click)="move(i, -1)"><span aria-hidden="true">&uarr;</span></button>
+                <button type="button" class="attribute-move" [disabled]="last" [attr.aria-label]="t('move_down') + ': ' + value.name" [title]="t('move_down')" (click)="move(i, 1)"><span aria-hidden="true">&darr;</span></button>
+                <button type="button" class="attribute-move attribute-move--remove" [attr.aria-label]="t('remove_value') + ': ' + value.name" [title]="t('remove_value')" (click)="edited.values.splice(i, 1)"><app-icon name="x" [size]="13" /></button>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="stock-hint">{{ t('no_values') }}</p>
+      }
+      @if (canSave) {
+        <div class="form-group attribute-add">
+          <label for="attribute-added">{{ t('label_add') }}</label>
+          <div>
+            <input id="attribute-added" type="text" name="added" autocomplete="off" [placeholder]="t('placeholder_add')" aria-describedby="attribute-add-hint" [(ngModel)]="added" (keydown.enter)="$event.preventDefault(); addValues()">
+            <button type="button" class="am-btn am-btn--secondary" [disabled]="!added.trim()" (click)="addValues()">{{ t('btn_add') }}</button>
+          </div>
+          <p id="attribute-add-hint" class="stock-hint">{{ t('hint_add') }}</p>
+        </div>
+      }
+    </fieldset>
+    @if (languages.length && (edited.name.trim() || edited.values.length)) {
+      <fieldset>
+        <legend>{{ i18n.getValue('shop-translations.tab') }}</legend>
+        <app-row-button-builder kind="tabs" size="sm" [items]="languageTabs" [active]="translationLang" [ariaLabel]="i18n.getValue('shop-translations.languages')" (selected)="translationLang = $event" />
+        <app-translation-fields idPrefix="attribute-text" [lang]="translationLang" [fields]="nameField(edited.name)" [texts]="edited.translations" (textsChange)="edited.translations = $event" />
+        @for (value of edited.values; track value; let i = $index) {
+          <app-translation-fields [idPrefix]="'attribute-value-text-' + i" [lang]="translationLang" [fields]="nameField(value.name, t('label_value').replace('{number}', '' + (i + 1)), 100)" [texts]="value.translations" (textsChange)="value.translations = $event" />
+        }
+      </fieldset>
+    }
+  </form>
+  <ng-container modal-footer>
+    @if (canDelete) { <button type="button" class="am-btn am-btn--danger" [disabled]="saving" (click)="remove()">{{ t('btn_delete') }}</button> }
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="frame.requestClose()">{{ i18n.getValue(canSave ? 'shared.cancel' : 'shared.close') }}</button>
+    @if (canSave) { <button type="submit" form="attribute-form" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ i18n.getValue('shared.save') }}</button> }
+  </ng-container>
+</app-admin-modal>

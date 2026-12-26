@@ -63,14 +63,14 @@ describe('admin search pages', () => {
       'ičo': '/admin/core/settings', 'firma': '/admin/core/settings', 'bezpečnost': '/admin/core/security-events',
       'zákazníci': '/admin/shop/customers', 'zakaznik': '/admin/shop/customers', 'faktury': '/admin/shop/orders',
       'doprava': '/admin/shop/shipping-methods', 'slevy': '/admin/shop/coupons', 'zboží': '/admin/shop/products',
-      'platby': '/admin/shop/payment-methods', 'dodavatelé': '/admin/shop/suppliers',
+      'platby': '/admin/shop/payment-methods', 'dodavatelé': '/admin/shop/suppliers', 'výrobci': '/admin/shop/manufacturers', 'velikosti': '/admin/shop/attributes',
       'poptávky': '/admin/web/user-request', 'životopisy': '/admin/web/job-applications', 'uchazeči': '/admin/web/job-applications',
       'faq': '/admin/web/edit-website', 'leady': '/admin/project-portal/sales-leads', 'projekty': '/admin/project-portal/projects',
       'šablony': '/admin/js-creator/image-templates', 'externí odkazy': '/admin/core/external-links',
     };
     for (const [query, url] of ofInstalled(expected)) expect(first(cz, query)).withContext(query).toBe(url);
     // ambiguous words list every page they belong to
-    const orders = ['/admin/project-portal/sales-orders', '/admin/shop/orders'].filter(installed);
+    const orders = ['/admin/project-portal/sales-orders', '/admin/shop/orders', '/admin/shop/purchase-orders'].filter(installed);
     expect(top(cz, 'objednávky', orders.length).sort()).toEqual(orders);
     const translations = ['/admin/core/languages', '/admin/web/edit-website', '/admin/shop/edit-eshop'].filter(installed);
     expect(top(cz, 'překlady', translations.length)).toEqual(jasmine.arrayWithExactContents(translations));

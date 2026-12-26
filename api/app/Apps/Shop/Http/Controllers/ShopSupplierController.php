@@ -21,6 +21,7 @@ use App\Services\Import\ImportRowValidator;
 use App\Support\Time\AppTime;
 use App\Traits\HandlesImportBatches;
 use App\Traits\LogsActivity;
+use App\Traits\RefusesStaleEdit;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ use App\Support\Http\ListFilter;
  */
 class ShopSupplierController extends Controller
 {
-    use LogsActivity, AppliesSafeSorting;
+    use LogsActivity, AppliesSafeSorting, RefusesStaleEdit;
     use HandlesImportBatches;
 
     /** @var string[] Columns of the import file = fields of StoreShopSupplierRequest::rules(). */
@@ -154,6 +155,9 @@ class ShopSupplierController extends Controller
     public function update(UpdateShopSupplierRequest $request, $id): JsonResponse
     {
         $supplier = ShopSupplier::withTrashed()->findOrFail($id);
+        if ($stale = $this->staleEdit($request, $supplier)) {
+            return $stale;
+        }
 
         try {
             $supplier->update($request->validated());

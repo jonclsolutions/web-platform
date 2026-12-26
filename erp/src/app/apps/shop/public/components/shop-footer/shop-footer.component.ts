@@ -59,6 +59,8 @@ export class ShopFooterComponent implements OnInit, OnDestroy {
   socialLinks: SocialLink[] = [];
   /** The copyright line is shown (shop/public/status; shown until the answer comes). */
   showCopyright = true;
+  /** The accessibility statement is published. */
+  private hasStatement = false;
 
   private destroy$ = new Subject<void>();
 
@@ -100,13 +102,15 @@ export class ShopFooterComponent implements OnInit, OnDestroy {
     return typeof text === 'string' ? text.replace('{year}', this.currentYear.toString()) : '';
   }
 
-  /** @description Reads whether the copyright line is switched on (Texty e-shopu). */
+  /** @description Reads whether the copyright line is switched on (Texty e-shopu) and the accessibility statement published. */
   private loadFooterOptions(): void {
-    this.publicDataService.get<{ show_footer_copyright?: boolean }>('shop/public/status')
+    this.publicDataService.get<{ show_footer_copyright?: boolean; accessibility_statement?: boolean }>('shop/public/status')
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: status => {
           this.showCopyright = status?.show_footer_copyright !== false;
+          this.hasStatement = status?.accessibility_statement === true;
+          if (this.t) this.loadFooterLegalLinks();
           this.cdr.markForCheck();
         },
         error: () => {},
@@ -180,7 +184,8 @@ export class ShopFooterComponent implements OnInit, OnDestroy {
       { route: '/shop/withdrawal', key: 'legal.withdrawal' },
       { route: '/shop/tos', key: 'legal.terms_of_service' },
       { route: '/shop/privacy-policy', key: 'legal.privacy_policy' },
-      { route: '/shop/cookies-policy', key: 'legal.cookies_policy' }
+      { route: '/shop/cookies-policy', key: 'legal.cookies_policy' },
+      ...(this.hasStatement ? [{ route: '/shop/accessibility', key: 'legal.accessibility' }] : [])
     ];
     this.footerLegalLinks = legalLinkKeys.map(link => ({
       route: link.route,

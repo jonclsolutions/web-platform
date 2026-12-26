@@ -13,7 +13,7 @@
     <div class="footer-content">
       <div class="footer-section company-info">
         @if (siteSettings) {
-          <h3>{{ siteSettings.company_name }}</h3>
+          <h2>{{ siteSettings.company_name }}</h2>
           @if (siteSettings.address) {
             <p><strong>{{ t?.address_label }}:</strong> {{ siteSettings.address }}</p>
           }
@@ -34,7 +34,7 @@
       </div>
 
       <div class="footer-section quick-links">
-        <h3><span>{{ t?.quick_links_header }}</span></h3>
+        <h2><span>{{ t?.quick_links_header }}</span></h2>
         <ul>
           @for (link of footerNavLinks; track link) {
             <li>
@@ -45,7 +45,7 @@
       </div>
 
       <div class="footer-section contact-info">
-        <h3>{{ t?.contact_header }}</h3>
+        <h2>{{ t?.contact_header }}</h2>
         @if (siteSettings) {
           <p><strong>{{ t?.email_label }}: </strong> <a [href]="'mailto:' + siteSettings.contact_email" class="dynamic-email">{{ siteSettings.contact_email }}</a></p>
           @if (siteSettings.contact_phone) {
@@ -55,7 +55,7 @@
       </div>
 
       <div class="footer-section legal-info">
-        <h3><span>{{ t?.legal_info_header }}</span></h3>
+        <h2><span>{{ t?.legal_info_header }}</span></h2>
         <ul>
           @for (link of footerLegalLinks; track link) {
             <li><a [routerLink]="link.route" class="footer-link" [class.footer-link--strong]="link.route === '/shop/withdrawal'">{{ link.text }}</a></li>
@@ -64,7 +64,7 @@
       </div>
 
       <div class="footer-section payment-info">
-        <h3><span>{{ t?.secure_payments_header }}</span></h3>
+        <h2><span>{{ t?.secure_payments_header }}</span></h2>
         <div class="payment-methods">
           @for (method of paymentMethods; track method) {
             <div class="payment-box" [attr.title]="method.name">

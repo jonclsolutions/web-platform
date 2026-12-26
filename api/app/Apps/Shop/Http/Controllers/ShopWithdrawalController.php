@@ -17,6 +17,8 @@
 
 namespace App\Apps\Shop\Http\Controllers;
 
+use App\Apps\Shop\Support\Refusal;
+use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Http\Requests\ShopWithdrawal\StoreShopWithdrawalRequest;
 use App\Apps\Shop\Http\Resources\ShopWithdrawalResource;
 use App\Apps\Shop\Mail\ShopWithdrawalReceived;
@@ -32,6 +34,7 @@ use App\Support\Http\RequestText;
 use App\Support\Time\AppTime;
 use App\Traits\AppliesSafeSorting;
 use App\Traits\LogsActivity;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -100,21 +103,23 @@ class ShopWithdrawalController extends Controller
     }
 
     /**
-     * @description List of the withdrawals, newest first; preset `open` = the ones to settle.
+     * @description List of the withdrawals, newest first; presets `open` = the ones to settle, `due` = the period for the refund ends.
      * @param Request $request search, filters, sorting, paging, no_pagination (export).
      * @return JsonResponse
      */
     public function index(Request $request): JsonResponse
     {
-        $query = ShopWithdrawal::query();
+        $query = ShopWithdrawal::with('order');
         if ($search = RequestText::of($request, 'search')) {
             $query->where(fn ($q) => collect(['order_number', 'name', 'email'])
                 ->each(fn ($column) => $q->orWhereRaw(Like::sql($column), [Like::pattern($search)])));
         }
         ListFilter::apply($query, $request, $this->filterFields());
-        if ($request->input('preset') === 'open') {
-            $query->open();
-        }
+        match ($request->input('preset')) {
+            'open'  => $query->open(),
+            'due'   => $query->due(),
+            default => null,
+        };
         $this->applySorting($query, $request, 'created_at', 'desc');
 
         return $request->boolean('no_pagination')
@@ -129,7 +134,7 @@ class ShopWithdrawalController extends Controller
      */
     public function show($id): JsonResponse
     {
-        return $this->respond(new ShopWithdrawalResource(ShopWithdrawal::findOrFail($id)));
+        return $this->respond((new ShopWithdrawalResource(ShopWithdrawal::with('order')->findOrFail($id)))->withSuggestions());
     }
 
     /**
@@ -145,13 +150,36 @@ class ShopWithdrawalController extends Controller
         $data = $request->validate([
             'status' => ['required', Rule::in(ShopWithdrawal::STATUSES)],
             'note'   => ['nullable', 'string', 'max:2000'],
+            'linked_order' => ['sometimes', 'nullable', 'string', 'max:50'],
         ]);
+        if (array_key_exists('linked_order', $data)) {
+            $data['order_id'] = $this->linkedOrder($data['linked_order']);
+            unset($data['linked_order']);
+        }
 
         $resolved = $data['status'] === ShopWithdrawal::STATUS_RESOLVED;
+        // Settled = the money went back too; without it the shop has to say so.
+        $withdrawal->fill(array_intersect_key($data, ['order_id' => 0]))->unsetRelation('order');
+        if ($resolved && $withdrawal->status !== ShopWithdrawal::STATUS_RESOLVED && $withdrawal->isMoneyKept() && !$request->boolean('money_confirmed')) {
+            return response()->json(['message' => 'No money has been returned to the buyer.', 'error_code' => 'SHOP_WITHDRAWAL_MONEY'], 409);
+        }
         $withdrawal->update($data + ['resolved_at' => $resolved ? ($withdrawal->resolved_at ?? now()) : null]);
         $this->logAction($request, ShopLog::class, 'update', self::LOG_MODULE,
-            "Withdrawal ID {$withdrawal->id}: " . ($resolved ? 'settled.' : 'open.'), $withdrawal->id, 'ShopWithdrawal', ShopWithdrawal::AUDIT_MASKED);
+            "Withdrawal ID {$withdrawal->id}: " . ($resolved ? 'settled' : 'open') . ($withdrawal->wasChanged('order_id') ? ', assigned to ' . ($withdrawal->order_id ? "order ID {$withdrawal->order_id}." : 'no order.') : '.'), $withdrawal->id, 'ShopWithdrawal', ShopWithdrawal::AUDIT_MASKED);
 
-        return $this->respond(new ShopWithdrawalResource($withdrawal));
+        return $this->respond(new ShopWithdrawalResource($withdrawal->load('order')));
+    }
+
+    /**
+     * @description The order the shop assigns to a withdrawal: the buyer mistyped the number or wrote it from another e-mail.
+     * @param string|null $number Number of the order, empty = none.
+     * @return int|null
+     * @throws ValidationException 422 SHOP_WITHDRAWAL_ORDER - no such order.
+     */
+    private function linkedOrder(?string $number): ?int
+    {
+        $number = ShopWithdrawal::cleanNumber((string) $number);
+
+        return $number === '' ? null : (ShopOrder::where('order_number', $number)->value('id') ?? throw Refusal::because('SHOP_WITHDRAWAL_ORDER', 'linked_order', 'There is no order with this number.'));
     }
 }

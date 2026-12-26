@@ -1,0 +1,55 @@
+<!--
+    @file: customer-merge-modal.component.html
+    @path: /src/app/apps/shop/admin/customers/customer-merge-modal/customer-merge-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of merging customers: the one that stays, search, the offered records, what will happen.
+    @dependencies: customer-merge-modal.component.ts, AdminModalComponent
+-->
+<app-admin-modal size="md" [heading]="t('merge_title')" [subheading]="kept" [closeDisabled]="saving" (dismissed)="closed.emit(false)">
+  <p class="merge-hint">{{ t('merge_hint') }}</p>
+
+  <form class="merge-search" role="search" (ngSubmit)="load()">
+    <input type="search" name="search" data-autofocus maxlength="100" [attr.aria-label]="t('merge_search_label')" [placeholder]="t('merge_search_label')" [(ngModel)]="search">
+    <button type="submit" class="am-btn am-btn--secondary" [disabled]="loading || saving">{{ t('merge_btn_search') }}</button>
+  </form>
+
+  <div aria-live="polite">
+    @if (loading) {
+      <p class="merge-hint">{{ i18n.getValue('shared.loading') }}</p>
+    } @else if (failed) {
+      <p class="merge-hint merge-hint--error">{{ t('merge_failed') }}</p>
+    } @else if (!candidates.length) {
+      <p class="merge-hint">{{ t(searched ? 'merge_none_found' : 'merge_none_similar') }}</p>
+    }
+  </div>
+
+  @if (!loading && candidates.length) {
+    <fieldset class="merge-list" [disabled]="saving">
+      <legend>{{ t(searched ? 'merge_legend_found' : 'merge_legend_similar') }}</legend>
+      @for (row of candidates; track row.id) {
+        <label class="merge-row" [class.merge-row--chosen]="chosenId === row.id">
+          <input type="radio" name="candidate" [value]="row.id" [(ngModel)]="chosenId">
+          <span class="merge-person">
+            <strong>{{ row.full_name }}</strong>
+            <span>{{ contactOf(row) }}</span>
+            <span>{{ t('merge_orders').replace('{count}', '' + row.orders_count) }}</span>
+          </span>
+          @if (row.reasons.length) {
+            <span class="merge-reasons">
+              @for (reason of row.reasons; track reason) { <span class="table-badge" data-tone="info">{{ t('merge_reason_' + reason) }}</span> }
+            </span>
+          }
+        </label>
+      }
+    </fieldset>
+  }
+
+  @if (warning) { <p class="merge-warning" role="status">{{ warning }}</p> }
+
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="closed.emit(false)">{{ i18n.getValue('shared.cancel') }}</button>
+    <button type="button" class="am-btn am-btn--primary" [disabled]="saving || !chosenId" (click)="save()">{{ t('merge_btn_save') }}</button>
+  </ng-container>
+</app-admin-modal>

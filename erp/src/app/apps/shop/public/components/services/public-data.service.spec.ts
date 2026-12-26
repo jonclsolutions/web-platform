@@ -27,7 +27,7 @@ describe('ShopPublicService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LocalizationService, useValue: { getText: (k: string) => k === 'api_errors.network' ? 'Network: {message}' : k } }]
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LocalizationService, useValue: { getCurrentLanguage: () => 'en', getText: (k: string) => k === 'api_errors.network' ? 'Network: {message}' : k } }]
     });
     service = TestBed.inject(ShopPublicService);
     http = TestBed.inject(HttpTestingController);
@@ -37,42 +37,56 @@ describe('ShopPublicService', () => {
   /**
    * @description Product list sends only non-empty filters and returns the page `{data, meta}`;
    *   lists use no_pagination; detail, quote and order go to their endpoints; everything but the
-   *   page returns the payload (`data`) of the envelope (finding #6).
+   *   page returns the payload (`data`) of the envelope (finding #6). The language of the page goes with every question.
    * @input getProducts({page 2, search '', category_id null, x undefined, sort 'price'}); lists; detail 'mug'; quote; order.
-   * @output ?page=2&sort=price (page kept); ?no_pagination=true ×3 (lists); /products/mug {id 1}; POST checkout/quote → the price; POST create-order → payload.
+   * @output ?page=2&sort=price&lang=en (page kept); ?no_pagination=true ×3 (lists); /products/mug {id 1}; POST checkout/quote → the price; POST create-order → payload.
    */
   it('calls the storefront endpoints', () => {
     let page: any;
     service.getProducts({ page: 2, search: '', category_id: null, x: undefined, sort: 'price' }).subscribe(p => (page = p));
-    http.expectOne(`${API}/products?page=2&sort=price`).flush({ data: [], meta: { total: 0 } });
+    http.expectOne(`${API}/products?page=2&sort=price&lang=en`).flush({ data: [], meta: { total: 0 } });
     expect(page).toEqual({ data: [], meta: { total: 0 } });
     service.getProducts().subscribe();
-    http.expectOne(`${API}/products`).flush({ data: [] });
+    http.expectOne(`${API}/products?lang=en`).flush({ data: [] });
 
     const lists: any[] = [];
     service.getCategories().subscribe(r => lists.push(r));
     service.getShippingMethods().subscribe(r => lists.push(r));
     service.getPaymentMethods().subscribe(r => lists.push(r));
     for (const list of ['categories', 'shipping-methods', 'payment-methods']) {
-      http.expectOne(`${API}/${list}?no_pagination=true`).flush({ data: [list] });
+      http.expectOne(`${API}/${list}?no_pagination=true&lang=en`).flush({ data: [list] });
     }
     expect(lists).toEqual([['categories'], ['shipping-methods'], ['payment-methods']]);
 
     let detail: any;
     service.getProductDetail('mug').subscribe(d => (detail = d));
-    http.expectOne(`${API}/products/mug`).flush({ data: { id: 1 } });
+    http.expectOne(`${API}/products/mug?lang=en`).flush({ data: { id: 1 } });
     expect(detail).toEqual({ id: 1 });
 
     let quote: any; let created: any;
     service.getQuote({ items: [], coupon_code: 'SAVE' }).subscribe(r => (quote = r));
     const priced = http.expectOne(`${environment.base_api_url}/shop/checkout/quote`);
-    expect(priced.request.body).toEqual({ items: [], coupon_code: 'SAVE' });
+    expect(priced.request.body).toEqual({ items: [], coupon_code: 'SAVE', lang: 'en' });
     priced.flush({ data: { lines: [] } });
     service.createOrder({ a: 1 }).subscribe(r => (created = r));
     const order = http.expectOne(`${environment.base_api_url}/shop/checkout/create-order`);
     expect(order.request.method).toBe('POST');
-    order.flush({ data: { order_number: 'O-1' } });
-    expect([quote, created]).toEqual([{ lines: [] }, { order_number: 'O-1' }]);
+    order.flush({ data: { order_number: 'O-1' }, meta: { order_key: 'secret' } });
+    expect([quote, created]).toEqual([{ lines: [] }, { order_number: 'O-1', order_key: 'secret', pay_online: false }]);
+
+    let shownOrder: any;
+    service.getOrder('O-1', { key: 'secret' }).subscribe(r => (shownOrder = r));
+    const shown = http.expectOne(`${API}/orders/O-1`);
+    expect([shown.request.method, shown.request.body]).toEqual(['POST', { key: 'secret' }]);
+    shown.flush({ data: { status: 'pending' }, meta: { order_key: 'secret' } });
+    expect(shownOrder).toEqual({ status: 'pending', order_key: 'secret' });
+
+    let address = '';
+    service.payOrder('O-1', 'secret').subscribe(r => (address = r));
+    const paid = http.expectOne(`${API}/orders/O-1/pay`);
+    expect(paid.request.body).toEqual({ key: 'secret' });
+    paid.flush({ data: { url: 'https://pay.example' } });
+    expect(address).toBe('https://pay.example');
   });
 
   /**
@@ -100,7 +114,7 @@ describe('ShopPublicService', () => {
     const message = (flush: (req: any) => void) => {
       let msg = '';
       service.getProductDetail(1).subscribe({ error: (e: Error) => (msg = e.message) });
-      flush(http.expectOne(`${API}/products/1`));
+      flush(http.expectOne(`${API}/products/1?lang=en`));
       return msg;
     };
     expect(message(r => r.error(new ErrorEvent('error', { message: 'offline' })))).toBe('Network: offline');

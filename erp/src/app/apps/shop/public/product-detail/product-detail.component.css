@@ -12,8 +12,8 @@
   --bg-main: var(--color-white);
 
   /* State colors */
-  --success: var(--color-emerald-500);        /* Fresh modern green */
-  --warning: var(--color-amber-500);        /* Bright orange for low stock */
+  --success: var(--color-emerald-700, #047857); /* readable on white (WCAG AA) */
+  --warning: var(--color-amber-700, #b45309);   /* low stock, readable on white */
   --error: #9ca3af;          /* Neutral grey for unavailable products */
 
   --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); /* local value – public shop theme.css: all 0.2s ease-in-out */
@@ -127,12 +127,14 @@
   letter-spacing: 0.5px;
 }
 
-.breadcrumb-trail span {
-  cursor: pointer;
+.breadcrumb-trail a {
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
   transition: var(--transition);
 }
 
-.breadcrumb-trail span:hover {
+.breadcrumb-trail a:hover {
   color: var(--text-main);
 }
 
@@ -176,6 +178,41 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
+
+/* Values of an attribute as buttons. */
+.variant-choice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 1.25rem; padding: 0; border: 0; }
+
+.variant-choice legend { float: left; width: 100%; padding: 0; }
+
+.variant-choice label { position: relative; cursor: pointer; }
+
+.variant-choice input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+
+.variant-choice label > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  box-sizing: border-box;
+  font-size: 0.85rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.variant-choice label:hover > span { border-color: var(--border-dark); }
+
+.variant-choice input:checked + span { border-color: var(--bg-dark); background: var(--bg-dark); color: var(--bg-main); }
+
+.variant-choice input:focus-visible + span { outline: 2px solid var(--border-dark); outline-offset: 2px; }
+
+.variant-choice .sold-out > span { border-style: dashed; color: var(--text-dim); text-decoration: line-through; }
+
+.variant-choice .sold-out input:checked + span { background: #595959; color: var(--color-white); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .variant-dropdown {
   width: 100%;
@@ -242,6 +279,22 @@
   line-height: 1;
   letter-spacing: -1px;
 }
+
+/* Announced discount: the percentage by the price, below it the lowest price it counts from. */
+.sale-badge {
+  display: inline-block;
+  padding: 5px 10px;
+  background: var(--bg-dark);
+  color: var(--bg-main);
+  font-size: 0.85rem;
+  letter-spacing: 0;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
+.price-unit { margin: 0 0 0.35rem; font-size: 0.85rem; color: var(--text-dim); }
+
+.price-reference { margin: 0.6rem 0 0; font-size: 0.9rem; color: var(--text-main); }
 
 .price-no-vat {
   color: var(--text-dim);
@@ -394,7 +447,7 @@
   margin-top: 2rem;
 }
 
-.quick-description h3 {
+.quick-description h2 {
   font-size: 0.75rem;
   color: var(--text-dim);
   margin: 0 0 0.5rem 0;
@@ -409,9 +462,9 @@
   border-top: 1px solid var(--border);
 }
 
-.tab-header button {
-  background: transparent;
-  border: none;
+.tab-header {
+  width: fit-content;
+  margin: 0;
   color: var(--text-main);
   padding: 1.2rem 0;
   font-weight: 700;
@@ -419,10 +472,9 @@
   position: relative;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  cursor: default;
 }
 
-.tab-header button::after {
+.tab-header::after {
   content: '';
   position: absolute;
   bottom: -1px;
@@ -444,8 +496,71 @@
   white-space: pre-line;
 }
 
-/* --- LOADING --- */
+/* --- SAFETY DATA --- */
+.product-safety {
+  border-top: 1px solid var(--border);
+  padding: 2rem 0;
+  color: var(--text-main);
+}
+
+.product-safety h2 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.product-safety dl {
+  display: grid;
+  grid-template-columns: minmax(10rem, 16rem) 1fr;
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.product-safety dt {
+  color: var(--text-dim);
+}
+
+.product-safety dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.product-safety a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .product-safety dl {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+
+  .product-safety dd {
+    margin-bottom: 0.9rem;
+  }
+}
+
+/* --- LOADING, NOT FOUND --- */
+.loading-state .btn-view-cart {
+  font: inherit;
+}
+
+.loading-state h1 {
+  margin: 0 0 0.5rem;
+  color: var(--text-main);
+  font-size: 1.6rem;
+}
+
+.btn-inline {
+  width: auto;
+  margin: 1rem auto;
+}
+
 .loading-state {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   text-align: center;
   padding: 5rem;
   color: var(--text-dim);

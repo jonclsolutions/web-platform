@@ -145,12 +145,7 @@ export class EventsComponent extends BaseDataComponent<any> implements OnInit {
    * @param formData Values of the form.
    */
   override handleFormSubmitted(formData: any): void {
-    this.postData({ name: formData.name, mode: formData.mode } as any).pipe(
-      Core.finalize(() => {
-        this.showCreateForm = false;
-        this.cd.markForCheck();
-      })
-    ).subscribe({
+    this.postData({ name: formData.name, mode: formData.mode } as any).pipe(this.closesFormWhenSaved()).subscribe({
       next: (created: any) => {
         this.genericTableService.invalidateEndpoint(this.apiEndpoint);
         if (created?.id) {

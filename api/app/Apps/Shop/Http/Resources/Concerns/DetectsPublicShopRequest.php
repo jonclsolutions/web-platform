@@ -12,7 +12,9 @@
 namespace App\Apps\Shop\Http\Resources\Concerns;
 
 use App\Apps\Shop\Models\ShopProductPrice;
+use App\Apps\Shop\Support\PurchasePrices;
 use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Support\ShopLanguage;
 use Illuminate\Http\Request;
 
 /**
@@ -40,7 +42,7 @@ trait DetectsPublicShopRequest
 
     /**
      * @description Prices of a product or a variant: publicly only in the currency of the visitor (null = not
-     *   sold in it), for the administration all of them.
+     *   sold in it), for the administration all of them (the purchase price with its permission).
      * @param Request $request Current request.
      * @param ShopProductPrice|null $prices Price row.
      * @return array<string, mixed>|null
@@ -55,8 +57,16 @@ trait DetectsPublicShopRequest
                 'vat_rate'              => $prices->vat_rate,
                 'price_eur_with_vat'    => $prices->price_eur_with_vat,
                 'price_eur_without_vat' => $prices->price_eur_without_vat,
-                'cost_price_eur'        => $prices->cost_price_eur,
+                ...(PurchasePrices::visibleTo($request) ? ['cost_price_eur' => $prices->cost_price_eur] : []),
                 'currency_prices'       => (object) ($prices->currency_prices ?? []),
+                'sale_price_eur'        => $prices->sale_price_eur,
+                'sale_currency_prices'  => (object) ($prices->sale_currency_prices ?? []),
+                'sale_from'             => $prices->saleDays()[0],
+                'sale_to'               => $prices->saleDays()[1],
+                // Lowest price of the 30 days before the discount by currency, and what the customer sees now.
+                'sale_reference'        => (object) ($prices->sale_reference ?? []),
+                'sale'                  => $prices->discountIn(Currencies::BASE),
+                'on_sale'               => $prices->saleIn(Currencies::BASE) !== null,
             ];
         }
         $currency = Currencies::of($request);
@@ -66,7 +76,30 @@ trait DetectsPublicShopRequest
             'vat_rate'          => $prices->vat_rate,
             'price_with_vat'    => $prices->withVatIn($currency),
             'price_without_vat' => $prices->withoutVatIn($currency),
+            // Discount: {reference = lowest price of the 30 days before it, percent, until}, null = none.
+            'sale'              => $prices->discountIn($currency),
         ];
+    }
+
+    /**
+     * @description A text of the record: publicly in the language of the customer, for the administration the Czech one.
+     * @param Request $request Current request.
+     * @param string $field One of the TRANSLATED fields of the model.
+     * @return string|null
+     */
+    protected function textFor(Request $request, string $field): ?string
+    {
+        return $this->isPublicShopRequest($request) ? $this->resource->textIn($field, ShopLanguage::of($request)) : $this->resource->{$field};
+    }
+
+    /**
+     * @description Texts in the other languages - only for the administration.
+     * @param Request $request Current request.
+     * @return array<string, mixed>
+     */
+    protected function translationsFor(Request $request): array
+    {
+        return $this->isPublicShopRequest($request) ? [] : ['translations' => (object) ($this->resource->translations ?? [])];
     }
 
     /**

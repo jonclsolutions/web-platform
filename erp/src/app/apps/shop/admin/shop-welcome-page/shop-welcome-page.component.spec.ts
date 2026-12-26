@@ -44,26 +44,26 @@ describe('ShopWelcomePageComponent', () => {
   });
 
   /**
-   * @description With all permissions all 12 cards are shown, in menu order.
+   * @description With all permissions all 19 cards are shown, in menu order.
    * @input  granted 'all'
-   * @output 12 links, first '/admin/shop/products', last '/admin/shop/logs'
+   * @output 19 links, first '/admin/shop/products', last '/admin/shop/logs'
    */
   it('shows every card to a user with all permissions', async () => {
     await setup('all');
     const links = cardLinks();
-    expect(links.length).toBe(12);
+    expect(links.length).toBe(19);
     expect(links[0]).toBe('/admin/shop/products');
-    expect(links[11]).toBe('/admin/shop/logs');
+    expect(links[18]).toBe('/admin/shop/logs');
   });
 
   /**
    * @description Cards are gated by the same permission keys as the left menu.
    * @input  granted ['shop-orders-view', 'shop-coupons-view']
-   * @output only orders, the withdrawals (the same permission) and coupons
+   * @output only orders, the withdrawals and the complaints (the same permission) and coupons
    */
   it('shows only the cards the user may open', async () => {
     await setup(['shop-orders-view', 'shop-coupons-view']);
-    expect(cardLinks()).toEqual(['/admin/shop/orders', '/admin/shop/withdrawals', '/admin/shop/coupons']);
+    expect(cardLinks()).toEqual(['/admin/shop/orders', '/admin/shop/withdrawals', '/admin/shop/complaints', '/admin/shop/coupons']);
   });
 
   /**

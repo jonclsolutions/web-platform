@@ -1,0 +1,15 @@
+<!--
+    @file: legal-guarantee.component.html
+    @path: /src/app/apps/shop/public/components/legal-guarantee/legal-guarantee.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Official notice about the legal guarantee (the uploaded picture, unchanged) with a link to its full size.
+-->
+
+@if (notice(); as n) {
+  <a class="legal-guarantee" [href]="n.full" target="_blank" rel="noopener">
+    <img [src]="n.src" [attr.srcset]="n.srcset" sizes="(max-width: 600px) 90vw, 380px" [attr.width]="n.width" [attr.height]="n.height" [alt]="t?.guarantee_alt" loading="lazy" (error)="onError()">
+    <span>{{ t?.guarantee_enlarge }}</span>
+  </a>
+}

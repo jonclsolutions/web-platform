@@ -1,0 +1,14 @@
+<!--
+    @file: scan-field.component.html
+    @path: /src/app/apps/shop/admin/shared/scan-field/scan-field.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Field of a scanner with the answer to the last code.
+    @dependencies: scan-field.component.ts
+-->
+<div class="form-group">
+  <label [for]="fieldId">{{ label }}</label>
+  <input [id]="fieldId" type="text" [name]="fieldId" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" [placeholder]="hint" [ngModelOptions]="{ standalone: true }" [(ngModel)]="text" (keydown.enter)="read($event)">
+  <p class="stock-hint" [class.stock-hint--error]="answer && !answer.ok" role="status">{{ answer?.text }}</p>
+</div>

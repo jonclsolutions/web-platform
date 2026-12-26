@@ -11,7 +11,7 @@
  * @dependencies
  * - BaseDataComponent: Provides base CRUD functionality.
  * - ConfirmDialogService: Facilitates user confirmation for deletion actions.
- * - ResourceCacheService: TTL cache of the lookup data (categories, suppliers), 5 min.
+ * - ResourceCacheService: TTL cache of the lookup data (categories, suppliers, manufacturers), 5 min.
  * - Config.create* factory functions: i18n-aware definitions.
  * - AdminModalComponent: the frame of the product popups (detail, form, variants, variant images, images).
  * @note Product and variant images: JPG / PNG / WebP up to 5 MB (PRODUCT_IMAGE_TYPES /
@@ -27,9 +27,14 @@ import { BaseDataComponent } from '../../../../admin/components/base-data/base-d
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { formState, mayDiscard } from '../shared/unsaved';
 import { ResourceCacheService } from '../../../../core/services/resource-cache.service';
-import { Variant, ProductImage, Category, Supplier, Product } from './';
+import { MANUFACTURERS_CACHE_KEY } from '../manufacturers/manufacturers.config';
+import { Variant, ProductImage, ProductPrices, Category, Supplier, Product } from './';
 import { ActionMenuBuilderComponent } from '../../../../admin/components/builders/action-menu-builder/action-menu-builder.component';
+import { RowButton, RowButtonLanguage, languageRowButtons } from '../../../../admin/components/builders/row-button-builder/row-button';
+import { TableButtons } from '../../../../shared/interfaces/table-buttons';
+import { RowButtonBuilderComponent } from '../../../../admin/components/builders/row-button-builder/row-button-builder.component';
 import { GraphBuilderComponent } from '../../../../admin/components/builders/graph-builder/graph-builder.component';
 import { GraphColumnOption, graphColumnsOf } from '../../../../shared/interfaces/graph-format';
 import * as Config from './products.config';
@@ -42,6 +47,13 @@ import { HistoryFieldsMemo } from '../../../../admin/components/record-history/r
 import { ShopCurrenciesService } from '../shared/shop-currencies.service';
 import { AdminIconComponent } from '../../../../admin/components/admin-icon/admin-icon.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { ShopLanguagesService } from '../shared/shop-languages.service';
+import { TranslationFieldsComponent } from '../shared/translation-fields/translation-fields.component';
+import { TranslatedField, appendTranslations, missingTexts } from '../shared/translations';
+import { AttributeClosing, AttributeModalComponent } from '../attributes/attribute-modal/attribute-modal.component';
+import { ATTRIBUTES_CACHE_KEY, MAX_ATTRIBUTES, ShopAttribute, ValueChoice } from '../attributes/attributes.models';
+import { VariantAttributesComponent } from './variant-attributes/variant-attributes.component';
+import { isValidEan } from '../shared/scan';
 
 /** Image types the API takes for product and variant images (`mimes:jpeg,png,jpg,webp`). */
 export const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -49,10 +61,19 @@ export const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 /** Largest product / variant image the API takes (`max:5120` kB). */
 export const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
+/** Pieces at which a new product is reported as low stock - 0 would report it only when sold out. */
+const DEFAULT_WARNING_LEVEL = 10;
+
+/** A value of an attribute a variant has. */
+interface VariantOption { value_id: number; attribute_id: number; }
+
+/** Part of the form of a product. */
+type ProductTab = 'basic' | 'variants' | 'images' | 'translations';
+
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent],
+  imports: [AdminDatePipe, CommonModule, FormsModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent, RowButtonBuilderComponent, TranslationFieldsComponent, VariantAttributesComponent, AttributeModalComponent],
   templateUrl: './products.component.html',
   styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', './products.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -68,9 +89,9 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
   protected override translationSection: string = 'shop-products';
 
-  /** List preset of the calendar link ("waiting for you"): `?preset=low_stock` - see BaseDataComponent.linkPresets. */
+  /** List presets of the links: `low_stock` = the calendar, `without_safety_data` and `untranslated` = the notifications - see BaseDataComponent.linkPresets. */
 
-  protected override readonly linkPresets = ['low_stock'];
+  protected override readonly linkPresets = ['low_stock', 'without_safety_data', 'variant_price_missing', 'untranslated', 'stranded_stock'];
 
   public override t(key: string): string {
     return this.i18n.getValue(`shop-products.${key}`);
@@ -85,10 +106,17 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
   categories: Category[] = [];
   suppliers: Supplier[] = [];
+  /** Manufacturers to choose from (safety data). */
+  manufacturers: Supplier[] = [];
 
   showProductForm   = false;
-  showVariantsModal = false;
-  showImagesModal   = false;
+  /** Shown part of the form of a product. */
+  formTab: ProductTab = 'basic';
+  /** Languages of the shop besides Czech and the one being translated. */
+  languages: RowButtonLanguage[] = [];
+  translationLang = '';
+  /** The product is being saved - the button waits, so a double click does not save it twice. */
+  saving            = false;
   showDetailsModal  = false;
   showFiltersPanel  = false;
 
@@ -137,6 +165,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     super(dataHandler, cd, genericTableService);
 
     inject(ShopCurrenciesService).others$.pipe(takeUntilDestroyed()).subscribe(currencies => { this.currencies = currencies; this.cd.markForCheck(); });
+    inject(ShopLanguagesService).others$.pipe(takeUntilDestroyed()).subscribe(languages => { this.languages = languages; this.translationLang = languages[0]?.code ?? ''; this.cd.markForCheck(); });
     this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.tableCaption = this.t('table_header');
       this.toolbarButtons = Config.createToolbarButtons(this.i18n).map(btn =>
@@ -160,6 +189,8 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     this.initWithAuthCheck(this.router);
     this.loadCategories();
     this.loadSuppliers();
+    this.loadManufacturers();
+    this.loadAttributes();
     // Clickable rows: the record popup, also `?record=ID` of a link or a reload.
     this.watchRecordParam();
   }
@@ -234,6 +265,20 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       });
   }
 
+  /** @description Manufacturers of the form and of the filter. */
+  private loadManufacturers(): void {
+    this.resourceCache.get(
+      MANUFACTURERS_CACHE_KEY,
+      () => this.dataHandler.getCollection<Supplier>('shop/manufacturers?no_pagination=true'),
+      this.LOOKUP_TTL_MS
+    )
+      .pipe(Core.takeUntil(this.destroy$))
+      .subscribe({
+        next: (data) => { this.manufacturers = data; this.updateFormFieldsOptions(); this.cd.markForCheck(); },
+        error: (err) => console.error('Error loading manufacturers:', err)
+      });
+  }
+
   private updateFormFieldsOptions(): void {
     this.formFields.forEach(field => {
       if (field.column_name === 'category_id')
@@ -246,6 +291,8 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
         filter.options = this.categories.map(c => ({ value: c.id, label: c.name }));
       if (filter.key === 'supplier_id')
         filter.options = this.suppliers.map(s => ({ value: s.id, label: s.name }));
+      if (filter.key === 'manufacturer_id')
+        filter.options = this.manufacturers.map(m => ({ value: m.id, label: m.name }));
     });
   }
 
@@ -288,6 +335,32 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     return Object.entries(prices?.currency_prices ?? {}).map(([currency, price]) => this.formatCurrency(Number(price), currency)).join(' · ');
   }
 
+  /** @description Sale prices of a product or a variant for the form. */
+  private saleFields(prices: ProductPrices | null | undefined): { sale_price_eur: number | null; sale_currency_prices: Record<string, any> } {
+    return { sale_price_eur: prices?.sale_price_eur ?? null, sale_currency_prices: { ...(prices?.sale_currency_prices ?? {}) } };
+  }
+
+  /**
+   * @description What the customer learns about the stored sale: the discount counts from the lowest price of the 30 days before it
+   *   (Section 12a of the Czech Act No. 634/1992 Coll.), or none is announced and why.
+   * @param row Product or variant; '' without a sale or while its price is being changed.
+   */
+  saleNote(row: { prices?: ProductPrices; sale_price_eur?: number | null }): string {
+    const price = Number(row.prices?.sale_price_eur ?? 0);
+    if (!price || (row.sale_price_eur !== undefined && Number(row.sale_price_eur) !== price)) return '';
+    const reference = Number(row.prices?.sale_reference?.['EUR'] ?? 0);
+    if (!reference) return this.t('sale_no_reference');
+    const percent = Math.floor(+((reference - price) / reference * 100).toFixed(6));
+    return this.t(percent < 1 ? 'sale_not_lower' : 'sale_shown').replace('{percent}', String(percent)).replace('{price}', this.formatCurrency(reference, 'EUR'));
+  }
+
+  /** @description Days of a stored sale (" · 1. 2. 2027 to 5. 2. 2027"), '' = not limited. */
+  saleDays(prices: ProductPrices | undefined): string {
+    if (!prices?.sale_from && !prices?.sale_to) return '';
+    const day = (value?: string | null) => value ? new Date(`${value}T12:00:00`).toLocaleDateString(this.i18n.getDateLocale()) : '…';
+    return ` · ${this.t('sale_days').replace('{from}', day(prices.sale_from)).replace('{to}', day(prices.sale_to))}`;
+  }
+
   closeDetailsModal(): void {
     this.showDetailsModal = false;
     this.selectedProductForDetail = null;
@@ -308,6 +381,11 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     product.vat_rate       = Number(source.prices?.vat_rate ?? 21);
     product.stock_loaded   = source.stock_quantity ?? 0;
     product.currency_prices = { ...(source.prices?.currency_prices ?? {}) };
+    Object.assign(product, this.saleFields(source.prices));
+    // The days of the sale are shared by the product and its variants.
+    const dated = [source.prices, ...(source.variants ?? []).map((v: any) => v.prices)].find(prices => prices?.sale_from || prices?.sale_to);
+    product.sale_from = dated?.sale_from ?? '';
+    product.sale_to = dated?.sale_to ?? '';
     if (source.variants) {
       product.variants = source.variants.map((v: any) => ({
         ...v,
@@ -317,8 +395,12 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
         cost_price_eur:        v.prices?.cost_price_eur        ?? 0,
         stock_loaded:          v.stock_quantity                ?? 0,
         currency_prices:       { ...(v.prices?.currency_prices ?? {}) },
+        ...this.saleFields(v.prices),
+        values: Object.fromEntries((v.options ?? []).map((option: VariantOption) => [option.attribute_id, option.value_id])),
       }));
     }
+    // Attributes of the product: the ones its variants have, in the order of the first variant with them.
+    product.attribute_ids = [...new Set((source.variants ?? []).flatMap((v: any) => (v.options ?? []).map((option: VariantOption) => option.attribute_id)))].slice(0, MAX_ATTRIBUTES);
     return product;
   }
 
@@ -331,29 +413,15 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     return Math.trunc(Number(row.stock_quantity ?? row.stock_loaded ?? 0)) - (row.stock_loaded ?? 0);
   }
 
-  openEditProductForm(product: Product, event?: Event): void {
+  /**
+   * @description Loads the product and opens its form.
+   * @param product Row of the table.
+   * @param event Click (does not open the row as well).
+   * @param tab Part of the form shown first.
+   */
+  openEditProductForm(product: Product, event?: Event, tab: ProductTab = 'basic'): void {
     if (event) event.stopPropagation();
     if (this.isProcessing || !product.id) return;
-    this.isProcessing = true;
-    this.loadingService.show();
-
-    this.getItemDetails(product.id).pipe(
-      Core.finalize(() => { this.loadingService.hide(); this.isProcessing = false; this.cd.markForCheck(); }),
-      Core.takeUntil(this.destroy$)
-    ).subscribe({
-      next: (fullProduct: any) => {
-        this.editingProduct = this.editable(fullProduct);
-        this.selectedFormCategories = [...(fullProduct.categories ?? [])];
-        this.updateFormFieldsOptions();
-        this.showProductForm = true;
-        this.cd.markForCheck();
-      }
-    });
-  }
-
-  openVariantsModal(product: Product, event?: Event): void {
-    if (event) event.stopPropagation();
-    if (this.isProcessing) return;
     this.isProcessing = true;
     this.selectedProduct = product;
     this.loadingService.show();
@@ -364,21 +432,205 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     ).subscribe({
       next: (fullProduct: any) => {
         this.editingProduct = this.editable(fullProduct);
-        this.showVariantsModal = true;
+        this.selectedFormCategories = [...(fullProduct.categories ?? [])];
+        this.updateFormFieldsOptions();
+        this.formTab = tab;
+        this.showProductForm = true;
+        this.openedState = this.productState();
         this.cd.markForCheck();
       },
-      error: () => { this.isProcessing = false; }
+      error: (err) => console.error('Error loading a product:', err)
     });
+  }
+
+  /** @description The form of the product on its variants. */
+  openVariantsModal(product: Product, event?: Event): void {
+    this.openEditProductForm(product, event, 'variants');
+  }
+
+  /** @description The form of the product on its images. */
+  openImagesModal(product: Product, event?: Event): void {
+    this.openEditProductForm(product, event, 'images');
+  }
+
+  /** @description Parts of the form with the number of variants and images. */
+  get formTabs(): RowButton[] {
+    return [
+      { value: 'basic', label: this.t('tab_basic') },
+      { value: 'variants', label: this.t('section_variants'), count: this.getVisibleVariants(this.editingProduct).length || null },
+      { value: 'images', label: this.t('btn_images'), count: this.getVisibleImages(this.editingProduct).length || null },
+      { value: 'translations', label: this.i18n.getValue('shop-translations.tab'), hidden: !this.languages.length },
+    ];
+  }
+
+  /** @description Languages of the translations; the number says how many texts of the product are missing. */
+  get languageTabs(): RowButton[] {
+    return languageRowButtons(this.languages, { showName: true, count: code => missingTexts(this.translatedFields, this.editingProduct?.translations, code), inactiveTitle: this.i18n.getValue('shop-translations.inactive') });
+  }
+
+  /** @description Whether the person sees and changes the purchase prices. */
+  get seesCosts(): boolean {
+    return this.permissionService.hasPermission('shop-costs-view');
+  }
+
+  /** @description Texts of the product that can be translated (ShopProduct::TRANSLATED of the API). */
+  get translatedFields(): TranslatedField[] {
+    const product = this.editingProduct;
+    return [
+      { key: 'name', label: this.i18n.getValue('shop-translations.name'), source: product?.name, max: 200 },
+      { key: 'short_description', label: this.t('label_short_description'), source: product?.short_description, max: 500 },
+      { key: 'description', label: this.t('label_full_description'), source: product?.description, max: 20000, multiline: true },
+      { key: 'safety_info', label: this.t('label_safety_info'), source: product?.safety_info, max: 2000, multiline: true },
+    ];
+  }
+
+  /** @description Texts of a variant that can be translated. */
+  variantFields(variant: any): TranslatedField[] {
+    return [
+      { key: 'variant_name', label: this.i18n.getValue('shop-translations.name'), source: variant.variant_name, max: 100 },
+    ];
+  }
+
+  /**
+   * @description Another part of the form; nothing entered is lost.
+   * @param tab Its name.
+   */
+  showTab(tab: string): void {
+    this.formTab = tab as ProductTab;
+    this.cd.markForCheck();
+  }
+
+  /**
+   * @description A deleted variant back to the product (at once, the rest of the form stays as it is).
+   * @param variant Deleted variant {id, variant_name}.
+   */
+  restoreVariant(variant: { id: number }): void {
+    const product = this.editingProduct;
+    this.dataHandler.post<any>(`${this.apiEndpoint}/${product.id}/variants/${variant.id}/restore`, {}).subscribe({
+      next: restored => {
+        product.variants = [...(product.variants ?? []), this.editable({ variants: [restored] }).variants[0]];
+        product.deleted_variants = product.deleted_variants.filter((v: { id: number }) => v.id !== variant.id);
+        if (!this.tellRemovedCodes(restored)) this.alertDialogService.open(this.i18n.getValue('shared.success'), this.t('variant_restored_message'), 'success');
+        this.cd.markForCheck();
+      },
+      error: (err) => console.error('Error restoring a variant:', err)
+    });
+  }
+
+  /**
+   * @description Restored goods whose EAN other goods have got meanwhile come back without it - says which codes.
+   * @param restored Restored product or variant.
+   * @returns Whether there was something to say.
+   */
+  private tellRemovedCodes(restored: { ean_removed?: string[] } | null | undefined): boolean {
+    if (!restored?.ean_removed?.length) return false;
+    this.alertDialogService.open(this.t('ean_removed_title'), this.t('ean_removed_message').replace('{codes}', restored.ean_removed.join(', ')), 'warning');
+    return true;
+  }
+
+  /** @description A product came back from the trash. */
+  productRestored(product: unknown): void {
+    this.tellRemovedCodes(product as { ean_removed?: string[] } | null);
+    this.refreshData();
+  }
+
+  /** Attributes of the variants to choose from. */
+  attributes: ShopAttribute[] = [];
+  /** Attribute whose window is open, `new` = a new one. */
+  editedAttribute: ShopAttribute | 'new' | null = null;
+
+  /** @description Loads the attributes of the variants. */
+  private loadAttributes(): void {
+    this.resourceCache.get(
+      ATTRIBUTES_CACHE_KEY,
+      () => this.dataHandler.getCollection<ShopAttribute>('shop/attributes?no_pagination=true'),
+      this.LOOKUP_TTL_MS
+    )
+      .pipe(Core.takeUntil(this.destroy$))
+      .subscribe({
+        next: (data) => { this.attributes = data; this.cd.markForCheck(); },
+        error: (err) => console.error('Error loading attributes:', err)
+      });
+  }
+
+  /** @description Attributes the edited product has. */
+  get productAttributes(): ShopAttribute[] {
+    return ((this.editingProduct?.attribute_ids ?? []) as number[]).map(id => this.attributes.find(attribute => attribute.id === id)).filter((attribute): attribute is ShopAttribute => !!attribute);
+  }
+
+  /** @description Whether the person may add to the list of attributes. */
+  get canCreateAttributes(): boolean {
+    return this.permissionService.hasPermission('shop-products-create') && this.permissionService.hasPermission('shop-products-update');
+  }
+
+  /** @description Adds an attribute to the product, or takes it away - after a question when some variant has a value of it. */
+  async toggleAttribute(id: number): Promise<void> {
+    const product = this.editingProduct;
+    const ids: number[] = product.attribute_ids;
+    if (!ids.includes(id)) {
+      if (ids.length < MAX_ATTRIBUTES) product.attribute_ids = [...ids, id];
+    } else {
+      const used = (product.variants ?? []).filter((variant: any) => !variant._delete && variant.values?.[id]);
+      const name = this.attributes.find(attribute => attribute.id === id)?.name ?? '';
+      if (used.length && !(await this.confirmDialog.open(this.t('remove_attribute_title'), this.t('remove_attribute_message').replace('{name}', name).replace('{count}', String(used.length))))) return;
+      product.attribute_ids = ids.filter(other => other !== id);
+      (product.variants ?? []).forEach((variant: any) => { if (variant.values) delete variant.values[id]; });
+    }
+    this.cd.markForCheck();
+  }
+
+  /** @description New variants from the combinations of values, with the price of the product. */
+  createVariants(rows: { name: string; values: ValueChoice }[]): void {
+    const product = this.editingProduct;
+    for (const row of rows) {
+      this.addVariant();
+      const variant = product.variants.at(-1);
+      Object.assign(variant, { variant_name: row.name.slice(0, 100), values: { ...row.values }, price_with_vat_eur: Number(product.price_eur) || 0, currency_prices: { ...(product.currency_prices ?? {}) } });
+      this.calcVariantPricesWithoutVat(variant);
+    }
+    this.cd.markForCheck();
+  }
+
+  /** @description Opens the window of an attribute above the form, null = a new one. */
+  openAttribute(attribute: ShopAttribute | null): void {
+    this.editedAttribute = attribute ?? 'new';
+    this.cd.markForCheck();
+  }
+
+  /** @description A changed attribute is offered at once; a new one goes to the product. */
+  attributeClosed(closing: AttributeClosing): void {
+    const before = this.editedAttribute;
+    this.editedAttribute = null;
+    if (closing.saved || closing.deleted) {
+      const id = before && before !== 'new' ? before.id : null;
+      this.attributes = closing.saved
+        ? (id ? this.attributes.map(attribute => (attribute.id === id ? closing.saved! : attribute)) : [...this.attributes, closing.saved])
+        : this.attributes.filter(attribute => attribute.id !== id);
+      if (closing.saved && !id && this.editingProduct?.attribute_ids?.length < MAX_ATTRIBUTES) this.editingProduct.attribute_ids = [...this.editingProduct.attribute_ids, closing.saved.id];
+      if (closing.deleted && this.editingProduct) this.editingProduct.attribute_ids = this.editingProduct.attribute_ids.filter((other: number) => other !== id);
+      this.resourceCache.invalidate(ATTRIBUTES_CACHE_KEY);
+    }
+    this.cd.markForCheck();
+  }
+
+  /** @description Values of a variant in the order of the attributes; nothing when the list could not be loaded, so the stored ones stay. */
+  private appendValues(fd: FormData, name: string, values: ValueChoice | undefined): void {
+    const known: number[] = this.editingProduct.attribute_ids ?? [];
+    if (known.some(id => !this.attributes.some(attribute => attribute.id === id))) return;
+    const ids = known.map(id => values?.[id]).filter(Boolean);
+    if (!ids.length) fd.append(name, '');
+    ids.forEach(id => fd.append(`${name}[]`, String(id)));
   }
 
   addVariant(): void {
     if (!this.editingProduct) return;
     this.editingProduct.variants ??= [];
+    // The first variant takes the pieces of the product, the admin divides them.
+    const pieces = this.isSplit && !this.hasVariants(this.editingProduct) ? this.ownPieces : 0;
     this.editingProduct.variants.push({
-      variant_name: '', attribute_1_name: '', attribute_1_value: '',
-      attribute_2_name: '', attribute_2_value: '', sku_variant: '',
-      price_with_vat_eur: 0, price_without_vat_eur: 0, currency_prices: {},
-      vat_rate: this.editingProduct.vat_rate ?? 21, stock_quantity: 0, images: []
+      variant_name: '', values: {}, sku_variant: '',
+      price_with_vat_eur: 0, price_without_vat_eur: 0, currency_prices: {}, sale_currency_prices: {},
+      vat_rate: this.editingProduct.vat_rate ?? 21, stock_quantity: pieces, images: []
     });
     this.cd.markForCheck();
   }
@@ -389,6 +641,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     const confirmed = await this.confirmDialog.open(
       this.t('confirm_delete_variant_title'),
       this.t('confirm_delete_variant_message').replace('{name}', variant.variant_name || '')
+        + (variant.id && variant.stock_quantity > 0 ? `\n${this.t('confirm_delete_variant_pieces').replace('{pieces}', String(variant.stock_quantity))}` : '')
     );
     if (confirmed) {
       if (variant.id) variant._delete = true;
@@ -489,13 +742,6 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     }
   }
 
-  closeVariantsModal(): void {
-    this.showVariantsModal    = false;
-    this.editingVariantIdx    = null;
-    this.editingVariantImages = [];
-    this.cd.markForCheck();
-  }
-
   onVATRateChange(variant: any): void        { this.calcVariantPricesWithoutVat(variant); this.cd.markForCheck(); }
   onPriceWithVATChange(variant: any): void   { this.calcVariantPricesWithoutVat(variant); this.cd.markForCheck(); }
 
@@ -505,26 +751,6 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     variant.price_without_vat_eur = variant.price_with_vat_eur
       ? Math.round((variant.price_with_vat_eur / rate) * 100) / 100
       : 0;
-  }
-
-  openImagesModal(product: Product, event?: Event): void {
-    if (event) event.stopPropagation();
-    if (this.isProcessing) return;
-    this.isProcessing = true;
-    this.selectedProduct = product;
-    this.loadingService.show();
-
-    this.getItemDetails(product.id).pipe(
-      Core.finalize(() => { this.loadingService.hide(); this.isProcessing = false; this.cd.markForCheck(); }),
-      Core.takeUntil(this.destroy$)
-    ).subscribe({
-      next: (fullProduct: any) => {
-        this.editingProduct = this.editable(fullProduct);
-        this.showImagesModal = true;
-        this.cd.markForCheck();
-      },
-      error: () => { this.isProcessing = false; }
-    });
   }
 
   addImage(): void {
@@ -561,79 +787,71 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     this.cd.markForCheck();
   }
 
-  closeImagesModal(): void {
-    this.showImagesModal = false;
-    this.cd.markForCheck();
+  /**
+   * @description Checks the product; the first problem is told and its part of the form shown.
+   * @returns Whether it can be saved.
+   */
+  validateProduct(): boolean {
+    const product = this.editingProduct;
+    if (!product) return false;
+    const variants = (product.variants ?? []).filter((v: Variant) => !v._delete);
+    const refuse = (tab: ProductTab, text: string): boolean => {
+      this.formTab = tab;
+      this.alertDialogService.open(this.t('validation_title'), text, 'warning');
+      this.cd.markForCheck();
+      return false;
+    };
+    const wrongEan = (row: any) => !!row.ean?.trim() && !isValidEan(row.ean);
+    const wrongStock = (row: any) => row.stock_quantity != null && (!Number.isInteger(Number(row.stock_quantity)) || Number(row.stock_quantity) < 0);
+    const wrongRate = (row: any) => row.vat_rate != null && !(Number(row.vat_rate) >= 0 && Number(row.vat_rate) <= 100);
+
+    // A sale price is lower than the regular one of the same currency.
+    const wrongSale = (row: any, regular: number) => [[row.sale_price_eur, regular], ...Object.entries(row.sale_currency_prices ?? {}).map(([code, price]) => [price, row.currency_prices?.[code]])]
+      .some(([price, usual]) => price != null && price !== '' && !(Number(price) > 0 && Number(price) < Number(usual ?? 0)));
+
+    if (!product.name?.trim()) return refuse('basic', this.t('validation_name_required'));
+    if (wrongStock(product)) return refuse('basic', this.t('validation_stock_invalid'));
+    if (wrongRate(product)) return refuse('basic', this.t('validation_vat_invalid'));
+    if (product.price_eur > 0 && wrongSale(product, product.price_eur)) return refuse('basic', this.t('error_sale_price'));
+    if (product.sale_from && product.sale_to && product.sale_to < product.sale_from) return refuse('basic', this.t('error_sale_days'));
+    for (const variant of variants) {
+      if (!variant.variant_name) return refuse('variants', this.t('validation_variant_name_required'));
+      if (wrongEan(variant)) return refuse('variants', this.t('validation_ean').replace('{code}', variant.ean));
+      if (wrongStock(variant)) return refuse('variants', this.t('validation_stock_invalid'));
+      if (wrongRate(variant)) return refuse('variants', this.t('validation_vat_invalid'));
+      if (wrongSale(variant, this.variantPrice(variant))) return refuse('variants', this.t('error_sale_price'));
+      if (!(this.variantPrice(variant) > 0)) return refuse('variants', this.t('validation_variant_price_required').replace('{name}', variant.variant_name));
+    }
+    // A product with variants may leave its own price empty - it gets the lowest one of them.
+    if (!variants.length && !(product.price_eur > 0)) return refuse('basic', this.t('validation_price_required'));
+    if (!product.sku?.trim()) return refuse('basic', this.t('validation_sku_required'));
+    if (wrongEan(product)) return refuse('basic', this.t('validation_ean').replace('{code}', product.ean));
+    if (product.category_id != null && product.category_id < 0) return refuse('basic', this.t('validation_category_invalid'));
+    if (product.is_active && !product.category_id && !this.selectedFormCategories.length) return refuse('basic', this.t('validation_active_needs_category'));
+    return true;
   }
 
-  validateProduct(): boolean {
-    if (!this.editingProduct) return false;
+  /**
+   * @description Shown currencies in which an edited variant costs as much as the product though it has another price in euro ("250 CZK").
+   * @param variant Edited variant.
+   */
+  borrowedPrices(variant: any): string {
+    const product = this.editingProduct;
+    if (!product || variant._delete || !(this.variantPrice(variant) > 0) || this.variantPrice(variant) === Number(product.price_eur)) return '';
+    return this.currencies.filter(code => Number(product.currency_prices?.[code]) > 0 && !(Number(variant.currency_prices?.[code]) > 0))
+      .map(code => this.formatCurrency(Number(product.currency_prices[code]), code)).join(' · ');
+  }
 
-    if (!this.editingProduct.name?.trim()) {
-      this.alertDialogService.open(this.t('validation_title'), this.t('validation_name_required'), 'warning');
-      return false;
-    }
+  /** @description Asks before variants are saved that will be sold in a currency for the price of the product. */
+  private confirmBorrowedPrices(variants: any[]): Promise<boolean> {
+    const rows = variants.map(variant => `${variant.variant_name}: ${this.borrowedPrices(variant)}`).join('; ');
+    return this.confirmDialog.open(this.t('borrowed_price_title'), this.t('borrowed_price_message').replace('{variants}', () => rows),
+      { confirm: this.t('borrowed_price_confirm'), cancel: this.t('borrowed_price_back') });
+  }
 
-    if (this.showImagesModal) return true;
-
-    const wrongStock = (row: any) => !row._delete && row.stock_quantity != null && (!Number.isInteger(Number(row.stock_quantity)) || Number(row.stock_quantity) < 0);
-    if (wrongStock(this.editingProduct) || (this.editingProduct.variants ?? []).some(wrongStock)) {
-      this.alertDialogService.open(this.t('validation_title'), this.t('validation_stock_invalid'), 'warning');
-      return false;
-    }
-    const wrongRate = (rate: unknown) => rate != null && !(Number(rate) >= 0 && Number(rate) <= 100);
-    if (wrongRate(this.editingProduct.vat_rate) || (this.editingProduct.variants ?? []).some((v: any) => !v._delete && wrongRate(v.vat_rate))) {
-      this.alertDialogService.open(this.t('validation_title'), this.t('validation_vat_invalid'), 'warning');
-      return false;
-    }
-
-    const activeVariants = (this.editingProduct.variants || []).filter((v: Variant) => !v._delete);
-
-    if (this.showVariantsModal) {
-      for (const v of activeVariants) {
-        if (!v.variant_name) {
-          this.alertDialogService.open(this.t('validation_title'), this.t('validation_variant_name_required'), 'warning');
-          return false;
-        }
-        const priceEur = v.prices?.price_eur_with_vat ?? v.price_with_vat_eur;
-        if (!priceEur || priceEur <= 0) {
-          this.alertDialogService.open(this.t('validation_title'), this.t('validation_variant_price_required').replace('{name}', v.variant_name), 'warning');
-          return false;
-        }
-      }
-      return true;
-    }
-
-    if (activeVariants.length === 0) {
-      if (!this.editingProduct.price_eur || this.editingProduct.price_eur <= 0) {
-        this.alertDialogService.open(this.t('validation_title'), this.t('validation_price_required'), 'warning');
-        return false;
-      }
-    } else {
-      for (const v of activeVariants) {
-        if (!v.variant_name) {
-          this.alertDialogService.open(this.t('validation_title'), this.t('validation_variant_name_required'), 'warning');
-          return false;
-        }
-        const priceEur = v.prices?.price_eur_with_vat ?? v.price_with_vat_eur;
-        if (!priceEur || priceEur <= 0) {
-          this.alertDialogService.open(this.t('validation_title'), this.t('validation_variant_price_required').replace('{name}', v.variant_name), 'warning');
-          return false;
-        }
-      }
-    }
-
-    if (!this.editingProduct.sku?.trim()) {
-      this.alertDialogService.open(this.t('validation_title'), this.t('validation_sku_required'), 'warning');
-      return false;
-    }
-
-    if (this.editingProduct.category_id && this.editingProduct.category_id < 0) {
-      this.alertDialogService.open(this.t('validation_title'), this.t('validation_category_invalid'), 'warning');
-      return false;
-    }
-
-    return true;
+  /** @description Price with VAT of an edited variant. */
+  private variantPrice(variant: any): number {
+    return Number(variant.price_with_vat_eur ?? variant.prices?.price_eur_with_vat ?? 0);
   }
 
   /**
@@ -647,45 +865,71 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     for (const [currency, price] of Object.entries(prices ?? {})) fd.append(`${field}[currency_prices][${currency}]`, price ? String(price) : '');
   }
 
-  saveProduct(): void {
-    if (!this.editingProduct || !this.validateProduct()) return;
+  /**
+   * @description Adds the sale prices to the saved data; empty = no sale.
+   * @param fd Saved data.
+   * @param field Name of the prices.
+   * @param row Edited product or variant.
+   */
+  private appendSale(fd: FormData, field: string, row: any): void {
+    fd.append(`${field}[sale_price_eur]`, row.sale_price_eur == null ? '' : String(row.sale_price_eur));
+    Object.entries(row.sale_currency_prices ?? {}).forEach(([code, price]) => fd.append(`${field}[sale_currency_prices][${code}]`, price == null ? '' : String(price)));
+  }
+
+  /**
+   * @description Saves the edited product with its variants, prices and images.
+   * @param confirmed What the user has already agreed to: `prices` - some variants cost as much as the product in a currency, `split` - pieces
+   *   no variant has taken are written off.
+   */
+  saveProduct(confirmed: { prices?: boolean; split?: boolean } = {}): void {
+    if (this.saving || !this.editingProduct || !this.validateProduct()) return;
+    const borrowing = confirmed.prices ? [] : (this.editingProduct.variants ?? []).filter((variant: any) => this.borrowedPrices(variant));
+    if (borrowing.length) {
+      void this.confirmBorrowedPrices(borrowing).then(agreed => { if (agreed) this.saveProduct({ prices: true }); });
+      return;
+    }
 
     const hasMainCategory       = this.editingProduct.category_id > 0;
     const hasAdditionalCategories = this.selectedFormCategories.length > 0;
     const hasAnyCategory        = hasMainCategory || hasAdditionalCategories;
 
-    if (this.editingProduct.is_active && !hasAnyCategory) {
-      this.alertDialogService.open(this.t('validation_title'), this.t('validation_active_needs_category'), 'warning');
-      return;
-    }
-
     // The stored rate when the product was not opened by a form that shows it.
     const vatRate         = Number(this.editingProduct.vat_rate ?? this.editingProduct.prices?.vat_rate ?? 21);
-    const priceWithVat    = this.editingProduct.price_eur ?? 0;
-    const priceWithoutVat = Math.round((priceWithVat / (1 + vatRate / 100)) * 100) / 100;
+    const variantPrices   = this.getVisibleVariants(this.editingProduct).map((v: any) => this.variantPrice(v));
+    const priceWithVat    = this.editingProduct.price_eur > 0 || !variantPrices.length ? this.editingProduct.price_eur ?? 0 : Math.min(...variantPrices);
 
     const fd = new FormData();
     // the name is always set here – validateProduct() refuses products without one
     fd.append('name',                this.editingProduct.name);
-    fd.append('slug',                this.editingProduct.slug || this.generateSlug(this.editingProduct.name));
+    // An empty address is made from the name by the API.
+    fd.append('slug',                this.editingProduct.slug ?? '');
     fd.append('sku',                 this.editingProduct.sku ?? '');
+    fd.append('ean', this.editingProduct.ean ?? '');
     fd.append('short_description',   this.editingProduct.short_description ?? '');
     fd.append('description',         this.editingProduct.description ?? '');
     fd.append('stock_warning_level', String(this.editingProduct.stock_warning_level ?? 0));
+    fd.append('weight',              this.editingProduct.weight == null ? '' : String(this.editingProduct.weight));
+    fd.append('unit_code', this.editingProduct.unit_code ?? '');
+    fd.append('unit_quantity', this.editingProduct.unit_quantity == null ? '' : String(this.editingProduct.unit_quantity));
+    appendTranslations(fd, 'translations', this.editingProduct.translations);
     fd.append('is_active',           (this.editingProduct.is_active && hasAnyCategory) ? '1' : '0');
     fd.append('is_featured',         this.editingProduct.is_featured ? '1' : '0');
 
-    if (this.editingProduct.supplier_id)
-      fd.append('supplier_id', String(this.editingProduct.supplier_id));
+    // Empty = none (a chosen one can be taken away again).
+    fd.append('supplier_id',         this.editingProduct.supplier_id ? String(this.editingProduct.supplier_id) : '');
+    fd.append('supplier_code',          this.editingProduct.supplier_code ?? '');
+    fd.append('supplier_min_quantity',  this.editingProduct.supplier_min_quantity == null ? '' : String(this.editingProduct.supplier_min_quantity));
+    fd.append('supplier_delivery_days', this.editingProduct.supplier_delivery_days == null ? '' : String(this.editingProduct.supplier_delivery_days));
+    fd.append('manufacturer_id',     this.editingProduct.manufacturer_id ? String(this.editingProduct.manufacturer_id) : '');
+    fd.append('model_type',          this.editingProduct.model_type ?? '');
+    fd.append('safety_info',         this.editingProduct.safety_info ?? '');
+    fd.append('gpsr_exempt',         this.editingProduct.gpsr_exempt ? '1' : '0');
 
-    // The Variants and Images editors do not show the categories - without them the API keeps the stored ones.
-    if (!this.showVariantsModal && !this.showImagesModal) {
-      fd.append('category_id', hasMainCategory ? String(this.editingProduct.category_id) : '');
-      if (hasAdditionalCategories)
-        this.selectedFormCategories.forEach(cat => fd.append('category_ids[]', String(cat.id)));
-      else
-        fd.append('category_ids', '');
-    }
+    fd.append('category_id', hasMainCategory ? String(this.editingProduct.category_id) : '');
+    if (hasAdditionalCategories)
+      this.selectedFormCategories.forEach(cat => fd.append('category_ids[]', String(cat.id)));
+    else
+      fd.append('category_ids', '');
 
     // A new product gets its pieces, a stored one only the difference (a product with variants none).
     const productStock = this.stockChange(this.editingProduct);
@@ -694,11 +938,14 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
     fd.append('prices[vat_rate]',            String(vatRate));
     fd.append('prices[price_eur_with_vat]',  String(priceWithVat));
-    fd.append('prices[price_eur_without_vat]', String(priceWithoutVat));
-    fd.append('prices[cost_price_eur]',      String(this.editingProduct.cost_price_eur ?? 0));
+    if (this.seesCosts) fd.append('prices[cost_price_eur]', String(this.editingProduct.cost_price_eur ?? 0));
     this.appendCurrencyPrices(fd, 'prices', this.editingProduct.currency_prices);
+    this.appendSale(fd, 'prices', this.editingProduct);
+    fd.append('prices[sale_from]', this.editingProduct.sale_from ?? '');
+    fd.append('prices[sale_to]', this.editingProduct.sale_to ?? '');
 
-    (this.editingProduct.images ?? []).forEach((img: ProductImage, idx: number) => {
+    // Images of the variants go with the variants.
+    (this.editingProduct.images ?? []).filter((img: any) => !img.variant_id).forEach((img: ProductImage, idx: number) => {
       if (img.id)     fd.append(`images[${idx}][id]`,         String(img.id));
       if (img.file)   fd.append(`images[${idx}][file]`,       img.file);
       fd.append(`images[${idx}][alt_text]`,   img.alt_text ?? '');
@@ -711,24 +958,26 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     activeVariants.forEach((v: any, idx: number) => {
       if (v.id) fd.append(`variants[${idx}][id]`, String(v.id));
       fd.append(`variants[${idx}][variant_name]`,      v.variant_name      ?? '');
-      fd.append(`variants[${idx}][attribute_1_name]`,  v.attribute_1_name  ?? '');
-      fd.append(`variants[${idx}][attribute_1_value]`, v.attribute_1_value ?? '');
-      fd.append(`variants[${idx}][attribute_2_name]`,  v.attribute_2_name  ?? '');
-      fd.append(`variants[${idx}][attribute_2_value]`, v.attribute_2_value ?? '');
+      this.appendValues(fd, `variants[${idx}][attribute_value_ids]`, v.values);
       fd.append(`variants[${idx}][sku_variant]`,       v.sku_variant       ?? '');
+      fd.append(`variants[${idx}][ean]`, v.ean ?? '');
       const variantStock = this.stockChange(v);
       if (!v.id) fd.append(`variants[${idx}][stock_quantity]`, String(variantStock));
       else if (variantStock !== 0) fd.append(`variants[${idx}][stock_change]`, String(variantStock));
+      fd.append(`variants[${idx}][stock_warning_level]`, v.stock_warning_level == null ? '' : String(v.stock_warning_level));
+      appendTranslations(fd, `variants[${idx}][translations]`, v.translations);
+      fd.append(`variants[${idx}][supplier_code]`, v.supplier_code ?? '');
+      fd.append(`variants[${idx}][weight]`, v.weight == null ? '' : String(v.weight));
+      fd.append(`variants[${idx}][unit_quantity]`, v.unit_quantity == null ? '' : String(v.unit_quantity));
 
       const vVat              = v.vat_rate              ?? v.prices?.vat_rate              ?? vatRate;
       const vPriceWithVat     = v.price_with_vat_eur    ?? v.prices?.price_eur_with_vat    ?? 0;
-      const vPriceWithoutVat  = v.price_without_vat_eur ?? v.prices?.price_eur_without_vat ?? 0;
 
       fd.append(`variants[${idx}][prices][vat_rate]`,            String(vVat));
       fd.append(`variants[${idx}][prices][price_eur_with_vat]`,  String(vPriceWithVat));
-      fd.append(`variants[${idx}][prices][price_eur_without_vat]`, String(vPriceWithoutVat));
-      fd.append(`variants[${idx}][prices][cost_price_eur]`,      String(v.cost_price_eur ?? v.prices?.cost_price_eur ?? 0));
+      if (this.seesCosts) fd.append(`variants[${idx}][prices][cost_price_eur]`, String(v.cost_price_eur ?? v.prices?.cost_price_eur ?? 0));
       this.appendCurrencyPrices(fd, `variants[${idx}][prices]`, v.currency_prices);
+      this.appendSale(fd, `variants[${idx}][prices]`, v);
 
       (v.images ?? []).forEach((img: ProductImage, imgIdx: number) => {
         if (img.id)   fd.append(`variants[${idx}][images][${imgIdx}][id]`,   String(img.id));
@@ -743,28 +992,49 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
       if (v._delete && v.id) fd.append('delete_variants[]', String(v.id));
     });
 
-    if (this.editingProduct.id) fd.append('_method', 'PUT');
+    if (this.editingProduct.id) {
+      fd.append('_method', 'PUT');
+      // Another person may have changed the product since the form was opened.
+      fd.append('edit_version', this.editingProduct.edit_version ?? '');
+      if (this.isSplit && activeVariants.length) {
+        fd.append('orders_variant', String(Math.max(0, activeVariants.indexOf(this.editingProduct.orders_variant ?? activeVariants[0]))));
+        if (confirmed.split) fd.append('split_confirmed', '1');
+      }
+    }
 
     const url = this.editingProduct.id
       ? `${this.apiEndpoint}/${this.editingProduct.id}`
       : this.apiEndpoint;
 
-    this.dataHandler.post<any>(url, fd).subscribe({
+    this.saving = true;
+    this.dataHandler.postQuietly<any>(url, fd).pipe(Core.finalize(() => { this.saving = false; this.cd.markForCheck(); })).subscribe({
       next: () => {
         this.alertDialogService.open(this.i18n.getValue('shared.success'), this.t('product_saved_message'), 'success');
         this.closeProductForm();
-        this.closeVariantsModal();
-        this.closeImagesModal();
         this.refreshData();
       },
       error: (err) => {
         // Sold meanwhile: more pieces should be taken than there are - nothing was saved.
-        if (err?.error?.error_code === 'SHOP_OUT_OF_STOCK') {
+        if (err?.error?.error_code === 'SHOP_STOCK_SPLIT') { void this.confirmSplit(err.error.pieces); return; }
+        if (err?.error?.error_code !== 'SHOP_OUT_OF_STOCK') {
+          this.dataHandler.reportError(err);
+        } else {
           this.alertDialogService.open(this.i18n.getValue('shared.error'),
             this.t('stock_error_message').replace('{item}', err.error.item).replace('{available}', String(err.error.available)), 'danger');
         }
       }
     });
+  }
+
+  /**
+   * @description Asks about pieces of the product no variant has taken and saves again with the consent.
+   * @param pieces How many are left.
+   */
+  private async confirmSplit(pieces: number): Promise<void> {
+    this.formTab = 'variants';
+    this.cd.markForCheck();
+    const agreed = await this.confirmDialog.open(this.t('split_confirm_title'), this.t('split_confirm_message').replace('{pieces}', String(pieces)), { confirm: this.t('split_confirm_button') });
+    if (agreed) this.saveProduct({ prices: true, split: true });
   }
 
   getAvailableCategoriesForForm(): Category[] {
@@ -801,76 +1071,106 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     this.selectedFormCategories = [];
     this.editingProduct = {
       name: '', slug: '', sku: '', short_description: '', description: '',
-      stock_warning_level: 0, is_active: true, is_featured: false,
-      category_id: null, supplier_id: null,
+      stock_warning_level: DEFAULT_WARNING_LEVEL, is_active: true, is_featured: false,
+      category_id: null, unit_code: null, unit_quantity: null, supplier_id: null, manufacturer_id: null, model_type: '', safety_info: '', gpsr_exempt: false,
       price_eur: 0, cost_price_eur: 0, vat_rate: 21, stock_quantity: 0, currency_prices: {},
+      sale_price_eur: null, sale_currency_prices: {}, sale_from: '', sale_to: '',
       images: [], variants: []
     };
     this.updateFormFieldsOptions();
+    this.formTab = 'basic';
     this.showProductForm = true;
+    this.openedState = this.productState();
     this.cd.markForCheck();
   }
 
+  /** @description The form always opens with the whole product - a row of the list has not all of it. */
   override handleEditFormOpened(item: Product): void {
-    this.editingProduct = this.editable(JSON.parse(JSON.stringify(item)));
-    if (this.editingProduct) {
-      this.editingProduct.variants    = this.editingProduct.variants ?? [];
-      this.editingProduct.images      = this.editingProduct.images   ?? [];
-      this.editingProduct.category_id = item.category_id ?? 0;
-      this.selectedFormCategories = item.categories ? [...item.categories] : [];
-    }
-    this.showProductForm = true;
-    this.cd.markForCheck();
+    this.openEditProductForm(item);
+  }
+
+  /** The form as it was opened. */
+  private openedState = '';
+
+  /** @description The entered values with the chosen categories. */
+  private productState(): string {
+    return formState([this.editingProduct, this.selectedFormCategories.map(category => category.id)], ['url']);
+  }
+
+  /** @description Closes the form when nothing was entered, or after a question. */
+  async askCloseProductForm(): Promise<void> {
+    if (!this.saving && await mayDiscard(this.productState() !== this.openedState, this.confirmDialog, this.i18n)) this.closeProductForm();
   }
 
   closeProductForm(): void {
     this.showProductForm        = false;
+    this.editingVariantIdx      = null;
+    this.editingVariantImages   = [];
     this.editingProduct         = null;
     this.selectedFormCategories = [];
     this.cd.markForCheck();
   }
 
   /**
-   * @description The product opened by a click on its row is shown while its detail, its form or
-   *   its Variants / Images editor is open, also while it is loading (record popup of
+   * @description The product opened by a click on its row is shown while its detail or its form is open, also while it is loading (record popup of
    *   BaseDataComponent).
    */
   protected override isRecordViewOpen(): boolean {
-    return this.showDetailsModal || this.showProductForm || this.showVariantsModal || this.showImagesModal || this.isProcessing;
+    return this.showDetailsModal || this.showProductForm || this.isProcessing;
   }
 
   /** @description Closes every popup of the product (Back, a deleted product). */
   protected override closeRecordView(): void {
-    if (this.showVariantsModal) this.closeVariantsModal();
-    if (this.showImagesModal) this.closeImagesModal();
     if (this.showProductForm) this.closeProductForm();
     if (this.showDetailsModal) this.closeDetailsModal();
   }
 
+  /** @description Actions in the footer of the form - variants and images are its own parts. */
+  get formActions(): TableButtons[] {
+    return this.recordActions.filter(button => !['custom_prod_var', 'custom_prod_img'].includes(button.action));
+  }
+
   /**
-   * @description An action of the product popup. Variants and Images edit the same product data
-   *   as the product form, so they replace the form / detail (as before from the table) instead
-   *   of opening over it; Delete is the shared action.
+   * @description An action of the product popup: Variants and Images open the form of the product on that part; Delete is the shared action.
    * @param action `action` of the button.
    */
   override onRecordAction(action: string): void {
     const product = this.recordItem;
     if (product && (action === 'custom_prod_var' || action === 'custom_prod_img')) {
-      if (this.showProductForm) this.closeProductForm();
+      const tab: ProductTab = action === 'custom_prod_var' ? 'variants' : 'images';
       if (this.showDetailsModal) this.closeDetailsModal();
-      // Opened at once (not through the table) - the record stays shown while it loads.
-      if (action === 'custom_prod_var') this.openVariantsModal(product);
-      else this.openImagesModal(product);
+      this.openEditProductForm(product, undefined, tab);
       return;
     }
+    if (product?.id && action === 'custom_prod_copy') { void this.copyProduct(product); return; }
     super.onRecordAction(action);
   }
 
+  /** @description Makes a copy of the product and opens it - it is switched off until somebody finishes it. */
+  async copyProduct(product: Product): Promise<void> {
+    // The copy is made of the stored product - what is entered in the open form would be lost.
+    if (this.showProductForm && !await mayDiscard(this.productState() !== this.openedState, this.confirmDialog, this.i18n)) return;
+    this.dataHandler.post<Product>(`${this.apiEndpoint}/${product.id}/copy`, {}).pipe(Core.takeUntil(this.destroy$)).subscribe({
+      next: copy => {
+        this.closeRecordView();
+        this.refreshData();
+        this.alertDialogService.open(this.t('copied_title'), this.t('copied_message').replace('{name}', copy.name), 'success');
+        this.openEditProductForm(copy);
+      },
+      // The message of the refusal is shown by the data handler.
+      error: () => undefined
+    });
+  }
+
+  /**
+   * @description Preview of the address the API makes from the name ("Káva 250 g" -> "kava-250-g").
+   * @param text Name of the product.
+   */
   public generateSlug(text: string): string {
-    return text.toLowerCase()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-');
+    return (text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9\s_-]/g, '')
+      .replace(/[\s_-]+/g, '-')
+      .replace(/^-|-$/g, '');
   }
 
   getSupplierName(supplierId?: number): string {
@@ -880,6 +1180,30 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
   formatCurrency(value: number, currency = 'EUR'): string {
     if (value == null) return '-';
     return new Intl.NumberFormat(this.i18n.getDateLocale(), { style: 'currency', currency }).format(value);
+  }
+
+  /** Units the price can be converted to (UnitPrice::UNITS of the API). */
+  readonly units = ['kg', '100g', 'l', '100ml', 'm', 'm2', 'm3', 'pc', 'dose'];
+
+  /** @description What the contents of a package are entered in for a unit: grams, millilitres, or the unit itself. */
+  contentsOf(unit: string): string {
+    return ({ kg: 'g', '100g': 'g', l: 'ml', '100ml': 'ml' } as Record<string, string>)[unit] ?? unit;
+  }
+
+  /** @description Whether a stored product without variants is getting its first ones: its pieces are divided among them. */
+  get isSplit(): boolean {
+    const product = this.editingProduct;
+    return !!product?.id && !(product.variants ?? []).some((variant: any) => variant.id);
+  }
+
+  /** @description Pieces of a product without variants, as they are in the form. */
+  get ownPieces(): number {
+    return Math.max(0, Math.trunc(Number(this.editingProduct?.stock_quantity ?? this.editingProduct?.stock_loaded ?? 0)));
+  }
+
+  /** @description Pieces the first variants have not taken yet (negative = they have more than the product had). */
+  get piecesLeft(): number {
+    return this.ownPieces - this.getVisibleVariants(this.editingProduct).reduce((sum: number, variant: any) => sum + (Math.trunc(Number(variant.stock_quantity)) || 0), 0);
   }
 
   /** @description Whether the stock of the product is the sum of its variants (no stock of its own). */

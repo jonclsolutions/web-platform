@@ -342,12 +342,7 @@ export class ReservationsComponent extends BaseDataComponent<any> implements OnI
       name: formData.name, email: formData.email, phone: formData.phone || null, note: formData.note || null,
       admin_note: formData.admin_note || null, status: formData.status,
     };
-    this.updateData(formData.id, body as any).pipe(
-      Core.finalize(() => {
-        this.showCreateForm = false;
-        this.cd.markForCheck();
-      })
-    ).subscribe({
+    this.updateData(formData.id, body as any).pipe(this.closesFormWhenSaved()).subscribe({
       next: () => {
         this.alertDialogService.open(this.i18n.getValue('shared.success'), this.t('updated_message'), 'success');
         this.dropEventsCache();

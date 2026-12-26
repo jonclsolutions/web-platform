@@ -1,5 +1,943 @@
 {
   "pages": {
+    "shop-start": {
+      "navLabel": "Jak e-shop spustit",
+      "header": "Jak e-shop spustit - první nastavení krok za krokem",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Postup pro toho, kdo e-shop nastavuje poprvé. Jděte kroky popořadě: každý navazuje na předchozí a odkaz vede na kapitolu, která ho popisuje celý. Na konci je zkušební objednávka, vysvětlení, proč se zboží neukazuje, a slovníček pojmů."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Každodenní práci s hotovým e-shopem popisuje kapitola [Každodenní práce a časté situace](kb:shop-work), pohled kupujícího kapitola [E-shop očima kupujícího](kb:shop-buyer)."
+            }
+          ]
+        },
+        {
+          "heading": "01. Co si připravit",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Údaje firmy: obchodní název, sídlo, IČO, DIČ, kontaktní e-mail a telefon, logo.",
+                "Text obchodních podmínek a zásad ochrany osobních údajů. Bez nich pokladna žádnou objednávku nepřijme.",
+                "Číslo účtu nebo IBAN pro platby převodem a účet u Stripe, chcete-li brát karty.",
+                "Ceník dopravce: cena, příplatek za dobírku, největší váha a země, kam doručuje.",
+                "Ke každému zboží název, popis, fotky, cenu s DPH, sazbu DPH, počet kusů, hmotnost i s obalem a výrobce s adresou.",
+                "Od účetní: jestli jste plátce DPH, jaké sazby má vaše zboží a jestli prodáváte do jiných zemí EU přes režim OSS."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Nastavení popořadě",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Zapněte režim údržby",
+                  "text": "E-shop je po instalaci zapnutý. Dokud není hotový, vypněte ho v [Aplikacích](kb:apps) nebo na [Nástěnce e-shopu](kb:shop-dashboard). Zákazníci uvidí stránku údržby, administrace běží dál.",
+                  "active": true
+                },
+                {
+                  "label": "Údaje firmy",
+                  "text": "[Firemní profil](kb:settings): název, adresa, IČO, DIČ, kontakt a logo. Berou se z něj patička, e-maily, QR platba i právní dokumenty.",
+                  "active": false
+                },
+                {
+                  "label": "Právní dokumenty",
+                  "text": "[Právní dokumenty](kb:edit-legal): vyplňte a vydejte obchodní podmínky a zásady ochrany osobních údajů. Koncept nestačí, zákazník vidí až vydanou verzi.",
+                  "active": false
+                },
+                {
+                  "label": "Měny a DPH",
+                  "text": "[Nastavení prodeje](kb:shop-sales-settings): které měny nabízíte, čí DPH účtujete a na jaký e-mail přijde zpráva o nové objednávce.",
+                  "active": false
+                },
+                {
+                  "label": "Doprava",
+                  "text": "[Způsoby dopravy](kb:shop-shipping-methods): po instalaci je tu jen Osobní odběr na prodejně. Přidejte dopravce, ceny, země a váhu. Nemáte-li prodejnu, osobní odběr vypněte.",
+                  "active": false
+                },
+                {
+                  "label": "Platby",
+                  "text": "[Způsoby platby](kb:shop-payment-methods): zapnutá je jen hotovost při osobním odběru. Vyplňte účet pro převod, klíče Stripe pro karty a poplatek dobírky a platby zapněte.",
+                  "active": false
+                },
+                {
+                  "label": "Kategorie",
+                  "text": "[Kategorie](kb:shop-categories): vytvořte strom, podle kterého budou zákazníci zboží hledat. Aktivní produkt musí mít aspoň jednu.",
+                  "active": false
+                },
+                {
+                  "label": "Číselníky",
+                  "text": "[Výrobci](kb:shop-manufacturers) a [Dodavatelé](kb:shop-suppliers). Prodáváte-li víc provedení jednoho zboží, založte i [Vlastnosti variant](kb:shop-attributes), například Barva a Velikost.",
+                  "active": false
+                },
+                {
+                  "label": "Zboží",
+                  "text": "[Produkty](kb:shop-products): založte zboží s cenou, kusy, fotkami a výrobcem a zapněte ho (Aktivní).",
+                  "active": false
+                },
+                {
+                  "label": "Texty a jazyky",
+                  "text": "[Texty e-shopu](kb:edit-eshop): projděte texty a názvy stránek, případně přidejte další jazyk. V záložce Média nahrajte oficiální Oznámení EU o zákonné záruce.",
+                  "active": false
+                },
+                {
+                  "label": "E-maily",
+                  "text": "[E-maily objednávky](kb:shop-orders#email): zkontrolujte texty, které zákazník dostane, a lhůty pro [nezaplacené objednávky](kb:shop-orders#unpaid).",
+                  "active": false
+                },
+                {
+                  "label": "Zkouška a spuštění",
+                  "text": "Ukončete údržbu, udělejte zkušební objednávku podle [další kapitoly](#trial) a teprve potom dejte o e-shopu vědět.",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "trial",
+          "heading": "03. Zkušební objednávka",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Projděte celý nákup jako zákazník, nejlépe na počítači i na telefonu. Kartu zkoušejte se zkušebními klíči Stripe, žádné peníze se při nich neposílají."
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Najděte zboží v katalogu, dejte ho do košíku a v pokladně vyplňte vlastní e-mail.",
+                "Zkontrolujte, že pokladna nabízí dopravy a platby, které chcete, a že sedí cena dopravy a DPH.",
+                "Objednejte a otevřete potvrzovací e-mail. Zkontrolujte údaje firmy, platební údaje a odkaz na objednávku.",
+                "V administraci objednávku projděte kroky Zaplaceno, Začít připravovat, Odesláno a Předáno zákazníkovi. Ke každému kroku, u kterého necháte e-mail zaškrtnutý, má zákazníkovi přijít zpráva.",
+                "Udělejte druhou objednávku a zrušte ji ze stránky objednávky, abyste viděli, co dělá zákazník sám.",
+                "Nakonec zkušební objednávky zrušte. Zboží, které jste neodeslali, se na sklad vrátí samo, odeslané vrátíte tlačítkem Přijmout vratku. U zaplacených použijte krok Peníze vráceny, aby nezůstaly mezi objednávkami k vyrovnání."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Před spuštěním vyměňte zkušební klíče Stripe za ostré. V detailu Platby kartou online má být Režim brány Ostrý, ne Zkušební (žádné peníze)."
+            }
+          ]
+        },
+        {
+          "key": "not-shown",
+          "heading": "04. Proč se zboží nebo platba neukazuje",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zboží není v katalogu",
+                  "text": "Musí být Aktivní, mít cenu a aspoň jednu aktivní kategorii. Aktivní musí být i všechny kategorie nad ní. Kategorii bez zboží poznáte ikonou produktů u kategorie."
+                },
+                {
+                  "title": "Zboží chybí jen v jedné měně",
+                  "text": "Nemá v té měně vyplněnou cenu. Ceny se nepřepočítávají kurzem, doplňte ji u produktu."
+                },
+                {
+                  "title": "Zboží je v katalogu, ale nejde koupit",
+                  "text": "Je vyprodané. Kusy přidáte příjmem ve [Stavu skladu](kb:shop-stock)."
+                },
+                {
+                  "title": "Doprava se nenabízí",
+                  "text": "Není aktivní, nedoručuje do zvolené země, nemá cenu ve zvolené měně, nebo je zboží těžší než její největší váha."
+                },
+                {
+                  "title": "Platba se nenabízí",
+                  "text": "Není aktivní, neplatí pro zvolenou měnu, nebo se nehodí k dopravě: hotovost jde jen u osobního odběru na prodejně, dobírka jen u dopravy, která ji podporuje."
+                },
+                {
+                  "title": "Pokladna objednávky nepřijímá",
+                  "text": "Nejsou vydané obchodní podmínky nebo zásady ochrany osobních údajů. V menu na to upozorňuje oranžová tečka."
+                },
+                {
+                  "title": "Jazyk nejde zapnout",
+                  "text": "Něco v něm chybí. Okno Jazyky v Textech e-shopu ukáže co a odkáže na místo, kde to doplníte."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "05. Kdo co potřebuje vidět",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Každému dejte jen to, co ke své práci potřebuje. Oprávnění nastavíte v [Rolích a oprávněních](kb:edit-roles). Přístup do e-shopu otevírá oprávnění view-eshop, bez něj se záložka E-shop neukáže."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Vyřizuje objednávky",
+                  "text": "shop-orders-view a shop-orders-update; pro objednávky z telefonu shop-orders-create. Vracení peněz na kartu má vlastní oprávnění shop-payments-refund."
+                },
+                {
+                  "title": "Pracuje ve skladu",
+                  "text": "shop-stock-view a shop-stock-update pro příjem a inventury, shop-purchases-view a shop-purchases-update pro objednávky u dodavatelů."
+                },
+                {
+                  "title": "Stará se o zboží",
+                  "text": "shop-products-…, shop-categories-… a shop-suppliers-…; nákupní ceny vidí jen s oprávněním shop-costs-view."
+                },
+                {
+                  "title": "Vede e-shop",
+                  "text": "Navíc doprava, platby, kupóny, nastavení prodeje, texty, zákazníci, logy, grafy (shop-view-reports) a režim údržby (shop-set-maintenance-mode)."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Trvalé mazání, anonymizaci a slučování zákazníků (shop-delete-permanently) dejte co nejmenšímu počtu lidí. Nejde to vrátit."
+            }
+          ]
+        },
+        {
+          "key": "terms",
+          "heading": "06. Slovníček pojmů",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Varianta",
+                  "text": "Jedno provedení zboží, například tričko Černá - M. Každá má vlastní kusy a může mít vlastní cenu."
+                },
+                {
+                  "title": "SKU",
+                  "text": "Váš vlastní kód zboží. V celém e-shopu je jedinečný a najdete podle něj zboží i na dokladech."
+                },
+                {
+                  "title": "EAN",
+                  "text": "Číslo pod čárovým kódem na obalu. Čte ho čtečka ve skladu a zákazník podle něj zboží najde."
+                },
+                {
+                  "title": "Slug (adresa)",
+                  "text": "Konec adresy stránky, například modre-tricko. Nevyplněný ho systém vytvoří z názvu."
+                },
+                {
+                  "title": "Cena s DPH",
+                  "text": "Cena, kterou zákazník zaplatí. V e-shopu zadáváte vždy ji, cenu bez DPH systém dopočítá."
+                },
+                {
+                  "title": "Měrná cena",
+                  "text": "Cena přepočtená na jednotku, například za 100 ml, aby šly porovnat různě velké obaly."
+                },
+                {
+                  "title": "Limit upozornění",
+                  "text": "Počet kusů, při kterém vás e-shop upozorní, že zboží dochází."
+                },
+                {
+                  "title": "Dobírka",
+                  "text": "Zákazník platí dopravci při převzetí. Peníze vám dopravce pošle později."
+                },
+                {
+                  "title": "Výdejní místo",
+                  "text": "Pobočka dopravce nebo automat, kde si zákazník balík vyzvedne. Osobní odběr je naopak přímo u vás na prodejně."
+                },
+                {
+                  "title": "Variabilní symbol",
+                  "text": "Číslo, podle kterého na účtu poznáte, za kterou objednávku platba přišla."
+                },
+                {
+                  "title": "IBAN a SWIFT / BIC",
+                  "text": "Mezinárodní zápis čísla účtu a kód banky. Potřebují je zákazníci ze zahraničí."
+                },
+                {
+                  "title": "Stripe",
+                  "text": "Platební brána, přes kterou zákazník platí kartou. Peníze posílá na váš účet."
+                },
+                {
+                  "title": "Webhook",
+                  "text": "Automatická zpráva, kterou Stripe pošle e-shopu, když platba proběhne. Bez ní se o platbě dozví později."
+                },
+                {
+                  "title": "OSS",
+                  "text": "One Stop Shop: režim, ve kterém DPH za prodeje do ostatních zemí EU odvedete u jednoho finančního úřadu."
+                },
+                {
+                  "title": "Odstoupení od smlouvy",
+                  "text": "Právo spotřebitele vrátit zboží koupené na dálku do 14 dnů bez udání důvodu."
+                },
+                {
+                  "title": "Reklamace",
+                  "text": "Zákazník uplatňuje vadu zboží. Je to něco jiného než odstoupení a má jinou lhůtu."
+                },
+                {
+                  "title": "GPSR",
+                  "text": "Nařízení EU o bezpečnosti výrobků. Kvůli němu musí být u zboží výrobce a jeho kontakt."
+                },
+                {
+                  "title": "Anonymizace",
+                  "text": "Nevratné odstranění osobních údajů zákazníka. Objednávky zůstanou jako účetní doklady."
+                },
+                {
+                  "title": "Koš",
+                  "text": "Smazané záznamy, které jde obnovit. Úplně zmizí až trvalým smazáním."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-work": {
+      "navLabel": "Každodenní práce a časté situace",
+      "header": "Každodenní práce a časté situace",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Co v e-shopu dělat každý den, jak provést objednávku od přijetí po doručení a jak vyřešit situace, které se opakují. Najděte svou situaci a postupujte podle návodu."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Když situaci nenajdete tady, zkuste pole Hledat nad seznamem kapitol. Prohledá celý manuál, třeba „vratka“ nebo „dobírka“."
+            }
+          ]
+        },
+        {
+          "heading": "01. Co udělat každý den",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Otevřete nástěnku",
+                  "text": "Tlačítko Vyžaduje pozornost na [Nástěnce e-shopu](kb:shop-dashboard) ukáže, co čeká. Každá položka vede rovnou na seznam.",
+                  "active": true
+                },
+                {
+                  "label": "Zapište přijaté převody",
+                  "text": "Porovnejte bankovní účet s objednávkami, které čekají na platbu, a u zaplacených použijte krok Zaplaceno. Platby kartou zapíše systém sám.",
+                  "active": false
+                },
+                {
+                  "label": "Vychystejte zboží",
+                  "text": "V [Objednávkách e-shopu](kb:shop-orders) označte objednávky a v hromadných akcích zvolte Vychystat. Vytisknete seznam zboží i balicí listy.",
+                  "active": false
+                },
+                {
+                  "label": "Odešlete balíky",
+                  "text": "Krokem Odesláno zapíšete číslo zásilky a zákazník dostane e-mail s odkazem na sledování.",
+                  "active": false
+                },
+                {
+                  "label": "Vyřiďte vratky a reklamace",
+                  "text": "Projděte [Odstoupení od smlouvy](kb:shop-withdrawals) a [Reklamace](kb:shop-complaints). Obojí má zákonnou lhůtu, systém ji hlídá.",
+                  "active": false
+                },
+                {
+                  "label": "Doplňte zboží",
+                  "text": "Co dochází, ukáže upozornění u Produktů. Doobjednáte to v [Objednávkách u dodavatelů](kb:shop-purchase-orders).",
+                  "active": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Cesta objednávky podle platby",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Bankovní převod",
+                  "text": "Počkejte na peníze, potom Zaplaceno, Začít připravovat, Odesláno a Předáno zákazníkovi. Nezaplacenou objednávku systém po 3 dnech připomene a po 7 dnech zruší, pokud lhůty nezměníte. Nepotvrzujte ji předem: potvrzenou už systém nepřipomíná ani neruší."
+                },
+                {
+                  "title": "Karta online",
+                  "text": "Po zaplacení je objednávka sama Zaplacena a Potvrzena. Pokračujte krokem Začít připravovat. Nezaplacená se zruší po 24 hodinách."
+                },
+                {
+                  "title": "Dobírka",
+                  "text": "Na peníze nečekejte: Začít připravovat a Odesláno. Až zákazník balík převezme, zvolte Předáno zákazníkovi. Zaškrtnuté políčko Zákazník zaplatil při převzetí objednávku označí jako zaplacenou."
+                },
+                {
+                  "title": "Hotovost při odběru",
+                  "text": "Začít připravovat, potom Připraveno k vyzvednutí (zákazník dostane e-mail) a při předání Předáno zákazníkovi. Tržbu zapište i do své pokladny."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Kdy přejít na Začít připravovat",
+              "content": "Od tohoto kroku už zákazník objednávku sám nezruší ani nezmění platbu. Udělejte ho proto ve chvíli, kdy zboží opravdu začínáte chystat."
+            }
+          ]
+        },
+        {
+          "key": "orders",
+          "heading": "03. Co dělat, když… platby a objednávky",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Převod nepřišel",
+                  "text": "Nedělejte nic, systém zákazníkovi platbu připomene a pak objednávku zruší. Potvrzenou objednávku sám nezruší, jen na ni upozorní: zákazníkovi napište, nebo ji zrušte."
+                },
+                {
+                  "title": "Zákazník zaplatil jinou částku",
+                  "text": "U převodu se domluvte na doplatku nebo vrácení a teprve potom použijte Zaplaceno. U karty jinou částku ukáže upozornění Online platby k vyřešení."
+                },
+                {
+                  "title": "Platba kartou se nepovedla",
+                  "text": "Zákazník ji zopakuje na stránce své objednávky tlačítkem Zaplatit kartou, nebo si tam zvolí jinou platbu. Novou objednávku dělat nemusí."
+                },
+                {
+                  "title": "Zákazník chce objednávku změnit",
+                  "text": "Dokud neodešla, otevřete ji, zvolte Editovat a upravte položky, adresu nebo dopravu. Upravenou objednávku mu pošlete e-mailem zaškrtnutím dole ve formuláři."
+                },
+                {
+                  "title": "Po změně se liší cena zaplacené objednávky",
+                  "text": "Systém řekne, kolik chybí nebo přebývá. Doplatek zákazník zaplatí na stránce objednávky, vrácení zapíšete krokem Rozdíl vrácen."
+                },
+                {
+                  "title": "Zákazník chce objednávku zrušit",
+                  "text": "Zruší ji sám na stránce objednávky, dokud je Přijata nebo Potvrzena. Později použijte krok Zrušit objednávku a zaplacené peníze vraťte."
+                },
+                {
+                  "title": "Špatná adresa",
+                  "text": "Před odesláním ji opravte ve formuláři objednávky. Po odeslání už změna balík nepřesměruje, to řešte s dopravcem."
+                },
+                {
+                  "title": "Zákazník objednává telefonem",
+                  "text": "Tlačítkem Přidat založíte objednávku za něj. Chcete-li, aby dostal potvrzení, zaškrtněte dole jeho odeslání."
+                },
+                {
+                  "title": "Zákazníkovi nepřišel e-mail",
+                  "text": "Zkontrolujte v objednávce jeho adresu a v [Logách e-shopu](kb:shop-logs) chybu odeslání. Opravte adresu, uložte a nechte poslat upravenou objednávku. Ať se podívá i do nevyžádané pošty."
+                },
+                {
+                  "title": "Zákazník ztratil odkaz na objednávku",
+                  "text": "Pošlete mu znovu e-mail s objednávkou: otevřete ji, zvolte Editovat, zaškrtněte odeslání a uložte."
+                },
+                {
+                  "title": "Zákazník reklamuje platbu u banky",
+                  "text": "Upozornění Online platby k vyřešení ukáže spor. Odpovězte ve Stripe do termínu, který uvádí, a přiložte doklady o odeslání."
+                },
+                {
+                  "title": "Objednávka je vyřízená, ale svítí",
+                  "text": "Zbývají u ní peníze k vyrovnání. Vraťte je, zapište doplatek, nebo zvolte krok Peníze vyrovnány."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "goods",
+          "heading": "04. Co dělat, když… sklad a zboží",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zboží opravdu není v regálu",
+                  "text": "Objednávku odešlete po částech, vyměňte v ní zboží po domluvě se zákazníkem, nebo ji zrušte. Potom ve [Stavu skladu](kb:shop-stock) opravte počet."
+                },
+                {
+                  "title": "Přišlo zboží od dodavatele",
+                  "text": "Měli jste ho objednané v e-shopu: otevřete objednávku u dodavatele a zvolte Přijmout zboží. Jinak použijte Přijmout zboží ve Stavu skladu."
+                },
+                {
+                  "title": "Kus se rozbil nebo ztratil",
+                  "text": "Ve Stavu skladu klikněte na řádek a zvolte důvod Poškozeno nebo Chybí s poznámkou."
+                },
+                {
+                  "title": "Čísla nesedí u více položek",
+                  "text": "Udělejte [inventuru](kb:shop-stocktakes), třeba jen jedné kategorie. Prodávat můžete dál."
+                },
+                {
+                  "title": "Nevíte, proč se počet změnil",
+                  "text": "[Skladové pohyby](kb:shop-stock-movements) ukážou každou změnu: kdy, proč a kdo ji zapsal."
+                },
+                {
+                  "title": "Zboží má sleva zlevnit na pár dní",
+                  "text": "U produktu vyplňte Cenu ve slevě a dny platnosti. Slevu na kód nebo na celý nákup udělá [kupón](kb:coupons)."
+                },
+                {
+                  "title": "Zboží už nechcete prodávat",
+                  "text": "Vypněte ho (Aktivní). Smazáním zmizí i ze seznamu produktů, v objednávkách zůstane."
+                },
+                {
+                  "title": "Zavíráte na dovolenou",
+                  "text": "Zapněte [režim údržby](kb:apps) s vlastním textem. Zákazníci se dál dostanou na stránku své objednávky a k odstoupení od smlouvy."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "returns",
+          "heading": "05. Co dělat, když… vrácení a reklamace",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zákazník odstoupil online",
+                  "text": "Otevřete ho v [Odstoupeních od smlouvy](kb:shop-withdrawals). Počkejte na zboží, v objednávce použijte Přijmout vratku, potom Peníze vráceny a odstoupení označte jako Vyřízeno."
+                },
+                {
+                  "title": "Odstoupil e-mailem nebo dopisem",
+                  "text": "Platí to stejně jako formulář a peníze vracíte ve stejné lhůtě. E-shop ho neeviduje, zapište si ho do interní poznámky objednávky a postupujte v ní stejně."
+                },
+                {
+                  "title": "Vrátil jen část zboží",
+                  "text": "V Přijmout vratku zadejte jen vrácené kusy a v kroku Peníze vráceny jen jejich cenu."
+                },
+                {
+                  "title": "Balík se vrátil nepřevzatý",
+                  "text": "Použijte Přijmout vratku a nechte nastavit stav Vráceno. Byla-li objednávka zaplacená, vyrovnejte peníze."
+                },
+                {
+                  "title": "Vrácené zboží je poškozené",
+                  "text": "V Přijmout vratku ho zapište jako Poškozeno. Na sklad k prodeji se nedostane."
+                },
+                {
+                  "title": "Zboží má vadu",
+                  "text": "To je [reklamace](kb:shop-complaints), ne vratka. Zapište ji z detailu objednávky tlačítkem Zapsat reklamaci; máte na ni 30 dnů."
+                },
+                {
+                  "title": "Vracíte peníze za kartu",
+                  "text": "Krok Peníze vráceny je pošle přímo na kartu a zeptá se na vaše heslo. U převodu a hotovosti je pošlete sami a krokem to jen zapíšete."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "customers",
+          "heading": "06. Co dělat, když… zákazník a jeho údaje",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Chce vědět, co o něm máte",
+                  "text": "V okně zákazníka zvolte Další, Export údajů (GDPR). Nejdřív ověřte, že žádá opravdu on."
+                },
+                {
+                  "title": "Chce svoje údaje smazat",
+                  "text": "V okně zákazníka zvolte Další, Anonymizovat. Objednávky zůstanou jako účetní doklady."
+                },
+                {
+                  "title": "Je v seznamu dvakrát",
+                  "text": "Objednal s jiným e-mailem. Otevřete záznam, který má zůstat, a zvolte Další, Sloučit s jiným záznamem."
+                },
+                {
+                  "title": "Nejde mu použít kupón",
+                  "text": "Pokladna mu napíše proč. Důvody jsou v kapitole [Slevové kupóny](kb:coupons#refused)."
+                },
+                {
+                  "title": "Nemůže se přihlásit",
+                  "text": "E-shop nemá zákaznické účty ani hesla. Ke své objednávce se dostane odkazem z e-mailu."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "messages",
+          "heading": "07. Co znamenají hlášky v pokladně",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Objednávky teď nepřijímáme",
+                  "text": "Chybí vydané obchodní podmínky nebo zásady ochrany osobních údajů. Vydejte je v [Právních dokumentech](kb:edit-legal)."
+                },
+                {
+                  "title": "Do zvolené země zatím nedoručujeme",
+                  "text": "Žádná aktivní doprava tam nedoručuje. Zemi přidejte ve [Způsobech dopravy](kb:shop-shipping-methods)."
+                },
+                {
+                  "title": "Tak těžkou zásilku žádný dopravce nevezme",
+                  "text": "Zboží je těžší než největší váha všech doprav do této země."
+                },
+                {
+                  "title": "Pro zvolenou dopravu nemáme žádný způsob platby",
+                  "text": "Zapněte platbu, která se k dopravě hodí, nebo u dopravy povolte dobírku."
+                },
+                {
+                  "title": "Cena se změnila",
+                  "text": "Od vložení do košíku jste změnili cenu, slevu nebo dopravu. Zákazník novou cenu potvrdí a objedná."
+                },
+                {
+                  "title": "Skladem je už jen několik kusů",
+                  "text": "Někdo byl rychlejší. Zákazník sníží počet v košíku."
+                },
+                {
+                  "title": "Na tuto adresu jsme přijali několik objednávek",
+                  "text": "Ochrana před roboty: nejvýš 3 objednávky za hodinu a 10 za den z jedné e-mailové adresy. Další mu založte ručně."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "notifications",
+          "heading": "08. Upozornění v menu a co s nimi",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Červené číslo jsou nové záznamy a zmizí otevřením stránky. Oranžová tečka je práce, která čeká, a zmizí až po vyřízení. Po najetí myší uvidíte, čeho se týká. Upozornění vidí jen ten, kdo má ke stránce oprávnění."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Nové objednávky e-shopu",
+                  "text": "Přišla objednávka. Zkontrolujte ji a začněte vyřizovat."
+                },
+                {
+                  "title": "Nová odstoupení od smlouvy",
+                  "text": "Zákazník chce vrátit zboží. Zboží mu neposílejte, případně čekejte na vratku."
+                },
+                {
+                  "title": "Reklamace, kterým končí lhůta",
+                  "text": "Zbývá 7 dnů nebo méně. Reklamaci vyřiďte a zákazníkovi pošlete potvrzení."
+                },
+                {
+                  "title": "Odstoupení, u kterých končí lhůta pro vrácení peněz",
+                  "text": "Vraťte peníze v objednávce a odstoupení označte jako Vyřízeno."
+                },
+                {
+                  "title": "Online platby k vyřešení",
+                  "text": "Platba kartou, kterou systém neumí přiřadit, nebo spor u banky. Detail objednávky řekne, co udělat."
+                },
+                {
+                  "title": "Potvrzené objednávky, za které nepřišly peníze",
+                  "text": "Napište zákazníkovi, nebo objednávku zrušte. Drží vám zboží."
+                },
+                {
+                  "title": "Odeslané objednávky, za které nepřišly peníze",
+                  "text": "U dobírky zkontrolujte vyúčtování dopravce. Když peníze přišly, zapište krok Zaplaceno."
+                },
+                {
+                  "title": "Zaplacené objednávky s doplatkem, rozdílem nebo zrušením k vrácení peněz",
+                  "text": "Zbývá vrátit nebo přijmout peníze. Vyřešíte to v přehledu objednávky."
+                },
+                {
+                  "title": "E-shop nepřijímá objednávky: chybí zveřejněné podmínky nebo zásady ochrany údajů",
+                  "text": "Vydejte obchodní podmínky a zásady ochrany údajů."
+                },
+                {
+                  "title": "Nevyplněné texty e-mailů objednávky",
+                  "text": "Doplňte je v Objednávkách, Akce, Editovat e-maily objednávky."
+                },
+                {
+                  "title": "Zboží od dodavatelů po termínu",
+                  "text": "Zeptejte se dodavatele a zapište nový termín, nebo zvolte Zbytek nedorazí."
+                },
+                {
+                  "title": "Produkty pod skladovým limitem",
+                  "text": "Zboží dochází. Doobjednejte ho."
+                },
+                {
+                  "title": "Produkty bez údajů o výrobci",
+                  "text": "Vyberte u produktu výrobce, nebo zaškrtněte, že se na něj nařízení nevztahuje."
+                },
+                {
+                  "title": "Kusy vrácené ke smazané variantě",
+                  "text": "V produktu variantu obnovte, případně kusy potom odepište."
+                },
+                {
+                  "title": "Varianty bez ceny v některé měně",
+                  "text": "Prodávají se za cenu produktu. Doplňte jejich cenu."
+                },
+                {
+                  "title": "Produkty bez překladu",
+                  "text": "Zákazník je v daném jazyce uvidí česky. Přeložte je v záložce Překlady."
+                },
+                {
+                  "title": "Chybějící texty e-shopu",
+                  "text": "Doplňte je v [Textech e-shopu](kb:edit-eshop), záložka Překlady. Zákazník jinak místo textu uvidí „Cannot load text“."
+                },
+                {
+                  "title": "Chybějící názvy stránek e-shopu",
+                  "text": "Doplňte je v Textech e-shopu, záložka Názvy stránek."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Termíny reklamací, vrácení peněz a platnosti kupónů ukazuje i [kalendář](kb:calendar)."
+            }
+          ]
+        }
+      ]
+    },
+    "shop-buyer": {
+      "navLabel": "E-shop očima kupujícího",
+      "header": "E-shop očima kupujícího - od katalogu po e-maily",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Jak e-shop vypadá z druhé strany: co zákazník vidí, co může udělat sám a jaké e-maily dostane. Hodí se, když mu radíte po telefonu nebo hledáte, kde se která věc mění."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Zákazník nakupuje bez registrace. Nemá účet ani heslo, ke své objednávce se vrací odkazem z e-mailu."
+            }
+          ]
+        },
+        {
+          "heading": "01. Hlavička a katalog",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Hlavička",
+                  "text": "Logo, kategorie, hledání, kontakt, výběr měny (jen když jich nabízíte víc) a košík s počtem kusů."
+                },
+                {
+                  "title": "Kategorie",
+                  "text": "Dlaždice nad zbožím a seznam ve filtru. Kategorie ukazuje i zboží svých podkategorií."
+                },
+                {
+                  "title": "Hledání",
+                  "text": "Hledá v názvu, kódu, EAN, variantách a popisu. Nejdřív ukáže zboží, které má slovo v názvu nebo kódu."
+                },
+                {
+                  "title": "Filtry a řazení",
+                  "text": "Cena od - do, vlastnosti variant (například Barva) a řazení podle novinek, názvu nebo ceny."
+                },
+                {
+                  "title": "Karta zboží",
+                  "text": "Obrázek, název, cena („od“, když se varianty liší), značka Tip u doporučeného zboží, sleva a kolik je skladem. Od 5 kusů se přesný počet neukazuje."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Detail zboží",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Obrázky zboží i variant, cena s DPH i bez DPH a případně měrná cena.",
+                "U slevy procenta, nejnižší cena za 30 dní před slevou a do kdy sleva platí.",
+                "Výběr varianty; vyprodaná je označená a nejde koupit.",
+                "Počet kusů - nejvýš kolik je skladem nebo kolik povolíte v Nastavení prodeje.",
+                "Popis, podrobný popis a část Bezpečnost výrobku s výrobcem a upozorněním.",
+                "Oznámení EU o zákonné záruce, když ho nahrajete v Textech e-shopu, záložka Média."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Košík",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Košík si pamatuje prohlížeč zákazníka, takže v něm zboží zůstane i po zavření stránky. Kusy tím nejsou rezervované, ze skladu je odečte až objednávka. Když se mezitím změní cena nebo zboží dojde, košík to napíše. Zboží, které nejde koupit, musí zákazník odebrat, než bude pokračovat."
+            }
+          ]
+        },
+        {
+          "heading": "04. Pokladna",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Kontakt",
+                  "text": "E-mail, telefon, jméno a případně nákup na firmu s IČO a DIČ.",
+                  "active": true
+                },
+                {
+                  "label": "Země a doprava",
+                  "text": "Nabízejí se jen dopravy, které do země doručují a unesou váhu zboží. Pokladna ukáže i to, kolik chybí do dopravy zdarma.",
+                  "active": false
+                },
+                {
+                  "label": "Adresa",
+                  "text": "U osobního odběru se nevyplňuje. U výdejního místa zákazník napíše pobočku dopravce.",
+                  "active": false
+                },
+                {
+                  "label": "Platba a kupón",
+                  "text": "Jen platby, které se hodí k dopravě a měně. Slevový kód zadá do pole Slevový kód.",
+                  "active": false
+                },
+                {
+                  "label": "Souhlas a objednání",
+                  "text": "Rekapitulace s DPH, souhlas s obchodními podmínkami a tlačítko Objednávka zavazující k platbě.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Hlášky, které pokladna může ukázat, vysvětluje kapitola [Co znamenají hlášky v pokladně](kb:shop-work#messages)."
+            }
+          ]
+        },
+        {
+          "heading": "05. Stránka objednávky",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Otevře se hned po objednání a vede na ni tlačítko v každém e-mailu. Zákazník na ní:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "vidí stav objednávky, číslo zásilky a odkaz na sledování,",
+                "zaplatí kartou, nebo zkopíruje platební údaje k převodu či načte QR kód,",
+                "zvolí jinou platbu, dokud není zaplaceno a zboží nechystáte,",
+                "doplatí rozdíl, když se cena zaplacené objednávky zvýšila,",
+                "zruší objednávku, dokud je Přijata nebo Potvrzena,",
+                "odstoupí od smlouvy."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Stránku vidí jen ten, kdo má úplný odkaz. Funguje i při údržbě e-shopu a platí 24 měsíců."
+            }
+          ]
+        },
+        {
+          "heading": "06. Odstoupení od smlouvy",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Formulář je v patičce každé stránky e-shopu, v potvrzovacím e-mailu a na stránce objednávky. Zákazník vyplní číslo objednávky, jméno a e-mail, zvolí celou objednávku nebo část a hned dostane potvrzení. Vyřízení popisuje kapitola [Odstoupení od smlouvy](kb:shop-withdrawals)."
+            }
+          ]
+        },
+        {
+          "key": "emails",
+          "heading": "07. E-maily, které zákazník dostane",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Potvrzení objednávky",
+                  "text": "Hned po objednání, vždy. U objednávky založené ručně jen když ho zaškrtnete."
+                },
+                {
+                  "title": "Zaplaceno",
+                  "text": "U karty samo, jakmile platba projde. U převodu, když u kroku Zaplaceno necháte e-mail zaškrtnutý."
+                },
+                {
+                  "title": "Odesláno, odeslána část, k vyzvednutí",
+                  "text": "Ke kroku Odesláno nebo Připraveno k vyzvednutí, podle zaškrtnutí. Obsahuje číslo zásilky."
+                },
+                {
+                  "title": "Zrušeno",
+                  "text": "Ke kroku Zrušit objednávku podle zaškrtnutí, s důvodem. Po zrušení zákazníkem vždy."
+                },
+                {
+                  "title": "Peníze vráceny",
+                  "text": "Ke kroku Peníze vráceny, podle zaškrtnutí."
+                },
+                {
+                  "title": "Změna objednávky",
+                  "text": "Po vaší úpravě, když ji zaškrtnete, a vždy, když si zákazník sám změní platbu."
+                },
+                {
+                  "title": "Připomínka platby",
+                  "text": "Sama, jednou, u nezaplaceného převodu (po 3 dnech, pokud to nezměníte)."
+                },
+                {
+                  "title": "Zrušení nezaplacené objednávky",
+                  "text": "Samo, po uplynutí lhůty."
+                },
+                {
+                  "title": "Potvrzení odstoupení",
+                  "text": "Samo, hned po odeslání formuláře."
+                },
+                {
+                  "title": "Reklamace přijata a vyřízena",
+                  "text": "Když odeslání necháte zaškrtnuté v okně reklamace."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Kroky Potvrdit, Začít připravovat a Předáno zákazníkovi e-mail neposílají. Texty všech e-mailů upravíte v [Objednávkách e-shopu, kapitola E-maily objednávky](kb:shop-orders#email). Zákazník je dostane v jazyce, ve kterém objednal."
+            },
+            {
+              "type": "note",
+              "highlight": "E-maily pro vás",
+              "content": "Zprávu o nové objednávce, o zrušení zákazníkem a o automatickém zrušení posílá e-shop na adresu z [Nastavení prodeje](kb:shop-sales-settings). Po instalaci je pole prázdné a nic se neposílá."
+            }
+          ]
+        },
+        {
+          "heading": "08. Kde co změnit",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Název, cena, popis a obrázky zboží",
+                  "text": "[Produkty](kb:shop-products)"
+                },
+                {
+                  "title": "Texty tlačítek, nadpisů a hlášek",
+                  "text": "[Texty e-shopu](kb:edit-eshop)"
+                },
+                {
+                  "title": "Logo, kontakt a adresa",
+                  "text": "[Firemní profil](kb:settings)"
+                },
+                {
+                  "title": "Obchodní podmínky a zásady",
+                  "text": "[Právní dokumenty](kb:edit-legal)"
+                },
+                {
+                  "title": "Nabídka a cena dopravy",
+                  "text": "[Způsoby dopravy](kb:shop-shipping-methods)"
+                },
+                {
+                  "title": "Nabídka plateb a číslo účtu",
+                  "text": "[Způsoby platby](kb:shop-payment-methods)"
+                },
+                {
+                  "title": "Měny a nejvyšší počet kusů",
+                  "text": "[Nastavení prodeje](kb:shop-sales-settings)"
+                },
+                {
+                  "title": "Texty e-mailů",
+                  "text": "[Objednávky e-shopu](kb:shop-orders#email)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "shop-welcome-page": {
       "navLabel": "Uvítací stránka e-shopu",
       "header": "Uvítací stránka aplikace E-shop",
@@ -9,6 +947,11 @@
             {
               "type": "lead",
               "content": "Rozcestník aplikace E-shop. Otevře se po přepnutí na E-shop v hlavičce a v kartách ukazuje všechny části správy e-shopu."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "S e-shopem začínáte? Projděte [Jak e-shop spustit](kb:shop-start). Co dělat každý den a jak řešit běžné situace, najdete v kapitole [Každodenní práce](kb:shop-work), pohled kupujícího v kapitole [E-shop očima kupujícího](kb:shop-buyer)."
             }
           ]
         },
@@ -20,7 +963,7 @@
               "cards": [
                 {
                   "title": "Produkty",
-                  "text": "Katalog produktů, varianty a obrázky."
+                  "text": "Katalog produktů, varianty, ceny a obrázky."
                 },
                 {
                   "title": "Kategorie",
@@ -33,6 +976,26 @@
                 {
                   "title": "Odstoupení od smlouvy",
                   "text": "Odstoupení, která zákazníci poslali online, a jejich vyřízení."
+                },
+                {
+                  "title": "Reklamace",
+                  "text": "Vady zboží, lhůta na vyřízení a potvrzení pro zákazníka."
+                },
+                {
+                  "title": "Stav skladu",
+                  "text": "Kolik kusů je k prodeji, příjem, opravy a odpisy."
+                },
+                {
+                  "title": "Skladové pohyby",
+                  "text": "Každá změna skladu: kdy, proč a kdo ji zapsal."
+                },
+                {
+                  "title": "Objednávky u dodavatelů",
+                  "text": "Co doobjednat, co je na cestě a příjem zboží."
+                },
+                {
+                  "title": "Inventura",
+                  "text": "Přepočítání zboží a zápis rozdílů."
                 },
                 {
                   "title": "Zákazníci",
@@ -48,11 +1011,19 @@
                 },
                 {
                   "title": "Nastavení prodeje",
-                  "text": "Měny a DPH podle země zákazníka."
+                  "text": "Měny, DPH podle země, nejvyšší počet kusů a e-mail o nové objednávce."
+                },
+                {
+                  "title": "Vlastnosti variant",
+                  "text": "Barvy, velikosti a další vlastnosti, kterými se varianty liší."
+                },
+                {
+                  "title": "Výrobci",
+                  "text": "Výrobci zboží a odpovědné osoby v EU."
                 },
                 {
                   "title": "Dodavatelé",
-                  "text": "Evidence dodavatelů produktů."
+                  "text": "Evidence dodavatelů, od kterých nakupujete."
                 },
                 {
                   "title": "Slevové kupóny",
@@ -70,7 +1041,7 @@
             },
             {
               "type": "text",
-              "content": "Karta se zobrazí jen u stránky, ke které máte oprávnění. Stejné stránky jsou v levém menu ve skupinách Katalog, Transakce, Zákazníci, Logistika, Obsah a Systém."
+              "content": "Karta se zobrazí jen u stránky, ke které máte oprávnění. Stejné stránky jsou v levém menu ve skupinách Přehled, Katalog, Transakce, Sklad, Zákazníci, Logistika, Obsah a Systém."
             }
           ]
         },
@@ -90,8 +1061,8 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Všechny ceny v e-shopu jsou v eurech (EUR).",
-                "Názvy a popisy produktů, kategorií, způsobů dopravy a platby se zadávají jednou a jsou stejné ve všech jazycích e-shopu. Do jiných jazyků se překládají jen texty stránek e-shopu (Texty e-shopu).",
+                "Základní cena je vždy v eurech (EUR). Další měny zapnete v [Nastavení prodeje](kb:shop-sales-settings) a ceny v nich vyplníte ručně, kurzem se nic nepřepočítává.",
+                "Názvy a popisy zboží, kategorií, vlastností, dopravy a plateb přeložíte přímo v jejich formulářích, texty stránek v Textech e-shopu. Nepřeložené zboží zákazník uvidí česky.",
                 "Zákazníci nemají na e-shopu účet ani heslo - nakupují bez registrace."
               ]
             }
@@ -145,7 +1116,10 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Objednávky ke zpracování - objednávky ve stavu Čeká, Potvrzena nebo Zpracovává se (stránka [Objednávky e-shopu](/admin/shop/orders) s předvolbou Objednávky k vyřízení).",
+                "Objednávky ke zpracování - přijaté objednávky (na nástěnce Čeká), potvrzené a zpracovávané (stránka [Objednávky e-shopu](/admin/shop/orders) s předvolbou Objednávky k vyřízení).",
+                "Potvrzené objednávky bez platby - přijali jste je, ale převod nebo platba online nepřišla ve lhůtě pro [nezaplacené objednávky](kb:shop-orders#unpaid). Samy se nezruší a dál drží zboží.",
+                "Odeslané objednávky bez peněz - zboží odešlo, ale peníze nemáte zapsané: dobírka a hotovost po 14 dnech, ostatní po 7 dnech od odeslání (dny změníte u objednávek v Akce → Nezaplacené objednávky).",
+                "Zaplacené objednávky, u kterých zbývá vyrovnat peníze - čeká doplatek po změně ceny, máte vrátit rozdíl, nebo je objednávka zrušená či vrácená a peníze ještě neodešly.",
                 "Produkty s nízkou zásobou - aktivní produkty se zásobou na úrovni upozornění nebo pod ní (stránka [Produkty](/admin/shop/products)).",
                 "Texty chybí v některém jazyce - texty a titulky e-shopu chybějící v zapnutém jazyce (jen s oprávněním upravovat Texty e-shopu).",
                 "Chyby v logu za posledních 24 hodin - chyby zapsané do logu aplikace; odkaz otevře Logy e-shopu jen s chybami."
@@ -165,7 +1139,7 @@
               "cards": [
                 {
                   "title": "Prodeje",
-                  "text": "Tržby - součet konečných částek zaplacených objednávek, které nebyly zrušené ani vrácené (i odeslané, ještě nedoručené); Objednávky - všechny nové objednávky, s filtrem Stav objednávky; Průměrná objednávka - tržby / počet těchto objednávek; Zrušené a vrácené - objednávky, které skončily bez prodeje. Vše podle dne objednávky."
+                  "text": "Tržby - peníze přijaté za zaplacené objednávky po odečtení vrácených částek, které nebyly zrušené ani vrácené (i odeslané, ještě nedoručené); Objednávky - všechny nové objednávky, s filtrem Stav objednávky; Průměrná objednávka - tržby / počet těchto objednávek; Zrušené a vrácené - objednávky, které skončily bez prodeje. Vše podle dne objednávky."
                 },
                 {
                   "title": "Zákazníci",
@@ -225,7 +1199,7 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Prodeje, Poslední objednávky a Objednávky ke zpracování - oprávnění k Objednávkám e-shopu.",
+                "Prodeje, Poslední objednávky, Objednávky ke zpracování a objednávky s chybějícími penězi - oprávnění k Objednávkám e-shopu.",
                 "Noví zákazníci - oprávnění k Zákazníkům; Produkty s nízkou zásobou - k Produktům.",
                 "Texty chybí v některém jazyce - oprávnění upravovat Texty e-shopu.",
                 "Metriky Provozu, chyby v logu a Poslední akce - oprávnění k Logům e-shopu.",
@@ -254,7 +1228,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Na e-shopu se zobrazí jen produkt, který je Aktivní a má přiřazenou aspoň jednu aktivní kategorii."
+              "content": "Na e-shopu se zobrazí jen produkt, který je Aktivní, má cenu a aspoň jednu aktivní kategorii (aktivní musí být i všechny kategorie nad ní). Kategorie ukazuje i zboží svých podkategorií. V katalogu je nejnižší cena variant, které jsou skladem; když se ceny liší, je u ní „od“. Hledání ukazuje nejdřív zboží, které má slovo v názvu nebo kódu, potom zboží s takovou variantou a nakonec to, co ho má jen v popisu. Spojky a předložky v dotazu nevadí."
             }
           ]
         },
@@ -265,8 +1239,8 @@
               "type": "grid",
               "cards": [
                 {
-                  "title": "ID, Produkt, SKU",
-                  "text": "Číslo, název a skladový kód produktu."
+                  "title": "ID, Obrázek, Produkt, SKU",
+                  "text": "Číslo, hlavní obrázek, název a skladový kód produktu."
                 },
                 {
                   "title": "Cena EUR",
@@ -278,13 +1252,46 @@
                 },
                 {
                   "title": "Akce v řádku",
-                  "text": "Kliknutím na řádek otevřete produkt; vlevo dole v okně jsou Varianty, Obrázky a Smazat."
+                  "text": "Kliknutím na řádek otevřete produkt. Formulář má záložky Základní údaje, Varianty a Obrázky, u e-shopu s více jazyky i Překlady; všechno se uloží najednou."
                 }
               ]
             },
             {
               "type": "text",
-              "content": "Filtry produktů (podmínky Pole · Operátor · Hodnota): kategorie, dodavatel, název, kód, cena a sklad (= > ≥ < ≤, např. Cena ≥ 100 a Cena ≤ 500), aktivní a doporučené; hledání ve všech sloupcích a rychlá volba Nízký sklad. Detail produktu ukáže kategorie (s hlavní kategorií), dodavatele, ceny, sklad a limit upozornění, varianty, obrázky a stav."
+              "content": "Filtry produktů (podmínky Pole · Operátor · Hodnota): kategorie (i s podkategoriemi), dodavatel, název, kód, cena a sklad (= > ≥ < ≤, např. Cena ≥ 100 a Cena ≤ 500), aktivní a doporučené; hledání ve všech sloupcích a rychlá volba Nízký sklad. Detail produktu ukáže kategorie (s hlavní kategorií), dodavatele, ceny, sklad a limit upozornění, varianty, obrázky a stav."
+            },
+            {
+              "type": "text",
+              "content": "Hotové přehledy otevřou upozornění v menu a na nástěnce:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Produkty s nízkou zásobou",
+                  "text": "Produkt nebo některá jeho varianta klesla na limit upozornění."
+                },
+                {
+                  "title": "Aktivní produkty bez výrobce",
+                  "text": "Chybí údaje, které vyžaduje nařízení o bezpečnosti výrobků."
+                },
+                {
+                  "title": "Varianty bez ceny v některé měně",
+                  "text": "Prodávají se v ní za cenu produktu, i když je jejich cena v eurech jiná."
+                },
+                {
+                  "title": "Prodávané produkty bez překladu",
+                  "text": "V dalším jazyce e-shopu je zákazník uvidí česky."
+                },
+                {
+                  "title": "Produkty s kusy u smazané varianty",
+                  "text": "Vrátily se kusy k variantě, která už není. Obnovte ji, případně je potom odepište."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Export, grafy a koš jsou v nabídce Akce a fungují [jako v ostatních tabulkách](kb:introductions). Kdo a kdy produkt změnil, ukáže tlačítko [Historie](kb:record-history)."
             }
           ]
         },
@@ -296,8 +1303,8 @@
               "type": "flow",
               "steps": [
                 {
-                  "label": "Přidat záznam / Upravit",
-                  "text": "Nový produkt přidáte v nabídce Akce, existující upravíte kliknutím na jeho řádek.",
+                  "label": "Přidat / Upravit",
+                  "text": "Nový produkt přidáte tlačítkem Přidat nad tabulkou, existující upravíte kliknutím na jeho řádek.",
                   "active": true
                 },
                 {
@@ -307,12 +1314,17 @@
                 },
                 {
                   "label": "Slug",
-                  "text": "Část adresy produktu na webu. Nevyplněný slug systém vytvoří z názvu.",
+                  "text": "Část adresy produktu na webu. Nevyplněný slug systém vytvoří z názvu bez diakritiky (Káva = kava); když je obsazený, přidá číslo. Po změně slugu fungují i staré odkazy, vedou na novou adresu.",
                   "active": false
                 },
                 {
                   "label": "SKU *",
                   "text": "Jedinečný skladový kód, například APPLE-I15P-BLK.",
+                  "active": false
+                },
+                {
+                  "label": "EAN",
+                  "text": "Číslo pod čárovým kódem na obalu (8, 12, 13 nebo 14 číslic). Systém zkontroluje kontrolní číslici a stejný kód u jiného zboží odmítne. U produktu s variantami ho vyplňte u každé varianty. Podle EAN zboží najdete v administraci, zákazník v katalogu a čtečka ve skladu.",
                   "active": false
                 },
                 {
@@ -327,17 +1339,32 @@
                 },
                 {
                   "label": "Dodavatel",
-                  "text": "Nepovinné - z evidence Dodavatelé.",
+                  "text": "Nepovinné - ze stránky Dodavatelé. S ním vyplníte Kód dodavatele, Nejmenší odběr (ks) a Dodací lhůtu (dny). Použijí se v Objednávkách u dodavatelů, zákazník je nevidí. Varianta může mít vlastní kód dodavatele.",
+                  "active": false
+                },
+                {
+                  "label": "Bezpečnost výrobku",
+                  "text": "Výrobce (ze stránky Výrobci), typ nebo model a upozornění, například „Není vhodné pro děti do 3 let“. Zákazník je vidí v detailu produktu, vyžaduje je nařízení EU o bezpečnosti výrobků. U zboží, na které se nevztahuje, to zaškrtněte.",
                   "active": false
                 },
                 {
                   "label": "Ceník",
-                  "text": "Prodejní cena v EUR s DPH (povinná, větší než 0), sazba DPH (%) a nákupní cena (pro vaši evidenci, zákazník ji nevidí). Cena bez DPH se dopočítá. Zapnuté měny z Nastavení prodeje tu mají vlastní pole - cenu v nich vyplníte ručně, bez ceny se produkt v dané měně neprodává.",
+                  "text": "Prodejní cena v EUR s DPH (povinná, větší než 0), sazba DPH (%) a nákupní cena (pro vaši evidenci, zákazník ji nevidí). Cena bez DPH se dopočítá. Zapnuté měny z Nastavení prodeje tu mají vlastní pole - cenu v nich vyplníte ručně, bez ceny se produkt v dané měně neprodává. Nákupní cenu vidí a mění jen lidé s oprávněním Nákupní ceny.",
+                  "active": false
+                },
+                {
+                  "label": "Sleva",
+                  "text": "Cena ve slevě (v každé zapnuté měně zvlášť) a dny Platí od a Platí do (oba včetně, prázdné = hned a bez konce). E-shop sám najde nejnižší cenu za 30 dní před slevou, ukáže ji u ceny a procenta počítá z ní, jak chce § 12a zákona o ochraně spotřebitele. Když se zboží v té době prodávalo stejně levně, slevu neoznámí. Pod polem po uložení uvidíte, co se zákazníkovi ukáže. Ceny se zapisují od nasazení této funkce, první měsíc proto nejnižší cenu zkontrolujte. Varianta s vlastní cenou má i vlastní cenu ve slevě.",
                   "active": false
                 },
                 {
                   "label": "Sklad",
-                  "text": "Sklad (ks) - kolik kusů má být skladem (jen u produktu bez variant). Uloží se rozdíl proti počtu, se kterým jste produkt otevřeli, takže kusy prodané mezitím se neztratí ani nevrátí. Limit upozornění (ks) - když zásoba klesne na tuto hodnotu, produkt se objeví v Nízkém stavu skladu a v kalendáři. Počet na skladě se u produktu s variantami počítá automaticky ze součtu variant.",
+                  "text": "Sklad (ks) - kolik kusů má být skladem (jen u produktu bez variant). Uloží se rozdíl proti počtu, se kterým jste produkt otevřeli, takže kusy prodané mezitím se neztratí ani nevrátí. Limit upozornění (ks) - když zásoba klesne na tuto hodnotu, produkt se objeví v Nízkém stavu skladu a v kalendáři. Počet na skladě se u produktu s variantami počítá automaticky ze součtu variant. Hmotnost (kg) - jeden kus i s obalem; pokladna podle ní nabízí dopravu s limitem váhy, varianta může mít vlastní.",
+                  "active": false
+                },
+                {
+                  "label": "Měrná cena",
+                  "text": "Nepovinná. U baleného zboží (potraviny, kosmetika, čisticí prostředky) zvolte v poli Cenu přepočítat na jednotku a vyplňte obsah balení. E-shop pak v katalogu i v detailu ukáže například cenu za 100 ml. Varianta může mít vlastní obsah. Která nepotravinářská zboží ji mít musí, říká vyhláška č. 291/2024 Sb.",
                   "active": false
                 },
                 {
@@ -347,7 +1374,12 @@
                 },
                 {
                   "label": "Uložit",
-                  "text": "Produkt se uloží; při chybě systém vypíše, co chybí (název, SKU, cena, kategorie).",
+                  "text": "Produkt se uloží; při chybě systém vypíše, co chybí (název, SKU, cena, kategorie). Když ho mezitím změnil někdo jiný, uložení se odmítne, aby se jeho změna neztratila. Zavřít formulář s neuloženými změnami jde až po potvrzení.",
+                  "active": false
+                },
+                {
+                  "label": "Vytvořit kopii",
+                  "text": "Tlačítko vlevo dole v okně produktu (na telefonu v nabídce Další). Nový produkt má stejné texty, ceny, varianty a obrázky, je vypnutý, bez kusů, kódů EAN a slevy. SKU dostane číslo. Upravte ho a zapněte.",
                   "active": false
                 }
               ]
@@ -360,15 +1392,20 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Varianty jsou provedení jednoho produktu, například „Černá - M“. Tlačítko Varianty vlevo dole v okně produktu otevře jejich editor."
+              "content": "Varianty jsou provedení jednoho produktu, například „Černá - M“. Mají vlastní záložku ve formuláři produktu. Prodejní cena produktu může s variantami zůstat prázdná, vezme se nejnižší cena variant."
             },
             {
               "type": "flow",
               "steps": [
                 {
+                  "label": "Vlastnosti",
+                  "text": "Zaškrtněte, čím se varianty liší (nejvýš tři vlastnosti). Zaškrtněte hodnoty a tlačítkem Vytvořit chybějící varianty je založíte všechny najednou s cenou produktu; doplníte sklad a uložíte. Chybějící vlastnost založíte přímo tady tlačítkem Nová vlastnost, další hodnoty tlačítkem Upravit hodnoty.",
+                  "active": true
+                },
+                {
                   "label": "Přidat variantu",
                   "text": "Vytvoří nový řádek varianty.",
-                  "active": true
+                  "active": false
                 },
                 {
                   "label": "Název varianty",
@@ -376,8 +1413,13 @@
                   "active": false
                 },
                 {
-                  "label": "Atribut a hodnota",
-                  "text": "Až dva páry, například Barva = Černá, Velikost = M.",
+                  "label": "Hodnoty vlastností",
+                  "text": "U každé varianty vyberte hodnotu každé vlastnosti, například Barva Černá a Velikost M.",
+                  "active": false
+                },
+                {
+                  "label": "Ceny a údaje navíc",
+                  "text": "Varianta může mít vlastní cenu v dalších měnách, cenu ve slevě, EAN, hmotnost, obsah balení i kód dodavatele. Co necháte prázdné, vezme se od produktu; pole Upozornit při (ks) prázdné znamená až při vyprodání.",
                   "active": false
                 },
                 {
@@ -392,7 +1434,7 @@
                 },
                 {
                   "label": "Sklad (ks)",
-                  "text": "Kolik kusů varianty má být skladem. U uložené varianty se uloží rozdíl proti počtu při otevření - kusy prodané mezitím se odečtou. Zásoba produktu je součtem variant.",
+                  "text": "Kolik kusů varianty má být skladem. U uložené varianty se uloží rozdíl proti počtu při otevření - kusy prodané mezitím se odečtou. Zásoba produktu je součtem variant. Vedle může mít varianta vlastní počet kusů, při kterém se nahlásí; prázdné = až když je vyprodaná.",
                   "active": false
                 },
                 {
@@ -404,7 +1446,11 @@
             },
             {
               "type": "text",
-              "content": "Variantu smažete ikonou koše (po potvrzení)."
+              "content": "Variantu smažete ikonou koše (po potvrzení) a uložením. Smazané varianty jsou dole pod ostatními; Obnovit vrátí variantu hned i s cenou, obrázky a kusy. Kusy smazané varianty se odečtou ze skladu a obnovením se vrátí, obojí najdete ve skladových pohybech."
+            },
+            {
+              "type": "text",
+              "content": "Přidáváte-li variantu produktu, který žádnou nemá, rozdělí formulář kusy produktu mezi nové varianty: první jich dostane všechny a vy je upravíte. Čekají-li na produkt objednávky, vyberete variantu, která je převezme. Kusy, které nerozdělíte, se po potvrzení odepíšou. Vrátí-li se kusy ke smazané variantě, upozorní na to menu."
             }
           ]
         },
@@ -416,8 +1462,8 @@
               "type": "list",
               "ordered": true,
               "items": [
-                "Tlačítkem Obrázky vlevo dole v okně produktu otevřete editor obrázků.",
-                "Přidat obrázek produktu přidá řádek: vyberte Soubor (JPG, PNG nebo WebP do 5 MB; jiný soubor se odmítne a uložený obrázek dostane příponu podle svého skutečného obsahu), vyplňte Alt text (popis obrázku pro nevidomé a vyhledávače) a Pořadí.",
+                "Obrázky mají vlastní záložku ve formuláři produktu, nejvýš 10. Obrázky variant se do počtu nepočítají.",
+                "Přidat obrázek produktu přidá řádek: vyberte Soubor (JPG, PNG nebo WebP do 5 MB). Systém ho uloží jako WebP do 1600 px a odstraní z něj údaje o místě a telefonu, takže se nezveřejní, kde fotka vznikla. Pak vyplňte Alt text (popis obrázku pro nevidomé a vyhledávače) a Pořadí.",
                 "Označte primární obrázek - je to hlavní náhled produktu v katalogu.",
                 "Uložit uloží změny - alt text, pořadí a primární obrázek i bez nového nahrání souboru. Obrázek smažete ikonou koše."
               ]
@@ -425,31 +1471,43 @@
           ]
         },
         {
-          "heading": "05. Sklad a objednávky",
+          "key": "translations",
+          "heading": "05. Překlady",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Záložka Překlady je vidět, když má e-shop i jiný jazyk než češtinu. Vyberete jazyk a u každého textu vidíte jeho české znění. Přeložit jde název, popisy, bezpečnostní informace i názvy variant. Co nepřeložíte, uvidí zákazník česky. Prodávané produkty bez překladu hlásí upozornění v menu. V objednávce zůstane český název a pod ním to, co viděl zákazník."
+            }
+          ]
+        },
+        {
+          "heading": "06. Sklad a objednávky",
           "blocks": [
             {
               "type": "list",
               "ordered": false,
               "items": [
+                "Každou změnu skladu najdete ve Skladových pohybech, příjem od dodavatele a odpisy zapisujte ve Stavu skladu.",
                 "Objednávka zboží ze skladu odečte hned při vytvoření.",
-                "Zrušení nebo vrácení objednávky kusy vrátí na sklad; znovuotevření je opět odečte.",
-                "Trvalé smazání objednávky vrátí kusy na sklad, jen když objednávka ještě neodešla.",
+                "Zrušení objednávky, která ještě neodešla, kusy vrátí na sklad; znovuotevření je opět odečte. U odeslané objednávky je vrátíte až příjmem vratky.",
+                "Objednávka v koši kusy nedrží; obnovení je opět odečte, a když už na skladě nejsou, odmítne se.",
+                "Smazání odeslané nebo doručené objednávky na sklad nic nevrátí - zboží je pryč.",
                 "Více kusů, než je skladem, nejde objednat ani v pokladně, ani v administraci - zásoba nikdy neklesne pod nulu."
               ]
             }
           ]
         },
         {
-          "heading": "06. Mazání a koš",
+          "heading": "07. Mazání a koš",
           "blocks": [
             {
               "type": "text",
-              "content": "Smazat přesune produkt do koše (z e-shopu zmizí). V koši ho obnovíte nebo trvale smažete. Objednávky, ve kterých produkt byl, zůstávají beze změny."
+              "content": "Smazat přesune produkt do koše (z e-shopu zmizí). V koši ho obnovíte nebo trvale smažete. Když jeho EAN mezitím dostalo jiné zboží, obnoví se bez něj a systém to řekne. Produkt, který je v nějaké objednávce, trvale smazat nejde a zůstane v koši - i při vysypání koše. Objednávky zůstávají beze změny. Trvalé smazání a vysypání koše mají v celém e-shopu vlastní oprávnění a potvrzují se heslem."
             }
           ]
         },
         {
-          "heading": "07. Kdo smí co",
+          "heading": "08. Kdo smí co",
           "blocks": [
             {
               "type": "grid",
@@ -469,13 +1527,21 @@
                 {
                   "title": "Smazání a obnova",
                   "text": "shop-products-delete"
+                },
+                {
+                  "title": "Trvalé smazání",
+                  "text": "shop-delete-permanently"
+                },
+                {
+                  "title": "Nákupní ceny",
+                  "text": "shop-costs-view"
                 }
               ]
             }
           ]
         },
         {
-          "heading": "08. V kalendáři",
+          "heading": "09. V kalendáři",
           "blocks": [
             {
               "type": "list",
@@ -496,7 +1562,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Kategorie tvoří strom, podle kterého zákazníci procházejí katalog. Hlavní kategorie může mít podkategorie (například Oblečení → Trička). Na této stránce kategorie vytváříte, přejmenováváte, zapínáte a vypínáte, mažete a přiřazujete do nich produkty."
+              "content": "Kategorie tvoří strom, podle kterého zákazníci procházejí katalog. Hlavní kategorie může mít podkategorie (například Oblečení → Trička). Na této stránce kategorie vytváříte, upravujete a řadíte, zapínáte a vypínáte, mažete a přiřazujete do nich produkty."
             }
           ]
         },
@@ -509,15 +1575,19 @@
               "ordered": false,
               "items": [
                 "Akce → Rozbalit vše / Sbalit vše rozbalí nebo sbalí všechny podkategorie.",
-                "Přidat vytvoří novou kategorii nejvyšší úrovně.",
-                "U kategorie: Podkategorie (přidá podkategorii), Upravit (přejmenuje - Uložit / Zrušit), Aktivní / Neaktivní (přepne zobrazení na e-shopu) a Smazat.",
+                "Hlavní kategorie vytvoří novou kategorii nejvyšší úrovně.",
+                "U kategorie: Podkategorie (přidá podkategorii), Upravit (název, adresa, popis, obrázek, nadřazená kategorie a pořadí - Na začátku, nebo za vybranou kategorií), Aktivní / Neaktivní (přepne zobrazení na e-shopu) a Smazat. Po změně adresy vedou staré odkazy na novou.",
                 "Ikonou produktů u kategorie zobrazíte produkty v kategorii."
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Neaktivní kategorie a podkategorie neaktivní kategorie se v e-shopu nezobrazí. Název musí být jedinečný a nesmí být prázdný."
+              "content": "Neaktivní kategorie a podkategorie neaktivní kategorie se v e-shopu nezobrazí. S nimi zmizí i zboží, které nemá jinou aktivní kategorii, a nejde koupit - před vypnutím systém řekne kolik. Název smí být na jedné úrovni jen jednou. Popis zákazník uvidí nad zbožím vybrané kategorie. Obrázek se ukáže na dlaždici kategorie nad zbožím; dlaždice se objeví, jakmile má obrázek aspoň jedna kategorie dané úrovně. Systém ho zmenší a odstraní z něj údaje o místě a telefonu. Adresa se objeví v odkazu na kategorii; nevyplněnou systém vytvoří z názvu."
+            },
+            {
+              "type": "text",
+              "content": "Název a popis kategorie přeložíte dole v jejím formuláři."
             }
           ]
         },
@@ -531,12 +1601,12 @@
               "items": [
                 "Otevřete produkty kategorie. Uvidíte seznam s názvem, SKU a stavem (Aktivní / Neaktivní) a počtem produktů; pole Hledat produkt… seznam zúží.",
                 "Přidat produkt otevře hledání produktů, které v kategorii ještě nejsou; tlačítkem Přidat produkt zařadíte.",
-                "Ikonou Odebrat z kategorie (po potvrzení) produkt z kategorie vyřadíte - produkt sám se nesmaže."
+                "Ikonou Odebrat z kategorie (po potvrzení) produkt z kategorie vyřadíte - produkt sám se nesmaže. Bez poslední kategorie se ale vypne; systém na to upozorní."
               ]
             },
             {
               "type": "text",
-              "content": "Produkt může být ve více kategoriích; hlavní kategorii nastavíte u produktu (stránka Produkty)."
+              "content": "Produkt může být ve více kategoriích; přidáním do další se hlavní kategorie nemění, nastavíte ji u produktu (stránka Produkty)."
             }
           ]
         },
@@ -549,7 +1619,7 @@
               "ordered": false,
               "items": [
                 "Kategorii s podkategoriemi smazat nejde - smažte nejdřív podkategorie.",
-                "Kategorii s přiřazenými produkty smazat nejde - produkty nejdřív přesuňte nebo smažte.",
+                "Kategorii s přiřazenými produkty smazat nejde - produkty nejdřív přesuňte nebo smažte. Jsou-li její produkty jen v koši, systém na to upozorní: po obnovení budou bez kategorie a vypnuté.",
                 "Smazání je po potvrzení trvalé."
               ]
             }
@@ -591,12 +1661,17 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Na této stránce vyřizujete objednávky zákazníků: kontrolujete obsah, měníte stav objednávky a platby, upravujete položky a adresu, zakládáte objednávky ručně a upravujete potvrzovací e-mail, který zákazník dostane po objednání."
+              "content": "Na této stránce vyřizujete objednávky zákazníků: kontrolujete obsah, posouváte objednávku od přijetí po doručení, vracíte peníze, upravujete položky a adresu, zakládáte objednávky ručně a upravujete e-maily, které zákazník dostává."
             },
             {
               "type": "alert",
               "variant": "info",
               "content": "Objednávky k vyřízení se ukazují v kalendáři v panelu Čeká na vyřízení a na nástěnce e-shopu."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Rady ke konkrétním situacím (převod nepřišel, špatná adresa, nepřevzatý balík…) jsou v kapitole [Každodenní práce a časté situace](kb:shop-work#orders)."
             }
           ]
         },
@@ -608,7 +1683,7 @@
               "steps": [
                 {
                   "label": "Košík a pokladna",
-                  "text": "Zákazník v e-shopu vloží zboží do košíku a v pokladně vyplní kontakt, doručovací adresu se zemí, způsob dopravy (jen dopravy, které do zvolené země doručují) a platby a případně slevový kupón a poznámku k objednávce. Při nákupu na firmu zaškrtne Nakupuji na firmu a vyplní název firmy a IČO (povinné) a DIČ.",
+                  "text": "Zákazník v e-shopu vloží zboží do košíku a v pokladně vyplní kontakt, zemi, způsob dopravy (jen dopravy, které do zvolené země doručují), doručovací adresu (u osobního odběru ji nevyplňuje, jen firma pro doklad) a platbu a případně slevový kupón a poznámku k objednávce. Při nákupu na firmu zaškrtne Nakupuji na firmu a vyplní název firmy a IČO (povinné) a DIČ. Když má mít doklad jinou adresu, zaškrtne Fakturační adresa je jiná než doručovací a vyplní ji. Její země určuje i tvar IČO.",
                   "active": true
                 },
                 {
@@ -628,7 +1703,7 @@
                 },
                 {
                   "label": "Potvrzení",
-                  "text": "Zákazník dostane potvrzovací e-mail v jazyce e-shopu, ve kterém objednával ([kapitola 07](#email)).",
+                  "text": "Zákazník dostane potvrzovací e-mail v jazyce e-shopu, ve kterém objednával ([kapitola 09](#email)).",
                   "active": false
                 }
               ]
@@ -636,7 +1711,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Platba kartou přes platební bránu zatím není napojená. Platbu převodem kontrolujte na bankovním účtu a stav platby měňte ručně ([kapitola 04](#chapter-04))."
+              "content": "Objednat jde, jen když jsou zveřejněné obchodní podmínky a zásady ochrany osobních údajů ([Core → Právní dokumenty](/admin/core/edit-legal)). Bez nich pokladna objednávky nepřijímá a menu ukazuje upozornění. Zaplacení kartou zapíše systém sám podle potvrzení platební brány a objednávku rovnou potvrdí. Platbu převodem kontrolujte na bankovním účtu a stav platby měňte ručně ([kapitola 04](#chapter-04))."
             }
           ]
         },
@@ -652,7 +1727,7 @@
                 },
                 {
                   "title": "K vyřízení",
-                  "text": "Jen objednávky ve stavech Přijata, Potvrzena, Zpracovávána a Odeslána."
+                  "text": "Jen objednávky ve stavech Přijata, Potvrzena a Zpracovávána - stejné, jaké počítá nástěnka a kalendář."
                 },
                 {
                   "title": "Koš",
@@ -662,7 +1737,36 @@
             },
             {
               "type": "text",
-              "content": "Sloupce: ID, Číslo objednávky, Zákazník, Stav, Platba, Celkem, Vytvořeno. Filtry objednávek (podmínky Pole · Operátor · Hodnota): stav a stav platby (např. Stav = Vyřízeno nebo Zrušeno), celkem (= > ≥ < ≤), den vytvoření a zaplacení, číslo objednávky, e-mail zákazníka, ID; hledání ve všech sloupcích."
+              "content": "Sloupce: ID, Číslo objednávky, Zákazník, Stav, Platba, Doprava, Celkem, Vytvořeno. Filtry objednávek (podmínky Pole · Operátor · Hodnota): stav a stav platby (např. Stav = Doručena nebo Zrušeno), celkem (= > ≥ < ≤), způsob dopravy a platby, den vytvoření a zaplacení, číslo objednávky, e-mail zákazníka, ID. Hledání najde objednávku podle čísla, jména, e-mailu, telefonu, adresy, čísla zásilky i názvu zboží; na pořadí slov nezáleží."
+            },
+            {
+              "type": "text",
+              "content": "Další přehledy otevřou upozornění v menu a na nástěnce:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Potvrzené objednávky bez platby",
+                  "text": "Přijali jste je, ale peníze ve lhůtě nepřišly."
+                },
+                {
+                  "title": "Odeslané objednávky bez peněz",
+                  "text": "Zboží odešlo, peníze nemáte zapsané."
+                },
+                {
+                  "title": "Zaplacené objednávky, u kterých zbývá vyrovnat peníze",
+                  "text": "Doplatek, rozdíl k vrácení, nebo zrušená a vrácená objednávka, za kterou peníze ještě neodešly."
+                },
+                {
+                  "title": "Online platby k vyřešení",
+                  "text": "Platby kartou, které systém neumí přiřadit, a spory u banky."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Značka Odstoupeno říká, že zákazník od smlouvy odstoupil. Export, grafy a koš jsou v nabídce Akce a fungují [jako v ostatních tabulkách](kb:introductions)."
             }
           ]
         },
@@ -678,15 +1782,23 @@
                 },
                 {
                   "title": "Platba & doprava",
-                  "text": "Způsob platby a dopravy, cena dopravy, kdy byla zaplacena, odeslána a doručena."
+                  "text": "Způsob platby a dopravy, cena dopravy, číslo zásilky s odkazem na sledování, kdy byla zaplacena, odeslána a doručena."
+                },
+                {
+                  "title": "Online platba",
+                  "text": "Jen u platby kartou: Čeká na zaplacení, Ověřuje banka, Zaplaceno, Nedokončeno nebo Nezdařilo se, odkaz Otevřít ve Stripe, vrácené peníze a u zkušebních klíčů poznámka, že nejde o skutečné peníze. Platbu je nutné vyřešit znamená, že objednávka už byla zrušená nebo zaplacená, nesedí částka, nebo zákazník platbu reklamuje u banky; text pod tím řekne, co udělat."
+                },
+                {
+                  "title": "Zásilky",
+                  "text": "Jen u objednávky odeslané po částech: kdy která zásilka odešla, co v ní je a její číslo. Tlačítkem Upravit číslo změníte nebo zásilku zapsanou omylem odeberete (Zásilka neodešla)."
                 },
                 {
                   "title": "Adresa doručení",
-                  "text": "Kam se zboží posílá."
+                  "text": "Kam se zboží posílá. Fakturační adresa je pod ní, jen když je jiná."
                 },
                 {
                   "title": "Metadata",
-                  "text": "Číslo objednávky, kdy vznikla a byla naposledy upravena, souhlas s obchodními podmínkami (kdy zákazník souhlasil a se kterým zněním podmínek - datum jejich poslední změny; otisk textu po najetí myší), použitý kupón a poznámka."
+                  "text": "Číslo objednávky, kdy vznikla a byla naposledy upravena, souhlas s obchodními podmínkami (kdy zákazník souhlasil a se kterým zněním podmínek - datum jejich poslední změny; otisk textu po najetí myší), použitý kupón, vzkaz zákazníka z pokladny, důvod zrušení nebo údaj Zrušil zákazník, odeslaná připomínka platby a interní poznámka (tu zákazník nikdy neuvidí)."
                 },
                 {
                   "title": "Položky objednávky",
@@ -697,6 +1809,10 @@
             {
               "type": "text",
               "content": "Zrušená objednávka má v detailu pruh „Tato objednávka byla zrušena“, vrácená „Zboží z této objednávky bylo vráceno“."
+            },
+            {
+              "type": "text",
+              "content": "V detailu jsou i reklamace a odstoupení k objednávce, tlačítko Zapsat reklamaci (u odeslané a doručené objednávky), Balicí list a Přijmout vratku."
             }
           ]
         },
@@ -704,6 +1820,10 @@
           "key": "chapter-04",
           "heading": "04. Stavy objednávky a platby",
           "blocks": [
+            {
+              "type": "text",
+              "content": "Objednávka prochází těmito stavy:"
+            },
             {
               "type": "flow",
               "steps": [
@@ -739,40 +1859,167 @@
               "cards": [
                 {
                   "title": "Zrušeno",
-                  "text": "Objednávka se nerealizuje - kusy se vrátí na sklad."
+                  "text": "Objednávka se nerealizuje. Kusy, které ještě neodešly, se vrátí na sklad a uvolní se použití kupónu."
                 },
                 {
                   "title": "Vráceno",
-                  "text": "Zákazník zboží vrátil - kusy se vrátí na sklad."
+                  "text": "Zákazník zboží vrátil. Kusy na sklad vrátíte tlačítkem Přijmout vratku v okně objednávky: u každé položky zadáte, kolik jde zpět na sklad a kolik je poškozených. Vratku můžete přijmout i po částech."
                 },
                 {
                   "title": "Stav platby",
-                  "text": "Čeká se na platbu, Zaplacena, Platba selhala, Vráceny peníze, Dobírka, Nezaplaceno."
+                  "text": "Čeká se na platbu, Zaplacena, Platba selhala, Vráceny peníze, Dobírka, Nezaplaceno. U dobírky a hotovosti seznam ukazuje Zaplatí při převzetí."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Objednávku posouváte tlačítky v jejím přehledu (kliknutí na řádek), nabízejí se jen kroky, které teď dávají smysl. U každého kroku zvolíte, jestli zákazník dostane e-mail. Víc objednávek najednou označte v seznamu a v hromadných akcích zvolte Změnit stav. Objednávky, u kterých krok není možný, zůstanou beze změny a okno je vypíše. Zrušit objednávku a vrátit peníze jde jen po jedné."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zaplaceno",
+                  "text": "Peníze dorazily. Zapíše se datum zaplacení. E-mail podle volby."
+                },
+                {
+                  "title": "Potvrdit, Začít připravovat",
+                  "text": "Objednávku přijímáte a chystáte. Zákazníkovi se nic neposílá."
+                },
+                {
+                  "title": "Odesláno",
+                  "text": "Zadáte číslo zásilky. E-mail obsahuje číslo i odkaz na sledování, když má způsob dopravy vyplněnou Tracking URL. Když zákazník od smlouvy odstoupil, musíte odeslání výslovně potvrdit; hromadně se taková objednávka neodešle."
+                },
+                {
+                  "title": "Připraveno k vyzvednutí",
+                  "text": "Tak se u osobního odběru jmenuje krok Odesláno. Zákazník dostane e-mail, že si může přijít."
+                },
+                {
+                  "title": "Předáno zákazníkovi",
+                  "text": "Zákazník zboží převzal, od tohoto dne mu běží 14 dnů na odstoupení. U dobírky a hotovosti zaškrtnuté políčko Zákazník zaplatil při převzetí objednávku označí jako zaplacenou."
+                },
+                {
+                  "title": "Zrušit objednávku",
+                  "text": "Zadáte důvod, zákazník ho uvidí v e-mailu. Kusy, které neodešly, se vrátí na sklad."
+                },
+                {
+                  "title": "Peníze vráceny",
+                  "text": "U platby kartou vrátí peníze přímo na kartu zákazníka, celé nebo jen část, a zeptá se na vaše heslo. U převodu a hotovosti jen zapíše, že jste peníze poslali zpět sami."
+                },
+                {
+                  "title": "Doplatek přijat, Rozdíl vrácen",
+                  "text": "Po změně ceny zaplacené objednávky zapíše, že jsou peníze vyrovnané. U karty rozdíl vrátí rovnou na kartu."
+                },
+                {
+                  "title": "Peníze vyrovnány",
+                  "text": "U zrušené nebo vrácené objednávky, ze které si část peněz necháváte. Objednávka zmizí ze seznamu k vyrovnání."
                 }
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Ruční změna stavu zákazníkovi automaticky žádný e-mail neposílá. O odeslání nebo zrušení ho informujte sami. Výjimkou je automatické zrušení nezaplaceného bankovního převodu ([kapitola 08](#unpaid))."
+              "content": "Změna stavu ve formuláři Editace objednávky slouží jen k opravě omylu - zákazníkovi se nic nepošle. Data zaplacení, odeslání a doručení se vyplní nebo zruší podle stavu."
+            },
+            {
+              "type": "text",
+              "content": "Zaplacená nebo odeslaná objednávka se do koše přesune jen z detailu po potvrzení. Objednávka musí mít aspoň jednu položku; u odeslané jde z položky odebrat jen kusy, které se už vrátily."
+            }
+          ]
+        },
+        {
+          "key": "refund",
+          "heading": "05. Vrácení peněz",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Vracíte krokem Peníze vráceny v přehledu objednávky, u karty s vaším heslem a oprávněním shop-payments-refund.",
+                "Vracet můžete i po částech. Objednávka zůstane Zaplacena, dokud nevrátíte vše, a každé vrácení je v detailu i s tím, kdo ho udělal.",
+                "Zboží se tím na sklad nevrací, na to slouží Přijmout vratku.",
+                "Vrácení provedené přímo ve Stripe se do objednávky dopíše samo.",
+                "U převodu a hotovosti peníze pošlete sami, systém jen zapíše, že odešly."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Vrátíte-li část peněz a cenu objednávky snížíte až potom, započítá se vrácená částka do rozdílu. Byla-li vrácená za něco jiného (například reklamaci), odškrtněte to u ceny ve formuláři. Zrušená nebo vrácená objednávka, která zůstala zaplacená, je mezi objednávkami k vyrovnání, dokud peníze nevrátíte nebo nezvolíte krok Peníze vyrovnány."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Když zákazník platbu reklamuje u banky, ukáže to upozornění Online platby k vyřešení. Odpovídá se ve Stripe do termínu, který uvádí."
+            }
+          ]
+        },
+        {
+          "key": "packing",
+          "heading": "06. Vychystání, balicí listy a odeslání po částech",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Víc objednávek připravíte najednou:"
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "V seznamu označte objednávky a v hromadných akcích zvolte Vychystat.",
+                "Okno zaškrtne ty, které můžete zabalit. Nezaplacené a ty, od kterých zákazník odstoupil, nechá nezaškrtnuté a řekne proč. Totéž platí pro objednávky, které čekají na doplatek. Odešlete-li hromadně objednávku bez peněz, výsledek ji vypíše.",
+                "Tisk seznamu ukáže, kolik kusů čeho vzít z regálu a do kterých objednávek patří.",
+                "Balicí listy vytisknou pro každou objednávku jednu stránku do balíku, v jazyce objednávky a bez cen. Jeden list vytisknete i z detailu objednávky, u odeslané zásilky v okně Upravit."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Při odeslání můžete zboží zkontrolovat čtečkou kódů (EAN nebo SKU). Okno upozorní na zboží, které do zásilky nepatří, i na kus navíc. Jakmile kontrolu začnete, odešlete jen kompletní zásilku, nebo tlačítkem Poslat jen načtené její část. Kontrola není povinná."
+            },
+            {
+              "type": "text",
+              "content": "Když nemáte všechno zboží, odešlete objednávku po částech:"
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "V kroku Odesláno zaškrtněte Posílám jen část zboží a zadejte kusy.",
+                "Objednávka se v seznamu ukazuje jako Odeslána zčásti a zůstává mezi těmi k vyřízení. Zbytek odešlete dalším krokem Odesláno.",
+                "Každá zásilka má své číslo a svůj e-mail. Cena objednávky se nemění; u dobírky si částku na balíky rozdělte sami.",
+                "Zrušíte-li zbytek, na sklad se vrátí jen kusy, které neodešly. Peníze za ně vraťte zákazníkovi."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Zásilku zapsanou omylem odeberete v detailu objednávky: Zásilky, Upravit, Zásilka neodešla. Osobní odběr se po částech nevydává."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Objednávce odeslané po částech běží 14 dnů na odstoupení od smlouvy až od převzetí posledního kusu (§ 1829 odst. 2 občanského zákoníku). Doručeno proto nastavte, až zákazník převezme poslední zásilku."
             }
           ]
         },
         {
           "key": "edit",
-          "heading": "05. Úprava objednávky",
+          "heading": "07. Úprava objednávky",
           "blocks": [
             {
               "type": "flow",
               "steps": [
                 {
                   "label": "Upravit",
-                  "text": "Tlačítkem Upravit otevřete formulář Editace objednávky.",
+                  "text": "Klikněte na objednávku a v přehledu zvolte Editovat. Když objednávku mezitím změnil někdo jiný, uložení se odmítne, aby se jeho změna neztratila.",
                   "active": true
                 },
                 {
                   "label": "Měna",
                   "text": "Měnu objednávky zvolíte jen u nové (nabízí se zapnuté měny); ceny zboží, dopravy a kupónu se načtou v ní. Hotová objednávka měnu nemění.",
+                  "active": false
+                },
+                {
+                  "label": "Jazyk e-mailů",
+                  "text": "V tomto jazyce dostane zákazník všechny e-maily k objednávce. U nové objednávky systém použije jazyk jeho poslední objednávky, jinak češtinu; můžete zvolit jiný.",
                   "active": false
                 },
                 {
@@ -782,17 +2029,17 @@
                 },
                 {
                   "label": "Stavy objednávky",
-                  "text": "Stav objednávky a stav platby.",
+                  "text": "Stav objednávky a stav platby. Slouží k opravě omylu, zákazníkovi se nic nepošle. Na neobvyklou změnu se systém zeptá: návrat do dřívějšího stavu, otevření zrušené objednávky, zrušení odeslané, vrácení neodeslané, odeslání nezaplacené, změna zapsané platby, nová cena zaplacené objednávky a jiná adresa odeslané zásilky.",
                   "active": false
                 },
                 {
                   "label": "Adresa doručení",
-                  "text": "Ulice a číslo, město, PSČ, země.",
+                  "text": "Ulice a číslo, město, PSČ, země. Pod ní můžete zaškrtnout jinou fakturační adresu a vyplnit ji.",
                   "active": false
                 },
                 {
                   "label": "Položky objednávky",
-                  "text": "Produkt (u produktu s variantami jeho varianta), počet a cena za kus (s DPH) - cena a DPH se doplní z katalogu, cenu můžete změnit. Přidat položku přidá řádek, ikona koše položku odebere. Produkt uložené položky změnit nejde: odeberte ji a přidejte novou.",
+                  "text": "Zboží najdete podle názvu, varianty, SKU nebo EAN (u produktu s variantami vybíráte variantu), počet a cena za kus (s DPH) - cena a DPH se doplní z katalogu, cenu můžete změnit. Přidat položku přidá řádek, ikona koše položku odebere. Produkt uložené položky změnit nejde: odeberte ji a přidejte novou.",
                   "active": false
                 },
                 {
@@ -818,6 +2065,10 @@
               "items": [
                 "Kupón u existující objednávky už změnit nejde.",
                 "Dohodnutá cena platí: změna stavu, adresy nebo poznámky částky nezmění, i když doprava dnes stojí víc nebo kupón už neplatí. Po změně položek se sleva spočítá podle pravidla z doby objednávky; cena dopravy a poplatek se načtou znovu jen při volbě jiného způsobu dopravy nebo platby.",
+                "Změna ceny zaplacené objednávky: systém řekne, kolik má zákazník doplatit nebo kolik mu máte vrátit, a uloží ji až po potvrzení. V seznamu se pak ukazuje Čeká doplatek nebo Vrátit rozdíl. Po vyrovnání peněz použijte v přehledu objednávky Doplatek přijat nebo Rozdíl vrácen. U platby kartou se rozdíl vrátí rovnou na kartu. Zákazník na stránce své objednávky uvidí Zbývá doplatit a může rozdíl hned zaplatit (kartou, převodem i QR kódem). Při ukládání mu upravenou objednávku pošlete e-mailem; když se změnila cena, je to zaškrtnuté předem.",
+                "Zákazník může na stránce své objednávky (odkaz v e-mailu) objednávku sám zrušit, dokud je Přijata nebo Potvrzena. Zboží se vrátí na sklad, kupón půjde znovu použít a platba kartou se hned vrátí. Zaplacený převod vraťte sami: objednávka zůstane mezi zaplacenými, u kterých zbývá vyrovnat peníze. Jakmile zboží začnete chystat, použijte krok Začít připravovat, pak ji už zákazník sám nezruší.",
+                "U nezaplacené přijaté objednávky si zákazník na stejné stránce může zvolit jinou platbu, třeba převod místo karty. Cena se upraví o poplatek nové platby a lhůta pro zaplacení kartou běží znovu. Totéž platí pro potvrzenou objednávku, kterou jste ještě nezačali chystat. Změněnou objednávku s novými platebními údaji dostane e-mailem.",
+                "Nabízejí se jen zapnuté způsoby dopravy a platby, které jdou dohromady (stejně jako v pokladně). Starší objednávka si svůj způsob nechá, i když ho mezitím vypnete.",
                 "Celková částka = zboží - sleva + doprava + poplatek za platbu. Sleva nikdy není vyšší než cena zboží, na které platí. Částky ve formuláři počítá systém stejně jako při uložení, včetně DPH podle sazeb - doprava a poplatek se do sazeb rozdělí podle ceny zboží."
               ]
             }
@@ -825,21 +2076,21 @@
         },
         {
           "key": "create",
-          "heading": "06. Ruční založení objednávky",
+          "heading": "08. Ruční založení objednávky",
           "blocks": [
             {
               "type": "text",
-              "content": "Objednávku přijatou mimo e-shop (telefon, e-mail) založíte v nabídce Akce položkou Přidat záznam. Vyplníte stejný formulář jako při úpravě, můžete vybrat platný slevový kupón (systém ohlásí, když není aktivní, ještě nezačal, vypršel, je vyčerpaný nebo objednávka nedosahuje minimální hodnoty). Zboží se odečte ze skladu. Objednávka musí mít aspoň jednu položku a kompletní adresu."
+              "content": "Objednávku přijatou mimo e-shop (telefon, e-mail) založíte tlačítkem Přidat nad tabulkou. Vyplníte stejný formulář jako při úpravě, můžete vybrat platný slevový kupón (systém ohlásí, když není aktivní, ještě nezačal, vypršel, je vyčerpaný nebo objednávka nedosahuje minimální hodnoty). Zboží se odečte ze skladu. Objednávka musí mít aspoň jednu položku a kompletní adresu, u osobního odběru adresa být nemusí. Telefon systém uloží s předvolbou. Formulář nabízí jen dopravu do země objednávky a limity kupónu platí stejně jako v pokladně. Potvrzení e-mailem zákazník dostane, jen když ho dole zaškrtnete."
             }
           ]
         },
         {
           "key": "email",
-          "heading": "07. E-maily objednávky",
+          "heading": "09. E-maily objednávky",
           "blocks": [
             {
               "type": "text",
-              "content": "V nabídce Akce zvolte Editovat e-maily objednávky. Potvrzovací e-mail je potvrzením uzavřené smlouvy a zákazník ho dostane hned po objednávce. Rekapitulaci (zboží, ceny, doprava, platba, adresa) doplní systém sám. Ve stejném okně jsou i texty připomínky platby a zrušení nezaplacené objednávky ([kapitola 08](#unpaid))."
+              "content": "V nabídce Akce zvolte Editovat e-maily objednávky. Potvrzovací e-mail je potvrzením uzavřené smlouvy a zákazník ho dostane hned po objednávce. Rekapitulaci (zboží, ceny, doprava, platba, adresa) doplní systém sám. Ve stejném okně jsou texty e-mailů o průběhu (zaplaceno, odesláno, k vyzvednutí, zrušeno, peníze vráceny), připomínky platby a zrušení nezaplacené objednávky ([kapitola 10](#unpaid))."
             },
             {
               "type": "grid",
@@ -862,7 +2113,7 @@
                 },
                 {
                   "title": "Nezaplacený bankovní převod",
-                  "text": "Předmět a úvodní zpráva připomínky platby, popisek Uhradit do a předmět a úvodní zpráva zrušení objednávky. Do předmětu se doplní číslo objednávky. Tyto texty nejsou v živém náhledu."
+                  "text": "Předmět a úvodní zpráva připomínky platby, popisek Uhradit do a předmět a úvodní zpráva zrušení objednávky. Do předmětu se doplní číslo objednávky. Tyto texty nejsou v živém náhledu. Vedle nich jsou texty Změna objednávky: předmět, úvodní zpráva a popisek doplatku."
                 },
                 {
                   "title": "Poučení o odstoupení od smlouvy",
@@ -873,6 +2124,18 @@
                   "text": "Text odkazu na obchodní podmínky e-shopu."
                 },
                 {
+                  "title": "Průběh objednávky",
+                  "text": "Zaplaceno, Odesláno, Odeslána část, K vyzvednutí, Zrušeno obchodem a Peníze vráceny: předmět a úvodní zpráva každého e-mailu a tlačítko Sledovat zásilku. Pošlou se, když je u kroku necháte zaškrtnuté."
+                },
+                {
+                  "title": "Vzorový formulář a podmínky",
+                  "text": "Popisky vzorového formuláře pro odstoupení a nadpis úplného znění podmínek na konci potvrzení."
+                },
+                {
+                  "title": "Potvrzení o reklamaci",
+                  "text": "E-maily o přijetí a vyřízení reklamace a jejich popisky."
+                },
+                {
                   "title": "Závěrečná zpráva",
                   "text": "Poděkování a kontakt."
                 }
@@ -881,16 +2144,20 @@
             {
               "type": "text",
               "content": "Text se vyplňuje pro každý jazyk e-shopu; čeština je výchozí jazyk a musí být vyplněná celá (jinak texty nejde uložit), prázdné pole jiného jazyka použije český text - nevyplněná pole jsou oranžově označená, u každého jazyka je jejich počet a dokud něco chybí, svítí tečka u nabídky Akce i v menu - oranžová, šedá, když chybí jen vypnutému jazyku. Živý náhled ukazuje zjednodušený e-mail s ukázkovými daty. Uložení vyžaduje oprávnění upravit objednávky."
+            },
+            {
+              "type": "text",
+              "content": "Kdy se který e-mail posílá, shrnuje kapitola [E-maily, které zákazník dostane](kb:shop-buyer#emails)."
             }
           ]
         },
         {
           "key": "unpaid",
-          "heading": "08. Nezaplacené objednávky",
+          "heading": "10. Nezaplacené objednávky",
           "blocks": [
             {
               "type": "text",
-              "content": "Objednávky placené bankovním převodem, které jsou ve stavu Přijata a čekají na platbu, hlídá systém sám (každou hodinu)."
+              "content": "Nezaplacené objednávky ve stavu Přijata hlídá systém sám, každou hodinu. Bankovní převod:"
             },
             {
               "type": "flow",
@@ -909,21 +2176,81 @@
             },
             {
               "type": "text",
-              "content": "Lhůty nastavíte v nabídce Akce → Nezaplacené objednávky (celé dny 0-60, 0 = vypnuto, připomínka musí přijít dřív než zrušení). Objednávky, které jste potvrdili, označili jako zaplacené nebo zrušili, systém nemění - zaplacenou objednávku proto včas označte. Objednávky vytvořené před zavedením této funkce se nepřipomínají ani neruší. Odeslání připomínky je vidět v detailu objednávky, každý krok je v Logu e-shopu."
+              "content": "Platba kartou online, která nepřišla nebo se nezdařila, se zruší už po zadaném počtu hodin (výchozí 24), bez připomínky - jinak by nedokončené nákupy držely zboží. Než systém objednávku zruší, zavře její platební stránku; kdo stihl zaplatit na poslední chvíli, má objednávku zaplacenou. Dobírka a hotovost při odběru se samy neruší."
+            },
+            {
+              "type": "text",
+              "content": "Lhůty nastavíte v nabídce Akce → Nezaplacené objednávky:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Připomenout platbu po (dnech)",
+                  "text": "0 až 60 dnů od objednávky, 0 = vypnuto. Připomínka musí přijít dřív než zrušení."
+                },
+                {
+                  "title": "Zrušit objednávku po (dnech)",
+                  "text": "0 až 60 dnů od objednávky, 0 = vypnuto."
+                },
+                {
+                  "title": "Zrušit nezaplacenou online platbu po (hodinách)",
+                  "text": "0 až 168 hodin, 0 = vypnuto."
+                },
+                {
+                  "title": "Upozornit na odeslanou dobírku bez peněz po (dnech)",
+                  "text": "Výchozí 14 dnů od odeslání, platí i pro hotovost. 0 = neupozorňovat."
+                },
+                {
+                  "title": "Upozornit na jinou odeslanou objednávku bez peněz po (dnech)",
+                  "text": "Výchozí 7 dnů od odeslání. 0 = neupozorňovat."
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Objednávky, které jste potvrdili, označili jako zaplacené nebo zrušili, systém nemění. Zaplacený převod proto včas označte krokem Zaplaceno.",
+                "Na potvrzené objednávky, za které peníze ve lhůtě nepřišly, a na odeslané bez peněz jen upozorní v menu a na nástěnce.",
+                "Změní-li zákazník platbu, běží lhůty znovu ode dne změny.",
+                "Objednávky vytvořené před zavedením této funkce se nepřipomínají ani neruší.",
+                "Odeslání připomínky je vidět v detailu objednávky, každý krok je v Logu e-shopu.",
+                "Máte-li v Nastavení prodeje e-mail pro nové objednávky, přijde vám na něj i zpráva o automaticky zrušené objednávce."
+              ]
             }
           ]
         },
         {
-          "heading": "09. Mazání a koš",
+          "heading": "11. Stránka objednávky pro zákazníka",
           "blocks": [
             {
               "type": "text",
-              "content": "Smazat přesune objednávku do koše; kusy zůstanou odečtené, aby ji šlo obnovit. Trvalé smazání vrátí na sklad jen kusy objednávky, která ještě neodešla (stavy Přijata, Potvrzena, Zpracovávána) - u odeslané a doručené objednávky je zboží pryč. Objednávky jsou účetní doklady - mazejte jen omylem vytvořené. Objednávky se automaticky nemažou ani retencí."
+              "content": "Hned po objednání se zákazníkovi otevře stránka jeho objednávky a vede na ni i tlačítko v každém e-mailu. Vidí na ní stav, číslo zásilky s odkazem na sledování (u objednávky odeslané po částech všechny zásilky s obsahem), zboží a ceny, doručení a u nezaplaceného převodu platební údaje s tlačítkem Kopírovat. U nezaplacené platby kartou má tlačítko Zaplatit kartou, takže nepodařenou platbu zopakuje bez nové objednávky. Odsud může také odstoupit od smlouvy. Nepotřebuje účet ani heslo a stránka funguje i při údržbě e-shopu."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Potvrzovací e-mail obsahuje celé znění obchodních podmínek, se kterými zákazník souhlasil, a vzorový formulář pro odstoupení podle nařízení vlády č. 29/2023 Sb. Zákazníkovi tak zůstanou, i když podmínky na webu později změníte. Firmy (nákup na IČO) dostanou jen podmínky, právo spotřebitele na odstoupení nemají. Zkontrolujte, že podmínky popisují odstoupení u zboží: kdo platí vrácení, kam ho poslat a výjimky."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Stránku otevře jen úplný odkaz z e-mailu (tajný klíč je za znakem #). Odkaz platí 24 měsíců od objednávky a přestane platit smazáním objednávky nebo anonymizací zákazníka. Interní poznámka se na stránce nikdy neukáže. Texty stránky upravíte v Textech e-shopu, sekce Stránka objednávky. Nedokončenou objednávku anonymizovaného zákazníka stránka ukazuje, dokud ji nevyřídíte."
             }
           ]
         },
         {
-          "heading": "10. Kdo smí co",
+          "heading": "12. Mazání a koš",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Smazat přesune objednávku do koše. Když ještě neodešla (stavy Přijata, Potvrzena, Zpracovávána), její kusy se vrátí na sklad; obnovení je opět odečte. U odeslané a doručené objednávky je zboží pryč. Objednávky jsou účetní doklady - mazejte jen omylem vytvořené. Zaplacenou nebo odeslanou objednávku nejde trvale smazat, zůstane v koši. Objednávky se automaticky nemažou ani retencí."
+            }
+          ]
+        },
+        {
+          "heading": "13. Kdo smí co",
           "blocks": [
             {
               "type": "grid",
@@ -941,21 +2268,29 @@
                   "text": "shop-orders-update"
                 },
                 {
+                  "title": "Vrácení peněz z platby kartou",
+                  "text": "shop-payments-refund"
+                },
+                {
                   "title": "Smazání a obnova",
                   "text": "shop-orders-delete"
+                },
+                {
+                  "title": "Trvalé smazání",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
           ]
         },
         {
-          "heading": "11. V kalendáři",
+          "heading": "14. V kalendáři",
           "blocks": [
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "Čeká na vyřízení: Objednávky e-shopu k vyřízení - objednávky ve stavu čeká, potvrzená nebo zpracovává se. Kliknutím otevřete seznam objednávek vyfiltrovaný jen na ně."
+                "Čeká na vyřízení: Objednávky e-shopu k vyřízení - objednávky ve stavu Přijata, Potvrzena nebo Zpracovávána. Kliknutím otevřete seznam objednávek vyfiltrovaný jen na ně."
               ]
             }
           ]
@@ -1015,6 +2350,10 @@
               "type": "alert",
               "variant": "info",
               "content": "Objednávka nalezena = Ne znamená, že číslo a e-mail k žádné objednávce nepatří - zákazník se mohl přepsat nebo použít jiný e-mail. Odstoupení je i tak platné: objednávku dohledejte nebo se zákazníkovi ozvěte. E-shop mu to sám neřekne, aby nikdo nezjistil, kdo co koupil."
+            },
+            {
+              "type": "text",
+              "content": "V detailu najdete i Čeho se týká (Celá objednávka, nebo zboží, které zákazník vypsal), Vyřízeno dne a u nenalezené objednávky nabídku Možná jde o objednávku."
             }
           ]
         },
@@ -1028,13 +2367,17 @@
               "items": [
                 "Kliknutím na řádek otevřete odstoupení. Zkontrolujte, že na něj má zákazník právo (spotřebitel, lhůta 14 dnů od převzetí, výjimky jako zboží na míru).",
                 "Přijměte zboží a vraťte peníze stejným způsobem, jakým zákazník zaplatil, včetně ceny nejlevnější nabízené dopravy.",
-                "V objednávce nastavte stav Vráceno (kusy se vrátí na sklad) a platbu Vráceny peníze. Samo se to nestane - zboží musíte nejdřív zkontrolovat.",
+                "V objednávce použijte Přijmout vratku: zadejte, kolik kusů jde zpět na sklad a kolik je poškozených, a nechte nastavit stav Vráceno. Potom použijte krok Peníze vráceny: u platby kartou peníze rovnou pošle, u převodu a hotovosti zapíše, že jste je poslali.",
                 "Tady přepněte stav na Vyřízeno a do interní poznámky napište, jak jste ho vyřídili. Zákazník poznámku nevidí."
               ]
             },
             {
               "type": "text",
-              "content": "Co zákazník poslal, změnit nejde - je to doklad pro obě strany. Na odstoupení vás upozorní i formulář objednávky. Objednávce s odstoupením systém neposílá připomínku platby a sám ji nezruší."
+              "content": "Co zákazník poslal, změnit nejde - je to doklad pro obě strany. Na odstoupení vás upozorní i formulář objednávky. Objednávce s odstoupením systém neposílá připomínku platby a sám ji nezruší. Spletl-li se zákazník v čísle objednávky, doplňte správné do pole Patří k objednávce; systém v detailu nabídne objednávky se stejným e-mailem nebo podobným číslem."
+            },
+            {
+              "type": "text",
+              "content": "Označíte-li jako vyřízené odstoupení od zaplacené objednávky, ze které jste nic nevrátili, systém se nejdřív zeptá."
             }
           ]
         },
@@ -1043,7 +2386,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Vyřízená odstoupení se smažou sama 3 roky po vyřízení (Core → Uchovávání údajů, dobu můžete změnit), nevyřízená zůstanou. Při anonymizaci zákazníka se smažou vyřízená odstoupení jeho objednávek."
+              "content": "Vyřízená odstoupení se smažou sama 3 roky po vyřízení (dobu změníte v [Právních dokumentech](kb:edit-legal#tab-retention), záložka Retence dat), nevyřízená zůstanou. Při anonymizaci zákazníka se smažou vyřízená odstoupení jeho objednávek."
             }
           ]
         },
@@ -1072,7 +2415,504 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Čeká na vyřízení: Odstoupení od smlouvy k vyřízení. Kliknutím otevřete seznam jen s nimi."
+                "Čeká na vyřízení: Odstoupení od smlouvy k vyřízení. Kliknutím otevřete seznam jen s nimi.",
+                "Poslední den pro vrácení peněz u každého nevyřízeného odstoupení. Čtyři dny předem se objeví i upozornění v menu."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-complaints": {
+      "navLabel": "Reklamace",
+      "header": "Reklamace",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Evidence reklamací vadného zboží: co zákazník požaduje, dokdy ji musíte vyřídit a jak dopadla."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Reklamaci spotřebitele musíte vyřídit a informovat ho nejpozději do 30 dnů od uplatnění, pokud se nedohodnete na delší lhůtě (§ 19 zákona o ochraně spotřebitele). Když lhůtu nestihnete, může od smlouvy odstoupit nebo chtít přiměřenou slevu."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "01. Nová reklamace",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Klikněte na Přidat a zadejte číslo objednávky. Zákazník a zboží se doplní. Stejné okno otevře tlačítko Zapsat reklamaci v detailu odeslané nebo doručené objednávky.",
+                "Když objednávka v e-shopu není, napište zboží a zákazníka ručně.",
+                "Popište vadu, vyberte, co zákazník požaduje, a den, kdy reklamaci uplatnil. Lhůta se spočítá sama. Každé zboží zapište zvlášť, může dopadnout jinak.",
+                "Zákazník musí dostat písemné potvrzení o přijetí. Pošle se e-mailem, když to necháte zaškrtnuté, nebo ho vytiskněte tlačítkem Tisk potvrzení."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "02. Vyřízení",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Oprava",
+                  "text": "Vyplňte, kolik dní trvala. Zákon ji chce v potvrzení."
+                },
+                {
+                  "title": "Výměna zboží",
+                  "text": "Vyměněné kusy se mohou rovnou odečíst ze skladu. Pohyb má důvod Poškozeno a číslo reklamace."
+                },
+                {
+                  "title": "Sleva z ceny, vrácení peněz",
+                  "text": "Peníze pošlete z objednávky krokem Peníze vráceny, u slevy zadejte jen část. Dokud z objednávky nic neodejde, okno reklamace na to upozorní."
+                },
+                {
+                  "title": "Zamítnutí",
+                  "text": "Důvod je povinný, zákazník ho dostane písemně."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Vyřízenou reklamaci už nejde změnit. Zákazník dostane potvrzení o vyřízení e-mailem nebo vytištěné. Texty e-mailů upravíte v Objednávkách e-shopu, Akce, Editovat e-maily objednávky."
+            }
+          ]
+        },
+        {
+          "heading": "03. Hlídání lhůty",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "V seznamu vidíte číslo reklamace, zboží, zákazníka, den uplatnění, Vyřídit do a stav: K vyřízení, Lhůta končí, Po lhůtě nebo Vyřízena. Kolik dnů zbývá, ukáže detail."
+            },
+            {
+              "type": "list",
+              "items": [
+                "Stav Lhůta končí znamená, že zbývá 7 dnů nebo méně, Po lhůtě, že je pozdě.",
+                "Upozornění v menu ukáže reklamace, kterým lhůta končí, kalendář jejich poslední den."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Vyřízené reklamace se smažou po 3 letech (dobu změníte v [Právních dokumentech](kb:edit-legal#tab-retention), záložka Retence dat). Nevyřízená se nesmaže nikdy."
+            }
+          ]
+        },
+        {
+          "heading": "04. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení a tisk",
+                  "text": "shop-orders-view"
+                },
+                {
+                  "title": "Zápis, úprava a vyřízení",
+                  "text": "shop-orders-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-stock": {
+      "navLabel": "Stav skladu",
+      "header": "Stav skladu",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Tady vidíte, kolik kusů čeho máte: každý produkt bez variant a každá varianta je jeden řádek. Přijímáte tu zboží od dodavatele, opravujete počty a odepisujete poškozené nebo chybějící kusy."
+            }
+          ]
+        },
+        {
+          "heading": "01. Co čísla znamenají",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "K prodeji",
+                  "text": "Kusy, které si zákazníci ještě mohou objednat. Objednávka je odečte hned."
+                },
+                {
+                  "title": "V objednávkách",
+                  "text": "Kusy objednávek, které ještě neodešly (Přijata, Potvrzena, Zpracovávána)."
+                },
+                {
+                  "title": "Ve skladu",
+                  "text": "Součet obou čísel - tolik kusů má opravdu ležet v regálu. Toto číslo porovnávejte při přepočítání."
+                },
+                {
+                  "title": "Na cestě",
+                  "text": "Kusy objednané u dodavatele, které ještě nedorazily (stránka Objednávky u dodavatelů). Do prodeje se nepočítají."
+                },
+                {
+                  "title": "Stav",
+                  "text": "Vyprodáno, Doplnit (počet klesl na limit upozornění), Dostatek, nebo Neprodává se (produkt není aktivní)."
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Limit upozornění nastavíte u produktu; varianta může mít vlastní. Varianta bez vlastního limitu se hlásí, až když je vyprodaná. Jen zboží k doplnění zobrazíte ve filtru volbou Pouze k doplnění."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "02. Příjem zboží",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "V nabídce Akce zvolte Přijmout zboží.",
+                "Přidejte řádky: produkt nebo variantu, počet kusů a případně nákupní cenu za kus v eurech bez DPH.",
+                "Vyplňte číslo dokladu (například dodacího listu) a poznámku - podle nich příjem později najdete.",
+                "Uložte tlačítkem Přijmout na sklad. Uloží se všechny položky, nebo žádná."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Volba Uložit nákupní ceny i k produktům přepíše nákupní cenu produktu cenou z příjmu. Varianta s vlastními cenami dostane cenu sama, ostatní varianty ji mají společnou s produktem. Bez oprávnění vidět nákupní ceny pole pro cenu ve formuláři není."
+            },
+            {
+              "type": "text",
+              "content": "Se čtečkou kódů klikněte do pole Čtečka kódů a načítejte kusy: každé načtení přidá 1 kus, nové zboží založí nový řádek. Funguje EAN i SKU. Čtečka, která se chová jako klávesnice a na konci posílá Enter, nepotřebuje žádné nastavení, ani na české klávesnici."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "03. Oprava a odpis",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Klikněte na řádek. Okno ukáže čísla a posledních 20 pohybů.",
+                "Zvolte důvod: Oprava (počet neseděl, kladné číslo přidá, záporné odebere), Poškozeno, nebo Chybí.",
+                "Zadejte počet kusů a poznámku - je povinná, aby bylo i za rok jasné proč.",
+                "Pod poli hned vidíte, kolik kusů bude po uložení."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Odebrat jde jen kusy K prodeji. Kusy v objednávkách patří zákazníkům - když je opravdu nemáte, upravte nebo zrušte nejdřív objednávku."
+            }
+          ]
+        },
+        {
+          "heading": "04. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "shop-stock-view"
+                },
+                {
+                  "title": "Příjem, oprava a odpis",
+                  "text": "shop-stock-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-stock-movements": {
+      "navLabel": "Skladové pohyby",
+      "header": "Skladové pohyby",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Kniha všech změn skladu: kdy, čeho a o kolik kusů, z jakého důvodu, kolik jich pak bylo k prodeji a kdo pohyb zapsal."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Pohyby nejde upravit ani smazat. Chybu opravíte novým pohybem ve Stavu skladu."
+            }
+          ]
+        },
+        {
+          "heading": "01. Důvody pohybů",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Počáteční stav",
+                  "text": "Kusy při zavedení skladových pohybů a kusy nového produktu nebo varianty."
+                },
+                {
+                  "title": "Příjem",
+                  "text": "Zboží přijaté od dodavatele."
+                },
+                {
+                  "title": "Oprava",
+                  "text": "Ruční oprava počtu, i změna počtu ve formuláři produktu."
+                },
+                {
+                  "title": "Poškozeno a Chybí",
+                  "text": "Odepsané kusy."
+                },
+                {
+                  "title": "Objednávka",
+                  "text": "Kusy odečtené objednávkou."
+                },
+                {
+                  "title": "Uvolněno",
+                  "text": "Kusy zrušené nebo zmenšené objednávky, která ještě neodešla."
+                },
+                {
+                  "title": "Vráceno",
+                  "text": "Kusy vrácené zákazníkem (Přijmout vratku v objednávce); poškozené z nich se hned odepíšou."
+                },
+                {
+                  "title": "Inventura",
+                  "text": "Rozdíl zjištěný inventurou, v dokladu je její název."
+                },
+                {
+                  "title": "Převod na varianty",
+                  "text": "Produkt dostal první variantu - od té chvíle mají kusy jen varianty."
+                },
+                {
+                  "title": "Smazaná a Obnovená varianta",
+                  "text": "Smazáním varianty se její kusy odečtou, obnovením se vrátí."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Hledání a detail",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Hledat můžete podle názvu, kódu, čísla objednávky, dokladu i poznámky, filtrovat navíc podle důvodu, počtu kusů a dne. Kliknutím na řádek otevřete detail s nákupní cenou a celou poznámkou. Seznam vyexportujete v nabídce Akce."
+            }
+          ]
+        },
+        {
+          "heading": "03. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "shop-stock-view"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-purchase-orders": {
+      "navLabel": "Objednávky u dodavatelů",
+      "header": "Objednávky u dodavatelů",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Co doobjednat, co je na cestě a co už dorazilo."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "E-shop objednávku dodavateli sám neposílá. Vytiskněte ji nebo uložte do PDF tlačítkem Tisk a pošlete ji, jak jste zvyklí."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "01. Nová objednávka",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Klikněte na Přidat a vyberte dodavatele.",
+                "Předvyplní se zboží tohoto dodavatele, kterého je k prodeji a na cestě dohromady tolik jako limit upozornění nebo méně. Navrhne se počet do dvojnásobku limitu, nejméně tolik, kolik dodavatel prodává. U variant rozhoduje limit varianty.",
+                "Položky upravte, přidejte nebo odeberte. Nabízí se zboží dodavatele a zboží bez dodavatele.",
+                "Uložit koncept objednávku jen odloží. Uložit jako objednané ji označí za odeslanou, zboží se už potom nemění a počítá se jako na cestě."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Dodavatele, jeho kód zboží, nejmenší odběr a dodací lhůtu vyplníte u produktu. Podle dodací lhůty se navrhne den, kdy má zboží dorazit."
+            }
+          ]
+        },
+        {
+          "heading": "02. Příjem zboží",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Otevřete objednávku a klikněte na Přijmout zboží.",
+                "Zapište, kolik kusů dorazilo, případně novou nákupní cenu a číslo dodacího listu. Když dorazí víc kusů, než jste objednali, systém se zeptá, jestli počet sedí.",
+                "Kusy se připíšou do skladu a pohyb nese číslo objednávky. Když ještě něco chybí, objednávka zůstane ve stavu Část dorazila."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Když zbytek nedorazí, klikněte na Zbytek nedorazí. Objednávka, ze které už něco přišlo, se ukončí jako přijatá, jinak se zruší."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Když zboží nedorazí do očekávaného dne, objeví se upozornění v menu. Nový termín zapíšete v okně objednávky."
+            },
+            {
+              "type": "text",
+              "content": "Stavy objednávky: Koncept (ještě neodeslaná, jde smazat), Objednáno, Část dorazila, Přijato a Zrušeno. Sloupec Dorazilo ukazuje, kolik kusů už přišlo."
+            }
+          ]
+        },
+        {
+          "heading": "03. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení a tisk",
+                  "text": "shop-purchases-view"
+                },
+                {
+                  "title": "Objednání, úprava a ukončení",
+                  "text": "shop-purchases-update"
+                },
+                {
+                  "title": "Příjem na sklad",
+                  "text": "shop-stock-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-stocktakes": {
+      "navLabel": "Inventury",
+      "header": "Inventury",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Inventura porovná, kolik kusů ve skladu opravdu leží, s tím, co eviduje e-shop, a rozdíly zapíše do skladu."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Během inventury se může dál prodávat a odesílat. Vaše číslo se porovná se stavem skladu v okamžiku, kdy ho zapíšete."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "01. Zahájení",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Klikněte na Přidat, pojmenujte inventuru a vyberte zboží: vše, jednu kategorii nebo jednoho dodavatele.",
+                "Zboží, které se neprodává, se počítá, jen když to zaškrtnete.",
+                "Najednou může probíhat jen jedna inventura."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "02. Počítání",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Spočítejte kusy v regálu i ty připravené k odeslání - patří do skladu, dokud neodejdou.",
+                "Zapište počet. Uloží se hned, Enter přejde na další položku. Kolik kusů mělo být, uvidíte až po zapsání.",
+                "Tisk připraví zobrazené položky na papír: během počítání s prázdným sloupcem, po uzavření s rozdíly a místem na podpis.",
+                "Přerušit můžete kdykoli, čísla zůstanou uložená. Počítat může i víc lidí najednou, každý jinou část.",
+                "Pole Zobrazit ukáže jen nespočítané položky, nebo jen rozdíly. Rozdíly přepočítejte ještě jednou."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Se čtečkou kódů klikněte do pole Čtečka kódů a načítejte kusy v regálu. Každé načtení přidá 1 kus a hned se uloží. Zboží, které má v regálu 0 kusů, zapište ručně."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Dokud inventura probíhá, neopravujte spočítané položky ručně ve Stavu skladu - rozdíl by se zapsal dvakrát."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "03. Uzavření",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Uzavřít inventuru zapíše rozdíly do Skladových pohybů s důvodem Inventura a s jejím názvem. Nespočítané položky zůstanou beze změny; opravdu chybějící zboží proto zapište jako 0. Uzavřenou inventuru nejde upravit."
+            },
+            {
+              "type": "text",
+              "content": "Když u některé položky chybí víc kusů, než kolik jich je k prodeji, inventura se neuzavře a okno takové zboží vypíše. Chybějící kusy patří k objednávkám, které ještě neodešly - nejdřív je upravte nebo zrušte."
+            },
+            {
+              "type": "text",
+              "content": "Zrušit inventuru sklad nezmění, zapsaná čísla zůstanou jen k nahlédnutí."
+            },
+            {
+              "type": "text",
+              "content": "Stavy inventury: Probíhá, Uzavřena a Zrušena. Seznam ukazuje i to, kolik položek je spočítaných a kolik má rozdíl."
+            }
+          ]
+        },
+        {
+          "heading": "04. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "shop-stock-view"
+                },
+                {
+                  "title": "Zahájení, počítání a uzavření",
+                  "text": "shop-stock-update"
+                }
               ]
             }
           ]
@@ -1101,7 +2941,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Sloupce: ID, Příjmení, Jméno, Email, Telefon, Celkem utraceno. Filtr hledá podle jména, e-mailu a telefonu a podle stavu Aktivní. Detail ukáže i firmu, IČO, DIČ, adresu, zemi, datum registrace (první objednávky) a poznámku."
+              "content": "Sloupce: ID, Příjmení, Jméno, Email, Telefon, Celkem utraceno (za zboží, bez dopravy a po odečtení vrácených peněz). Filtr hledá podle jména, e-mailu a telefonu a podle stavu Aktivní. Export a grafy jsou v nabídce Akce. Detail ukáže i firmu, IČO, DIČ, adresu, zemi, datum registrace (první objednávky) a poznámku."
             }
           ]
         },
@@ -1110,7 +2950,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Tlačítko Objednávky vlevo dole v okně zákazníka (klik na řádek) otevře přehled jeho objednávek: počet objednávek a celková útrata, u každé objednávky položky, doručení (adresa, doprava, platba, kdy zaplaceno a odesláno), poznámka a souhrn cen."
+              "content": "Volba Objednávky v nabídce Další vlevo dole v okně zákazníka (klik na řádek) otevře přehled jeho objednávek: počet objednávek a celková útrata, u každé objednávky položky, doručení (adresa, doprava, platba, kdy zaplaceno a odesláno), poznámka a souhrn cen."
             }
           ]
         },
@@ -1120,7 +2960,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Formulář: Jméno a Příjmení (povinné, max. 100 znaků), Email, Telefon, Firma, IČO, DIČ (mezery se odstraní, DIČ začíná kódem země, např. CZ12345678), Ulice a č.p., Město, PSČ, Aktivní a interní Poznámka (max. 1000 znaků). Úpravy zákazníka nemění údaje v již vytvořených objednávkách."
+              "content": "Formulář: Jméno a Příjmení (povinné, max. 100 znaků), Email, Telefon, Firma, IČO, DIČ (mezery se odstraní, české a slovenské IČO systém zkontroluje podle kontrolní číslice, DIČ začíná kódem země, např. CZ12345678), Ulice a č.p., Město, PSČ, Aktivní (jen označení pro vás, neaktivnímu zákazníkovi e-shop nákup nezakáže) a interní Poznámka (max. 1000 znaků). Telefon systém uloží s předvolbou. Úpravy zákazníka nemění údaje v již vytvořených objednávkách."
             }
           ]
         },
@@ -1138,12 +2978,12 @@
                 },
                 {
                   "label": "Anonymizovat",
-                  "text": "Tlačítko vlevo dole v okně zákazníka a potvrzení v dialogu.",
+                  "text": "Volba v nabídce Další vlevo dole v okně zákazníka a potvrzení v dialogu. Má-li zákazník nedokončené objednávky, systém řekne kolik.",
                   "active": false
                 },
                 {
                   "label": "Výsledek",
-                  "text": "Jméno, e-mail, telefon a další osobní údaje zákazníka se nevratně odstraní. Objednávky zůstanou zachované.",
+                  "text": "Jméno, e-mail, telefon a další osobní údaje zákazníka se nevratně odstraní. Objednávky zůstanou se jménem, adresou a e-mailem jako účetní doklady, z vyřízených zmizí telefon a poznámky. U objednávky na cestě zmizí po jejím vyřízení.",
                   "active": false
                 }
               ]
@@ -1151,12 +2991,35 @@
             {
               "type": "alert",
               "variant": "danger",
-              "content": "Anonymizace je nevratná."
+              "content": "Anonymizace je nevratná. Potvrzuje se heslem a má vlastní oprávnění."
+            },
+            {
+              "type": "text",
+              "content": "Chce zákazník vědět, co o něm máte? Volba Export údajů (GDPR) v nabídce Další stáhne soubor JSON se všemi jeho údaji: záznam zákazníka, objednávky, platby, odstoupení i interní poznámky. Potřebujete k tomu i právo zobrazit objednávky. Odpovědět musíte do jednoho měsíce; nejdřív ověřte, že žádá opravdu on."
+            },
+            {
+              "type": "text",
+              "content": "Osobní údaje se odstraňují i samy podle dob v [Core → Právní dokumenty](/admin/core/edit-legal), záložka Retence dat: u zrušených nezaplacených objednávek (výchozí 180 dní), u ostatních objednávek (10 let od konce roku) a u zákazníků, kterým už žádná objednávka s osobními údaji nezbyla (365 dní). Číslo objednávky, zboží a částky zůstanou."
             }
           ]
         },
         {
-          "heading": "05. Mazání",
+          "key": "merge",
+          "heading": "05. Sloučení dvou záznamů",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Objedná-li stejný člověk podruhé s jiným e-mailem, vznikne druhý zákazník. Otevřete toho, který má zůstat, a v nabídce Další vlevo dole zvolte Sloučit s jiným záznamem. Systém nabídne záznamy se stejným telefonem, IČO nebo jménem, ostatní najdete hledáním. Objednávky z obou záznamů pak máte pohromadě, útrata se přepočítá, chybějící údaje se doplní a poznámky se spojí (nejvýš 1000 znaků). Vyplněné údaje ponechaného zákazníka se nemění. Druhý e-mail zůstane v detailu jako Další e-maily a nové objednávky z něj se přiřadí ke stejnému zákazníkovi; limit kupónu na zákazníka počítá všechny jeho e-maily dohromady."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Sloučení nejde vrátit zpět a potvrzuje se heslem. Stejné jméno nemusí znamenat stejného člověka, ověřte si to podle objednávek."
+            }
+          ]
+        },
+        {
+          "heading": "06. Mazání",
           "blocks": [
             {
               "type": "list",
@@ -1169,7 +3032,7 @@
           ]
         },
         {
-          "heading": "06. Kdo smí co",
+          "heading": "07. Kdo smí co",
           "blocks": [
             {
               "type": "grid",
@@ -1189,6 +3052,10 @@
                 {
                   "title": "Smazání, obnova a anonymizace",
                   "text": "shop-customers-delete"
+                },
+                {
+                  "title": "Trvalé smazání, anonymizace a sloučení",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
@@ -1224,7 +3091,7 @@
                 },
                 {
                   "title": "Typ dopravy",
-                  "text": "Doručení na adresu, Výdejní místo nebo Osobní odběr."
+                  "text": "Doručení na adresu, Výdejní místo nebo Osobní odběr. U osobního odběru pokladna nechce adresu zákazníka."
                 },
                 {
                   "title": "Země doručení",
@@ -1250,7 +3117,11 @@
             },
             {
               "type": "text",
-              "content": "Doprava zdarma od: od této ceny zboží (po slevě) je doprava zdarma a pokladna zákazníkovi ukazuje, kolik mu do ní chybí; prázdné nebo 0 = nikdy. Podporuje dobírku?: jen s Ano pokladna u této dopravy nabídne dobírku, příplatek za dobírku se přičte k ceně. Vyžaduje výdejní místo?: zákazník musí napsat pobočku dopravce, najdete ji v objednávce i v e-mailu. Doručení min / max (dny) vidí zákazník u dopravy v pokladně. Typ Osobní odběr na prodejně jako jediný dovoluje platbu v hotovosti. Max. váha a Tracking URL jsou zatím jen evidenční."
+              "content": "Doprava zdarma od: od této ceny zboží (po slevě) je doprava zdarma a pokladna zákazníkovi ukazuje, kolik mu do ní chybí; prázdné nebo 0 = nikdy. Podporuje dobírku?: jen s Ano pokladna u této dopravy nabídne dobírku, příplatek za dobírku se přičte k ceně. Vyžaduje výdejní místo?: zákazník musí napsat pobočku dopravce, najdete ji v objednávce i v e-mailu. Doručení min / max (dny) vidí zákazník u dopravy v pokladně a v potvrzovacím e-mailu. Typ Osobní odběr na prodejně jako jediný dovoluje platbu v hotovosti. Tracking URL je adresa sledování u dopravce; na místo {T} se doplní číslo zásilky, například https://dopravce.cz/sledovani?id={T}. Adresa musí začínat https://. Max. váha: těžší zásilce pokladna dopravu nenabídne; počítá s hmotností u produktů a variant, zboží bez hmotnosti bere jako 0 kg."
+            },
+            {
+              "type": "text",
+              "content": "Název a popis vyplňte i v dalších jazycích e-shopu, pole jsou hned pod českými. Prázdné se zákazníkovi ukáže česky."
             }
           ]
         },
@@ -1259,7 +3130,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Tabulka (ID, Název, Typ, Cena, Země doručení) se ovládá jako ostatní tabulky - přidání v nabídce Akce, úprava, detail, smazání do koše a obnova. Dopravu, kterou dočasně nenabízíte, raději vypněte (Aktivní) než mažte."
+              "content": "Tabulka (ID, Název, Typ, Cena, Země doručení) se ovládá jako ostatní tabulky - přidání tlačítkem Přidat, úprava, detail, smazání do koše a obnova. Dopravu, kterou dočasně nenabízíte, raději vypněte (Aktivní) než mažte. Doprava použitá v objednávce nejde trvale smazat, zůstane v koši a objednávky ji dál ukazují."
             }
           ]
         },
@@ -1284,6 +3155,10 @@
                 {
                   "title": "Smazání a obnova",
                   "text": "shop-shipping-methods-delete"
+                },
+                {
+                  "title": "Trvalé smazání",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
@@ -1304,7 +3179,7 @@
             {
               "type": "alert",
               "variant": "warning",
-              "content": "Online platby (karta, Apple Pay, Google Pay, PayPal) vyžadují napojení platební brány vývojáři. Dokud není napojená, nechte tyto metody neaktivní a nabízejte bankovní převod."
+              "content": "Metodu, kterou by zákazník nemohl zaplatit, systém nezapne: převod bez čísla účtu, kartu bez klíčů brány. Apple Pay a Google Pay nezapínejte zvlášť, zákazníkům je nabízí Platba kartou online. PayPal zatím není napojený."
             }
           ]
         },
@@ -1344,19 +3219,104 @@
                 },
                 {
                   "title": "Klíče brány vyplněné",
-                  "text": "Jen v detailu: Ano, když má metoda uložené klíče platební brány. Klíče samotné se v administraci, v logu ani v historii nikdy nezobrazí a v databázi jsou zašifrované; vkládá je vývojář při napojení brány."
+                  "text": "Jen v detailu: Ano, když má metoda uložené klíče platební brány. Klíče samotné se v administraci, v logu ani v historii nikdy nezobrazí a v databázi jsou zašifrované; vyplníte je v úpravě Platby kartou online ([kapitola 02](#chapter-02))."
+                },
+                {
+                  "title": "Režim brány a Zprávy ze Stripe",
+                  "text": "Jen v detailu Platby kartou online: Zkušební (žádné peníze), Ostrý nebo Chybí klíč, a jestli zprávy o platbách chodí. Špatný podpis znamená, že je potřeba znovu vložit podpisový klíč."
                 }
               ]
             },
             {
               "type": "alert",
               "variant": "info",
-              "content": "Které platby pokladna nabídne, závisí na dopravě: hotovost jen u osobního odběru na prodejně, dobírka jen u dopravy, která ji podporuje, ostatní vždy. Platební údaje bankovního převodu (číslo účtu a kód banky, IBAN, SWIFT / BIC a variabilní symbol) se zákazníkovi posílají v potvrzovacím e-mailu objednávky a v připomínce platby - vyplňte proto alespoň číslo účtu nebo IBAN. Variabilní symbol z telefonu jsou jeho číslice (s předvolbou jen posledních 9)."
+              "content": "QR platba: u převodu dostane zákazník QR kód na stránce objednávky, v potvrzení i v připomínce platby. V CZK na český účet je to QR Platba (IBAN si systém spočítá z čísla účtu), v EUR evropský kód se jménem firmy z Firemních údajů - musí odpovídat majiteli účtu, banky to kontrolují. V jiných měnách se kód neukáže. Text k QR kódu upravíte v okně textů e-mailu objednávky a v Textech e-shopu."
+            },
+            {
+              "type": "text",
+              "content": "Hotovost v korunách se zaokrouhluje na celé koruny a rozdíl je v objednávce i v e-mailu na samostatném řádku. U hotovosti na prodejně je to zapnuté, u dobírky to zapnete polem Zaokrouhlovat na celé koruny, jen když dopravce nebere karty. Platba kartou a převodem se nezaokrouhluje, eura také ne."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Které platby pokladna nabídne, závisí na dopravě: hotovost jen u osobního odběru na prodejně, dobírka jen u dopravy, která ji podporuje, ostatní vždy. Platební údaje bankovního převodu (číslo účtu a kód banky, IBAN, SWIFT / BIC a variabilní symbol) se zákazníkovi posílají v potvrzovacím e-mailu objednávky a v připomínce platby - bez čísla účtu nebo IBAN převod nejde zapnout ani se v pokladně nenabídne. České číslo účtu systém kontroluje, překlep neuloží. Variabilní symbol z telefonu jsou jeho číslice (s předvolbou jen posledních 9)."
+            },
+            {
+              "type": "text",
+              "content": "Název a popis vyplňte i v dalších jazycích e-shopu, pole jsou hned pod českými. Prázdné se zákazníkovi ukáže česky."
             }
           ]
         },
         {
-          "heading": "02. Kdo smí co",
+          "key": "chapter-02",
+          "heading": "02. Platba kartou přes Stripe",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Zákazník po objednání přejde na zabezpečenou stránku Stripe, zaplatí kartou, přes Apple Pay nebo Google Pay a vrátí se na stránku své objednávky. Číslo karty se do e-shopu nikdy nedostane."
+            },
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Účet Stripe",
+                  "text": "Založte a ověřte si účet na stripe.com. Nejdřív vše vyzkoušejte se zkušebními klíči (obsahují _test_), peníze se při nich neposílají.",
+                  "active": true
+                },
+                {
+                  "label": "Tajný klíč",
+                  "text": "Ve Stripe v části Developers, API keys vytvořte omezený klíč s právem zápisu Checkout Sessions a Refunds (nebo použijte tajný klíč) a vložte ho do Platby kartou online. Při uložení ho systém ověří.",
+                  "active": false
+                },
+                {
+                  "label": "Zprávy o platbách",
+                  "text": "V části Developers, Webhooks přidejte adresu, kterou ukazuje formulář, s událostmi z nápovědy pole. Zobrazený podpisový klíč (whsec_) vložte do formuláře.",
+                  "active": false
+                },
+                {
+                  "label": "Zapnutí a zkouška",
+                  "text": "Zapněte metodu a udělejte zkušební objednávku s kartou 4242 4242 4242 4242. Detail metody pak ukáže, že zprávy ze Stripe chodí. Do ostrého provozu vyměňte oba klíče za ostré.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Jednu objednávku nejde zaplatit dvakrát: má nejvýš jednu otevřenou platební stránku a po zrušení, zaplacení jinak nebo změně ceny se stránka zavře.",
+                "Když zpráva ze Stripe nedorazí, systém se na nedokončené platby ptá sám každých 10 minut.",
+                "Platbu, kterou nejde přiřadit (zrušená nebo už zaplacená objednávka, jiná částka), ukáže upozornění Online platby k vyřešení a detail objednávky.",
+                "Stripe přijímá platby od 0,50 EUR nebo 15 CZK; u menší částky se karta v pokladně nenabídne.",
+                "Do Stripe odchází jen číslo objednávky, částka a e-mail zákazníka. Stripe uveďte v zásadách ochrany osobních údajů mezi příjemci."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Evidence tržeb (EET)",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Od 1. 1. 2027 platí zákon č. 180/2026 Sb. o evidenci tržeb. Evidují se platby přijaté při osobním kontaktu se zákazníkem."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Evidují se: hotovost, karta nebo QR kód při osobním odběru a platba, kterou vybere váš vlastní řidič.",
+                "Neevidují se: karta přes platební bránu a převod na dálku. Dobírka, kterou vybere dopravce a pošle na účet, se obvykle také neeviduje."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "E-shop tržby Finanční správě neposílá. Platby při osobním odběru evidujte mimo e-shop, například v pokladně prodejny. Co přesně se týká vás, potvrďte s účetní."
+            }
+          ]
+        },
+        {
+          "heading": "04. Kdo smí co",
           "blocks": [
             {
               "type": "grid",
@@ -1383,7 +3343,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Tady určíte, ve kterých měnách si zákazníci mohou v e-shopu nakoupit a čí DPH se účtuje při prodeji do ostatních zemí EU."
+              "content": "Tady určíte, ve kterých měnách si zákazníci mohou v e-shopu nakoupit a čí DPH se účtuje při prodeji do ostatních zemí EU. Dole nastavíte i to, kolik kusů jedné položky si zákazník může dát do objednávky (prázdné = kolik je skladem), a e-mail, na který vám přijde zpráva o každé nové objednávce (prázdné = nic se neposílá)."
             }
           ]
         },
@@ -1414,7 +3374,7 @@
               "cards": [
                 {
                   "title": "Produkty",
-                  "text": "Cena v dané měně u produktu a u variant. Varianta bez vlastní ceny má cenu produktu. Produkt bez ceny se v katalogu v této měně neukáže."
+                  "text": "Cena v dané měně u produktu a u variant. Varianta bez vlastní ceny má cenu produktu. Produkt bez ceny se v katalogu v této měně neukáže. Má-li varianta v eurech jinou cenu než produkt a v této měně žádnou, formulář se před uložením zeptá; takové zboží najdete v upozornění Varianty bez ceny v některé měně."
                 },
                 {
                   "title": "Způsoby dopravy",
@@ -1479,6 +3439,161 @@
                 {
                   "title": "Změna nastavení",
                   "text": "shop-sales-settings-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-manufacturers": {
+      "navLabel": "Výrobci",
+      "header": "Výrobci",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Výrobci zboží, které prodáváte. Zákazník jejich údaje vidí u produktu, protože to při prodeji přes internet vyžaduje nařízení EU 2023/988 o obecné bezpečnosti výrobků (GPSR)."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Když zboží vyrábíte sami, založte jako výrobce svou firmu."
+            }
+          ]
+        },
+        {
+          "heading": "01. Údaje výrobce",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Název výrobce *",
+                  "text": "Jméno, firma nebo zapsaná obchodní značka výrobce."
+                },
+                {
+                  "title": "Poštovní adresa *",
+                  "text": "Celá adresa v jednom řádku."
+                },
+                {
+                  "title": "E-mail nebo web *",
+                  "text": "Elektronická adresa výrobce. Web začíná https://."
+                },
+                {
+                  "title": "Sídlí mimo EU *",
+                  "text": "U výrobce mimo EU vyplňte i odpovědnou osobu usazenou v EU: dovozce, zástupce výrobce nebo poskytovatele logistiky."
+                },
+                {
+                  "title": "Interní poznámka",
+                  "text": "Zákazník ji nevidí."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Výrobce u produktu",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Výrobce vyberete v produktu v části Bezpečnost výrobku. Je tam i typ nebo model a upozornění pro zákazníka.",
+                "Aktivní produkty bez výrobce hlásí upozornění v menu; odkaz je rovnou vyfiltruje. Prodej se kvůli tomu nezastaví.",
+                "U zboží, na které se nařízení nevztahuje (například potraviny, léčiva nebo starožitnosti), to v produktu zaškrtněte.",
+                "Výrobce, který má u sebe produkty, nejde smazat - ani když jsou produkty v koši."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "shop-products-view"
+                },
+                {
+                  "title": "Přidání",
+                  "text": "shop-products-create"
+                },
+                {
+                  "title": "Úprava",
+                  "text": "shop-products-update"
+                },
+                {
+                  "title": "Smazání a obnova",
+                  "text": "shop-products-delete"
+                },
+                {
+                  "title": "Trvalé smazání",
+                  "text": "shop-delete-permanently"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-attributes": {
+      "navLabel": "Vlastnosti variant",
+      "header": "Vlastnosti variant",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Číselník vlastností, kterými se varianty zboží liší, například Barva a Velikost, a jejich hodnot. Zákazník podle nich v katalogu filtruje."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Hodnoty dříve psané u variant ručně systém do číselníku převedl. Stejné názvy s jinou velikostí písmen nebo bez diakritiky spojil do jednoho."
+            }
+          ]
+        },
+        {
+          "heading": "01. Vlastnost a její hodnoty",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Tlačítko Přidat založí vlastnost, kliknutím na řádek ji upravíte. Novou založíte i přímo ve formuláři produktu.",
+                "Víc hodnot najednou zadáte oddělených čárkou, například S, M, L, XL. Pořadí změníte šipkami; stejné uvidí zákazník.",
+                "Přejmenování se hned projeví u všech variant s touto hodnotou. Název varianty (například „Černá - M“) se nemění.",
+                "Názvy vlastností i hodnot přeložíte dole v okně, stačí jednou pro všechno zboží.",
+                "Hodnotu, kterou má některá varianta, smazat nejde - ani když je varianta smazaná."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "shop-products-view"
+                },
+                {
+                  "title": "Přidání",
+                  "text": "shop-products-create"
+                },
+                {
+                  "title": "Úprava",
+                  "text": "shop-products-update"
+                },
+                {
+                  "title": "Smazání",
+                  "text": "shop-products-delete"
                 }
               ]
             }
@@ -1571,6 +3686,10 @@
                 {
                   "title": "Smazání a obnova",
                   "text": "shop-suppliers-delete"
+                },
+                {
+                  "title": "Trvalé smazání",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
@@ -1602,8 +3721,8 @@
               "type": "flow",
               "steps": [
                 {
-                  "label": "Přidat záznam",
-                  "text": "V nabídce Akce.",
+                  "label": "Přidat",
+                  "text": "Tlačítko nad tabulkou.",
                   "active": true
                 },
                 {
@@ -1623,7 +3742,7 @@
                 },
                 {
                   "label": "Max. počet použití",
-                  "text": "Kolikrát lze kupón použít celkem; prázdné = neomezeně.",
+                  "text": "Kolikrát lze kupón použít celkem; prázdné = neomezeně. Max. použití na zákazníka počítá stejný e-mail, zrušené objednávky se nepočítají.",
                   "active": false
                 },
                 {
@@ -1659,22 +3778,25 @@
               "items": [
                 "kupón není aktivní,",
                 "platnost ještě nezačala nebo už skončila,",
-                "kupón už byl použit maximální početkrát (sloupec Použito),",
+                "kupón už byl použit maximální početkrát (sloupec Použito) nebo ho tolikrát použil stejný zákazník,",
+                "v košíku není zboží, na které kupón platí,",
+                "kupón s pevnou slevou nemá částku v měně, ve které zákazník nakupuje,",
                 "objednávka nedosahuje minimální hodnoty."
               ]
             },
             {
               "type": "text",
-              "content": "Zákazník v těchto případech dostane v pokladně vysvětlení."
+              "content": "Zákazník v těchto případech dostane v pokladně vysvětlení. V jedné objednávce jde použít jen jeden kupón."
             }
-          ]
+          ],
+          "key": "refused"
         },
         {
           "heading": "03. Tabulka a správa",
           "blocks": [
             {
               "type": "text",
-              "content": "Sloupce: ID, Kód, Typ, Sleva, Použito, Aktivní, Platí do. Kupón upravíte (Upravit), smažete do koše a obnovíte. Ukončenou akci stačí vypnout (Aktivní) - kupón zůstane v evidenci."
+              "content": "Sloupce: ID, Kód, Typ, Sleva, Použito, Aktivní, Platí do. Kupón upravíte (Upravit), smažete do koše a obnovíte. Ukončenou akci stačí vypnout (Aktivní) - kupón zůstane v evidenci. Kupón použitý v objednávce trvale smazat nejde."
             }
           ]
         },
@@ -1699,6 +3821,10 @@
                 {
                   "title": "Smazání a obnova",
                   "text": "shop-coupons-delete"
+                },
+                {
+                  "title": "Trvalé smazání",
+                  "text": "shop-delete-permanently"
                 }
               ]
             }
@@ -1743,11 +3869,11 @@
               "cards": [
                 {
                   "title": "Akce",
-                  "text": "Vytvoření, Úprava, Smazání (do koše), Trvalé smazání, Hromadné smazání, Obnova, Vyprázdnění koše, Import, Platba, Chyba, Změna režimu údržby, Neautorizovaný pokus o změnu údržby."
+                  "text": "Vytvoření, Úprava, Smazání (do koše), Trvalé smazání, Hromadné smazání (do koše i trvalé), Obnova, Vyprázdnění koše, Import, Platba, Problém s platbou, Vrácení peněz, Spor o platbu, Připomínka platby, Automatické zrušení, Anonymizace, Export osobních údajů, Chyba, Změna režimu údržby, Neautorizovaný pokus o změnu údržby."
                 },
                 {
                   "title": "Modul",
-                  "text": "Produkty, Kategorie, Objednávky, Objednávky (pokladna), Zákazníci, Dodavatelé, Kupóny, Způsoby dopravy, Způsoby platby, E-shop (obecné)."
+                  "text": "Produkty, Kategorie, Objednávky, Objednávky (pokladna), Nezaplacené objednávky, Online platby a jejich vrácení, Odstoupení od smlouvy, Reklamace, Výrobci, Vlastnosti variant, Sklad, Inventury, Objednávky u dodavatelů, Zákazníci, Dodavatelé, Kupóny, Způsoby dopravy, Způsoby platby, E-shop (obecné)."
                 }
               ]
             },
@@ -1824,7 +3950,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Názvy v záložce prohlížeče a ve výsledcích vyhledávání pro stránky Katalog produktů, Detail produktu, Košík, Pokladna, Odstoupení od smlouvy, Údržba e-shopu a Stránka nenalezena (404), v každém jazyce zvlášť (doporučeno do 60 znaků)."
+              "content": "Názvy v záložce prohlížeče a ve výsledcích vyhledávání pro stránky Katalog produktů, Detail produktu, Košík, Pokladna, Odstoupení od smlouvy, Stránka objednávky, Údržba e-shopu a Stránka nenalezena (404), v každém jazyce zvlášť (doporučeno do 60 znaků)."
             }
           ]
         },
@@ -1834,7 +3960,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Záložka je připravená pro obrázky a videa stránek e-shopu. E-shop zatím žádná vyměnitelná média nemá, proto záložka jen oznámí, že tu nic není. Až je dostane, ovládání bude stejné jako u Textů webu ([kapitola Média](kb:edit-website#tab-media))."
+              "content": "Obrázek, který zákony vyžadují u zboží: oficiální Oznámení EU o zákonné záruce. Stáhněte ho v češtině a barevně ze stránek Evropské komise (nařízení 2025/1960), uložte jako PNG a nahrajte beze změn – nesmí se ořezávat, přebarvovat ani doplňovat. Ukáže se u každého zboží a v pokladně, kliknutím se otevře v plné velikosti. Bez nahrání se neukazuje nic. Ovládání je stejné jako u Textů webu ([kapitola Média](kb:edit-website#tab-media))."
             }
           ]
         },
@@ -1845,8 +3971,8 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Názvy, popisy a ceny produktů - stránka Produkty.",
-                "Potvrzovací e-mail objednávky - stránka Objednávky e-shopu (Akce → Editovat potvrzovací e-mail).",
+                "Názvy, popisy a ceny zboží, kategorií, dopravy a plateb i jejich překlady - formuláře na jejich stránkách.",
+                "E-maily zákazníkům (potvrzení, odesláno, připomínka platby, reklamace…) - stránka Objednávky e-shopu, [Akce → Editovat e-maily objednávky](kb:shop-orders#email).",
                 "Obchodní podmínky, zásady ochrany osobních údajů a zásady cookies - Core → Právní dokumenty. E-shop má vlastní stránku zásad cookies (/shop/cookies-policy), na kterou odkazuje jeho lišta cookies a patička.",
                 "Kontakty, logo, slogan a sociální sítě - Core → Firemní profil."
               ]

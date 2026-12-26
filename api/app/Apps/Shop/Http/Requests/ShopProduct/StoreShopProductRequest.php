@@ -10,8 +10,16 @@
 
 namespace App\Apps\Shop\Http\Requests\ShopProduct;
 
+use App\Apps\Shop\Support\UnitPrice;
+use App\Apps\Shop\Models\ShopProductVariant;
+use App\Apps\Shop\Models\ShopProduct;
+use App\Apps\Shop\Support\Ean;
+use App\Apps\Shop\Support\VariantValues;
+use App\Apps\Shop\Support\SaleRules;
 use App\Apps\Shop\Support\Currencies;
+use App\Support\Time\AppTime;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 
 /**
@@ -43,25 +51,40 @@ class StoreShopProductRequest extends FormRequest
             'category_ids.*' => 'integer|exists:shop_categories,id',
             'supplier_id'    => 'nullable|integer|exists:shop_suppliers,id',
 
+            // Safety data shown with the goods (Regulation (EU) 2023/988).
+            'manufacturer_id' => ['nullable', 'integer', Rule::exists('shop_manufacturers', 'id')->withoutTrashed()],
+            'model_type'      => 'nullable|string|max:150',
+            'safety_info'     => 'nullable|string|max:5000',
+            'gpsr_exempt'     => 'boolean',
+
             'name'              => 'required|string|max:200',
             'slug'              => 'nullable|string|max:200|unique:shop_products,slug',
             'description'       => 'nullable|string',
             'short_description' => 'nullable|string|max:500',
 
-            'name_en'              => 'nullable|string|max:200',
-            'description_en'       => 'nullable|string',
-            'short_description_en' => 'nullable|string|max:500',
+            // Texts in the other languages of the e-shop.
+            ...ShopProduct::translationRules(),
 
             'prices'                       => 'required|array',
             'prices.vat_rate'              => 'required|numeric|between:0,100',
-            'prices.price_eur_without_vat' => 'required|numeric|gt:0',
+            'prices.price_eur_without_vat' => 'nullable|numeric', // calculated from the price with VAT
             'prices.price_eur_with_vat'    => 'required|numeric|gt:0',
             'prices.cost_price_eur'        => 'nullable|numeric|min:0',
             ...Currencies::amountRules('prices.currency_prices'),
+            // Sale prices, lower than the regular ones, and the days they apply (both included).
+            ...SaleRules::of('prices'),
+            'prices.sale_from' => 'nullable|date_format:Y-m-d',
+            'prices.sale_to'   => ['nullable', 'date_format:Y-m-d', 'after_or_equal:' . (AppTime::isDay($this->input('prices.sale_from')) ? $this->input('prices.sale_from') : '1970-01-01')],
 
             'sku'                => 'nullable|string|max:50|unique:shop_products,sku',
             'stock_quantity'     => 'nullable|integer|min:0',
             'stock_warning_level'=> 'nullable|integer|min:0',
+            // What the supplier says about the goods.
+            'supplier_code' => 'nullable|string|max:100',
+            'supplier_min_quantity' => 'nullable|integer|between:1,100000',
+            'supplier_delivery_days' => 'nullable|integer|between:0,365',
+            'weight'             => 'nullable|numeric|between:0,99999', // kg, for the limits of the carriers
+            ...UnitPrice::rules(),
 
             'is_active' => [
                 'boolean',
@@ -82,19 +105,23 @@ class StoreShopProductRequest extends FormRequest
 
             'variants'                             => 'nullable|array|max:50',
             'variants.*.variant_name'              => 'required_with:variants|string|max:100',
-            'variants.*.attribute_1_name'          => 'nullable|string|max:50',
-            'variants.*.attribute_1_value'         => 'nullable|string|max:100',
-            'variants.*.attribute_2_name'          => 'nullable|string|max:50',
-            'variants.*.attribute_2_value'         => 'nullable|string|max:100',
+            ...Ean::rules($this, null),
+            ...VariantValues::rules('variants.*.attribute_value_ids'),
             'variants.*.sku_variant'               => 'nullable|string|max:50|unique:shop_product_variants,sku_variant',
             'variants.*.stock_quantity'            => 'nullable|integer|min:0',
+            // Pieces at which to warn about the variant, empty = when it is sold out.
+            ...ShopProductVariant::translationRules('variants.*.translations'),
+            'variants.*.supplier_code' => 'nullable|string|max:100',
+            'variants.*.stock_warning_level' => 'nullable|integer|min:0|max:1000000',
+            'variants.*.weight' => 'nullable|numeric|between:0,99999',
 
             'variants.*.prices'                          => 'required_with:variants|array',
             'variants.*.prices.vat_rate'                 => 'required_with:variants.*.prices|numeric|between:0,100',
-            'variants.*.prices.price_eur_without_vat'    => 'required_with:variants.*.prices|numeric|gt:0',
+            'variants.*.prices.price_eur_without_vat'    => 'nullable|numeric', // calculated from the price with VAT
             'variants.*.prices.price_eur_with_vat'       => 'required_with:variants.*.prices|numeric|gt:0',
             'variants.*.prices.cost_price_eur'           => 'nullable|numeric|min:0',
             ...Currencies::amountRules('variants.*.prices.currency_prices'),
+            ...SaleRules::of('variants.*.prices'),
 
             // Images of a variant: the same rules as the images of the product.
             'variants.*.images'                          => 'nullable|array|max:10',
@@ -113,8 +140,6 @@ class StoreShopProductRequest extends FormRequest
             'name.required'                            => 'Product name is required.',
             'variants.*.images.*.file.image'           => 'File must be an image.',
             'variants.*.images.*.file.max'             => 'Image is too large (max 5MB).',
-            'prices.price_eur_without_vat.required'    => 'Price in EUR excluding VAT is required.',
-            'prices.price_eur_without_vat.gt'          => 'Price in EUR excluding VAT must be greater than 0.',
             'prices.price_eur_with_vat.gt'             => 'Price in EUR including VAT must be greater than 0.',
         ];
     }
@@ -128,7 +153,10 @@ class StoreShopProductRequest extends FormRequest
     {
         // is_string: a name of another type is refused by the rules, not a 500 (audit 2026-11-30 R-01).
         if (is_string($this->input('name')) && $this->filled('name') && ! $this->filled('slug')) {
-            $this->merge(['slug' => $this->generateSlug($this->input('name'))]);
+            $this->merge(['slug' => ShopProduct::uniqueSlug($this->input('name'))]);
+        } elseif (is_string($this->input('slug'))) {
+            // A typed address is cleaned, a taken one is refused by the rules.
+            $this->merge(['slug' => Str::slug($this->input('slug'))]);
         }
 
         $this->merge([
@@ -142,16 +170,5 @@ class StoreShopProductRequest extends FormRequest
             $ids = (array) $this->input('category_ids');
             $this->merge(['category_id' => (int) reset($ids)]);
         }
-    }
-
-    /**
-     * Generate a URL-friendly slug.
-     *
-     * @param string $name
-     * @return string
-     */
-    private function generateSlug(string $name): string
-    {
-        return Str::slug($name, '-');
     }
 }

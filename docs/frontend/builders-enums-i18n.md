@@ -181,3 +181,11 @@ Tabulka i detail používají **stejné** klíče – ukazují stejnou hodnotu z
   builder jen porovnává, nikdy nenormalizuje ani nehádá.
 - **Neřeší chybějící `options`.** Bez voleb builder vrátí surovou hodnotu – to je chybějící
   konfigurace stránky, ne chyba builderu (viz kapitoly 5–6).
+
+## Odmítnutý formulář a neuložené změny
+
+- Stránka uzavírá formulář operátorem `closesFormWhenSaved()` (`BaseDataComponent`). Po chybě zůstane otevřený se vším, co je vyplněné:
+  `FormRefusalService` odemkne tlačítko a vypíše důvody u polí. `finalize` formulář nikdy nezavírá.
+- Formulář se před zavřením ptá, když se v něm něco změnilo. Okno s vlastním formulářem to má přes `asksUnsaved` na `<app-admin-modal>`
+  (`admin/shared-forms/asks-unsaved.directive.ts`); tlačítko Zrušit volá `frame.requestClose()`. Velké formuláře porovnávají stav
+  (`admin/shared-forms/unsaved.ts`).

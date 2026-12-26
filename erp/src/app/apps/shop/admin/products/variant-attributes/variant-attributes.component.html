@@ -1,0 +1,42 @@
+<!--
+    @file: variant-attributes.component.html
+    @path: /src/app/apps/shop/admin/products/variant-attributes/variant-attributes.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Attributes of a product: ticks of the attributes and, below, of the values for new variants.
+    @dependencies: variant-attributes.component.ts
+-->
+<fieldset class="variant-attributes">
+  <legend>{{ t('legend_attributes') }}</legend>
+  @if (attributes.length) {
+    <div class="attribute-choice" role="group" [attr.aria-label]="t('legend_attributes')">
+      @for (attribute of attributes; track attribute.id) {
+        <label><input type="checkbox" [checked]="chosen.includes(attribute.id)" [disabled]="!chosen.includes(attribute.id) && chosen.length >= max" (click)="$event.preventDefault(); toggled.emit(attribute.id)"> {{ attribute.name }}</label>
+      }
+    </div>
+  }
+  <p class="attribute-hint">{{ t(attributes.length ? 'hint_attributes' : 'empty_attributes') }}</p>
+  @if (canEdit) {
+    <button type="button" class="am-btn am-btn--secondary" (click)="edited.emit(null)"><app-icon name="plus" [size]="13" /> {{ t('btn_new_attribute') }}</button>
+  }
+  @if (used.length) {
+    <div class="attribute-generator">
+      <h3>{{ t('generator_title') }}</h3>
+      @for (attribute of used; track attribute.id) {
+        <div class="attribute-row" role="group" [attr.aria-label]="attribute.name">
+          <span class="attribute-name">{{ attribute.name }}</span>
+          <span class="attribute-choice">
+            @for (value of attribute.values; track value.id) {
+              <label><input type="checkbox" [checked]="ticked[attribute.id]?.includes(value.id!)" (change)="tick(attribute.id, value.id!)"> {{ value.name }}</label>
+            }
+            @if (canEdit) {
+              <button type="button" class="attribute-edit" [attr.aria-label]="t('btn_edit_values') + ': ' + attribute.name" (click)="edited.emit(attribute)">{{ t('btn_edit_values') }}</button>
+            }
+          </span>
+        </div>
+      }
+      <button type="button" class="am-btn am-btn--secondary" [disabled]="!missing.length" (click)="create()">{{ t('btn_create_variants').replace('{count}', '' + missing.length) }}</button>
+    </div>
+  }
+</fieldset>

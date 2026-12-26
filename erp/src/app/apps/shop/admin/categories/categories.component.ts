@@ -16,6 +16,7 @@
 
 import { Component, OnInit, ViewChildren, QueryList, ElementRef, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, firstValueFrom, of, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as Core from '../../../../shared/imports/core-providers';
@@ -26,10 +27,20 @@ import * as Config from './categories.config';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
 import { ResourceCacheService } from '../../../../core/services/resource-cache.service';
+import { AdminModalComponent } from '../../../../admin/components/admin-modal/admin-modal.component';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { RecordHistoryComponent } from '../../../../admin/components/record-history/record-history.component';
+import { RowButton, RowButtonLanguage, languageRowButtons } from '../../../../admin/components/builders/row-button-builder/row-button';
+import { RowButtonBuilderComponent } from '../../../../admin/components/builders/row-button-builder/row-button-builder.component';
+import { ShopLanguagesService } from '../shared/shop-languages.service';
+import { TranslationFieldsComponent } from '../shared/translation-fields/translation-fields.component';
+import { TranslatedField, Translations, missingTexts } from '../shared/translations';
+import { AsksUnsavedDirective } from '../../../../admin/shared-forms/asks-unsaved.directive';
+
+/** Largest image the API takes. */
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /**
  * @description Orchestrates the category management interface, handling recursive tree display, editing, and side-panel product associations.
@@ -39,9 +50,9 @@ import { RecordHistoryComponent } from '../../../../admin/components/record-hist
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [CommonModule, FormsModule, SHARED_UI_BUILDERS, PageHeaderComponent, RecordAuthorshipComponent, RecordHistoryComponent, IconComponent],
+  imports: [AsksUnsavedDirective, CommonModule, FormsModule, SHARED_UI_BUILDERS, PageHeaderComponent, RecordAuthorshipComponent, RecordHistoryComponent, IconComponent, AdminModalComponent, RowButtonBuilderComponent, TranslationFieldsComponent],
   templateUrl: './categories.component.html',
-  styleUrls: ['./categories.component.css'],
+  styleUrls: ['../../../../admin/shared-styles/modal.css', './categories.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CategoriesComponent extends BaseDataComponent<CategoryNode> implements OnInit {
@@ -78,7 +89,17 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
   productSearch = '';
   addProductSearch = '';
 
-  private backupNames: Map<number, string> = new Map();
+  /** Edited category - a copy, the tree changes after the save. `after_id` = the category before it on its level, null = the first one. */
+  edited: { id: number; name: string; slug: string; description: string; parent_id: number | null; after_id: number | null; translations: Translations; edit_version?: string } | null = null;
+  /** Address of the image the edited category has, null = none (or it is to be removed). */
+  storedImage: string | null = null;
+  /** Image chosen in the form, stored with the save. */
+  newImage: { file: File; preview: string } | null = null;
+  /** Languages of the shop besides Czech and the one being translated. */
+  languages: RowButtonLanguage[] = [];
+  translationLang = '';
+  /** The edited category is being saved. */
+  saving = false;
   private expandedStates: Set<number> = new Set();
 
   constructor(
@@ -91,6 +112,7 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
     super(dataHandler, cd, genericTableService);
 
     this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => this.cd.markForCheck());
+    inject(ShopLanguagesService).others$.pipe(takeUntilDestroyed()).subscribe(languages => { this.languages = languages; this.translationLang = languages[0]?.code ?? ''; this.cd.markForCheck(); });
   }
 
   override ngOnInit(): void {
@@ -201,16 +223,16 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
   }
 
   /**
-   * @description Handles submission or cancellation of an active edit session.
+   * @description Handles submission or cancellation of the row of a new category.
    * @param action The edit action identifier (submit/cancel).
-   * @param node The category node being edited.
+   * @param node The new category.
    */
   handleEditAction(action: string, node: CategoryNode): void {
     if (action === 'submit') {
       if (!node.name || node.name.trim().length === 0 || this.isDuplicateName(node)) return;
-      if (node.id === 0) this.confirmAdd(node); else this.saveNode(node);
+      this.confirmAdd(node);
     } else {
-      if (node.id === 0) this.loadTree(undefined, false, true); else this.cancelEdit(node);
+      this.loadTree(undefined, false, true);
     }
   }
 
@@ -238,6 +260,7 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
       findAndAdd(this.categories);
     }
     this.cd.detectChanges();
+    setTimeout(() => this.editInputs?.last?.nativeElement.focus(), 0);
   }
 
   /**
@@ -283,27 +306,114 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
   }
 
   /**
-   * @description Enables editing mode for a specific category and focuses the input field.
+   * @description Opens the form of a category (name, address, description, level and place on it).
    * @param node The category node to edit.
    */
   startEdit(node: CategoryNode): void {
-    if (!this.permissionService.hasPermission('shop-categories-update')) return;
-    this.backupNames.set(node.id, node.name);
-    node.isEditing = true;
-    this.cd.detectChanges();
-    setTimeout(() => this.editInputs.last?.nativeElement.focus(), 0);
+    if (!node.id || !this.permissionService.hasPermission('shop-categories-update')) return;
+    const level = this.siblings(node.parent_id, 0);
+    this.edited = {
+      id: node.id, name: node.name, slug: node.slug ?? '', description: node.description ?? '', parent_id: node.parent_id, translations: node.translations ?? {}, edit_version: node.edit_version,
+      after_id: level[level.findIndex(category => category.id === node.id) - 1]?.id ?? null,
+    };
+    this.storedImage = node.image_url ?? null;
+    this.hadImage = !!node.image_url;
+    this.cd.markForCheck();
+  }
+
+  /** The edited category had an image when the form was opened. */
+  private hadImage = false;
+
+  /** @description Image shown in the form: the chosen one, else the stored one. */
+  get shownImage(): string | null {
+    return this.newImage?.preview ?? this.storedImage;
+  }
+
+  /** @description A file from the disk: JPG, PNG or WebP up to 5 MB, as the API takes it. */
+  onImageChosen(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > MAX_IMAGE_BYTES) {
+      this.alertDialogService.open(this.t('form_title'), this.t('image_invalid'), 'warning');
+      return;
+    }
+    this.setImage(file);
+  }
+
+  /** @description Chooses an image, null = the category will have none. */
+  setImage(file: File | null): void {
+    if (this.newImage) URL.revokeObjectURL(this.newImage.preview);
+    this.newImage = file ? { file, preview: URL.createObjectURL(file) } : null;
+    if (!file) this.storedImage = null;
+    this.cd.markForCheck();
+  }
+
+  /** @description Closes the form without saving. */
+  closeEdited(): void {
+    this.setImage(null);
+    this.edited = null;
+  }
+
+  /** @description Stores / removes the image of the edited category; nothing when it did not change. */
+  private saveImage(id: number): Observable<unknown> {
+    if (this.newImage) {
+      const data = new FormData();
+      data.append('image', this.newImage.file);
+      return this.dataHandler.post(`${this.apiEndpoint}/${id}/image`, data);
+    }
+    return this.hadImage && !this.storedImage ? this.dataHandler.deleteWithMeta(`${this.apiEndpoint}/${id}/image`) : of(null);
+  }
+
+  /** @description Languages of the translations with the number of the missing texts. */
+  get languageTabs(): RowButton[] {
+    return languageRowButtons(this.languages, { showName: true, count: code => missingTexts(this.translatedFields, this.edited?.translations, code), inactiveTitle: this.i18n.getValue('shop-translations.inactive') });
+  }
+
+  /** @description Texts of the edited category that can be translated (ShopCategory::TRANSLATED of the API). */
+  get translatedFields(): TranslatedField[] {
+    return [
+      { key: 'name', label: this.i18n.getValue('shop-translations.name'), source: this.edited?.name, max: 150 },
+      { key: 'description', label: this.t('label_description'), source: this.edited?.description, max: 2000, multiline: true },
+    ];
+  }
+
+  /** @description Categories the edited one can be under: all but itself and what is under it, indented by the level. */
+  get parentChoices(): { id: number; label: string }[] {
+    const choices: { id: number; label: string }[] = [];
+    const add = (nodes: CategoryNode[], level: number): void => nodes.filter(node => node.id && node.id !== this.edited?.id).forEach(node => {
+      choices.push({ id: node.id, label: '\u2013 '.repeat(level) + node.name });
+      add(node.children, level + 1);
+    });
+    add(this.categories, 0);
+    return choices;
+  }
+
+  /** @description Categories of the level the edited one can follow. */
+  get placeChoices(): CategoryNode[] {
+    return this.edited ? this.siblings(this.edited.parent_id, this.edited.id) : [];
+  }
+
+  /** @description Another level: the category goes to its end. */
+  onParentChange(): void {
+    if (this.edited) this.edited.after_id = this.placeChoices.at(-1)?.id ?? null;
   }
 
   /**
-   * @description Reverts name changes and exits editing mode.
-   * @param node The category node to restore.
+   * @description Categories of one level in their order.
+   * @param parentId Category above them, null = the first level.
+   * @param withoutId Category left out.
    */
-  cancelEdit(node: CategoryNode): void {
-    const originalName = this.backupNames.get(node.id);
-    if (originalName !== undefined) node.name = originalName;
-    node.isEditing = false;
-    this.backupNames.delete(node.id);
-    this.cd.markForCheck();
+  private siblings(parentId: number | null, withoutId: number): CategoryNode[] {
+    const find = (nodes: CategoryNode[]): CategoryNode[] | null => {
+      for (const node of nodes) {
+        const found = node.id === parentId ? node.children : find(node.children);
+        if (found) return found;
+      }
+      return null;
+    };
+    return (parentId === null ? this.categories : find(this.categories) ?? []).filter(node => node.id && node.id !== withoutId);
   }
 
   /**
@@ -380,39 +490,39 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
     this.cd.markForCheck();
   }
 
-  /**
-   * @description Updates an existing category's properties via the API.
-   * @param node The updated node object.
-   */
-  saveNode(node: CategoryNode): void {
-    node.isEditing = false;
-    this.cd.markForCheck();
-
-    this.updateData(node.id, { name: node.name, parent_id: node.parent_id } as CategoryNode)
+  /** @description Saves the form of a category; an empty address is made from the name by the API. */
+  saveEdited(): void {
+    const { id, ...data } = this.edited ?? { id: 0, name: '' };
+    if (!id || this.saving) return;
+    if (!data.name.trim() || this.isDuplicateName({ ...this.edited, children: [] } as unknown as CategoryNode)) {
+      this.alertDialogService.open(this.t('form_title'), this.t(data.name.trim() ? 'error_name_exists' : 'error_name_empty'), 'warning');
+      return;
+    }
+    this.saving = true;
+    this.updateData(id, data as unknown as CategoryNode).pipe(switchMap(() => this.saveImage(id)))
+      .pipe(Core.finalize(() => { this.saving = false; this.cd.markForCheck(); }))
       .subscribe({
         next: () => {
+          this.closeEdited();
           this.alertDialogService.open(this.t('updated_title'), this.t('changes_saved_message'), 'success');
-          this.backupNames.delete(node.id);
-          this.resourceCache.invalidate(this.TREE_CACHE_KEY);
-          this.cd.markForCheck();
+          this.loadTree(undefined, true, true);
         },
-        error: () => {
-          node.isEditing = true;
-          this.cd.markForCheck();
-        }
+        // told by the interceptor, the form stays open; a category changed meanwhile is loaded again
+        error: (err: Core.HttpErrorResponse) => { if (err.error?.error_code === 'RECORD_CHANGED') this.loadTree(undefined, true, true); }
       });
   }
 
   /**
-   * @description Toggles category active status and propagates the change to the API.
+   * @description Switches a category on or off. Before switching off it tells how many goods leave the e-shop with it.
    * @param node The category to update.
    */
-  toggleStatus(node: CategoryNode): void {
+  async toggleStatus(node: CategoryNode): Promise<void> {
+    if (node.is_active && !(await this.confirmSwitchOff(node))) return;
     const newStatus = !node.is_active;
     node.is_active = newStatus;
     this.cd.markForCheck();
 
-    this.updateData(node.id, { ...node, is_active: newStatus })
+    this.updateData(node.id, { is_active: newStatus } as CategoryNode)
       .subscribe({
         next: () => { this.resourceCache.invalidate(this.TREE_CACHE_KEY); },
         error: () => {
@@ -420,6 +530,23 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
           this.cd.markForCheck();
         }
       });
+  }
+
+  /**
+   * @description Asks before goods disappear from the e-shop; nothing to lose = no question.
+   * @param node The category to switch off.
+   * @returns Whether to go on (not when the number could not be found out).
+   */
+  private async confirmSwitchOff(node: CategoryNode): Promise<boolean> {
+    try {
+      const { goods } = await firstValueFrom(this.dataHandler.getOne<{ goods: number }>(`${this.apiEndpoint}/${node.id}/goods-only-here`));
+      return !goods || await this.confirmDialogService.open(
+        this.t('switch_off_title'),
+        this.t('switch_off_message').replace('{name}', node.name).replace('{count}', String(goods))
+      );
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -445,6 +572,7 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
     const confirmed = await this.confirmDialogService.open(
       this.t('confirm_delete_title'),
       this.t('confirm_delete_message').replace('{name}', node.name)
+        + (node.trashed_products_count ? `\n${this.t('confirm_delete_trashed').replace('{count}', String(node.trashed_products_count))}` : '')
     );
 
     if (confirmed) {
@@ -452,7 +580,7 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
       this.expandedStates.delete(node.id);
       this.cd.markForCheck();
 
-      this.deleteData(node.id).subscribe({
+      this.dataHandler.delete(`${this.apiEndpoint}/${node.id}${node.trashed_products_count ? '?confirmed=1' : ''}`).pipe(Core.takeUntil(this.destroy$)).subscribe({
         next: () => {
           this.alertDialogService.open(this.t('deleted_title'), this.t('category_deleted_message'), 'success');
           this.saveExpandedStates();
@@ -673,9 +801,11 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
    */
   async removeProductFromCategory(product: any): Promise<void> {
     if (!this.canManageCategoryProducts) return;
+    const rest = (product.categories ?? []).map((c: any) => c.id).filter((id: number) => id !== this.selectedCategory?.id);
+    // Without a category the product is switched off - said before, not found out later.
     const confirmed = await this.confirmDialogService.open(
       this.t('remove_product_confirm_title'),
-      this.t('remove_product_confirm_message')
+      this.t(rest.length ? 'remove_product_confirm_message' : 'remove_last_category_message')
         .replace('{product}', product.name)
         .replace('{category}', this.selectedCategory?.name ?? '')
     );
@@ -685,18 +815,8 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
     this.loadingProducts = true;
     this.cd.markForCheck();
 
-    const currentCategoryIds = product.categories ? product.categories.map((c: any) => c.id) : [];
-    const updatedCategoryIds = currentCategoryIds.filter((id: number) => id !== this.selectedCategory!.id);
-
-    const newPrimaryCategoryId = updatedCategoryIds.length > 0 ? updatedCategoryIds[0] : null;
-
-    const url = `shop/products/${product.id}/category`;
-    const payload = {
-      category_id: newPrimaryCategoryId,
-      category_ids: updatedCategoryIds
-    };
-
-    this.dataHandler.patch<any>(url, payload).subscribe({
+    // The main category is not sent: it stays, or the API takes the next one.
+    this.dataHandler.patch<any>(`shop/products/${product.id}/category`, { category_ids: rest }).subscribe({
       next: () => {
         this.alertDialogService.open(this.t('done_title'), this.t('product_removed_message'), 'success');
         this.loadTree(this.selectedCategory?.id, true, true);
@@ -725,13 +845,8 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
     const currentCategoryIds = product.categories ? product.categories.map((c: any) => c.id) : [];
     const updatedCategoryIds = Array.from(new Set([...currentCategoryIds, this.selectedCategory.id]));
 
-    const url = `shop/products/${product.id}/category`;
-    const payload = {
-      category_id: this.selectedCategory.id,
-      category_ids: updatedCategoryIds
-    };
-
-    this.dataHandler.patch<any>(url, payload).subscribe({
+    // The main category of the product stays (it is changed in the product).
+    this.dataHandler.patch<any>(`shop/products/${product.id}/category`, { category_ids: updatedCategoryIds }).subscribe({
       next: () => {
         this.alertDialogService.open(this.t('done_title'), this.t('product_added_message'), 'success');
         this.loadTree(this.selectedCategory?.id, true, true);

@@ -278,12 +278,7 @@ export class ProjectsComponent extends BaseDataComponent<any> implements Core.On
   override handleFormSubmitted(formData: any): void {
     const request$ = formData.id ? this.updateData(formData.id, formData) : this.postData(formData);
 
-    request$.pipe(
-      Core.finalize(() => {
-        this.showCreateForm = false;
-        this.cd.markForCheck();
-      })
-    ).subscribe({
+    request$.pipe(this.closesFormWhenSaved()).subscribe({
       next: (result: any) => {
         if (!formData.id && result?.id) {
           // The list is left for the new project - drop its cached pages, so going back shows the

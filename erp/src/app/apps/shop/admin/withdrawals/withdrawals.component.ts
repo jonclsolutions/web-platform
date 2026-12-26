@@ -6,18 +6,19 @@
  * @created 2026
  * @description Withdrawals from the contract sent by consumers on the storefront: the list (newest
  *   first), the detail with the last day of the refund and settling them with an internal note.
- * @note `?preset=open` (link of the calendar) shows the ones to settle.
+ * @note `?preset=open` (link of the calendar) shows the ones to settle, `?preset=due` (notification) those whose period for the refund ends.
  * @dependencies BaseDataComponent (list, filters, record popup), withdrawals.config.ts,
  *   API shop/withdrawals (permissions shop-orders-view / -update)
  */
 
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
 import { ActionMenuBuilderComponent } from '../../../../admin/components/builders/action-menu-builder/action-menu-builder.component';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
+import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import * as Config from './withdrawals.config';
 
 /** A withdrawal as the API returns it (ShopWithdrawalResource). */
@@ -35,6 +36,11 @@ export interface Withdrawal {
   note: string | null;
   refund_by: string;
   resolved_at: string | null;
+  /** Number of the order it belongs to, null = none; `order_number` is what the buyer wrote. */
+  linked_order?: string | null;
+  /** Orders a withdrawal without one may be about (only the detail). */
+  suggested_orders?: { order_number: string; name: string; created_at: string }[];
+  suggested?: string;
   created_at: string;
 }
 
@@ -52,11 +58,12 @@ export interface Withdrawal {
 })
 export class WithdrawalsComponent extends BaseDataComponent<any> implements Core.OnInit {
   protected override translationSection = 'shop-withdrawals';
-  protected override readonly linkPresets = ['open'];
+  protected override readonly linkPresets = ['open', 'due'];
   override apiEndpoint = 'shop/withdrawals';
   override filters: Core.FilterParams = { sort_by: 'created_at', sort_direction: 'desc' };
 
   tableCaption = '';
+  private readonly confirmDialog = inject(ConfirmDialogService);
   columns: Core.ColumnDefinition[] = [];
   /** Actions of the page (labels follow the language and the open filters). */
   toolbarButtons: Core.Button[] = [];
@@ -105,19 +112,42 @@ export class WithdrawalsComponent extends BaseDataComponent<any> implements Core
     return { ...row, status_label: this.t(`status_${row.status}`), scope: row.scope ?? this.t('scope_whole') };
   }
 
+  /** @description The detail tells which orders a withdrawal without one may be about. */
+  override getItemDetails(id: number | undefined): Core.Observable<any> {
+    return super.getItemDetails(id).pipe(Core.map((row: Withdrawal) => ({
+      ...row, suggested: (row.suggested_orders ?? []).map(order => order.name ? `${order.order_number} (${order.name})` : order.order_number).join('; '),
+    })));
+  }
+
   /**
-   * @description Saves the state and the note of a withdrawal - nothing else of the row is sent.
-   * @param form Values of the form (with the id).
+   * @description Saves the state, the order and the note. The form stays open until the API agrees; a withdrawal settled without returned money is
+   *   confirmed first.
+   * @param form Values of the form.
+   * @param moneyConfirmed The shop says that no money is to be returned.
    */
-  override handleFormSubmitted(form: Partial<Withdrawal>): void {
+  override handleFormSubmitted(form: Partial<Withdrawal>, moneyConfirmed = false): void {
     if (!form.id) return;
-    this.updateData(form.id, { status: form.status, note: form.note || null })
-      .pipe(Core.finalize(() => { this.showCreateForm = false; this.cd.markForCheck(); }))
-      .subscribe({
+    this.dataHandler.putQuietly<Withdrawal>(`${this.apiEndpoint}/${form.id}`, { status: form.status, note: form.note || null, ...this.changedOrder(form), ...(moneyConfirmed ? { money_confirmed: true } : {}) })
+      .pipe(this.closesFormWhenSaved()).subscribe({
         next: () => {
           this.alertDialogService.open(this.i18n.getValue('shared.success'), this.t('crud_updated_message'), 'success');
           this.refreshData();
+        },
+        error: error => {
+          if (error?.error?.error_code === 'SHOP_WITHDRAWAL_MONEY') void this.confirmMoney(form);
+          else this.dataHandler.reportError(error);
         }
       });
+  }
+
+  /** @description The order the admin assigned; nothing when it stays - an order in the trash keeps its withdrawal. */
+  private changedOrder(form: Partial<Withdrawal>): { linked_order?: string | null } {
+    const number = form.linked_order?.trim() || null;
+    return number === (this.selectedItemForEdit?.linked_order ?? null) ? {} : { linked_order: number };
+  }
+
+  /** @description Asks whether the withdrawal is settled although nothing was returned, and saves it so. */
+  private async confirmMoney(form: Partial<Withdrawal>): Promise<void> {
+    if (await this.confirmDialog.open(this.t('money_title'), this.t('money_message'), { confirm: this.t('money_confirm') })) this.handleFormSubmitted(form, true);
   }
 }

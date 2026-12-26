@@ -77,6 +77,11 @@ export class TrashTableBuilderComponent implements OnDestroy, OnChanges {
    * compatibility with pages that do not pass this Input yet).
    */
   @Input() deletePermission?: string;
+  /**
+   * @description Own permission for what cannot be taken back (Delete Permanently, Delete All) next to `deletePermission`;
+   *   without it only Restore is offered. Not set = the same permission.
+   */
+  @Input() permanentDeletePermission?: string;
 
   public readonly i18n = inject(AdminLocalizationService);
   public get strings(): any { return this.i18n.getMergedSection('trash-table-builder'); }
@@ -121,7 +126,8 @@ export class TrashTableBuilderComponent implements OnDestroy, OnChanges {
   /** Columns of the card, cached for the current column definitions. */
   private cardLayoutCache: { columns: ColumnDefinition[]; layout: TableCardLayout } | null = null;
 
-  @Output() itemRestored = new EventEmitter<void>();
+  /** The restored record as the API returned it. */
+  @Output() itemRestored = new EventEmitter<unknown>();
   @Output() itemDeletedPermanently = new EventEmitter<void>();
 
   public alertDialogService = inject(AlertDialogService);
@@ -166,10 +172,20 @@ export class TrashTableBuilderComponent implements OnDestroy, OnChanges {
     return this.deletePermission.split('|').some(p => this.permissionService.hasPermission(p));
   }
 
+  /** @description Whether records can be deleted for good (`permanentDeletePermission`). */
+  get canDeletePermanently(): boolean {
+    return this.canManageTrash && (!this.permanentDeletePermission || this.permissionService.hasPermission(this.permanentDeletePermission));
+  }
+
+  /** @description Actions the person may do with a deleted record. */
+  get allowedButtons(): TableButtons[] {
+    return this.canManageTrash ? this.buttons.filter(button => button.isActive && (button.action !== 'delete' || this.canDeletePermanently)) : [];
+  }
+
   /**
    * @description Bulk "Delete All" toolbar button config. A getter (not a static array) -
-   * `showIf` is derived from `canManageTrash`, so the bulk action hides like the row buttons
-   * when the user lacks `deletePermission`.
+   * `showIf` is derived from `canDeletePermanently`, so the bulk action hides like the row buttons
+   * when the user lacks the permission.
    */
   get deleteAllButtonConfig(): Core.Button[] {
     return [
@@ -179,7 +195,7 @@ export class TrashTableBuilderComponent implements OnDestroy, OnChanges {
         icon: '',
         class: 'btn-trash small-btn',
         isActive: false,
-        showIf: this.canManageTrash
+        showIf: this.canDeletePermanently
       }
     ];
   }
@@ -252,7 +268,7 @@ export class TrashTableBuilderComponent implements OnDestroy, OnChanges {
    *   permission (without it the window only shows the values).
    */
   get cardActions(): TableButtons[] {
-    return this.canManageTrash ? this.buttons.filter(button => button.isActive) : [];
+    return this.allowedButtons;
   }
 
   /** @description A tap on a card opens the window of the record. */
@@ -367,10 +383,10 @@ export class TrashTableBuilderComponent implements OnDestroy, OnChanges {
         this.confirmDialogService.open(this.t('restore_confirm_title'), this.t('restore_confirm_message')).then(result => {
           if (result) {
             this.crud.restore(item.id).subscribe({
-              next: () => {
+              next: restored => {
                 this.alertDialogService.open(this.i18n.getValue('shared.success'), this.t('item_restored_message'), 'success');
                 this.removeItemFromLocalData(item.id);
-                this.itemRestored.emit();
+                this.itemRestored.emit(restored);
               }
             });
           }
@@ -441,9 +457,6 @@ export class TrashTableBuilderComponent implements OnDestroy, OnChanges {
    * empty column without buttons would appear.
    */
   get colspanValue(): number {
-    const activeButtonsCount = this.canManageTrash
-      ? (this.buttons?.filter(b => b.isActive).length || 0)
-      : 0;
-    return this.columnDefinitions.length + (activeButtonsCount > 0 ? 1 : 0);
+    return this.columnDefinitions.length + (this.allowedButtons.length > 0 ? 1 : 0);
   }
 }

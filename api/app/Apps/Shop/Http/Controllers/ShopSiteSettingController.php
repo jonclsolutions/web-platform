@@ -22,6 +22,7 @@ use App\Apps\Shop\Models\ShopLog;
 use App\Http\Controllers\Api\TranslationController;
 use App\Support\I18n\I18nText;
 use App\Apps\Shop\Services\SalesAbroad;
+use App\Apps\Shop\Services\UnpaidOrders;
 use App\Apps\Shop\Support\CountryVat;
 use App\Apps\Shop\Support\Currencies;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
@@ -50,10 +51,11 @@ class ShopSiteSettingController extends Controller
     private const TEMPLATE_LIMITS = ['subject' => 150, 'title' => 150, 'intro' => 2000, 'outro' => 2000];
     private const LABEL_LIMIT = 200;
     private const WITHDRAWAL_LIMIT = 1500;
-    /** @description Labels that are texts of their own (line breaks kept, WITHDRAWAL_LIMIT). */
-    private const LONG_LABELS = ['withdrawal_info', 'reminder_intro', 'canceled_intro', 'withdrawal_intro', 'withdrawal_statement'];
     /** @description Highest deadline of the unpaid orders in days (the column is a tiny integer). */
     private const UNPAID_DAYS_MAX = 60;
+
+    /** @description Highest deadline of an unpaid online payment in hours (a week). */
+    private const UNPAID_HOURS_MAX = 168;
 
     /**
      * Retrieves the current shop settings or creates defaults if none exist.
@@ -86,13 +88,14 @@ class ShopSiteSettingController extends Controller
             'maintenance_message' => $settings->maintenance_message ?? null,
             // Currencies the visitor may choose, the default one first.
             'currencies'          => Currencies::shown(),
+            'max_per_item'        => $settings->max_per_item ?? null,
         ]);
     }
 
     /**
      * @description Settings of the sale: currencies the customers may choose and the one they see first, VAT by the country
      *   of the customer with its rates, and the sales to the other EU countries against the yearly limit.
-     * @return JsonResponse 200 {currencies, default_currency, supported_currencies, oss_enabled, vat_rates, sales_abroad}.
+     * @return JsonResponse 200 {currencies, default_currency, supported_currencies, oss_enabled, vat_rates, sales_abroad, max_per_item, new_order_email}.
      */
     public function showSales(): JsonResponse
     {
@@ -105,13 +108,15 @@ class ShopSiteSettingController extends Controller
             'oss_enabled'          => (bool) ShopSiteSetting::first()?->oss_enabled,
             'vat_rates'            => CountryVat::rates(),
             'sales_abroad'         => SalesAbroad::overview(),
+            'max_per_item'         => ShopSiteSetting::first()?->max_per_item,
+            'new_order_email'      => ShopSiteSetting::first()?->new_order_email,
         ]);
     }
 
     /**
      * @description Saves the settings of the sale. Prices already filled in for a currency that is switched off stay
      *   stored; orders keep their currency.
-     * @param Request $request {currencies (at least one), default_currency (one of them), oss_enabled?, vat_rates? (CountryVat::rules())}.
+     * @param Request $request {currencies (at least one), default_currency (one of them), oss_enabled?, vat_rates? (CountryVat::rules()), max_per_item?: null = no limit, new_order_email?: null = no e-mail}.
      * @return JsonResponse 200 showSales() | 422.
      */
     public function updateSales(Request $request): JsonResponse
@@ -121,6 +126,8 @@ class ShopSiteSettingController extends Controller
             'currencies.*'     => ['distinct', Rule::in(Currencies::SUPPORTED)],
             'default_currency' => ['required', 'string', Rule::in((array) $request->input('currencies'))],
             'oss_enabled'      => 'sometimes|boolean',
+            'max_per_item'     => 'sometimes|nullable|integer|min:1|max:10000',
+            'new_order_email'  => 'sometimes|nullable|email|max:150',
             ...CountryVat::rules('vat_rates'),
         ]);
         $settings = ShopSiteSetting::first() ?? new ShopSiteSetting(['is_shop_active' => true]);
@@ -217,9 +224,10 @@ class ShopSiteSettingController extends Controller
      * @description Saves the texts of the order confirmation e-mail (all languages at once; no
      *   password re-confirmation - only the permission of the route, editing a text is not
      *   sensitive). Only the languages of the e-shop and the known labels are kept; texts are
-     *   plain text (tags removed, line breaks kept in intro / outro / LONG_LABELS), empty
+     *   plain text (tags removed, line breaks kept in intro / outro / ShopOrderEmailTemplate::MULTILINE), empty
      *   texts are dropped (the e-mail then uses the Czech one). Refused (422, `errors.missing`)
-     *   while a Czech text is empty - Czech is the default language.
+     *   while a Czech text is empty - Czech is the default language. A text over its limit is refused too
+     *   (`errors.too_long`), it is never cut quietly in the middle of a sentence.
      * @param Request $request { order_email_*_i18n }.
      * @return JsonResponse { data: { order_email_*_i18n } }
      */
@@ -230,6 +238,9 @@ class ShopSiteSettingController extends Controller
             ['order_email_labels_i18n.*' => 'nullable|array|max:' . count(ShopOrderEmailTemplate::DEFAULTS)],
         ));
 
+        if ($tooLong = $this->tooLongTexts($request)) {
+            return response()->json(['message' => 'Some texts are too long.', 'error_code' => 'SHOP_EMAIL_TEXT_LONG', 'errors' => ['too_long' => $tooLong]], 422);
+        }
         $languages = TranslationController::languageCodes('shop') ?: ['cz'];
         $settings = ShopSiteSetting::first() ?? ShopSiteSetting::create(['is_shop_active' => true]);
 
@@ -249,7 +260,7 @@ class ShopSiteSettingController extends Controller
                     if (in_array($label, ShopOrderEmailTemplate::FLAT, true)) {
                         continue;
                     }
-                    $long = in_array($label, self::LONG_LABELS, true);
+                    $long = in_array($label, ShopOrderEmailTemplate::MULTILINE, true);
                     // One text through the same clean-up as the texts per language (key = the language).
                     $clean = I18nText::clean([$lang => $texts[$label] ?? null], $long ? self::WITHDRAWAL_LIMIT : self::LABEL_LIMIT, $long);
                     if (($clean[strtolower($lang)] ?? '') !== '') {
@@ -270,9 +281,36 @@ class ShopSiteSettingController extends Controller
     }
 
     /**
+     * @description Texts of the e-mails over their limit.
+     * @param Request $request { order_email_*_i18n }.
+     * @return array<int, string> "shipped_intro (cz): 1630 / 1500".
+     */
+    private function tooLongTexts(Request $request): array
+    {
+        $found = [];
+        $check = function (string $name, mixed $texts, int $limit) use (&$found): void {
+            foreach ((array) $texts as $lang => $text) {
+                if (is_string($text) && ($length = mb_strlen(trim($text))) > $limit) {
+                    $found[] = "{$name} ({$lang}): {$length} / {$limit}";
+                }
+            }
+        };
+        foreach (self::TEMPLATE_LIMITS as $field => $limit) {
+            $check($field, $request->input("order_email_{$field}_i18n"), $limit);
+        }
+        foreach ((array) $request->input('order_email_labels_i18n', []) as $lang => $labels) {
+            foreach (array_intersect_key((array) $labels, ShopOrderEmailTemplate::DEFAULTS) as $label => $text) {
+                $check($label, [$lang => $text], in_array($label, ShopOrderEmailTemplate::MULTILINE, true) ? self::WITHDRAWAL_LIMIT : self::LABEL_LIMIT);
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * @description Deadlines of the unpaid bank-transfer orders (UnpaidOrders, audit B-04): days
      *   after the order to the payment reminder and to the automatic cancellation (0 = off).
-     * @return JsonResponse { data: { unpaid_reminder_days, unpaid_cancel_days } }
+     * @return JsonResponse { data: { unpaid_reminder_days, unpaid_cancel_days, unpaid_online_hours } }
      */
     public function showUnpaidOrders(): JsonResponse
     {
@@ -280,11 +318,11 @@ class ShopSiteSettingController extends Controller
     }
 
     /**
-     * @description Saves the deadlines of the unpaid orders. Whole days 0-60; with both on, the
-     *   reminder comes before the cancellation. No password re-confirmation - only the permission
+     * @description Saves the deadlines of the unpaid orders and of the report of sent ones nobody has paid. Whole days 0-60 (an online
+     *   payment: hours 0-168); with both on, the reminder comes before the cancellation. No password re-confirmation - only the permission
      *   of the route (like the e-mail texts).
-     * @param Request $request { unpaid_reminder_days, unpaid_cancel_days }.
-     * @return JsonResponse { data: { unpaid_reminder_days, unpaid_cancel_days } }
+     * @param Request $request { unpaid_reminder_days, unpaid_cancel_days, unpaid_online_hours?, sent_unpaid_days_cod?, sent_unpaid_days? }.
+     * @return JsonResponse { data: { unpaid_reminder_days, unpaid_cancel_days, unpaid_online_hours } }
      */
     public function updateUnpaidOrders(Request $request): JsonResponse
     {
@@ -292,6 +330,9 @@ class ShopSiteSettingController extends Controller
         $validated = $request->validate([
             'unpaid_reminder_days' => $days,
             'unpaid_cancel_days'   => $days,
+            'unpaid_online_hours'  => 'sometimes|required|integer|min:0|max:' . self::UNPAID_HOURS_MAX,
+            'sent_unpaid_days_cod' => "sometimes|{$days}",
+            'sent_unpaid_days'     => "sometimes|{$days}",
         ]);
         $reminder = (int) $validated['unpaid_reminder_days'];
         $cancel = (int) $validated['unpaid_cancel_days'];
@@ -303,9 +344,9 @@ class ShopSiteSettingController extends Controller
         }
 
         $settings = ShopSiteSetting::first() ?? ShopSiteSetting::create(['is_shop_active' => true]);
-        $settings->fill(['unpaid_reminder_days' => $reminder, 'unpaid_cancel_days' => $cancel])->save();
+        $settings->fill(['unpaid_reminder_days' => $reminder, 'unpaid_cancel_days' => $cancel] + $validated)->save();
 
-        $this->logAction($request, ShopLog::class, 'update', 'Shop', "Updated the deadlines of unpaid orders: reminder {$reminder} d, cancellation {$cancel} d.", $settings->id, 'ShopSiteSetting');
+        $this->logAction($request, ShopLog::class, 'update', 'Shop', "Updated the deadlines of unpaid orders: reminder {$reminder} d, cancellation {$cancel} d, online payment " . $this->unpaidDeadlines($settings)['unpaid_online_hours'] . ' h.', $settings->id, 'ShopSiteSetting');
 
         return $this->respond($this->unpaidDeadlines($settings));
     }
@@ -313,13 +354,16 @@ class ShopSiteSettingController extends Controller
     /**
      * @description The deadlines of a settings row (the defaults without one).
      * @param ShopSiteSetting|null $settings The row.
-     * @return array{unpaid_reminder_days: int, unpaid_cancel_days: int}
+     * @return array{unpaid_reminder_days: int, unpaid_cancel_days: int, unpaid_online_hours: int, sent_unpaid_days_cod: int, sent_unpaid_days: int}
      */
     private function unpaidDeadlines(?ShopSiteSetting $settings): array
     {
         return [
             'unpaid_reminder_days' => (int) ($settings->unpaid_reminder_days ?? 3),
             'unpaid_cancel_days'   => (int) ($settings->unpaid_cancel_days ?? 7),
+            'unpaid_online_hours'  => (int) ($settings->unpaid_online_hours ?? UnpaidOrders::ONLINE_HOURS),
+            'sent_unpaid_days_cod' => (int) ($settings->sent_unpaid_days_cod ?? UnpaidOrders::SENT_DAYS_COD),
+            'sent_unpaid_days'     => (int) ($settings->sent_unpaid_days ?? UnpaidOrders::SENT_DAYS),
         ];
     }
 

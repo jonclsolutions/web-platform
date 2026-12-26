@@ -222,4 +222,30 @@ describe('SeoService', () => {
     expect(content('name="robots"')).toBe('index, follow');
     expect(alternates().length).toBe(3);
   });
+
+  /**
+   * @description A page from the database (a product) has its own title, description, picture and schema.org data - only on its own
+   *   address; one without content is not listed.
+   * @input  settings Acme; describePage of /home; navigation away and back; noindex; null
+   * @output data of the page; those of the site; robots noindex; no block of the page
+   */
+  it('describes one page', () => {
+    settings$.next({ settings: { company_name: 'Acme', brand_tagline_i18n: { cz: 'Software' } } });
+    router.url = '/cs/home';
+    service.init();
+    const product = () => document.getElementById('page-jsonld')?.textContent ?? null;
+    service.describePage({ path: '/home', title: 'Mug', description: 'A mug', image: 'https://x.cz/m.jpg', jsonLd: { '@type': 'Product', name: 'Mug' } });
+    expect(['property="og:title"', 'name="description"', 'property="og:image"'].map(content)).toEqual(['Mug', 'A mug', 'https://x.cz/m.jpg']);
+    expect(JSON.parse(product()!)).toEqual({ '@context': 'https://schema.org', '@type': 'Product', name: 'Mug' });
+    events$.next(new NavigationEnd(1, '/cs/other', '/cs/other'));
+    expect([content('property="og:title"'), content('name="description"'), product()]).toEqual(['Acme', 'Software', null]);
+    events$.next(new NavigationEnd(2, '/cs/home', '/cs/home'));
+    // A part of the query that is a page of its own.
+    service.describePage({ path: '/home', query: 'category=mugs', title: 'Mugs' });
+    expect(document.head.querySelector('link[rel="canonical"]')!.getAttribute('href')).toBe(`${location.origin}/cs/home?category=mugs`);
+    service.describePage({ path: '/home', title: '', noindex: true });
+    expect(content('name="robots"')).toBe('noindex');
+    service.describePage(null);
+    expect([content('name="robots"'), product()]).toEqual(['index, follow', null]);
+  });
 });

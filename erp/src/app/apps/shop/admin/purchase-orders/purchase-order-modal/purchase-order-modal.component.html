@@ -1,0 +1,86 @@
+<!--
+    @file: purchase-order-modal.component.html
+    @path: /src/app/apps/shop/admin/purchase-orders/purchase-order-modal/purchase-order-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a sent order: overview with the goods, or the receipt of the goods.
+    @dependencies: purchase-order-modal.component.ts, AdminModalComponent, stock-modals.css, purchase-modals.css
+-->
+<app-admin-modal [asksUnsaved]="!!received" #frame size="lg" [heading]="order.number" [subheading]="received ? t('receipt_subtitle') : order.supplier_name" [closeDisabled]="busy" (dismissed)="dismiss()">
+  @if (received) {
+    <form id="purchase-receipt" (ngSubmit)="receive()">
+      <ul class="purchase-items purchase-items--receive">
+        @for (line of received; track line.item.id; let i = $index) {
+          <li>
+            <span class="purchase-name">{{ nameOf(line.item) }}<span class="stock-hint">{{ line.item.supplier_code || line.item.sku }} {{ progressOf(line.item) }}</span></span>
+            <div class="form-group">
+              <label [for]="'came-' + i">{{ t('label_came') }}</label>
+              <input [id]="'came-' + i" type="number" inputmode="numeric" min="0" step="1" [name]="'came' + i" [(ngModel)]="line.pieces">
+            </div>
+            <div class="form-group">
+              <label [for]="'came-cost-' + i">{{ t('label_cost') }}</label>
+              <input [id]="'came-cost-' + i" type="number" min="0" step="0.01" [name]="'cost' + i" [placeholder]="t('without_vat')" [(ngModel)]="line.cost">
+            </div>
+          </li>
+        }
+      </ul>
+      <div class="form-group">
+        <label for="receipt-document">{{ t('label_document') }}</label>
+        <input id="receipt-document" type="text" name="document" maxlength="100" [(ngModel)]="document">
+      </div>
+      <label class="receipt-check"><input type="checkbox" name="updateCost" [(ngModel)]="updateCost"> {{ t('label_update_cost') }}</label>
+    </form>
+  } @else {
+    <dl class="purchase-info">
+      <div><dt>{{ t('col_status') }}</dt><dd><span class="table-badge" [attr.data-tone]="tones[order.status]">{{ t('status_' + order.status) }}</span></dd></div>
+      <div><dt>{{ t('col_ordered_at') }}</dt><dd>{{ date(order.ordered_at) }}</dd></div>
+      @if (!isOpen || !canUpdate) { <div><dt>{{ t('col_expected_on') }}</dt><dd>{{ day(order.expected_on) }}</dd></div> }
+      @if (order.closed_at) { <div><dt>{{ t('col_closed_at') }}</dt><dd>{{ date(order.closed_at) }}</dd></div> }
+      @if (order.supplier?.email) { <div><dt>{{ t('label_email') }}</dt><dd>{{ order.supplier!.email }}</dd></div> }
+      @if (order.supplier?.phone) { <div><dt>{{ t('label_phone') }}</dt><dd>{{ order.supplier!.phone }}</dd></div> }
+      @if (order.note && (!isOpen || !canUpdate)) { <div><dt>{{ t('label_note') }}</dt><dd>{{ order.note }}</dd></div> }
+    </dl>
+    <ul class="purchase-items">
+      @for (item of order.items; track item.id) {
+        <li>
+          <span>{{ nameOf(item) }}<span class="stock-hint">{{ item.supplier_code || item.sku }}</span></span>
+          <span>{{ money(item.unit_cost) }}</span>
+          <span class="table-badge" [attr.data-tone]="item.missing === 0 ? 'success' : isOpen ? 'warning' : 'danger'">{{ progressOf(item) }}</span>
+        </li>
+      }
+    </ul>
+    <p class="purchase-total">{{ t('total') }}: <strong>{{ money(order.total_cost) }}</strong></p>
+    @if (isOpen && canUpdate) {
+      <form id="purchase-detail" class="form-row-2" (ngSubmit)="save()">
+        <div class="form-group">
+          <label for="detail-expected">{{ t('col_expected_on') }}</label>
+          <input id="detail-expected" type="date" name="expected" [(ngModel)]="expectedOn">
+        </div>
+        <div class="form-group">
+          <label for="detail-note">{{ t('label_note') }}</label>
+          <input id="detail-note" type="text" name="note" maxlength="500" [(ngModel)]="note">
+        </div>
+      </form>
+    }
+  }
+  <ng-container modal-footer>
+    @if (received) {
+      <button type="button" class="am-btn am-btn--secondary" [disabled]="busy" (click)="frame.requestClose()">{{ t('btn_back') }}</button>
+      <button type="submit" form="purchase-receipt" class="am-btn am-btn--primary" [disabled]="busy || !receiptValid">{{ t('btn_receive') }}</button>
+    } @else {
+      @if (isOpen && canUpdate) {
+        <button type="button" class="am-btn am-btn--secondary purchase-left" [disabled]="busy" (click)="close()">{{ t('btn_close') }}</button>
+      }
+      <button type="button" class="am-btn am-btn--secondary" (click)="print()">{{ t('btn_print') }}</button>
+      @if (isOpen && canUpdate) {
+        <button type="submit" form="purchase-detail" class="am-btn am-btn--secondary" [disabled]="busy || !edited">{{ t('btn_save') }}</button>
+      }
+      @if (isOpen && canReceive) {
+        <button type="button" class="am-btn am-btn--primary" [disabled]="busy" (click)="startReceipt()">{{ t('btn_receipt') }}</button>
+      } @else {
+        <button type="button" class="am-btn am-btn--secondary" [disabled]="busy" (click)="dismiss()">{{ i18n.getValue('shared.close') }}</button>
+      }
+    }
+  </ng-container>
+</app-admin-modal>

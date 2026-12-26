@@ -47,10 +47,18 @@ class ShopSiteSetting extends Model
         // VAT of the country of the customer and its rates (CountryVat).
         'oss_enabled',
         'vat_rates',
+        // Pieces of one item in an order of the e-shop (null = no limit).
+        'max_per_item',
+        // Where the shop is told about a new order (null = nowhere).
+        'new_order_email',
         // Unpaid bank-transfer orders (UnpaidOrders, audit B-04): days after the order, 0 = off.
         'unpaid_reminder_days',
         'unpaid_cancel_days',
         'unpaid_orders_from',
+        'unpaid_online_hours',
+        'sent_unpaid_days_cod',
+        'sent_unpaid_days',
+        'unpaid_online_from',
         // Confirmation e-mail of an order, texts per language (ShopOrderEmailTemplate).
         'order_email_subject_i18n',
         'order_email_title_i18n',
@@ -68,9 +76,14 @@ class ShopSiteSetting extends Model
         'currencies' => 'array',
         'oss_enabled' => 'boolean',
         'vat_rates' => 'array',
+        'max_per_item' => 'integer',
         'unpaid_reminder_days' => 'integer',
         'unpaid_cancel_days' => 'integer',
         'unpaid_orders_from' => 'datetime',
+        'unpaid_online_hours' => 'integer',
+        'sent_unpaid_days_cod' => 'integer',
+        'sent_unpaid_days' => 'integer',
+        'unpaid_online_from' => 'datetime',
         'order_email_subject_i18n' => 'array',
         'order_email_title_i18n' => 'array',
         'order_email_intro_i18n' => 'array',

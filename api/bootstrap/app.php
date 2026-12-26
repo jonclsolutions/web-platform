@@ -9,6 +9,7 @@
  * @description Application bootstrap configuration including routing, middleware, and exception handling.
  */
 
+use App\Support\Http\FailedRules;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use App\Services\Security\RequestInspector;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use App\Models\Core\CoreSecurityEvent;
 
 /**
@@ -138,14 +140,24 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // A missing record / a refused one (a policy) on an API route: many of them from one IP and
         // account in 5 minutes = trying other people's IDs (resource_enumeration, issue #84).
-        // Only counted - the standard answer stays.
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
             if ($e->getPrevious() instanceof ModelNotFoundException) {
                 RequestInspector::countMiss($request, 'not_found');
+                // Without the name of the class; the administration has a text for the code.
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => 'The record was not found.', 'error_code' => 'RECORD_NOT_FOUND'], 404);
+                }
             }
         });
         $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
             RequestInspector::countMiss($request, 'forbidden');
+        });
+
+        // A refused form: beside the English messages also the rule every field broke, so a client can tell it in its language.
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if ($request->expectsJson() && $e->response === null && ($failed = FailedRules::of($e)) !== []) {
+                return response()->json(['message' => $e->getMessage(), 'errors' => $e->errors(), 'failed' => $failed], $e->status);
+            }
         });
 
         // A body over the size limit of PHP - recorded, the standard 413 stays.

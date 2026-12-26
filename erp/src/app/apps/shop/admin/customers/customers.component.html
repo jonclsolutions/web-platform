@@ -55,12 +55,14 @@
               (editFormOpened)="handleEditFormOpened($event)"
               (viewDetailsOpened)="handleViewDetails($event)"
               (customerOrdersOpened)="showCustomerOrders($event)"
-              (anonymizeRequested)="anonymizeCustomer($event)">
+              (personalDataExportRequested)="exportCustomerData($event)"
+              (anonymizeRequested)="anonymizeCustomer($event)"
+              (mergeRequested)="mergeItem = $event">
             </app-table-builder>
           }
 
           @if (showTrashTable) {
-            <app-trash-table-builder [footer]="tablePager" [inputDefinitions]="formFields"
+            <app-trash-table-builder [footer]="tablePager" deletePermission="shop-customers-delete" permanentDeletePermission="shop-delete-permanently" [inputDefinitions]="formFields"
               [data]="trashData"
               [columns]="trashCustomerColumns"
               [tableCaption]="t('trash_table_caption')"
@@ -109,6 +111,10 @@
     [itemData]="selectedItemForDetails"
     (closeDetails)="handleCloseDetails()">
   </app-details-builder>
+}
+
+@if (mergeItem) {
+  <app-customer-merge-modal [customer]="mergeItem" (closed)="onMergeClosed($event)"></app-customer-merge-modal>
 }
 
 @if (showOrdersModal && selectedCustomerForOrders) {

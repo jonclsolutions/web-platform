@@ -1,0 +1,51 @@
+/*
+    @file: attribute-modal.component.css
+    @path: /src/app/apps/shop/admin/attributes/attribute-modal/attribute-modal.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Values of an attribute: a row with its place and the field for new ones. The inputs are the ones of stock-modals.css.
+    @dependencies: attribute-modal.component.html
+*/
+
+/*
+    @module: Window of an attribute
+    @usage: .attribute-values > li > input + .attribute-move(--remove), .attribute-add
+*/
+.attribute-values { margin: 0 0 14px; padding: 0; list-style: none; }
+
+.attribute-values li { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+
+.attribute-values input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 10px;
+  background: var(--color-white);
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.attribute-move {
+  display: inline-flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border: 1px solid var(--color-zinc-200);
+  border-radius: 999px;
+  background: var(--color-white);
+  color: var(--color-zinc-700);
+  cursor: pointer;
+}
+
+.attribute-move:hover:not(:disabled) { background: var(--color-zinc-100); }
+
+.attribute-move:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.attribute-move--remove:hover:not(:disabled) { color: var(--color-rose-700); background: var(--color-rose-100); }
+
+.stock-hint + .attribute-add { margin-top: 12px; }
+
+.attribute-add div { display: flex; gap: 8px; }

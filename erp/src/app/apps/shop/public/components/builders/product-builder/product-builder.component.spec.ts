@@ -20,7 +20,7 @@ describe('ProductBuilderComponent', () => {
   let card: ProductBuilderComponent;
 
   beforeEach(() => {
-    const ctx = createPublicPageContext({ translations: { product_card: { in_stock: 'In stock', out_of_stock: 'Sold out' } } });
+    const ctx = createPublicPageContext({ translations: { product_card: { in_stock: 'In stock', out_of_stock: 'Sold out', price_from: 'from {price}' } } });
     TestBed.configureTestingModule({ imports: [ProductBuilderComponent], providers: ctx.providers });
     fixture = TestBed.createComponent(ProductBuilderComponent);
     card = fixture.componentInstance;
@@ -48,7 +48,7 @@ describe('ProductBuilderComponent', () => {
   /**
    * @description Price in EUR (0 without prices) and the card renders for each stock level.
    * @input prices 12.5; no prices; stock 0 / 3 / 10 rendered.
-   * @output '12,50 €'; '0,00 €'; name rendered each time.
+   * @output '12,50 €'; 'from 9,00 €' of a product whose variants cost more; '0,00 €'; name rendered each time.
    */
   it('formats the price and renders the card', () => {
     card.product = { name: 'Mug', slug: 'mug', prices: { price_with_vat: 12.5 }, stock_quantity: 0, is_featured: true };
@@ -58,8 +58,27 @@ describe('ProductBuilderComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Mug');
     }
+    fixture.componentRef.setInput('product', { name: 'Mug', prices: { price_with_vat: 12.5 }, list_price: 9, price_from: true });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.price-value').textContent.replace(/\s/g, ' ')).toBe('from 9,00 €');
     card.product = {};
     expect(card.getFormattedPrice().replace(/\s/g, ' ')).toBe('0,00 €');
+  });
+
+  /**
+   * @description A discount shows its percentage and the lowest price of the 30 days before it; without one there is nothing.
+   * @input list_sale { reference 12.5, percent 20 }; null.
+   * @output badge and the price 12,50 €; none.
+   */
+  it('shows the discount with the lowest price', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    fixture.componentRef.setInput('product', { name: 'Mug', prices: {}, list_price: 10, list_sale: { reference: 12.5, percent: 20, until: null } });
+    fixture.detectChanges();
+    expect(el.querySelector('.badge.sale')).not.toBeNull();
+    expect(el.querySelector('.price-reference')).not.toBeNull();
+    fixture.componentRef.setInput('product', { name: 'Mug', prices: {}, list_price: 10, list_sale: null });
+    fixture.detectChanges();
+    expect([el.querySelector('.badge.sale'), el.querySelector('.price-reference')]).toEqual([null, null]);
   });
 
   /**

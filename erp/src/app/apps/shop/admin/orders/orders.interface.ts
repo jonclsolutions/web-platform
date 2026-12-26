@@ -30,10 +30,14 @@ export interface Order {
   status_label?: string;
   payment_status: string;
   payment_status_label?: string;
+  /** Language of the e-mails to the customer, '' = the one of their last order (only a new order). */
+  lang?: string;
   total_amount: number;
   shipping_amount: number;
   /** Fee of the payment (cash on delivery) with VAT. */
   payment_fee?: number;
+  /** Rounding of cash, a part of the final amount. */
+  rounding_amount?: number;
   /** VAT by rate, shipping and fee included. */
   vat?: VatRow[];
   /** Country whose VAT rates the order has. */
@@ -56,9 +60,44 @@ export interface Order {
   shipping_city: string;
   shipping_postal_code: string;
   shipping_country: string;
+  /** Address of the document, empty = the delivery one. */
+  billing_address?: string | null;
+  billing_city?: string | null;
+  billing_postal_code?: string | null;
+  billing_country?: string | null;
   /** Pickup point of the carrier the buyer chose. */
   pickup_point?: string | null;
+  /** Internal note. */
   notes?: string | null;
+  /** Message of the buyer from the checkout. */
+  customer_note?: string | null;
+  tracking_number?: string | null;
+  /** Money received for the order (null = not paid) and returned of it. */
+  paid_amount?: number | null;
+  refunded_amount?: number;
+  /** What a change of the paid order left to settle: positive = the buyer pays extra, negative = the shop returns it. */
+  amount_due?: number;
+  /** Page of the carrier with the parcel. */
+  tracking_url?: string | null;
+  /** A part of the goods has left, the rest waits. */
+  partly_sent?: boolean;
+  /** Parcels of an order sent in more parts, the oldest first (only in the detail). */
+  shipments?: OrderShipment[];
+  cancel_reason?: string | null;
+  /** When the customer canceled the order on its page. */
+  canceled_by_buyer_at?: string | null;
+  /** Money returned while the price stayed (it covers a price lowered later); when the shop closed the money of an order that ended. */
+  refund_beyond_price?: number;
+  /** Cash on delivery or cash in the shop - nobody waits for a payment before the goods are taken over. */
+  pays_on_handover?: boolean;
+  money_settled_at?: string | null;
+  must_be_kept?: boolean;
+  /** Steps possible now (OrderProgress of the API; only with the whole order). */
+  steps?: string[];
+  /** The buyer picks the goods up in the store. */
+  store_pickup?: boolean;
+  /** The buyer pays when taking the goods over. */
+  paid_at_handover?: boolean;
   /** Consent with the terms and conditions: time, the accepted wording (last change) and its SHA-256. */
   terms_accepted_at?: string | null;
   terms_version?: string | null;
@@ -67,6 +106,12 @@ export interface Order {
   payment_reminder_sent_at?: string | null;
   /** When the buyer withdrew from the contract online (detail only, null = not). */
   withdrawal_at?: string | null;
+  /** The shop has not settled the withdrawal yet (detail only). */
+  withdrawal_open?: boolean;
+  /** Complaints about the goods (detail only). */
+  complaints?: { id: number; number: string; status: string }[];
+  /** Online payments, newest first (only in the detail). */
+  payments?: OrderPayment[];
   items: OrderItem[];
   items_count?: number;
   paid_at?: string;
@@ -75,6 +120,36 @@ export interface Order {
   created_at?: string;
   updated_at?: string;
   deleted_at?: string;
+}
+
+/** A parcel of an order sent in more parts. */
+export interface OrderShipment {
+  id: number;
+  tracking_number: string | null;
+  tracking_url: string | null;
+  sent_at: string;
+  items: { order_item_id: number; quantity: number }[];
+}
+
+/** One attempt to pay the order online. */
+export interface OrderPayment {
+  id: number;
+  status: 'open' | 'processing' | 'paid' | 'expired' | 'failed';
+  amount: number;
+  refunded_amount: number;
+  /** What can still be returned through the gateway. */
+  refundable: number;
+  /** Returned money, newest first. */
+  refunds?: { id: number; amount: number; status: 'pending' | 'succeeded' | 'failed'; note: string | null; created_by: string | null; created_at: string }[];
+  currency: string;
+  /** Paid in the test mode of the gateway - no real money. */
+  is_test: boolean;
+  /** Money that belongs back to the buyer, or an order that has to be put right. */
+  problem: 'canceled' | 'duplicate' | 'amount' | 'dispute' | 'lost' | null;
+  /** Page of the payment at the gateway. */
+  gateway_url: string | null;
+  created_at: string;
+  paid_at: string | null;
 }
 
 /** VAT of an order at one rate. */
@@ -86,7 +161,7 @@ export interface VatRow {
 
 /** Amounts of an edited order (POST shop/orders/quote). */
 export interface OrderQuote {
-  totals: Pick<Order, 'total_amount' | 'discount_amount' | 'shipping_amount' | 'tax_amount' | 'final_amount'> & { payment_fee: number };
+  totals: Pick<Order, 'total_amount' | 'discount_amount' | 'shipping_amount' | 'tax_amount' | 'final_amount'> & { payment_fee: number; rounding_amount?: number };
   vat: VatRow[];
   /** Why the chosen coupon cannot be used (null = it can, or none is chosen). */
   coupon_problem: { reason: string; min_order_amount: number } | null;
@@ -109,10 +184,19 @@ export interface OrderItem {
   order_id?: number;
   product_id: number;
   product_name: string;
+  /** Names in the language of the order (null = the same). */
+  buyer_product_name?: string | null;
+  buyer_variant_name?: string | null;
   product_variant_id?: number | null;
   variant_name?: string;
+  /** Codes of the goods for a scanner (detail only). */
+  sku?: string | null;
+  ean?: string | null;
   display_name?: string;
   quantity: number;
+  /** Pieces that came back to the stock / were written off. */
+  restocked_quantity?: number;
+  discarded_quantity?: number;
   unit_price: number;
   vat_rate: number;
   total_price: number;
@@ -180,10 +264,6 @@ export interface ProductVariant {
   product_id: number;
   variant_name: string;
   product_name?: string;
-  attribute_1_name?: string;
-  attribute_1_value?: string;
-  attribute_2_name?: string;
-  attribute_2_value?: string;
   sku_variant?: string;
   prices?: ProductPrices | null;
   stock_quantity: number;
@@ -194,7 +274,6 @@ export interface PaymentMethod {
   code: string;
   name: string;
   description?: string;
-  price: number;
   is_active: boolean;
 }
 
@@ -204,11 +283,22 @@ export interface ShippingMethod {
   name: string;
   description?: string;
   base_price: number;
-  allows_cod: boolean;
   requires_pickup_point?: boolean;
-  cod_price: number;
+  /** 'store' = picked up in the shop, the order needs no address. */
+  shipping_type?: string;
+  /** Countries it delivers to (none = everywhere). */
+  countries?: string[] | null;
   currency_prices?: CurrencyPrices;
+  /** The carrier collects cash on delivery. */
+  allows_cod?: boolean;
   is_active: boolean;
+}
+
+/** What the form of an order offers (GET shop/orders/form-options). */
+export interface OrderFormOptions {
+  payment_methods: PaymentMethod[];
+  shipping_methods: ShippingMethod[];
+  coupons: Coupon[];
 }
 
 export interface Coupon {

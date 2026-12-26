@@ -10,7 +10,7 @@
  */
 
 /** Why a line cannot be ordered. */
-export type LineProblem = 'unavailable' | 'choose_variant' | 'out_of_stock' | 'no_price';
+export type LineProblem = 'unavailable' | 'choose_variant' | 'out_of_stock' | 'no_price' | 'over_limit';
 
 /** Why a coupon does not apply. */
 export type CouponProblem = 'invalid' | 'not_started' | 'expired' | 'used_up' | 'min_amount' | 'other_goods' | 'other_currency' | 'too_many';
@@ -22,9 +22,14 @@ export interface QuoteLine {
   quantity: number;
   /** One piece with VAT. */
   unit_price: number;
+  /** Names in the language of the page. */
+  product_name?: string | null;
+  variant_name?: string | null;
   price_without_vat: number;
   vat_rate: number;
   total: number;
+  /** Most pieces that can be ordered now. */
+  available: number;
   problem: LineProblem | null;
 }
 
@@ -34,6 +39,8 @@ export interface QuoteTotals {
   discount_amount: number;
   shipping_amount: number;
   payment_fee: number;
+  /** Rounding of cash. */
+  rounding_amount?: number;
   tax_amount: number;
   final_amount: number;
 }
@@ -51,6 +58,10 @@ export interface QuoteRequest {
 
 /** The answer; the amounts are for `shipping_method_id` and `payment_method_id` (the chosen or the first offered ones). */
 export interface CartQuote {
+  /** False = the shop has not published its terms or its privacy policy, nothing can be ordered. */
+  orders_open?: boolean;
+  /** Something delivers there, but nothing carries so much. */
+  too_heavy?: boolean;
   /** Currency of all amounts. */
   currency: string;
   lines: QuoteLine[];

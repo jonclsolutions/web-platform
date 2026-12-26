@@ -7,8 +7,8 @@
  * @description Texts of the e-shop: translations of the `shop` module and the browser page
  *   titles of the e-shop pages (API shop/page-titles) - the same page as the texts of the website
  *   (calmer actions, readable names of the keys, "Chybí" / "Jako CZ" filters), without the visual
- *   text editor for now. The Media tab is ready (images / videos of the e-shop pages, API
- *   media/shop) - the e-shop declares no media yet, the tab says so.
+ *   text editor for now. The Media tab has the pictures of the e-shop pages (API media/shop) - the official
+ *   notice about the legal guarantee.
  * @note Unsaved edits of any tab: leaving the page asks first (unsavedTextsGuard of the route).
  * @note `?tab=page_titles` opens a tab (links of the notifications).
  * @dependencies

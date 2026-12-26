@@ -1,0 +1,22 @@
+<!--
+    @file: goods-picker.component.html
+    @path: /src/app/apps/shop/admin/shared/goods-picker/goods-picker.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Field with the found goods below it.
+    @dependencies: goods-picker.component.ts, goods-picker.component.css
+-->
+<input #field type="text" role="combobox" autocomplete="off" aria-autocomplete="list" [id]="fieldId" [value]="text ?? selected" [placeholder]="t('placeholder')" [disabled]="disabled"
+  [attr.aria-expanded]="found !== null" [attr.aria-controls]="fieldId + '-list'" [attr.aria-activedescendant]="found?.length ? fieldId + '-' + active : null"
+  (focus)="open(field)" (click)="open(field)" (input)="look(field.value)" (keydown)="onKey($event)" (blur)="close()">
+<div class="picker-list" role="listbox" [id]="fieldId + '-list'" [hidden]="!found?.length" [attr.aria-label]="t('list')">
+  @for (goods of found; track $index; let i = $index) {
+    <!-- mousedown: the field keeps the focus until the click is done -->
+    <div role="option" class="picker-option" [id]="fieldId + '-' + i" [class.picker-option--active]="i === active" [attr.aria-selected]="i === active"
+      (mousedown)="$event.preventDefault()" (click)="pick(goods)">
+      {{ goods.label }} @if (goods.note) { <small>{{ goods.note }}</small> }
+    </div>
+  }
+</div>
+<p class="picker-state" role="status" [textContent]="state"></p>

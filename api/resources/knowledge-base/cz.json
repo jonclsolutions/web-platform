@@ -1550,7 +1550,7 @@
               "cards": [
                 {
                   "title": "Záložky dokumentů",
-                  "text": "Nahoře volíte dokument: GDPR, TOS, Cookies. Poslední záložka Retence dat nastavuje, jak dlouho se uchovávají osobní údaje ([kapitola 09](#tab-retention)). Na telefonu jsou záložky v rozbalovacím seznamu."
+                  "text": "Nahoře volíte dokument: GDPR, TOS, Cookies, Přístupnost. Poslední záložka Retence dat nastavuje, jak dlouho se uchovávají osobní údaje ([kapitola 09](#tab-retention)). Na telefonu jsou záložky v rozbalovacím seznamu."
                 },
                 {
                   "title": "Záložky jazyků",
@@ -1814,12 +1814,17 @@
             {
               "type": "note",
               "highlight": "Co se nemaže",
-              "content": "Objednávky a zákazníci e-shopu se automaticky nemažou - podléhají účetním lhůtám. Prošlá přihlášení do klientského portálu se mažou vždy. Bezpečnostní monitoring má vlastní retenci na své stránce."
+              "content": "Objednávky e-shopu se nemažou, po uplynutí doby se z nich jen odstraní osobní údaje - číslo a částky zůstanou jako doklad. Prošlá přihlášení do klientského portálu se mažou vždy. Bezpečnostní monitoring má vlastní retenci na své stránce."
             },
             {
               "type": "note",
               "highlight": "Zásady cookies",
               "content": "Zásady cookies se zobrazují na webu (/cookies-policy) i v e-shopu (/shop/cookies-policy) a odkazuje na ně lišta cookies obou aplikací. Uveďte v nich, že web i e-shop po souhlasu měří návštěvnost přes Google Analytics."
+            },
+            {
+              "type": "note",
+              "highlight": "Prohlášení o přístupnosti",
+              "content": "Prohlášení o přístupnosti (/shop/accessibility) popisuje, jak e-shop plní zákon č. 424/2023 Sb. Povinné je pro e-shopy, které prodávají spotřebitelům, výjimku mají mikropodniky (méně než 10 zaměstnanců a obrat nebo bilanční suma do 2 milionů eur). Koncept v češtině a angličtině je připravený. Než ho vydáte, přečtěte ho, opravte, co u vás neplatí, a místo [Accessibility check] napište, kdo, kdy a jak přístupnost ověřil, místo [Known accessibility limitations] co zatím nefunguje. Bez toho ho vydat nejde. Odkaz v patičce e-shopu se objeví sám po vydání. Dokud není vydané, systém to nehlásí jako chybu."
             }
           ]
         }

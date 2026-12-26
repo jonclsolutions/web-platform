@@ -325,6 +325,76 @@ final class ShopSchema
         // VAT by country: the migration itself.
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000005_shop_country_vat.php'))->up();
 
+        // Book of the stock movements: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000006_shop_stock_movements.php'))->up();
+
+        // Returns by pieces, deadline of online payments: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000007_shop_order_returns.php'))->up();
+
+        // Stock-taking: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000008_shop_stocktakes.php'))->up();
+
+        // Course of an order: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000009_shop_order_progress.php'))->up();
+
+        // Series of the numbers, key of a purchase: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000012_shop_order_series.php'))->up();
+
+        // Online payments: the prepared tables of the baseline, then the migration itself.
+        Schema::create('shop_payments', function (Blueprint $t) {
+            $t->increments('id');
+            $t->unsignedInteger('order_id');
+            $t->string('gateway_transaction_id')->nullable();
+            $t->decimal('amount', 10, 2);
+            $t->string('currency', 10)->default('EUR');
+            $t->string('status', 50)->default('pending');
+            $t->string('gateway_provider', 50)->default('stripe');
+            $t->text('gateway_response')->nullable();
+            $t->timestamps();
+            $t->foreign('order_id')->references('id')->on('shop_orders')->cascadeOnDelete();
+        });
+        Schema::create('shop_payment_logs', function (Blueprint $t) {
+            $t->increments('id');
+            $t->unsignedInteger('payment_id');
+            $t->string('old_status', 50)->nullable();
+            $t->string('new_status', 50);
+            $t->text('gateway_response')->nullable();
+            $t->timestamp('created_at')->nullable();
+            $t->foreign('payment_id')->references('id')->on('shop_payments')->cascadeOnDelete();
+        });
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000013_shop_online_payments.php'))->up();
+
+        // Refunds of the online payments: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000014_shop_payment_refunds.php'))->up();
+
+        // Manufacturers and the safety data of the products: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_25_000002_shop_manufacturers.php'))->up();
+
+        // Erased personal data of the orders: the migration itself.
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_25_000003_shop_order_anonymized_at.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_25_000004_shop_category_addresses.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_25_000005_shop_max_per_item.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_25_000006_shop_weights_and_coupon_per_customer.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_25_000007_shop_purchase_orders.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_25_000008_shop_complaints.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_25_000009_shop_translations.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_25_000010_shop_billing_address.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_26_000001_shop_sale_prices.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_26_000002_shop_customer_emails.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_27_000001_shop_shipments.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_27_000002_shop_attributes.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_27_000003_shop_ean_codes.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_27_000004_shop_order_email_delivery_days.php'))->up();
+
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_28_000001_shop_order_money.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_28_000002_shop_product_old_addresses.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_28_000003_shop_new_order_email.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_28_000004_shop_buyer_changes.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_28_000005_shop_cash_rounding_and_unit_price.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_29_000001_shop_money_settled.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_29_000002_shop_sent_unpaid.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_29_000003_shop_category_old_addresses.php'))->up();
+
         // Withdrawals from the contract: the migration itself (2026_12_24_000002_create_shop_withdrawals).
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000002_create_shop_withdrawals.php'))->up();
     }

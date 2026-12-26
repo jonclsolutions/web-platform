@@ -1,0 +1,82 @@
+<!--
+    @file: complaint-modal.component.html
+    @path: /src/app/apps/shop/admin/complaints/complaint-modal/complaint-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a complaint: overview, or the form of its settlement.
+    @dependencies: complaint-modal.component.ts, AdminModalComponent, purchase-modals.css (summary)
+-->
+<app-admin-modal [asksUnsaved]="resolving" #frame size="md" [heading]="complaint.number" [subheading]="complaint.product_name" [closeDisabled]="saving" (dismissed)="dismiss()">
+  @if (resolving) {
+    <form id="complaint-resolve" (ngSubmit)="resolve()">
+      <div class="form-group">
+        <label for="resolve-way">{{ t('label_resolution') }}</label>
+        <select id="resolve-way" name="resolution" data-autofocus [(ngModel)]="resolution">
+          <option value="">{{ t('choose') }}</option>
+          @for (way of resolutions; track way) { <option [value]="way">{{ t('demand_' + way) }}</option> }
+        </select>
+      </div>
+      @if (resolution === 'repair') {
+        <div class="form-group">
+          <label for="resolve-days">{{ t('label_repair_days') }}</label>
+          <input id="resolve-days" type="number" min="0" step="1" name="days" [(ngModel)]="repairDays">
+        </div>
+      }
+      <div class="form-group">
+        <label for="resolve-statement">{{ t(resolution === 'rejected' ? 'label_reason_required' : 'label_statement') }}</label>
+        <textarea id="resolve-statement" name="statement" rows="3" maxlength="2000" [(ngModel)]="statement"></textarea>
+      </div>
+      @if (resolution) { <p class="stock-hint">{{ t('resolve_hint_' + resolution) }}</p> }
+      @if (offersStock) {
+        <label class="receipt-check"><input type="checkbox" name="stock" [(ngModel)]="takeStock"> {{ t('label_take_stock').replace('{pieces}', '' + complaint.quantity) }}</label>
+      }
+      @if (complaint.email) {
+        <label class="receipt-check"><input type="checkbox" name="notify" [(ngModel)]="notify"> {{ t('notify_resolved').replace('{email}', complaint.email) }}</label>
+      } @else {
+        <p class="stock-hint">{{ t('no_email_hint') }}</p>
+      }
+    </form>
+  } @else {
+    <dl class="purchase-info">
+      <div><dt>{{ t('col_status') }}</dt><dd><span class="table-badge" [attr.data-tone]="tones[stateOf(complaint)]">{{ complaint.status === 'open' ? left : t('state_resolved') }}</span></dd></div>
+      <div><dt>{{ t('col_received_on') }}</dt><dd>{{ day(complaint.received_on) }}</dd></div>
+      <div><dt>{{ t('col_due_on') }}</dt><dd>{{ day(complaint.due_on) }}</dd></div>
+      @if (complaint.order_number) {
+        <div><dt>{{ t('label_order') }}</dt><dd>@if (complaint.order_id) { <a [routerLink]="['/admin/shop/orders']" [queryParams]="{ record: complaint.order_id }">{{ complaint.order_number }}</a> } @else { {{ complaint.order_number }} }</dd></div>
+      }
+      <div><dt>{{ t('label_quantity') }}</dt><dd>{{ complaint.quantity }}</dd></div>
+      <div><dt>{{ t('label_demand') }}</dt><dd>{{ t('demand_' + complaint.demand) }}</dd></div>
+      <div><dt>{{ t('col_name') }}</dt><dd>{{ complaint.name }}</dd></div>
+      @if (complaint.email) { <div><dt>{{ t('label_email') }}</dt><dd>{{ complaint.email }}</dd></div> }
+      @if (complaint.phone) { <div><dt>{{ t('label_phone') }}</dt><dd>{{ complaint.phone }}</dd></div> }
+    </dl>
+    @if (owesMoney) {
+      <!-- The settlement itself sends no money. -->
+      <p class="stock-hint stock-hint--error" role="status">{{ t('owes_money') }} <a [routerLink]="['/admin/shop/orders']" [queryParams]="{ record: complaint.order_id }">{{ t('owes_money_link') }}</a></p>
+    }
+    <dl class="purchase-info complaint-texts">
+      <div><dt>{{ t('label_description') }}</dt><dd>{{ complaint.description }}</dd></div>
+      @if (complaint.status === 'resolved') {
+        <div><dt>{{ t('label_resolution') }}</dt><dd>{{ t('demand_' + complaint.resolution) }}, {{ resolvedOn }}@if (complaint.repair_days !== null) {, {{ t('repair_took').replace('{days}', '' + complaint.repair_days) }}}</dd></div>
+        @if (complaint.statement) { <div><dt>{{ t(complaint.resolution === 'rejected' ? 'label_reason' : 'label_statement') }}</dt><dd>{{ complaint.statement }}</dd></div> }
+      }
+      @if (returned) { <div><dt>{{ t('label_returned') }}</dt><dd>{{ returned }}</dd></div> }
+      @if (complaint.note) { <div><dt>{{ t('label_note') }}</dt><dd>{{ complaint.note }}</dd></div> }
+    </dl>
+  }
+  <ng-container modal-footer>
+    @if (resolving) {
+      <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="frame.requestClose()">{{ t('btn_back') }}</button>
+      <button type="submit" form="complaint-resolve" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ t('btn_resolve') }}</button>
+    } @else {
+      <button type="button" class="am-btn am-btn--secondary" (click)="print()">{{ t('btn_print') }}</button>
+      @if (canUpdate && complaint.status === 'open') {
+        <button type="button" class="am-btn am-btn--secondary" (click)="closed.emit({ changed: changed, edit: true })">{{ t('btn_edit') }}</button>
+        <button type="button" class="am-btn am-btn--primary" (click)="resolving = true">{{ t('btn_resolve') }}</button>
+      } @else {
+        <button type="button" class="am-btn am-btn--secondary" (click)="dismiss()">{{ i18n.getValue('shared.close') }}</button>
+      }
+    }
+  </ng-container>
+</app-admin-modal>

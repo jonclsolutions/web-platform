@@ -28,7 +28,7 @@ class CouponTest extends TestCase
     use ShopFixtures;
 
     /** @var string[] All coupon permissions. */
-    private const ALL = ['shop-coupons-view', 'shop-coupons-create', 'shop-coupons-update', 'shop-coupons-delete'];
+    private const ALL = ['shop-coupons-view', 'shop-coupons-create', 'shop-coupons-update', 'shop-coupons-delete', 'shop-delete-permanently'];
 
     /**
      * @description A valid coupon form body.
@@ -158,7 +158,7 @@ class CouponTest extends TestCase
 
         $this->deleteJson("/api/shop/coupons/{$a->id}")->assertNoContent();
         $this->assertSoftDeleted($a);
-        $this->deleteJson("/api/shop/coupons/{$b->id}?force_delete=1")->assertNoContent();
+        $this->permanently("/api/shop/coupons/{$b->id}?force_delete=1")->assertNoContent();
         $this->assertNull(ShopCoupon::withTrashed()->find($b->id));
         $this->deleteJson('/api/shop/coupons/999')->assertStatus(404);
         $this->postJson("/api/shop/coupons/{$a->id}/restore")->assertOk()->assertJsonPath('data.deleted_at', null);
@@ -167,14 +167,15 @@ class CouponTest extends TestCase
 
         $c->delete();
         $d->delete();
-        $this->deleteJson('/api/shop/coupons/force-delete-all')->assertNoContent();
+        $this->permanently("/api/shop/coupons/{$c->id}?force_delete=1")->assertStatus(422)->assertJsonPath('error_code', 'SHOP_COUPON_USED');
+        $this->permanently('/api/shop/coupons/force-delete-all')->assertOk()->assertJsonPath('data', ['deleted_count' => 1, 'skipped_count' => 1]);
         $this->assertSame([$c->id], ShopCoupon::onlyTrashed()->pluck('id')->all());
         $this->assertShopLog('force_delete_all', 'Permanently deleted: 1 out of 2');
 
         $e = $this->coupon(['code' => 'EEE']);
         $e->delete();
         $this->failOn('shop_coupons', 'DELETE');
-        $this->deleteJson('/api/shop/coupons/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Error clearing coupon trash.']);
+        $this->permanently('/api/shop/coupons/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Error clearing coupon trash.']);
     }
 
     /**

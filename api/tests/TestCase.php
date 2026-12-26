@@ -66,6 +66,10 @@ abstract class TestCase extends BaseTestCase
         config(['core_pages' => array_fill_keys(array_keys((array) config('core_pages')), true)]);
         TestSchema::create();
         self::ensureTranslations();
+        // Records every test of a module needs (a fixtures trait may bring this method).
+        if (method_exists($this, 'prepareFixtures')) {
+            $this->prepareFixtures();
+        }
         // Instant updates are recorded, never sent (no realtime server in the tests): every signal
         // is still validated and its audience resolved - see RealtimeFake.
         $this->realtime = Realtime::fake();

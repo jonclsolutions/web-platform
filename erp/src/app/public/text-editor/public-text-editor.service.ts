@@ -15,6 +15,7 @@
  * @usage `inject(PublicTextEditorService).active` - the cookie bar, the analytics and the language
  *   offer stay off in the editor; `decorate()` / `markContent()` by the text services.
  * @dependencies NgZone; text-editor-markers, text-editor-overlay, text-editor-protocol
+ * @note The overlay is loaded only in the editor - visitors of the website never download it.
  * @note Security: messages are accepted only from the parent window and from the own origin, and
  *   the editor mode needs a parent page of the admin of the same origin - another site cannot
  *   frame the website in editor mode (and the website may be framed only by itself, CSP
@@ -28,7 +29,7 @@ import { Router } from '@angular/router';
 import { Observable, Subject } from 'rxjs';
 import { markText } from './text-editor-markers';
 import { MISSING_TEXT } from '../../shared/utils/missing-text';
-import { TextEditorEntry, TextEditorOverlay } from './text-editor-overlay';
+import type { TextEditorEntry, TextEditorOverlay } from './text-editor-overlay';
 import {
   TEXT_EDITOR_CHANNEL, TEXT_EDITOR_FRAME_NAME, TEXT_EDITOR_HOST_PREFIX, TextEditorContentSection, isBannersQuery,
   TextEditorFromFrame, TextEditorToFrame, isTextEditorMessage,
@@ -128,6 +129,8 @@ export class PublicTextEditorService {
   private readonly missingIndex = new Map<string, number>();
   private readonly contentMissingIndex = new Map<TextEditorContentSection, number>();
   private overlay: TextEditorOverlay | null = null;
+  /** The overlay is loaded only once. */
+  private overlayRequested = false;
 
   private readonly changesSource = new Subject<void>();
   /** The drafts changed - the translations must be shown again. */
@@ -139,7 +142,7 @@ export class PublicTextEditorService {
   constructor() {
     if (!this.active) return;
     window.addEventListener('message', event => this.receive(event));
-    const start = () => this.zone.runOutsideAngular(() => this.startOverlay());
+    const start = () => this.zone.runOutsideAngular(() => void this.startOverlay());
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', start, { once: true });
     } else {
@@ -292,9 +295,11 @@ export class PublicTextEditorService {
     return node;
   }
 
-  /** @description Starts the overlay and tells the admin the page is ready. */
-  private startOverlay(): void {
-    if (this.overlay || !document.body) return;
+  /** @description Loads the overlay, starts it and tells the admin the page is ready. */
+  private async startOverlay(): Promise<void> {
+    if (this.overlayRequested || !document.body) return;
+    this.overlayRequested = true;
+    const { TextEditorOverlay } = await import('./text-editor-overlay');
     this.overlay = new TextEditorOverlay(document, {
       entry: index => this.entry(index),
       contentLabel: section => this.contentLabels[section] ?? section,

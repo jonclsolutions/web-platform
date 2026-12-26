@@ -14,6 +14,7 @@
 namespace App\Apps\Shop\Services;
 
 use App\Apps\Shop\ShopApp;
+use App\Apps\Shop\Models\ShopComplaint;
 use App\Apps\Shop\Models\ShopCoupon;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopProduct;
@@ -56,6 +57,18 @@ final class ShopAgendaSource implements AgendaSource
             }
         }
 
+        if ($agenda->can('shop-orders-view')) {
+            $complaints = ShopComplaint::open()->whereDate('due_on', '>=', $from->toDateString())->whereDate('due_on', '<=', $to->toDateString());
+            foreach ($complaints->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'number', 'due_on']) as $complaint) {
+                $events[] = $agenda->event('complaint_due', (string) $complaint->id, $complaint->due_on, $complaint->number, '/admin/shop/complaints?preset=open', 'warning', 'clock');
+            }
+            // The last day of the refund after a withdrawal, a day of the installation.
+            $sent = [AppTime::installationDay($from->copy()->subDays(ShopWithdrawal::REFUND_DAYS)->toDateString()), AppTime::installationDay($to->copy()->subDays(ShopWithdrawal::REFUND_DAYS)->toDateString(), true)];
+            foreach (ShopWithdrawal::open()->whereBetween('created_at', $sent)->limit(AgendaContext::MAX_EVENTS_PER_SOURCE)->get(['id', 'order_number', 'created_at']) as $withdrawal) {
+                $events[] = $agenda->event('withdrawal_refund', (string) $withdrawal->id, Carbon::parse(AppTime::display($withdrawal->refundBy(), 'Y-m-d')), $withdrawal->order_number, '/admin/shop/withdrawals?preset=open', 'warning', 'clock');
+            }
+        }
+
         return $events;
     }
 
@@ -67,6 +80,8 @@ final class ShopAgendaSource implements AgendaSource
             $reminders[] = $agenda->reminder('shop_orders_open', '/admin/shop/orders?preset=open', ShopOrder::awaitingProcessing());
             // the money must be back in 14 days (ShopWithdrawal::REFUND_DAYS)
             $reminders[] = $agenda->reminder('shop_withdrawals_open', '/admin/shop/withdrawals?preset=open', ShopWithdrawal::open());
+            // settled within 30 days (ShopComplaint::DAYS)
+            $reminders[] = $agenda->reminder('shop_complaints_open', '/admin/shop/complaints?preset=open', ShopComplaint::open());
         }
         if ($agenda->can('shop-products-view')) {
             $reminders[] = $agenda->reminder('products_low_stock', '/admin/shop/products?preset=low_stock', ShopProduct::where('is_active', true)->lowStock(), null);

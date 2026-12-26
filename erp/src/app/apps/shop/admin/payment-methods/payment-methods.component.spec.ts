@@ -16,7 +16,7 @@ import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@ang
 import { of, throwError } from 'rxjs';
 
 import { PaymentMethodsComponent } from './payment-methods.component';
-import { PROVIDER_VALUES, VARIABLE_SYMBOL_TYPE_VALUES } from './payment-methods.config';
+import { paymentFieldsOf, PROVIDER_VALUES, VARIABLE_SYMBOL_TYPE_VALUES } from './payment-methods.config';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 
 describe('PaymentMethodsComponent', () => {
@@ -39,16 +39,16 @@ describe('PaymentMethodsComponent', () => {
   /**
    * @description The configuration is built from the 'shop-payment-methods' translations; only details and edit exist.
    * @input  component created
-   * @output caption; row buttons details / edit (shop-payment-methods-update); 11 form fields (the allowed currencies, IBAN and SWIFT too, never the keys of the gateway); 7 columns; 3 filters; 15 detail columns (only whether the keys are set)
+   * @output caption; row buttons details / edit (shop-payment-methods-update); 14 form fields (rounding of cash, the allowed currencies, IBAN and SWIFT, the keys of the gateway - only written); 7 columns; 3 filters; 19 detail columns (only whether the keys are set)
    */
   it('builds the configuration from translations', () => {
     expect(component.tableCaption).toBe('shop-payment-methods.table_header');
     expect(component.buttons.map(b => [b.action, b.permission])).toEqual([['details', undefined], ['edit', 'shop-payment-methods-update']]);
     expect(component.formFields.map(f => f.column_name)).toEqual(['name', 'price', 'currencies', 'bank_account_number', 'bank_account_code', 'bank_iban', 'bank_swift_bic',
-      'variable_symbol_type', 'sort_order', 'is_active', 'description']);
-    expect(component.columns.map(c => c.key)).toEqual(['id', 'name', 'code', 'provider', 'price', 'sort_order', 'is_active', 'created_by_label', 'updated_by_label']);
+      'stripe_secret_key', 'stripe_webhook_secret', 'variable_symbol_type', 'sort_order', 'is_active', 'rounds_cash', 'description']);
+    expect(component.columns.map(c => c.key)).toEqual(['id', 'name', 'code', 'provider_label', 'price', 'sort_order', 'is_active', 'created_by_label', 'updated_by_label']);
     expect(component.filterColumns.map(c => c.key)).toEqual(['name', 'provider', 'code', 'price', 'is_active', 'id', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
-    expect(component.detailsColumns.length).toBe(15);
+    expect(component.detailsColumns.length).toBe(19);
     expect(component.detailsColumns.map(c => c.key)).toContain('config_set');
     expect(component.t('btn_edit')).toBe('shop-payment-methods.btn_edit');
   });
@@ -136,9 +136,9 @@ describe('PaymentMethodsComponent', () => {
   }));
 
   /**
-   * @description Only existing methods are saved; success reloads, a failure shows the server message or a generic one.
-   * @input  handleFormSubmitted({ name: 'x' }) without id; ({ id: 2 }); then put fails with / without a message
-   * @output nothing without id; put('shop/payment_methods/2', …) + 'shop-payment-methods.crud_updated_message'; errors 'Invalid IBAN' / 'shop-payment-methods.update_failed_message'
+   * @description Only existing methods are saved; success reloads and closes the form, a refused form stays open (the data handler tells why).
+   * @input  handleFormSubmitted({ name: 'x' }) without id; ({ id: 2 }); then put fails
+   * @output nothing without id; put('shop/payment_methods/2', …) + 'shop-payment-methods.crud_updated_message'; open form, no other dialog
    */
   it('saves an edited method', () => {
     component.handleFormSubmitted({ name: 'x' });
@@ -150,17 +150,16 @@ describe('PaymentMethodsComponent', () => {
     expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'shop-payment-methods.crud_updated_message', 'success');
     expect(component.showCreateForm).toBeFalse();
     (ctx.dataHandler as any).put.and.returnValue(throwError(() => ({ error: { message: 'Invalid IBAN' } })));
+    component.showCreateForm = true;
     component.handleFormSubmitted({ id: 2 });
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'Invalid IBAN', 'danger');
-    (ctx.dataHandler as any).put.and.returnValue(throwError(() => ({})));
-    component.handleFormSubmitted({ id: 2 });
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-payment-methods.update_failed_message', 'danger');
+    expect(component.showCreateForm).toBeTrue();
+    expect(ctx.alert.open).toHaveBeenCalledTimes(1);
   });
 
   /**
-   * @description Details are loaded by id; failures show the server message or a generic one; rows without id are ignored.
-   * @input  handleViewDetails({ id: 2 }); ({}); then getOne fails with / without a message
-   * @output getOne('shop/payment_methods/2'); details shown; errors 'Not found' / 'shop-payment-methods.load_details_failed_message'
+   * @description Details are loaded by id; a failure is told by the data handler alone; rows without id are ignored.
+   * @input  handleViewDetails({ id: 2 }); ({}); then getOne fails
+   * @output getOne('shop/payment_methods/2'); details shown; no other dialog
    */
   it('shows the details', () => {
     (ctx.dataHandler as any).getOne.and.returnValue(of({ id: 2, name: 'Bank transfer' }));
@@ -171,10 +170,48 @@ describe('PaymentMethodsComponent', () => {
     expect((ctx.dataHandler as any).getOne).toHaveBeenCalledTimes(1);
     (ctx.dataHandler as any).getOne.and.returnValue(throwError(() => ({ error: { message: 'Not found' } })));
     component.handleViewDetails({ id: 3 });
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'Not found', 'danger');
-    (ctx.dataHandler as any).getOne.and.returnValue(throwError(() => ({})));
-    component.handleViewDetails({ id: 3 });
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-payment-methods.load_details_failed_message', 'danger');
+    expect(ctx.alert.open).not.toHaveBeenCalled();
+  });
+
+  /**
+   * @description The form has only the fields of its method: the account of a transfer, the keys of the card with the address for the
+   *   messages and a note at a stored key.
+   * @input  handleEditFormOpened of a transfer, of the card with a stored secret key, of cash
+   * @output bank fields without keys; keys without bank fields, the address in the hint, the placeholder of the stored one; neither, but the fee (only cash may have one); the rows of the detail alike
+   */
+  it('shows the fields of the edited method', () => {
+    ctx.i18n.getValue.and.callFake((path: string) => path.endsWith('webhook_secret_hint') ? 'Add {url}' : path);
+    ctx.i18n.translations$.next({});
+    const names = () => component.formFields.map(f => f.column_name);
+    component.handleEditFormOpened({ id: 1, code: 'bank_transfer_cz', gateway: null });
+    expect(names()).toContain('bank_iban');
+    expect(names()).not.toContain('stripe_secret_key');
+    const gateway = { mode: 'test', secret_key_set: true, webhook_secret_set: false, webhook_url: 'https://x/api/hook', webhook_ok_at: null, webhook_failed_at: null };
+    component.handleEditFormOpened({ id: 3, code: 'stripe_card', gateway });
+    expect(names()).not.toContain('bank_iban');
+    expect(names().filter(name => name.startsWith('price'))).toEqual([]);
+    expect(component.recordColumns.map(c => c.key)).toContain('gateway_mode');
+    expect(component.recordColumns.map(c => c.key)).not.toContain('bank_iban');
+    expect([field('stripe_secret_key').type, field('stripe_secret_key').placeholder]).toEqual(['password', 'shop-payment-methods.key_stored_placeholder']);
+    expect([field('stripe_webhook_secret').hint, field('stripe_webhook_secret').placeholder]).toEqual(['Add https://x/api/hook', '']);
+    expect(paymentFieldsOf([{ column_name: 'amount__CZK__price', label: '', type: 'number' }], { code: 'stripe_card' }, ctx.i18n as any)).toEqual([]);
+    component.handleEditFormOpened({ id: 8, code: 'cash', gateway: null });
+    expect(names().filter(name => name.startsWith('bank_') || name.startsWith('stripe_') || name.startsWith('variable'))).toEqual([]);
+    expect(names()).toContain('price');
+    expect(component.recordColumns.map(c => c.key)).not.toContain('gateway_mode');
+  });
+
+  /**
+   * @description The detail says the mode of the gateway and whether its messages arrive.
+   * @input  mapListRow of the card: nothing came; the last one right; a newer one with a wrong signature; a transfer
+   * @output texts none / ok / wrong; no gateway fields
+   */
+  it('describes the state of the gateway', () => {
+    const row = (more: object) => (component as any).mapListRow({ id: 3, gateway: { mode: 'live', webhook_url: 'u', webhook_ok_at: null, webhook_failed_at: null, ...more } });
+    expect([row({}).gateway_mode, row({}).gateway_url, row({}).gateway_messages]).toEqual(['shop-payment-methods.gateway_mode_live', 'u', 'shop-payment-methods.gateway_messages_none']);
+    expect(row({ webhook_ok_at: '2026-12-24T10:00:00Z' }).gateway_messages).toBe('shop-payment-methods.gateway_messages_ok');
+    expect(row({ webhook_ok_at: '2026-12-24T10:00:00Z', webhook_failed_at: '2026-12-24T11:00:00Z' }).gateway_messages).toBe('shop-payment-methods.gateway_messages_wrong');
+    expect((component as any).mapListRow({ id: 1, gateway: null }).gateway_mode).toBeUndefined();
   });
 
   /**

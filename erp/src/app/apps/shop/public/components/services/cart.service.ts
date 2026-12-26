@@ -13,10 +13,14 @@
  */
 
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from '../../../../../../environments/environment';
 
+import { LocalizationService } from '../../../../../shared/services/localization.service';
+import { DEFAULT_PUBLIC_LANGUAGE } from '../../../../../shared/utils/language-preference';
+import { CartQuote } from '../interfaces/cart-quote.interface';
 import { CurrencyService } from './currency.service';
 import { ShopPublicService } from './public-data.service';
 
@@ -37,6 +41,17 @@ export interface CartItem {
   stock_quantity: number;
   /** The product has no price in the currency of the cart - it cannot be ordered in it. */
   not_in_currency?: boolean;
+  /** Why the item cannot be ordered now: not sold any more / out of stock. */
+  problem?: 'unavailable' | 'sold_out';
+}
+
+/** What changed in the cart since the goods were put into it. */
+export interface CartChange {
+  name: string;
+  kind: 'price' | 'fewer' | 'sold_out' | 'unavailable';
+  /** Price of a piece, or pieces, before and now. */
+  from: number;
+  to: number;
 }
 
 /** Current price of a product or a variant (line of the quote of the checkout). */
@@ -46,6 +61,11 @@ export interface CurrentPrice {
   unit_price: number;
   price_without_vat: number;
   vat_rate: number;
+  /** Names in the language of the page. */
+  product_name?: string | null;
+  variant_name?: string | null;
+  /** Most pieces that can be ordered now. */
+  available?: number;
   /** Why the line cannot be ordered ('no_price' = not sold in the currency). */
   problem?: string | null;
 }
@@ -56,6 +76,8 @@ export interface Cart {
   createdAt: number;
   /** Currency of the prices (carts from before the currencies: EUR). */
   currency?: string;
+  /** Language of the names. */
+  lang?: string;
 }
 
 /**
@@ -85,14 +107,17 @@ export class CartService {
     this.cartItems().reduce((sum, item) => sum + item.quantity, 0)
   );
 
+  /** What can be ordered now: sold out goods and the ones not sold any more are in the cart, but in no sum. */
+  private readonly orderable = computed(() => this.cartItems().filter(item => !item.problem && !item.not_in_currency));
+
   /** Sum of all item total prices */
   subtotal = computed(() =>
-    this.cartItems().reduce((sum, item) => sum + item.total_price, 0)
+    this.orderable().reduce((sum, item) => sum + item.total_price, 0)
   );
 
   /** Tax calculation based on item vat_rate */
   totalTax = computed(() => {
-    return this.cartItems().reduce((sum, item) => {
+    return this.orderable().reduce((sum, item) => {
       const priceWithoutTax = item.total_price / (1 + (item.vat_rate / 100));
       return sum + (item.total_price - priceWithoutTax);
     }, 0);
@@ -100,21 +125,31 @@ export class CartService {
 
   totalPrice = computed(() => this.subtotal());
 
+  /** Something in the cart cannot be ordered. */
+  blocked = computed(() => this.cartItems().some(item => item.problem || item.not_in_currency));
+
   private readonly currencies = inject(CurrencyService);
   private readonly shop = inject(ShopPublicService);
+  private readonly localization = inject(LocalizationService);
+  private readonly language = toSignal(this.localization.currentLanguage$, { initialValue: this.localization.getCurrentLanguage() });
 
   constructor(private http: HttpClient) {
     this.loadCart();
+    // The cart changed in another tab of the browser - both show the same one, neither overwrites the other.
+    window.addEventListener('storage', event => {
+      if (event.key === this.CART_STORAGE_KEY || event.key === null) this.takeStored(event.newValue);
+    });
 
     effect(() => {
       const cart = this.cartSignal();
       this.saveCart(cart);
     });
 
-    // Another currency on the storefront: the cart gets its prices in it.
+    // Another currency or language on the storefront: the cart gets its prices and names in it.
     effect(() => {
       const wanted = this.currencies.current();
-      if (wanted && this.cartCount() > 0 && untracked(() => this.currency()) !== wanted) untracked(() => this.reprice());
+      const lang = this.language();
+      if (this.cartCount() > 0 && untracked(() => (wanted && this.currency() !== wanted) || (this.cartSignal().lang ?? DEFAULT_PUBLIC_LANGUAGE) !== lang)) untracked(() => this.reprice());
     });
   }
 
@@ -123,19 +158,37 @@ export class CartService {
    * @note Carts stored by older versions (with `expiresAt` / `reservedAt`) load the same way.
    */
   private loadCart(): void {
-    const stored = localStorage.getItem(this.CART_STORAGE_KEY);
-    if (stored) {
-      try {
-        const cart = JSON.parse(stored);
-        this.cartSignal.set({ items: Array.isArray(cart?.items) ? cart.items : [], createdAt: cart?.createdAt ?? Date.now(), currency: cart?.currency ?? 'EUR' });
-      } catch (e) {
-        console.error('Error loading cart from storage:', e);
-      }
+    try {
+      const stored = localStorage.getItem(this.CART_STORAGE_KEY);
+      if (stored) this.takeStored(stored);
+    } catch { /* a blocked storage: the cart lives until the page is closed */ }
+  }
+
+  /**
+   * @description Takes over a stored cart.
+   * @param stored Its JSON, null = the cart was emptied.
+   */
+  private takeStored(stored: string | null): void {
+    try {
+      const cart = stored ? JSON.parse(stored) : null;
+      this.cartSignal.set({ items: Array.isArray(cart?.items) ? cart.items : [], createdAt: cart?.createdAt ?? Date.now(), currency: cart?.currency ?? 'EUR', lang: cart?.lang });
+    } catch (e) {
+      console.error('Error loading cart from storage:', e);
     }
   }
 
   private saveCart(cart: Cart): void {
-    localStorage.setItem(this.CART_STORAGE_KEY, JSON.stringify(cart));
+    try {
+      localStorage.setItem(this.CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch { /* a blocked or full storage: the cart lives until the page is closed */ }
+  }
+
+  /**
+   * @description Most pieces of an item that can be ordered: what is in stock, at most the limit of the shop.
+   * @param stock Pieces in stock.
+   */
+  limitOf(stock: number): number {
+    return Math.min(stock, this.currencies.maxPerItem() ?? stock);
   }
 
   /**
@@ -143,8 +196,9 @@ export class CartService {
    * @param product The base product object.
    * @param variant Optional specific variant selected.
    * @param quantity Quantity to add.
+   * @returns Pieces really added - fewer when there are not so many in stock or the shop limits them.
    */
-  addItem(product: any, variant: any | null, quantity: number = 1): void {
+  addItem(product: any, variant: any | null, quantity: number = 1): number {
     const itemId = this.generateItemId(product.id, variant?.id);
     const existingItem = this.cartItems().find(i => i.id === itemId);
 
@@ -156,7 +210,7 @@ export class CartService {
 
     if (unitPrice <= 0) {
       console.error('Critical Error: Product cannot be added without a valid price.', { product, variant });
-      return;
+      return 0;
     }
 
     const variantName = variant ? variant.variant_name : null;
@@ -168,9 +222,13 @@ export class CartService {
                          'assets/images/placeholder-product.png';
 
     if (existingItem) {
-      this.updateItemQuantity(itemId, existingItem.quantity + quantity);
+      // The stock of now, the cart may be older.
+      this.cartSignal.update(cart => ({ ...cart, items: cart.items.map(item => (item.id === itemId ? { ...item, stock_quantity: stockQuantity, problem: undefined } : item)) }));
+      const wanted = Math.min(existingItem.quantity + quantity, Math.max(existingItem.quantity, this.limitOf(stockQuantity)));
+      this.updateItemQuantity(itemId, wanted);
+      return wanted - existingItem.quantity;
     } else {
-      const finalQty = Math.min(quantity, stockQuantity);
+      const finalQty = Math.min(quantity, this.limitOf(stockQuantity));
 
       const newItem: CartItem = {
         id: itemId,
@@ -189,8 +247,9 @@ export class CartService {
 
       const cart = this.cartSignal();
       const other = cart.items.length > 0 && this.currency() !== currency;
-      this.cartSignal.set({ ...cart, currency, items: [...cart.items, newItem] });
+      this.cartSignal.set({ ...cart, currency, lang: cart.items.length ? cart.lang : this.language(), items: [...cart.items, newItem] });
       if (other) this.reprice(); // one cart, one currency
+      return finalQty;
     }
   }
 
@@ -208,7 +267,7 @@ export class CartService {
     const cart = this.cartSignal();
     const updatedItems = cart.items.map(item => {
       if (item.id === itemId) {
-        const finalQty = Math.min(quantity, item.stock_quantity);
+        const finalQty = Math.min(quantity, this.limitOf(item.stock_quantity));
         return {
           ...item,
           quantity: finalQty,
@@ -221,10 +280,51 @@ export class CartService {
     this.cartSignal.set({ ...cart, items: updatedItems });
   }
 
+  /**
+   * @description The opened cart gets the prices and the stock of now; pieces that are not in stock any more are taken off.
+   * @returns What changed; [] also when the prices could not be loaded (the checkout checks them again).
+   */
+  refresh(): Observable<CartChange[]> {
+    const before = this.cartItems();
+    if (!before.length) return of([]);
+    const currency = this.currency();
+    return this.askPrices().pipe(
+      map(quote => {
+        this.applyPrices(quote.lines, quote.currency);
+        const changes: CartChange[] = [];
+        for (const old of before) {
+          const item = this.cartItems().find(other => other.id === old.id);
+          if (!item) continue;
+          const tell = (kind: CartChange['kind'], from: number, to: number) => changes.push({ name: [item.product_name, item.variant_name].filter(Boolean).join(' – '), kind, from, to });
+          if (item.problem) {
+            if (item.problem !== old.problem) tell(item.problem, old.quantity, 0);
+            continue;
+          }
+          if (currency === quote.currency && !item.not_in_currency && !old.not_in_currency && Math.round(old.unit_price * 100) !== Math.round(item.unit_price * 100)) tell('price', old.unit_price, item.unit_price);
+          const most = this.limitOf(item.stock_quantity);
+          if (item.quantity > most) {
+            tell('fewer', item.quantity, most);
+            this.updateItemQuantity(item.id, most);
+          }
+        }
+        return changes;
+      }),
+      catchError(error => {
+        console.error('Error loading the prices of the cart:', error);
+        return of([]);
+      })
+    );
+  }
+
+  /** @description Price of the cart in the current currency. */
+  private askPrices(): Observable<CartQuote> {
+    const items = this.cartItems().map(item => ({ product_id: Number(item.product_id), product_variant_id: item.product_variant_id ? Number(item.product_variant_id) : null, quantity: Number(item.quantity) }));
+    return this.shop.getQuote({ items, currency: this.currencies.current() });
+  }
+
   /** @description Asks the API for the prices of the cart in the current currency. */
   private reprice(): void {
-    const items = this.cartItems().map(item => ({ product_id: Number(item.product_id), product_variant_id: item.product_variant_id ? Number(item.product_variant_id) : null, quantity: Number(item.quantity) }));
-    this.shop.getQuote({ items, currency: this.currencies.current() }).subscribe({
+    this.askPrices().subscribe({
       next: quote => this.applyPrices(quote.lines, quote.currency),
       error: error => console.error('Error loading the prices of the cart:', error)
     });
@@ -232,7 +332,7 @@ export class CartService {
 
   /**
    * @description Puts the prices of now into the cart (the checkout asks for them). Lines without an
-   *   answer stay as they are, goods not sold in the currency are marked.
+   *   answer stay as they are, goods that cannot be ordered are marked.
    * @param prices Current prices of the products / variants.
    * @param currency Their currency.
    */
@@ -240,12 +340,13 @@ export class CartService {
     const cart = this.cartSignal();
     const items = cart.items.map(item => {
       const price = prices.find(p => Number(p.product_id) === Number(item.product_id) && Number(p.product_variant_id ?? 0) === Number(item.product_variant_id ?? 0));
-      if (!price || price.problem === 'unavailable') return item;
+      if (!price) return item;
+      if (price.problem === 'unavailable') return { ...item, problem: 'unavailable' as const };
       return {
-        ...item, unit_price: price.unit_price, vat_rate: price.vat_rate, total_price: price.unit_price * item.quantity, not_in_currency: price.problem === 'no_price'
+        ...item, problem: price.available === 0 ? 'sold_out' as const : undefined, product_name: price.product_name ?? item.product_name, variant_name: price.variant_name ?? item.variant_name, stock_quantity: price.available ?? item.stock_quantity, unit_price: price.unit_price, vat_rate: price.vat_rate, total_price: price.unit_price * item.quantity, not_in_currency: price.problem === 'no_price'
       };
     });
-    this.cartSignal.set({ ...cart, currency, items });
+    this.cartSignal.set({ ...cart, currency, lang: this.language(), items });
   }
 
   /**
@@ -258,6 +359,17 @@ export class CartService {
   }
 
   /**
+   * @description Puts a removed item back where it was (nothing when it is in the cart again).
+   * @param item The removed item.
+   * @param index Its place.
+   */
+  restoreItem(item: CartItem, index: number): void {
+    const cart = this.cartSignal();
+    if (cart.items.some(other => other.id === item.id)) return;
+    this.cartSignal.set({ ...cart, items: [...cart.items.slice(0, index), item, ...cart.items.slice(index)] });
+  }
+
+  /**
    * @description Wipes cart state and storage.
    */
   clear(): void {
@@ -266,7 +378,9 @@ export class CartService {
       createdAt: Date.now(),
       currency: this.currency()
     });
-    localStorage.removeItem(this.CART_STORAGE_KEY);
+    try {
+      localStorage.removeItem(this.CART_STORAGE_KEY);
+    } catch { /* a blocked storage has nothing to remove */ }
   }
 
   private generateItemId(productId: number, variantId: number | null): string {

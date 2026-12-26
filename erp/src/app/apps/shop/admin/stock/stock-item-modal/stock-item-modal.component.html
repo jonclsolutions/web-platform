@@ -1,0 +1,81 @@
+<!--
+    @file: stock-item-modal.component.html
+    @path: /src/app/apps/shop/admin/stock/stock-item-modal/stock-item-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of one item of the stock: its numbers, the form of a correction / write-off (with the
+        permission) and the last movements.
+    @dependencies: stock-item-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal asksUnsaved #frame size="md" [heading]="name" [subheading]="item.sku ?? ''" [closeDisabled]="saving" (dismissed)="closed.emit(false)">
+  <dl class="stock-numbers">
+    <div><dt>{{ t('col_available') }}</dt><dd>{{ item.available }}</dd></div>
+    <div><dt>{{ t('col_reserved') }}</dt><dd>{{ item.reserved }}</dd></div>
+    <div><dt>{{ t('col_physical') }}</dt><dd>{{ item.physical }}</dd></div>
+  </dl>
+
+  @if (canUpdate) {
+    <form id="stock-item-form" (ngSubmit)="save()">
+      <fieldset>
+        <legend>{{ t('legend_movement') }}</legend>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="stock-reason">{{ t('label_reason') }}</label>
+            <select id="stock-reason" name="reason" [(ngModel)]="reason">
+              @for (value of reasons; track value) {
+                <option [value]="value">{{ label(value) }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="stock-pieces">{{ t(reason === 'correction' ? 'label_change' : 'label_pieces_out') }}</label>
+            <input id="stock-pieces" type="number" step="1" name="pieces" [min]="reason === 'correction' ? null : 1" [(ngModel)]="pieces" aria-describedby="stock-result">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="stock-note">{{ t('label_note_required') }}</label>
+          <input id="stock-note" type="text" name="note" maxlength="500" [placeholder]="t('placeholder_note')" [(ngModel)]="note">
+        </div>
+        <p id="stock-result" class="stock-hint" [class.stock-hint--error]="tooMany" aria-live="polite">
+          @if (tooMany) {
+            {{ t('hint_too_many').replace('{available}', '' + item.available) }}
+          } @else if (change) {
+            {{ t('hint_result').replace('{physical}', '' + (item.physical + change)).replace('{available}', '' + (item.available + change)) }}
+          } @else {
+            {{ t(reason === 'correction' ? 'hint_correction' : 'hint_write_off') }}
+          }
+        </p>
+      </fieldset>
+    </form>
+  }
+
+  <section class="stock-history">
+    <h3>{{ t('last_movements') }}</h3>
+    @if (movements === null) {
+      <p class="stock-hint">{{ t('loading') }}</p>
+    } @else if (movements.length === 0) {
+      <p class="stock-hint">{{ t('no_movements') }}</p>
+    } @else {
+      <ul>
+        @for (movement of movements; track movement.id) {
+          <li>
+            <span class="table-badge" [attr.data-tone]="tones[movement.reason]">{{ label(movement.reason) }}</span>
+            <span class="stock-history-text">
+              {{ movement.created_at | adminDate:'datetime' }}
+              @if (sourceOf(movement); as source) { <span class="stock-history-source">{{ source }}</span> }
+            </span>
+            <span class="stock-history-pieces"><strong>{{ signed(movement.pieces) }}</strong> → {{ movement.stock_after }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="frame.requestClose()">{{ i18n.getValue('shared.close') }}</button>
+    @if (canUpdate) {
+      <button type="submit" form="stock-item-form" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ t('btn_save_movement') }}</button>
+    }
+  </ng-container>
+</app-admin-modal>

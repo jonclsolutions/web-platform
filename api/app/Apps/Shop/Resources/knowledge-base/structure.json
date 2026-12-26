@@ -1,6 +1,27 @@
 {
   "pages": [
     {
+      "id": "shop-start",
+      "group": "shop",
+      "order": 23,
+      "permission": "view-eshop",
+      "devNote": "Průvodce prvním nastavením e-shopu a slovníček pojmů. Bez vlastní stránky administrace; oprávnění záložky 'view-eshop'."
+    },
+    {
+      "id": "shop-work",
+      "group": "shop",
+      "order": 24,
+      "permission": "view-eshop",
+      "devNote": "Každodenní práce, časté situace, hlášky pokladny a upozornění menu (ShopNotificationSource, texty shop admin i18n 'notifications'). Nový druh upozornění doplňte do kapitoly 08. Bez vlastní stránky administrace; oprávnění 'view-eshop'."
+    },
+    {
+      "id": "shop-buyer",
+      "group": "shop",
+      "order": 25,
+      "permission": "view-eshop",
+      "devNote": "E-shop očima zákazníka: katalog, pokladna, stránka objednávky a přehled e-mailů (App\\Apps\\Shop\\Mail). Bez vlastní stránky administrace; oprávnění 'view-eshop'."
+    },
+    {
       "id": "shop-welcome-page",
       "group": "shop",
       "order": 26,
@@ -61,6 +82,53 @@
       }
     },
     {
+      "id": "shop-complaints",
+      "group": "shop",
+      "order": 30,
+      "permission": "shop-orders-view",
+      "devNote": "ComplaintsComponent, route 'shop/complaints', permission 'shop-orders-view' (entering and settling 'shop-orders-update'). ComplaintFormModalComponent, ComplaintModalComponent; API ShopComplaintController, ShopComplaintMail.",
+      "sections": {
+        "edit": "shop-orders-update"
+      }
+    },
+    {
+      "id": "shop-stock",
+      "group": "shop",
+      "order": 30,
+      "permission": "shop-stock-view",
+      "devNote": "StockComponent, route 'shop/stock', permission 'shop-stock-view' (movements 'shop-stock-update'). StockItemModalComponent, StockReceiptModalComponent; API ShopStockController, StockOverview.",
+      "sections": {
+        "edit": "shop-stock-update"
+      }
+    },
+    {
+      "id": "shop-stock-movements",
+      "group": "shop",
+      "order": 30,
+      "permission": "shop-stock-view",
+      "devNote": "StockMovementsComponent, route 'shop/stock-movements', permission 'shop-stock-view'. Table shop_stock_movements, written only by Support/Stock."
+    },
+    {
+      "id": "shop-purchase-orders",
+      "group": "shop",
+      "order": 30,
+      "permission": "shop-purchases-view",
+      "devNote": "PurchaseOrdersComponent, route 'shop/purchase-orders', permission 'shop-purchases-view' (ordering 'shop-purchases-update', receipt 'shop-stock-update'). PurchaseFormModalComponent, PurchaseOrderModalComponent; API ShopPurchaseOrderController, Purchasing.",
+      "sections": {
+        "edit": "shop-purchases-update"
+      }
+    },
+    {
+      "id": "shop-stocktakes",
+      "group": "shop",
+      "order": 30,
+      "permission": "shop-stock-view",
+      "devNote": "StocktakesComponent, route 'shop/stocktakes', permission 'shop-stock-view' (counting 'shop-stock-update'). StocktakeModalComponent, StocktakeStartModalComponent; API ShopStocktakeController, Stocktaking.",
+      "sections": {
+        "edit": "shop-stock-update"
+      }
+    },
+    {
       "id": "shop-customers",
       "group": "shop",
       "order": 31,
@@ -68,7 +136,8 @@
       "devNote": "CustomersComponent, route 'shop/customers', permission 'shop-customers-view'.",
       "sections": {
         "edit": "shop-customers-create|shop-customers-update",
-        "anonymize": "shop-customers-delete"
+        "anonymize": "shop-customers-delete",
+        "merge": "shop-delete-permanently"
       }
     },
     {
@@ -91,6 +160,20 @@
       "order": 33,
       "permission": "shop-sales-settings-view",
       "devNote": "SalesSettingsComponent, route 'shop/sales-settings', permission 'shop-sales-settings-view' (saving 'shop-sales-settings-update'). API shop/settings/sales, Support/Currencies."
+    },
+    {
+      "id": "shop-attributes",
+      "group": "shop",
+      "order": 34,
+      "permission": "shop-products-view",
+      "devNote": "AttributesComponent + AttributeModalComponent, route 'shop/attributes', permissions 'shop-products-*'. API shop/attributes, public filter shop/public/attributes."
+    },
+    {
+      "id": "shop-manufacturers",
+      "group": "shop",
+      "order": 34,
+      "permission": "shop-products-view",
+      "devNote": "ManufacturersComponent, route 'shop/manufacturers', permissions 'shop-products-*'. API shop/manufacturers, scope ShopProduct::withoutSafetyData()."
     },
     {
       "id": "shop-suppliers",

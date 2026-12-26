@@ -1,0 +1,31 @@
+<!--
+    @file: order-refund-modal.component.html
+    @path: /src/app/apps/shop/admin/orders/order-refund-modal/order-refund-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a refund of an online payment: amount, internal reason and the e-mail to the buyer.
+    @dependencies: order-refund-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal size="sm" level="prompt" [heading]="t('refund_heading')" [subheading]="'#' + order.order_number" [closeDisabled]="saving" (dismissed)="closed.emit(null)">
+  <form id="order-refund-form" (ngSubmit)="save()">
+    <div class="form-group">
+      <label for="refund-amount">{{ t('refund_amount_label') }} ({{ payment.currency }})</label>
+      <input id="refund-amount" type="number" name="amount" step="0.01" min="0.01" [max]="payment.refundable" required data-autofocus [(ngModel)]="amount"
+             [attr.aria-invalid]="!valid" aria-describedby="refund-left">
+      <p id="refund-left" class="stock-hint">{{ t('refund_left').replace('{amount}', money(payment.refundable)) }}</p>
+    </div>
+    <div class="form-group">
+      <label for="refund-note">{{ t('refund_note_label') }}</label>
+      <input id="refund-note" type="text" name="note" maxlength="500" autocomplete="off" [placeholder]="t('placeholder_optional')" [(ngModel)]="note">
+    </div>
+    <p class="stock-hint">{{ t(payment.is_test ? 'refund_hint_test' : 'refund_hint') }}</p>
+    @if (order.contact?.email) {
+      <label class="receipt-check"><input type="checkbox" name="notify" [(ngModel)]="notify"> {{ t('step_notify_label').replace('{email}', order.contact!.email!) }}</label>
+    }
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="closed.emit(null)">{{ t('step_back') }}</button>
+    <button type="submit" form="order-refund-form" class="am-btn am-btn--danger" [disabled]="saving || !valid">{{ t('refund_button') }}</button>
+  </ng-container>
+</app-admin-modal>

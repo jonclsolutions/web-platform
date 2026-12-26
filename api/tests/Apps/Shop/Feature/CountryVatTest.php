@@ -118,8 +118,8 @@ class CountryVatTest extends TestCase
             ] + $this->captcha());
         };
         $send('CH')->assertStatus(422)->assertJsonValidationErrors(['country']);
-        $order = ShopOrder::findOrFail($send('FI')->assertCreated()->assertJsonPath('data.vat_country', 'FI')->json('data.id'));
-        $this->assertEquals([25.5, 25.6], [$order->items[0]->vat_rate, $order->tax_amount]);
+        $order = ShopOrder::findOrFail($send('FI')->assertCreated()->json('data.id'));
+        $this->assertEquals(['FI', 25.5, 25.6], [$order->vat_country, $order->items[0]->vat_rate, $order->tax_amount]);
 
         $this->signIn($this->userWith(['view-eshop', 'shop-orders-view', 'shop-orders-create', 'shop-orders-update']));
         ShopSiteSetting::query()->update(['oss_enabled' => false]);

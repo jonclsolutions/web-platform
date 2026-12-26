@@ -23,6 +23,7 @@ use App\Apps\Shop\Models\ShopProductImage;
 use App\Apps\Shop\Models\ShopProductPrice;
 use Illuminate\Support\Facades\Storage;
 use Tests\Apps\Shop\Support\ShopFixtures;
+use App\Apps\Shop\Services\OrderStock;
 use Tests\TestCase;
 
 /**
@@ -86,11 +87,13 @@ class ShopModelsTest extends TestCase
         $this->assertSame([$active->id], ShopCustomer::active()->pluck('id')->all());
 
         $paid = $this->order($active, ['payment_status' => 'paid']);
+        $waiting = $this->order($this->customer(['email' => 'w@x.cz']));
         $canceled = $this->order($active, ['status' => 'canceled']);
+        $this->assertSame('unpaid', $canceled->payment_status); // nobody waits for the money of an ended order
         $this->order($active, ['status' => 'returned', 'payment_status' => 'refunded']);
-        $this->assertSame([$paid->id], ShopOrder::active()->pluck('id')->all());
+        $this->assertSame([$paid->id, $waiting->id], ShopOrder::active()->pluck('id')->all());
         $this->assertSame([$paid->id], ShopOrder::paid()->pluck('id')->all());
-        $this->assertSame([$canceled->id], ShopOrder::pending()->pluck('id')->all());
+        $this->assertSame([$waiting->id], ShopOrder::pending()->pluck('id')->all());
 
         $featured = $this->product(['is_featured' => true]);
         $this->product();
@@ -147,8 +150,8 @@ class ShopModelsTest extends TestCase
      * @description Order numbers are YYYYMM + 4-digit sequence per month (trashed orders count),
      *   a new month starts again at 0001.
      * @input Two orders in October 2026 (one trashed), then one in November; 2026-12-31 23:30 UTC
-     *   (installation Europe/Prague).
-     * @output 2026100001, 2026100002, next 2026100003; November 2026110001; January 2027010001.
+     *   (installation Europe/Prague); an older month with 9999 orders from before the series.
+     * @output 2026100001, 2026100002, next 2026100003; November 2026110001; January 2027010001; 20260910000, 20260910001.
      */
     public function test_order_number_sequence(): void
     {
@@ -164,6 +167,14 @@ class ShopModelsTest extends TestCase
         // the month of the installation (3rd round V1): 31. 12. 23:30 UTC is 1. 1. 0:30 in Prague
         $this->travelTo(\Carbon\Carbon::parse('2026-12-31 23:30:00', 'UTC'));
         $this->assertSame('2027010001', ShopOrder::generateOrderNumber());
+
+        // the last order of the four digits does not stop the shop, its successors follow in order
+        $first->update(['order_number' => '2026099999']);
+        $this->travelTo(now()->setDate(2026, 9, 5));
+        $this->assertSame(['20260910000', '20260910001'], [ShopOrder::generateOrderNumber(), ShopOrder::generateOrderNumber()]);
+        \Illuminate\Support\Facades\DB::table('shop_number_series')->where('name', '202609')->delete();
+        $second->forceFill(['order_number' => '20260910005'])->save();
+        $this->assertSame('20260910006', ShopOrder::generateOrderNumber());
     }
 
     /**
@@ -172,7 +183,7 @@ class ShopModelsTest extends TestCase
      *   restoring stock ignores items whose product / variant no longer exist.
      * @input Order statuses; variants 2 + 3 then one deleted; product saved without category;
      *        order with items of a trashed variant and a trashed product.
-     * @output Labels; stock 5 then 3; is_active false; restoreStock() without error.
+     * @output Labels; stock 5 then 3; is_active false; OrderStock::release() without error.
      */
     public function test_labels_stock_and_product_rules(): void
     {
@@ -180,9 +191,9 @@ class ShopModelsTest extends TestCase
         $this->assertSame(['Shipped', 'Cash on delivery'], [$order->getStatusLabel(), $order->getPaymentStatusLabel()]);
         $this->assertSame(['Awaiting confirmation', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Returned', 'Canceled'], array_values(ShopOrder::getStatusOptions()));
         $order->forceFill(['status' => 'lost', 'payment_status' => 'unpaid']);
-        $this->assertSame(['lost', 'unpaid'], [$order->getStatusLabel(), $order->getPaymentStatusLabel()]);
+        $this->assertSame(['lost', 'Not paid'], [$order->getStatusLabel(), $order->getPaymentStatusLabel()]);
         $this->assertCount(7, ShopOrder::getStatusOptions());
-        $this->assertCount(5, ShopOrder::getPaymentStatusOptions());
+        $this->assertCount(6, ShopOrder::getPaymentStatusOptions());
 
         $product = $this->product();
         $this->variant($product, ['stock_quantity' => 2]);
@@ -199,7 +210,7 @@ class ShopModelsTest extends TestCase
         $orphan = $this->order(null, [], [[$product, 1, $gone], [$removed, 4]]);
         $gone->delete();
         $removed->delete();
-        $orphan->load('items')->restoreStock();
+        OrderStock::release($orphan->load('items'));
         $this->assertSame(2, $product->fresh()->stock_quantity);
     }
 }

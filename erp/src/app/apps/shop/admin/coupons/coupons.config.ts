@@ -97,6 +97,10 @@ export function createCouponFormFields(i18n: AdminLocalizationService): Core.Inp
       type: 'number', required: false, ...editable,
     },
     {
+      column_name: 'max_usage_per_customer', label: tr(i18n, 'field_max_usage_per_customer_label'), placeholder: tr(i18n, 'field_max_usage_placeholder'),
+      hint: tr(i18n, 'field_max_usage_per_customer_hint'), type: 'number', required: false, ...editable,
+    },
+    {
       column_name: 'applies_to', label: tr(i18n, 'field_applies_to_label'), type: 'select',
       options: labeledOptions(APPLIES_TO_VALUES, 'applies_to', i18n), required: true, ...editable,
     },
@@ -140,7 +144,7 @@ export function createCouponColumns(i18n: AdminLocalizationService): Core.Column
     { key: 'id', header: tr(i18n, 'col_id'), type: 'text' },
     { key: 'code', header: tr(i18n, 'col_code'), type: 'text', width: 'fit' },
     { key: 'discount_type', header: tr(i18n, 'col_type'), type: 'text', width: 'fit' },
-    { key: 'discount_value', header: tr(i18n, 'col_discount'), type: 'text', width: 'fit' },
+    { key: 'discount_label', header: tr(i18n, 'col_discount'), type: 'text', width: 'fit' },
     { key: 'usage_count', header: tr(i18n, 'col_usage_count'), type: 'text', width: 'fit' },
     { key: 'is_active', header: tr(i18n, 'col_is_active'), type: 'boolean' },
     // a day of the installation, valid as a whole - no time (audit 2026-12-03, 2nd round R4)
@@ -208,6 +212,7 @@ export function createCouponDetailsColumns(i18n: AdminLocalizationService): Core
     { key: 'discount_type', displayName: tr(i18n, 'details_discount_type'), type: 'text', importable: true, chartable: true, chartPossibleValues: DISCOUNT_TYPE_VALUES },
     { key: 'discount_value', displayName: tr(i18n, 'details_discount_value'), type: 'text', importable: true },
     { key: 'max_usage', displayName: tr(i18n, 'details_max_usage'), type: 'text', importable: true },
+    { key: 'max_usage_per_customer', displayName: tr(i18n, 'field_max_usage_per_customer_label'), type: 'text', importable: true },
     { key: 'usage_count', displayName: tr(i18n, 'details_usage_count'), type: 'text', importable: true },
     { key: 'min_order_amount', displayName: tr(i18n, 'details_min_order_amount'), type: 'text', importable: true },
     { key: 'applies_to', displayName: tr(i18n, 'details_applies_to'), type: 'text', importable: true, chartable: true, chartPossibleValues: APPLIES_TO_VALUES },

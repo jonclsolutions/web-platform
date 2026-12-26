@@ -1,0 +1,26 @@
+<!--
+    @file: order-parcel-modal.component.html
+    @path: /src/app/apps/shop/admin/orders/order-parcel-modal/order-parcel-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of a parcel: its number and taking it back.
+    @dependencies: order-parcel-modal.component.ts, AdminModalComponent
+-->
+<app-admin-modal size="sm" level="prompt" [heading]="t('parcel_title')" [subheading]="'#' + order.order_number" [closeDisabled]="saving" (dismissed)="closed.emit(null)">
+  <form id="order-parcel-form" (ngSubmit)="save()">
+    <div class="form-group">
+      <label for="parcel-tracking">{{ t('label_tracking_number') }}</label>
+      <input id="parcel-tracking" type="text" name="tracking" maxlength="100" autocomplete="off" data-autofocus [placeholder]="t('placeholder_optional')" [(ngModel)]="trackingNumber">
+    </div>
+    <p class="stock-hint">{{ t('parcel_hint') }}</p>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="printSlip()">{{ t('pack_btn_slip') }}</button>
+    @if (canTakeBack) {
+      <button type="button" class="am-btn am-btn--danger" [disabled]="saving" (click)="takeBack()">{{ t('parcel_take_back') }}</button>
+    }
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="closed.emit(null)">{{ i18n.getValue('shared.cancel') }}</button>
+    <button type="submit" form="order-parcel-form" class="am-btn am-btn--primary" [disabled]="saving">{{ i18n.getValue('shared.save') }}</button>
+  </ng-container>
+</app-admin-modal>

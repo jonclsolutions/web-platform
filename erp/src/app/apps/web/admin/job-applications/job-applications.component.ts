@@ -175,13 +175,7 @@ export class JobApplicationsComponent extends BaseDataComponent<any> implements 
   }
 
   override handleFormSubmitted(formData: any): void {
-    this.updateData(formData.id, formData).pipe(
-      Core.finalize(() => {
-        this.showCreateForm = false;
-        this.selectedItemForEdit = null;
-        this.cd.markForCheck();
-      })
-    ).subscribe({
+    this.updateData(formData.id, formData).pipe(this.closesFormWhenSaved(() => { this.selectedItemForEdit = null; })).subscribe({
       next: () => {
         this.alertDialogService.open(
           this.i18n.getValue('shared.success'),

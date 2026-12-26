@@ -17,8 +17,12 @@
 namespace Tests\Apps\Shop\Feature;
 
 use App\Apps\Shop\Models\ShopCustomer;
+use App\Apps\Shop\Mail\ShopOrderConfirmation;
+use Illuminate\Support\Facades\Mail;
 use App\Apps\Shop\Models\ShopOrder;
+use App\Apps\Shop\Models\ShopShipment;
 use App\Apps\Shop\Models\ShopOrderItem;
+use App\Apps\Shop\Models\ShopStockMovement;
 use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use Tests\Apps\Shop\Support\ShopFixtures;
@@ -32,7 +36,7 @@ class OrderTest extends TestCase
     use ShopFixtures;
 
     /** @var string[] All order permissions. */
-    private const ALL = ['shop-orders-view', 'shop-orders-create', 'shop-orders-update', 'shop-orders-delete'];
+    private const ALL = ['shop-orders-view', 'shop-orders-create', 'shop-orders-update', 'shop-orders-delete', 'shop-delete-permanently'];
 
     /** @var ShopPaymentMethod Payment method of the tests. */
     private ShopPaymentMethod $payment;
@@ -252,11 +256,11 @@ class OrderTest extends TestCase
         $fixed = $this->coupon(['code' => 'FIX20', 'discount_type' => 'fixed', 'discount_value' => 20]);
         $order = $this->order(null, ['coupon_id' => $fixed->id, 'discount_amount' => 20], [[$p, 2], [$q, 1, $v]]);
 
-        $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'canceled'])->assertOk()->assertJsonPath('data.status', 'canceled')->assertJsonPath('data.discount_amount', 20);
+        $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'canceled', 'unusual_confirmed' => true])->assertOk()->assertJsonPath('data.status', 'canceled')->assertJsonPath('data.discount_amount', 20);
         $this->assertSame([10, 5, 5], [$p->fresh()->stock_quantity, $v->fresh()->stock_quantity, $q->fresh()->stock_quantity]);
-        $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'pending'])->assertOk();
+        $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'pending', 'unusual_confirmed' => true])->assertOk();
         $this->assertSame([8, 4], [$p->fresh()->stock_quantity, $v->fresh()->stock_quantity]);
-        $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'shipped', 'shipped_at' => '2026-10-23 10:00:00'])->assertOk()->assertJsonPath('data.shipped_at', fn ($t) => str_starts_with($t, '2026-10-23'));
+        $this->putJson("/api/shop/orders/{$order->id}", ['unusual_confirmed' => true, 'status' => 'shipped', 'shipped_at' => '2026-10-23 10:00:00'])->assertOk()->assertJsonPath('data.shipped_at', fn ($t) => str_starts_with($t, '2026-10-23'));
         $this->assertSame([8, 4], [$p->fresh()->stock_quantity, $v->fresh()->stock_quantity]);
         $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'lost'])->assertStatus(422);
     }
@@ -284,12 +288,12 @@ class OrderTest extends TestCase
     }
 
     /**
-     * @description Delete: soft keeps stock; permanent returns the pieces of an active order
-     *   (not of a cancelled one); restore works (was always 500); empty trash returns stock of
-     *   active orders; 404s; database errors.
+     * @description Delete: an order that has not left yet gives its pieces back once - already by the trash (W-12), not
+     *   again by the permanent delete, nothing for a cancelled one; restore takes them again, or is refused when
+     *   they were sold meanwhile; empty trash; 404s; database errors.
      * @input P stock 5. A (P×2, pending), B (P×1, canceled), C (P×3, pending, trashed), D.
-     * @output A soft: P 5; A permanent: P 7; B permanent: P 7; restore D 200 with items; trash: P 10;
-     *   404s; 500s.
+     * @output A soft: P 7; A permanent: P 7; B permanent: P 7; D deleted 8, not restored with 0 pcs (422, still in the trash),
+     *   restored 7; trash: P 10; 404s; 500s.
      */
     public function test_delete_restore_and_trash(): void
     {
@@ -302,22 +306,27 @@ class OrderTest extends TestCase
 
         $this->deleteJson("/api/shop/orders/{$a->id}")->assertNoContent();
         $this->assertSoftDeleted($a);
-        $this->assertSame(5, $p->fresh()->stock_quantity);
-        $this->deleteJson("/api/shop/orders/{$a->id}?force_delete=1")->assertNoContent();
+        $this->assertSame(7, $p->fresh()->stock_quantity);
+        $this->permanently("/api/shop/orders/{$a->id}?force_delete=1")->assertNoContent();
         $this->assertSame(7, $p->fresh()->stock_quantity);
         $this->assertSame(0, ShopOrderItem::where('order_id', $a->id)->count());
-        $this->deleteJson("/api/shop/orders/{$b->id}?force_delete=1")->assertNoContent();
+        $this->permanently("/api/shop/orders/{$b->id}?force_delete=1")->assertNoContent();
         $this->assertSame(7, $p->fresh()->stock_quantity);
         $this->assertShopLog('hard_delete', "Deleted order ID: {$b->id}");
         $this->deleteJson('/api/shop/orders/999')->assertStatus(404);
 
-        $d->delete();
+        $this->deleteJson("/api/shop/orders/{$d->id}")->assertNoContent();
+        $p->update(['stock_quantity' => 0]);
+        $this->postJson("/api/shop/orders/{$d->id}/restore")->assertStatus(422)->assertJsonPath('error_code', 'SHOP_OUT_OF_STOCK');
+        $this->assertSoftDeleted($d);
+        $p->update(['stock_quantity' => 8]);
         $this->postJson("/api/shop/orders/{$d->id}/restore")->assertOk()->assertJsonPath('data.deleted_at', null)->assertJsonCount(1, 'data.items');
+        $this->assertSame(7, $p->fresh()->stock_quantity);
         $this->assertShopLog('restore', "Restored order ID: {$d->id}");
         $this->postJson('/api/shop/orders/999/restore')->assertStatus(404);
 
         $c->delete();
-        $this->deleteJson('/api/shop/orders/force-delete-all')->assertNoContent();
+        $this->permanently('/api/shop/orders/force-delete-all')->assertNoContent();
         $this->assertSame(10, $p->fresh()->stock_quantity);
         $this->assertNull(ShopOrder::withTrashed()->find($c->id));
         $this->assertShopLog('force_delete_all', 'Count: 1');
@@ -325,8 +334,8 @@ class OrderTest extends TestCase
         $e = $this->order(null, [], [[$p, 1]]);
         $e->delete();
         $this->failOn('shop_orders', 'DELETE');
-        $this->deleteJson("/api/shop/orders/{$d->id}?force_delete=1")->assertStatus(500)->assertJson(['message' => 'Deletion failed.']);
-        $this->deleteJson('/api/shop/orders/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Error purging trash.']);
+        $this->permanently("/api/shop/orders/{$d->id}?force_delete=1")->assertStatus(500)->assertJson(['message' => 'Deletion failed.']);
+        $this->permanently('/api/shop/orders/force-delete-all')->assertStatus(500)->assertJson(['message' => 'Error purging trash.']);
         $this->assertSame(10, $p->fresh()->stock_quantity);
         $this->failOn('shop_orders', 'UPDATE');
         $this->postJson("/api/shop/orders/{$e->id}/restore")->assertStatus(500)->assertJson(['message' => 'Order restoration failed.']);
@@ -388,7 +397,7 @@ class OrderTest extends TestCase
         $this->putJson("/api/shop/orders/{$order->id}", ['items' => [$line($ip, $p, 4), $line($iv, $q, 2, $v)]])->assertOk();
         $this->assertSame([10, 5], [$p->fresh()->stock_quantity, $v->fresh()->stock_quantity]);
 
-        $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'pending'])->assertOk();
+        $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'pending', 'unusual_confirmed' => true])->assertOk();
         $this->assertSame([6, 3, 3], [$p->fresh()->stock_quantity, $v->fresh()->stock_quantity, $q->fresh()->stock_quantity]);
 
         $this->putJson("/api/shop/orders/{$order->id}", ['items' => [$line($iv, $q, 1, $v)]])->assertOk();
@@ -477,7 +486,7 @@ class OrderTest extends TestCase
 
         $refused($this->putJson("/api/shop/orders/{$order->id}", ['notes' => 'x', 'items' => [['id' => $item->id] + $new]]));
         $refused($this->putJson("/api/shop/orders/{$order->id}", ['items' => [$new]]));
-        $refused($this->putJson("/api/shop/orders/{$canceled->id}", ['status' => 'pending']));
+        $refused($this->putJson("/api/shop/orders/{$canceled->id}", ['status' => 'pending', 'unusual_confirmed' => true]));
         $this->assertSame([1, null, 1, 'canceled'], [$item->fresh()->quantity, $order->fresh()->notes, $order->items()->count(), $canceled->fresh()->status]);
         $this->postJson('/api/shop/orders', $this->payload([['quantity' => 2] + $new, ['quantity' => 2] + $new]))->assertStatus(422)->assertJsonPath('available', 1);
         $this->assertSame([3, 2], [$p->fresh()->stock_quantity, ShopOrder::count()]);
@@ -510,28 +519,95 @@ class OrderTest extends TestCase
     }
 
     /**
-     * @description Deleting an order for good returns only pieces that have not left the warehouse
-     *   (shop audit 2026-12-24, W-03): the goods of a sent or delivered order are gone.
-     * @input P 5 pcs; orders P×1 processing / shipped / delivered / returned deleted for good; the same
-     *   four in the trash, emptied at once.
-     * @output 6 after the four, 7 after the emptied trash.
+     * @description Goods that were sent come back only by receiving them (W-07): the state alone moves nothing; good
+     *   pieces go to the stock, damaged ones are written off, never more than the customer has.
+     * @input P 10 pcs, shipped order P×3 with a note: PUT returned; return 1 good + 1 damaged; 2 more; foreign line; nothing;
+     *   PUT 1 pc; the last one good with set_returned; return of a pending order; without the permission.
+     * @output 10; 11, movements +2 return −1 damage with the note; 422 ×4; 12, status returned, remaining 0; 422; 403.
      */
-    public function test_deleting_a_sent_order_returns_no_stock(): void
+    public function test_receives_a_return(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-view', 'shop-orders-update']));
+        $p = $this->product(['name' => 'P', 'stock_quantity' => 10]);
+        $order = $this->order(null, ['status' => 'shipped'], [[$p, 3]]);
+        $line = $order->items()->sole()->id;
+        $return = fn (int $restock, int $discard, array $more = [], ?int $id = null, ?int $orderId = null) => $this->postJson('/api/shop/orders/' . ($orderId ?? $order->id) . '/return',
+            ['items' => [['id' => $id ?? $line, 'restock' => $restock, 'discard' => $discard]]] + $more);
+
+        $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'canceled', 'unusual_confirmed' => true])->assertOk();
+        $this->putJson("/api/shop/orders/{$order->id}", ['status' => 'delivered', 'unusual_confirmed' => true])->assertOk();
+        $this->assertSame(10, $p->fresh()->stock_quantity);
+
+        $return(1, 1, ['note' => 'Scratched'])->assertOk()->assertJsonPath('data.items.0.restocked_quantity', 1)->assertJsonPath('data.items.0.discarded_quantity', 1)->assertJsonPath('data.status', 'delivered');
+        $this->assertSame(11, $p->fresh()->stock_quantity);
+        $this->assertSame([['return', 2, 'Scratched'], ['damage', -1, 'Scratched']], ShopStockMovement::orderBy('id')->get()->map(fn ($m) => [$m->reason, $m->pieces, $m->note])->all());
+        $this->assertShopLog('update', '1 pcs to the stock, 1 pcs written off');
+        $return(2, 0)->assertStatus(422);
+        $return(1, 0, [], 999)->assertStatus(422);
+        $return(0, 0)->assertStatus(422);
+        // The two pieces that came back can be taken off the line, the one the customer has cannot; the stock stays as it is.
+        $lower = fn (int $quantity) => $this->putJson("/api/shop/orders/{$order->id}", ['items' => [['id' => $line, 'product_id' => $p->id, 'quantity' => $quantity, 'unit_price' => 121]], 'unusual_confirmed' => true]);
+        $lower(1)->assertOk();
+        $this->assertSame([11, 1], [$p->fresh()->stock_quantity, $order->items()->sole()->heldQuantity()]);
+        $this->putJson("/api/shop/orders/{$order->id}", ['delete_items' => [$line], 'unusual_confirmed' => true])->assertStatus(422);
+
+        $return(1, 0, ['set_returned' => true])->assertOk()->assertJsonPath('data.status', 'returned');
+        $this->assertSame([12, 0], [$p->fresh()->stock_quantity, $order->items()->sole()->heldQuantity()]);
+
+        $pending = $this->order(null, [], [[$p, 1]]);
+        $return(1, 0, [], $pending->items()->sole()->id, $pending->id)->assertStatus(422);
+        $this->signIn($this->userWith(['shop-orders-view']));
+        $return(1, 0)->assertStatus(403);
+    }
+
+    /**
+     * @description Opening an order again takes exactly the pieces that came back: a canceled one all of them, after a
+     *   partial return none when the state only changes to delivered, all when the order is to be sent again.
+     * @input P 10 pcs; pending order P×2: canceled, 3 pcs instead, opened; shipped order P×2: 1 pc back, returned, delivered, processing.
+     * @output 12, 12, 9; 10, 10, 10, 9.
+     */
+    public function test_opening_an_order_again(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-update']));
+        $p = $this->product(['name' => 'P', 'stock_quantity' => 10]);
+        $put = function (ShopOrder $order, array $body) use ($p) {
+            $this->putJson("/api/shop/orders/{$order->id}", $body + ['unusual_confirmed' => true])->assertOk();
+
+            return $p->fresh()->stock_quantity;
+        };
+        $order = $this->order(null, [], [[$p, 2]]);
+        $lines = ['items' => [['id' => $order->items()->sole()->id, 'product_id' => $p->id, 'quantity' => 3, 'unit_price' => 121]]];
+        $this->assertSame([12, 12, 9], [$put($order, ['status' => 'canceled']), $put($order, $lines), $put($order, ['status' => 'pending', 'unusual_confirmed' => true])]);
+
+        $sent = $this->order(null, ['status' => 'shipped'], [[$p, 2]]);
+        $this->postJson("/api/shop/orders/{$sent->id}/return", ['items' => [['id' => $sent->items()->sole()->id, 'restock' => 1, 'discard' => 0]]])->assertOk();
+        $this->assertSame(10, $p->fresh()->stock_quantity);
+        $this->assertSame([10, 10, 9], [$put($sent, ['status' => 'returned']), $put($sent, ['status' => 'delivered']), $put($sent, ['status' => 'processing'])]);
+    }
+
+    /**
+     * @description A canceled order gives the use of its coupon back, opening it takes it again (O-15); another coupon moves
+     *   the use; a new order entered as canceled uses none.
+     * @input Coupons A (used once by the order), B: PUT canceled, pending, coupon B; POST canceled with B.
+     * @output A 0, 1, 0; B 1, still 1.
+     */
+    public function test_coupon_use_follows_the_order(): void
     {
         $this->signIn($this->userWith(self::ALL));
-        $p = $this->product(['name' => 'P', 'stock_quantity' => 5]);
-        $orders = fn () => array_map(fn ($status) => $this->order(null, ['status' => $status], [[$p, 1]]), ['processing', 'shipped', 'delivered', 'returned']);
-
-        foreach ($orders() as $order) {
-            $this->deleteJson("/api/shop/orders/{$order->id}?force_delete=1")->assertNoContent();
-        }
-        $this->assertSame(6, $p->fresh()->stock_quantity);
-
-        foreach ($orders() as $order) {
-            $order->delete();
-        }
-        $this->deleteJson('/api/shop/orders/force-delete-all')->assertNoContent();
-        $this->assertSame(7, $p->fresh()->stock_quantity);
+        $a = $this->coupon(['code' => 'A', 'usage_count' => 1]);
+        $b = $this->coupon(['code' => 'B']);
+        $p = $this->product(['name' => 'P']);
+        $order = $this->order(null, ['coupon_id' => $a->id], [[$p, 1]]);
+        $put = fn (array $body) => $this->putJson("/api/shop/orders/{$order->id}", $body + ['unusual_confirmed' => true])->assertOk();
+        $uses = fn () => [(int) $a->fresh()->usage_count, (int) $b->fresh()->usage_count];
+        $put(['status' => 'canceled']);
+        $this->assertSame([0, 0], $uses());
+        $put(['status' => 'pending', 'unusual_confirmed' => true]);
+        $this->assertSame([1, 0], $uses());
+        $put(['coupon_id' => $b->id]);
+        $this->assertSame([0, 1], $uses());
+        $this->postJson('/api/shop/orders', $this->payload([['product_id' => $p->id, 'quantity' => 1, 'unit_price' => 100]], ['status' => 'canceled', 'coupon_id' => $b->id]))->assertCreated();
+        $this->assertSame([0, 1], $uses());
     }
 
     /**
@@ -596,5 +672,106 @@ class OrderTest extends TestCase
         $this->postJson('/api/shop/orders/quote', ['order_id' => 999, 'items' => []])->assertStatus(404);
         $this->signIn($this->user());
         $this->postJson('/api/shop/orders/quote', ['items' => []])->assertStatus(403);
+    }
+
+    /**
+     * @description The address and the phone of an order written by the admin: a pickup in the shop needs no address, a delivery does - also when
+     *   the order is changed to it; an older phone stays until somebody changes it.
+     * @input New order with a pickup and no address; changed to a delivery without and with an address; an old phone '12 34' sent back, then
+     *   'abc' and '0901 234 567' for Slovakia.
+     * @output 201; 422; 200; 200, 422, '+421901234567'; a part of the billing address 422, the whole one stored and erased again.
+     */
+    public function test_address_and_phone(): void
+    {
+        $this->signIn($this->userWith(['shop-orders-view', 'shop-orders-create', 'shop-orders-update']));
+        $pickup = $this->shippingMethod(['code' => 'store', 'shipping_type' => 'store']);
+        $none = ['shipping_address' => '', 'shipping_city' => '', 'shipping_postal_code' => '', 'shipping_country' => ''];
+        $items = [['product_id' => $this->product()->id, 'quantity' => 1, 'unit_price' => 121]];
+
+        $this->postJson('/api/shop/orders', $this->payload($items, $none))->assertStatus(422)->assertJsonValidationErrors(['shipping_address']);
+        $id = $this->postJson('/api/shop/orders', $this->payload($items, $none + ['shipping_method_id' => $pickup->id]))->assertCreated()
+            ->assertJsonPath('data.shipping_address', null)->assertJsonPath('data.contact.phone', '+420777111222')->json('data.id');
+        $put = fn (array $data) => $this->putJson("/api/shop/orders/{$id}", $data);
+        $put(['shipping_method_id' => $this->shipping->id])->assertStatus(422)->assertJsonValidationErrors(['shipping_address']);
+        $put(['shipping_method_id' => $this->shipping->id, 'shipping_address' => 'Main 1', 'shipping_city' => 'Žilina', 'shipping_postal_code' => '01001', 'shipping_country' => 'SK'])->assertOk();
+
+        ShopOrder::whereKey($id)->toBase()->update(['customer_phone' => '12 34']);
+        $put(['phone' => '12 34'])->assertOk()->assertJsonPath('data.contact.phone', '12 34');
+        $put(['phone' => 'abc'])->assertStatus(422)->assertJsonValidationErrors(['phone']);
+        $put(['phone' => '0901 234 567'])->assertOk()->assertJsonPath('data.contact.phone', '+421901234567');
+
+        // Address of the document: the whole one, or none.
+        $billing = ['billing_address' => 'Dlouhá 5', 'billing_city' => 'Brno', 'billing_postal_code' => '60200', 'billing_country' => 'CZ'];
+        $put(['billing_address' => 'Dlouhá 5'])->assertStatus(422)->assertJsonValidationErrors(['billing_city', 'billing_country']);
+        $put($billing)->assertOk()->assertJsonPath('data.billing_city', 'Brno')->assertJsonPath('data.shipping_city', 'Žilina');
+        $put(array_fill_keys(array_keys($billing), null))->assertOk()->assertJsonPath('data.billing_address', null);
+        $this->postJson('/api/shop/orders', $this->payload($items, $billing + ['email' => 'second@example.com']))->assertCreated()->assertJsonPath('data.billing_address', 'Dlouhá 5');
+    }
+
+    /**
+     * @description An order entered by the admin follows the rules of the checkout: the limits of a coupon, one customer whatever the letter case of the
+     *   e-mail; the customer gets the confirmation only when it is ticked.
+     * @input Coupon once per customer and twice in total: JAN@, jan@ again, eva@, ota@; send_confirmation at the first one.
+     * @output 201 with jan@ and one e-mail; 422 already used; 201; 422 exhausted; 2 uses, 2 orders.
+     */
+    public function test_admin_order_follows_the_checkout(): void
+    {
+        Mail::fake();
+        $this->signIn($this->userWith(self::ALL));
+        $items = [['product_id' => $this->product()->id, 'quantity' => 1, 'unit_price' => 121]];
+        $coupon = $this->coupon(['max_usage' => 2, 'max_usage_per_customer' => 1]);
+        $post = fn (string $email, array $data = []) => $this->postJson('/api/shop/orders', $this->payload($items, ['email' => $email, 'coupon_id' => $coupon->id] + $data));
+
+        $post('JAN@example.com', ['send_confirmation' => true])->assertCreated()->assertJsonPath('data.contact.email', 'jan@example.com');
+        $post('jan@example.com')->assertStatus(422)->assertJsonPath('message', 'The customer has already used the coupon.');
+        $post('eva@example.com')->assertCreated();
+        $post('ota@example.com')->assertStatus(422)->assertJsonPath('message', 'The coupon has been exhausted.');
+        $this->assertSame([2, 2], [$coupon->fresh()->usage_count, ShopOrder::count()]);
+        Mail::assertQueued(ShopOrderConfirmation::class, 1);
+        $this->assertStringContainsString('Novak', (new ShopOrderConfirmation(ShopOrder::orderBy('id')->first()))->render());
+    }
+
+    /**
+     * @description The form of an order gets its choices with the permission for the orders alone, without the settings of the payments.
+     * @input A product with a variant, an order person without other permissions; the goods searched for by '', 'big mug', 'BIG', 'big lamp'; a user without any.
+     * @output goods with prices, methods and coupons, no bank account or gateway settings; 403.
+     */
+    public function test_form_options(): void
+    {
+        $product = $this->product(['name' => 'Mug']);
+        $this->variant($product, ['variant_name' => 'Big'], ['price_eur_with_vat' => 60.5]);
+        $this->coupon();
+        $this->signIn($this->userWith(['shop-orders-view']));
+        $data = $this->getJson('/api/shop/orders/form-options')->assertOk()->json('data');
+        $goods = fn (string $text) => $this->getJson('/api/shop/orders/goods?search=' . urlencode($text))->assertOk()->json('data');
+        $this->assertSame(['Mug', 'Big'], [$goods('')[0]['name'], $goods('')[0]['variants'][0]['variant_name']]);
+        $this->assertEquals([121, 60.5], [$goods('big mug')[0]['prices']['price_eur_with_vat'], $goods('BIG')[0]['variants'][0]['prices']['price_eur_with_vat']]);
+        $this->assertSame([], $goods('big lamp'));
+        $this->assertSame(['id', 'code', 'name', 'is_active'], array_keys($data['payment_methods'][0]));
+        $this->assertSame([$this->shipping->id, 'SAVE10'], [$data['shipping_methods'][0]['id'], $data['coupons'][0]['code']]);
+        $this->signIn($this->user());
+        $this->getJson('/api/shop/orders/form-options')->assertForbidden();
+        $this->getJson('/api/shop/orders/goods')->assertForbidden();
+    }
+
+    /**
+     * @description The search knows what a calling customer has at hand.
+     * @input Order of Eva Nová, +420777123456, with a "Red mug", a parcel DR-55 and another number at the order; another order. Searched: the name in another
+     *   order, the phone with spaces, both numbers, the goods, a part of the address, words of two orders.
+     * @output The order every time, nothing for the last one.
+     */
+    public function test_search_by_phone_parcel_and_goods(): void
+    {
+        $mug = $this->product(['name' => 'Red mug']);
+        $order = $this->order(null, ['customer_first_name' => 'Eva', 'customer_last_name' => 'Nová', 'customer_phone' => '+420777123456', 'tracking_number' => 'ZX1', 'shipping_address' => 'Dlouhá 5'], [[$mug, 1]]);
+        ShopShipment::create(['order_id' => $order->id, 'tracking_number' => 'DR-55']);
+        $this->order($this->customer(['email' => 'jan@example.com', 'first_name' => 'Jan', 'last_name' => 'Malý']), ['customer_first_name' => 'Jan', 'customer_last_name' => 'Malý', 'customer_email' => 'jan@example.com', 'customer_phone' => '+420600000000'], [[$this->product(['name' => 'Lamp']), 1]]);
+        $this->signIn($this->userWith(['shop-orders-view']));
+        $found = fn (string $text) => array_column($this->getJson('/api/shop/orders?search=' . urlencode($text))->assertOk()->json('data'), 'id');
+        foreach (['Nová Eva', '777 123 456', 'zx1', 'dr-55', 'mug red', 'dlouhá', (string) $order->id] as $text) {
+            $this->assertContains($order->id, $found($text), $text);
+        }
+        $this->assertSame([$order->id], $found('Nová Eva'));
+        $this->assertSame([], $found('Eva Lamp'));
     }
 }

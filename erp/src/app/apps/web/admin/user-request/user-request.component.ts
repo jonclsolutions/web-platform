@@ -210,12 +210,7 @@ export class UserRequestComponent extends BaseDataComponent<any> implements Core
       ? this.updateData(formData.id, formData)
       : this.postData(formData);
 
-    request$.pipe(
-      Core.finalize(() => {
-        this.showCreateForm = false;
-        this.cd.markForCheck();
-      })
-    ).subscribe({
+    request$.pipe(this.closesFormWhenSaved()).subscribe({
       next: () => {
         this.alertDialogService.open(this.t('crud_success_title'), formData.id ? this.t('crud_updated_message') : this.t('crud_created_message'), 'success');
         this.refreshData();

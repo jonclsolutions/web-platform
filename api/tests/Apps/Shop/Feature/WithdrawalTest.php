@@ -222,7 +222,7 @@ class WithdrawalTest extends TestCase
         $recent = $this->withdrawal(['status' => 'resolved', 'resolved_at' => now()->subDay()]);
         $open = $this->withdrawal();
         $source = new ShopRetentionSource();
-        $this->assertSame(['shop_withdrawals' => 1095], $source->defaults());
+        $this->assertSame(1095, $source->defaults()['shop_withdrawals']);
         $this->assertSame(1, $source->purge(ShopRetentionSource::WITHDRAWALS, now()->subDays(1095)));
         $this->assertSame([null, true, true], [$old->fresh(), $recent->fresh() !== null, $open->fresh() !== null]);
 
@@ -233,5 +233,30 @@ class WithdrawalTest extends TestCase
         $customer->anonymize();
         $this->assertNull($settled->fresh());
         $this->assertNotNull($waiting->fresh());
+    }
+
+    /**
+     * @description The 14 days for the refund are watched: 4 days before their end the shop gets a notification, the day is in the calendar.
+     * @input Withdrawals 11, 9 and 20 days old, a settled one 12 days old.
+     * @output Preset due and the notification: the ones 20 and 11 days old; the calendar has the last day of the ones which are not over.
+     */
+    public function test_the_period_for_the_refund_is_watched(): void
+    {
+        $at = function (string $day, string $number, string $status = 'new'): ShopWithdrawal {
+            $this->travelTo("{$day} 10:00:00");
+
+            return $this->withdrawal(['order_number' => $number, 'status' => $status]);
+        };
+        [$over, $settled, $soon, $later] = [$at('2026-11-30', 'A'), $at('2026-12-08', 'B', 'resolved'), $at('2026-12-09', 'C'), $at('2026-12-11', 'D')];
+        $this->travelTo('2026-12-20 10:00:00');
+        $this->signIn($this->userWith(['view-eshop', 'shop-orders-view']));
+
+        $this->assertSame([$soon->id, $over->id], array_column($this->getJson('/api/shop/withdrawals?preset=due')->assertOk()->json('data'), 'id'));
+        $kind = collect($this->getJson('/api/core/notifications')->json('data.kinds'))->firstWhere('kind', 'shop_withdrawals_due');
+        $this->assertSame([2, '/admin/shop/withdrawals?preset=due'], [$kind['count'], $kind['link']]);
+        $events = $this->getJson('/api/core/agenda?from=2026-12-01&to=2026-12-31')->assertOk()->json('data.events');
+        $this->assertSame([['withdrawal_refund', '2026-12-23', 'C'], ['withdrawal_refund', '2026-12-25', 'D']],
+            array_values(array_filter(array_map(fn ($event) => [$event['type'], $event['date'], $event['subject']], $events), fn ($event) => $event[1] >= '2026-12-20')));
+        $this->assertNotContains($settled->order_number, array_column($events, 'subject'));
     }
 }

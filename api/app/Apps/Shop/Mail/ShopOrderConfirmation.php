@@ -22,6 +22,9 @@ namespace App\Apps\Shop\Mail;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Support\Mail\CompanyContactInfo;
 use App\Support\Seo\PublicUrl;
+use App\Apps\Shop\Support\OrderDocuments;
+use App\Apps\Shop\Support\PaymentQr;
+use App\Models\Legal\SiteSetting;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -40,7 +43,8 @@ class ShopOrderConfirmation extends Mailable
      * @param ShopOrder $order The placed order (items, methods and coupon loaded when sent).
      */
     public function __construct(
-        public ShopOrder $order
+        public ShopOrder $order,
+        public bool $updated = false
     ) {}
 
     /**
@@ -50,7 +54,7 @@ class ShopOrderConfirmation extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: trim($this->template()['subject'] . ' ' . $this->order->order_number),
+            subject: trim(($this->updated ? $this->template()['labels']['updated_subject'] : $this->template()['subject']) . ' ' . $this->order->order_number),
         );
     }
 
@@ -71,15 +75,24 @@ class ShopOrderConfirmation extends Mailable
             view: 'shop::emails.order-confirmation',
             with: array_merge(CompanyContactInfo::get(), [
                 'tpl'     => $this->template(),
+                'heading' => $this->updated ? $this->template()['labels']['updated_subject'] : $this->template()['title'],
+                'intro'   => $this->updated ? $this->template()['labels']['updated_intro'] : $this->template()['intro'],
                 'order'   => $order,
+                'orderUrl' => $order->publicUrl(),
                 'contact' => $contact,
                 'tosUrl'  => $tosUrl,
+                // The whole accepted wording and the model form - the e-mail is the durable medium of the contract.
+                'terms'   => OrderDocuments::acceptedTerms($order),
+                // A company has no right of withdrawal of a consumer.
+                'isConsumer' => !$contact['ico'],
+                'seller'  => SiteSetting::first(),
                 // The online withdrawal with the number filled in (no personal data in the address).
                 'withdrawalUrl' => PublicUrl::to('/shop/withdrawal', $lang ?: null) . '?order=' . rawurlencode((string) $order->order_number),
                 // Where to pay a bank transfer (empty for other methods / without an account).
-                'paymentDetails' => $order->paymentMethod ? $order->paymentMethod->paymentDetails($order) : [],
+                'paymentDetails' => $details = $order->paymentMethod && $order->amountToPay() > 0 ? $order->paymentMethod->paymentDetails($order) : [],
+                'paymentQr' => $details ? PaymentQr::png($order) : null,
                 'items'   => $order->items->map(fn ($item) => [
-                    'name'      => trim($item->product_name . ($item->variant_name ? ' – ' . $item->variant_name : '')),
+                    'name'      => trim($item->buyerName() . ($item->buyerVariant() ? ' – ' . $item->buyerVariant() : '')),
                     'quantity'  => (int) $item->quantity,
                     'unit'      => $money($item->unit_price),
                     'total'     => $money($item->total_price),
@@ -89,7 +102,9 @@ class ShopOrderConfirmation extends Mailable
                     'discount' => (float) $order->discount_amount > 0 ? '−' . $money($order->discount_amount) : null,
                     'shipping' => $money($order->shipping_amount),
                     'fee'      => (float) $order->payment_fee > 0 ? $money($order->payment_fee) : null,
+                    'rounding' => (float) $order->rounding_amount !== 0.0 ? ((float) $order->rounding_amount < 0 ? '−' : '') . $money(abs((float) $order->rounding_amount)) : null,
                     'total'    => $money($order->final_amount),
+                    'due'      => $order->payment_status === 'paid' && (float) $order->amount_due > 0 ? $money($order->amount_due) : null,
                     // One row per VAT rate ("21 %" => amount); without VAT the single 0 % row.
                     'vat'      => collect($order->vatByRate())->mapWithKeys(fn (array $row) => [
                         str_replace('.', $lang === null || $lang === 'cz' ? ',' : '.', (string) $row['rate']) . "\u{00A0}%" => $money($row['vat']),

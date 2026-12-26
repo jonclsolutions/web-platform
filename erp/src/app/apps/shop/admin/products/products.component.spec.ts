@@ -15,7 +15,7 @@
  */
 
 import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { ProductsComponent } from './products.component';
 import { LoadingService } from '../../../../core/services/loading.service';
@@ -45,7 +45,7 @@ describe('ProductsComponent', () => {
     Object.defineProperty(f, 'size', { value: size });
     return { target: { files: [f], value: 'C:\\fake\\a.png' } };
   };
-  const fd = () => dh().post.calls.mostRecent().args[1] as FormData;
+  const fd = () => dh().postQuietly.calls.mostRecent().args[1] as FormData;
   const valid = (): any => ({ name: 'Pixel', sku: 'PX', price_eur: 100, category_id: 1, is_active: true, variants: [], images: [] });
 
   beforeEach(async () => {
@@ -66,18 +66,18 @@ describe('ProductsComponent', () => {
     /**
      * @description The configuration is built from the 'shop-products' translations.
      * @input  component created
-     * @output caption; row buttons details / edit / variants / images / delete with permissions; 10 form fields; filters incl. price range, low stock and sort-only columns
+     * @output caption; row buttons details / edit / variants / images / copy / delete with permissions; 10 form fields; filters incl. price range, low stock and sort-only columns
      */
     it('builds the configuration from translations', () => {
       expect(component.tableCaption).toBe('shop-products.table_header');
       expect(component.buttons.map(b => [b.action, b.permission])).toEqual([
         ['details', undefined], ['edit', 'shop-products-update'], ['custom_prod_var', 'shop-products-update'],
-        ['custom_prod_img', 'shop-products-update'], ['delete', 'shop-products-delete']
+        ['custom_prod_img', 'shop-products-update'], ['custom_prod_copy', 'shop-products-create'], ['delete', 'shop-products-delete']
       ]);
       expect(component.formFields.map(f => f.column_name)).toEqual(['name', 'sku', 'category_id', 'supplier_id', 'price_eur', 'cost_price_eur', 'stock_quantity', 'description', 'is_active', 'is_featured']);
-      expect(component.filterColumns.map(c => c.key)).toEqual(['category_id', 'supplier_id', 'name', 'sku', 'price', 'stock_quantity',
+      expect(component.filterColumns.map(c => c.key)).toEqual(['category_id', 'supplier_id', 'manufacturer_id', 'name', 'sku', 'price', 'stock_quantity',
         'is_active', 'is_featured', 'low_stock', 'id', 'price_eur', 'created_by_type', 'created_by_label', 'updated_by_type', 'updated_by_label']);
-      expect(component.productColumns.map(c => c.key)).toEqual(['id', 'name', 'sku', 'category_name', 'price_eur', 'stock_quantity', 'is_active', 'created_by_label', 'updated_by_label']);
+      expect(component.productColumns.map(c => c.key)).toEqual(['id', 'primary_image.url', 'name', 'sku', 'category_name', 'price_eur', 'stock_quantity', 'is_active', 'created_by_label', 'updated_by_label']);
       expect(component.trashProductColumns.length).toBeGreaterThan(0);
       expect(component.graphColumns.map(g => g.key)).toContain('category_name');
       expect(component.t('btn_edit')).toBe('shop-products.btn_edit');
@@ -132,14 +132,14 @@ describe('ProductsComponent', () => {
 
     /**
      * @description Failing lookups are only logged.
-     * @input  categories and suppliers requests fail
-     * @output console.error called twice; options empty
+     * @input  categories, suppliers, manufacturers and attributes requests fail
+     * @output console.error called four times; options empty
      */
     it('logs failing lookups', fakeAsync(() => {
       dh().getCollection.and.returnValue(throwError(() => new Error('x')));
       const err = spyOn(console, 'error');
       component.ngOnInit();
-      expect(err).toHaveBeenCalledTimes(2);
+      expect(err).toHaveBeenCalledTimes(4);
       expect(component.categories).toEqual([]);
       discardPeriodicTasks();
     }));
@@ -252,19 +252,24 @@ describe('ProductsComponent', () => {
     });
 
     /**
-     * @description The variants modal loads the product with normalized variant prices; a failure releases the guard.
-     * @input  openVariantsModal(product 5, click); product without variants / prices; getOne fails; while processing
-     * @output variants vat 10 / 15 / 21; modal open; defaults 0; isProcessing false after failure; no load while processing
+     * @description Variants and images are parts of the same form; the row actions open it on them, switching keeps what was entered.
+     * @input  openVariantsModal(5, click), openImagesModal(5); a new name and the basic part; failing and running loads
+     * @output the form on the part, tabs with the numbers; the name kept; the guard released; no second load
      */
-    it('opens the variants modal', () => {
+    it('opens the form on its variants and images', () => {
       const event = jasmine.createSpyObj('Event', ['stopPropagation']);
       component.openVariantsModal({ id: 5 } as any, event);
-      expect(component.selectedProduct?.id).toBe(5);
+      expect(event.stopPropagation).toHaveBeenCalled();
+      expect([component.showProductForm, component.formTab]).toEqual([true, 'variants']);
       expect(component.editingProduct.variants.map((v: any) => v.vat_rate)).toEqual([10, 15, 21]);
-      expect(component.showVariantsModal).toBeTrue();
-      dh().getOne.and.returnValue(of({ id: 6 }));
-      component.openVariantsModal({ id: 6 } as any);
-      expect([component.editingProduct.price_eur, component.editingProduct.cost_price_eur]).toEqual([0, 0]);
+      expect(component.formTabs.filter(tab => !tab.hidden).map(tab => tab.value)).toEqual(['basic', 'variants', 'images']);
+      expect(component.formTabs[1].count).toBe(3);
+      component.editingProduct.name = 'New';
+      component.showTab('basic');
+      expect([component.formTab, component.editingProduct.name]).toEqual(['basic', 'New']);
+      component.openImagesModal({ id: 5 } as any);
+      expect(component.formTab).toBe('images');
+      spyOn(console, 'error');
       dh().getOne.and.returnValue(throwError(() => new Error('x')));
       component.openVariantsModal({ id: 6 } as any);
       expect((component as any).isProcessing).toBeFalse();
@@ -272,32 +277,65 @@ describe('ProductsComponent', () => {
       dh().getOne.calls.reset();
       component.openVariantsModal({ id: 6 } as any);
       expect(dh().getOne).not.toHaveBeenCalled();
-      component.closeVariantsModal();
-      expect(component.showVariantsModal).toBeFalse();
     });
 
     /**
-     * @description The images modal loads the product; a failure releases the guard.
-     * @input  openImagesModal(product 5, click); product without prices; failure; while processing
-     * @output editingProduct.price_eur 121; modal open; defaults 0; isProcessing false after failure; no load while processing
+     * @description The translations are a part of the form when the shop has another language; the tab says what is missing and the texts go with the
+     *   product and its variants.
+     * @input  English; a product with a name and a description, a variant "Red" in English; saved
+     * @output the tab, 1 missing text; translations[name][en] and variants[0][translations][variant_name][en] sent
      */
-    it('opens the images modal', () => {
-      const event = jasmine.createSpyObj('Event', ['stopPropagation']);
-      component.openImagesModal({ id: 5 } as any, event);
-      expect(component.editingProduct.price_eur).toBe(121);
-      expect(component.showImagesModal).toBeTrue();
-      dh().getOne.and.returnValue(of({ id: 6 }));
-      component.openImagesModal({ id: 6 } as any);
-      expect([component.editingProduct.price_eur, component.editingProduct.cost_price_eur]).toEqual([0, 0]);
-      dh().getOne.and.returnValue(throwError(() => new Error('x')));
-      component.openImagesModal({ id: 6 } as any);
-      expect((component as any).isProcessing).toBeFalse();
-      (component as any).isProcessing = true;
-      dh().getOne.calls.reset();
-      component.openImagesModal({ id: 6 } as any);
-      expect(dh().getOne).not.toHaveBeenCalled();
-      component.closeImagesModal();
-      expect(component.showImagesModal).toBeFalse();
+    it('translates the product and its variants', () => {
+      component.languages = [{ code: 'en', name: 'English' }];
+      component.translationLang = 'en';
+      component.editingProduct = component['editable']({
+        id: 5, name: 'Hrnek', sku: 'H', description: 'Velký', category_id: 1, prices: { vat_rate: 21, price_eur_with_vat: 121 }, translations: { name: { en: 'Mug' } }, images: [],
+        variants: [{ id: 1, variant_name: 'Červený', sku_variant: 'H-1', prices: { vat_rate: 21, price_eur_with_vat: 121 }, translations: { variant_name: { en: 'Red' } } }],
+      });
+      expect(component.formTabs.filter(tab => !tab.hidden).map(tab => tab.value)).toContain('translations');
+      expect(component.languageTabs.map(tab => [tab.label, tab.count])).toEqual([['English', 1]]);
+      expect(component.variantFields(component.editingProduct.variants[0])[0].source).toBe('Červený');
+      component.selectedFormCategories = [{ id: 1 }] as any;
+      dh().postQuietly.and.returnValue(of({}));
+      component.saveProduct();
+      const sent = dh().postQuietly.calls.mostRecent().args[1] as FormData;
+      expect([sent.get('translations[name][en]'), sent.get('variants[0][translations][variant_name][en]')]).toEqual(['Mug', 'Red']);
+    });
+
+    /**
+     * @description A deleted variant is restored at once and joins the edited ones; the rest of the form stays.
+     * @input  product 5 with one deleted variant; the API answers with it; then an error
+     * @output POST of the restore; the variant with its price in the form, not among the deleted; still one when it fails
+     */
+    it('restores a deleted variant', () => {
+      component.editingProduct = { id: 5, name: 'Edited', variants: [], deleted_variants: [{ id: 9, variant_name: 'S' }] };
+      dh().post.and.returnValue(of({ id: 9, variant_name: 'S', stock_quantity: 2, prices: { vat_rate: '12.00', price_eur_with_vat: 60 } }));
+      component.restoreVariant({ id: 9 });
+      expect(dh().post).toHaveBeenCalledWith('shop/products/5/variants/9/restore', {});
+      expect(component.editingProduct.variants[0]).toEqual(jasmine.objectContaining({ id: 9, vat_rate: 12, price_with_vat_eur: 60, stock_loaded: 2 }));
+      expect([component.editingProduct.deleted_variants, component.editingProduct.name]).toEqual([[], 'Edited']);
+      spyOn(console, 'error');
+      dh().post.and.returnValue(throwError(() => new Error('x')));
+      component.editingProduct.deleted_variants = [{ id: 10 }];
+      component.restoreVariant({ id: 10 });
+      expect(component.editingProduct.deleted_variants.length).toBe(1);
+    });
+
+    /**
+     * @description Restored goods whose EAN other goods have got meanwhile come back without it, and the page says so.
+     * @input  a variant and a product restored without a code; a product without a conflict
+     * @output the warning with the codes; the list loaded again; no warning
+     */
+    it('tells about a code taken by other goods', () => {
+      component.editingProduct = { id: 5, name: 'X', variants: [], deleted_variants: [{ id: 9 }] };
+      dh().post.and.returnValue(of({ id: 9, variant_name: 'S', stock_quantity: 0, prices: null, ean_removed: ['4006381333931'] }));
+      component.restoreVariant({ id: 9 });
+      expect(ctx.alert.open).toHaveBeenCalledWith('shop-products.ean_removed_title', 'shop-products.ean_removed_message', 'warning');
+      ctx.alert.open.calls.reset();
+      const refresh = spyOn(component, 'refreshData');
+      component.productRestored({ id: 1, ean_removed: ['1', '2'] });
+      component.productRestored({ id: 1, ean_removed: [] });
+      expect([ctx.alert.open.calls.count(), refresh.calls.count()]).toEqual([1, 2]);
     });
   });
 
@@ -315,6 +353,9 @@ describe('ProductsComponent', () => {
       component.addVariant();
       expect(component.editingProduct.variants[0]).toEqual(jasmine.objectContaining({ vat_rate: 21, stock_quantity: 0, images: [] }));
       ctx.i18n.getValue.and.callFake((p: string) => (p === 'shop-products.confirm_delete_variant_message' ? 'Smazat {name}?' : p));
+      component.editingProduct.variants = [{ id: 41, variant_name: 'L', stock_quantity: 3 }];
+      await component.deleteVariant(0);
+      expect(ctx.confirm.open.calls.mostRecent().args[1]).toBe('Smazat L?\nshop-products.confirm_delete_variant_pieces');
       component.editingProduct.variants = [{ id: 40, variant_name: '128 GB' }, { variant_name: '' }];
       await component.deleteVariant(0);
       expect(ctx.confirm.open).toHaveBeenCalledWith('shop-products.confirm_delete_variant_title', 'Smazat 128 GB?');
@@ -459,37 +500,17 @@ describe('ProductsComponent', () => {
 
   describe('validation', () => {
     /**
-     * @description The product needs a name; in the images modal nothing else is checked.
-     * @input  no product; name '  '; images modal with a name only
-     * @output false; warning 'shop-products.validation_name_required'; true
+     * @description The product needs a name; the part of the form with the problem is shown.
+     * @input  no product; name '  ' on the images
+     * @output false; warning 'shop-products.validation_name_required' and the basic part
      */
     it('requires a name', () => {
       expect(component.validateProduct()).toBeFalse();
       component.editingProduct = { name: '  ' };
+      component.formTab = 'images';
       expect(component.validateProduct()).toBeFalse();
       expect(ctx.alert.open).toHaveBeenCalledWith('shop-products.validation_title', 'shop-products.validation_name_required', 'warning');
-      component.editingProduct = { name: 'X' };
-      component.showImagesModal = true;
-      expect(component.validateProduct()).toBeTrue();
-    });
-
-    /**
-     * @description In the variants modal each active variant needs a name and a price (nested or flat).
-     * @input  variants modal: no variants; nameless; price 0; nested price 10; deleted invalid variant
-     * @output true; 'validation_variant_name_required'; 'validation_variant_price_required'; true; deleted ones ignored
-     */
-    it('validates variants in the variants modal', () => {
-      component.showVariantsModal = true;
-      component.editingProduct = { name: 'X' };
-      expect(component.validateProduct()).toBeTrue();
-      component.editingProduct.variants = [{ variant_name: '' }];
-      expect(component.validateProduct()).toBeFalse();
-      expect(ctx.alert.open).toHaveBeenCalledWith('shop-products.validation_title', 'shop-products.validation_variant_name_required', 'warning');
-      component.editingProduct.variants = [{ variant_name: 'A', price_with_vat_eur: 0 }];
-      expect(component.validateProduct()).toBeFalse();
-      expect(ctx.alert.open).toHaveBeenCalledWith('shop-products.validation_title', 'shop-products.validation_variant_price_required', 'warning');
-      component.editingProduct.variants = [{ variant_name: 'A', prices: { price_eur_with_vat: 10 } }, { variant_name: '', _delete: true }];
-      expect(component.validateProduct()).toBeTrue();
+      expect(component.formTab).toBe('basic');
     });
 
     /**
@@ -505,13 +526,93 @@ describe('ProductsComponent', () => {
       expect(ctx.alert.open.calls.mostRecent().args[1]).toBe('shop-products.validation_variant_name_required');
       expect(check({ name: 'X', variants: [{ variant_name: 'A', price_with_vat_eur: -1 }] })).toBeFalse();
       expect(ctx.alert.open.calls.mostRecent().args[1]).toBe('shop-products.validation_variant_price_required');
-      expect(check({ name: 'X', variants: [{ variant_name: 'A', prices: { price_eur_with_vat: 5 } }] })).toBeFalse();
+      expect(component.formTab).toBe('variants');
+      expect(check({ name: 'X', variants: [{ variant_name: 'A', prices: { price_eur_with_vat: 5 } }, { variant_name: '', _delete: true }] })).toBeFalse();
       expect(ctx.alert.open.calls.mostRecent().args[1]).toBe('shop-products.validation_sku_required');
       expect(check({ ...valid(), category_id: -1 })).toBeFalse();
       expect(ctx.alert.open.calls.mostRecent().args[1]).toBe('shop-products.validation_category_invalid');
       expect(check(valid())).toBeTrue();
-      expect(check({ ...valid(), category_id: null })).toBeTrue();
+      expect(check({ ...valid(), category_id: null, is_active: false })).toBeTrue();
     });
+  });
+
+  /**
+   * @description A sale: lower than the regular price, its days in order; the note says what the customer sees; the days of a variant are the
+   *   ones of the product; empty fields end the sale.
+   * @input  prices 100 with a sale 80 (lowest 100), 95 (lowest 90), without a lowest price; a changed price; wrong price and days; saved.
+   * @output 20 % from 100, not announced ×2, '' ; warnings; sale fields and days in the saved data.
+   */
+  it('enters a sale', () => {
+    ctx.i18n.getValue.and.callFake((key: string) => key === 'shop-products.sale_shown' ? '{percent} % from {price}' : key);
+    const row = (sale: number, lowest?: number) => ({ prices: { vat_rate: 21, price_eur_with_vat: 100, sale_price_eur: sale, sale_reference: lowest ? { EUR: lowest } : {} } }) as any;
+    expect(component.saleNote(row(80, 100))).toContain('20 % from 100');
+    expect(component.saleNote(row(95, 90))).toBe('shop-products.sale_not_lower');
+    expect(component.saleNote(row(95))).toBe('shop-products.sale_no_reference');
+    expect(component.saleNote({ ...row(80, 100), sale_price_eur: 70 })).toBe('');
+
+    const edited = (component as any).editable({ id: 1, ...valid(), prices: { vat_rate: 21, price_eur_with_vat: 100 },
+      variants: [{ id: 2, variant_name: 'Red', prices: { vat_rate: 21, price_eur_with_vat: 50, sale_price_eur: 40, sale_from: '2027-02-01', sale_to: null } }] });
+    expect([edited.sale_from, edited.sale_to, edited.sale_price_eur, edited.variants[0].sale_price_eur]).toEqual(['2027-02-01', '', null, 40]);
+    const refused = (change: any) => { component.editingProduct = { ...edited, ...change }; expect(component.validateProduct()).toBeFalse(); return ctx.alert.open.calls.mostRecent().args[1]; };
+    expect(refused({ sale_price_eur: 100 })).toBe('shop-products.error_sale_price');
+    expect(refused({ sale_currency_prices: { CZK: 5 } })).toBe('shop-products.error_sale_price');
+    expect(refused({ variants: [{ ...edited.variants[0], sale_price_eur: 60 }] })).toBe('shop-products.error_sale_price');
+    expect(refused({ sale_to: '2027-01-01' })).toBe('shop-products.error_sale_days');
+
+    component.editingProduct = { ...edited, sale_price_eur: 90 };
+    (ctx.dataHandler as any).postQuietly.and.returnValue(of({}));
+    component.saveProduct();
+    const sent = (ctx.dataHandler as any).postQuietly.calls.mostRecent().args[1] as FormData;
+    expect(['prices[sale_price_eur]', 'prices[sale_from]', 'prices[sale_to]', 'variants[0][prices][sale_price_eur]'].map(key => sent.get(key))).toEqual(['90', '2027-02-01', '', '40']);
+  });
+
+  /**
+   * @description A variant with another price in euro but none in a shown currency costs as much there as the product: the form says so and asks
+   *   before it is saved.
+   * @input  product 10 EUR / 250 CZK, variants 50 EUR (none, own CZK) and 10 EUR; the save refused, then confirmed
+   * @output the note only at the first variant; nothing sent; sent
+   */
+  it('asks before a variant borrows the price of the product', async () => {
+    const variant = (price: number, prices = {}) => ({ variant_name: 'V' + price, price_with_vat_eur: price, currency_prices: prices, values: {} });
+    component.currencies = ['CZK'];
+    component.editingProduct = { ...valid(), price_eur: 10, currency_prices: { CZK: 250 }, variants: [variant(50), variant(50, { CZK: 1250 }), variant(10)] };
+    expect(component.editingProduct.variants.map((v: any) => !!component.borrowedPrices(v))).toEqual([true, false, false]);
+    (ctx.dataHandler as any).postQuietly.and.returnValue(of({}));
+    ctx.confirm.open.and.returnValue(Promise.resolve(false));
+    component.saveProduct();
+    await fixture.whenStable();
+    expect((ctx.dataHandler as any).postQuietly).not.toHaveBeenCalled();
+    ctx.confirm.open.and.returnValue(Promise.resolve(true));
+    component.saveProduct();
+    await fixture.whenStable();
+    expect((ctx.dataHandler as any).postQuietly).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * @description A stored product that gets its first variants divides its pieces: the first variant takes them, the form says how many are left,
+   *   the orders go to the chosen variant and pieces nobody has taken are written off only after a question.
+   * @input  product 5 with 7 pieces; two variants added, the first lowered to 4; the API refuses with 3 pieces left, then the user agrees
+   * @output 7 and 0 pieces; 3 left; orders_variant 1 without a consent; the same with split_confirmed; a new product divides nothing
+   */
+  it('divides the pieces among the first variants', async () => {
+    component.editingProduct = { ...valid(), id: 5, stock_quantity: 7, variants: [], waiting_pieces: 2 };
+    component.addVariant();
+    component.addVariant();
+    const [small, large] = component.editingProduct.variants;
+    expect([small.stock_quantity, large.stock_quantity, component.piecesLeft]).toEqual([7, 0, 0]);
+    Object.assign(small, { variant_name: 'S', price_with_vat_eur: 10, stock_quantity: 4 });
+    Object.assign(large, { variant_name: 'L', price_with_vat_eur: 10 });
+    component.editingProduct.orders_variant = large;
+    expect(component.piecesLeft).toBe(3);
+    const post = (ctx.dataHandler as any).postQuietly;
+    post.and.returnValues(throwError(() => ({ error: { error_code: 'SHOP_STOCK_SPLIT', pieces: 3 } })), of({}));
+    ctx.confirm.open.and.returnValue(Promise.resolve(true));
+    component.saveProduct();
+    await fixture.whenStable();
+    const sent = post.calls.allArgs().map((args: any[]) => [args[1].get('orders_variant'), args[1].get('split_confirmed')]);
+    expect(sent).toEqual([['1', null], ['1', '1']]);
+    component.editingProduct = { ...valid(), stock_quantity: 7, variants: [] };
+    expect(component.isSplit).toBeFalse();
   });
 
   describe('saving', () => {
@@ -527,13 +628,13 @@ describe('ProductsComponent', () => {
       component.editingProduct = { ...valid(), category_id: 0 };
       component.saveProduct();
       expect(ctx.alert.open).toHaveBeenCalledWith('shop-products.validation_title', 'shop-products.validation_active_needs_category', 'warning');
-      expect(dh().post).not.toHaveBeenCalled();
+      expect(dh().postQuietly).not.toHaveBeenCalled();
     });
 
     /**
      * @description A new product is sent as multipart FormData with computed prices and a generated slug.
      * @input  { name: 'Nový Telefon 5G', sku: 'NT', price_eur: 121, category_id: 1, supplier_id: 7, inactive, featured, image with file }
-     * @output post('shop/products', fd); slug 'nov-telefon-5g'; prices 21 / 121 / 100; is_active '0'; is_featured '1'; supplier '7'; category_ids ''; image file; no _method; modals closed; reload
+     * @output post('shop/products', fd); an empty slug (the API makes it); prices 21 / 121; is_active '0'; is_featured '1'; supplier '7'; category_ids ''; image file; no _method; modals closed; reload
      */
     it('creates a product as multipart FormData', () => {
       const file = new File(['x'], 'a.jpg');
@@ -543,16 +644,49 @@ describe('ProductsComponent', () => {
         images: [{ image_path: 'a.jpg', file, is_primary: true }], variants: []
       };
       component.saveProduct();
-      const [url, body] = dh().post.calls.mostRecent().args;
+      const [url, body] = dh().postQuietly.calls.mostRecent().args;
       expect(url).toBe('shop/products');
-      expect(body.get('slug')).toBe('nov-telefon-5g');
-      expect([body.get('prices[vat_rate]'), body.get('prices[price_eur_with_vat]'), body.get('prices[price_eur_without_vat]'), body.get('prices[cost_price_eur]')]).toEqual(['21', '121', '100', '0']);
+      expect(body.get('slug')).toBe('');
+      expect([body.get('prices[vat_rate]'), body.get('prices[price_eur_with_vat]'), body.get('prices[price_eur_without_vat]'), body.get('prices[cost_price_eur]')]).toEqual(['21', '121', null, '0']);
       expect([body.get('is_active'), body.get('is_featured'), body.get('supplier_id'), body.get('category_id'), body.get('category_ids')]).toEqual(['0', '1', '7', '1', '']);
       expect(body.get('images[0][file]')).toEqual(jasmine.any(File));
       expect([body.get('images[0][alt_text]'), body.get('images[0][sort_order]'), body.get('images[0][is_primary]')]).toEqual(['', '0', '1']);
       expect(body.get('_method')).toBeNull();
       expect(component.showProductForm).toBeFalse();
       expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'shop-products.product_saved_message', 'success');
+    });
+
+    /**
+     * @description Attributes of a product: chosen from its variants, at most three, taken away only after a question; new variants get the price.
+     * @input  a loaded product with a black M variant; Střih and Délka ticked; Barva unticked: no, yes; two new variants; a new attribute; the list missing
+     * @output [1, 2]; three; still there, then gone with the values; names, values and prices; offered and chosen; the values are not sent
+     */
+    it('works with the attributes', async () => {
+      component.attributes = [1, 2, 3, 4].map(id => ({ id, name: `A${id}`, values: [{ id: id * 10, name: `V${id}` }] }));
+      component.editingProduct = (component as any).editable({ id: 5, name: 'P', prices: { price_eur_with_vat: 121 }, variants: [{ id: 1, variant_name: 'V', options: [{ attribute_id: 1, value_id: 10 }, { attribute_id: 2, value_id: 20 }] }] });
+      const product = component.editingProduct;
+      expect([product.attribute_ids, product.variants[0].values]).toEqual([[1, 2], { 1: 10, 2: 20 }]);
+      await component.toggleAttribute(3);
+      await component.toggleAttribute(4);
+      expect(component.productAttributes.map(attribute => attribute.id)).toEqual([1, 2, 3]);
+      ctx.confirm.open.and.returnValue(Promise.resolve(false));
+      await component.toggleAttribute(1);
+      expect(product.attribute_ids).toEqual([1, 2, 3]);
+      ctx.confirm.open.and.returnValue(Promise.resolve(true));
+      await component.toggleAttribute(1);
+      expect([product.attribute_ids, product.variants[0].values]).toEqual([[2, 3], { 2: 20 }]);
+      component.createVariants([{ name: 'V2 - V3', values: { 2: 20, 3: 30 } }]);
+      expect(product.variants[1]).toEqual(jasmine.objectContaining({ variant_name: 'V2 - V3', values: { 2: 20, 3: 30 }, price_with_vat_eur: 121, price_without_vat_eur: 100 }));
+      component.openAttribute(null);
+      component.attributeClosed({ saved: { id: 9, name: 'Nová', values: [] } });
+      expect([component.attributes.at(-1)!.id, product.attribute_ids, component.editedAttribute]).toEqual([9, [2, 3, 9], null] as any);
+      component.openAttribute(component.attributes.at(-1)!);
+      component.attributeClosed({ deleted: true });
+      expect([component.attributes.length, product.attribute_ids]).toEqual([4, [2, 3]]);
+      const fd = new FormData();
+      component.attributes = [];
+      (component as any).appendValues(fd, 'x', { 2: 20 });
+      expect([...fd.keys()]).toEqual([]);
     });
 
     /**
@@ -564,10 +698,10 @@ describe('ProductsComponent', () => {
       component.selectedFormCategories = [categories[0], categories[1]] as any;
       component.editingProduct = {
         id: 5, name: 'Pixel', slug: 'pixel', sku: 'PX', price_eur: 110, vat_rate: 10, cost_price_eur: 50, category_id: 1,
-        is_active: true, stock_warning_level: 3, short_description: 's', description: 'd',
-        images: [{ id: 30, alt_text: 'front', sort_order: 0, is_primary: true }, { id: 31, _delete: true }],
+        is_active: true, stock_warning_level: 3, short_description: 's', description: 'd', attribute_ids: [8, 7],
+        images: [{ id: 30, alt_text: 'front', sort_order: 0, is_primary: true }, { id: 50, variant_id: 40 }, { id: 31, _delete: true }],
         variants: [
-          { id: 40, variant_name: 'A', attribute_1_name: 'Barva', attribute_1_value: 'Černá', attribute_2_name: 'Paměť', attribute_2_value: '128', sku_variant: 'PX-A',
+          { id: 40, variant_name: 'A', values: { 7: 70, 8: 80, 9: 90 }, sku_variant: 'PX-A',
             stock_quantity: 4, stock_loaded: 1, vat_rate: 10, price_with_vat_eur: 110, price_without_vat_eur: 100, cost_price_eur: 60,
             images: [{ id: 50, alt_text: 'a', sort_order: 1 }, { id: 51, _delete: true }, { file: new File(['x'], 'n.jpg') }] },
           { id: 41, variant_name: 'B', _delete: true },
@@ -575,24 +709,27 @@ describe('ProductsComponent', () => {
           { variant_name: 'D', price_with_vat_eur: 5 }
         ]
       };
+      component.attributes = [{ id: 7, name: 'Barva', values: [] }, { id: 8, name: 'Paměť', values: [] }];
       component.saveProduct();
-      const [url, body] = dh().post.calls.mostRecent().args;
+      const [url, body] = dh().postQuietly.calls.mostRecent().args;
       expect(url).toBe('shop/products/5');
       expect(body.get('_method')).toBe('PUT');
+      expect(body.get('variants[1][attribute_value_ids]')).toBe('');
       expect(body.get('slug')).toBe('pixel');
       expect(body.getAll('category_ids[]')).toEqual(['1', '2']);
       expect(body.get('is_active')).toBe('1');
-      expect(body.get('supplier_id')).toBeNull();
-      expect(body.get('prices[price_eur_without_vat]')).toBe('100');
-      expect(body.get('images[0][id]')).toBe('30');
+      expect(body.get('supplier_id')).toBe('');
+      expect(['manufacturer_id', 'model_type', 'safety_info', 'gpsr_exempt'].map(key => body.get(key))).toEqual(['', '', '', '0']);
+      expect([body.get('images[0][id]'), body.get('images[1][id]'), body.has('images[2][id]')]).toEqual(['30', '31', false]); // without the image of a variant
       expect(body.getAll('delete_images[]')).toEqual(['31']);
-      expect([body.get('variants[0][id]'), body.get('variants[0][attribute_1_value]'), body.get('variants[0][prices][cost_price_eur]')]).toEqual(['40', 'Černá', '60']);
+      expect([body.get('variants[0][id]'), body.getAll('variants[0][attribute_value_ids][]'), body.get('variants[0][prices][cost_price_eur]')]).toEqual(['40', ['80', '70'], '60'] as any);
       expect([body.get('variants[0][stock_change]'), body.get('variants[0][stock_quantity]')]).toEqual(['3', null]);
+      expect(body.get('variants[0][stock_warning_level]')).toBe('');
       expect(body.get('variants[0][images][0][id]')).toBe('50');
       expect(body.getAll('variants[0][delete_images][]')).toEqual(['51']);
       expect(body.get('variants[0][images][2][file]')).toEqual(jasmine.any(File));
       expect([body.get('variants[1][variant_name]'), body.get('variants[1][prices][vat_rate]'), body.get('variants[1][prices][price_eur_with_vat]')]).toEqual(['C', '15', '115']);
-      expect([body.get('variants[2][prices][vat_rate]'), body.get('variants[2][prices][price_eur_with_vat]'), body.get('variants[2][prices][price_eur_without_vat]'), body.get('variants[2][stock_quantity]'), body.get('variants[2][sku_variant]')]).toEqual(['10', '5', '0', '0', '']);
+      expect([body.get('variants[2][prices][vat_rate]'), body.get('variants[2][prices][price_eur_with_vat]'), body.get('variants[2][prices][price_eur_without_vat]'), body.get('variants[2][stock_quantity]'), body.get('variants[2][sku_variant]')]).toEqual(['10', '5', null, '0', '']);
       expect([body.get('variants[0][images][0][alt_text]'), body.get('variants[0][images][0][sort_order]'), body.get('variants[0][images][2][alt_text]'), body.get('variants[0][images][2][sort_order]')]).toEqual(['a', '1', '', '0']);
       expect(body.getAll('delete_variants[]')).toEqual(['41']);
     });
@@ -612,20 +749,24 @@ describe('ProductsComponent', () => {
     });
 
     /**
-     * @description Names, SKU and price may be missing in the variants / images modals (only the name is checked there).
-     * @input  images modal; { name: 'X' } with an empty variant, a kept variant and a non-primary image
-     * @output sku '', slug 'x', prices[price_eur_with_vat] '0'; variant name '' / price '0' / VAT '21'; is_primary '0'; no delete_variants
+     * @description A product with variants may leave its own price empty; a double click saves it once.
+     * @input  variants 30 and 20 without a price of the product; saveProduct() twice before the answer; the answer
+     * @output price '20', one request, the button locked; released after the answer
      */
-    it('saves from the images modal with defaults', () => {
-      component.showImagesModal = true;
-      component.editingProduct = { name: 'X', variants: [{}, { id: 9, _delete: false }], images: [{ is_primary: false }] };
+    it('takes the lowest price of the variants and saves once', () => {
+      const answer = new Subject<any>();
+      dh().postQuietly.and.returnValue(answer);
+      component.editingProduct = { ...valid(), price_eur: 0, weight: 1.5, unit_code: '100ml', unit_quantity: 250, variants: [{ variant_name: 'A', price_with_vat_eur: 30 }, { variant_name: 'B', price_with_vat_eur: 20, weight: 2, unit_quantity: 500 }, { variant_name: 'C', price_with_vat_eur: 1, _delete: true }] };
       component.saveProduct();
-      const body = fd();
-      expect([body.get('sku'), body.get('slug'), body.get('prices[price_eur_with_vat]')]).toEqual(['', 'x', '0']);
-      expect([body.get('variants[0][variant_name]'), body.get('variants[0][prices][price_eur_with_vat]'), body.get('variants[0][prices][vat_rate]')]).toEqual(['', '0', '21']);
-      expect(body.get('images[0][is_primary]')).toBe('0');
-      expect(body.getAll('delete_variants[]')).toEqual([]);
-      expect([body.has('category_id'), body.has('category_ids')]).toEqual([false, false]);
+      component.saveProduct();
+      expect(dh().postQuietly).toHaveBeenCalledTimes(1);
+      expect([fd().get('prices[price_eur_with_vat]'), component.saving]).toEqual(['20', true]);
+      expect([fd().get('weight'), fd().get('variants[0][weight]'), fd().get('variants[1][weight]')]).toEqual(['1.5', '', '2']);
+      expect([fd().get('unit_code'), fd().get('unit_quantity'), fd().get('variants[0][unit_quantity]'), fd().get('variants[1][unit_quantity]')]).toEqual(['100ml', '250', '', '500']);
+      expect(['kg', '100ml', 'pc'].map(unit => component.contentsOf(unit))).toEqual(['g', 'ml', 'pc']);
+      answer.next({});
+      answer.complete();
+      expect(component.saving).toBeFalse();
     });
 
     /**
@@ -634,19 +775,21 @@ describe('ProductsComponent', () => {
      *   difference is sent (W-01, W-02); a product with variants sends no stock of its own.
      * @input  row of the list: 12 % VAT, 10 pcs → saved unchanged; stock 12; stock 7; product with variants (5 / 0 pcs,
      *         cost 70) from the Variants editor, first +2, own stock 9
-     * @output VAT '12', price without VAT '100', no stock; stock_change '2'; '-3'; variant 0 stock_change '2', cost '70', none for the others
+     * @output VAT '12', the price with VAT, no stock; stock_change '2'; '-3'; variant 0 stock_change '2', cost '70', none for the others
      */
     it('saves the stored VAT rate and only the difference of the stock', () => {
       const item: any = { id: 5, name: 'Kniha', sku: 'K', category_id: 1, categories: [categories[0]], stock_quantity: 10, prices: { price_eur_with_vat: '112.00', vat_rate: '12.00', cost_price_eur: '50.00' } };
+      dh().getOne.and.callFake(() => of({ ...item, edit_version: 'v1' }));
       const saved = (stock?: number) => {
         component.handleEditFormOpened(item);
         if (stock !== undefined) component.editingProduct.stock_quantity = stock;
         component.saveProduct();
-        return ['prices[vat_rate]', 'prices[price_eur_without_vat]', 'prices[cost_price_eur]', 'stock_change', 'stock_quantity'].map(key => fd().get(key));
+        return ['prices[vat_rate]', 'prices[price_eur_with_vat]', 'prices[cost_price_eur]', 'stock_change', 'stock_quantity'].map(key => fd().get(key));
       };
-      expect(saved()).toEqual(['12', '100', '50.00', null, null]);
+      expect(saved()).toEqual(['12', '112.00', '50.00', null, null]);
       expect(saved(12)[3]).toBe('2');
       expect(saved(7)[3]).toBe('-3');
+      expect(fd().get('edit_version')).toBe('v1'); // a change of another person is not undone (Z-16)
 
       const product = full();
       product.variants = [{ ...product.variants[0], stock_quantity: 5 }, { ...product.variants[1], stock_quantity: 0 }];
@@ -671,54 +814,106 @@ describe('ProductsComponent', () => {
       component.saveProduct();
       expect([fd().get('stock_quantity'), fd().get('prices[vat_rate]')]).toEqual(['8', '12']);
 
-      dh().post.calls.reset();
+      dh().postQuietly.calls.reset();
       const warning = (data: any) => { component.editingProduct = { ...valid(), id: 5, ...data }; component.saveProduct(); return ctx.alert.open.calls.mostRecent().args[1]; };
       expect([warning({ stock_quantity: -1 }), warning({ stock_quantity: 1.5 }), warning({ vat_rate: 101 })])
         .toEqual(['shop-products.validation_stock_invalid', 'shop-products.validation_stock_invalid', 'shop-products.validation_vat_invalid']);
-      expect(dh().post).not.toHaveBeenCalled();
+      expect(dh().postQuietly).not.toHaveBeenCalled();
 
       ctx.i18n.getValue.and.callFake((path: string) => (path === 'shop-products.stock_error_message' ? '{item}: {available}' : path));
-      dh().post.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Kniha', available: 3 } })));
+      dh().postQuietly.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Kniha', available: 3 } })));
       expect(warning({})).toBe('Kniha: 3');
       ctx.alert.open.calls.reset();
-      dh().post.and.returnValue(throwError(() => ({ status: 500 })));
+      dh().postQuietly.and.returnValue(throwError(() => ({ status: 500 })));
       component.editingProduct = { ...valid(), id: 5 };
       component.saveProduct();
       expect(ctx.alert.open).not.toHaveBeenCalled();
     });
 
     /**
-     * @description generateSlug lower-cases, drops special characters and joins words with single dashes.
-     * @input  'Ahoj  Světe -- 2026!'
-     * @output 'ahoj-svte-2026'
+     * @description The preview of the address is the one the API makes: without accents, words joined with single dashes.
+     * @input  'Ahoj  Světe -- 2026!'; 'Káva 250 g'; nothing
+     * @output 'ahoj-svete-2026'; 'kava-250-g'; ''
      */
-    it('generates slugs', () => {
-      expect(component.generateSlug('Ahoj  Světe -- 2026!')).toBe('ahoj-svte-2026');
+    it('previews the address', () => {
+      expect(['Ahoj  Světe -- 2026!', 'Káva 250 g', undefined as any].map(name => component.generateSlug(name))).toEqual(['ahoj-svete-2026', 'kava-250-g', '']);
     });
   });
 
   describe('form helpers', () => {
     /**
-     * @description A new product starts empty and active; editing copies the product with normalized values.
-     * @input  handleCreateFormOpened(); handleEditFormOpened(product with prices and categories); product without prices / arrays / category
-     * @output defaults; copy with price 121, cost 80, categories copied; then 0 / [] / category 0 / price from price_eur
+     * @description A new product starts empty and active; editing always loads the whole product - a row of the list has not all of it.
+     * @input  handleCreateFormOpened(); handleEditFormOpened(row); closeProductForm()
+     * @output defaults; the detail loaded, price 121, cost 80, categories copied; closed
      */
     it('opens the create and edit form', () => {
       component.handleCreateFormOpened();
       expect(component.editingProduct).toEqual(jasmine.objectContaining({ is_active: true, images: [], variants: [], price_eur: 0 }));
       expect(component.showProductForm).toBeTrue();
       const item: any = { id: 5, name: 'Pixel', category_id: 1, prices: { price_eur_with_vat: 121, cost_price_eur: 80 }, categories: [categories[0]] };
-      component.handleEditFormOpened(item);
+      dh().getOne.and.returnValue(of(item));
+      component.handleEditFormOpened({ id: 5, name: 'Pixel' } as any);
+      expect(dh().getOne).toHaveBeenCalledWith('shop/products/5');
       expect([component.editingProduct.price_eur, component.editingProduct.cost_price_eur]).toEqual([121, 80]);
       expect(component.selectedFormCategories).toEqual([categories[0]] as any);
       expect(component.editingProduct).not.toBe(item);
-      component.handleEditFormOpened({ id: 6, name: 'Y', price_eur: 9 } as any);
-      expect([component.editingProduct.price_eur, component.editingProduct.cost_price_eur, component.editingProduct.category_id]).toEqual([9, 0, 0]);
-      expect([component.editingProduct.variants, component.editingProduct.images, component.selectedFormCategories]).toEqual([[], [], []]);
-      component.handleEditFormOpened({ id: 7, name: 'Z' } as any);
-      expect(component.editingProduct.price_eur).toBe(0);
       component.closeProductForm();
       expect([component.showProductForm, component.editingProduct, component.selectedFormCategories]).toEqual([false, null, []]);
+    });
+
+    /**
+     * @description Escape, the cross and Cancel close the form at once only when nothing was entered.
+     * @input  an opened form; a name typed and the question refused / confirmed; a category added; while saving
+     * @output closed without a question; still open; closed; the question; nothing
+     */
+    it('asks before entered values are lost', async () => {
+      component.openEditProductForm({ id: 5 } as any);
+      await component.askCloseProductForm();
+      expect([component.showProductForm, ctx.confirm.open.calls.count()]).toEqual([false, 0]);
+
+      component.openEditProductForm({ id: 5 } as any);
+      component.editingProduct.name = 'Typed';
+      ctx.confirm.open.and.resolveTo(false);
+      await component.askCloseProductForm();
+      expect(component.showProductForm).toBeTrue();
+      ctx.confirm.open.and.resolveTo(true);
+      component.saving = true;
+      await component.askCloseProductForm();
+      expect(component.showProductForm).toBeTrue();
+      component.saving = false;
+      await component.askCloseProductForm();
+      expect(component.showProductForm).toBeFalse();
+
+      component.handleCreateFormOpened();
+      component.selectedFormCategories.push({ id: 9 } as any);
+      ctx.confirm.open.calls.reset();
+      await component.askCloseProductForm();
+      expect(ctx.confirm.open).toHaveBeenCalledTimes(1);
+    });
+
+    /**
+     * @description A copy is made by the API and opens in the form; a failure changes nothing.
+     * @input  the action of the opened product; the API answers with product 8; then an error
+     * @output POST of the copy; the message; the form of product 8; no further window; nothing while the entered values are kept
+     */
+    it('copies a product', async () => {
+      dh().post.and.returnValue(of({ id: 8, name: 'Pixel (2)' }));
+      const opened = spyOn(component, 'openEditProductForm');
+      component.recordItem = { id: 5 } as any;
+      component.onRecordAction('custom_prod_copy');
+      await Promise.resolve();
+      expect(dh().post).toHaveBeenCalledWith('shop/products/5/copy', {});
+      expect(opened).toHaveBeenCalledOnceWith({ id: 8, name: 'Pixel (2)' } as any);
+      expect(ctx.alert.open).toHaveBeenCalledWith('shop-products.copied_title', 'shop-products.copied_message', 'success');
+      dh().post.and.returnValue(throwError(() => new Error('x')));
+      await component.copyProduct({ id: 5 } as any);
+      expect(opened).toHaveBeenCalledTimes(1);
+      dh().post.calls.reset();
+      component.handleCreateFormOpened();
+      component.editingProduct.name = 'Typed';
+      ctx.confirm.open.and.resolveTo(false);
+      await component.copyProduct({ id: 5 } as any);
+      expect(dh().post).not.toHaveBeenCalled();
     });
 
     /**
@@ -788,19 +983,16 @@ describe('ProductsComponent', () => {
   });
 
   /**
-   * @description The list and all modals render - each in the shared popup frame (detail lg
-   *   without body padding, form xl, variants lg, images md); the variant images open over the
-   *   variants as a prompt, and Escape closes only them.
-   * @input  detectChanges(); details modal; product form; variants modal; images modal; variant images over variants; Escape
-   * @output 'shop-products.table_header'; product name 'Pixel' in the modals (name input in the product form);
-   *   sizes lg / xl / lg / md; variant images md + prompt; after Escape the variants stay open
+   * @description The list, the detail and the form with its parts render; the images of a variant open over the form as a prompt
+   *   and Escape closes only them.
+   * @input  detectChanges(); detail; form; its images and variants; images of a variant; Escape
+   * @output 'shop-products.table_header'; sizes lg / xl; image and variant cards; a prompt over the form; the form stays on variants
    */
   it('renders the page and its modals', fakeAsync(() => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('shop-products.table_header');
     const sizes: string[] = [];
-    for (const open of [() => component.handleViewDetails({ id: 5 }), () => component.openEditProductForm({ id: 5 } as any),
-      () => component.openVariantsModal({ id: 5 } as any), () => component.openImagesModal({ id: 5 } as any)]) {
+    for (const open of [() => component.handleViewDetails({ id: 5 }), () => component.openEditProductForm({ id: 5 } as any)]) {
       open();
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
@@ -808,12 +1000,14 @@ describe('ProductsComponent', () => {
       sizes.push(el.querySelector('.am-card')!.getAttribute('data-size')!);
       component.closeDetailsModal();
       component.closeProductForm();
-      component.closeVariantsModal();
-      component.closeImagesModal();
     }
-    expect(sizes).toEqual(['lg', 'xl', 'lg', 'md']);
-    component.editingProduct = full();
-    component.showVariantsModal = true;
+    expect(sizes).toEqual(['lg', 'xl']);
+    component.openImagesModal({ id: 5 } as any);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.image-card')).not.toBeNull();
+    component.showTab('variants');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.variant-card').length).toBe(3);
     component.editVariantImages(0);
     (component as any).cd.markForCheck();
     fixture.detectChanges();
@@ -825,32 +1019,44 @@ describe('ProductsComponent', () => {
     (component as any).cd.markForCheck();
     fixture.detectChanges();
     expect(component.editingVariantIdx).toBeNull();
-    expect(component.showVariantsModal).toBeTrue();
+    expect([component.showProductForm, component.formTab]).toEqual([true, 'variants']);
     discardPeriodicTasks();
   }));
 
   /**
-   * @description Variants and Images of the open product replace its form (they edit the same
-   *   product data) and open at once; the record stays open while they are shown; closing the
-   *   record closes them.
-   * @input record 5 with the form open; actions custom_prod_var, custom_prod_img; variants shown + closeRecordView().
-   * @output form closed, openVariantsModal / openImagesModal with the record; open; variants closed.
+   * @description Variants and Images in the detail open the form of the product on that part; the form itself has them as tabs, so only
+   *   the other actions stay in its footer.
+   * @input record 5 with its detail open; custom_prod_img; the actions of the form; closeRecordView()
+   * @output the detail closed and the form asked for the images; only delete; closed
    */
-  it('opens variants and images of the open product instead of its form', () => {
+  it('opens variants and images of the open product', () => {
     const page = component as any;
     page.recordItem = { id: 5 };
-    page.showProductForm = true;
-    page.editingProduct = { id: 5 };
-    const variants = spyOn(component, 'openVariantsModal');
-    const images = spyOn(component, 'openImagesModal');
-    component.onRecordAction('custom_prod_var');
-    expect(page.showProductForm).toBeFalse();
-    expect(variants).toHaveBeenCalledWith({ id: 5 } as any);
+    page.showDetailsModal = true;
+    const open = spyOn(component, 'openEditProductForm');
     component.onRecordAction('custom_prod_img');
-    expect(images).toHaveBeenCalledWith({ id: 5 } as any);
-    page.showVariantsModal = true;
+    expect(page.showDetailsModal).toBeFalse();
+    expect(open).toHaveBeenCalledWith({ id: 5 } as any, undefined, 'images');
+    spyOnProperty(page, 'recordActions').and.returnValue([{ action: 'custom_prod_var' }, { action: 'custom_prod_img' }, { action: 'delete' }]);
+    expect(component.formActions.map(button => button.action)).toEqual(['delete']);
+    page.showProductForm = true;
     expect(page.isRecordViewOpen()).toBeTrue();
     page.closeRecordView();
-    expect(page.showVariantsModal).toBeFalse();
+    expect(page.showProductForm).toBeFalse();
   });
+
+  /**
+   * @description The report window of the toolbar opens over the page.
+   * @input showGraphBuilder off / on
+   * @output no app-graph-builder / one
+   */
+  it('opens the report window', fakeAsync(() => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-graph-builder')).toBeNull();
+    (component as any).showGraphBuilder = true;
+    (component as any).cd.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-graph-builder')).not.toBeNull();
+    discardPeriodicTasks();
+  }));
 });

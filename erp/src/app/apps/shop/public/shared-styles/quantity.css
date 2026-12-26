@@ -20,7 +20,7 @@
 }
 
 .qty-btn:disabled {
-  color: var(--border);
+  color: var(--text-dim);
   cursor: not-allowed;
 }
 

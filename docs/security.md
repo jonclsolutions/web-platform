@@ -26,7 +26,8 @@
     příležitosti (2 roky), objednávky a projekty (10 let), záznamy souhlasu s cookies (3 roky):
     záznamy nezměněné déle než jejich lhůta se definitivně smažou i s přílohami a soubory, i z koše;
     prošlé relace portálu vždy. Lhůty (nebo „vypnuto“) a okamžitý běh: administrace → Core →
-    Nastavení → Retence dat. Objednávky / zákazníci e-shopu se nemažou (účetnictví).
+    Nastavení → Retence dat. Objednávky e-shopu se nemažou, jen se z nich odstraní osobní údaje:
+    zrušené nezaplacené po 180 dnech, ostatní 10 let od konce roku; zákazník bez takové objednávky po 365 dnech.
 - Odkaz na objednávkový formulář příležitosti platí 30 dní (`SalesLead::PUBLIC_TOKEN_TTL_DAYS`);
   každé „vygenerovat odkaz“ v administraci spustí platnost znovu, prošlý odkaz dostane nový token.
 - Rozhodnutí o souhlasu s cookies se ukládají na serveru jako doklad souhlasu
@@ -34,6 +35,8 @@
 - Produkce vždy běží s vypnutým `APP_DEBUG` a session cookie jen přes HTTPS, ať `.env` říká cokoli
   (`AppServiceProvider::enforceProductionSafety`); `deploy.sh check` takový `.env` odmítne před
   každým vydáním.
+- Platba kartou e-shopu: číslo karty zadává zákazník na stránce Stripe, k nám se nedostane. Zprávy Stripe bez platného podpisu
+  se odmítnou a stav platby se vždy ptá přímo Stripe. Klíče jsou v databázi šifrované `APP_KEY`, do logů a historie se nezapisují.
 - Simulace platby e-shopu je vypnutá, pokud není `SHOP_PAYMENT_SIMULATION=true` (nikdy v produkci),
   a potřebuje `payment_token`, který create-order vrátí kupujícímu.
 - Jednorázová hesla projektového portálu se ukazují jen v otevřeném okně administrace – nikdy se

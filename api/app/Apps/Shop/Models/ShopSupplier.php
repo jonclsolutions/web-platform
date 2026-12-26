@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\Concerns\HasAuthorship;
+use App\Models\Concerns\HasEditVersion;
 use App\Models\Concerns\HasHistory;
 
 /**
@@ -25,7 +26,7 @@ use App\Models\Concerns\HasHistory;
  */
 class ShopSupplier extends Model
 {
-    use SoftDeletes, HasAuthorship, HasHistory;
+    use SoftDeletes, HasAuthorship, HasHistory, HasEditVersion;
 
     /**
      * @var array<int, string> The attributes that are mass assignable.

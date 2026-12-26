@@ -18,7 +18,7 @@
       } @else if (previewUrl) {
         <img class="ms-preview-media" [src]="previewUrl" [alt]="name" loading="lazy" [style.object-position]="cropPosition">
       } @else {
-        <div class="ms-preview-empty">{{ strings.no_video }}</div>
+        <div class="ms-preview-empty">{{ slot.type === 'video' ? strings.no_video : strings.no_image }}</div>
       }
     </div>
     <span class="ms-state" [class.ms-state--own]="!!slot.media">{{ stateText }}</span>

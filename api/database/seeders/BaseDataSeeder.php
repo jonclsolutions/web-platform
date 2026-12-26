@@ -140,24 +140,28 @@ class BaseDataSeeder extends Seeder
     }
 
     /**
-     * @description Adds the English legal document templates to every document type without sections.
+     * @description Adds the legal document templates (English, the accessibility statement also Czech) to every document type without sections.
      * @return void
      */
     private function seedLegalDocuments(): void
     {
-        foreach ($this->data('document_sections') as $slug => $sections) {
+        $templates = array_map(fn (array $sections) => [self::LEGAL_TEMPLATE_LANG => $sections], $this->data('document_sections'))
+            + ['accessibility' => $this->data('accessibility_sections')];
+        foreach ($templates as $slug => $languages) {
             $type = DocumentType::where('slug', $slug)->first();
             if (!$type || DocumentSection::where('document_type_id', $type->id)->exists()) {
                 continue;
             }
-            foreach (array_values($sections) as $index => [$heading, $content]) {
-                DocumentSection::create([
-                    'document_type_id' => $type->id,
-                    'position'         => $index + 1,
-                    'heading'          => $heading,
-                    'content'          => $content,
-                    'lang'             => self::LEGAL_TEMPLATE_LANG,
-                ]);
+            foreach ($languages as $lang => $sections) {
+                foreach (array_values($sections) as $index => [$heading, $content]) {
+                    DocumentSection::create([
+                        'document_type_id' => $type->id,
+                        'position'         => $index + 1,
+                        'heading'          => $heading,
+                        'content'          => $content,
+                        'lang'             => $lang,
+                    ]);
+                }
             }
         }
     }

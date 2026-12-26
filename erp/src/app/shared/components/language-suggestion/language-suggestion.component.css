@@ -6,7 +6,7 @@
     @created: 2026
     @description: The language offer - a small fixed bar centred under the header (the cookie bar
       is at the bottom, so they never overlap). Dark look of the web by default, light / square
-      look of the e-shop with the host class lsb-host--light.
+      look of the e-shop with the host class lsb-host--light, there in the flow of the page.
 */
 
 /*
@@ -95,9 +95,17 @@
   outline-offset: 2px;
 }
 
-/* E-shop: light and square like its other controls */
+/* The row of the e-shop has the colour of its page. */
+:host(.lsb-host--light) { display: flow-root; background: #ffffff; }
+
+/* E-shop: light and square like its other controls. In the flow under the header: it moves the page down instead of covering the name of the goods. */
 :host(.lsb-host--light) .lsb {
-  top: 76px;
+  position: relative;
+  top: auto;
+  left: auto;
+  margin: 12px auto 0;
+  transform: none;
+  animation: none;
   background: #ffffff;
   border-color: #000000;
   border-radius: 0;
@@ -111,6 +119,7 @@
   border-color: #000000;
   border-radius: 0;
   background: #000000;
+  color: #ffffff;
 }
 
 :host(.lsb-host--light) .lsb-action:hover { background: #333333; }

@@ -108,14 +108,14 @@ describe('PublicFooterComponent', () => {
   /**
    * @description The language switcher sits in the bottom bar, named by the translation.
    * @input translations footer.language_label 'Language'; languages cz / en.
-   * @output .footer-bottom contains the switcher button with aria-label 'Language'; opened, two
+   * @output .footer-bottom contains the switcher button with aria-label 'Language: Čeština'; opened, two
    *   languages.
    */
   it('shows the language switcher in the bottom bar', () => {
     const root = fixture.nativeElement as HTMLElement;
     const trigger = root.querySelector('.footer-bottom app-footer-language-switcher .fls-trigger') as HTMLButtonElement;
     expect(trigger).not.toBeNull();
-    expect(trigger.getAttribute('aria-label')).toBe('Language');
+    expect(trigger.getAttribute('aria-label')).toBe('Language: Čeština');
     trigger.click();
     fixture.detectChanges();
     expect(root.querySelectorAll('.footer-bottom .fls-option').length).toBe(2);

@@ -17,6 +17,7 @@ use App\Apps\Shop\Http\Resources\ShopShippingMethodResource;
 use App\Apps\Shop\Http\Requests\ShopShippingMethod\StoreShopShippingMethodRequest;
 use App\Apps\Shop\Http\Requests\ShopShippingMethod\UpdateShopShippingMethodRequest;
 use App\Traits\LogsActivity;
+use App\Traits\RefusesStaleEdit;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -32,7 +33,10 @@ use App\Support\Http\ListFilter;
  */
 class ShopShippingMethodController extends Controller
 {
-    use LogsActivity, AppliesSafeSorting;
+    use LogsActivity, AppliesSafeSorting, RefusesStaleEdit;
+
+    /** @description Error of deleting for good a method some order was sent by. */
+    public const USED = 'SHOP_SHIPPING_USED';
 
     /**
      * @description Fields the shipping methods may be filtered by with the conditions of the filter builder
@@ -127,6 +131,9 @@ class ShopShippingMethodController extends Controller
     public function update(UpdateShopShippingMethodRequest $request, $id): JsonResponse
     {
         $method = ShopShippingMethod::withTrashed()->findOrFail($id);
+        if ($stale = $this->staleEdit($request, $method)) {
+            return $stale;
+        }
 
         try {
             $data = $request->validated();
@@ -159,6 +166,9 @@ class ShopShippingMethodController extends Controller
         }
 
         $force = filter_var($request->input('force_delete', false), FILTER_VALIDATE_BOOLEAN);
+        if ($force && $item->orders()->exists()) {
+            return response()->json(['message' => 'A shipping method of some order must be kept.', 'error_code' => self::USED], 422);
+        }
         $force ? $item->forceDelete() : $item->delete();
 
         $this->logAction($request, ShopLog::class, $force ? 'hard_delete' : 'soft_delete', 'ShopShippingMethod', "Deleted shipping method ID: $id", (int) $id, 'ShopShippingMethod');
@@ -178,18 +188,18 @@ class ShopShippingMethodController extends Controller
 
     /**
      * @description Permanently deletes all trashed shipping methods (system methods can never
-     *   be trashed, see destroy()). Orders keep their data - shop_orders.shipping_method_id is
-     *   set to NULL by the foreign key.
+     *   be trashed, see destroy()). A method of some order is kept: the order
+     *   needs its name, the link of the carrier and whether the goods are picked up in the store.
      * @param Request $request
-     * @return JsonResponse 204 | 500.
+     * @return JsonResponse 204 | 200 {deleted_count, skipped_count} some were kept | 500.
      */
     public function forceDeleteAllTrashed(Request $request): JsonResponse
     {
         try {
-            $count = ShopShippingMethod::onlyTrashed()->count();
-            ShopShippingMethod::onlyTrashed()->forceDelete();
-            $this->logAction($request, ShopLog::class, 'force_delete_all', 'ShopShippingMethod', "Emptied shipping method trash. Count: $count");
-            return response()->json(null, 204);
+            $kept = ShopShippingMethod::onlyTrashed()->whereHas('orders')->count();
+            $count = ShopShippingMethod::onlyTrashed()->whereDoesntHave('orders')->forceDelete();
+            $this->logAction($request, ShopLog::class, 'force_delete_all', 'ShopShippingMethod', "Emptied shipping method trash. Count: $count, kept (in orders): $kept");
+            return $kept > 0 ? $this->respond(['deleted_count' => $count, 'skipped_count' => $kept]) : response()->json(null, 204);
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, ShopLog::class, 'error', 'ShopShippingMethod', "Error emptying shipping method trash: " . $e->getMessage());

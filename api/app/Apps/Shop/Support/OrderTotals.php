@@ -59,14 +59,17 @@ final class OrderTotals
      * @param float $discount Discount (see discount()); lowers only the lines it applies to, by the same share.
      * @param float $shipping Shipping price.
      * @param float $fee Fee of the payment.
-     * @return array{total_amount: float, discount_amount: float, tax_amount: float, shipping_amount: float, payment_fee: float, final_amount: float}
+     * @param bool $rounds Paid in cash with rounding to whole units (ShopPaymentMethod::rounds()); it changes no VAT.
+     * @return array{total_amount: float, discount_amount: float, tax_amount: float, shipping_amount: float, payment_fee: float, rounding_amount: float, final_amount: float}
      */
-    public static function of(iterable $lines, float $discount, float $shipping, float $fee = 0): array
+    public static function of(iterable $lines, float $discount, float $shipping, float $fee = 0, bool $rounds = false): array
     {
         $lines = collect($lines)->values();
         $goods = round((float) $lines->sum(fn (array $line) => (float) $line['total']), 2);
         $discount = round(min(max($discount, 0), self::discountable($lines)), 2);
         $extras = round($shipping, 2) + round($fee, 2);
+        $sum = round($goods - $discount + $extras, 2);
+        $final = $rounds ? round($sum) : $sum;
 
         return [
             'total_amount'    => $goods,
@@ -74,7 +77,8 @@ final class OrderTotals
             'tax_amount'      => round(array_sum(array_column(self::vat($lines, self::lineDiscounts($lines, $discount), $extras), 'vat')), 2),
             'shipping_amount' => round($shipping, 2),
             'payment_fee'     => round($fee, 2),
-            'final_amount'    => round($goods - $discount + $extras, 2),
+            'rounding_amount' => round($final - $sum, 2),
+            'final_amount'    => $final,
         ];
     }
 

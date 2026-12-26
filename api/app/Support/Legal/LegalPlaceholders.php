@@ -33,6 +33,9 @@ final class LegalPlaceholders
         'Effective date'            => null,
         'Commercial register entry' => null,
         'Hosting provider'          => null,
+        // Accessibility statement: only the operator knows how the e-shop was checked and what does not work.
+        'Accessibility check'           => null,
+        'Known accessibility limitations' => null,
     ];
 
     /**

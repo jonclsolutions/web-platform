@@ -60,6 +60,13 @@ export const SHOP_PUBLIC_ROUTES: Routes = [
         canActivate: [shopMaintenanceGuard],
         loadComponent: () => import('./checkout/checkout.component').then(m => m.CheckoutComponent)
       },
+      // Page of an order by the link of its e-mails (the key is the fragment) - also in maintenance, never in search engines.
+      {
+        path: 'order/:number',
+        title: 'shop.order',
+        data: { [SEO_NOINDEX_DATA]: true },
+        loadComponent: () => import('./order/order.component').then(m => m.OrderComponent)
+      },
       // Withdrawal from the contract - no maintenance guard: the law wants it available all the time.
       {
         path: 'withdrawal',
@@ -71,6 +78,8 @@ export const SHOP_PUBLIC_ROUTES: Routes = [
       legalPageRoute('shop', 'gdpr'),
       // the e-shop measures with consent - the cookies policy (linked from its cookie bar)
       legalPageRoute('shop', 'cookies'),
+      // how the e-shop meets the accessibility requirements (Act No. 424/2023 Coll.), linked once it is published
+      legalPageRoute('shop', 'accessibility'),
       // Unknown /shop/... URL - LAST child of the e-shop (404 in the e-shop layout and language).
       publicNotFoundRoute('shop', { canActivate: [shopMaintenanceGuard] })
     ]

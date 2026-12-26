@@ -12,8 +12,10 @@ namespace App\Apps\Shop\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\TranslationController;
+use App\Apps\Shop\Mail\ShopNewOrder;
 use App\Apps\Shop\Mail\ShopOrderConfirmation;
 use App\Apps\Shop\Models\ShopOrder;
+use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Shop\Models\ShopOrderItem;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopProductVariant;
@@ -22,16 +24,20 @@ use App\Apps\Shop\Models\ShopCoupon;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopShippingMethod;
-use App\Apps\Shop\Http\Resources\ShopOrderResource;
+use App\Apps\Shop\Models\ShopStockMovement;
+use App\Apps\Shop\Http\Resources\PlacedOrderResource;
+use App\Apps\Shop\Support\BillingAddress;
 use App\Apps\Shop\Support\CompanyIds;
 use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Services\OnlinePayments;
 use App\Apps\Shop\Services\OrderPricing;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Lottery;
@@ -39,6 +45,10 @@ use App\Support\Legal\TermsVersion;
 use Illuminate\Validation\Rule;
 use App\Apps\Shop\Support\CountryVat;
 use App\Apps\Shop\Support\DeliveryCountries;
+use App\Apps\Shop\Support\OrderDocuments;
+use App\Apps\Shop\Support\Phone;
+use App\Apps\Shop\Support\ShopLanguage;
+use App\Apps\Shop\Support\Stock;
 
 /**
  * @description Controller responsible for processing customer checkouts.
@@ -61,6 +71,9 @@ class ShopCheckoutController extends Controller
     /** @description Code of the 409 answer when the shown total is not the price of now. */
     public const PRICE_CHANGED = 'SHOP_PRICE_CHANGED';
 
+    /** @description `error_code`: the coupon does not apply, `reason` says why (ShopCoupon::refusal()). */
+    public const COUPON_REFUSED = 'SHOP_COUPON_REFUSED';
+
     /** @description Unknown coupon codes a visitor may try in a minute (quote()). */
     public const COUPON_GUESSES = 10;
 
@@ -75,39 +88,49 @@ class ShopCheckoutController extends Controller
      *   code of a delivery country the shipping method serves (U-02); terms_accepted - the consent
      *   with the terms and conditions, required; stored with its time and the accepted wording,
      *   TermsVersion; total_amount - the total the buyer saw, required and only compared with the
-     *   price of now); pickup_point - the pickup point of the carrier, required for a method that
+     *   price of now); billing_* - the address of the document when it is not the delivery one; pickup_point - the pickup point of the carrier, required for a method that
      *   needs one).
      * @note The route is guarded like every public form (PublicFormGuard): captcha, honeypot and
      *   the quota of orders per e-mail of the buyer - the confirmation e-mail goes to that address.
-     * @return JsonResponse 201 order | 409 the price changed {error_code, totals} | 422 validation /
+     * @return JsonResponse 201 order | 200 the order of the same purchase sent before (checkout_key) | 409 the price changed {error_code, totals} | 422 validation /
      *   coupon / availability | 500 error.
      */
     public function createOrder(Request $request): JsonResponse
     {
         // Lengths = column sizes of shop_customers / shop_orders. IČO / DIČ normalised first
         // (spaces removed, upper case); buying on a company needs the company name and the IČO.
+        if ($request->has('is_company') && !$request->boolean('is_company')) {
+            // A private buyer: no company data even when the browser sent some.
+            $request->merge(['company' => null, 'ico' => null, 'dic' => null]);
+        }
         CompanyIds::normalize($request);
         // The country as its ISO code (U-02); a legacy name of a cached page is read as its code.
         if ($request->has('country')) {
             $request->merge(['country' => DeliveryCountries::code($request->input('country')) ?? $request->input('country')]);
         }
+        Phone::normalize($request, $request->input('country'));
+        // Goods picked up in the shop need no address of the buyer - it is neither asked for nor stored (data minimisation).
+        $needsAddress = !is_scalar($request->input('shipping_method_id')) || ShopShippingMethod::needsAddress($request->input('shipping_method_id'), $request->boolean('is_company'));
+        $address = $needsAddress ? 'required' : 'nullable';
         $validated = $request->validate([
             'email' => 'required|email|max:150',
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', ...Phone::rules()],
             'is_company' => 'sometimes|boolean',
             'company' => 'nullable|required_if:is_company,true|string|max:150',
-            'ico' => ['required_if:is_company,true', ...CompanyIds::ICO_RULE],
+            'ico' => ['required_if:is_company,true', ...CompanyIds::icoRules(BillingAddress::companyCountry($request, 'country'))],
             'dic' => CompanyIds::DIC_RULE,
-            'address' => 'required|string|max:255',
-            'city' => 'required|string|max:100',
-            'postal_code' => 'required|string|max:10',
+            'address' => "{$address}|string|max:255",
+            'city' => "{$address}|string|max:100",
+            'postal_code' => "{$address}|string|max:10",
             'country' => ['required', 'string', Rule::in(DeliveryCountries::EU)],
             // Only a method that is offered now - a page opened before it was switched off must not order it.
             'payment_method_id' => ['required', 'integer', self::offered('shop_payment_methods')],
             'shipping_method_id' => ['required', 'integer', self::offered('shop_shipping_methods')],
             'pickup_point' => 'nullable|string|max:255',
+            // Address of the document when it is not the delivery one.
+            ...BillingAddress::rules(),
             'coupon_code' => 'nullable|string',
             'notes' => 'nullable|string|max:1000',
             // Consent with the terms and conditions - stored with the order (U-04).
@@ -115,7 +138,7 @@ class ShopCheckoutController extends Controller
             'items' => 'required|array|min:1|max:100',
             'items.*.product_id' => 'required|integer|exists:shop_products,id',
             'items.*.product_variant_id' => 'nullable|integer|exists:shop_product_variants,id',
-            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.quantity' => 'required|integer|min:1|max:100000',
             // The total on the screen of the buyer: never the price of the order, only compared with it.
             'total_amount' => 'required|numeric|min:0|max:99999999',
             // Sent by the storefront, never trusted.
@@ -124,19 +147,46 @@ class ShopCheckoutController extends Controller
             'lang' => 'sometimes|nullable|string|max:10',
             // Currency the total was shown in - only one the shop offers now.
             'currency' => ['nullable', 'string', Rule::in(Currencies::shown())],
-        ], CompanyIds::MESSAGES);
-        $currency = $validated['currency'] ?? Currencies::shown()[0];
-        if ($request->has('is_company') && !$request->boolean('is_company')) {
-            // A private buyer: no company data even when the browser sent some.
-            $validated['company'] = $validated['ico'] = $validated['dic'] = null;
+            // The same purchase sent again (a lost answer, a double click) has the same key.
+            'checkout_key' => 'nullable|uuid',
+        ], CompanyIds::MESSAGES + Phone::MESSAGES);
+        $validated['delivery_country'] = $validated['country'];
+        if (!$needsAddress) {
+            $validated['address'] = $validated['city'] = $validated['postal_code'] = $validated['country'] = null;
         }
+        $key = $validated['checkout_key'] ?? null;
+        if ($key === null) {
+            return $this->placeOrder($request, $validated);
+        }
+
+        // The second one waits for the first one and gets its order.
+        return Cache::lock("shop-checkout:{$key}", 60)->block(20, function () use ($request, $validated, $key) {
+            $order = ShopOrder::where('checkout_key', $key)->first();
+
+            return $order ? $this->orderAnswer($order, 200) : $this->placeOrder($request, $validated);
+        });
+    }
+
+    /**
+     * @description Creates the order of a validated checkout (see createOrder()).
+     * @param Request $request The request.
+     * @param array<string, mixed> $validated Validated body.
+     * @return JsonResponse
+     */
+    private function placeOrder(Request $request, array $validated): JsonResponse
+    {
+        if (!OrderDocuments::arePublished($this->orderLanguage($validated['lang'] ?? null))) {
+            return response()->json(['message' => 'Orders are not accepted now: the terms or the privacy policy are not published.', 'error_code' => OrderDocuments::MISSING], 422);
+        }
+        $currency = $validated['currency'] ?? Currencies::shown()[0];
 
         $shippingMethod = ShopShippingMethod::findOrFail($validated['shipping_method_id']);
         $paymentMethod = ShopPaymentMethod::findOrFail($validated['payment_method_id']);
         $refused = match (true) {
             // The chosen shipping method must deliver to the chosen country (U-02).
-            !$shippingMethod->deliversTo($validated['country']) => ['shipping_method_id', 'The shipping method does not deliver to the chosen country.'],
+            !$shippingMethod->deliversTo($validated['delivery_country']) => ['shipping_method_id', 'The shipping method does not deliver to the chosen country.'],
             !$shippingMethod->availableIn($currency) => ['shipping_method_id', 'The shipping method is not offered in the chosen currency.'],
+            !$paymentMethod->isReady() => ['payment_method_id', 'The payment method is not offered.'],
             !$paymentMethod->availableIn($currency) => ['payment_method_id', 'The payment method is not offered in the chosen currency.'],
             !$shippingMethod->allowsPayment($paymentMethod, $currency) => ['payment_method_id', 'The payment method cannot be used with the chosen shipping method.'],
             $shippingMethod->requires_pickup_point && trim((string) ($validated['pickup_point'] ?? '')) === '' => ['pickup_point', 'Choose a pickup point.'],
@@ -153,15 +203,32 @@ class ShopCheckoutController extends Controller
 
             // Lock and price every line from the catalogue BEFORE anything else is written.
             $coupon = empty($validated['coupon_code']) ? null : ShopCoupon::where('code', $validated['coupon_code'])->first();
-            $vat = CountryVat::forDelivery($validated['country'], $shippingMethod);
+            $vat = CountryVat::forDelivery($validated['delivery_country'], $shippingMethod);
             $pricing = new OrderPricing($validated['items'], $coupon, true, $currency, $vat);
             $problem = collect($pricing->lines)->pluck('message')->filter()->first();
             if ($problem === null && !empty($validated['coupon_code'])) {
-                $problem = $coupon ? ($pricing->couponProblem ? $coupon->refusalMessage($pricing->couponProblem, $currency) : null) : 'The coupon is invalid or inactive.';
+                if ($coupon?->max_usage_per_customer) {
+                    ShopCustomer::withTrashed()->whereKey($customer->id)->lockForUpdate()->first(); // two orders at once: one after another
+                }
+                $reason = match (true) {
+                    !$coupon                                    => ShopCoupon::INVALID,
+                    $pricing->couponProblem !== null            => $pricing->couponProblem,
+                    $coupon->isUsedUpBy($validated['email'])    => ShopCoupon::USED_BY_CUSTOMER,
+                    default                                     => null,
+                };
+                if ($reason !== null) {
+                    DB::rollBack();
+                    return response()->json(['message' => ($coupon ?? new ShopCoupon())->refusalMessage($reason, $currency), 'error_code' => self::COUPON_REFUSED, 'reason' => $reason], 422);
+                }
             }
             if ($problem !== null) {
                 DB::rollBack();
                 return response()->json(['message' => $problem], 422);
+            }
+
+            if (!$shippingMethod->carries($pricing->weight())) {
+                DB::rollBack();
+                return response()->json(['message' => 'The goods are too heavy for the shipping method.', 'errors' => ['shipping_method_id' => ['The goods are too heavy for the shipping method.']]], 422);
             }
 
             $totals = $pricing->totals($shippingMethod, $paymentMethod);
@@ -176,13 +243,15 @@ class ShopCheckoutController extends Controller
                 ], 409);
             }
 
+            if (!$paymentMethod->takes($totals['final_amount'], $currency)) {
+                DB::rollBack();
+                return response()->json(['message' => 'The amount is too small for this payment.', 'errors' => ['payment_method_id' => ['The amount is too small for this payment.']]], 422);
+            }
+
             if ($coupon) {
                 // One use of the coupon is taken atomically with its limit: when a parallel checkout
                 // used the last one after the check above, no row matches and the order is refused.
-                $claimed = ShopCoupon::whereKey($coupon->id)
-                    ->where(fn ($q) => $q->whereNull('max_usage')->orWhere('max_usage', '<=', 0)->orWhereColumn('usage_count', '<', 'max_usage'))
-                    ->increment('usage_count');
-                if ($claimed === 0) {
+                if (!$coupon->claimUse()) {
                     DB::rollBack();
                     return response()->json(['message' => 'The coupon has been exhausted.'], 422);
                 }
@@ -194,8 +263,10 @@ class ShopCheckoutController extends Controller
             $order = ShopOrder::create(ShopOrder::contactSnapshot($validated) + [
                 'customer_id' => $customer->id,
                 'order_number' => ShopOrder::generateOrderNumber(),
+                'checkout_key' => $validated['checkout_key'] ?? null,
                 'status' => 'pending',
-                'payment_status' => 'pending',
+                // Nothing to pay (a coupon for everything) = paid; it would be asked for and canceled otherwise.
+                'payment_status' => $totals['final_amount'] > 0 ? 'pending' : 'paid',
                 'currency' => $currency,
                 'vat_country' => $vat->country,
                 ...$totals,
@@ -206,8 +277,10 @@ class ShopCheckoutController extends Controller
                 'shipping_city' => $validated['city'],
                 'shipping_postal_code' => $validated['postal_code'],
                 'shipping_country' => $validated['country'],
+                // Goods picked up in the shop have one address at most, the one of the document.
+                ...($shippingMethod->shipping_type === ShopShippingMethod::STORE_PICKUP ? [] : Arr::only($validated, BillingAddress::FIELDS)),
                 'pickup_point' => $shippingMethod->requires_pickup_point ? trim($validated['pickup_point']) : null,
-                'notes' => $validated['notes'] ?? null,
+                'customer_note' => $validated['notes'] ?? null,
                 'lang' => $language,
                 'terms_accepted_at' => now(),
                 'terms_version' => $terms['version'],
@@ -221,21 +294,13 @@ class ShopCheckoutController extends Controller
                 /** @var ShopProductVariant|null $variant */
                 $variant = $line['variant'];
 
-                if ($variant) {
-                    $variant->decrement('stock_quantity', $line['quantity']);
-                    ShopProductVariant::forceSyncParentStock($product->id);
-                    Cache::forget("product_stock_{$product->id}_v{$variant->id}");
-                } else {
-                    $product->decrement('stock_quantity', $line['quantity']);
-                }
-                Cache::forget("product_stock_{$product->id}");
+                Stock::change($product->id, $variant?->id, -$line['quantity'], ShopStockMovement::ORDER, ['order_id' => $order->id]);
 
                 ShopOrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
                     'product_variant_id' => $variant?->id,
-                    'product_name' => $product->name,
-                    'variant_name' => $variant?->variant_name,
+                    ...ShopOrderItem::namesOf($product, $variant, $language),
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'total_price' => $line['total'],
@@ -259,10 +324,9 @@ class ShopCheckoutController extends Controller
                 $this->logAction($request, ShopLog::class, 'error', 'ShopOrder (Checkout)', "Failed to send the order confirmation e-mail: " . $e->getMessage(), $order->id, 'ShopOrder', self::LOG_PRIVATE_KEYS);
             }
 
-            // The buyer's token of the payment simulation (dev / test systems only, VT-16).
-            $meta = config('shop.payment_simulation') ? ['payment_token' => $order->paymentSimulationToken()] : [];
+            $this->tellTheShop($request, $order);
 
-            return $this->respond(new ShopOrderResource($order), 201, $meta);
+            return $this->orderAnswer($order, 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -273,6 +337,41 @@ class ShopCheckoutController extends Controller
     }
 
     /**
+     * @description Tells the shop about a new order, when it wants to know (`new_order_email`, off by default). A failure never bothers the buyer.
+     * @param Request $request The request (log).
+     * @param ShopOrder $order The new order.
+     * @return void
+     */
+    private function tellTheShop(Request $request, ShopOrder $order): void
+    {
+        $email = ShopSiteSetting::first()?->new_order_email;
+        if (!$email) {
+            return;
+        }
+        try {
+            Mail::to($email)->queue(new ShopNewOrder($order));
+        } catch (\Throwable $e) {
+            report($e); // full detail (class, file, trace) to the core log
+            $this->logAction($request, ShopLog::class, 'error', 'ShopOrder (Checkout)', 'Failed to tell the shop about a new order.', $order->id, 'ShopOrder', self::LOG_PRIVATE_KEYS);
+        }
+    }
+
+    /**
+     * @description Answer of the checkout: the order, the key of its page, which is shown right after, and whether the buyer goes on to
+     *   the payment page of the gateway (`pay_online`).
+     * @param ShopOrder $order The order.
+     * @param int $status 201 = created now, 200 = the same purchase was sent again.
+     * @return JsonResponse
+     */
+    private function orderAnswer(ShopOrder $order, int $status): JsonResponse
+    {
+        // The buyer's token of the payment simulation (dev / test systems only, VT-16).
+        $meta = config('shop.payment_simulation') ? ['payment_token' => $order->paymentSimulationToken()] : [];
+
+        return $this->respond(new PlacedOrderResource($order->loadMissing(['paymentMethod', 'items'])), $status, $meta + ['order_key' => $order->accessKey(), 'pay_online' => OnlinePayments::canPay($order)]);
+    }
+
+    /**
      * @description Price of the cart for the checkout page, calculated the same way as the order itself
      *   (OrderPricing): lines with their problems, discount, the offered shipping and payment
      *   methods with their prices, the amounts and the VAT by rate. Nothing is stored.
@@ -280,7 +379,7 @@ class ShopCheckoutController extends Controller
      *   currency? (one that is not shown = the default one)}.
      *   A method that is not offered (any more) is replaced by the first offered one - the answer
      *   says which methods the amounts are for.
-     * @return JsonResponse 200 {currency, lines, coupon, shipping_methods, payment_methods, shipping_method_id,
+     * @return JsonResponse 200 {orders_open, currency, lines, coupon, shipping_methods, payment_methods, shipping_method_id,
      *   payment_method_id, totals, vat} | 422.
      * @note Guessing coupon codes is limited: COUPON_GUESSES unknown codes a minute per IP, then
      *   every code answers `too_many`.
@@ -297,6 +396,7 @@ class ShopCheckoutController extends Controller
             'payment_method_id' => 'nullable|integer',
             'coupon_code' => 'nullable|string|max:50',
             'currency' => 'nullable|string|max:3',
+            'lang' => 'nullable|string|max:10',
         ]);
         $currency = Currencies::of($request);
 
@@ -305,23 +405,34 @@ class ShopCheckoutController extends Controller
 
         $shippings = ShopShippingMethod::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
             ->filter(fn (ShopShippingMethod $method) => $method->availableIn($currency) && ($country === null || $method->deliversTo($country)))->values();
+        // A carrier takes goods only up to its weight limit.
+        $weight = (new OrderPricing($validated['items'], null, false, $currency))->weight();
+        [$shippings, $tooHeavy] = [$shippings->filter(fn (ShopShippingMethod $method) => $method->carries($weight))->values(), $shippings];
         $shipping = $shippings->firstWhere('id', $validated['shipping_method_id'] ?? null) ?? $shippings->first();
-        $payments = ShopPaymentMethod::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+        $payments = ShopPaymentMethod::offered()
             ->filter(fn (ShopPaymentMethod $method) => $method->availableIn($currency) && $shipping?->allowsPayment($method, $currency))->values();
-        $payment = $payments->firstWhere('id', $validated['payment_method_id'] ?? null) ?? $payments->first();
         $pricing = new OrderPricing($validated['items'], $coupon, false, $currency, CountryVat::forDelivery($country, $shipping));
+        // The gateway takes no very small amounts.
+        $sum = $pricing->totals($shipping, null)['final_amount'];
+        $payments = $payments->filter(fn (ShopPaymentMethod $method) => $method->takes($sum, $currency))->values();
+        $payment = $payments->firstWhere('id', $validated['payment_method_id'] ?? null) ?? $payments->first();
         $totals = $pricing->totals($shipping, $payment);
 
         return $this->respond([
+            // Without published terms nothing can be ordered - the page says so before the form is filled in.
+            'orders_open' => OrderDocuments::arePublished(),
             'currency' => $currency,
             'lines' => array_map(fn (array $line) => [
                 'product_id'            => $line['product_id'],
                 'product_variant_id'    => $line['product_variant_id'],
+                'product_name'          => $line['product']?->textIn('name', ShopLanguage::of($request)),
+                'variant_name'          => $line['variant']?->textIn('variant_name', ShopLanguage::of($request)),
                 'quantity'              => $line['quantity'],
                 'unit_price'            => $line['unit_price'],
                 'price_without_vat'     => $line['price_without_vat'],
                 'vat_rate'              => $line['vat_rate'],
                 'total'                 => $line['total'],
+                'available'             => $line['available'],
                 'problem'               => $line['problem'],
             ], $pricing->lines),
             'coupon' => $coupon || $couponProblem ? [
@@ -336,6 +447,8 @@ class ShopCheckoutController extends Controller
                 'missing_to_free' => $method->priceFor($pricing->discountedGoods(), $currency) > 0 && (float) $method->amountIn('free_shipping_threshold', $currency) > 0
                     ? round((float) $method->amountIn('free_shipping_threshold', $currency) - $pricing->discountedGoods(), 2) : null,
             ])->all(),
+            // Something delivers there, but nothing carries so much.
+            'too_heavy' => $shippings->isEmpty() && $tooHeavy->isNotEmpty(),
             'payment_methods' => $payments->map(fn (ShopPaymentMethod $method) => ['id' => $method->id, 'fee' => $method->feeWith($shipping, $currency)])->all(),
             'shipping_method_id' => $shipping?->id,
             'payment_method_id' => $payment?->id,
@@ -417,16 +530,17 @@ class ShopCheckoutController extends Controller
             'country'     => $validated['country'],
         ];
 
-        $customer = ShopCustomer::withTrashed()->where('email', $email)->first();
+        $customer = ShopCustomer::ofEmail($email);
 
         if (!$customer) {
             try {
                 return ShopCustomer::create($data + ['email' => $email, 'is_active' => true]);
             } catch (\Illuminate\Database\QueryException $e) {
                 // Parallel checkout with the same e-mail inserted it first - use that row.
-                $customer = ShopCustomer::withTrashed()->where('email', $email)->first();
+                $customer = ShopCustomer::ofEmail($email);
                 if (!$customer) {
-                    throw new \Exception("Failed to initialize customer with email {$email}: " . $e->getMessage());
+                    // Without the e-mail and the text of the query - the technical log holds no personal data.
+                    throw new \RuntimeException('The customer could not be created (SQLSTATE ' . $e->getCode() . ').');
                 }
             }
         }
@@ -483,7 +597,7 @@ class ShopCheckoutController extends Controller
 
             $this->logAction($request, ShopLog::class, 'payment', 'ShopOrder (Checkout)', "Payment simulated: {$order->order_number}", $order->id, 'ShopOrder');
 
-            return $this->respond(new ShopOrderResource($order), 200, [], 'Payment was successfully processed.');
+            return $this->respond(new PlacedOrderResource($order), 200, [], 'Payment was successfully processed.');
         } catch (\Exception $e) {
             report($e); // full detail (class, file, trace) to the core log
             $this->logAction($request, ShopLog::class, 'error', 'ShopOrder (Checkout)', "Error during payment simulation: " . $e->getMessage());

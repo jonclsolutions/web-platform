@@ -13,14 +13,16 @@
 
 namespace App\Apps\Shop\Models;
 
+use App\Apps\Shop\Support\Ean;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use App\Apps\Shop\Models\Concerns\HasTranslations;
 use App\Models\Concerns\HasAuthorship;
 use App\Models\Concerns\HasHistory;
 
@@ -29,11 +31,21 @@ use App\Models\Concerns\HasHistory;
  * * @property int $id Unique identifier.
  * @property int $product_id Parent product association.
  * @property string $sku_variant Unique SKU for this specific variant.
- * @property int $stock_quantity Inventory level for this variant.
+ * @property int $stock_quantity Inventory level for this variant (changed only by Stock).
+ * @property int|null $stock_warning_level Pieces at which to warn, null = when sold out.
  */
 class ShopProductVariant extends Model
 {
-    use SoftDeletes, HasAuthorship, HasHistory;
+    use SoftDeletes, HasAuthorship, HasHistory, HasTranslations;
+
+    /** @description Texts in the other languages of the e-shop (field => characters) and the ones with line breaks (HasTranslations). */
+    public const TRANSLATED = ['variant_name' => 100];
+    public const MULTILINE = [];
+
+    /** @description Values of the attributes, at most one of each attribute (ShopAttributeValue). */
+    public const VALUE_FIELDS = ['attribute_value_1_id', 'attribute_value_2_id', 'attribute_value_3_id'];
+    /** @description Relations to load for options(). */
+    public const OPTIONS = ['attributeValue1.attribute', 'attributeValue2.attribute', 'attributeValue3.attribute'];
 
     /**
      * @var string The table associated with the model.
@@ -46,12 +58,14 @@ class ShopProductVariant extends Model
     protected $fillable = [
         'product_id',
         'variant_name',
-        'attribute_1_name',
-        'attribute_1_value',
-        'attribute_2_name',
-        'attribute_2_value',
+        ...self::VALUE_FIELDS,
         'sku_variant',
+        'ean',
         'stock_quantity',
+        'supplier_code',
+        'stock_warning_level',
+        'weight',
+        'unit_quantity',
     ];
 
     /**
@@ -59,10 +73,13 @@ class ShopProductVariant extends Model
      */
     protected $casts = [
         'stock_quantity' => 'integer',
+        'stock_warning_level' => 'integer',
+        'weight' => 'float',
+        'unit_quantity' => 'float',
     ];
 
     /**
-     * Register model events for automated stock sync and cleanup.
+     * Register model events for automated stock sync. A deleted variant keeps its images and prices, it can be restored.
      */
     protected static function booted()
     {
@@ -74,14 +91,52 @@ class ShopProductVariant extends Model
             $variant->syncParentStock();
         });
 
-        static::deleting(function ($variant) {
-            foreach ($variant->images as $image) {
-                if (Storage::disk('public')->exists('products/' . $image->image_path)) {
-                    Storage::disk('public')->delete('products/' . $image->image_path);
+    }
+
+    /** @description First value. */
+    public function attributeValue1(): BelongsTo
+    {
+        return $this->belongsTo(ShopAttributeValue::class, 'attribute_value_1_id');
+    }
+
+    /** @description Second value. */
+    public function attributeValue2(): BelongsTo
+    {
+        return $this->belongsTo(ShopAttributeValue::class, 'attribute_value_2_id');
+    }
+
+    /** @description Third value. */
+    public function attributeValue3(): BelongsTo
+    {
+        return $this->belongsTo(ShopAttributeValue::class, 'attribute_value_3_id');
+    }
+
+    /**
+     * @description Values of the variant in their order (with their attributes).
+     * @return Collection<int, ShopAttributeValue>
+     */
+    public function options(): Collection
+    {
+        return collect([$this->attributeValue1, $this->attributeValue2, $this->attributeValue3])->filter()->values();
+    }
+
+    /**
+     * @description Variants with one of the values of every attribute (black or white, and M).
+     * @param Builder $query Query.
+     * @param Collection<int, ShopAttributeValue> $values Values.
+     * @return Builder
+     */
+    public function scopeWithValues(Builder $query, Collection $values): Builder
+    {
+        foreach ($values->groupBy('attribute_id') as $ofOne) {
+            $query->where(function (Builder $any) use ($ofOne): void {
+                foreach (self::VALUE_FIELDS as $field) {
+                    $any->orWhereIn($field, $ofOne->modelKeys());
                 }
-                $image->delete();
-            }
-        });
+            });
+        }
+
+        return $query;
     }
 
     /**
@@ -106,11 +161,6 @@ class ShopProductVariant extends Model
         DB::table('shop_products')
             ->where('id', $productId)
             ->update(['stock_quantity' => $totalStock]);
-
-        Log::info("Manual stock sync performed", [
-            'product_id' => $productId,
-            'total_stock' => $totalStock
-        ]);
     }
 
     /**
@@ -146,5 +196,11 @@ class ShopProductVariant extends Model
     public function historyParent(): ?array
     {
         return [ShopProduct::class, $this->product_id];
+    }
+
+    /** @description The code is stored without spaces and dashes. */
+    public function setEanAttribute(mixed $code): void
+    {
+        $this->attributes['ean'] = Ean::normalize($code);
     }
 }

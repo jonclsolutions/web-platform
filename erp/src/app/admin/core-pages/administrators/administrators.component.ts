@@ -766,7 +766,7 @@ export class AdministratorsComponent extends BaseDataComponent<any> implements O
     const request$: Core.Observable<any> = payload.id
       ? this.updateData(payload.id, payload)
       : this.dataHandler.postWithMeta(this.apiEndpoint, payload).pipe(Core.takeUntil(this.destroy$));
-    request$.pipe(Core.finalize(() => { this.showCreateForm = false; this.formFieldOverrides = null; this.cd.markForCheck(); }))
+    request$.pipe(this.closesFormWhenSaved(() => { this.formFieldOverrides = null; }))
       .subscribe({
         next: (res: any) => {
           // Own login e-mail changed: the header shows it at once; the API kept only this session,

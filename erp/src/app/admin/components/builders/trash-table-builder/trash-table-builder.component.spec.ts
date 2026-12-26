@@ -154,6 +154,22 @@ describe('TrashTableBuilderComponent', () => {
   });
 
   /**
+   * @description Deleting for good may need its own permission: without it only Restore is offered.
+   * @input  permanentDeletePermission 'x-permanent'; granted ['x-delete'] then also ['x-permanent']
+   * @output restore, no empty-trash button; restore + delete, the button
+   */
+  it('checks the permission to delete for good', () => {
+    component.deletePermission = 'x-delete';
+    component.permanentDeletePermission = 'x-permanent';
+    ctx.permissions.granted = new Set(['x-delete']);
+    expect(component.allowedButtons.map(button => button.action)).toEqual(['restore']);
+    expect(component.deleteAllButtonConfig[0].showIf).toBeFalse();
+    ctx.permissions.granted = new Set(['x-delete', 'x-permanent']);
+    expect(component.allowedButtons.map(button => button.action)).toEqual(['restore', 'delete']);
+    expect(component.deleteAllButtonConfig[0].showIf).toBeTrue();
+  });
+
+  /**
    * @description Cells: booleans use shared yes/no, arrays are joined, objects become JSON.
    * @input  getCellValue for boolean 1, array ['a','b'], object { x: 1 }
    * @output 'shared.yes', 'a, b', '{"x":1}'

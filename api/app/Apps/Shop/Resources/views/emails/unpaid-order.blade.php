@@ -43,7 +43,7 @@
 @if ($order->paymentMethod)
 <tr>
 <td style="{{ $label }}">{{ $l['label_payment'] }}</td>
-<td style="{{ $value }}">{{ $order->paymentMethod->name }}</td>
+<td style="{{ $value }}">{{ $order->paymentMethod->textIn('name', $order->lang) }}</td>
 </tr>
 @endif
 <tr>
@@ -59,6 +59,7 @@
 </table>
 
 @include('shop::emails.partials.payment-details')
+@include('shop::emails.partials.order-button')
 
-<p style="margin:0;font-size:13px;line-height:1.6;color:#71717a;">{{ $tpl['outro'] }}</p>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#71717a;white-space:pre-line;">{{ $tpl['outro'] }}</p>
 @endsection

@@ -18,6 +18,9 @@ use App\Models\Legal\DocumentType;
 
 final class LegalDocumentsMissing
 {
+    /** @description Documents not everybody has to publish - they are never reported as missing (accessibility: a microenterprise has no duty). */
+    public const OPTIONAL = ['accessibility'];
+
     /**
      * @description Number of document types without an applying version in a language.
      * @param string $code Language code.
@@ -27,7 +30,7 @@ final class LegalDocumentsMissing
     {
         $code = strtolower($code);
 
-        return DocumentType::query()->pluck('id')
+        return DocumentType::query()->whereNotIn('slug', self::OPTIONAL)->pluck('id')
             ->filter(fn ($id) => LegalDocuments::effective((int) $id, $code) === null)
             ->count();
     }

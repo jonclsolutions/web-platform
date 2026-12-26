@@ -49,7 +49,7 @@ trait ShopFixtures
     {
         $name = $attributes['name'] ?? 'Category ' . Str::random(5);
 
-        return ShopCategory::create(array_merge(['name' => $name, 'slug' => Str::slug($name), 'is_active' => true], $attributes));
+        return ShopCategory::create(array_merge(['name' => $name, 'slug' => ShopCategory::uniqueSlug($name), 'is_active' => true], $attributes));
     }
 
     /**
@@ -149,6 +149,21 @@ trait ShopFixtures
     }
 
     /**
+     * @description A shop of the tests has its terms and its privacy policy published - nothing can be ordered without them. Called by
+     *   the test case for every test with this trait.
+     * @return void
+     */
+    protected function prepareFixtures(): void
+    {
+        foreach (['tos', 'gdpr'] as $slug) {
+            $type = \App\Models\Legal\DocumentType::firstOrCreate(['slug' => $slug], ['title' => $slug]);
+            $sections = [['heading' => "Heading {$slug}", 'content' => "Wording of {$slug}"]];
+            \App\Models\Legal\DocumentVersion::create(['document_type_id' => $type->id, 'lang' => 'cz', 'version' => 1, 'effective_from' => '2020-01-01', 'published_at' => '2020-01-01 00:00:00',
+                'auto_numbering' => true, 'sections' => $sections, 'hash' => \App\Support\Legal\LegalDocuments::hash($sections), 'source_hash' => 'x']);
+        }
+    }
+
+    /**
      * @description Creates a payment method.
      * @param array<string, mixed> $attributes Column overrides.
      * @return ShopPaymentMethod
@@ -160,7 +175,13 @@ trait ShopFixtures
             config(['app.key' => 'base64:' . base64_encode(random_bytes(32))]);
         }
 
-        return ShopPaymentMethod::create(array_merge(['code' => 'bank_transfer', 'name' => 'Bank transfer', 'price' => 0, 'provider' => 'manual', 'config' => ['merchant_key' => 'secret-key'], 'is_active' => true], $attributes));
+        // A bank transfer without an account is not offered to anybody.
+        $account = in_array($attributes['code'] ?? '', ShopPaymentMethod::BANK_TRANSFER_CODES, true) ? ['bank_account_number' => '19-2000145399', 'bank_account_code' => '0800'] : [];
+
+        // The card payment has the keys of the gateway - made up, nothing is ever sent there by the tests.
+        $keys = ($attributes['code'] ?? '') === ShopPaymentMethod::STRIPE ? ['config' => ['secret_key' => 'sk_test_shop', 'webhook_secret' => 'whsec_shop']] : [];
+
+        return ShopPaymentMethod::create(array_merge($account + $keys + ['code' => 'bank_transfer', 'name' => 'Bank transfer', 'price' => 0, 'provider' => 'manual', 'config' => ['merchant_key' => 'secret-key'], 'is_active' => true], $attributes));
     }
 
     /**
@@ -194,6 +215,8 @@ trait ShopFixtures
             ShopOrderItem::create([
                 'order_id' => $order->id, 'product_id' => $product->id, 'product_variant_id' => $variant?->id, 'product_name' => $product->name,
                 'variant_name' => $variant?->variant_name, 'quantity' => $quantity, 'unit_price' => 121, 'total_price' => 121 * $quantity,
+                // A canceled / returned order gave its pieces back.
+                'restocked_quantity' => in_array($order->status, ShopOrder::STOCK_RELEASED_STATUSES, true) ? $quantity : 0,
             ]);
         }
 
@@ -233,5 +256,20 @@ trait ShopFixtures
             $query->where('description', 'like', '%' . $descriptionContains . '%');
         }
         $this->assertTrue($query->exists(), "shop_logs entry '{$eventType}'" . ($descriptionContains ? " containing '{$descriptionContains}'" : '') . ' not found.');
+    }
+
+    /**
+     * @description A request that cannot be taken back (delete for good, empty the trash, erase personal data) after the password of the
+     *   signed-in account (GuardPermanentDeletion).
+     * @param string $uri Address.
+     * @param array<string, mixed> $data Body.
+     * @param string $method Method.
+     * @return \Illuminate\Testing\TestResponse
+     */
+    protected function permanently(string $uri, array $data = [], string $method = 'DELETE'): \Illuminate\Testing\TestResponse
+    {
+        $this->confirmPassword(\App\Apps\Shop\Http\Middleware\GuardPermanentDeletion::scope(strtok($uri, '?')));
+
+        return $this->json($method, $uri, $data);
     }
 }

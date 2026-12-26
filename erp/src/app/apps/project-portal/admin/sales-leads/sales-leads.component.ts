@@ -211,12 +211,7 @@ export class SalesLeadsComponent extends BaseDataComponent<any> implements Core.
 
   override handleFormSubmitted(formData: any): void {
     const req = formData.id ? this.updateData(formData.id, formData) : this.postData(formData);
-    req.pipe(
-      Core.finalize(() => {
-        this.showCreateForm = false;
-        this.cd.markForCheck();
-      })
-    ).subscribe({
+    req.pipe(this.closesFormWhenSaved()).subscribe({
       next: () => {
         this.alertDialogService.open(
           this.i18n.getValue('shared.success'),

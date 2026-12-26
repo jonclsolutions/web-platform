@@ -20,10 +20,19 @@ používá ho každý controller přes základní `Controller`):
 | stránka | `{ "data": [ … ], "meta": { "total", "per_page", "current_page", "last_page" } }` | `$this->respondPaginated($page, XResource::class)` |
 | doplňující informace | `"meta": { … }` vedle `data` (např. `activation_email_sent`, `has_more_older_messages`) | `respond($data, 200, ['key' => …])` |
 | bez dat | `204` bez těla, nebo `{ "message" }` | `response()->json(null, 204)` |
-| chyba | `{ "message", "errors"? }` (+ `error_code`, `retry_after`) – nikdy zabalená | `response()->json(['message' => …], 4xx)` |
+| chyba | `{ "message", "errors"? }` (+ `error_code`, `retry_after`, u 422 `failed` = porušené pravidlo každého pole pro překlad, viz `FailedRules`) – nikdy zabalená | `response()->json(['message' => …], 4xx)` |
 
 Pravidla: záznamy vždy jdou přes API Resource (výslovný seznam polí, nikdy holý model); žádné ručně
 stavěné `['data' => …]`, žádné příznaky `success` / `status`. `tests/Unit/Other/ResponseEnvelopeTest`
 selže na tvaru úspěchu postaveném ručně. Na frontendu `DataHandler` / `PublicDataService` vracejí
 `data`; `getPaginatedCollection()`, `getWithMeta()` a `postWithMeta()` vracejí obálku
 (`ApiEnvelope` / `ApiPage` v `erp/src/app/shared/interfaces/api-envelope.ts`).
+
+## Souběžná úprava a chybějící záznam
+
+- Model s `HasEditVersion` vrací v detailu i seznamu `edit_version` (otisk upravovaných hodnot bez počítadel). Controller s `RefusesStaleEdit`
+  odmítne uložení se starším otiskem: 409 `RECORD_CHANGED`. Kdo otisk nepošle, toho kontrola nebrzdí. Formulář ho posílá sám
+  (`BaseDataComponent.updateData()`).
+- Neexistující záznam je 404 `RECORD_NOT_FOUND` bez názvu třídy.
+- Texty kódů a pravidel má administrace v `assets/i18n/admin/*` (`data-handler.codes`, `data-handler.rules`); pole bez známého pravidla ukáže
+  hlášku API.

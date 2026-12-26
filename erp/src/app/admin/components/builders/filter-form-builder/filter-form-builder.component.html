@@ -121,7 +121,7 @@
     @if (sortFields.length) {
       <div class="filter-sort">
         <label for="filterSortBy" class="filter-sort-label">{{ strings.sort_by_label }}</label>
-        <select id="filterSortBy" class="filter-select" [(ngModel)]="state.sortBy">
+        <select id="filterSortBy" class="filter-select" [attr.aria-label]="strings.sort_by_label" [(ngModel)]="state.sortBy">
           <option value="">{{ strings.sort_by_placeholder }}</option>
           @for (column of sortFields; track column.key) {
             <option [value]="column.key">{{ column.header }}</option>

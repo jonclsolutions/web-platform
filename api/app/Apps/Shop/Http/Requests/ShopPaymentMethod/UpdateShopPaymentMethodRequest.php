@@ -11,6 +11,7 @@
 namespace App\Apps\Shop\Http\Requests\ShopPaymentMethod;
 
 use App\Apps\Shop\Models\ShopPaymentMethod;
+use App\Apps\Shop\Support\BankAccount;
 use App\Apps\Shop\Support\Currencies;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -41,6 +42,8 @@ class UpdateShopPaymentMethodRequest extends FormRequest
         return [
             'name'                 => ['required', 'string', 'max:100'],
             'description'          => ['nullable', 'string'],
+            // Texts in the other languages of the e-shop.
+            ...ShopPaymentMethod::translationRules(),
             // A fee only for the payments in cash - for a card, a wallet or a transfer the law forbids it.
             'price'                => ['required', 'numeric', 'min:0', function (string $attribute, mixed $value, \Closure $fail) {
                 if ((float) $value > 0 && !in_array(ShopPaymentMethod::find($this->route('id'))?->code, ShopPaymentMethod::FEE_CODES, true)) {
@@ -56,7 +59,7 @@ class UpdateShopPaymentMethodRequest extends FormRequest
             'bank_account_number'  => ['nullable', 'string', 'max:50'],
             'bank_account_code'    => ['nullable', 'string', 'max:10'],
             'bank_iban'            => ['nullable', 'string', 'max:34', function (string $attribute, mixed $value, \Closure $fail) {
-                if (!self::isIban((string) $value)) {
+                if (!BankAccount::isIban((string) $value)) {
                     $fail('The IBAN is not valid.');
                 }
             }],
@@ -64,44 +67,27 @@ class UpdateShopPaymentMethodRequest extends FormRequest
 
             'variable_symbol_type' => ['required', 'in:order_number,phone_number,none'],
             'is_active'            => ['boolean'],
+            // Cash in CZK rounded to whole crowns.
+            'rounds_cash'          => ['sometimes', 'boolean'],
             'sort_order'           => ['integer'],
 
-            // Flexible configuration array for payment gateway integration
-            'config'               => ['nullable', 'array'],
+            // Keys of the gateway: only written, never read back; an empty field keeps the stored one.
+            'stripe_secret_key'    => ['nullable', 'string', 'max:255'],
+            'stripe_webhook_secret' => ['nullable', 'string', 'max:255'],
         ];
     }
 
     /**
-     * @description IBAN and SWIFT / BIC without spaces, in upper case - as banks print them they come
+     * @description Account, IBAN and SWIFT / BIC without spaces, in upper case - as banks print them they come
      *   in groups of four.
      * @return void
      */
     protected function prepareForValidation(): void
     {
-        foreach (['bank_iban', 'bank_swift_bic'] as $field) {
+        foreach (['bank_account_number', 'bank_account_code', 'bank_iban', 'bank_swift_bic'] as $field) {
             if (is_string($this->input($field))) {
                 $this->merge([$field => strtoupper((string) preg_replace('/\s+/', '', $this->input($field))) ?: null]);
             }
         }
-    }
-
-    /**
-     * @description Check digits of an IBAN (ISO 13616, modulo 97) - customers send money to it, a
-     *   typing error must not be saved.
-     * @param string $iban IBAN without spaces, upper case.
-     * @return bool
-     */
-    private static function isIban(string $iban): bool
-    {
-        if (preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $iban) !== 1) {
-            return false;
-        }
-        $remainder = 0;
-        foreach (str_split(substr($iban, 4) . substr($iban, 0, 4)) as $char) {
-            $number = ctype_digit($char) ? $char : (string) (ord($char) - 55);
-            $remainder = (int) ($remainder . $number) % 97;
-        }
-
-        return $remainder === 1;
     }
 }

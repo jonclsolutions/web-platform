@@ -48,6 +48,7 @@ class UpdateShopCouponRequest extends FormRequest
             // More than 100 % would pay the buyer.
             'discount_value' => ['required', 'numeric', 'min:0', $this->input('discount_type') === 'percent' ? 'max:100' : 'max:99999999'],
             'max_usage' => 'nullable|integer|min:1',
+            'max_usage_per_customer' => 'nullable|integer|min:1|max:1000000',
             'min_order_amount' => 'nullable|numeric|min:0',
             // Amounts in the other currencies (a fixed discount and the minimum).
             'currency_prices' => ['nullable', Currencies::keysRule()],

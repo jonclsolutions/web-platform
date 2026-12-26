@@ -128,6 +128,7 @@ export function createShippingFormFields(i18n: AdminLocalizationService): Core.I
     {
       column_name: 'max_weight',
       label: i18n.getValue(`${SECTION}.field_max_weight_label`),
+      hint: i18n.getValue(`${SECTION}.field_max_weight_hint`),
       type: 'number',
       required: false,
       editable: true, show_in_edit: true, show_in_create: true,
@@ -163,6 +164,8 @@ export function createShippingFormFields(i18n: AdminLocalizationService): Core.I
       placeholder: 'https://.../track?id={T}',
       type: 'text',
       required: false,
+      pattern: '^https://.+$',
+      errorMessage: i18n.getValue(`${SECTION}.field_tracking_url_error`),
       editable: true, show_in_edit: true, show_in_create: true,
     },
     {
@@ -195,7 +198,7 @@ export function createShippingColumns(i18n: AdminLocalizationService): Core.Colu
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text' },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text' },
     { key: 'shipping_type', header: i18n.getValue(`${SECTION}.col_type`), type: 'text' },
-    { key: 'base_price', header: i18n.getValue(`${SECTION}.col_price`), type: 'text', width: 'fit' },
+    { key: 'base_price', header: i18n.getValue(`${SECTION}.col_price`), type: 'currency', currencyCode: 'EUR' },
     { key: 'countries_label', header: i18n.getValue(`${SECTION}.field_countries_label`), type: 'text' },
     { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean' },
     { key: 'sort_order', header: i18n.getValue(`${SECTION}.field_sort_order_label`), type: 'text', width: 'fit' },

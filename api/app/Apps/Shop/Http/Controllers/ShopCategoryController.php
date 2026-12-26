@@ -17,11 +17,15 @@ use App\Apps\Shop\Http\Resources\ShopCategoryResource;
 use App\Apps\Shop\Http\Requests\ShopCategory\StoreShopCategoryRequest;
 use App\Apps\Shop\Http\Requests\ShopCategory\UpdateShopCategoryRequest;
 use App\Traits\LogsActivity;
+use App\Traits\RefusesStaleEdit;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use App\Traits\AppliesSafeSorting;
 use App\Support\Http\PerPage;
+use App\Support\Media\MediaFileException;
+use App\Apps\Shop\Services\CategoryImage;
 use App\Support\Database\Like;
 
 /**
@@ -30,7 +34,7 @@ use App\Support\Database\Like;
  */
 class ShopCategoryController extends Controller
 {
-    use LogsActivity, AppliesSafeSorting;
+    use LogsActivity, AppliesSafeSorting, RefusesStaleEdit;
 
     /**
      * Retrieves a list of categories, optionally paginated for the administrative interface.
@@ -38,7 +42,7 @@ class ShopCategoryController extends Controller
     public function index(Request $request): JsonResponse
     {
         $perPage = PerPage::of($request);
-        $query = ShopCategory::with('parent')->withCount('products');
+        $query = ShopCategory::with('parent')->withCount(['products', 'products as trashed_products_count' => fn ($q) => $q->onlyTrashed()]);
 
         if ($s = $request->input('search')) {
             $query->where(fn($q) => $q->whereRaw(Like::sql('name'), [Like::pattern((string) $s)])
@@ -50,6 +54,7 @@ class ShopCategoryController extends Controller
         }
 
         $this->applySorting($query, $request, 'sort_order', 'asc');
+        $query->orderBy('name');
 
         $data = filter_var($request->input('no_pagination', false), FILTER_VALIDATE_BOOLEAN)
             ? $query->get()
@@ -64,7 +69,7 @@ class ShopCategoryController extends Controller
 
     /**
      * @description Public category list of the storefront (open finding #27): only active
-     *   categories whose parent (if any) is active too, always the whole list (it is the
+     *   categories with every category above them active too, always the whole list (it is the
      *   navigation of the catalogue), ordered like the admin tree.
      * @param Request $request Current request (sorting parameters are ignored).
      * @return JsonResponse Array of categories.
@@ -73,9 +78,7 @@ class ShopCategoryController extends Controller
      */
     public function publicIndex(Request $request): JsonResponse
     {
-        $categories = ShopCategory::with('parent')->withCount('products')
-            ->where('is_active', true)
-            ->where(fn ($q) => $q->whereNull('parent_id')->orWhereHas('parent', fn ($p) => $p->where('is_active', true)))
+        $categories = ShopCategory::with('parent')->withCount('products')->whereIn('id', ShopCategory::shownIds())
             ->orderBy('sort_order')->orderBy('name')
             ->get();
 
@@ -88,7 +91,9 @@ class ShopCategoryController extends Controller
     public function store(StoreShopCategoryRequest $request): JsonResponse
     {
         try {
-            $category = ShopCategory::create($request->validated());
+            // A new one goes to the end of its level.
+            $last = ShopCategory::query()->where('parent_id', $request->validated('parent_id'))->max('sort_order');
+            $category = ShopCategory::create($request->validated() + ['sort_order' => (int) $last + 1]);
             $this->logAction($request, ShopLog::class, 'create', 'ShopCategory', "Created category: {$category->name}", $category->id, 'ShopCategory');
             return $this->respond(new ShopCategoryResource($category), 201);
         } catch (\Exception $e) {
@@ -113,9 +118,18 @@ class ShopCategoryController extends Controller
     public function update(UpdateShopCategoryRequest $request, $id): JsonResponse
     {
         $category = ShopCategory::findOrFail($id);
+        if ($stale = $this->staleEdit($request, $category)) {
+            return $stale;
+        }
 
         try {
-            $category->update($request->validated());
+            DB::transaction(function () use ($request, $category): void {
+                $data = $request->validated();
+                $category->update(Arr::except($data, 'after_id'));
+                if (array_key_exists('after_id', $data)) {
+                    $category->placeAfter($data['after_id'] === null ? null : (int) $data['after_id']);
+                }
+            });
             $this->logAction($request, ShopLog::class, 'update', 'ShopCategory', "Updated category ID: {$category->id}", $category->id, 'ShopCategory');
             return $this->respond(new ShopCategoryResource($category));
         } catch (\Exception $e) {
@@ -126,7 +140,53 @@ class ShopCategoryController extends Controller
     }
 
     /**
-     * Deletes a category if no child categories or products are associated with it.
+     * @description How many goods leave the e-shop when the category is switched off (told before it).
+     * @param int $id Category.
+     * @return JsonResponse {goods}
+     */
+    public function goodsOnlyHere(int $id): JsonResponse
+    {
+        return $this->respond(['goods' => ShopCategory::findOrFail($id)->goodsOnlyHere()]);
+    }
+
+    /**
+     * @description Stores the image of a category (the tiles of the catalogue).
+     * @param Request $request {image: JPG / PNG / WebP up to 5 MB}
+     * @param int $id Category.
+     * @return JsonResponse 200 the category | 404 | 422 no safe still image {error_code}.
+     */
+    public function storeImage(Request $request, int $id): JsonResponse
+    {
+        $category = ShopCategory::findOrFail($id);
+        $request->validate(['image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:' . CategoryImage::MAX_KB]]);
+        try {
+            CategoryImage::store($category, $request->file('image'));
+        } catch (MediaFileException $e) {
+            return response()->json(['message' => $e->getMessage(), 'error_code' => $e->errorCode, 'errors' => ['image' => [$e->getMessage()]]], 422);
+        }
+        $this->logAction($request, ShopLog::class, 'update', 'ShopCategory', "Changed the image of category ID: {$category->id}", $category->id, 'ShopCategory');
+
+        return $this->respond(new ShopCategoryResource($category));
+    }
+
+    /**
+     * @description Removes the image of a category.
+     * @param Request $request Current request.
+     * @param int $id Category.
+     * @return JsonResponse 200 the category | 404.
+     */
+    public function destroyImage(Request $request, int $id): JsonResponse
+    {
+        $category = ShopCategory::findOrFail($id);
+        CategoryImage::change($category, null);
+        $this->logAction($request, ShopLog::class, 'update', 'ShopCategory', "Removed the image of category ID: {$category->id}", $category->id, 'ShopCategory');
+
+        return $this->respond(new ShopCategoryResource($category));
+    }
+
+    /**
+     * Deletes a category if no child categories or products are associated with it. Goods in the trash would be left without a category after
+     * their restoration, so that has to be confirmed (409 SHOP_CATEGORY_TRASH {goods}).
      */
     public function destroy(Request $request, $id): JsonResponse
     {
@@ -145,7 +205,13 @@ class ShopCategoryController extends Controller
                 ], 422);
             }
 
+            $trashed = $item->products()->onlyTrashed()->count();
+            if ($trashed > 0 && !$request->boolean('confirmed')) {
+                return response()->json(['message' => 'Goods in the trash belong to the category.', 'error_code' => 'SHOP_CATEGORY_TRASH', 'goods' => $trashed], 409);
+            }
+
             $item->delete();
+            CategoryImage::deleteFile($item->image_path);
             $this->logAction($request, ShopLog::class, 'delete', 'ShopCategory', "Deleted category: {$item->name}", (int) $id, 'ShopCategory');
             return response()->json(null, 204);
         } catch (\Exception $e) {

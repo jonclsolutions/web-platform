@@ -50,6 +50,9 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 import { RecordActionsComponent } from '../../record-actions/record-actions.component';
 import { RecordAuthorshipComponent } from '../../record-history/record-authorship.component';
 import { AUTHORSHIP_TIME_KEYS, FieldOptions, HistoryFieldsMemo, hasAuthorship } from '../../record-history/record-history';
+import { FormRefusalService } from '../../../../core/services/form-refusal.service';
+import { fieldReasons } from '../../../../shared/utils/failed-rules';
+import { HttpErrorResponse } from '@angular/common/http';
 
 /** Counter of the form ids (the save button in the frame's footer submits the form by its id). */
 let nextFormId = 0;
@@ -154,6 +157,10 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
   uploadRules: Partial<Record<UploadProfile, UploadRule | null>> = {};
 
   private confirmDialog = inject(ConfirmDialogService);
+  private readonly refusals = inject(FormRefusalService);
+
+  /** Reasons of the API at the fields it refused (field => text). */
+  refusedFields: Record<string, string> = {};
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -165,6 +172,7 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
    */
   ngOnInit(): void {
     this.loadUploadRules();
+    this.refusals.refused$.pipe(takeUntil(this.destroy$)).subscribe(error => this.onRefused(error));
 
     if (this.formDataToEdit) {
       this.formData = { ...this.formDataToEdit };
@@ -302,6 +310,20 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
           : [];
       }
     });
+  }
+
+  /**
+   * @description The API did not save the form: it can be corrected and sent again, the reasons stand at the fields.
+   * @param error Answer of the API.
+   */
+  private onRefused(error: HttpErrorResponse): void {
+    if (!this.isSubmitting) return; // another form of the page
+    this.isSubmitting = false;
+    const reasons = fieldReasons(error?.error, this.i18n.getMergedSection('data-handler')?.['rules']);
+    this.refusedFields = Object.fromEntries(Object.entries(reasons).filter(([field]) => this.visibleInputDefinitions.some(input => input.column_name === field)));
+    this.cd.markForCheck();
+    const first = this.visibleInputDefinitions.find(input => this.refusedFields[input.column_name]);
+    if (first) setTimeout(() => document.getElementById(first.column_name)?.focus());
   }
 
   ngOnDestroy(): void {
@@ -524,7 +546,7 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
    * @returns Whether the popup may close.
    */
   confirmDiscard(): Promise<boolean> {
-    if (!this.recordMode || !this.isDirty) return Promise.resolve(true);
+    if (!this.isDirty) return Promise.resolve(true);
     return this.confirmDialog.open(this.t('discard_confirm_title'), this.t('discard_confirm_message'), {
       confirm: this.t('discard_confirm_button'),
       cancel: this.t('discard_keep_button'),
@@ -533,7 +555,7 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
 
   /** @description Cancel / close / Escape / backdrop: the record popup asks first when there are unsaved changes. */
   onCancel(): void {
-    if (!this.recordMode || !this.isDirty) {
+    if (!this.isDirty) {
       this.formCanceled.emit();
       return;
     }
@@ -577,6 +599,7 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
 
     if (form.valid) {
       this.isSubmitting = true;
+      this.refusedFields = {};
 
       let payload: any;
       const hasFile = Object.values(this.formData).some(val => val instanceof File || this.isFileArray(val));

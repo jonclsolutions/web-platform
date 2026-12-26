@@ -131,9 +131,9 @@ class RecordHistoryTest extends TestCase
     {
         $customer = $this->customer(['email' => 'eva@example.com', 'phone' => '+420 777 111 222']);
         $customer->update(['phone' => '+420 777 333 444']);
-        $admin = $this->signIn($this->userWith(['shop-customers-view', 'shop-customers-delete']));
+        $admin = $this->signIn($this->userWith(['shop-customers-view', 'shop-customers-delete', 'shop-delete-permanently']));
 
-        $this->postJson("/api/shop/customers/{$customer->id}/anonymize")->assertOk();
+        $this->permanently("/api/shop/customers/{$customer->id}/anonymize", [], 'POST')->assertOk();
 
         $entries = CoreRecordHistory::where('record_type', 'shop_customer')->where('record_id', $customer->id)->get();
         $this->assertSame([['anonymized', $admin->user_email, []]], $entries->map(fn ($entry) => [$entry->event, $entry->actor_label, $entry->changes])->all());

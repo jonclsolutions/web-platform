@@ -46,6 +46,7 @@ import {
   CONDITIONS_PARAM, FilterCondition, activeFilterCount, decodeConditions, encodeConditions,
 } from '../builders/filter-form-builder/filter-conditions';
 import { AdminLocalizationService } from '../../../core/services/admin-localization.service';
+import { FormRefusalService } from '../../../core/services/form-refusal.service';
 
 /**
  * @description Serves as a base controller for all resource management components in the admin panel.
@@ -94,6 +95,7 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
   public permissionService = inject(Core.PermissionService);
   public tableRefreshBus = inject(TableRefreshBusService);
   public i18n = inject(AdminLocalizationService);
+  protected readonly formRefusals = inject(FormRefusalService);
 
   /**
    * @description Name of the component's own section in `assets/i18n/admin/{lang}/{lang}.json`
@@ -503,7 +505,26 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
   }
 
   /**
-   * @description Saves the form: PUT when the record has an id, POST otherwise; closes the form either way and reloads on success.
+   * @description Closes the form when the record was saved. A refused form stays open with everything that was entered (FormRefusalService);
+   *   when somebody else changed the record meanwhile, the list loads its present version.
+   * @param more What else ends with the form.
+   */
+  protected closesFormWhenSaved<R>(more?: () => void): Core.MonoTypeOperatorFunction<R> {
+    return Core.tap<R>({
+      next: () => {
+        this.showCreateForm = false;
+        more?.();
+        this.cd.markForCheck();
+      },
+      error: (error: Core.HttpErrorResponse) => {
+        this.formRefusals.refused(error);
+        if (error?.error?.error_code === 'RECORD_CHANGED') this.refreshData(); // opened again, the record is the present one
+      },
+    });
+  }
+
+  /**
+   * @description Saves the form: PUT when the record has an id, POST otherwise; closes the form and reloads on success, a refused form stays open.
    * @param formData values emitted by the form builder
    * @note Errors are reported by the data handler; pages with extra steps (files, mapping, prefill) override this method.
    */
@@ -512,12 +533,7 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
       ? this.updateData(formData.id, formData)
       : this.postData(formData);
 
-    request$.pipe(
-      Core.finalize(() => {
-        this.showCreateForm = false;
-        this.cd.markForCheck();
-      })
-    ).subscribe({
+    request$.pipe(this.closesFormWhenSaved()).subscribe({
       next: () => {
         this.alertDialogService.open(
           this.i18n.getValue('shared.success'),
@@ -917,8 +933,13 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
     return this.crud.create(data);
   }
 
+  /**
+   * @description Changes a record. The version the form was opened with goes along, so the API can refuse to overwrite a change made meanwhile.
+   */
   updateData(id: number | undefined, data: T): Core.Observable<T> {
-    return this.crud.update(id, data);
+    const opened = this.selectedItemForEdit?.id === id ? this.selectedItemForEdit?.edit_version : undefined;
+    if (opened && data instanceof FormData) data.set('edit_version', opened);
+    return this.crud.update(id, opened && !(data instanceof FormData) ? { ...data, edit_version: opened } : data);
   }
 
   deleteData(id: number | undefined, forceDelete?: boolean | undefined, params?: any): Core.Observable<void> {

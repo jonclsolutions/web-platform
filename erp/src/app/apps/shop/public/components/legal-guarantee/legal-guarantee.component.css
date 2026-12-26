@@ -1,0 +1,24 @@
+/*
+    @file: legal-guarantee.component.css
+    @path: /src/app/apps/shop/public/components/legal-guarantee/legal-guarantee.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Notice about the legal guarantee: the whole picture in its own proportions, no effects over it.
+*/
+
+.legal-guarantee {
+  display: block;
+  max-width: 380px;
+  margin: 1.5rem 0 0;
+  color: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
+.legal-guarantee img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.4rem;
+}
